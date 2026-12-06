@@ -1,218 +1,196 @@
 {
-  "name": "compiled-20",
   "compiler": "W1AW",
-  "original_streams_hex": [
-    "0160014805a001a001002ef3441f00660000a001a001a0c7bd03dfb3f607e09db603dfd1ec070000b10301000dc2697219a001030a4b3258595aab0e0102c0f2b903dfc2f107f0011d00dcfa",
-    "0160014805a001a001002ef3441f00660000a001a001a0c7bd03dfb3f607e09db603dfd1ec070000b10301000dc2697219a001030a4b3258595aab0e0102bafeb80389acf2078e021d006426",
-    "0160014805a001a001002ef3441f00660000a001a001a0c7bd03dfb3f607e09db603dfd1ec070000b10301000dc2697219a001030a4b3258595aab0e0102b484ba03f3dcf007ac021d00e7e2",
-    "0160014805a001a001002ef3441f00660000a001a001a0c7bd03dfb3f607e09db603dfd1ec070000b10301000dc2697219a001030a4b3258595aab0e0102ae8abb03dd8def07ca021d00e78c",
-    "0160014805a001a001002ef3441f00660000a001a001a0c7bd03dfb3f607e09db603dfd1ec070000b10301000dc2697219a001030a4b3258595aab0e0102a69cb803c9aff207e8021d005b0f",
-    "0160014805a001a001002ef3441f00660000a001a001a0c7bd03dfb3f607e09db603dfd1ec070000b10301000dc269721aa001030c574134584142ab0e0102a0a2b903b3e0f007f2011d009a6a",
-    "0160014805a001a001002ef3441f00660000a001a001a0c7bd03dfb3f607e09db603dfd1ec070000b10301000dc269721aa001030c574134584142ab0e01029aa8ba039d91ef0790021d00863e",
-    "0160014805a001a001002ef3441f00660000a001a001a0c7bd03dfb3f607e09db603dfd1ec070000b10301000dc269721aa001030c574134584142ab0e010294aebb0389b3f207ae021d00eea1",
-    "0160014805a001a001002ef3441f00660000a001a001a0c7bd03dfb3f607e09db603dfd1ec070000b10301000dc269721aa001030c574134584142ab0e01028cc0b803f3e3f007cc021d003a5e",
-    "0160014805a001a001002ef3441f00660000a001a001a0c7bd03dfb3f607e09db603dfd1ec070000b10301000dc269721aa001030c574134584142ab0e010286c6b903dd94ef07ea021d000ea1",
-    "0160014805a001a001002ef3441f00660000a001a001a0c7bd03dfb3f607e09db603dfd1ec070000b10301000dc269721aa001030c4b4130585454ab0e010280ccba03c9b6f207f4011d002287",
-    "0160014805a001a001002ef3441f00660000a001a001a0c7bd03dfb3f607e09db603dfd1ec070000b10301000dc269721aa001030c4b4130585454ab0e0102fad1bb03b3e7f00792021d007550",
-    "0160014805a001a001002ef3441f00660000a001a001a0c7bd03dfb3f607e09db603dfd1ec070000b10301000dc269721aa001030c4b4130585454ab0e0102f2e3b8039d98ef07b0021d006e93",
-    "0160014805a001a001002ef3441f00660000a001a001a0c7bd03dfb3f607e09db603dfd1ec070000b10301000dc269721aa001030c4b4130585454ab0e0102ece9b90389baf207ce021d00ac09",
-    "0160014805a001a001002ef3441f00660000a001a001a0c7bd03dfb3f607e09db603dfd1ec070000b10301000dc269721aa001030c4b4130585454ab0e0102e6efba03f3eaf007ec021d006bf1",
-    "0160014805a001a001002ef3441f00660000a001a001a0c7bd03dfb3f607e09db603dfd1ec070000b10301000dc2697219a001030a5731515448ab0e0102de81b803dd9bef07f6011d005c9a",
-    "0160014805a001a001002ef3441f00660000a001a001a0c7bd03dfb3f607e09db603dfd1ec070000b10301000dc2697219a001030a5731515448ab0e0102d887b903c9bdf20794021d008d32",
-    "0160014805a001a001002ef3441f00660000a001a001a0c7bd03dfb3f607e09db603dfd1ec070000b10301000dc2697219a001030a5731515448ab0e0102d28dba03b3eef007b2021d00ab70",
-    "0160014805a001a001002ef3441f00660000a001a001a0c7bd03dfb3f607e09db603dfd1ec070000b10301000dc2697219a001030a5731515448ab0e0102cc93bb039d9fef07d0021d0057f0",
-    "0160014805a001a001002ef3441f00660000a001a001a0c7bd03dfb3f607e09db603dfd1ec070000b10301000dc2697219a001030a5731515448ab0e0102c4a5b80389c1f207ee021d00c396"
+  "compiled_bytes": 423,
+  "signed_bytes": 507,
+  "attributed_bytes": 259,
+  "relay_original_bytes": 1530,
+  "wrapper_bytes_direct": 170,
+  "wrapper_bytes_one_relay": 270,
+  "originals_hex": [
+    "0160014805a001a001002ef3441f00660000a001a001a0f58104dfb0fa06e0cbfa03dfcef0060000b10301000dd04c7219a001030a5731515448ab0e0102c4d3fc0389bef606ee021d00f4a7",
+    "0160014805a001a001002ef3441f00660000a001a001a0f58104dfb0fa06e0cbfa03dfcef0060000b10301000dd04c7219a001030a5731515448ab0e0102ccc1ff039d9cf306d0021d005a30",
+    "0160014805a001a001002ef3441f00660000a001a001a0f58104dfb0fa06e0cbfa03dfcef0060000b10301000dd04c7219a001030a5731515448ab0e0102d2bbfe03b3ebf406b2021d00afbb",
+    "0160014805a001a001002ef3441f00660000a001a001a0f58104dfb0fa06e0cbfa03dfcef0060000b10301000dd04c7219a001030a5731515448ab0e0102d8b5fd03c9baf60694021d00b85d",
+    "0160014805a001a001002ef3441f00660000a001a001a0f58104dfb0fa06e0cbfa03dfcef0060000b10301000dd04c7219a001030a5731515448ab0e0102deaffc03dd98f306f6011d001901",
+    "0160014805a001a001002ef3441f00660000a001a001a0f58104dfb0fa06e0cbfa03dfcef0060000b10301000dd04c721aa001030c4b4130585454ab0e0102e69dff03f3e7f406ec021d008640",
+    "0160014805a001a001002ef3441f00660000a001a001a0f58104dfb0fa06e0cbfa03dfcef0060000b10301000dd04c721aa001030c4b4130585454ab0e0102ec97fe0389b7f606ce021d006cfb",
+    "0160014805a001a001002ef3441f00660000a001a001a0f58104dfb0fa06e0cbfa03dfcef0060000b10301000dd04c721aa001030c4b4130585454ab0e0102f291fd039d95f306b0021d0094e4",
+    "0160014805a001a001002ef3441f00660000a001a001a0f58104dfb0fa06e0cbfa03dfcef0060000b10301000dd04c721aa001030c4b4130585454ab0e0102faffff03b3e4f40692021d00270d",
+    "0160014805a001a001002ef3441f00660000a001a001a0f58104dfb0fa06e0cbfa03dfcef0060000b10301000dd04c721aa001030c4b4130585454ab0e010280fafe03c9b3f606f4011d00264c",
+    "0160014805a001a001002ef3441f00660000a001a001a0f58104dfb0fa06e0cbfa03dfcef0060000b10301000dd04c721aa001030c574134584142ab0e010286f4fd03dd91f306ea021d004ceb",
+    "0160014805a001a001002ef3441f00660000a001a001a0f58104dfb0fa06e0cbfa03dfcef0060000b10301000dd04c721aa001030c574134584142ab0e01028ceefc03f3e0f406cc021d006803",
+    "0160014805a001a001002ef3441f00660000a001a001a0f58104dfb0fa06e0cbfa03dfcef0060000b10301000dd04c721aa001030c574134584142ab0e010294dcff0389b0f606ae021d005edd",
+    "0160014805a001a001002ef3441f00660000a001a001a0f58104dfb0fa06e0cbfa03dfcef0060000b10301000dd04c721aa001030c574134584142ab0e01029ad6fe039d8ef30690021d00b75d",
+    "0160014805a001a001002ef3441f00660000a001a001a0f58104dfb0fa06e0cbfa03dfcef0060000b10301000dd04c721aa001030c574134584142ab0e0102a0d0fd03b3ddf406f2011d004113",
+    "0160014805a001a001002ef3441f00660000a001a001a0f58104dfb0fa06e0cbfa03dfcef0060000b10301000dd04c7219a001030a4b3258595aab0e0102a6cafc03c9acf606e8021d00104e",
+    "0160014805a001a001002ef3441f00660000a001a001a0f58104dfb0fa06e0cbfa03dfcef0060000b10301000dd04c7219a001030a4b3258595aab0e0102aeb8ff03dd8af306ca021d00c525",
+    "0160014805a001a001002ef3441f00660000a001a001a0f58104dfb0fa06e0cbfa03dfcef0060000b10301000dd04c7219a001030a4b3258595aab0e0102b4b2fe03f3d9f406ac021d00e329",
+    "0160014805a001a001002ef3441f00660000a001a001a0f58104dfb0fa06e0cbfa03dfcef0060000b10301000dd04c7219a001030a4b3258595aab0e0102baacfd0389a9f6068e021d00b040",
+    "0160014805a001a001002ef3441f00660000a001a001a0f58104dfb0fa06e0cbfa03dfcef0060000b10301000dd04c7219a001030a4b3258595aab0e0102c0a0fe03dfbff506f0011d00c1da"
   ],
-  "compiled_stream_hex": "0161014805a001a001002ef3707ea44778c400054b3258595aa1870d490ea17010fa70a1de3e18e5a11ebfe09ba4a04ad4b906574134584142a11e563833a112638b8ca17d5561e2a1e03b4468a4f0296ba6064b4130585454a1aca35c4ca1e88c2bcba105badc05a144bc233da4e0aba738055731515448a1ada6b27aa174ca61faa1a1b94cf8a1b8254271bc1744c90100660000a001a001a0c7bd03dfb3f607e09db603dfd1ec0700000e80209e01e101071300f001008574a9691e02fa850196cf011e04fa850196cf011e0687ee02eba1031e08fa850196cf01750afa850196cf011e0cfa8501eba1031e0e87ee0296cf011e10fa850196cf011e12fa8501eba1037514fa850196cf011e1687ee0296cf011e18fa8501eba1031e1afa850196cf011e1c87ee0296cf01751efa8501eba1031e20fa850196cf011e22fa850196cf011e2487ee02eba1031e2668c0f2b903dfc2f1079d0400d7e77207a001030768db1064a0",
-  "source_reference_entries_hex": "a44778c400054b3258595aa1870d490ea17010fa70a1de3e18e5a11ebfe09ba4a04ad4b906574134584142a11e563833a112638b8ca17d5561e2a1e03b4468a4f0296ba6064b4130585454a1aca35c4ca1e88c2bcba105badc05a144bc233da4e0aba738055731515448a1ada6b27aa174ca61faa1a1b94cf8a1b8254271",
+  "compiled_hex": "0161014805a001a001002ef370ce013c37d155cec956d29705573151544839da1f0436fd7b3c2f396b39a6c7cf1657d2395bf39dba0e37434039a47277dc32bb061a3cb46db69e1d783770064b4130585454397b01b59213cf55ea39259b3e59e873240139aa0aa0527283c2da398e63a6d9543fca863c829c1ac0475dfaaa0657413458414239fc9ae56af53cd3323965d640b4ebb768c2392d2f5bd607b5462a394843d36afca200cc3c4e1c935ffbf27782054b3258595a3988103e1dc945836039dadd7912ae86fb80395717b01d9eb8a6d739b8c94005d5d8a10999a544b80100660000a001a001a0f58104dfb0fa06e0cbfa03dfcef00600000e80208a01e101071300ee0288ee02eca1031df9850195cf011df9850195cf011df98501eca1031d88ee0295cf0176f9850195cf011df98501eca1031d88ee0295cf011df9850195cf011df98501eca10376f9850195cf011d88ee0295cf011df98501eca1031df9850195cf011df9850195cf017688ee02eca1031df9850195cf011df9850195cf011d8674aa691d68c4d3fc0389bef6069d04062b3139d1197207a001030768db1064a0",
+  "signed_hex": "0161014805a001a001002ef370ce013c37d155cec956d29705573151544839da1f0436fd7b3c2f396b39a6c7cf1657d2395bf39dba0e37434039a47277dc32bb061a3cb46db69e1d783770064b4130585454397b01b59213cf55ea39259b3e59e873240139aa0aa0527283c2da398e63a6d9543fca863c829c1ac0475dfaaa0657413458414239fc9ae56af53cd3323965d640b4ebb768c2392d2f5bd607b5462a394843d36afca200cc3c4e1c935ffbf27782054b3258595a3988103e1dc945836039dadd7912ae86fb80395717b01d9eb8a6d739b8c94005d5d8a10999a544b80100660000a001a001a0f58104dfb0fa06e0cbfa03dfcef00600000e80208a01e101071300ee0288ee02eca1031df9850195cf011df9850195cf011df98501eca1031d88ee0295cf0176f9850195cf011df98501eca1031d88ee0295cf011df9850195cf011df98501eca10376f9850195cf011d88ee0295cf011df98501eca1031df9850195cf011df9850195cf017688ee02eca1031df9850195cf011df9850195cf011d8674aa691d68c4d3fc0389bef6069d04062b3139d1197207a001030768db1064a07250aa010768db100856475aa75463474c40c34fe1e67b2ac6418ac1ec20bf5f06ffb3112d279c3860715febadd96572a418386475d71c69d998256da8adeaed95d299230d4b61d76806e3c96831b85d7a025484",
+  "attributed_hex": "0161014805a001a001002ef344e70100660000a001a001a0f58104dfb0fa06e0cbfa03dfcef00600000e8020b901e101171300ee0204055731515448064b413058545406574134584142054b3258595a0088ee02eca1031d00f9850195cf011d00f9850195cf011d00f98501eca1031d0088ee0295cf017601f9850195cf011d01f98501eca1031d0188ee0295cf011d01f9850195cf011d01f98501eca1037602f9850195cf011d0288ee0295cf011d02f98501eca1031d02f9850195cf011d02f9850195cf01760388ee02eca1031d03f9850195cf011d03f9850195cf011d038674aa691d0368c4d3fc0389bef6069d04062b31399b147207a001030768db1064a0",
   "points": [
     {
-      "ref_ordinal": 0,
-      "source_id": "4778c400",
-      "owner": "K2XYZ",
-      "time_since_epoch": 120,
-      "lat_e5": 3620000,
-      "lon_e5": -8270000
-    },
-    {
-      "ref_ordinal": 1,
-      "source_id": "870d490e",
-      "owner": "K2XYZ",
-      "time_since_epoch": 135,
-      "lat_e5": 3612573,
-      "lon_e5": -8276741
-    },
-    {
-      "ref_ordinal": 2,
-      "source_id": "7010fa70",
-      "owner": "K2XYZ",
-      "time_since_epoch": 150,
-      "lat_e5": 3621146,
-      "lon_e5": -8263482
-    },
-    {
-      "ref_ordinal": 3,
-      "source_id": "de3e18e5",
-      "owner": "K2XYZ",
-      "time_since_epoch": 165,
-      "lat_e5": 3629719,
-      "lon_e5": -8250223
-    },
-    {
-      "ref_ordinal": 4,
-      "source_id": "1ebfe09b",
-      "owner": "K2XYZ",
-      "time_since_epoch": 180,
-      "lat_e5": 3606291,
-      "lon_e5": -8276965
-    },
-    {
-      "ref_ordinal": 5,
-      "source_id": "a04ad4b9",
-      "owner": "WA4XAB",
-      "time_since_epoch": 121,
-      "lat_e5": 3614864,
-      "lon_e5": -8263706
-    },
-    {
-      "ref_ordinal": 6,
-      "source_id": "1e563833",
-      "owner": "WA4XAB",
-      "time_since_epoch": 136,
-      "lat_e5": 3623437,
-      "lon_e5": -8250447
-    },
-    {
-      "ref_ordinal": 7,
-      "source_id": "12638b8c",
-      "owner": "WA4XAB",
-      "time_since_epoch": 151,
-      "lat_e5": 3632010,
-      "lon_e5": -8277189
-    },
-    {
-      "ref_ordinal": 8,
-      "source_id": "7d5561e2",
-      "owner": "WA4XAB",
-      "time_since_epoch": 166,
-      "lat_e5": 3608582,
-      "lon_e5": -8263930
-    },
-    {
-      "ref_ordinal": 9,
-      "source_id": "e03b4468",
-      "owner": "WA4XAB",
-      "time_since_epoch": 181,
-      "lat_e5": 3617155,
-      "lon_e5": -8250671
-    },
-    {
-      "ref_ordinal": 10,
-      "source_id": "f0296ba6",
-      "owner": "KA0XTT",
-      "time_since_epoch": 122,
-      "lat_e5": 3625728,
-      "lon_e5": -8277413
-    },
-    {
-      "ref_ordinal": 11,
-      "source_id": "aca35c4c",
-      "owner": "KA0XTT",
-      "time_since_epoch": 137,
-      "lat_e5": 3634301,
-      "lon_e5": -8264154
-    },
-    {
-      "ref_ordinal": 12,
-      "source_id": "e88c2bcb",
-      "owner": "KA0XTT",
-      "time_since_epoch": 152,
-      "lat_e5": 3610873,
-      "lon_e5": -8250895
-    },
-    {
-      "ref_ordinal": 13,
-      "source_id": "05badc05",
-      "owner": "KA0XTT",
-      "time_since_epoch": 167,
-      "lat_e5": 3619446,
-      "lon_e5": -8277637
-    },
-    {
-      "ref_ordinal": 14,
-      "source_id": "44bc233d",
-      "owner": "KA0XTT",
-      "time_since_epoch": 182,
-      "lat_e5": 3628019,
-      "lon_e5": -8264378
-    },
-    {
-      "ref_ordinal": 15,
-      "source_id": "e0aba738",
-      "owner": "W1QTH",
-      "time_since_epoch": 123,
-      "lat_e5": 3604591,
-      "lon_e5": -8251119
-    },
-    {
-      "ref_ordinal": 16,
-      "source_id": "ada6b27a",
-      "owner": "W1QTH",
-      "time_since_epoch": 138,
-      "lat_e5": 3613164,
-      "lon_e5": -8277861
-    },
-    {
-      "ref_ordinal": 17,
-      "source_id": "74ca61fa",
-      "owner": "W1QTH",
-      "time_since_epoch": 153,
-      "lat_e5": 3621737,
-      "lon_e5": -8264602
-    },
-    {
-      "ref_ordinal": 18,
-      "source_id": "a1b94cf8",
-      "owner": "W1QTH",
-      "time_since_epoch": 168,
-      "lat_e5": 3630310,
-      "lon_e5": -8251343
-    },
-    {
-      "ref_ordinal": 19,
-      "source_id": "b8254271",
+      "row": 1,
       "owner": "W1QTH",
       "time_since_epoch": 183,
-      "lat_e5": 3606882,
-      "lon_e5": -8278085
+      "lat_e5": 4166882,
+      "lon_e5": -7262085,
+      "source_id": "37d155cec956d297"
+    },
+    {
+      "row": 2,
+      "owner": "W1QTH",
+      "time_since_epoch": 168,
+      "lat_e5": 4190310,
+      "lon_e5": -7235343,
+      "source_id": "da1f0436fd7b3c2f"
+    },
+    {
+      "row": 3,
+      "owner": "W1QTH",
+      "time_since_epoch": 153,
+      "lat_e5": 4181737,
+      "lon_e5": -7248602,
+      "source_id": "6b39a6c7cf1657d2"
+    },
+    {
+      "row": 4,
+      "owner": "W1QTH",
+      "time_since_epoch": 138,
+      "lat_e5": 4173164,
+      "lon_e5": -7261861,
+      "source_id": "5bf39dba0e374340"
+    },
+    {
+      "row": 5,
+      "owner": "W1QTH",
+      "time_since_epoch": 123,
+      "lat_e5": 4164591,
+      "lon_e5": -7235119,
+      "source_id": "a47277dc32bb061a"
+    },
+    {
+      "row": 6,
+      "owner": "KA0XTT",
+      "time_since_epoch": 182,
+      "lat_e5": 4188019,
+      "lon_e5": -7248378,
+      "source_id": "b46db69e1d783770"
+    },
+    {
+      "row": 7,
+      "owner": "KA0XTT",
+      "time_since_epoch": 167,
+      "lat_e5": 4179446,
+      "lon_e5": -7261637,
+      "source_id": "7b01b59213cf55ea"
+    },
+    {
+      "row": 8,
+      "owner": "KA0XTT",
+      "time_since_epoch": 152,
+      "lat_e5": 4170873,
+      "lon_e5": -7234895,
+      "source_id": "259b3e59e8732401"
+    },
+    {
+      "row": 9,
+      "owner": "KA0XTT",
+      "time_since_epoch": 137,
+      "lat_e5": 4194301,
+      "lon_e5": -7248154,
+      "source_id": "aa0aa0527283c2da"
+    },
+    {
+      "row": 10,
+      "owner": "KA0XTT",
+      "time_since_epoch": 122,
+      "lat_e5": 4185728,
+      "lon_e5": -7261413,
+      "source_id": "8e63a6d9543fca86"
+    },
+    {
+      "row": 11,
+      "owner": "WA4XAB",
+      "time_since_epoch": 181,
+      "lat_e5": 4177155,
+      "lon_e5": -7234671,
+      "source_id": "829c1ac0475dfaaa"
+    },
+    {
+      "row": 12,
+      "owner": "WA4XAB",
+      "time_since_epoch": 166,
+      "lat_e5": 4168582,
+      "lon_e5": -7247930,
+      "source_id": "fc9ae56af53cd332"
+    },
+    {
+      "row": 13,
+      "owner": "WA4XAB",
+      "time_since_epoch": 151,
+      "lat_e5": 4192010,
+      "lon_e5": -7261189,
+      "source_id": "65d640b4ebb768c2"
+    },
+    {
+      "row": 14,
+      "owner": "WA4XAB",
+      "time_since_epoch": 136,
+      "lat_e5": 4183437,
+      "lon_e5": -7234447,
+      "source_id": "2d2f5bd607b5462a"
+    },
+    {
+      "row": 15,
+      "owner": "WA4XAB",
+      "time_since_epoch": 121,
+      "lat_e5": 4174864,
+      "lon_e5": -7247706,
+      "source_id": "4843d36afca200cc"
+    },
+    {
+      "row": 16,
+      "owner": "K2XYZ",
+      "time_since_epoch": 180,
+      "lat_e5": 4166291,
+      "lon_e5": -7260965,
+      "source_id": "4e1c935ffbf27782"
+    },
+    {
+      "row": 17,
+      "owner": "K2XYZ",
+      "time_since_epoch": 165,
+      "lat_e5": 4189719,
+      "lon_e5": -7234223,
+      "source_id": "88103e1dc9458360"
+    },
+    {
+      "row": 18,
+      "owner": "K2XYZ",
+      "time_since_epoch": 150,
+      "lat_e5": 4181146,
+      "lon_e5": -7247482,
+      "source_id": "dadd7912ae86fb80"
+    },
+    {
+      "row": 19,
+      "owner": "K2XYZ",
+      "time_since_epoch": 135,
+      "lat_e5": 4172573,
+      "lon_e5": -7260741,
+      "source_id": "5717b01d9eb8a6d7"
+    },
+    {
+      "row": 20,
+      "owner": "K2XYZ",
+      "time_since_epoch": 120,
+      "lat_e5": 4180000,
+      "lon_e5": -7254000,
+      "source_id": "b8c94005d5d8a109"
     }
-  ],
-  "original_stream_sizes": [
-    76,
-    76,
-    76,
-    76,
-    76,
-    77,
-    77,
-    77,
-    77,
-    77,
-    77,
-    77,
-    77,
-    77,
-    77,
-    76,
-    76,
-    76,
-    76,
-    76
-  ],
-  "relay_original_bytes": 1530,
-  "compiled_bytes": 359,
-  "ref_chunk_including_framing": 130,
-  "point_extension_bytes": 163,
-  "complete_digest": "b831a43966a30a5d",
-  "embedded_original_signatures": 0
+  ]
 }

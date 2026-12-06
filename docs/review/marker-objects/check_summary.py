@@ -1,14 +1,13 @@
-"""Compare one compiled object with byte-for-byte relay of twenty fictional V1 originals."""
+"""Measure ordered quotes and owner-only summaries against the same original streams."""
 
 import argparse
 import json
 
-from check_multipoint import marker, offsets, sample
-from check_vectors import EXT, HERE, ops_bytes
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from check_multipoint import offsets, sample
+from check_vectors import EXT, HERE
+from scribe import format as F, records, refs
 from scribe.builder import Builder
-
-from scribe import format as F
-from scribe import records, refs
 
 CALLS = ("K2XYZ", "WA4XAB", "KA0XTT", "W1QTH")
 EPOCH = 1735689600
@@ -17,122 +16,167 @@ EPOCH = 1735689600
 def card(author):
     b = Builder(160, 160)
     b.record("META", records.kv(records.META, AUTHOR=author))
-    b.mapview(0, 0, 160, 160, 36.5, -83.1, 35.9, -82.3, basemap="none")
+    b.mapview(0, 0, 160, 160, 42.1, -72.94, 41.5, -72.14, basemap="none")
     return b
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--write", action="store_true")
-    args = parser.parse_args()
-    originals = []
-    provenance = []
-    fields = []
-    points = sample("scatter", 20)
-    for i, pt in enumerate(points):
-        # Source-order grouping makes repeated REF origins cheap. Times reflect acquisition,
-        # including a backwards jump after each group, rather than compiler arrival order.
+def observations():
+    rows = []
+    for i, point in enumerate(sample("scatter", 20)):
         owner = CALLS[i // 5]
-        at = 120 + 15 * (i % 5) + i // 5
+        time = 120 + 15 * (i % 5) + i // 5
         b = card(owner)
-        b.record("WPT", 1, *pt, None, EPOCH + at, 29, "", "")
+        b.record("WPT", 1, *point, None, EPOCH + time, 29, "", "")
         b.cur.add("MWPT", 1, 0, 13)
-        raw = F.encode(b.build())
-        originals.append(raw)
-        ref = refs.make_ref(raw, "forward", 4, origin=owner)
-        if i % 5:
-            ref = refs.Ref("forward", ref.id, same_origin=True)
-        provenance.append(ref)
-        fields.append((owner, at, pt))
-    assert len({r.id for r in provenance}) == 20
-    w = F.W()
-    w.u8(0xE1)
-    w.u8(1)
-    w.u8(7)
-    w.u(19)
-    w.u(0)
-    w.s(fields[0][1])
-    deltas = list(offsets(points))
-    for i, (owner, t, pt) in enumerate(fields):
+        rows.append((owner, time, point, F.encode(b.build())))
+    # The compiler numbers this plot starting with the latest observation.
+    # The receiver never sorts the source entries. Other rows need not be chronological.
+    return list(reversed(rows))
+
+
+def number_rows(rows):
+    # Break a latest-time tie by arrival index. Preserve the other input rows in order.
+    newest = max(range(len(rows)), key=lambda i: (rows[i][1], i))
+    return [rows[newest], *rows[:newest], *rows[newest + 1 :]]
+
+
+def encode_summary(rows, *, attributed=False):
+    rows = number_rows(rows)
+    n = len(rows)
+    p = F.W()
+    p.u8(0xE1)
+    p.u8(1)
+    p.u8(7 | (16 if attributed else 0))
+    p.u(n - 1)
+    p.u(0)
+    p.s(rows[0][1])
+    owners = list(dict.fromkeys(row[0] for row in rows))
+    if attributed:
+        p.u(len(owners))
+        for owner in owners:
+            p.rawstr(owner)
+    quotes = []
+    prev = None
+    prev_time = rows[0][1]
+    deltas = iter(offsets([row[2] for row in rows]))
+    for i, (owner, time, _, original) in enumerate(rows):
         if i:
-            w.s(deltas[i - 1][0])
-            w.s(deltas[i - 1][1])
-            w.s(t - fields[i - 1][1])
-        w.u(i << 1)  # p-entry ordinal, no owner override
-    ext = ("XOP", EXT, bytes(w.b))
+            dy, dx = next(deltas)
+            p.s(dy)
+            p.s(dx)
+            p.s(time - prev_time)
+        if attributed:
+            p.u(owners.index(owner))
+        else:
+            quotes.append(
+                refs.Ref(
+                    "quote",
+                    refs.message_id(original, 8),
+                    origin=owner if owner != prev else None,
+                    same_origin=owner == prev,
+                )
+            )
+        prev, prev_time = owner, time
     b = card("W1AW")
-    b.cur.add(*ext)
-    b.cur.add(*marker(points[0]))
-    baseline = F.encode(b.build())
-    summary = F.encode(refs.with_refs(b.build(), provenance))
-    received = F.decode(summary)
-    table = refs.refs_of(received)
-    r = F.R(ext[2])
-    assert (r.u8(), r.u8(), r.u8(), r.u(), r.u()) == (225, 1, 7, 19, 0)
+    b.cur.add("XOP", EXT, bytes(p.b))
+    b.cur.add("GEOMARK", *rows[0][2], 541, f"+{n - 1}" if n > 1 else "")
+    return F.encode(refs.with_refs(b.build(), quotes) if quotes else b.build())
+
+
+def verify(data, rows, attributed):
+    rows = number_rows(rows)
+    doc = F.decode(data)
+    table = [entry for entry in refs.refs_of(doc) if entry.rel_name == "quote"]
+    ops = [op for c in doc if c.type == "D" for op in c.ops]
+    mark = next(o for o in ops if o[0] == "GEOMARK")
+    assert (
+        mark[1:3] == rows[0][2]
+        and rows[0][1] == max(v[1] for v in rows)
+        and mark[4] == (f"+{len(rows) - 1}" if len(rows) > 1 else "")
+    )
+    r = F.R(next(o[2] for o in ops if o[0] == "XOP"))
+    assert (r.u8(), r.u8(), r.u8()) == (225, 1, 23 if attributed else 7)
+    n = r.u() + 1
+    assert n == len(rows) and r.u() == 0
     t = r.s()
-    y, x = points[0]
-    prev_origin = None
-    actual = []
-    for i in range(20):
+    y, x = mark[1:3]
+    owner = None
+    owners = [r.raw(r.u()).decode() for _ in range(r.u())] if attributed else []
+    assert len(table) == (0 if attributed else n)
+    for i, row in enumerate(rows):
         if i:
             y += r.s()
-            x += r.s()
+            x = (x + r.s() + 18000000) % 36000000 - 18000000
             t += r.s()
-        word = r.u()
-        entry = table[word >> 1]
-        assert word % 2 == 0
-        original = next(
-            o for o in originals if refs.message_id(o, len(entry.id)) == entry.id
+        if attributed:
+            owner = owners[r.u()]
+        else:
+            entry = table[i]
+            assert entry.rel_name == "quote" and entry.id == refs.message_id(row[3], 8)
+            owner = owner if entry.same_origin else entry.origin
+        obs = [op for c in F.decode(row[3]) if c.type == "r" for op in c.ops]
+        assert (owner, t, (y, x)) == (
+            records.unkv(records.META, obs[0][1])["AUTHOR"],
+            obs[1][5] - EPOCH,
+            obs[1][2:4],
         )
-        owner = entry.origin if entry.origin is not None else prev_origin
-        prev_origin = owner
-        assert entry.rel_name == "forward"
-        recordops = [op for c in F.decode(original) if c.type == "r" for op in c.ops]
-        original_owner = records.unkv(records.META, recordops[0][1])["AUTHOR"]
-        wpt = recordops[1]
-        assert (owner, t, (y, x)) == (original_owner, wpt[5] - EPOCH, tuple(wpt[2:4]))
-        actual.append(
-            {
-                "ref_ordinal": word >> 1,
-                "source_id": entry.id.hex(),
-                "owner": owner,
-                "time_since_epoch": t,
-                "lat_e5": y,
-                "lon_e5": x,
-            }
-        )
-    assert r.p == len(ext[2])
-    out = {
-        "name": "compiled-20",
-        "compiler": "W1AW",
-        "original_streams_hex": [b.hex() for b in originals],
-        "compiled_stream_hex": summary.hex(),
-        "source_reference_entries_hex": refs.encode_entries(provenance).hex(),
-        "points": actual,
-        "original_stream_sizes": list(map(len, originals)),
-        "relay_original_bytes": sum(map(len, originals)),
-        "compiled_bytes": len(summary),
-        "ref_chunk_including_framing": len(summary) - len(baseline),
-        "point_extension_bytes": len(ops_bytes([ext])),
-        "complete_digest": refs.message_id(summary, 8).hex(),
-        "embedded_original_signatures": 0,
-    }
-    path = HERE / "compiled-vector.json"
-    if args.write:
-        path.write_text(json.dumps(out, indent=2) + "\n")
-    else:
-        assert out == json.loads(path.read_text())
-    print(
-        {
-            k: out[k]
-            for k in (
-                "relay_original_bytes",
-                "compiled_bytes",
-                "ref_chunk_including_framing",
-                "point_extension_bytes",
-                "complete_digest",
+    assert r.p == r.end
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--write", action="store_true")
+    args = ap.parse_args()
+    rows = observations()
+    summary = encode_summary(rows)
+    attributed = encode_summary(rows, attributed=True)
+    verify(summary, rows, False)
+    verify(attributed, rows, True)
+    # Public deterministic fixture key. Verify the compiler's signature over the entire unsigned prefix.
+    key = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
+    sig = records.sign_stream(summary, key, "W1AW")
+    signed = summary + F.frame_chunk(F.Chunk("r", ops=[sig]))
+    assert records.verify_stream(
+        signed, {sig[3]: key.public_key().public_bytes_raw()}
+    ) == [("W1AW", True)]
+    # Two reports from the same admitted object require two quotes, including a repeated ID.
+    repeated = [rows[0], rows[0]]
+    verify(encode_summary(repeated), repeated, False)
+    for small in ([rows[0]], [rows[-1], rows[0], rows[1]]):
+        for tier in (False, True):
+            verify(encode_summary(small, attributed=tier), small, tier)
+    raw = sum(len(r[3]) for r in rows)
+    out = dict(
+        compiler="W1AW",
+        compiled_bytes=len(summary),
+        signed_bytes=len(signed),
+        attributed_bytes=len(attributed),
+        relay_original_bytes=raw,
+        wrapper_bytes_direct=sum(3 + len(r[0]) for r in rows),
+        wrapper_bytes_one_relay=sum(3 + len(r[0]) + 5 for r in rows),
+        originals_hex=[r[3].hex() for r in rows],
+        compiled_hex=summary.hex(),
+        signed_hex=signed.hex(),
+        attributed_hex=attributed.hex(),
+        points=[
+            dict(
+                row=i + 1,
+                owner=o,
+                time_since_epoch=t,
+                lat_e5=pt[0],
+                lon_e5=pt[1],
+                source_id=refs.message_id(data, 8).hex(),
             )
-        }
+            for i, (o, t, pt, data) in enumerate(rows)
+        ],
+    )
+    file = HERE / "compiled-vector.json"
+    if args.write:
+        file.write_text(json.dumps(out, indent=2) + "\n")
+    else:
+        assert json.loads(file.read_text()) == out
+    print(
+        {k: v for k, v in out.items() if k.endswith("bytes") or k.startswith("wrapper")}
     )
 
 

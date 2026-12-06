@@ -1,6 +1,7 @@
 """Offline review compositor. Run with the repo's scribe package, PyGObject, Pillow and NumPy."""
 
 import json
+import sys
 from functools import lru_cache
 from html import escape
 from pathlib import Path
@@ -9,12 +10,15 @@ import gi
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from scribe import mapmarkers as pilot
+from scribe import mapmarkers as pilot, themes
 
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import GdkPixbuf
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT.parents[2] / "tools"))
+import render_map_site as site
+
 OUT = ROOT / "sheets"
 ROWS = json.loads((ROOT / "registry.json").read_text())["glyphs"]
 BY_KEY = {r["scribe_key"]: r for r in ROWS}
@@ -124,7 +128,7 @@ def raster(svg, size):
     ).convert("RGB")
 
 
-@lru_cache(maxsize=16000)
+@lru_cache(maxsize=6400)
 def tile(
     key,
     flavor,
@@ -136,12 +140,54 @@ def tile(
     affiliation=None,
     width=2.3,
     halo=True,
+    underlay=None,
 ):
     r = BY_KEY[key]
+    if r["presentation"] == "alias":
+        return tile(
+            r["canonical_key"],
+            flavor,
+            mode,
+            theme,
+            size,
+            state,
+            heading,
+            affiliation,
+            width,
+            halo,
+            underlay,
+        )
     paper, ink = PAPER[theme], INK[theme]
+    pilot_theme = "modern" if theme == "light" else "dark"
+    if (
+        flavor == "Clean"
+        and mode == "color"
+        and key.startswith("wp.")
+        and not (state or affiliation or heading is not None)
+    ):
+        # Same geometry, role resolver and actual renderer as the approved-look pilot.
+        bg = underlay or themes.get(pilot_theme)["colors"]["paper"]
+        wire = {1.7: 3, 2.3: 4, 4.0: 8}[width]
+        if size == 13:
+            art, _ = site.fixed_proof(
+                r["legacy_use"], "Compound", pilot_theme, wire, bg
+            )
+        else:
+            art = site.proof(r["legacy_use"], "Compound", pilot_theme, size, wire, bg)
+        if underlay:
+            return art
+        art = art.crop(art.getbbox())
+        art.thumbnail((size, size), Image.Resampling.LANCZOS)
+        cell = Image.new("RGB", (size, size), bg)
+        cell.paste(art, ((size - art.width) // 2, (size - art.height) // 2), art)
+        return cell
+    if underlay and themes.contrast(ink, underlay) > themes.contrast(paper, underlay):
+        paper, ink = ink, paper
     role = PAINT[r["fill_role"]][theme == "dark"] if mode == "color" else ink
     # APRS has a colored pictogram on paper, Incident has a category tab, Tactical
     # uses a heavy perimeter and reverse-ink footer, Clean uses the completely filled face.
+    if underlay and mode == "color":
+        role = max(PAINT[r["fill_role"]], key=lambda c: themes.contrast(c, paper))
     shape = SHAPES[r["frame"]]
     filled = flavor == "Clean"
     face = role if filled else paper
@@ -194,6 +240,41 @@ def tile(
         "priority": "M6 1v5m0 2v2",
     }
     if state:
+        # Frame treatment remains visible around the full interior in one ink.
+        # Clear the existing class stroke before drawing an interrupted outline.
+        svg.append(path(shape, fill="none", stroke=paper, **{"stroke-width": 4.4}))
+        stroke = {
+            "planned": "3 3",
+            "active": "",
+            "closed": "",
+            "damaged": "7 3 1 3",
+            "priority": "",
+        }[state]
+        svg.append(
+            path(
+                shape,
+                fill="none",
+                stroke=ink,
+                **{
+                    "stroke-width": 3.8 if state == "priority" else 2,
+                    "stroke-dasharray": stroke or "none",
+                },
+            )
+        )
+        if state in ("active", "priority"):
+            svg.append(
+                path(
+                    shape,
+                    transform="translate(2,2) scale(.857)",
+                    fill="none",
+                    stroke=ink,
+                    **{"stroke-width": 1.4},
+                )
+            )
+        elif state == "closed":
+            svg.append(
+                path("M3 25L25 3", fill="none", stroke=ink, **{"stroke-width": 2})
+            )
         svg.extend(
             [
                 f'<rect x="0" y="0" width="12" height="12" fill="{paper}"/>',
@@ -266,9 +347,7 @@ def contact(group, flavor, mode):
             lines = [name[:split], name[split:].strip()]
         else:
             lines = [name]
-        d.text(
-            (8, y + 3), str(r["draft_value"]), font=font(12, True), fill=INK["light"]
-        )
+        d.text((8, y + 3), r["review_id"], font=font(12, True), fill=INK["light"])
         for k, line in enumerate(lines):
             d.text((48, y + 3 + k * 15), line, font=font(12), fill=INK["light"])
         for j, theme in enumerate(PAPER):
@@ -318,7 +397,7 @@ def comparisons():
                 r = BY_KEY[key]
                 d.text(
                     (3, y + 6),
-                    f"{r['draft_value']}  {r['name']}",
+                    f"{r['review_id']}  {r['name']}",
                     font=font(11),
                     fill=INK[theme],
                 )
@@ -371,14 +450,12 @@ def main():
         page = [
             f"# {flavor} marker proofs",
             "",
-            "Both sizes are device pixels at 100% zoom. Each row gives the draft value, then 13 and 26 px on light and dark paper. Each simulation transforms the corresponding color sheet.",
+            "Both sizes are device pixels at 100% zoom. Each row gives the review row, then 13 and 26 px on light and dark paper. Each simulation transforms the corresponding color sheet.",
             "",
         ]
         for i, g in enumerate(groups, 1):
             stem = f"{flavor.lower()}-{i:02}"
-            page.extend(
-                [f"## {g[0]['draft_value']} through {g[-1]['draft_value']}", ""]
-            )
+            page.extend([f"## {g[0]['review_id']} through {g[-1]['review_id']}", ""])
             for mode in ("color", "mono"):
                 im = contact(g, flavor, mode)
                 if mode == "mono":

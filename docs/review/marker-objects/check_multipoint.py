@@ -7,6 +7,8 @@ import itertools
 import json
 import math
 import tempfile
+
+import pytest
 from pathlib import Path
 
 from check_vectors import (
@@ -53,15 +55,16 @@ def offsets(points):
         yield c - a, (d - b + 18000000) % 36000000 - 18000000
 
 
-def pack(mode, points, *, grid=None, override=False, action=None, native=False):
+def pack(mode, points, *, grid=None, override=False, action=None):
     n = len(points)
-    timed = mode == "track" and not native
+    native = mode in ("track", "area")
+    if mode == "area" and len(set(points)) < 3:
+        raise ValueError("an AREA needs three distinct vertices")
     w = F.W()
     w.u8(0xE1)
     w.u8(1)  # Aggregate on a GEOMARK anchor; optional Incident hint.
     flags = (
         ("scatter", "track", "area").index(mode)
-        | (4 if timed else 0)
         | (8 if grid else 0)
         | (16 if override else 0)
         | (32 if action == "append" else 64 if action == "patch" else 0)
@@ -85,13 +88,9 @@ def pack(mode, points, *, grid=None, override=False, action=None, native=False):
     if native:
         w.u(0)  # ordinal in r records, not a new record identity
     else:
-        if timed:
-            w.s(150 if action == "append" else 120)
-        for index, (dy, dx) in enumerate(offsets(points), 1):
+        for dy, dx in offsets(list(reversed(points))):
             w.s(dy)
             w.s(dx)
-            if timed:
-                w.u(4 + index % 3)
     if override:
         w.u(1)
         w.u(n - 1)
@@ -100,9 +99,9 @@ def pack(mode, points, *, grid=None, override=False, action=None, native=False):
     return ("XOP", EXT, bytes(w.b))
 
 
-def legacy_geometry(mode, points):
+def legacy_geometry(mode, points, t0=1735689720):
     if mode == "track":
-        t = 1735689720
+        t = t0
         fixes = []
         for i, (lat, lon) in enumerate(points):
             if i:
@@ -119,7 +118,12 @@ def expected_deltas(ext, points):
     flags = r.u8()
     mode = flags & 3
     n = r.u() + 1
-    if mode == 3 or n > 256 or (mode == 2 and len(set(points)) < 3):
+    if (
+        mode == 3
+        or n > 256
+        or (mode in (1, 2) and not flags & 128)
+        or (mode == 2 and len(set(points)) < 3)
+    ):
         raise ValueError("invalid geometry")
     mask = r.u()
     assert r.u8() == 2 and r.raw(r.u()) == b"W1AW"
@@ -129,21 +133,17 @@ def expected_deltas(ext, points):
         v = r.u()
         k = r.u8()
         centre = maps.from_maidenhead(records.grid_unpack(v, k))[:2]
-        assert points[0] == tuple(round(x * 1e5) for x in centre)
+        assert points[-1] == tuple(round(x * 1e5) for x in centre)
     if flags & 64:
         assert (r.u(), r.u()) == (1, 1)
     if flags & 128:
         assert r.u() == 0
     else:
-        if flags & 4:
-            assert r.s() == (150 if flags & 32 else 120)
-        out = [points[0]]
+        out = [points[-1]]
         for i in range(1, n):
             y, x = out[-1]
             out.append((y + r.s(), (x + r.s() + 18000000) % 36000000 - 18000000))
-            if flags & 4:
-                assert r.u() == 4 + i % 3
-        assert out == points
+        assert out == list(reversed(points))
     if flags & 16:
         assert [r.u(), r.u(), r.u(), r.u8()] == [1, n - 1, 4, 5]
     assert r.p == len(ext[2])
@@ -175,35 +175,33 @@ def main():
 
     def case(mode, n, name=None, points=None, **options):
         points = sample(mode, n) if points is None else points
+        mark = ("GEOMARK", *points[-1], 541, f"+{n - 1}" if n > 1 else "")
+        native = mode in ("track", "area")
+        rec, draw = (
+            legacy_geometry(
+                mode,
+                points,
+                1735689750 if options.get("action") == "append" else 1735689720,
+            )
+            if native
+            else ([], [])
+        )
         ext = pack(mode, points, **options)
-        mark = marker(points[0])
-        raw = ops_bytes([ext, mark])
-        row = {
-            "name": name or f"{mode}-{n}",
-            "mode": mode,
-            "n": n,
-            "anchor_e5": points[0],
-            "last_e5": points[-1],
-            "op_hex": raw.hex(),
-            "expected": "compose",
-        }
-        if mode == "area" and n < 3:
-            try:
-                expected_deltas(ext, points)
-            except ValueError:
-                row["expected"] = "issued anchor only"
-            else:
-                raise AssertionError("degenerate polygon admitted")
-        else:
-            expected_deltas(ext, points)
-        vectors.append(row)
+        expected_deltas(ext, points)
+        raw = ops_bytes(rec + [ext, mark] + draw)
+        vectors.append(
+            dict(
+                name=name or f"{mode}-{n}",
+                mode=mode,
+                n=n,
+                anchor_e5=points[-1],
+                label=mark[4],
+                legacy_records_hex=ops_bytes(rec).hex(),
+                draw_hex=ops_bytes([ext, mark] + draw).hex(),
+                expected="compose",
+            )
+        )
         if not name:
-            full = None
-            if mode in ("track", "area") and row["expected"] == "compose":
-                rec, draw = legacy_geometry(mode, points)
-                full = len(
-                    ops_bytes(rec + [pack(mode, points, native=True), mark] + draw)
-                )
             ledger.append(
                 [
                     mode,
@@ -211,63 +209,70 @@ def main():
                     len(raw),
                     len(separate(points, mode)),
                     len(separate(points, mode, True)),
-                    full,
                 ]
             )
-        return ext, mark
+        return ext, mark, rec, draw
 
     with tempfile.TemporaryDirectory() as td:
         for mode in ("scatter", "track", "area"):
             for n in (1, 5, 20, 100):
-                e, m = case(mode, n)
-                legacy_check("geo", [m], e, [], args.native, Path(td))
-    centre = tuple(round(x * 1e5) for x in maps.from_maidenhead("EM86ng")[:2])
+                if mode == "area" and n == 1:
+                    with pytest.raises(ValueError):
+                        pack(mode, sample(mode, n))
+                    continue
+                e, m, rec, draw = case(mode, n)
+                legacy_check("geo", [m], e, draw, args.native, Path(td), record_ops=rec)
+    for mode in ("track", "area"):
+        points = sample(mode, 5)
+        op = pack(mode, points)
+        body = bytearray(op[2])
+        body[2] &= 0x7F
+        with pytest.raises(ValueError):
+            expected_deltas(("XOP", EXT, bytes(body)), points)
+        vectors.append(
+            dict(
+                name="retired-inline-" + mode,
+                private_body_hex=body.hex(),
+                expected="reject binding without native geometry flag; draw V1 carrier",
+            )
+        )
+    centre = tuple(round(x * 1e5) for x in maps.from_maidenhead("FN31rt")[:2])
     case(
         "scatter",
         2,
         "grid-6",
-        points=[centre, (centre[0] + 2, centre[1] + 3)],
-        grid="EM86ng",
+        points=[(centre[0] + 2, centre[1] + 3), centre],
+        grid="FN31rt",
     )
     case("scatter", 2, "cross-antimeridian", points=[(100, 17999998), (101, -17999999)])
     case("scatter", 5, "shared-with-one-priority", override=True)
-    for mode in ["track", "area"]:
-        e, m = case(mode, 5, "reuse-" + mode, native=True)
-        rec, draw = legacy_geometry(mode, sample(mode, 5))
-        with tempfile.TemporaryDirectory() as td:
-            legacy_check("geo", [m], e, draw, args.native, Path(td), record_ops=rec)
-        vectors[-1].update(
-            record_ops_hex=ops_bytes(rec).hex(), legacy_draw_hex=ops_bytes(draw).hex()
-        )
-    pe, pm = case("track", 5, "parent")
-    parent = fixture("geo", [pm], pe, [], author="W1AW")
-    parent_doc = F.decode(parent)
-    draw_ops = [op for c in parent_doc if c.type == "D" for op in c.ops]
-    anchor_index = next(i for i, x in enumerate(draw_ops) if x[0] == "GEOMARK")
-    for action, relation in [("append", "reply"), ("patch", "supersede")]:
+    pe, pm, pr, pd = case("track", 5, "parent")
+    # Place META after GTRACK so the existing record ordinal remains zero.
+    author = ("META", records.kv(records.META, AUTHOR="W1AW"))
+    parent = fixture("geo", [pm], pe, pd, record_ops=[*pr, author])
+    for action, rel in [("append", "annotate"), ("patch", "supersede")]:
         pts = sample("track", 7)[5:] if action == "append" else [(LAT + 4, LON + 5)]
-        e, m = case("track", len(pts), action, points=pts, action=action)
+        e, m, rec, draw = case("track", len(pts), action, points=pts)
         target = refs.make_ref(
-            parent, relation, 8, origin="W1AW", target=refs.sel_ops(anchor_index, 1)
+            parent, rel, 8, origin="W1AW", target=refs.sel_records(0, 1)
         )
         child = F.encode(
             refs.with_refs(
-                F.decode(fixture("geo", [m], e, [], author="W1AW")), [target]
+                F.decode(fixture("geo", [m], e, draw, record_ops=[*rec, author])),
+                [target],
             )
         )
-        actual = refs.refs_of(F.decode(child))[0]
-        assert actual.id == refs.message_id(parent, 8) and actual.target.a == (
-            anchor_index,
-            1,
+        decoded = refs.refs_of(F.decode(child))[0]
+        assert (
+            decoded.id == refs.message_id(parent, 8)
+            and decoded.rel_name == rel
+            and decoded.target == refs.sel_records(0, 1)
         )
         vectors[-1].update(
             parent_stream_hex=parent.hex(),
             child_stream_hex=child.hex(),
-            relation=relation,
+            relation=rel,
             ref_entry_hex=refs.encode_entries([target]).hex(),
-            selector_D_op=anchor_index,
-            parent_id=target.id.hex(),
-            child_id=refs.message_id(child, 8).hex(),
         )
     buf = io.StringIO()
     cw = csv.writer(buf, lineterminator="\n")
@@ -278,7 +283,6 @@ def main():
             "aggregate_ops",
             "separate_objects",
             "batched_independent",
-            "aggregate_existing_record_and_old_line_or_area",
         ]
     )
     cw.writerows(ledger)

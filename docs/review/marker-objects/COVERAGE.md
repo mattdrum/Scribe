@@ -1,11 +1,11 @@
 # Registry coverage and reuse rights
 
-Snapshot **proposal.1** contains **241** candidate glyphs. A key such as `wp.repeater` is stable within this review. The `draft_value` column illustrates the budget and lookup scheme. These values occupy a proposed object-glyph namespace separate from USE and SCHEM. Numbers in that column have no V1 assignment. [Registry CSV](registry.csv) · [Equivalent JSON](registry.json)
+Snapshot **proposal.2** covers **241 source rows**. `R001`–`R241` label review rows. Only 129 canonical subjects carry a prefixed fixture value such as `D-0000`. Three source rows alias a canonical subject. The other 109 carry a generic APRS marker. The separate `legacy_use` column names the issued fallback. No value in the draft namespace is assigned. [Registry CSV](registry.csv) · [Equivalent JSON](registry.json)
 
-| Source or use case | Coverage in proposal.1 | Limit or decision |
+| Source or use case | Coverage in proposal.2 | Limit or decision |
 |---|---|---|
 | Issued SCRIBE waypoints | All 49 indices 0–48 retain their subjects, fallback USE IDs 512–560 and GPX identities. | Existing documents keep the issued lookup. The next-generation glyph may have a finer distinction than its fallback. |
-| APRS primary and alternate | All 94 printable positions in each table have an explicit disposition. Of 188 positions, 35 map to an issued-equivalent identity, 111 have a dedicated candidate, 38 are available/reserved entries and four are stream-control positions. | Preserve the incoming table byte, code and significant overlay when exporting. Available and non-geographic positions get no invented map meaning. The obsolete numbered circle remains distinguishable. The overlay catalogue is open-ended. Base-table coverage is complete; dedicated depictions of all overlay combinations are outside this snapshot. [188-position crosswalk](aprs-crosswalk.csv) · [Master tables](https://www.aprs.org/symbols/symbolsX.txt) · [Overlay updates](https://www.aprs.org/symbols/symbols-new.txt) |
+| APRS primary and alternate | All 94 printable positions in each table have an explicit disposition. Of 188 positions, 35 map to an issued-equivalent identity, 111 retain their original table/code without a glyph allocation (109 generic, two source aliases), 38 are available/reserved entries and four are stream-control positions. | Preserve the incoming table byte, code and significant overlay when exporting. Available and non-geographic positions get no invented map meaning. The original code distinguishes an obsolete numbered circle even when its picture is generic. The overlay catalogue is open-ended. Base-table coverage is complete; dedicated depictions of all overlay combinations are outside this snapshot. [188-position crosswalk](aprs-crosswalk.csv) · [Master tables](https://www.aprs.org/symbols/symbolsX.txt) · [Overlay updates](https://www.aprs.org/symbols/symbols-new.txt) |
 | NAPSG / DHS — urban search and rescue | 19 of 25 USAR standard subjects. Includes four levels of structure damage, detected/confirmed victims, shelter in place, evacuation, rescue and targeted search. | Resource-specific search progress and damage stay machine-readable even when too small to identify visually. |
 | NAPSG / DHS — SAR and incident command | Nine of 82 emergency-response resources, nine of 30 incident-intelligence subjects, 16 of 72 incident resources. Includes canine and swiftwater teams, initial planning point, repeaters, command post, EOC, base, camp, helibase, staging, triage and supply points. | Remaining resource types and NIMS position codes need a later standards review. |
 | NAPSG / FEMA — hazards, alerts, and EmComm | All 12 natural hazards, nine of 49 public alerts/warnings, four of 12 communications lifeline entries. Includes flood warning versus watch, evacuation, hazardous materials, dispatch, warnings infrastructure and responder communications. | The source catalogue has 1,019 entries. These seven sections contribute **78 exact code cross-references**, including three existing SCRIBE equivalents. The rest of the catalogue is outside this decision. [Code-by-code coverage](incident-crosswalk.csv) · [Pinned source catalogue](https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json) · [FEMA public-alert framework](https://www.fema.gov/sites/default/files/documents/fema_tip-36-symbology.pdf) |
@@ -17,23 +17,22 @@ Snapshot **proposal.1** contains **241** candidate glyphs. A key such as `wp.rep
 
 The two-character APRS code is case-sensitive and includes the table. SCRIBE's existing primary-style mnemonic for stock antenna 538 is `/r`; the APRS table uses `/r` for a repeater. Issued repeater 541 has the legacy mnemonic `/n`; APRS `/n` is a packet node. Issued shelter 534 has a legacy `/z` mnemonic; the APRS master places shelter in the alternate table. Issued triangle 515 is a generic shape; primary backslash describes a direction-finding station. Read old WPT indices via §15.4 and an APRS packet via its external table. Mapping solely by character loses meaning. For WPT → APRS export prefer an explicit original APRS record or exact cross-reference; decline an invented mapping. [Issued conventions](../../../spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1) · [Primary and alternate mappings](aprs-crosswalk.csv)
 
-### Proposed allocation blocks
+### Proposed reservations for later review
 
-| Logical glyph range | Intended use |
+| Review value range | Purpose |
 |---|---|
-| 0–48, 49–127 | Issued waypoint equivalents, then room for future V1-compatible geographic identities. |
-| 128–221, 222–255 | APRS primary candidate slot = 128 + ASCII − 33, then expansion. Slots corresponding to an alias, control or unassigned character stay vacant. |
-| 256–349, 350–511 | APRS alternate candidate slot = 256 + ASCII − 33, then future overlay-specific identities. |
-| 512–575 | Urban search, damage and victim observations. |
-| 576–639 | SAR response teams and resources. |
-| 640–703 | Incident intelligence and EmComm operations. |
-| 704–767 | ICS facilities and incident resources. |
-| 768–831 | Natural hazards. |
-| 832–863, 864–927 | Communications lifelines, then public alerts and warnings. |
-| 928–1023, 1024–1151 | Incident expansion, then general POIs. |
-| 1152–1279, 1280 onward | Ham operating sites and equipment, then future review. |
+| D-0000–D-0127 | 49 waypoint counterparts, then waypoint growth. |
+| D-0128–D-0511 | Unallocated. APRS interoperability uses the existing raw table/code/overlay and a crosswalk. |
+| D-0512–D-0575 | Urban search, damage and victim observations. |
+| D-0576–D-0639 | SAR response resources. |
+| D-0640–D-0703 | Incident intelligence and EmComm. |
+| D-0704–D-0767 | ICS and incident facilities. |
+| D-0768–D-0831 | Natural hazards. |
+| D-0832–D-0927 | Communications lifelines and public alerts. |
+| D-0928–D-1151 | Incident expansion and general POIs. |
+| D-1152–D-1279 | Ham sites and equipment. |
 
-After approval, add rows only through the project registry authority. Persist the registry revision with a local decoded observation. Never reallocate an issued meaning, including an alias. Recognition and source licence review precede a release snapshot. Separate mappings for APRS table controls let streams round-trip without consuming a visible glyph.
+An APRS character never computes a glyph value. The receiver retains the external symbol on the observation. APRS earthquake (alternate Q) references NAPSG earthquake (IAB), APRS obstruction (alternate x) references blocked route (AAQ), and NAPSG fire incident (AAO) references the issued fire subject. Each pair uses one canonical drawing and both source codes. Any later allocation requires approval and an append-only registry revision.
 
 ### Reuse decisions
 

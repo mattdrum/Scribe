@@ -39,7 +39,11 @@ def main():
     incidents = reader("incident-crosswalk.csv")
     assert len({r["catalog_code"] for r in incidents}) == len(incidents)
     assert all(r["scribe_key"] in BY_KEY for r in codes + incidents if r["scribe_key"])
-    assert len({r["draft_value"] for r in ROWS}) == len(BY_KEY) == len(ROWS)
+    assert len({r["review_id"] for r in ROWS}) == len(BY_KEY) == len(ROWS) == 241
+    canonical = [r for r in ROWS if r["presentation"] == "canonical"]
+    assert len({r["draft_value"] for r in canonical}) == len(canonical) == 129
+    assert all(r["draft_value"].startswith("D-") == (r in canonical) for r in ROWS)
+    assert all(not r["draft_value"] for r in ROWS if r["source"] == "APRS")
     assert all(512 <= r["legacy_use"] <= 560 for r in ROWS)
     assert len(set(TWENTY)) == 20 and len(ROWS[:49]) == 49
     collisions = defaultdict(set)
@@ -62,7 +66,15 @@ def main():
                 assert im.size == (size, size) and len(im.getcolors(size**2)) >= 2
                 if mode == "mono":
                     assert len(im.getcolors(size**2)) == 2
-                by_image[im.tobytes()].append(key)
+                if BY_KEY[key]["presentation"] == "canonical":
+                    by_image[im.tobytes()].append(key)
+                elif BY_KEY[key]["presentation"] == "alias":
+                    assert (
+                        im.tobytes()
+                        == tile(
+                            BY_KEY[key]["canonical_key"], flavor, mode, theme, size
+                        ).tobytes()
+                    )
                 tested += 1
             for group in by_image.values():
                 for pair in itertools.combinations(sorted(group), 2):

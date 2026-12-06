@@ -1,9 +1,9 @@
 {
-  "version": "proposal.1",
+  "version": "proposal.2",
   "assigned": false,
   "glyphs": [
     {
-      "draft_value": 0,
+      "draft_value": "D-0000",
       "scribe_key": "wp.pin",
       "name": "Pin",
       "category": "Waypoint",
@@ -19,10 +19,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 0; GPX Waypoint",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R001",
+      "canonical_key": "wp.pin",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 1,
+      "draft_value": "D-0001",
       "scribe_key": "wp.flag",
       "name": "Flag",
       "category": "Waypoint",
@@ -38,10 +41,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 1; GPX Flag, Red",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R002",
+      "canonical_key": "wp.flag",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 2,
+      "draft_value": "D-0002",
       "scribe_key": "wp.flag_blue",
       "name": "Flag Blue",
       "category": "Waypoint",
@@ -57,10 +63,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 2; GPX Flag, Blue",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R003",
+      "canonical_key": "wp.flag_blue",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 3,
+      "draft_value": "D-0003",
       "scribe_key": "wp.triangle",
       "name": "Triangle",
       "category": "Waypoint",
@@ -76,10 +85,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 3; GPX Triangle",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R004",
+      "canonical_key": "wp.triangle",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 4,
+      "draft_value": "D-0004",
       "scribe_key": "wp.square",
       "name": "Square",
       "category": "Waypoint",
@@ -95,10 +107,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 4; GPX Square",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R005",
+      "canonical_key": "wp.square",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 5,
+      "draft_value": "D-0005",
       "scribe_key": "wp.diamond",
       "name": "Diamond",
       "category": "Waypoint",
@@ -114,10 +129,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 5; GPX Diamond",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R006",
+      "canonical_key": "wp.diamond",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 6,
+      "draft_value": "D-0006",
       "scribe_key": "wp.star",
       "name": "Star",
       "category": "Waypoint",
@@ -133,10 +151,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 6; GPX Star",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R007",
+      "canonical_key": "wp.star",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 7,
+      "draft_value": "D-0007",
       "scribe_key": "wp.dot",
       "name": "Dot",
       "category": "Waypoint",
@@ -152,10 +173,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 7; GPX Dot; APRS //",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R008",
+      "canonical_key": "wp.dot",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 8,
+      "draft_value": "D-0008",
       "scribe_key": "wp.x_mark",
       "name": "X Mark",
       "category": "Waypoint",
@@ -171,10 +195,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 8; GPX X; APRS /.",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R009",
+      "canonical_key": "wp.x_mark",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 9,
+      "draft_value": "D-0009",
       "scribe_key": "wp.house",
       "name": "House",
       "category": "POI",
@@ -190,10 +217,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 9; GPX Residence; APRS /-",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R010",
+      "canonical_key": "wp.house",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 10,
+      "draft_value": "D-0010",
       "scribe_key": "wp.car",
       "name": "Car",
       "category": "Transport",
@@ -209,10 +239,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 10; GPX Car; APRS />",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R011",
+      "canonical_key": "wp.car",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 11,
+      "draft_value": "D-0011",
       "scribe_key": "wp.truck",
       "name": "Truck",
       "category": "Transport",
@@ -228,10 +261,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 11; GPX Truck; APRS /k",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R012",
+      "canonical_key": "wp.truck",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 12,
+      "draft_value": "D-0012",
       "scribe_key": "wp.bicycle",
       "name": "Bicycle",
       "category": "Transport",
@@ -247,10 +283,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 12; GPX Bike Trail; APRS /b",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R013",
+      "canonical_key": "wp.bicycle",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 13,
+      "draft_value": "D-0013",
       "scribe_key": "wp.boat",
       "name": "Boat",
       "category": "Transport",
@@ -266,10 +305,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 13; GPX Boat Ramp",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R014",
+      "canonical_key": "wp.boat",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 14,
+      "draft_value": "D-0014",
       "scribe_key": "wp.aircraft",
       "name": "Aircraft",
       "category": "Transport",
@@ -285,10 +327,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 14; GPX Airport",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R015",
+      "canonical_key": "wp.aircraft",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 15,
+      "draft_value": "D-0015",
       "scribe_key": "wp.helicopter",
       "name": "Helicopter",
       "category": "Transport",
@@ -304,10 +349,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 15; GPX Helipad; APRS /X",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R016",
+      "canonical_key": "wp.helicopter",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 16,
+      "draft_value": "D-0016",
       "scribe_key": "wp.hospital",
       "name": "Hospital",
       "category": "Medical",
@@ -323,10 +371,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 16; GPX Hospital; APRS /h",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R017",
+      "canonical_key": "wp.hospital",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 17,
+      "draft_value": "D-0017",
       "scribe_key": "wp.red_cross",
       "name": "Red Cross",
       "category": "Medical",
@@ -342,10 +393,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 17; GPX First Aid; APRS /+",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R018",
+      "canonical_key": "wp.red_cross",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 18,
+      "draft_value": "D-0018",
       "scribe_key": "wp.fire",
       "name": "Fire",
       "category": "Hazard",
@@ -358,13 +412,16 @@
       "glyph_art": "wp:fire",
       "detail": "",
       "source": "SCRIBE",
-      "cross_reference": "V1 \u00a715.4 WPT 18; GPX Fire; APRS /:",
+      "cross_reference": "V1 \u00a715.4 WPT 18; GPX Fire; APRS /:; NAPSG AAO",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R019",
+      "canonical_key": "wp.fire",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 19,
+      "draft_value": "D-0019",
       "scribe_key": "wp.police",
       "name": "Police",
       "category": "Incident",
@@ -380,10 +437,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 19; GPX Police Station; APRS /P",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R020",
+      "canonical_key": "wp.police",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 20,
+      "draft_value": "D-0020",
       "scribe_key": "wp.school",
       "name": "School",
       "category": "POI",
@@ -399,10 +459,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 20; GPX School; APRS /K",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R021",
+      "canonical_key": "wp.school",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 21,
+      "draft_value": "D-0021",
       "scribe_key": "wp.tent",
       "name": "Tent",
       "category": "POI",
@@ -418,10 +481,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 21; GPX Campground; APRS /;",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R022",
+      "canonical_key": "wp.tent",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 22,
+      "draft_value": "D-0022",
       "scribe_key": "wp.shelter",
       "name": "Shelter",
       "category": "POI",
@@ -437,10 +503,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 22; GPX Shelter; APRS \\z",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R023",
+      "canonical_key": "wp.shelter",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 23,
+      "draft_value": "D-0023",
       "scribe_key": "wp.water",
       "name": "Water",
       "category": "POI",
@@ -456,10 +525,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 23; GPX Drinking Water; APRS /w",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R024",
+      "canonical_key": "wp.water",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 24,
+      "draft_value": "D-0024",
       "scribe_key": "wp.command_post",
       "name": "Command Post",
       "category": "Incident",
@@ -475,10 +547,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 24; GPX Command Post; APRS /c; NAPSG HBAM",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R025",
+      "canonical_key": "wp.command_post",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 25,
+      "draft_value": "D-0025",
       "scribe_key": "wp.eoc",
       "name": "Eoc",
       "category": "Incident",
@@ -494,10 +569,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 25; GPX EOC; APRS /o; NAPSG HBAL",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R026",
+      "canonical_key": "wp.eoc",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 26,
+      "draft_value": "D-0026",
       "scribe_key": "wp.antenna",
       "name": "Antenna",
       "category": "Radio",
@@ -513,10 +591,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 26; GPX Radio Beacon",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R027",
+      "canonical_key": "wp.antenna",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 27,
+      "draft_value": "D-0027",
       "scribe_key": "wp.yagi",
       "name": "Yagi",
       "category": "Radio",
@@ -532,10 +613,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 27; GPX Yagi; APRS /y",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R028",
+      "canonical_key": "wp.yagi",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 28,
+      "draft_value": "D-0028",
       "scribe_key": "wp.digipeater",
       "name": "Digipeater",
       "category": "Radio",
@@ -551,10 +635,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 28; GPX Digipeater; APRS /#",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R029",
+      "canonical_key": "wp.digipeater",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 29,
+      "draft_value": "D-0029",
       "scribe_key": "wp.repeater",
       "name": "Repeater",
       "category": "Radio",
@@ -570,10 +657,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 29; GPX Repeater; APRS /r; NAPSG HAAW",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R030",
+      "canonical_key": "wp.repeater",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 30,
+      "draft_value": "D-0030",
       "scribe_key": "wp.balloon",
       "name": "Balloon",
       "category": "Transport",
@@ -589,10 +679,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 30; GPX Balloon; APRS /O",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R031",
+      "canonical_key": "wp.balloon",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 31,
+      "draft_value": "D-0031",
       "scribe_key": "wp.weather",
       "name": "Weather",
       "category": "Weather",
@@ -608,10 +701,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 31; GPX Weather Station; APRS /_",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R032",
+      "canonical_key": "wp.weather",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 32,
+      "draft_value": "D-0032",
       "scribe_key": "wp.dish",
       "name": "Dish",
       "category": "Radio",
@@ -627,10 +723,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 32; GPX Dish; APRS /`",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R033",
+      "canonical_key": "wp.dish",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 33,
+      "draft_value": "D-0033",
       "scribe_key": "wp.person",
       "name": "Person",
       "category": "POI",
@@ -646,10 +745,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 33; GPX Person; APRS /[",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R034",
+      "canonical_key": "wp.person",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 34,
+      "draft_value": "D-0034",
       "scribe_key": "wp.ambulance",
       "name": "Ambulance",
       "category": "Medical",
@@ -665,10 +767,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 34; GPX Ambulance; APRS /a",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R035",
+      "canonical_key": "wp.ambulance",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 35,
+      "draft_value": "D-0035",
       "scribe_key": "wp.fire_truck",
       "name": "Fire Truck",
       "category": "Incident",
@@ -684,10 +789,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 35; GPX Fire Truck; APRS /f",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R036",
+      "canonical_key": "wp.fire_truck",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 36,
+      "draft_value": "D-0036",
       "scribe_key": "wp.hotel",
       "name": "Hotel",
       "category": "POI",
@@ -703,10 +811,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 36; GPX Lodging; APRS /H",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R037",
+      "canonical_key": "wp.hotel",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 37,
+      "draft_value": "D-0037",
       "scribe_key": "wp.aid_station",
       "name": "Aid Station",
       "category": "Medical",
@@ -722,10 +833,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 37; GPX Medical Facility; APRS /A",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R038",
+      "canonical_key": "wp.aid_station",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 38,
+      "draft_value": "D-0038",
       "scribe_key": "wp.summit",
       "name": "Summit",
       "category": "POI",
@@ -741,10 +855,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 38; GPX Summit",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R039",
+      "canonical_key": "wp.summit",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 39,
+      "draft_value": "D-0039",
       "scribe_key": "wp.trailhead",
       "name": "Trailhead",
       "category": "POI",
@@ -760,10 +877,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 39; GPX Trailhead",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R040",
+      "canonical_key": "wp.trailhead",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 40,
+      "draft_value": "D-0040",
       "scribe_key": "wp.parking",
       "name": "Parking",
       "category": "POI",
@@ -779,10 +899,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 40; GPX Parking Area; APRS \\P",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R041",
+      "canonical_key": "wp.parking",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 41,
+      "draft_value": "D-0041",
       "scribe_key": "wp.danger",
       "name": "Danger",
       "category": "Hazard",
@@ -798,10 +921,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 41; GPX Danger Area",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R042",
+      "canonical_key": "wp.danger",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 42,
+      "draft_value": "D-0042",
       "scribe_key": "wp.fuel",
       "name": "Fuel",
       "category": "POI",
@@ -817,10 +943,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 42; GPX Gas Station; APRS \\9",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R043",
+      "canonical_key": "wp.fuel",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 43,
+      "draft_value": "D-0043",
       "scribe_key": "wp.food",
       "name": "Food",
       "category": "POI",
@@ -836,10 +965,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 43; GPX Restaurant; APRS \\R",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R044",
+      "canonical_key": "wp.food",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 44,
+      "draft_value": "D-0044",
       "scribe_key": "wp.restroom",
       "name": "Restroom",
       "category": "POI",
@@ -855,10 +987,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 44; GPX Restroom; APRS \\r",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R045",
+      "canonical_key": "wp.restroom",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 45,
+      "draft_value": "D-0045",
       "scribe_key": "wp.eyeball",
       "name": "Eyeball",
       "category": "Incident",
@@ -874,10 +1009,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 45; GPX Observation; APRS /E",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R046",
+      "canonical_key": "wp.eyeball",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 46,
+      "draft_value": "D-0046",
       "scribe_key": "wp.grid",
       "name": "Grid",
       "category": "Radio",
@@ -893,10 +1031,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 46; GPX Grid; APRS /G",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R047",
+      "canonical_key": "wp.grid",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 47,
+      "draft_value": "D-0047",
       "scribe_key": "wp.camera",
       "name": "Camera",
       "category": "POI",
@@ -912,10 +1053,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 47; GPX Photo",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R048",
+      "canonical_key": "wp.camera",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 48,
+      "draft_value": "D-0048",
       "scribe_key": "wp.atv",
       "name": "Atv",
       "category": "Radio",
@@ -931,10 +1075,13 @@
       "cross_reference": "V1 \u00a715.4 WPT 48; GPX ATV; APRS /V",
       "licence": "Project artwork under repository license",
       "source_url": "spec/scribe-1.0.md#154-symbol-library-10-map-symbols-v1",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R049",
+      "canonical_key": "wp.atv",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 128,
+      "draft_value": "",
       "scribe_key": "aprs.p.21",
       "name": "Sheriff",
       "category": "POI",
@@ -944,16 +1091,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "badge",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/!",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R050",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 131,
+      "draft_value": "",
       "scribe_key": "aprs.p.24",
       "name": "Telephone",
       "category": "POI",
@@ -963,16 +1113,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "phone",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/$",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R051",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 132,
+      "draft_value": "",
       "scribe_key": "aprs.p.25",
       "name": "DX cluster",
       "category": "Radio",
@@ -982,16 +1135,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "network",
-      "detail": "D",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "/%",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R052",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 133,
+      "draft_value": "",
       "scribe_key": "aprs.p.26",
       "name": "HF gateway",
       "category": "Radio",
@@ -1001,16 +1157,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "router",
-      "detail": "H",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "/&",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R053",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 134,
+      "draft_value": "",
       "scribe_key": "aprs.p.27",
       "name": "Light aircraft",
       "category": "Transport",
@@ -1020,16 +1179,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 526,
-      "glyph_art": "plane",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/'",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R054",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 135,
+      "draft_value": "",
       "scribe_key": "aprs.p.28",
       "name": "Mobile satellite ground station",
       "category": "Radio",
@@ -1039,16 +1201,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 544,
-      "glyph_art": "satellite-dish",
-      "detail": "M",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "/(",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R055",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 136,
+      "draft_value": "",
       "scribe_key": "aprs.p.29",
       "name": "Accessible location",
       "category": "POI",
@@ -1058,16 +1223,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "accessibility",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/)",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R056",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 137,
+      "draft_value": "",
       "scribe_key": "aprs.p.2a",
       "name": "Snowmobile",
       "category": "Transport",
@@ -1077,16 +1245,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 522,
-      "glyph_art": "bike",
-      "detail": "S",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "/*",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R057",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 139,
+      "draft_value": "",
       "scribe_key": "aprs.p.2c",
       "name": "Scout group",
       "category": "POI",
@@ -1096,16 +1267,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "tent-tree",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/,",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R058",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 143,
+      "draft_value": "",
       "scribe_key": "aprs.p.30",
       "name": "Obsolete numbered circle",
       "category": "POI",
@@ -1115,16 +1289,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "circle-dot",
-      "detail": "0",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "/0",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R059",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 155,
+      "draft_value": "",
       "scribe_key": "aprs.p.3c",
       "name": "Motorcycle",
       "category": "Transport",
@@ -1134,16 +1311,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 524,
-      "glyph_art": "bike",
-      "detail": "M",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "/<",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R060",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 156,
+      "draft_value": "",
       "scribe_key": "aprs.p.3d",
       "name": "Locomotive",
       "category": "Transport",
@@ -1153,16 +1333,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 522,
-      "glyph_art": "train-front",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/=",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R061",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 158,
+      "draft_value": "",
       "scribe_key": "aprs.p.3f",
       "name": "File server",
       "category": "Radio",
@@ -1172,16 +1355,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "server",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/?",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R062",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 159,
+      "draft_value": "",
       "scribe_key": "aprs.p.40",
       "name": "Forecast storm position",
       "category": "POI",
@@ -1191,16 +1377,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "locate-fixed",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/@",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R063",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 161,
+      "draft_value": "",
       "scribe_key": "aprs.p.42",
       "name": "Packet BBS",
       "category": "POI",
@@ -1210,16 +1399,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "mail",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/B",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R064",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 162,
+      "draft_value": "",
       "scribe_key": "aprs.p.43",
       "name": "Canoe",
       "category": "Transport",
@@ -1229,16 +1421,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 525,
-      "glyph_art": "sailboat",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/C",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R065",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 165,
+      "draft_value": "",
       "scribe_key": "aprs.p.46",
       "name": "Tractor",
       "category": "Transport",
@@ -1248,16 +1443,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 522,
-      "glyph_art": "tractor",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/F",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R066",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 168,
+      "draft_value": "",
       "scribe_key": "aprs.p.49",
       "name": "IP radio station",
       "category": "Radio",
@@ -1267,16 +1465,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "network",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/I",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R067",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 171,
+      "draft_value": "",
       "scribe_key": "aprs.p.4c",
       "name": "Computer user",
       "category": "Radio",
@@ -1286,16 +1487,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "monitor",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/L",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R068",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 172,
+      "draft_value": "",
       "scribe_key": "aprs.p.4d",
       "name": "Mac APRS client",
       "category": "Radio",
@@ -1305,16 +1509,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "laptop",
-      "detail": "M",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "/M",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R069",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 173,
+      "draft_value": "",
       "scribe_key": "aprs.p.4e",
       "name": "Traffic system station",
       "category": "Radio",
@@ -1324,16 +1531,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "mail-check",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/N",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R070",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 177,
+      "draft_value": "",
       "scribe_key": "aprs.p.52",
       "name": "Recreational vehicle",
       "category": "Transport",
@@ -1343,16 +1553,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 522,
-      "glyph_art": "caravan",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/R",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R071",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 178,
+      "draft_value": "",
       "scribe_key": "aprs.p.53",
       "name": "Space shuttle",
       "category": "Transport",
@@ -1362,16 +1575,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 522,
-      "glyph_art": "rocket",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/S",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R072",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 179,
+      "draft_value": "",
       "scribe_key": "aprs.p.54",
       "name": "Slow-scan television",
       "category": "Radio",
@@ -1381,16 +1597,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "tv",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/T",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R073",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 180,
+      "draft_value": "",
       "scribe_key": "aprs.p.55",
       "name": "Bus",
       "category": "Transport",
@@ -1400,16 +1619,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 522,
-      "glyph_art": "bus",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/U",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R074",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 182,
+      "draft_value": "",
       "scribe_key": "aprs.p.57",
       "name": "Weather service office",
       "category": "Weather",
@@ -1419,16 +1641,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 543,
-      "glyph_art": "cloud-sun",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/W",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R075",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 184,
+      "draft_value": "",
       "scribe_key": "aprs.p.59",
       "name": "Sailing yacht",
       "category": "Transport",
@@ -1438,16 +1663,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 525,
-      "glyph_art": "sailboat",
-      "detail": "Y",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "/Y",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R076",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 185,
+      "draft_value": "",
       "scribe_key": "aprs.p.5a",
       "name": "Windows APRS client",
       "category": "Radio",
@@ -1457,16 +1685,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "monitor",
-      "detail": "W",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "/Z",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R077",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 187,
+      "draft_value": "",
       "scribe_key": "aprs.p.5c",
       "name": "Direction-finding station",
       "category": "POI",
@@ -1476,16 +1707,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "compass",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/\\",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R078",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 188,
+      "draft_value": "",
       "scribe_key": "aprs.p.5d",
       "name": "Post office",
       "category": "POI",
@@ -1495,16 +1729,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "mailbox",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/]",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R079",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 189,
+      "draft_value": "",
       "scribe_key": "aprs.p.5e",
       "name": "Large aircraft",
       "category": "Transport",
@@ -1514,16 +1751,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 522,
-      "glyph_art": "plane-takeoff",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/^",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R080",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 195,
+      "draft_value": "",
       "scribe_key": "aprs.p.64",
       "name": "Fire department",
       "category": "POI",
@@ -1533,16 +1773,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "flame",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/d",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R081",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 196,
+      "draft_value": "",
       "scribe_key": "aprs.p.65",
       "name": "Horse",
       "category": "POI",
@@ -1552,16 +1795,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 545,
-      "glyph_art": "text:EQ",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/e",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R082",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 198,
+      "draft_value": "",
       "scribe_key": "aprs.p.67",
       "name": "Glider",
       "category": "Transport",
@@ -1571,16 +1817,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 522,
-      "glyph_art": "plane",
-      "detail": "G",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "/g",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R083",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 200,
+      "draft_value": "",
       "scribe_key": "aprs.p.69",
       "name": "Island activation",
       "category": "POI",
@@ -1590,16 +1839,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "waves",
-      "detail": "I",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "/i",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R084",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 201,
+      "draft_value": "",
       "scribe_key": "aprs.p.6a",
       "name": "Off-road vehicle",
       "category": "Transport",
@@ -1609,16 +1861,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 522,
-      "glyph_art": "car-front",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/j",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R085",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 203,
+      "draft_value": "",
       "scribe_key": "aprs.p.6c",
       "name": "Laptop",
       "category": "Radio",
@@ -1628,16 +1883,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "laptop",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/l",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R086",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 204,
+      "draft_value": "",
       "scribe_key": "aprs.p.6d",
       "name": "Mic-E repeater",
       "category": "Radio",
@@ -1647,16 +1905,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 541,
-      "glyph_art": "radio-tower",
-      "detail": "M",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "/m",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R087",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 205,
+      "draft_value": "",
       "scribe_key": "aprs.p.6e",
       "name": "Packet node",
       "category": "POI",
@@ -1666,16 +1927,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "circle-dot",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/n",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R088",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 207,
+      "draft_value": "",
       "scribe_key": "aprs.p.70",
       "name": "Rover dog",
       "category": "POI",
@@ -1685,16 +1949,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "dog",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/p",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R089",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 208,
+      "draft_value": "",
       "scribe_key": "aprs.p.71",
       "name": "Large map grid",
       "category": "Radio",
@@ -1704,16 +1971,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "grid-3x3",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/q",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R090",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 210,
+      "draft_value": "",
       "scribe_key": "aprs.p.73",
       "name": "Motor vessel",
       "category": "Transport",
@@ -1723,16 +1993,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 525,
-      "glyph_art": "ship",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/s",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R091",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 211,
+      "draft_value": "",
       "scribe_key": "aprs.p.74",
       "name": "Truck stop",
       "category": "POI",
@@ -1742,16 +2015,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "warehouse",
-      "detail": "T",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "/t",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R092",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 212,
+      "draft_value": "",
       "scribe_key": "aprs.p.75",
       "name": "Articulated lorry",
       "category": "Transport",
@@ -1761,16 +2037,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 522,
-      "glyph_art": "truck",
-      "detail": "L",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "/u",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R093",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 213,
+      "draft_value": "",
       "scribe_key": "aprs.p.76",
       "name": "Van",
       "category": "Transport",
@@ -1780,16 +2059,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 522,
-      "glyph_art": "bus-front",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "/v",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R094",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 215,
+      "draft_value": "",
       "scribe_key": "aprs.p.78",
       "name": "Unix APRS client",
       "category": "Radio",
@@ -1799,16 +2081,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "terminal",
-      "detail": "X",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "/x",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R095",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 256,
+      "draft_value": "",
       "scribe_key": "aprs.a.21",
       "name": "Emergency",
       "category": "Hazard",
@@ -1818,16 +2103,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 553,
-      "glyph_art": "triangle-alert",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\!",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R096",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 258,
+      "draft_value": "",
       "scribe_key": "aprs.a.23",
       "name": "Overlay digipeater",
       "category": "Radio",
@@ -1837,16 +2125,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 540,
-      "glyph_art": "star",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\#",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R097",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 259,
+      "draft_value": "",
       "scribe_key": "aprs.a.24",
       "name": "Bank or ATM",
       "category": "POI",
@@ -1856,16 +2147,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "banknote",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\$",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R098",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 260,
+      "draft_value": "",
       "scribe_key": "aprs.a.25",
       "name": "Power plant",
       "category": "POI",
@@ -1875,16 +2169,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "zap",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\%",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R099",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 261,
+      "draft_value": "",
       "scribe_key": "aprs.a.26",
       "name": "iGate / Internet gateway",
       "category": "Radio",
@@ -1894,16 +2191,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "router",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\&; APRS alternate & (base); I& identifies generic iGate",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R100",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 262,
+      "draft_value": "",
       "scribe_key": "aprs.a.27",
       "name": "Crash or incident",
       "category": "Hazard",
@@ -1913,16 +2213,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 553,
-      "glyph_art": "traffic-cone",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\'",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R101",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 263,
+      "draft_value": "",
       "scribe_key": "aprs.a.28",
       "name": "Cloud cover",
       "category": "Weather",
@@ -1932,16 +2235,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 543,
-      "glyph_art": "cloud",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\(",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R102",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 264,
+      "draft_value": "",
       "scribe_key": "aprs.a.29",
       "name": "Fire observation satellite",
       "category": "Radio",
@@ -1951,16 +2257,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "satellite",
-      "detail": "F",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "\\)",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R103",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 266,
+      "draft_value": "",
       "scribe_key": "aprs.a.2b",
       "name": "Church",
       "category": "POI",
@@ -1970,16 +2279,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "church",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\+",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R104",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 267,
+      "draft_value": "",
       "scribe_key": "aprs.a.2c",
       "name": "Scout group (alternate)",
       "category": "POI",
@@ -1989,16 +2301,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "tent",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\,",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R105",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 268,
+      "draft_value": "",
       "scribe_key": "aprs.a.2d",
       "name": "Home with overlay",
       "category": "POI",
@@ -2008,16 +2323,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "house",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\-",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R106",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 269,
+      "draft_value": "",
       "scribe_key": "aprs.a.2e",
       "name": "Uncertain location",
       "category": "POI",
@@ -2027,16 +2345,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "circle-help",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\.",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R107",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 270,
+      "draft_value": "",
       "scribe_key": "aprs.a.2f",
       "name": "Destination",
       "category": "POI",
@@ -2046,16 +2367,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "flag-triangle-right",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\/",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R108",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 271,
+      "draft_value": "",
       "scribe_key": "aprs.a.30",
       "name": "Voice link node",
       "category": "Radio",
@@ -2065,16 +2389,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "radio",
-      "detail": "L",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "\\0",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R109",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 279,
+      "draft_value": "",
       "scribe_key": "aprs.a.38",
       "name": "Wireless network node",
       "category": "Radio",
@@ -2084,16 +2411,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "wifi",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\8",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R110",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 282,
+      "draft_value": "",
       "scribe_key": "aprs.a.3b",
       "name": "Park",
       "category": "POI",
@@ -2103,16 +2433,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 533,
-      "glyph_art": "trees",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\;",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R111",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 283,
+      "draft_value": "",
       "scribe_key": "aprs.a.3c",
       "name": "Weather advisory",
       "category": "POI",
@@ -2122,16 +2455,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "flag",
-      "detail": "!",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "\\<",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R112",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 285,
+      "draft_value": "",
       "scribe_key": "aprs.a.3e",
       "name": "Overlay vehicle",
       "category": "Transport",
@@ -2141,16 +2477,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 522,
-      "glyph_art": "car",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\>",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R113",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 286,
+      "draft_value": "",
       "scribe_key": "aprs.a.3f",
       "name": "Information kiosk",
       "category": "POI",
@@ -2160,16 +2499,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "info",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\?",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R114",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 287,
+      "draft_value": "",
       "scribe_key": "aprs.a.40",
       "name": "Tropical cyclone",
       "category": "Weather",
@@ -2179,16 +2521,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 543,
-      "glyph_art": "tornado",
-      "detail": "C",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "\\@",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R115",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 288,
+      "draft_value": "",
       "scribe_key": "aprs.a.41",
       "name": "Overlay box",
       "category": "POI",
@@ -2198,16 +2543,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "square",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\A",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R116",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 290,
+      "draft_value": "",
       "scribe_key": "aprs.a.43",
       "name": "Coast Guard",
       "category": "POI",
@@ -2217,16 +2565,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "life-buoy",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\C",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R117",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 291,
+      "draft_value": "",
       "scribe_key": "aprs.a.44",
       "name": "Supply depot",
       "category": "POI",
@@ -2236,16 +2587,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "warehouse",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\D",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R118",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 292,
+      "draft_value": "",
       "scribe_key": "aprs.a.45",
       "name": "Smoke",
       "category": "Weather",
@@ -2255,16 +2609,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 543,
-      "glyph_art": "cloud-fog",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\E",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R119",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 295,
+      "draft_value": "",
       "scribe_key": "aprs.a.48",
       "name": "Haze and hazards",
       "category": "Weather",
@@ -2274,16 +2631,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 543,
-      "glyph_art": "haze",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\H",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R120",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 296,
+      "draft_value": "",
       "scribe_key": "aprs.a.49",
       "name": "Rain shower",
       "category": "Weather",
@@ -2293,16 +2653,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 543,
-      "glyph_art": "cloud-rain",
-      "detail": "S",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "\\I",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R121",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 298,
+      "draft_value": "",
       "scribe_key": "aprs.a.4b",
       "name": "Handheld radio",
       "category": "Radio",
@@ -2312,16 +2675,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "radio",
-      "detail": "H",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "\\K",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R122",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 299,
+      "draft_value": "",
       "scribe_key": "aprs.a.4c",
       "name": "Lighthouse",
       "category": "POI",
@@ -2331,16 +2697,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "lightbulb",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\L",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R123",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 300,
+      "draft_value": "",
       "scribe_key": "aprs.a.4d",
       "name": "Military auxiliary radio",
       "category": "Radio",
@@ -2350,16 +2719,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "radio-tower",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\M",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R124",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 301,
+      "draft_value": "",
       "scribe_key": "aprs.a.4e",
       "name": "Navigation buoy",
       "category": "POI",
@@ -2369,16 +2741,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "waypoints",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\N",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R125",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 302,
+      "draft_value": "",
       "scribe_key": "aprs.a.4f",
       "name": "Overlay balloon",
       "category": "POI",
@@ -2388,16 +2763,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "circle-arrow-up",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\O",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R126",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 304,
+      "draft_value": "",
       "scribe_key": "aprs.a.51",
       "name": "Earthquake",
       "category": "Hazard",
@@ -2413,10 +2791,13 @@
       "cross_reference": "\\Q",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R127",
+      "canonical_key": "incident.iab",
+      "presentation": "alias"
     },
     {
-      "draft_value": 306,
+      "draft_value": "",
       "scribe_key": "aprs.a.53",
       "name": "Satellite",
       "category": "Radio",
@@ -2426,16 +2807,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "satellite",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\S",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R128",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 307,
+      "draft_value": "",
       "scribe_key": "aprs.a.54",
       "name": "Thunderstorm",
       "category": "Weather",
@@ -2445,16 +2829,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 543,
-      "glyph_art": "cloud-lightning",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\T",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R129",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 308,
+      "draft_value": "",
       "scribe_key": "aprs.a.55",
       "name": "Sunny",
       "category": "Weather",
@@ -2464,16 +2851,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 543,
-      "glyph_art": "sun",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\U",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R130",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 309,
+      "draft_value": "",
       "scribe_key": "aprs.a.56",
       "name": "VORTAC navigation beacon",
       "category": "POI",
@@ -2483,16 +2873,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "compass",
-      "detail": "V",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "\\V",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R131",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 310,
+      "draft_value": "",
       "scribe_key": "aprs.a.57",
       "name": "Weather service site with overlay",
       "category": "Weather",
@@ -2502,16 +2895,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 543,
-      "glyph_art": "cloud-sun",
-      "detail": "N",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "\\W",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R132",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 311,
+      "draft_value": "",
       "scribe_key": "aprs.a.58",
       "name": "Pharmacy",
       "category": "POI",
@@ -2521,16 +2917,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "pill",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\X",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R133",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 312,
+      "draft_value": "",
       "scribe_key": "aprs.a.59",
       "name": "Radio device",
       "category": "Radio",
@@ -2540,16 +2939,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "radio",
-      "detail": "D",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "\\Y",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R134",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 314,
+      "draft_value": "",
       "scribe_key": "aprs.a.5b",
       "name": "Wall cloud",
       "category": "Weather",
@@ -2559,16 +2961,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 543,
-      "glyph_art": "cloud",
-      "detail": "W",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "\\[",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R135",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 315,
+      "draft_value": "",
       "scribe_key": "aprs.a.5c",
       "name": "Overlay GPS",
       "category": "POI",
@@ -2578,16 +2983,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "navigation",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\\\",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R136",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 317,
+      "draft_value": "",
       "scribe_key": "aprs.a.5e",
       "name": "Overlay aircraft",
       "category": "Transport",
@@ -2597,16 +3005,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 522,
-      "glyph_art": "plane",
-      "detail": "A",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "\\^",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R137",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 318,
+      "draft_value": "",
       "scribe_key": "aprs.a.5f",
       "name": "Overlay weather station",
       "category": "Weather",
@@ -2616,16 +3027,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 543,
-      "glyph_art": "cloud-sun",
-      "detail": "W",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "\\_",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R138",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 319,
+      "draft_value": "",
       "scribe_key": "aprs.a.60",
       "name": "Rain",
       "category": "Weather",
@@ -2635,16 +3049,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 543,
-      "glyph_art": "cloud-rain",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\`",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R139",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 320,
+      "draft_value": "",
       "scribe_key": "aprs.a.61",
       "name": "Radio organization",
       "category": "Radio",
@@ -2654,16 +3071,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 538,
-      "glyph_art": "radio-tower",
-      "detail": "A",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "\\a",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R140",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 322,
+      "draft_value": "",
       "scribe_key": "aprs.a.63",
       "name": "Emergency communications group",
       "category": "Radio",
@@ -2673,16 +3093,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "triangle",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\c",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R141",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 323,
+      "draft_value": "",
       "scribe_key": "aprs.a.64",
       "name": "DX spot",
       "category": "POI",
@@ -2692,16 +3115,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "map-pin",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\d",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R142",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 324,
+      "draft_value": "",
       "scribe_key": "aprs.a.65",
       "name": "Sleet",
       "category": "Weather",
@@ -2711,16 +3137,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 543,
-      "glyph_art": "cloud-hail",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\e",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R143",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 325,
+      "draft_value": "",
       "scribe_key": "aprs.a.66",
       "name": "Funnel cloud",
       "category": "Weather",
@@ -2730,16 +3159,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 543,
-      "glyph_art": "tornado",
-      "detail": "F",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "\\f",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R144",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 326,
+      "draft_value": "",
       "scribe_key": "aprs.a.67",
       "name": "Gale warning flags",
       "category": "POI",
@@ -2749,16 +3181,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "flag",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\g",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R145",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 327,
+      "draft_value": "",
       "scribe_key": "aprs.a.68",
       "name": "Shop",
       "category": "POI",
@@ -2768,16 +3203,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "store",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\h",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R146",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 328,
+      "draft_value": "",
       "scribe_key": "aprs.a.69",
       "name": "Point of interest",
       "category": "POI",
@@ -2787,16 +3225,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "square-dot",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\i",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R147",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 329,
+      "draft_value": "",
       "scribe_key": "aprs.a.6a",
       "name": "Work zone",
       "category": "Hazard",
@@ -2806,16 +3247,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 553,
-      "glyph_art": "construction",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\j",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R148",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 330,
+      "draft_value": "",
       "scribe_key": "aprs.a.6b",
       "name": "Special vehicle",
       "category": "Transport",
@@ -2825,16 +3269,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 522,
-      "glyph_art": "car-front",
-      "detail": "4",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "\\k",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R149",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 331,
+      "draft_value": "",
       "scribe_key": "aprs.a.6c",
       "name": "Area object",
       "category": "POI",
@@ -2844,16 +3291,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "square-dashed",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\l",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R150",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 332,
+      "draft_value": "",
       "scribe_key": "aprs.a.6d",
       "name": "Value display",
       "category": "POI",
@@ -2863,16 +3313,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "hash",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\m",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R151",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 333,
+      "draft_value": "",
       "scribe_key": "aprs.a.6e",
       "name": "Overlay triangle",
       "category": "POI",
@@ -2882,16 +3335,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "triangle",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\n",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R152",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 334,
+      "draft_value": "",
       "scribe_key": "aprs.a.6f",
       "name": "Small circle",
       "category": "POI",
@@ -2901,16 +3357,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 512,
-      "glyph_art": "circle",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\o",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R153",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 338,
+      "draft_value": "",
       "scribe_key": "aprs.a.73",
       "name": "Overlay vessel",
       "category": "Transport",
@@ -2920,16 +3379,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 522,
-      "glyph_art": "ship",
-      "detail": "O",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "\\s",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R154",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 339,
+      "draft_value": "",
       "scribe_key": "aprs.a.74",
       "name": "Tornado",
       "category": "Weather",
@@ -2939,16 +3401,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 543,
-      "glyph_art": "tornado",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\t",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R155",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 340,
+      "draft_value": "",
       "scribe_key": "aprs.a.75",
       "name": "Overlay truck",
       "category": "Transport",
@@ -2958,16 +3423,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 522,
-      "glyph_art": "truck",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\u",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R156",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 341,
+      "draft_value": "",
       "scribe_key": "aprs.a.76",
       "name": "Overlay van",
       "category": "Transport",
@@ -2977,16 +3445,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 522,
-      "glyph_art": "bus-front",
-      "detail": "O",
+      "glyph_art": "wp:pin",
+      "detail": "",
       "source": "APRS",
       "cross_reference": "\\v",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R157",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 342,
+      "draft_value": "",
       "scribe_key": "aprs.a.77",
       "name": "Flooding",
       "category": "POI",
@@ -2996,16 +3467,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 553,
-      "glyph_art": "waves",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\w",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R158",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 343,
+      "draft_value": "",
       "scribe_key": "aprs.a.78",
       "name": "Road obstruction",
       "category": "Hazard",
@@ -3021,10 +3495,13 @@
       "cross_reference": "\\x",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R159",
+      "canonical_key": "incident.aaq",
+      "presentation": "alias"
     },
     {
-      "draft_value": 344,
+      "draft_value": "",
       "scribe_key": "aprs.a.79",
       "name": "Storm spotter",
       "category": "Radio",
@@ -3034,16 +3511,19 @@
       "size_class": "inherit",
       "anchor": "centre",
       "legacy_use": 543,
-      "glyph_art": "cloud-lightning",
+      "glyph_art": "wp:pin",
       "detail": "",
       "source": "APRS",
       "cross_reference": "\\y",
       "licence": "Protocol cross-reference only; original or separately licensed artwork",
       "source_url": "https://www.aprs.org/symbols/symbolsX.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Apache-2.0, project geometry",
+      "review_id": "R160",
+      "canonical_key": "wp.pin",
+      "presentation": "generic APRS"
     },
     {
-      "draft_value": 512,
+      "draft_value": "D-0512",
       "scribe_key": "incident.aaa",
       "name": "Structure, No Damage",
       "category": "Incident",
@@ -3059,10 +3539,13 @@
       "cross_reference": "AAA",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R161",
+      "canonical_key": "incident.aaa",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 513,
+      "draft_value": "D-0513",
       "scribe_key": "incident.aab",
       "name": "Structure, Damaged",
       "category": "Incident",
@@ -3078,10 +3561,13 @@
       "cross_reference": "AAB",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R162",
+      "canonical_key": "incident.aab",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 514,
+      "draft_value": "D-0514",
       "scribe_key": "incident.aac",
       "name": "Structure, Failed",
       "category": "Incident",
@@ -3097,10 +3583,13 @@
       "cross_reference": "AAC",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R163",
+      "canonical_key": "incident.aac",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 515,
+      "draft_value": "D-0515",
       "scribe_key": "incident.aad",
       "name": "Structure, Destroyed",
       "category": "Incident",
@@ -3116,10 +3605,13 @@
       "cross_reference": "AAD",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R164",
+      "canonical_key": "incident.aad",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 516,
+      "draft_value": "D-0516",
       "scribe_key": "incident.aae",
       "name": "Victim, Detected",
       "category": "Incident",
@@ -3135,10 +3627,13 @@
       "cross_reference": "AAE",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R165",
+      "canonical_key": "incident.aae",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 517,
+      "draft_value": "D-0517",
       "scribe_key": "incident.aaf",
       "name": "Victim, Confirmed",
       "category": "Incident",
@@ -3154,10 +3649,13 @@
       "cross_reference": "AAF",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R166",
+      "canonical_key": "incident.aaf",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 518,
+      "draft_value": "D-0518",
       "scribe_key": "incident.aag",
       "name": "Shelter in Place",
       "category": "Incident",
@@ -3173,10 +3671,13 @@
       "cross_reference": "AAG",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R167",
+      "canonical_key": "incident.aag",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 519,
+      "draft_value": "D-0519",
       "scribe_key": "incident.aah",
       "name": "Occupant Assisted",
       "category": "Incident",
@@ -3192,10 +3693,13 @@
       "cross_reference": "AAH",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R168",
+      "canonical_key": "incident.aah",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 520,
+      "draft_value": "D-0520",
       "scribe_key": "incident.aai",
       "name": "Occupant Evacuated",
       "category": "Incident",
@@ -3211,10 +3715,13 @@
       "cross_reference": "AAI",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R169",
+      "canonical_key": "incident.aai",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 521,
+      "draft_value": "D-0521",
       "scribe_key": "incident.aaj",
       "name": "Occupant Rescued",
       "category": "Incident",
@@ -3230,10 +3737,13 @@
       "cross_reference": "AAJ",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R170",
+      "canonical_key": "incident.aaj",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 522,
+      "draft_value": "D-0522",
       "scribe_key": "incident.aal",
       "name": "Human Remains",
       "category": "Incident",
@@ -3249,10 +3759,13 @@
       "cross_reference": "AAL",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R171",
+      "canonical_key": "incident.aal",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 523,
+      "draft_value": "D-0523",
       "scribe_key": "incident.aam",
       "name": "Human Remains Removed",
       "category": "Incident",
@@ -3268,10 +3781,13 @@
       "cross_reference": "AAM",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R172",
+      "canonical_key": "incident.aam",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 524,
+      "draft_value": "D-0524",
       "scribe_key": "incident.aan",
       "name": "Animal Issue",
       "category": "Incident",
@@ -3287,15 +3803,18 @@
       "cross_reference": "AAN",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R173",
+      "canonical_key": "incident.aan",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 525,
+      "draft_value": "",
       "scribe_key": "incident.aao",
       "name": "Fire Incident",
       "category": "Hazard",
       "frame": "diamond",
-      "fill_role": "hazard",
+      "fill_role": "fire",
       "halo": 1,
       "size_class": "inherit",
       "anchor": "centre",
@@ -3306,10 +3825,13 @@
       "cross_reference": "AAO",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R174",
+      "canonical_key": "wp.fire",
+      "presentation": "alias"
     },
     {
-      "draft_value": 526,
+      "draft_value": "D-0526",
       "scribe_key": "incident.aap",
       "name": "Flood/Water Level",
       "category": "Hazard",
@@ -3325,10 +3847,13 @@
       "cross_reference": "AAP",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R175",
+      "canonical_key": "incident.aap",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 527,
+      "draft_value": "D-0527",
       "scribe_key": "incident.aaq",
       "name": "Route Blocked",
       "category": "Hazard",
@@ -3341,13 +3866,16 @@
       "glyph_art": "ban",
       "detail": "",
       "source": "NAPSG",
-      "cross_reference": "AAQ",
+      "cross_reference": "AAQ; APRS \\x",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R176",
+      "canonical_key": "incident.aaq",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 528,
+      "draft_value": "D-0528",
       "scribe_key": "incident.aar",
       "name": "HazMat Incident",
       "category": "Hazard",
@@ -3363,10 +3891,13 @@
       "cross_reference": "AAR",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R177",
+      "canonical_key": "incident.aar",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 529,
+      "draft_value": "D-0529",
       "scribe_key": "incident.aas",
       "name": "Helicopter Landing Zone (LZ)",
       "category": "Incident",
@@ -3382,10 +3913,13 @@
       "cross_reference": "AAS",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R178",
+      "canonical_key": "incident.aas",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 530,
+      "draft_value": "D-0530",
       "scribe_key": "incident.aat",
       "name": "Targeted Search",
       "category": "Incident",
@@ -3401,10 +3935,13 @@
       "cross_reference": "AAT",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R179",
+      "canonical_key": "incident.aat",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 576,
+      "draft_value": "D-0576",
       "scribe_key": "incident.dacr",
       "name": "Type 8 Resource, Search and Rescue, Air Search Team (Fixed Wing)",
       "category": "Incident",
@@ -3420,10 +3957,13 @@
       "cross_reference": "DACR",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R180",
+      "canonical_key": "incident.dacr",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 577,
+      "draft_value": "D-0577",
       "scribe_key": "incident.dact",
       "name": "Type 8 Resource, Search and Rescue, Canine Search and Rescue Team",
       "category": "Incident",
@@ -3439,10 +3979,13 @@
       "cross_reference": "DACT",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R181",
+      "canonical_key": "incident.dact",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 578,
+      "draft_value": "D-0578",
       "scribe_key": "incident.dacu",
       "name": "Type 8 Resource, Search and Rescue, Cave Search and Rescue Team",
       "category": "Incident",
@@ -3458,10 +4001,13 @@
       "cross_reference": "DACU",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R182",
+      "canonical_key": "incident.dacu",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 579,
+      "draft_value": "D-0579",
       "scribe_key": "incident.dacw",
       "name": "Type 8 Resource, Search and Rescue, Mountain Search and Rescue Team",
       "category": "Incident",
@@ -3477,10 +4023,13 @@
       "cross_reference": "DACW",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R183",
+      "canonical_key": "incident.dacw",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 580,
+      "draft_value": "D-0580",
       "scribe_key": "incident.dacx",
       "name": "Type 8 Resource, Search and Rescue, Radio Direction Finding Team",
       "category": "Radio",
@@ -3496,10 +4045,13 @@
       "cross_reference": "DACX",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R184",
+      "canonical_key": "incident.dacx",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 581,
+      "draft_value": "D-0581",
       "scribe_key": "incident.dacz",
       "name": "Type 8 Resource, Search and Rescue, Swiftwater Flood Search and Rescue Team",
       "category": "Incident",
@@ -3515,10 +4067,13 @@
       "cross_reference": "DACZ",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R185",
+      "canonical_key": "incident.dacz",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 582,
+      "draft_value": "D-0582",
       "scribe_key": "incident.dada",
       "name": "Type 8 Resource, Search and Rescue, Urban Search and Rescue Task Force",
       "category": "Incident",
@@ -3534,10 +4089,13 @@
       "cross_reference": "DADA",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R186",
+      "canonical_key": "incident.dada",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 583,
+      "draft_value": "D-0583",
       "scribe_key": "incident.dadb",
       "name": "Type 8 Resource, Search and Rescue, USAR Incident Support Team",
       "category": "Incident",
@@ -3553,10 +4111,13 @@
       "cross_reference": "DADB",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R187",
+      "canonical_key": "incident.dadb",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 584,
+      "draft_value": "D-0584",
       "scribe_key": "incident.dadc",
       "name": "Type 8 Resource, Search and Rescue, Wilderness Search and Rescue Team",
       "category": "Incident",
@@ -3572,10 +4133,13 @@
       "cross_reference": "DADC",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R188",
+      "canonical_key": "incident.dadc",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 640,
+      "draft_value": "D-0640",
       "scribe_key": "incident.haaq",
       "name": "Datum, Start",
       "category": "Incident",
@@ -3591,10 +4155,13 @@
       "cross_reference": "HAAQ",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R189",
+      "canonical_key": "incident.haaq",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 641,
+      "draft_value": "D-0641",
       "scribe_key": "incident.haar",
       "name": "Datum, Finish",
       "category": "Incident",
@@ -3610,10 +4177,13 @@
       "cross_reference": "HAAR",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R190",
+      "canonical_key": "incident.haar",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 642,
+      "draft_value": "D-0642",
       "scribe_key": "incident.haas",
       "name": "Datum, Generic",
       "category": "Incident",
@@ -3629,10 +4199,13 @@
       "cross_reference": "HAAS",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R191",
+      "canonical_key": "incident.haas",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 643,
+      "draft_value": "D-0643",
       "scribe_key": "incident.haat",
       "name": "Lookout",
       "category": "Incident",
@@ -3648,10 +4221,13 @@
       "cross_reference": "HAAT",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R192",
+      "canonical_key": "incident.haat",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 644,
+      "draft_value": "D-0644",
       "scribe_key": "incident.haav",
       "name": "Communication Operations Generic",
       "category": "Radio",
@@ -3667,10 +4243,13 @@
       "cross_reference": "HAAV",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R193",
+      "canonical_key": "incident.haav",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 645,
+      "draft_value": "D-0645",
       "scribe_key": "incident.haay",
       "name": "Communication Operations, Telephone",
       "category": "Radio",
@@ -3686,10 +4265,13 @@
       "cross_reference": "HAAY",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R194",
+      "canonical_key": "incident.haay",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 646,
+      "draft_value": "D-0646",
       "scribe_key": "incident.haba",
       "name": "Clues that are known",
       "category": "Incident",
@@ -3705,10 +4287,13 @@
       "cross_reference": "HABA",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R195",
+      "canonical_key": "incident.haba",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 647,
+      "draft_value": "D-0647",
       "scribe_key": "incident.habd",
       "name": "Initial Planning Point Missing Persons (SAR) & Fugitive Search (LE)",
       "category": "Incident",
@@ -3724,10 +4309,13 @@
       "cross_reference": "HABD",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R196",
+      "canonical_key": "incident.habd",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 704,
+      "draft_value": "D-0704",
       "scribe_key": "incident.hbai",
       "name": "Area Command Post",
       "category": "Incident",
@@ -3743,10 +4331,13 @@
       "cross_reference": "HBAI",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R197",
+      "canonical_key": "incident.hbai",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 705,
+      "draft_value": "D-0705",
       "scribe_key": "incident.hban",
       "name": "Joint Operations Center",
       "category": "Incident",
@@ -3762,10 +4353,13 @@
       "cross_reference": "HBAN",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R198",
+      "canonical_key": "incident.hban",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 706,
+      "draft_value": "D-0706",
       "scribe_key": "incident.hbao",
       "name": "Multi Agency Coordination Center",
       "category": "Incident",
@@ -3781,10 +4375,13 @@
       "cross_reference": "HBAO",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R199",
+      "canonical_key": "incident.hbao",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 707,
+      "draft_value": "D-0707",
       "scribe_key": "incident.hbap",
       "name": "Base",
       "category": "Incident",
@@ -3800,10 +4397,13 @@
       "cross_reference": "HBAP",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R200",
+      "canonical_key": "incident.hbap",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 708,
+      "draft_value": "D-0708",
       "scribe_key": "incident.hbar",
       "name": "Camp",
       "category": "Incident",
@@ -3819,10 +4419,13 @@
       "cross_reference": "HBAR",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R201",
+      "canonical_key": "incident.hbar",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 709,
+      "draft_value": "D-0709",
       "scribe_key": "incident.hbbd",
       "name": "Civilian Staging, Volunteer",
       "category": "Incident",
@@ -3838,10 +4441,13 @@
       "cross_reference": "HBBD",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R202",
+      "canonical_key": "incident.hbbd",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 710,
+      "draft_value": "D-0710",
       "scribe_key": "incident.hbbg",
       "name": "EMS, Casualty Collection Point",
       "category": "Medical",
@@ -3857,10 +4463,13 @@
       "cross_reference": "HBBG",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R203",
+      "canonical_key": "incident.hbbg",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 711,
+      "draft_value": "D-0711",
       "scribe_key": "incident.hbbi",
       "name": "Medical Supply Cache",
       "category": "Medical",
@@ -3876,10 +4485,13 @@
       "cross_reference": "HBBI",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R204",
+      "canonical_key": "incident.hbbi",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 712,
+      "draft_value": "D-0712",
       "scribe_key": "incident.hbbj",
       "name": "EMS, Triage",
       "category": "Medical",
@@ -3895,10 +4507,13 @@
       "cross_reference": "HBBJ",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R205",
+      "canonical_key": "incident.hbbj",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 713,
+      "draft_value": "D-0713",
       "scribe_key": "incident.hbbo",
       "name": "Landing Zone, Helibase",
       "category": "Incident",
@@ -3914,10 +4529,13 @@
       "cross_reference": "HBBO",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R206",
+      "canonical_key": "incident.hbbo",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 714,
+      "draft_value": "D-0714",
       "scribe_key": "incident.hbbu",
       "name": "Staging",
       "category": "Incident",
@@ -3933,10 +4551,13 @@
       "cross_reference": "HBBU",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R207",
+      "canonical_key": "incident.hbbu",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 715,
+      "draft_value": "D-0715",
       "scribe_key": "incident.hbby",
       "name": "Staging, EMS",
       "category": "Medical",
@@ -3952,10 +4573,13 @@
       "cross_reference": "HBBY",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R208",
+      "canonical_key": "incident.hbby",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 716,
+      "draft_value": "D-0716",
       "scribe_key": "incident.hbcg",
       "name": "Supply Distribution Center",
       "category": "Incident",
@@ -3971,10 +4595,13 @@
       "cross_reference": "HBCG",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R209",
+      "canonical_key": "incident.hbcg",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 717,
+      "draft_value": "D-0717",
       "scribe_key": "incident.hbct",
       "name": "Water Point, General",
       "category": "Incident",
@@ -3990,10 +4617,13 @@
       "cross_reference": "HBCT",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R210",
+      "canonical_key": "incident.hbct",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 768,
+      "draft_value": "D-0768",
       "scribe_key": "incident.iaa",
       "name": "Avalanche",
       "category": "Hazard",
@@ -4009,10 +4639,13 @@
       "cross_reference": "IAA",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R211",
+      "canonical_key": "incident.iaa",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 769,
+      "draft_value": "D-0769",
       "scribe_key": "incident.iab",
       "name": "Earthquake",
       "category": "Hazard",
@@ -4025,13 +4658,16 @@
       "glyph_art": "activity",
       "detail": "",
       "source": "NAPSG",
-      "cross_reference": "IAB",
+      "cross_reference": "IAB; APRS \\Q",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R212",
+      "canonical_key": "incident.iab",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 770,
+      "draft_value": "D-0770",
       "scribe_key": "incident.iac",
       "name": "Flood",
       "category": "Hazard",
@@ -4047,10 +4683,13 @@
       "cross_reference": "IAC",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R213",
+      "canonical_key": "incident.iac",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 771,
+      "draft_value": "D-0771",
       "scribe_key": "incident.iad",
       "name": "Hurricane",
       "category": "Hazard",
@@ -4066,10 +4705,13 @@
       "cross_reference": "IAD",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R214",
+      "canonical_key": "incident.iad",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 772,
+      "draft_value": "D-0772",
       "scribe_key": "incident.iae",
       "name": "Landslide",
       "category": "Hazard",
@@ -4085,10 +4727,13 @@
       "cross_reference": "IAE",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R215",
+      "canonical_key": "incident.iae",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 773,
+      "draft_value": "D-0773",
       "scribe_key": "incident.iaf",
       "name": "Mine Collapse",
       "category": "Hazard",
@@ -4104,10 +4749,13 @@
       "cross_reference": "IAF",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R216",
+      "canonical_key": "incident.iaf",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 774,
+      "draft_value": "D-0774",
       "scribe_key": "incident.iag",
       "name": "Severe or Extreme Storm",
       "category": "Hazard",
@@ -4123,10 +4771,13 @@
       "cross_reference": "IAG",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R217",
+      "canonical_key": "incident.iag",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 775,
+      "draft_value": "D-0775",
       "scribe_key": "incident.iah",
       "name": "Snow Event",
       "category": "Hazard",
@@ -4142,10 +4793,13 @@
       "cross_reference": "IAH",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R218",
+      "canonical_key": "incident.iah",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 776,
+      "draft_value": "D-0776",
       "scribe_key": "incident.iai",
       "name": "Tornado",
       "category": "Hazard",
@@ -4161,10 +4815,13 @@
       "cross_reference": "IAI",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R219",
+      "canonical_key": "incident.iai",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 777,
+      "draft_value": "D-0777",
       "scribe_key": "incident.iaj",
       "name": "Tsunami",
       "category": "Hazard",
@@ -4180,10 +4837,13 @@
       "cross_reference": "IAJ",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R220",
+      "canonical_key": "incident.iaj",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 778,
+      "draft_value": "D-0778",
       "scribe_key": "incident.iak",
       "name": "Volcano",
       "category": "Hazard",
@@ -4199,10 +4859,13 @@
       "cross_reference": "IAK",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R221",
+      "canonical_key": "incident.iak",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 779,
+      "draft_value": "D-0779",
       "scribe_key": "incident.ial",
       "name": "Windstorm",
       "category": "Hazard",
@@ -4218,10 +4881,13 @@
       "cross_reference": "IAL",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R222",
+      "canonical_key": "incident.ial",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 832,
+      "draft_value": "D-0832",
       "scribe_key": "incident.kac",
       "name": "Communications: 911 and Dispatch",
       "category": "Radio",
@@ -4237,10 +4903,13 @@
       "cross_reference": "KAC",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R223",
+      "canonical_key": "incident.kac",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 833,
+      "draft_value": "D-0833",
       "scribe_key": "incident.kae",
       "name": "Communications: Alerts, Warnings, and Messages",
       "category": "Radio",
@@ -4256,10 +4925,13 @@
       "cross_reference": "KAE",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R224",
+      "canonical_key": "incident.kae",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 834,
+      "draft_value": "D-0834",
       "scribe_key": "incident.kai",
       "name": "Communications: Infrastructure",
       "category": "Radio",
@@ -4275,10 +4947,13 @@
       "cross_reference": "KAI",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R225",
+      "canonical_key": "incident.kai",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 835,
+      "draft_value": "D-0835",
       "scribe_key": "incident.kak",
       "name": "Communications: Responder Communications",
       "category": "Radio",
@@ -4294,10 +4969,13 @@
       "cross_reference": "KAK",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R226",
+      "canonical_key": "incident.kak",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 864,
+      "draft_value": "D-0864",
       "scribe_key": "incident.gaaa",
       "name": "911 Telephone Outage Emergency",
       "category": "Hazard",
@@ -4313,10 +4991,13 @@
       "cross_reference": "GAAA",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R227",
+      "canonical_key": "incident.gaaa",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 865,
+      "draft_value": "D-0865",
       "scribe_key": "incident.gaan",
       "name": "Evacuation Immediate",
       "category": "Hazard",
@@ -4332,10 +5013,13 @@
       "cross_reference": "GAAN",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R228",
+      "canonical_key": "incident.gaan",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 866,
+      "draft_value": "D-0866",
       "scribe_key": "incident.gaap",
       "name": "Fire Warning",
       "category": "Hazard",
@@ -4351,10 +5035,13 @@
       "cross_reference": "GAAP",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Apache-2.0, project geometry or lettering"
+      "art_licence": "Apache-2.0, project geometry or lettering",
+      "review_id": "R229",
+      "canonical_key": "incident.gaap",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 867,
+      "draft_value": "D-0867",
       "scribe_key": "incident.gaar",
       "name": "Flash Flood Warning",
       "category": "Hazard",
@@ -4370,10 +5057,13 @@
       "cross_reference": "GAAR",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R230",
+      "canonical_key": "incident.gaar",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 868,
+      "draft_value": "D-0868",
       "scribe_key": "incident.gaas",
       "name": "Flash Flood Watch",
       "category": "Hazard",
@@ -4389,10 +5079,13 @@
       "cross_reference": "GAAS",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R231",
+      "canonical_key": "incident.gaas",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 869,
+      "draft_value": "D-0869",
       "scribe_key": "incident.gaaw",
       "name": "Hazardous Materials Warning",
       "category": "Hazard",
@@ -4408,10 +5101,13 @@
       "cross_reference": "GAAW",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R232",
+      "canonical_key": "incident.gaaw",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 870,
+      "draft_value": "D-0870",
       "scribe_key": "incident.gabk",
       "name": "Shelter In Place",
       "category": "Hazard",
@@ -4427,10 +5123,13 @@
       "cross_reference": "GABK",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R233",
+      "canonical_key": "incident.gabk",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 871,
+      "draft_value": "D-0871",
       "scribe_key": "incident.gabo",
       "name": "Tornado Warning",
       "category": "Hazard",
@@ -4446,10 +5145,13 @@
       "cross_reference": "GABO",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R234",
+      "canonical_key": "incident.gabo",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 872,
+      "draft_value": "D-0872",
       "scribe_key": "incident.gabp",
       "name": "Tornado Watch",
       "category": "Hazard",
@@ -4465,10 +5167,13 @@
       "cross_reference": "GABP",
       "licence": "NAPSG standardized art permits adaptation under CC BY 4.0; independent preview glyph",
       "source_url": "https://github.com/NAPSG/DHS-Symbol-Server/blob/dac5cfbe5386a510f1126498d6f02b694106d005/dhs-symbol/assets/symbol-map-simple.json",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R235",
+      "canonical_key": "incident.gabp",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 1152,
+      "draft_value": "D-1152",
       "scribe_key": "ham.beacon",
       "name": "Radio beacon",
       "category": "Radio",
@@ -4484,10 +5189,13 @@
       "cross_reference": "Ham operating concept; no official program artwork",
       "licence": "Original concept or separately licensed glyph; no program marks",
       "source_url": "docs/review/marker-objects/COVERAGE.md",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R236",
+      "canonical_key": "ham.beacon",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 1153,
+      "draft_value": "D-1153",
       "scribe_key": "ham.net-control",
       "name": "Net control station",
       "category": "Radio",
@@ -4503,10 +5211,13 @@
       "cross_reference": "Ham operating concept; no official program artwork",
       "licence": "Original concept or separately licensed glyph; no program marks",
       "source_url": "docs/review/marker-objects/COVERAGE.md",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R237",
+      "canonical_key": "ham.net-control",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 1154,
+      "draft_value": "D-1154",
       "scribe_key": "ham.pota",
       "name": "Park activation",
       "category": "Radio",
@@ -4522,10 +5233,13 @@
       "cross_reference": "Ham operating concept; no official program artwork",
       "licence": "Original concept or separately licensed glyph; no program marks",
       "source_url": "docs/review/marker-objects/COVERAGE.md",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R238",
+      "canonical_key": "ham.pota",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 1155,
+      "draft_value": "D-1155",
       "scribe_key": "ham.sota",
       "name": "Summit activation",
       "category": "Radio",
@@ -4541,10 +5255,13 @@
       "cross_reference": "Ham operating concept; no official program artwork",
       "licence": "Original concept or separately licensed glyph; no program marks",
       "source_url": "docs/review/marker-objects/COVERAGE.md",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R239",
+      "canonical_key": "ham.sota",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 1156,
+      "draft_value": "D-1156",
       "scribe_key": "ham.field-day",
       "name": "Field Day site",
       "category": "Radio",
@@ -4560,10 +5277,13 @@
       "cross_reference": "Ham operating concept; no official program artwork; APRS F; (F overlay on alternate park)",
       "licence": "Original concept or separately licensed glyph; no program marks",
       "source_url": "https://www.aprs.org/symbols/symbols-new.txt",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R240",
+      "canonical_key": "ham.field-day",
+      "presentation": "canonical"
     },
     {
-      "draft_value": 1157,
+      "draft_value": "D-1157",
       "scribe_key": "ham.sat-ground",
       "name": "Fixed satellite ground station",
       "category": "Radio",
@@ -4579,7 +5299,10 @@
       "cross_reference": "Ham operating concept; no official program artwork",
       "licence": "Original concept or separately licensed glyph; no program marks",
       "source_url": "docs/review/marker-objects/COVERAGE.md",
-      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices"
+      "art_licence": "Lucide 0.468.0, ISC with Feather MIT portions; About carries notices",
+      "review_id": "R241",
+      "canonical_key": "ham.sat-ground",
+      "presentation": "canonical"
     }
   ]
 }

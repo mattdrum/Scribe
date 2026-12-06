@@ -14,10 +14,14 @@ from scribe import records, render
 
 HERE = Path(__file__).resolve().parent
 ROWS = json.loads((HERE / "registry.json").read_text())["glyphs"]
-LAT, LON = 3620000, -8270000
+LAT, LON = 4180000, -7254000
 EXT = (
     4096  # An experimental test envelope; this value is not requested for registration.
 )
+
+
+def draft_code(row):
+    return int(row["draft_value"].removeprefix("D-"))
 
 
 def ops_bytes(ops):
@@ -88,9 +92,11 @@ def vector(
     )
 
 
-def fixture(kind, markers, ext, draw, *, record_ops=(), author=None):
+def fixture(kind, markers, ext, draw, *, record_ops=(), author=None, bounds=None):
     b = Builder(160, 160)
-    b.mapview(0, 0, 160, 160, 36.22, -82.72, 36.18, -82.68, basemap="none")
+    b.mapview(
+        0, 0, 160, 160, *(bounds or (41.82, -72.56, 41.78, -72.52)), basemap="none"
+    )
     if author:
         b.record("META", records.kv(records.META, AUTHOR=author))
     for op in record_ops:
@@ -106,9 +112,31 @@ def fixture(kind, markers, ext, draw, *, record_ops=(), author=None):
 
 
 def legacy_check(kind, markers, ext, draw, exe, temp, *, record_ops=()):
-    pair = [fixture(kind, markers, e, draw, record_ops=record_ops) for e in (None, ext)]
+    bounds = None
+    if markers and kind == "geo":
+        lat, lon = (c / 100000 for c in markers[0][1:3])
+        bounds = (lat + 0.02, lon - 0.02, lat - 0.02, lon + 0.02)
+    geometry = next((op[4][0] for op in record_ops if op[0] in ("GTRACK", "AREA")), ())
+    if len(geometry) > 1:
+        lats = [p[0] / 100000 for p in geometry]
+        lons = [p[1] / 100000 for p in geometry]
+        margin = max(max(lats) - min(lats), max(lons) - min(lons), 0.0001) / 4
+        bounds = (
+            max(lats) + margin,
+            min(lons) - margin,
+            min(lats) - margin,
+            max(lons) + margin,
+        )
+    pair = [
+        fixture(kind, markers, e, draw, record_ops=record_ops, bounds=bounds)
+        for e in (None, ext)
+    ]
     # Compare to an empty frame too: two identical blank results would be a false pass.
-    pair.append(fixture(kind, [], None, []))
+    pair.append(fixture(kind, [], None, [], bounds=bounds))
+    if len(geometry) > 1:
+        pair.append(
+            fixture(kind, markers, None, [], record_ops=record_ops, bounds=bounds)
+        )
     inks = []
     native = []
     for i, data in enumerate(pair):
@@ -121,6 +149,12 @@ def legacy_check(kind, markers, ext, draw, exe, temp, *, record_ops=()):
             subprocess.run([exe, src, dst], check=True, stdout=subprocess.DEVNULL)
             native.append(dst.read_bytes())
     assert inks[0] == inks[1] and inks[0] != inks[2]
+    if len(geometry) > 1:
+        assert inks[0] != inks[3], (
+            "legacy path must remain visible beyond the counted anchor"
+        )
+        if exe:
+            assert native[0] != native[3]
     if exe:
         assert native[0] == native[1] and native[0] != native[2]
 
@@ -137,8 +171,8 @@ def main():
     new = by["incident.aad"]
     single = [{}]
     full = {
-        0: new["draft_value"],
-        1: 3 + (5 << 4) + (1 << 8) + (1 << 9),
+        0: draft_code(new),
+        1: 3 + (5 << 4) + (1 << 8) + (1 << 9) + (2 << 11),
         2: 4,
         3: 64,
         4: "W1AW",
@@ -150,20 +184,18 @@ def main():
         vector("wpt-standard-49", "wpt", stock, [{}] * 49),
         vector("geo-single-default", "geo", [stock[28]], single),
         vector("wpt-single-default", "wpt", [stock[28]], single),
-        vector("geo-SAR-state", "geo", [new], [{0: new["draft_value"], 2: 4}], 5),
+        vector("geo-SAR-state", "geo", [new], [{0: draft_code(new), 2: 4}], 5),
         vector(
             "wpt-EmComm-label-time",
             "wpt",
             [by["ham.net-control"]],
-            [{0: 1153, 4: "W1AW", 5: 1}],
+            [{0: draft_code(by["ham.net-control"]), 4: "W1AW", 5: 1}],
             49,
             label="Post",
             time=1735689720,
         ),
         vector("geo-all-fields", "geo", [new], [full], 191, hint=2, label="Bay"),
-        vector(
-            "geo-APRS-overlay", "geo", [by["aprs.a.26"]], [{0: 261, 6: ord("I")}], 65
-        ),
+        vector("geo-APRS-overlay", "geo", [by["aprs.a.26"]], [{5: 1, 6: ord("I")}], 96),
         vector(
             "unknown-version",
             "geo",
@@ -188,14 +220,17 @@ def main():
         ),
     ]
     sample = [
-        r for r in ROWS if r["source"] == "NAPSG" or r["scribe_key"].startswith("ham.")
+        r
+        for r in ROWS
+        if r["draft_value"]
+        and (r["source"] == "NAPSG" or r["scribe_key"].startswith("ham."))
     ]
     cases.append(
         vector(
             "geo-SAR-EmComm-run",
             "geo",
             sample,
-            [{0: r["draft_value"], 2: 2} for r in sample],
+            [{0: draft_code(r), 2: 2} for r in sample],
             5,
         )
     )
@@ -214,7 +249,7 @@ def main():
             "unknown-glyph": "issued fallback for row",
         }.get(v["name"], "compose once per row")
     b = Builder(160, 160)
-    b.mapview(0, 0, 160, 160, 36.22, -82.72, 36.18, -82.68, basemap="none")
+    b.mapview(0, 0, 160, 160, 41.82, -72.56, 41.78, -72.52, basemap="none")
     b.record(
         "APRS",
         LAT,
@@ -223,7 +258,7 @@ def main():
         ord("&"),
         records.kv(records.APRSX, SRC="W1QTH", COURSE=90),
     )
-    link = extension("geo", [{0: 261, 5: 1}], 33)
+    link = extension("geo", [{5: 1}], 32)
     b.cur.add(*link)
     b.cur.add("GEOMARK", LAT, LON, 538, "")
     data = F.encode(b.build())
@@ -243,7 +278,7 @@ def main():
         "overlay": "I",
         "base": "alternate &",
         "fallback_use": 538,
-        "glyph": 261,
+        "source_symbol": "I&",
     }
     linked_path = HERE / "linked-aprs-vector.json"
     if args.write:
@@ -259,8 +294,17 @@ def main():
     budgets = []
     for r in ROWS:
         for kind in ("geo", "wpt"):
-            mask = 0 if r["draft_value"] < 49 else 1
-            entry = {0: r["draft_value"]} if mask else {}
+            mask = 0 if not r["draft_value"] or draft_code(r) < 49 else 1
+            entry = {0: draft_code(r)} if mask else {}
+            if r["presentation"] == "generic APRS" or r["source"] == "APRS":
+                mask, entry = (
+                    32,
+                    {5: 1},
+                )  # link to the existing APRS record (costed separately)
+            elif r["presentation"] == "alias":
+                target = by[r["canonical_key"]]
+                mask = 1 if draft_code(target) >= 49 else 0
+                entry = {0: draft_code(target)} if mask else {}
             v, *_ = vector("", kind, [r], [entry], mask)
             b = ops_bytes([subject(r, kind, 1)])
             budgets.append(
@@ -270,7 +314,11 @@ def main():
                     8,
                     len(b),
                     v["proposal_op_bytes"],
-                    len(b) + (2 if mask else 0),
+                    len(b)
+                    + (
+                        v["proposal_op_bytes"]
+                        - vector("", kind, [r], [{}])[0]["proposal_op_bytes"]
+                    ),
                 ]
             )
     from io import StringIO

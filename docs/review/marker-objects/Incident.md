@@ -1,8 +1,8 @@
 # Incident marker proofs
 
-Both sizes are device pixels at 100% zoom. Each row gives the draft value, then 13 and 26 px on light and dark paper. Each simulation transforms the corresponding color sheet.
+Both sizes are device pixels at 100% zoom. Each row gives the review row, then 13 and 26 px on light and dark paper. Each simulation transforms the corresponding color sheet.
 
-## 0 through 19
+## R001 through R020
 
 ![Incident color, group 1](sheets/incident-01-color.png)
 
@@ -18,7 +18,7 @@ Both sizes are device pixels at 100% zoom. Each row gives the draft value, then 
 
 ![Incident mono, group 1](sheets/incident-01-mono.png)
 
-## 20 through 39
+## R021 through R040
 
 ![Incident color, group 2](sheets/incident-02-color.png)
 
@@ -34,7 +34,7 @@ Both sizes are device pixels at 100% zoom. Each row gives the draft value, then 
 
 ![Incident mono, group 2](sheets/incident-02-mono.png)
 
-## 40 through 155
+## R041 through R060
 
 ![Incident color, group 3](sheets/incident-03-color.png)
 
@@ -50,7 +50,7 @@ Both sizes are device pixels at 100% zoom. Each row gives the draft value, then 
 
 ![Incident mono, group 3](sheets/incident-03-mono.png)
 
-## 156 through 189
+## R061 through R080
 
 ![Incident color, group 4](sheets/incident-04-color.png)
 
@@ -66,7 +66,7 @@ Both sizes are device pixels at 100% zoom. Each row gives the draft value, then 
 
 ![Incident mono, group 4](sheets/incident-04-mono.png)
 
-## 195 through 261
+## R081 through R100
 
 ![Incident color, group 5](sheets/incident-05-color.png)
 
@@ -82,7 +82,7 @@ Both sizes are device pixels at 100% zoom. Each row gives the draft value, then 
 
 ![Incident mono, group 5](sheets/incident-05-mono.png)
 
-## 262 through 295
+## R101 through R120
 
 ![Incident color, group 6](sheets/incident-06-color.png)
 
@@ -98,7 +98,7 @@ Both sizes are device pixels at 100% zoom. Each row gives the draft value, then 
 
 ![Incident mono, group 6](sheets/incident-06-mono.png)
 
-## 296 through 320
+## R121 through R140
 
 ![Incident color, group 7](sheets/incident-07-color.png)
 
@@ -114,7 +114,7 @@ Both sizes are device pixels at 100% zoom. Each row gives the draft value, then 
 
 ![Incident mono, group 7](sheets/incident-07-mono.png)
 
-## 322 through 344
+## R141 through R160
 
 ![Incident color, group 8](sheets/incident-08-color.png)
 
@@ -130,7 +130,7 @@ Both sizes are device pixels at 100% zoom. Each row gives the draft value, then 
 
 ![Incident mono, group 8](sheets/incident-08-mono.png)
 
-## 512 through 576
+## R161 through R180
 
 ![Incident color, group 9](sheets/incident-09-color.png)
 
@@ -146,7 +146,7 @@ Both sizes are device pixels at 100% zoom. Each row gives the draft value, then 
 
 ![Incident mono, group 9](sheets/incident-09-mono.png)
 
-## 577 through 707
+## R181 through R200
 
 ![Incident color, group 10](sheets/incident-10-color.png)
 
@@ -162,7 +162,7 @@ Both sizes are device pixels at 100% zoom. Each row gives the draft value, then 
 
 ![Incident mono, group 10](sheets/incident-10-mono.png)
 
-## 708 through 777
+## R201 through R220
 
 ![Incident color, group 11](sheets/incident-11-color.png)
 
@@ -178,7 +178,7 @@ Both sizes are device pixels at 100% zoom. Each row gives the draft value, then 
 
 ![Incident mono, group 11](sheets/incident-11-mono.png)
 
-## 778 through 1156
+## R221 through R240
 
 ![Incident color, group 12](sheets/incident-12-color.png)
 
@@ -194,7 +194,7 @@ Both sizes are device pixels at 100% zoom. Each row gives the draft value, then 
 
 ![Incident mono, group 12](sheets/incident-12-mono.png)
 
-## 1157 through 1157
+## R241 through R241
 
 ![Incident color, group 13](sheets/incident-13-color.png)
 

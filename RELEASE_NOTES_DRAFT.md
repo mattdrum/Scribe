@@ -5,7 +5,7 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Under review
 
-- A [draft geographic marker object](docs/adr/proposed-map-marker-objects.md) prices map points, tracks, search areas and compiled observations with source references. The four receiver styles have offline review sheets. Wire adoption awaits an approved ADR.
+- A [draft geographic marker object](docs/adr/proposed-map-marker-objects.md) prices scattered points, native track/area bindings, and both attributed and source-linked summaries using the Exchanges REF proposal. The four receiver styles have offline review sheets. Wire adoption awaits an approved ADR.
 
 ## What you get
 

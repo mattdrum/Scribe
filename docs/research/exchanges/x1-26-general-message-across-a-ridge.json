@@ -1,0 +1,704 @@
+{
+  "id": "X1-26",
+  "title": "General message across a ridge",
+  "profile": "Nets",
+  "setting": "The supply and logistics desks cannot hear one another. The relay copies an ICS 213 request and carries the reply in the other direction.",
+  "band_m": 2,
+  "station_roles": {
+    "KA0XTT": "Exercise supply desk",
+    "WA4XAB": "Ridge relay",
+    "KC2XDE": "Exercise logistics desk"
+  },
+  "conditions": {
+    "snr_db": 16,
+    "snr_reference": "demodulated FM audio",
+    "drift_hz_per_min": -0.2,
+    "fading": "Two clear hops, ridge blocks the endpoints"
+  },
+  "mode": "A1 QPSK",
+  "friction": "A relay's copy receipt, an agency reply and the originator's final receipt are three different events.",
+  "log": [
+    {
+      "after": 4,
+      "stations": [
+        "WA4XAB"
+      ],
+      "record": "custody",
+      "entry": "Received the original for relay. Preserve the originating role and form approval block.",
+      "utc": "2026-06-27T16:00:32.950Z"
+    },
+    {
+      "after": 6,
+      "stations": [
+        "KC2XDE"
+      ],
+      "record": "traffic",
+      "entry": "Record the logistics reply under the received form.",
+      "utc": "2026-06-27T16:01:05.908Z"
+    },
+    {
+      "after": 8,
+      "stations": [
+        "KA0XTT",
+        "WA4XAB"
+      ],
+      "record": "traffic",
+      "entry": "Close the relay record once origin has copied the returned reply. This records a promised runner.",
+      "utc": "2026-06-27T16:01:24.670Z"
+    }
+  ],
+  "private_notes": [
+    {
+      "owner": "WA4XAB",
+      "text": "Check pad arrival in the exercise debrief.",
+      "after_step": 8,
+      "visibility": "owner only"
+    }
+  ],
+  "sources": [
+    {
+      "label": "ARRL ARES Field Resources Manual, control, traffic logs and messages",
+      "url": "https://arrl.org/files/file/Public%20Service/ARES/ARESFieldResourcesManual_rev10-2019.pdf"
+    },
+    {
+      "label": "FEMA ICS 213 General Message, including reply and attribution blocks",
+      "url": "https://training.fema.gov/emiweb/is/icsresource/assets/ics%20forms/ics%20form%20213%2C%20general%20message%20%28v3%29.pdf"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    }
+  ],
+  "initial_state": "Two independent exercise relay hops. The endpoints have no direct path.",
+  "events": [
+    {
+      "step": 1,
+      "start_utc": "2026-06-27T16:00:00.000Z",
+      "end_utc": "2026-06-27T16:00:05.094Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "chat line",
+      "template": "directed text",
+      "body": "EXERCISE. Can you relay one General Message to Logistics?",
+      "comment": null,
+      "content": {},
+      "refs": [],
+      "bytes": 69,
+      "logical_link_bytes": 81,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Type the displayed line and select its intended audience.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "unheard"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Conversation",
+          "next": "Listen for the answer"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Conversation",
+          "next": "Reply to this line"
+        },
+        "KC2XDE": {
+          "band_activity": "No reception",
+          "thread": [],
+          "focus": "Band activity",
+          "step": "Listening",
+          "next": "Listen for an invitation"
+        }
+      },
+      "scribe_id": "c3afb022",
+      "scribe_digest": "c3afb02286cbe613c7538ecdbfa78cc13d166c4d2b5014bf5ae23ae10b4bd392",
+      "stream_b64": "AQEBSASQAzQBpvtENgBgDCA9aNw78Kr0u9aHN0wMAYlu4F1N2lUSoqcbKECPVMLyYAAgH0U8IVZNAhHaZ2G2PvQsWIZk",
+      "id_tail_call": "KA0XTT"
+    },
+    {
+      "step": 2,
+      "start_utc": "2026-06-27T16:00:09.094Z",
+      "end_utc": "2026-06-27T16:00:14.188Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "reply",
+      "template": "qso-exchange (46)",
+      "body": "Ready to copy and relay",
+      "comment": null,
+      "content": {
+        "template_id": 46,
+        "slots": {
+          "call": "WA4XAB",
+          "their_call": "KA0XTT",
+          "message": "Ready to copy and relay"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 1,
+          "id": "c3afb022"
+        }
+      ],
+      "bytes": 48,
+      "logical_link_bytes": 60,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the reply favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent",
+        "KC2XDE": "band only"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Prepare ICS 213 blocks 1–8"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Caller selected",
+          "next": "Listen for the called station"
+        },
+        "KC2XDE": {
+          "band_activity": "Heard WA4XAB → KA0XTT · addressed elsewhere",
+          "thread": [],
+          "focus": "Band activity",
+          "step": "Listening",
+          "next": "Listen for an invitation"
+        }
+      },
+      "scribe_id": "4e56e909",
+      "scribe_digest": "4e56e9096d104c2a899d08addca5c0d417dd70dfc05fb83b5ae543e2ad8478f2",
+      "stream_b64": "AQABcAUAw6+wIpVWeCBDCC5DAQxXQTRYQUIMDEtBMFhUVBcVWmSkvQCjK8heQC1S",
+      "id_tail_call": "WA4XAB"
+    },
+    {
+      "step": 3,
+      "start_utc": "2026-06-27T16:00:18.188Z",
+      "end_utc": "2026-06-27T16:00:23.856Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "form",
+      "template": "ext 68 · ICS 213",
+      "body": "EXERCISE Cedar Table. Please send six blank log pads to West Desk by 1800Z.",
+      "comment": null,
+      "content": {
+        "form_id": 1,
+        "fields": {
+          "incident_name": "EXERCISE Cedar Table",
+          "to": "Rowan Pike, Logistics",
+          "from": "Mica Vale, Supply",
+          "subject": "Blank log pads",
+          "date": "2026-06-27",
+          "time": "1600Z",
+          "message": "Please send six blank log pads to West Desk by 1800Z.",
+          "approved_name": "Mica Vale",
+          "approved_signature": "Mica Vale",
+          "approved_position": "Supply"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 2,
+          "id": "4e56e909"
+        }
+      ],
+      "bytes": 153,
+      "logical_link_bytes": 165,
+      "airtime_s": {
+        "A1 QPSK": 1.768,
+        "A1 8PSK": 1.385
+      },
+      "id_tail_s": 3.9,
+      "operator": "Fill the listed form fields, check the exercise wording and review the recipient.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "unheard"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Message offered",
+          "next": "Wait for relay copy"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Message offered",
+          "next": "Check six pads and deadline, then receipt"
+        },
+        "KC2XDE": {
+          "band_activity": "No reception",
+          "thread": [],
+          "focus": "Band activity",
+          "step": "Listening",
+          "next": "Listen for an invitation"
+        }
+      },
+      "scribe_id": "2c26e9c0",
+      "scribe_digest": "2c26e9c0be9b71b2fee66ca3becec3b7b761ee3a4b903d92f523719c0ec1c6a9",
+      "stream_b64": "ASABcAUATlbpCS0FcgqgAQMMS0EwWFRUuZ14e0QBAAEKAQAbQfBvBY25D4mF0PVk6AIEkpkBABUHHNyGkCD0ZISMAwAVUHcXfP3d9NOmUAQAEzr/UWo/w0zXcAWCJQaEPAcAOVcrBPfivEC66PjorMjlQq9digf9bNxdxlEcn6wIBKLdBua0BgkEot0G5rQGCgAJX4eogJJy",
+      "id_tail_call": "KA0XTT"
+    },
+    {
+      "step": 4,
+      "start_utc": "2026-06-27T16:00:27.856Z",
+      "end_utc": "2026-06-27T16:00:32.950Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "Copied six blank log pads. Taking it over the ridge.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 3,
+          "id": "2c26e9c0be9b71b2"
+        }
+      ],
+      "bytes": 78,
+      "logical_link_bytes": 90,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent",
+        "KC2XDE": "band only"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Confirm the exchange or continue the topic"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        },
+        "KC2XDE": {
+          "band_activity": "Heard WA4XAB → KA0XTT · addressed elsewhere",
+          "thread": [],
+          "focus": "Band activity",
+          "step": "Listening",
+          "next": "Listen for an invitation"
+        }
+      },
+      "scribe_id": "ee056ce6",
+      "scribe_digest": "ee056ce66f8248c9eab14b5c331dfe15ba62985e8a3a1de6aa709cf6bdd01dbc",
+      "stream_b64": "AQEBSASQAzQBpvtwCZgsJunAvptxsr38RDIAYAwgQUyNDOkox1TdirlaGci3NWN7OikbyM0W8oibYpcGB9BIYAAgE2IHoxmNRRdkkFLw",
+      "id_tail_call": "WA4XAB"
+    },
+    {
+      "step": 5,
+      "start_utc": "2026-06-27T16:00:36.950Z",
+      "end_utc": "2026-06-27T16:00:42.618Z",
+      "sender": "WA4XAB",
+      "to": "KC2XDE",
+      "kind": "form",
+      "template": "ext 68 · ICS 213",
+      "body": "EXERCISE Cedar Table. Please send six blank log pads to West Desk by 1800Z.",
+      "comment": null,
+      "content": {
+        "form_id": 1,
+        "fields": {
+          "incident_name": "EXERCISE Cedar Table",
+          "to": "Rowan Pike, Logistics",
+          "from": "Mica Vale, Supply",
+          "subject": "Blank log pads",
+          "date": "2026-06-27",
+          "time": "1600Z",
+          "message": "Please send six blank log pads to West Desk by 1800Z.",
+          "approved_name": "Mica Vale",
+          "approved_signature": "Mica Vale",
+          "approved_position": "Supply"
+        }
+      },
+      "refs": [
+        {
+          "relation": "forward",
+          "event": 3,
+          "id": "2c26e9c0be9b71b2"
+        }
+      ],
+      "bytes": 157,
+      "logical_link_bytes": 169,
+      "airtime_s": {
+        "A1 QPSK": 1.768,
+        "A1 8PSK": 1.385
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the received form, preserve its fields and choose the next hop.",
+      "reception": {
+        "KA0XTT": "band only",
+        "WA4XAB": "sent",
+        "KC2XDE": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Heard WA4XAB → KC2XDE · addressed elsewhere",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Confirm the exchange or continue the topic"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KC2XDE",
+          "thread": [
+            3,
+            5
+          ],
+          "focus": "KC2XDE/WA4XAB",
+          "step": "Forwarded form",
+          "next": "Wait for logistics reply"
+        },
+        "KC2XDE": {
+          "band_activity": "In · WA4XAB → KC2XDE",
+          "thread": [
+            5
+          ],
+          "focus": "KC2XDE/WA4XAB",
+          "step": "Forwarded form · original unavailable",
+          "next": "Review carried form and prepare agency reply"
+        }
+      },
+      "scribe_id": "9631a4c5",
+      "scribe_digest": "9631a4c54d9c8bbe6f18a868aaa0dbea0ff61f6f3104f02ab0b72c55a62dddbc",
+      "stream_b64": "ASABcAm4LCbpwL6bcbIaAHIKoAEDDFdBNFhBQux6eHtEAQABCgEAG0HwbwWNuQ+JhdD1ZOgCBJKZAQAVBxzchpAg9GSEjAMAFVB3F3z93fTTplAEABM6/1FqP8NM13AFgiUGhDwHADlXKwT34rxAuuj46KzI5UKvXYoH/WzcXcZRHJ+sCASi3QbmtAYJBKLdBua0BgoACV+HqICScg==",
+      "id_tail_call": "WA4XAB"
+    },
+    {
+      "step": 6,
+      "start_utc": "2026-06-27T16:01:00.000Z",
+      "end_utc": "2026-06-27T16:01:05.908Z",
+      "sender": "KC2XDE",
+      "to": "WA4XAB",
+      "kind": "form",
+      "template": "ext 68 · ICS 213",
+      "body": "EXERCISE reply. Six pads set aside. Runner at 1740Z.",
+      "comment": null,
+      "content": {
+        "form_id": 1,
+        "fields": {
+          "incident_name": "EXERCISE Cedar Table",
+          "to": "Rowan Pike, Logistics",
+          "from": "Mica Vale, Supply",
+          "subject": "Blank log pads",
+          "date": "2026-06-27",
+          "time": "1600Z",
+          "message": "Please send six blank log pads to West Desk by 1800Z.",
+          "approved_name": "Mica Vale",
+          "approved_signature": "Mica Vale",
+          "approved_position": "Supply",
+          "reply": "Six pads set aside. Runner at 1740Z.",
+          "replied_name": "Rowan Pike",
+          "replied_position": "Logistics",
+          "replied_signature": "Rowan Pike",
+          "replied_datetime": "2026-06-27 1601Z"
+        }
+      },
+      "refs": [
+        {
+          "relation": "reply",
+          "event": 5,
+          "id": "9631a4c54d9c8bbe"
+        }
+      ],
+      "bytes": 211,
+      "logical_link_bytes": 223,
+      "airtime_s": {
+        "A1 QPSK": 1.768,
+        "A1 8PSK": 1.385
+      },
+      "id_tail_s": 4.14,
+      "operator": "Fill the listed form fields, check the exercise wording and review the recipient.",
+      "reception": {
+        "KA0XTT": "unheard",
+        "WA4XAB": "copied",
+        "KC2XDE": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "No reception",
+          "thread": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Confirm the exchange or continue the topic"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KC2XDE → WA4XAB",
+          "thread": [
+            3,
+            5,
+            6
+          ],
+          "focus": "KC2XDE/WA4XAB",
+          "step": "Agency reply",
+          "next": "Forward carried reply to origin"
+        },
+        "KC2XDE": {
+          "band_activity": "Out · KC2XDE → WA4XAB",
+          "thread": [
+            5,
+            6
+          ],
+          "focus": "KC2XDE/WA4XAB",
+          "step": "Agency reply",
+          "next": "Wait for relay receipt"
+        }
+      },
+      "scribe_id": "20f53fdd",
+      "scribe_digest": "20f53fdd6feac619359d4360365279bb403d645b616ea3aa8976262c5cbf92ed",
+      "stream_b64": "ASABcAkYljGkxU2ci76903IKoAEDDEtDMlhERREVeLABRAEAAQ8BABtB8G8FjbkPiYXQ9WToAgSSmQEAFQcc3IaQIPRkhIwDABVQdxd8/d3006ZQBAATOv9Raj/DTNdwBYIlBoQ8BwA5VysE9+K8QLro+OisyOVCr12KB/1s3F3GURyfrAgEot0G5rQGCQSi3QbmtAYKAAlfh6iACwAnXjQSfCS+lx0TRFbEzn+MaUEnzgwEkpkBjpoBDQAPTr4ACiXTgA4EkpkBjpoBD4yWgg2YaQ==",
+      "id_tail_call": "KC2XDE"
+    },
+    {
+      "step": 7,
+      "start_utc": "2026-06-27T16:01:09.908Z",
+      "end_utc": "2026-06-27T16:01:15.576Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "form",
+      "template": "ext 68 · ICS 213",
+      "body": "EXERCISE reply. Six pads set aside. Runner at 1740Z.",
+      "comment": null,
+      "content": {
+        "form_id": 1,
+        "fields": {
+          "incident_name": "EXERCISE Cedar Table",
+          "to": "Rowan Pike, Logistics",
+          "from": "Mica Vale, Supply",
+          "subject": "Blank log pads",
+          "date": "2026-06-27",
+          "time": "1600Z",
+          "message": "Please send six blank log pads to West Desk by 1800Z.",
+          "approved_name": "Mica Vale",
+          "approved_signature": "Mica Vale",
+          "approved_position": "Supply",
+          "reply": "Six pads set aside. Runner at 1740Z.",
+          "replied_name": "Rowan Pike",
+          "replied_position": "Logistics",
+          "replied_signature": "Rowan Pike",
+          "replied_datetime": "2026-06-27 1601Z"
+        }
+      },
+      "refs": [
+        {
+          "relation": "forward",
+          "event": 6,
+          "id": "20f53fdd6feac619"
+        }
+      ],
+      "bytes": 211,
+      "logical_link_bytes": 223,
+      "airtime_s": {
+        "A1 QPSK": 1.768,
+        "A1 8PSK": 1.385
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the received form, preserve its fields and choose the next hop.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent",
+        "KC2XDE": "band only"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            7
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Reply relayed · original unavailable",
+          "next": "Read back the runner time"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            6,
+            7
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Reply relayed",
+          "next": "Wait for origin read-back"
+        },
+        "KC2XDE": {
+          "band_activity": "Heard WA4XAB → KA0XTT · addressed elsewhere",
+          "thread": [
+            5,
+            6
+          ],
+          "focus": "KC2XDE/WA4XAB",
+          "step": "Agency reply",
+          "next": "Wait for relay receipt"
+        }
+      },
+      "scribe_id": "bcf9fc13",
+      "scribe_digest": "bcf9fc13d15cdce267bb8fb8a4d8b3aca6502a72148ddb342837454ac618e829",
+      "stream_b64": "ASABcAm4IPU/3W/qxhksunIKoAEDDFdBNFhBQux6eLABRAEAAQ8BABtB8G8FjbkPiYXQ9WToAgSSmQEAFQcc3IaQIPRkhIwDABVQdxd8/d3006ZQBAATOv9Raj/DTNdwBYIlBoQ8BwA5VysE9+K8QLro+OisyOVCr12KB/1s3F3GURyfrAgEot0G5rQGCQSi3QbmtAYKAAlfh6iACwAnXjQSfCS+lx0TRFbEzn+MaUEnzgwEkpkBjpoBDQAPTr4ACiXTgA4EkpkBjpoBD4yWgg2YaQ==",
+      "id_tail_call": "WA4XAB"
+    },
+    {
+      "step": 8,
+      "start_utc": "2026-06-27T16:01:19.576Z",
+      "end_utc": "2026-06-27T16:01:24.670Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "roger",
+      "template": "directed text",
+      "body": "Copied Logistics reply, runner at 1740Z.",
+      "comment": null,
+      "content": {},
+      "refs": [
+        {
+          "relation": "ack",
+          "event": 7,
+          "id": "bcf9fc13d15cdce2"
+        }
+      ],
+      "bytes": 75,
+      "logical_link_bytes": 87,
+      "airtime_s": {
+        "A1 QPSK": 1.194,
+        "A1 8PSK": 1.002
+      },
+      "id_tail_s": 3.9,
+      "operator": "Select the roger favorite and check the displayed wording and addressee.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied",
+        "KC2XDE": "unheard"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            7,
+            8
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Listen for confirmation or the next turn"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1,
+            2,
+            3,
+            4,
+            6,
+            7,
+            8
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Copy acknowledged",
+          "next": "Confirm the exchange or continue the topic"
+        },
+        "KC2XDE": {
+          "band_activity": "No reception",
+          "thread": [
+            5,
+            6
+          ],
+          "focus": "KC2XDE/WA4XAB",
+          "step": "Agency reply",
+          "next": "Wait for relay receipt"
+        }
+      },
+      "scribe_id": "d54b2f25",
+      "scribe_digest": "d54b2f2548e1d37e36da30a726279fde1b56237d43c7fc38db7d020e1161ff31",
+      "stream_b64": "AQEBSASQAzQBpvtwCZi8+fwT0Vzc4il3RC8AYAwgO2jcO/Cq9LvWhzdMDAGJbuBdRufv5CNmN1mbXTb5YAAgE9Rd24IvOJdxYzve",
+      "id_tail_call": "KA0XTT"
+    }
+  ],
+  "log_context": {
+    "date_utc": "2026-06-27",
+    "band_m": 2,
+    "mode": "QUILL",
+    "profile": "A1 QPSK"
+  }
+}

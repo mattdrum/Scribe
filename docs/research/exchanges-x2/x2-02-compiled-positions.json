@@ -1,0 +1,964 @@
+{
+  "id": "X2-02",
+  "title": "Four teams, twenty fixes",
+  "objects": [
+    {
+      "key": "pos-01",
+      "author": "WA4XAB",
+      "kind": "marker",
+      "body": "Exercise plot 01. WA4XAB 1600Z at 30,36 on the local board.",
+      "id8": "f785ade404ab51b2",
+      "digest": "f785ade404ab51b24eb8e65e50bf5b18437976dd12e5bce3e9f85f6fc9dff63b",
+      "sha256": "0c18fbd6b0c003257a36bfb2271b748f628145adbf7051275f40f242f972ef50",
+      "bytes": 208,
+      "stream_b64": "AaEIAXIKoAEDDFdBNFhBQux6SAWQA4wBASzzREIAYAoeQ0LlpANhhJNOpeem3/r/yP+S/Cn5OdCWQfcri3TNnvHZgDAsKjEMADAFBTEADGAKBRhXQTRYQUIgMTYwMFo8SHJrqgEMV0E0WEFCIDXtJUb8JD3K8O6MjOavEx4fbnHWHY8WHCAFi+VM3mmTQDitqvyqnMRnRdPxn5XeG+3WyTHwUwIlis/QdkCUAUCafG01ca2TPJC5j3yWkzXf71j17AAcrb872BAKa4Z6IAeh5A==",
+      "signature": "valid fixture Ed25519",
+      "refs": []
+    },
+    {
+      "key": "pos-02",
+      "author": "KC2XDE",
+      "kind": "marker",
+      "body": "Exercise plot 02. KC2XDE 1600Z at 78,36 on the local board.",
+      "id8": "78cd67ad4fac1462",
+      "digest": "78cd67ad4fac14626cb993af14a01bca0b1576d68e7c77ec760f847f43b1593c",
+      "sha256": "82a2c43d32c2e5995d696181b8f6fb166589b0fed7ab4c54be3ff247ebb7d78d",
+      "bytes": 101,
+      "stream_b64": "ASEBcgqgAQMMS0MyWERFERVIBZADjAEBLPNERwBgCh5LQuWkA2GEk06l9ZPsPJ1GBss0xj+2+qmQt4hfVB5z4ziNG+mL4DCMASoxDAAwBQUxAAxgCgUYS0MyWERFIDE2MDBazjI=",
+      "signature": "unsigned",
+      "refs": []
+    },
+    {
+      "key": "pos-03",
+      "author": "KB7XFG",
+      "kind": "marker",
+      "body": "Exercise plot 03. KB7XFG 1600Z at 126,36 on the local board.",
+      "id8": "03db2257ce9b3115",
+      "digest": "03db2257ce9b3115d6fd1664b2df6705114c809be7dee0a1d8b18a36c2f87c0a",
+      "sha256": "26a3883c8862d85959b01d58cf497f82ccd83cdf349d3abbbff3a85c0b564603",
+      "bytes": 101,
+      "stream_b64": "ASEBcgqgAQMMS0I3WEZHQSFIBZADjAEBLPNERwBgCh5LQuWkA2GEk06mBE8FJVqij/KsqckEyVMenKNI9qtd5MtnQAbzQDDsASoxDAAwBQUxAAxgCgUYS0I3WEZHIDE2MDBaai0=",
+      "signature": "unsigned",
+      "refs": []
+    },
+    {
+      "key": "pos-04",
+      "author": "KD5XHJ",
+      "kind": "marker",
+      "body": "Exercise plot 04. KD5XHJ 1600Z at 174,36 on the local board.",
+      "id8": "9ad8aec2e9f4e198",
+      "digest": "9ad8aec2e9f4e198469e90032c5915606ff6b009df2e1dcd8c517a9f1175a3d5",
+      "sha256": "4390269bc86357f511e51a9a5058b4427ff9d84b326a3fa24c682ede4020a130",
+      "bytes": 100,
+      "stream_b64": "ASEBcgqgAQMMS0Q1WEhKk25IBZADjAEBLPNERgBgCh5JQuWkA2GEk06mEzF2y/ue3beJidzv5UNznBDqDXQN9jrG9WsgMMwCKjEMADAFBTEADGAKBRhLRDVYSEogMTYwMFpfhA==",
+      "signature": "unsigned",
+      "refs": []
+    },
+    {
+      "key": "pos-05",
+      "author": "WA4XAB",
+      "kind": "marker update",
+      "body": "Exercise plot 05. WA4XAB 1601Z at 34,52 on the local board.",
+      "id8": "e05efce6254fe2d2",
+      "digest": "e05efce6254fe2d2cb139681c1e3556e72bbbc938ec3727ce2c471d7b60f6aea",
+      "sha256": "fe9de0ed8b5db4818cd70722fb99adc8aebdffa56958317919fdac99e1cd13a5",
+      "bytes": 109,
+      "stream_b64": "ASEBcAlY94Wt5ASrUbIXanIKoAEDDFdBNFhBQux6SAWQA4wBASzzREIAYAoeQ0LlpANhhJNOpiBv5wx2D5pcPMCyQ2dr6XbEZ/hByR7n5zA0SjEMADAFBTEADGAKBRhXQTRYQUIgMTYwMVo14Q==",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "annotate",
+          "parent": "pos-01",
+          "id8": "f785ade404ab51b2"
+        }
+      ]
+    },
+    {
+      "key": "pos-06",
+      "author": "KC2XDE",
+      "kind": "marker update",
+      "body": "Exercise plot 06. KC2XDE 1601Z at 82,52 on the local board.",
+      "id8": "262a255600580874",
+      "digest": "262a25560058087492882d242cf1755597782574ff161ca4837033f9997ed584",
+      "sha256": "21932cb3e9307239a854bf6c656745b44de72a202bb7d4d29d08bca916494a30",
+      "bytes": 114,
+      "stream_b64": "ASEBcAlYeM1nrU+sFGIwGXIKoAEDDEtDMlhERREVSAWQA4wBASzzREcAYAoeS0LlpANhhJNOpi2Ux1Xwqp1skWyJibwp0/udzzUdr0Cvhe85P4AwlAFKMQwAMAUFMQAMYAoFGEtDMlhERSAxNjAxWvk/",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "annotate",
+          "parent": "pos-02",
+          "id8": "78cd67ad4fac1462"
+        }
+      ]
+    },
+    {
+      "key": "pos-07",
+      "author": "KB7XFG",
+      "kind": "marker update",
+      "body": "Exercise plot 07. KB7XFG 1601Z at 130,52 on the local board.",
+      "id8": "b78d3ac03a74171e",
+      "digest": "b78d3ac03a74171e91ab838bcafcc677b8aaaef9bae44664d73783c2d2ec3472",
+      "sha256": "a17287a941910f26455d0b1a890f279715dcd6f931fbadd342f4bc89cf8bf20a",
+      "bytes": 115,
+      "stream_b64": "ASEBcAlYA9siV86bMRWM13IKoAEDDEtCN1hGR0EhSAWQA4wBASzzREgAYAoeTULlpANhhJNOpjxQTZi46lDF0sDKFm9L1NfRtAdcEIcUpXeD68BAMPQBSjEMADAFBTEADGAKBRhLQjdYRkcgMTYwMVqQfA==",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "annotate",
+          "parent": "pos-03",
+          "id8": "03db2257ce9b3115"
+        }
+      ]
+    },
+    {
+      "key": "pos-08",
+      "author": "KD5XHJ",
+      "kind": "marker update",
+      "body": "Exercise plot 08. KD5XHJ 1601Z at 178,52 on the local board.",
+      "id8": "b4e255fedc2548a9",
+      "digest": "b4e255fedc2548a9e4bfe6a1f915f1bb1490660a6a1dd14c59411168e6a5e9fb",
+      "sha256": "60f49eaafb14643770fe3653f2c88cc672af4e360240fe6f9f63f1dedcc63069",
+      "bytes": 113,
+      "stream_b64": "ASEBcAlYmtiuwun04ZiTTHIKoAEDDEtENVhISpNuSAWQA4wBASzzREYAYAoeSULlpANhhJNOpko/jcj/0ZkO0NjcgwVY4M3zFLATrb20rBWDZTDUAkoxDAAwBQUxAAxgCgUYS0Q1WEhKIDE2MDFa8So=",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "annotate",
+          "parent": "pos-04",
+          "id8": "9ad8aec2e9f4e198"
+        }
+      ]
+    },
+    {
+      "key": "pos-09",
+      "author": "WA4XAB",
+      "kind": "marker update",
+      "body": "Exercise plot 09. WA4XAB 1602Z at 38,68 on the local board.",
+      "id8": "f9d338fa58b3195e",
+      "digest": "f9d338fa58b3195e54c15f5b04edbfe4d0c141ac1c834e3c5e3a446fbfe3df7f",
+      "sha256": "be69b2cfad6ef76782e5237a178cb2370a5d7a95ee5d30a4736e8da348194bc8",
+      "bytes": 109,
+      "stream_b64": "ASEBcAlY4F785iVP4tKMw3IKoAEDDFdBNFhBQux6SAWQA4wBASzzREIAYAoeQ0LlpANhhJNOplj8AvrVO3IBMfpAM8JV9xV+VxWAsCQzeDA8ajEMADAFBTEADGAKBRhXQTRYQUIgMTYwMlqTEg==",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "annotate",
+          "parent": "pos-05",
+          "id8": "e05efce6254fe2d2"
+        }
+      ]
+    },
+    {
+      "key": "pos-10",
+      "author": "KC2XDE",
+      "kind": "marker update",
+      "body": "Exercise plot 10. KC2XDE 1602Z at 86,68 on the local board.",
+      "id8": "afbe6e159db6647a",
+      "digest": "afbe6e159db6647a416820200f454412b08f9a7122b5e89b32a7f664ef6bce86",
+      "sha256": "f56f10efcf5b0aa22c4d51095b32822329001879b0aa61e1df4bcac44eceef43",
+      "bytes": 112,
+      "stream_b64": "ASEBcAlYJiolVgBYCHTnO3IKoAEDDEtDMlhERREVSAWQA4wBASzzREUAYAoeR0LlpANhhJNOqKeCFWxOP7sEbVMKbq0z7ajKz7NC7d4sPgX5MJwBajEMADAFBTEADGAKBRhLQzJYREUgMTYwMloXSg==",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "annotate",
+          "parent": "pos-06",
+          "id8": "262a255600580874"
+        }
+      ]
+    },
+    {
+      "key": "pos-11",
+      "author": "KB7XFG",
+      "kind": "marker update",
+      "body": "Exercise plot 11. KB7XFG 1602Z at 134,68 on the local board.",
+      "id8": "1f5ef6ffaab7f8da",
+      "digest": "1f5ef6ffaab7f8daddfa85303909eeb897b879751531011564b44af666303b8f",
+      "sha256": "0deca08b50cf46e886a5c3e658de84e3012cfc226e1faaba9e5c2725b8f5d19b",
+      "bytes": 114,
+      "stream_b64": "ASEBcAlYt406wDp0Fx7hWnIKoAEDDEtCN1hGR0EhSAWQA4wBASzzREcAYAoeS0LlpANhhJNOq4KI0FWuHTw3Rt7/PaI3HTdrR0skdiBxxmR0+UAw/AFqMQwAMAUFMQAMYAoFGEtCN1hGRyAxNjAyWiIG",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "annotate",
+          "parent": "pos-07",
+          "id8": "b78d3ac03a74171e"
+        }
+      ]
+    },
+    {
+      "key": "pos-12",
+      "author": "KD5XHJ",
+      "kind": "marker update",
+      "body": "Exercise plot 12. KD5XHJ 1602Z at 182,68 on the local board.",
+      "id8": "14f04301ed8b8195",
+      "digest": "14f04301ed8b81959e9d95d8336611a46de6e2ea5b7d3aa381b3510676b3ba21",
+      "sha256": "bb9775f851cf286f8cf09d3effe4efc1795679fbfd3bcfd2b30fbf38ec7e3c7a",
+      "bytes": 112,
+      "stream_b64": "ASEBcAlYtOJV/twlSKlKsXIKoAEDDEtENVhISpNuSAWQA4wBASzzREUAYAoeR0LlpANhhJNOrlguWcKPjnBv0H6zItqHAN06g2GyADeFcSH8MNwCajEMADAFBTEADGAKBRhLRDVYSEogMTYwMlqSdA==",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "annotate",
+          "parent": "pos-08",
+          "id8": "b4e255fedc2548a9"
+        }
+      ]
+    },
+    {
+      "key": "pos-13",
+      "author": "WA4XAB",
+      "kind": "marker update",
+      "body": "Exercise plot 13. WA4XAB 1603Z at 42,84 on the local board.",
+      "id8": "ef94dc19f2dbb98a",
+      "digest": "ef94dc19f2dbb98ad58a66a34cc506c6e70f4d008794831378a4c4ba54233177",
+      "sha256": "0b5d8587886771c178d1ce884f10aa85188fb8a9ddbd6cd2e2241c47c39fb764",
+      "bytes": 109,
+      "stream_b64": "ASEBcAlY+dM4+lizGV7sknIKoAEDDFdBNFhBQux6SAWQA4wBASzzREIAYAoeQULlpANhhJNOsMlM1NSw6sSpPdbiQPQFg8lvTSGG29HwMESKATEMADAFBTEADGAKBRhXQTRYQUIgMTYwM1oziQ==",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "annotate",
+          "parent": "pos-09",
+          "id8": "f9d338fa58b3195e"
+        }
+      ]
+    },
+    {
+      "key": "pos-14",
+      "author": "KC2XDE",
+      "kind": "marker update",
+      "body": "Exercise plot 14. KC2XDE 1603Z at 90,84 on the local board.",
+      "id8": "79318711c369db6d",
+      "digest": "79318711c369db6d699417728469f684c59278941249351a5ac3a87302b61c62",
+      "sha256": "34fab3c8380b7e6bcffb5503178e99543692d42f30fd707ec561b267bad84ef5",
+      "bytes": 114,
+      "stream_b64": "ASEBcAlYr75uFZ22ZHqjX3IKoAEDDEtDMlhERREVSAWQA4wBASzzREcAYAoeSULlpANhhJNOs2yRtpi2AgolJS3paIRP+wFA0nistfxyc5hBgDCkAYoBMQwAMAUFMQAMYAoFGEtDMlhERSAxNjAzWo5v",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "annotate",
+          "parent": "pos-10",
+          "id8": "afbe6e159db6647a"
+        }
+      ]
+    },
+    {
+      "key": "pos-15",
+      "author": "KB7XFG",
+      "kind": "marker update",
+      "body": "Exercise plot 15. KB7XFG 1603Z at 138,84 on the local board.",
+      "id8": "faa72ae3d6332b69",
+      "digest": "faa72ae3d6332b69b9f308272b75244f56ca506ac0c01a828b7db7aefb358ceb",
+      "sha256": "75c665eec0805012b5ce0dde133c0745fff48107d42a448bbd3fd4e89b5bb7b4",
+      "bytes": 114,
+      "stream_b64": "ASEBcAlYH172/6q3+NocPXIKoAEDDEtCN1hGR0EhSAWQA4wBASzzREcAYAoeSULlpANhhJNOtc0P+TNvwQ10Tc0JztJee7PppEZZowJYFCu12TCEAooBMQwAMAUFMQAMYAoFGEtCN1hGRyAxNjAzWraW",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "annotate",
+          "parent": "pos-11",
+          "id8": "1f5ef6ffaab7f8da"
+        }
+      ]
+    },
+    {
+      "key": "pos-16",
+      "author": "KD5XHJ",
+      "kind": "marker update",
+      "body": "Exercise plot 16. KD5XHJ 1603Z at 186,84 on the local board.",
+      "id8": "358f905ecb54c298",
+      "digest": "358f905ecb54c2981e0dd877b07bf5f085b0dd7e8d5540a1f798764df6ab152a",
+      "sha256": "6d8ab3d07e9ccdba40adc929fe2c691ec530fb35f80872bedfc801220871828f",
+      "bytes": 114,
+      "stream_b64": "ASEBcAlYFPBDAe2LgZXx2XIKoAEDDEtENVhISpNuSAWQA4wBASzzREcAYAoeSULlpANhhJNOuJFcYwrj29xYvuQD/LevWxgcGXW7c91dca37gDDkAooBMQwAMAUFMQAMYAoFGEtENVhISiAxNjAzWuv1",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "annotate",
+          "parent": "pos-12",
+          "id8": "14f04301ed8b8195"
+        }
+      ]
+    },
+    {
+      "key": "pos-17",
+      "author": "WA4XAB",
+      "kind": "marker update",
+      "body": "Exercise plot 17. WA4XAB 1604Z at 46,100 on the local board.",
+      "id8": "037b8fa426e81fdc",
+      "digest": "037b8fa426e81fdcaceb36ea8832a549b0341f3182b4ca46e8b25d994c47696a",
+      "sha256": "fecc70d36721187d06f920ed7b8d9cffb66bfee5851e9619adbc78a2a0fa4e2b",
+      "bytes": 110,
+      "stream_b64": "ASEBcAlY75TcGfLbuYrrknIKoAEDDFdBNFhBQux6SAWQA4wBASzzREMAYAoeQ0LlpANhhJNOu7BnGVK1ISGgtGwdFIUpn/B3MHZbKdVi1jBMqgExDAAwBQUxAAxgCgUYV0E0WEFCIDE2MDRaDMU=",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "annotate",
+          "parent": "pos-13",
+          "id8": "ef94dc19f2dbb98a"
+        }
+      ]
+    },
+    {
+      "key": "pos-18",
+      "author": "KC2XDE",
+      "kind": "marker update",
+      "body": "Exercise plot 18. KC2XDE 1604Z at 94,100 on the local board.",
+      "id8": "e0ae1de70624d698",
+      "digest": "e0ae1de70624d698604a71440ed2230aca0ba151fdac1a4c025388b7a4078b69",
+      "sha256": "0ee4a19fd43d16768012ba4b06c5f64ee5274bc2a0575b32912d5296f8375f21",
+      "bytes": 113,
+      "stream_b64": "ASEBcAlYeTGHEcNp222MnHIKoAEDDEtDMlhERREVSAWQA4wBASzzREYAYAoeR0LlpANhhJNOv51+VJ2blRoe2XEiRQEoZcnBWAz/CmCSzb8uMKwBqgExDAAwBQUxAAxgCgUYS0MyWERFIDE2MDRat14=",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "annotate",
+          "parent": "pos-14",
+          "id8": "79318711c369db6d"
+        }
+      ]
+    },
+    {
+      "key": "pos-19",
+      "author": "KB7XFG",
+      "kind": "marker update",
+      "body": "Exercise plot 19. KB7XFG 1604Z at 142,100 on the local board.",
+      "id8": "1b65c96b519e8d80",
+      "digest": "1b65c96b519e8d80e36a5dd042a88832dd33af28f2449acd6e9a3c16a4ac3e74",
+      "sha256": "7197857c419adf8625b7b76f2c38b47e406c944211cbd7d5de1e2503c5432711",
+      "bytes": 115,
+      "stream_b64": "ASEBcAlY+qcq49YzK2k92XIKoAEDDEtCN1hGR0EhSAWQA4wBASzzREgAYAoeS0LlpANhhJNOxi2OJhWwVQJwO+Rbq5Zj5wCJBoPfrHOin9SXWYAwjAKqATEMADAFBTEADGAKBRhLQjdYRkcgMTYwNFoXxA==",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "annotate",
+          "parent": "pos-15",
+          "id8": "faa72ae3d6332b69"
+        }
+      ]
+    },
+    {
+      "key": "pos-20",
+      "author": "KD5XHJ",
+      "kind": "marker update",
+      "body": "Exercise plot 20. KD5XHJ 1604Z at 190,100 on the local board.",
+      "id8": "e9d8c480a5d4a33c",
+      "digest": "e9d8c480a5d4a33c7d504c48d2a90eeb8b20a0401a54e71812d80da791eeb265",
+      "sha256": "38d157cc551514368aa03aac4bd9a27bceeee1cc6f76343513aabd213864be21",
+      "bytes": 113,
+      "stream_b64": "ASEBcAlYNY+QXstUwpgJNXIKoAEDDEtENVhISpNuSAWQA4wBASzzREYAYAoeR0LlpANhhJNOy/1QcAcckm7OUbF95klp4SQ04P1mbdu+4KtZMOwCqgExDAAwBQUxAAxgCgUYS0Q1WEhKIDE2MDRadu0=",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "annotate",
+          "parent": "pos-16",
+          "id8": "358f905ecb54c298"
+        }
+      ]
+    },
+    {
+      "key": "roll-up",
+      "author": "KA0XTT",
+      "kind": "compiled map",
+      "body": "EXERCISE. Twenty received plots in report order. Numbers identify the source rows.",
+      "id8": "0d232e0eef44cbfd",
+      "digest": "0d232e0eef44cbfdde171302bc06a7d340902549046ddfe03f62b7220ed39b09",
+      "sha256": "a1566b30ddce29a37fe1eaa44cb3b5f0abe477796d6a25f54ad5b6e484c04db5",
+      "bytes": 723,
+      "stream_b64": "AaEIAXC0ATj3ha3kBKtRsjh4zWetT6wUYjgD2yJXzpsxFTia2K7C6fThmDjgXvzmJU/i0jgmKiVWAFgIdDi3jTrAOnQXHji04lX+3CVIqTj50zj6WLMZXjivvm4VnbZkejgfXvb/qrf42jgU8EMB7YuBlTjvlNwZ8tu5ijh5MYcRw2nbbTj6pyrj1jMraTg1j5Bey1TCmDgDe4+kJugf3Djgrh3nBiTWmDgbZclrUZ6NgDjp2MSApdSjPDWccgqgAQMMS0EwWFRUuZ1IBZADjAEBLPNEiwMAYAoeR0HwbwWUWxGRcBXSu9cF0vYlqYD/aAHQ7Omw4ZhMF7Ag1MPwMCwqMQwAMAUFMQAMYAoFAjEwUAAxDAAwBQUxAAxgCgUCMjBQADEMADAFBTEADGAKBQIzMFAAMQwAMAUFMQAMYAoFAjQwpwIgMQwAMAUFMQAMYAoFAjUwUAAxDAAwBQUxAAxgCgUCNjBQADEMADAFBTEADGAKBQI3MFAAMQwAMAUFMQAMYAoFAjgwpwIgMQwAMAUFMQAMYAoFAjkwUAAxDAAwBQUxAAxgCgUEMTAwUAAxDAAwBQUxAAxgCgUEMTEwUAAxDAAwBQUxAAxgCgUEMTIwpwIgMQwAMAUFMQAMYAoFBDEzMFAAMQwAMAUFMQAMYAoFBDE0MFAAMQwAMAUFMQAMYAoFBDE1MFAAMQwAMAUFMQAMYAoFBDE2MKcCIDEMADAFBTEADGAKBQQxNzBQADEMADAFBTEADGAKBQQxODBQADEMADAFBTEADGAKBQQxOTBQADEMADAFBTEADGAKBQQyMBWucmuqAQxLQTBYVFQgw0OKxNTusLNiVzDDUKKVO+k0aEfuUbskojANbnoqMjFAofFhAYaHWdxJSe7VcM1RxtwjCjLFnyAag//rtJdZU63em9bt4IQJwiksgeZgVzXAaSecYTW2tMrwHJrVrKCmBSlN",
+      "signature": "valid fixture Ed25519",
+      "refs": [
+        {
+          "relation": "quote",
+          "parent": "pos-01",
+          "id8": "f785ade404ab51b2"
+        },
+        {
+          "relation": "quote",
+          "parent": "pos-02",
+          "id8": "78cd67ad4fac1462"
+        },
+        {
+          "relation": "quote",
+          "parent": "pos-03",
+          "id8": "03db2257ce9b3115"
+        },
+        {
+          "relation": "quote",
+          "parent": "pos-04",
+          "id8": "9ad8aec2e9f4e198"
+        },
+        {
+          "relation": "quote",
+          "parent": "pos-05",
+          "id8": "e05efce6254fe2d2"
+        },
+        {
+          "relation": "quote",
+          "parent": "pos-06",
+          "id8": "262a255600580874"
+        },
+        {
+          "relation": "quote",
+          "parent": "pos-07",
+          "id8": "b78d3ac03a74171e"
+        },
+        {
+          "relation": "quote",
+          "parent": "pos-08",
+          "id8": "b4e255fedc2548a9"
+        },
+        {
+          "relation": "quote",
+          "parent": "pos-09",
+          "id8": "f9d338fa58b3195e"
+        },
+        {
+          "relation": "quote",
+          "parent": "pos-10",
+          "id8": "afbe6e159db6647a"
+        },
+        {
+          "relation": "quote",
+          "parent": "pos-11",
+          "id8": "1f5ef6ffaab7f8da"
+        },
+        {
+          "relation": "quote",
+          "parent": "pos-12",
+          "id8": "14f04301ed8b8195"
+        },
+        {
+          "relation": "quote",
+          "parent": "pos-13",
+          "id8": "ef94dc19f2dbb98a"
+        },
+        {
+          "relation": "quote",
+          "parent": "pos-14",
+          "id8": "79318711c369db6d"
+        },
+        {
+          "relation": "quote",
+          "parent": "pos-15",
+          "id8": "faa72ae3d6332b69"
+        },
+        {
+          "relation": "quote",
+          "parent": "pos-16",
+          "id8": "358f905ecb54c298"
+        },
+        {
+          "relation": "quote",
+          "parent": "pos-17",
+          "id8": "037b8fa426e81fdc"
+        },
+        {
+          "relation": "quote",
+          "parent": "pos-18",
+          "id8": "e0ae1de70624d698"
+        },
+        {
+          "relation": "quote",
+          "parent": "pos-19",
+          "id8": "1b65c96b519e8d80"
+        },
+        {
+          "relation": "quote",
+          "parent": "pos-20",
+          "id8": "e9d8c480a5d4a33c"
+        }
+      ]
+    },
+    {
+      "key": "track",
+      "author": "WA4XAB",
+      "kind": "track update",
+      "body": "Creek track from first to fifth reported fix.",
+      "id8": "524fd564139844b4",
+      "digest": "524fd564139844b4d45adf7f8f121fe9bd275e0c96f5fb21b185afcda4bf099a",
+      "sha256": "ecf3a3da4a1f0bd104541085d6d8d2c77e0536fd71959d4f853b8113b042c1b3",
+      "bytes": 169,
+      "stream_b64": "ASEBcAlYA3uPpCboH9zaynIKoAEDDFdBNFhBQux6SAWQA4wBASzzRH4AYAoeJz8iHanYZoYZlFdnroJK7imRSGswLCoxDAAwBQUxAAxgCgUCMTAHIDEMADAFBTEADGAKBQI1MAcgMQwAMAUFMQAMYAoFAjkwByAxDAAwBQUxAAxgCgUEMTMwByAxDAAwBQUxAAxgCgUEMTcwKX8xCCAxCCAxCCAxCCDswA==",
+      "signature": "unsigned",
+      "refs": [
+        {
+          "relation": "annotate",
+          "parent": "pos-17",
+          "id8": "037b8fa426e81fdc"
+        }
+      ]
+    }
+  ],
+  "summary_rows": [
+    {
+      "row": 1,
+      "source": "pos-01",
+      "call": "WA4XAB",
+      "point": [
+        30,
+        36
+      ],
+      "observed_utc": "16:00Z"
+    },
+    {
+      "row": 2,
+      "source": "pos-02",
+      "call": "KC2XDE",
+      "point": [
+        78,
+        36
+      ],
+      "observed_utc": "16:00Z"
+    },
+    {
+      "row": 3,
+      "source": "pos-03",
+      "call": "KB7XFG",
+      "point": [
+        126,
+        36
+      ],
+      "observed_utc": "16:00Z"
+    },
+    {
+      "row": 4,
+      "source": "pos-04",
+      "call": "KD5XHJ",
+      "point": [
+        174,
+        36
+      ],
+      "observed_utc": "16:00Z"
+    },
+    {
+      "row": 5,
+      "source": "pos-05",
+      "call": "WA4XAB",
+      "point": [
+        34,
+        52
+      ],
+      "observed_utc": "16:01Z"
+    },
+    {
+      "row": 6,
+      "source": "pos-06",
+      "call": "KC2XDE",
+      "point": [
+        82,
+        52
+      ],
+      "observed_utc": "16:01Z"
+    },
+    {
+      "row": 7,
+      "source": "pos-07",
+      "call": "KB7XFG",
+      "point": [
+        130,
+        52
+      ],
+      "observed_utc": "16:01Z"
+    },
+    {
+      "row": 8,
+      "source": "pos-08",
+      "call": "KD5XHJ",
+      "point": [
+        178,
+        52
+      ],
+      "observed_utc": "16:01Z"
+    },
+    {
+      "row": 9,
+      "source": "pos-09",
+      "call": "WA4XAB",
+      "point": [
+        38,
+        68
+      ],
+      "observed_utc": "16:02Z"
+    },
+    {
+      "row": 10,
+      "source": "pos-10",
+      "call": "KC2XDE",
+      "point": [
+        86,
+        68
+      ],
+      "observed_utc": "16:02Z"
+    },
+    {
+      "row": 11,
+      "source": "pos-11",
+      "call": "KB7XFG",
+      "point": [
+        134,
+        68
+      ],
+      "observed_utc": "16:02Z"
+    },
+    {
+      "row": 12,
+      "source": "pos-12",
+      "call": "KD5XHJ",
+      "point": [
+        182,
+        68
+      ],
+      "observed_utc": "16:02Z"
+    },
+    {
+      "row": 13,
+      "source": "pos-13",
+      "call": "WA4XAB",
+      "point": [
+        42,
+        84
+      ],
+      "observed_utc": "16:03Z"
+    },
+    {
+      "row": 14,
+      "source": "pos-14",
+      "call": "KC2XDE",
+      "point": [
+        90,
+        84
+      ],
+      "observed_utc": "16:03Z"
+    },
+    {
+      "row": 15,
+      "source": "pos-15",
+      "call": "KB7XFG",
+      "point": [
+        138,
+        84
+      ],
+      "observed_utc": "16:03Z"
+    },
+    {
+      "row": 16,
+      "source": "pos-16",
+      "call": "KD5XHJ",
+      "point": [
+        186,
+        84
+      ],
+      "observed_utc": "16:03Z"
+    },
+    {
+      "row": 17,
+      "source": "pos-17",
+      "call": "WA4XAB",
+      "point": [
+        46,
+        100
+      ],
+      "observed_utc": "16:04Z"
+    },
+    {
+      "row": 18,
+      "source": "pos-18",
+      "call": "KC2XDE",
+      "point": [
+        94,
+        100
+      ],
+      "observed_utc": "16:04Z"
+    },
+    {
+      "row": 19,
+      "source": "pos-19",
+      "call": "KB7XFG",
+      "point": [
+        142,
+        100
+      ],
+      "observed_utc": "16:04Z"
+    },
+    {
+      "row": 20,
+      "source": "pos-20",
+      "call": "KD5XHJ",
+      "point": [
+        190,
+        100
+      ],
+      "observed_utc": "16:04Z"
+    }
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "station": "WA4XAB",
+      "to": "KA0XTT",
+      "object": "pos-01",
+      "desk_state": "1 distinct source observations admitted",
+      "parent": null,
+      "at_sender": "Selected the exercise fix and its immediate prior report when available.",
+      "at_receiver": "One source row. Start this team\u2019s branch."
+    },
+    {
+      "step": 2,
+      "station": "KC2XDE",
+      "to": "KA0XTT",
+      "object": "pos-02",
+      "desk_state": "2 distinct source observations admitted",
+      "parent": null,
+      "at_sender": "Selected the exercise fix and its immediate prior report when available.",
+      "at_receiver": "One source row. Start this team\u2019s branch."
+    },
+    {
+      "step": 3,
+      "station": "KB7XFG",
+      "to": "KA0XTT",
+      "object": "pos-03",
+      "desk_state": "3 distinct source observations admitted",
+      "parent": null,
+      "at_sender": "Selected the exercise fix and its immediate prior report when available.",
+      "at_receiver": "One source row. Start this team\u2019s branch."
+    },
+    {
+      "step": 4,
+      "station": "KD5XHJ",
+      "to": "KA0XTT",
+      "object": "pos-04",
+      "desk_state": "4 distinct source observations admitted",
+      "parent": null,
+      "at_sender": "Selected the exercise fix and its immediate prior report when available.",
+      "at_receiver": "One source row. Start this team\u2019s branch."
+    },
+    {
+      "step": 5,
+      "station": "WA4XAB",
+      "to": "KA0XTT",
+      "object": "pos-05",
+      "desk_state": "5 distinct source observations admitted",
+      "parent": "pos-01",
+      "at_sender": "Selected the exercise fix and its immediate prior report when available.",
+      "at_receiver": "One source row. Child attaches to pos-01."
+    },
+    {
+      "step": 6,
+      "station": "KC2XDE",
+      "to": "KA0XTT",
+      "object": "pos-06",
+      "desk_state": "6 distinct source observations admitted",
+      "parent": "pos-02",
+      "at_sender": "Selected the exercise fix and its immediate prior report when available.",
+      "at_receiver": "One source row. Child attaches to pos-02."
+    },
+    {
+      "step": 7,
+      "station": "KB7XFG",
+      "to": "KA0XTT",
+      "object": "pos-07",
+      "desk_state": "7 distinct source observations admitted",
+      "parent": "pos-03",
+      "at_sender": "Selected the exercise fix and its immediate prior report when available.",
+      "at_receiver": "One source row. Child attaches to pos-03."
+    },
+    {
+      "step": 8,
+      "station": "KD5XHJ",
+      "to": "KA0XTT",
+      "object": "pos-08",
+      "desk_state": "8 distinct source observations admitted",
+      "parent": "pos-04",
+      "at_sender": "Selected the exercise fix and its immediate prior report when available.",
+      "at_receiver": "One source row. Child attaches to pos-04."
+    },
+    {
+      "step": 9,
+      "station": "WA4XAB",
+      "to": "KA0XTT",
+      "object": "pos-09",
+      "desk_state": "9 distinct source observations admitted",
+      "parent": "pos-05",
+      "at_sender": "Selected the exercise fix and its immediate prior report when available.",
+      "at_receiver": "One source row. Child attaches to pos-05."
+    },
+    {
+      "step": 10,
+      "station": "KC2XDE",
+      "to": "KA0XTT",
+      "object": "pos-10",
+      "desk_state": "10 distinct source observations admitted",
+      "parent": "pos-06",
+      "at_sender": "Selected the exercise fix and its immediate prior report when available.",
+      "at_receiver": "One source row. Child attaches to pos-06."
+    },
+    {
+      "step": 11,
+      "station": "KB7XFG",
+      "to": "KA0XTT",
+      "object": "pos-11",
+      "desk_state": "11 distinct source observations admitted",
+      "parent": "pos-07",
+      "at_sender": "Selected the exercise fix and its immediate prior report when available.",
+      "at_receiver": "One source row. Child attaches to pos-07."
+    },
+    {
+      "step": 12,
+      "station": "KD5XHJ",
+      "to": "KA0XTT",
+      "object": "pos-12",
+      "desk_state": "12 distinct source observations admitted",
+      "parent": "pos-08",
+      "at_sender": "Selected the exercise fix and its immediate prior report when available.",
+      "at_receiver": "One source row. Child attaches to pos-08."
+    },
+    {
+      "step": 13,
+      "station": "WA4XAB",
+      "to": "KA0XTT",
+      "object": "pos-13",
+      "desk_state": "13 distinct source observations admitted",
+      "parent": "pos-09",
+      "at_sender": "Selected the exercise fix and its immediate prior report when available.",
+      "at_receiver": "One source row. Child attaches to pos-09."
+    },
+    {
+      "step": 14,
+      "station": "KC2XDE",
+      "to": "KA0XTT",
+      "object": "pos-14",
+      "desk_state": "14 distinct source observations admitted",
+      "parent": "pos-10",
+      "at_sender": "Selected the exercise fix and its immediate prior report when available.",
+      "at_receiver": "One source row. Child attaches to pos-10."
+    },
+    {
+      "step": 15,
+      "station": "KB7XFG",
+      "to": "KA0XTT",
+      "object": "pos-15",
+      "desk_state": "15 distinct source observations admitted",
+      "parent": "pos-11",
+      "at_sender": "Selected the exercise fix and its immediate prior report when available.",
+      "at_receiver": "One source row. Child attaches to pos-11."
+    },
+    {
+      "step": 16,
+      "station": "KD5XHJ",
+      "to": "KA0XTT",
+      "object": "pos-16",
+      "desk_state": "16 distinct source observations admitted",
+      "parent": "pos-12",
+      "at_sender": "Selected the exercise fix and its immediate prior report when available.",
+      "at_receiver": "One source row. Child attaches to pos-12."
+    },
+    {
+      "step": 17,
+      "station": "WA4XAB",
+      "to": "KA0XTT",
+      "object": "pos-17",
+      "desk_state": "17 distinct source observations admitted",
+      "parent": "pos-13",
+      "at_sender": "Selected the exercise fix and its immediate prior report when available.",
+      "at_receiver": "One source row. Child attaches to pos-13."
+    },
+    {
+      "step": 18,
+      "station": "KC2XDE",
+      "to": "KA0XTT",
+      "object": "pos-18",
+      "desk_state": "18 distinct source observations admitted",
+      "parent": "pos-14",
+      "at_sender": "Selected the exercise fix and its immediate prior report when available.",
+      "at_receiver": "One source row. Child attaches to pos-14."
+    },
+    {
+      "step": 19,
+      "station": "KB7XFG",
+      "to": "KA0XTT",
+      "object": "pos-19",
+      "desk_state": "19 distinct source observations admitted",
+      "parent": "pos-15",
+      "at_sender": "Selected the exercise fix and its immediate prior report when available.",
+      "at_receiver": "One source row. Child attaches to pos-15."
+    },
+    {
+      "step": 20,
+      "station": "KD5XHJ",
+      "to": "KA0XTT",
+      "object": "pos-20",
+      "desk_state": "20 distinct source observations admitted",
+      "parent": "pos-16",
+      "at_sender": "Selected the exercise fix and its immediate prior report when available.",
+      "at_receiver": "One source row. Child attaches to pos-16."
+    },
+    {
+      "step": 21,
+      "station": "KA0XTT",
+      "to": "KE3XKL",
+      "object": "roll-up",
+      "desk_state": "Compiler signature valid. Twenty referenced source objects missing at the late desk.",
+      "at_sender": "Publish numbered plots and ordered source references under own call.",
+      "at_receiver": "Show 20 missing-source rows. Only the compiler signature is verified here."
+    },
+    {
+      "step": 22,
+      "station": "WA4XAB",
+      "to": "KA0XTT",
+      "object": "track",
+      "desk_state": "Track attaches to the fifth creek fix. Compiled map keeps its original twenty rows.",
+      "at_sender": "Overlay the track on the selected fifth creek fix.",
+      "at_receiver": "Attach to pos-17. Keep the four independent marker branches and immutable summary."
+    }
+  ],
+  "selective_repair": [
+    {
+      "step": 23,
+      "station": "KE3XKL",
+      "to": "KA0XTT",
+      "action": "Request source row 1 only",
+      "target": "pos-01",
+      "id8": "f785ade404ab51b2",
+      "control_hex": "c901c0f785ade404ab51b2",
+      "bytes": 11,
+      "expected": "19 other missing rows stay idle."
+    },
+    {
+      "step": 24,
+      "station": "KA0XTT",
+      "to": "KE3XKL",
+      "action": "Return admitted source",
+      "target": "pos-01",
+      "origin": "WA4XAB",
+      "path": [
+        "KA0XTT"
+      ],
+      "wrapper_B": 16,
+      "object_B": 208,
+      "wrapped_B": 224,
+      "payload_sha256": "0c18fbd6b0c003257a36bfb2271b748f628145adbf7051275f40f242f972ef50",
+      "expected": "Row 1 resolves to its independently signed original. Nineteen source gaps remain."
+    }
+  ],
+  "summary_choices": {
+    "attributed": {
+      "bytes": 427,
+      "sha256": "b905e768a13d27ff982ebfc3dc5d6cc891b2e70bdb528b5ef71198c52a03170c",
+      "digest": "43cc098345d6ede195e17b87a144b0b735ccd7dcc1c2e35f2e7f1c2ef378e309",
+      "id8": "43cc098345d6ede1",
+      "stream_b64": "ASEBcgqgAQMMS0EwWFRUuZ1IBZADjAEBLPNEjAMAYDxIHjEgV0E0WEFCIDE2OjAwWmBgAB4yIEtDMlhERSAxNjowMFpgYAAeMyBLQjdYRkcgMTY6MDBaYGAAHjQgS0Q1WEhKIDE2OjAwWmCXAiAeNSBXQTRYQUIgMTY6MDFaYGAAHjYgS0MyWERFIDE2OjAxWmBgAB43IEtCN1hGRyAxNjowMVpgYAAeOCBLRDVYSEogMTY6MDFaYJcCIB45IFdBNFhBQiAxNjowMlpgYAAgMTAgS0MyWERFIDE2OjAyWmBgACAxMSBLQjdYRkcgMTY6MDJaYGAAIDEyIEtENVhISiAxNjowMlpglwIgIDEzIFdBNFhBQiAxNjowM1pgYAAgMTQgS0MyWERFIDE2OjAzWmBgACAxNSBLQjdYRkcgMTY6MDNaYGAAIDE2IEtENVhISiAxNjowM1pglwIgIDE3IFdBNFhBQiAxNjowNFpgYAAgMTggS0MyWERFIDE2OjA0WmBgACAxOSBLQjdYRkcgMTY6MDRaYGAAIDIwIEtENVhISiAxNjowNFqD3g==",
+      "owners": true
+    },
+    "attributed_with_sources": {
+      "bytes": 757,
+      "sha256": "758b1910106680ed7ea6e16e6d467b68ac86a338e40127227c5da6751b16b574",
+      "digest": "95f5374c9a181329781c6392884c0a7569e988defd5ab9623abf4c096354a2a5",
+      "id8": "95f5374c9a181329",
+      "stream_b64": "ASEBcgqgAQMMS0EwWFRUuZ1IBZADjAEBLPNEjAMAYDxIHjEgV0E0WEFCIDE2OjAwWmBgAB4yIEtDMlhERSAxNjowMFpgYAAeMyBLQjdYRkcgMTY6MDBaYGAAHjQgS0Q1WEhKIDE2OjAwWmCXAiAeNSBXQTRYQUIgMTY6MDFaYGAAHjYgS0MyWERFIDE2OjAxWmBgAB43IEtCN1hGRyAxNjowMVpgYAAeOCBLRDVYSEogMTY6MDFaYJcCIB45IFdBNFhBQiAxNjowMlpgYAAgMTAgS0MyWERFIDE2OjAyWmBgACAxMSBLQjdYRkcgMTY6MDJaYGAAIDEyIEtENVhISiAxNjowMlpglwIgIDEzIFdBNFhBQiAxNjowM1pgYAAgMTQgS0MyWERFIDE2OjAzWmBgACAxNSBLQjdYRkcgMTY6MDNaYGAAIDE2IEtENVhISiAxNjowM1pglwIgIDE3IFdBNFhBQiAxNjowNFpgYAAgMTggS0MyWERFIDE2OjA0WmBgACAxOSBLQjdYRkcgMTY6MDRaYGAAIDIwIEtENVhISiAxNjowNFqD3nCgATz3ha3kBKtRsgZXQTRYQUI8eM1nrU+sFGIGS0MyWERFPAPbIlfOmzEVBktCN1hGRzya2K7C6fThmAZLRDVYSEo84F785iVP4tIGV0E0WEFCPCYqJVYAWAh0BktDMlhERTy3jTrAOnQXHgZLQjdYRkc8tOJV/twlSKkGS0Q1WEhKPPnTOPpYsxleBldBNFhBQjyvvm4VnbZkegZLQzJYREVLBHCgATwfXvb/qrf42gZLQjdYRkc8FPBDAe2LgZUGS0Q1WEhKPO+U3Bny27mKBldBNFhBQjx5MYcRw2nbbQZLQzJYREU8+qcq49YzK2kGS0I3WEZHPDWPkF7LVMKYBktENVhISjwDe4+kJugf3AZXQTRYQUI84K4d5wYk1pgGS0MyWERFPBtlyWtRno2ABktCN1hGRzzp2MSApdSjPAZLRDVYSEqVSQ==",
+      "owners": true
+    }
+  }
+}

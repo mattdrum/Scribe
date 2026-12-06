@@ -16,4 +16,4 @@ A filled template includes its drawing instructions. A template reference sends 
 
 A human reply or QSL confirmation is not a link-layer acknowledgment. A claim about an author or a visible signature indicator is not proof that a correction should replace a prior message. Do not use a partial decode or unauthenticated replacement as the authoritative copy.
 
-For a practical workflow, see [Editor](Editor). For profile details and evidence, see [QUILL](QUILL).
+For a practical workflow, see [Editor](Editor). For Core, Standard and Full presentation levels, see [Profiles and compatibility](Profiles-and-Compatibility). For modem and link evidence, see [QUILL](QUILL).

@@ -5,8 +5,8 @@ SCRIBE and QUILL are open projects maintained by Matthew Drummonds (K4MBD). SCRI
 ## Credits
 
 - [Project license](https://github.com/mattdrum/Scribe/blob/main/LICENSE), [contributor history](https://github.com/mattdrum/Scribe/graphs/contributors), and [architecture decision records](https://github.com/mattdrum/Scribe/blob/main/docs/adr/README.md).
-- The map showcase uses USGS Landsat imagery through NASA GIBS. Imagery is separate from the encoded search-sector overlay. The [Night Field media-pack draft](https://github.com/mattdrum/Scribe/pull/75) contains the source notes; its standalone legacy samples are not part of this wiki gallery.
-- Gallery basemap credits, including the public-domain NWS forecast-zone outline used by the Skywarn sample (`TNZ042`, simplified from the NWS public zones shapefile and sent as a GEOPATH) and Natural Earth land (library 8), are listed in [`samples/gallery/CREDITS.md`](https://github.com/mattdrum/Scribe/blob/main/samples/gallery/CREDITS.md).
+- The route card uses public-domain Natural Earth land data (library 8) as a receiver-side basemap.
+- The showcase satellite image uses USGS Landsat imagery through NASA GIBS. The image is separate from the standalone route card’s encoded overlay.
 - The [renderer and application guide](https://github.com/mattdrum/Scribe/blob/main/app/README.md) and versioned [dictionaries](https://github.com/mattdrum/Scribe/blob/main/spec/dictionaries/README.md) document dependencies and data. Resource credits belong here or in the app's About view, not in transmitted examples.
 
 ### Yagi design credit

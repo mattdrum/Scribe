@@ -1,11 +1,25 @@
+import hashlib
 import json
 from pathlib import Path
 
 import pytest
 from scribe import forms, keyed_slots
-from scribe.format import R
+from scribe.format import R, decode
 
 VECTORS = json.loads((Path(__file__).resolve().parents[2] / "conformance/freeze/forms.json").read_bytes())
+
+
+def test_form_slot_ics213_published_body():
+    root = Path(__file__).resolve().parents[2]
+    original = decode((root / "samples/gallery/ics213_form/ics213_form.sbrd").read_bytes())
+    chunk, = (c for c in original if c.type == "x" and c.ext_id == 68)
+    assert len(chunk.data) == 160
+    assert hashlib.sha256(chunk.data).hexdigest() == "e02f3891ac0d791c34655b1ef27d6c0c76cfab1d44f33db9387ec940a23bcb83"
+    embedded = keyed_slots.encode([keyed_slots.Field(141, 2, chunk.data)])
+    assert len(embedded) == 165
+    assert hashlib.sha256(embedded).hexdigest() == "dd919e1143b901396c16675ebb66dccec5b89916c930944ba88d3d5c5bf9018e"
+    field, = keyed_slots.decode(R(embedded))
+    assert field.value == chunk.data
 
 
 def entries(r):

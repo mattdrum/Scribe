@@ -14,8 +14,7 @@
         "title": "SCRIBE",
         "width": 1180,
         "height": 800,
-        "resizable": true,
-        "backgroundColor": "#19262B"
+        "resizable": true
       }
     ],
     "security": { "csp": null }

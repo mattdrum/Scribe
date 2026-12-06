@@ -107,14 +107,6 @@ M17, D-STAR slow data, KG-STV, HamDRM/EasyPal, Winlink attachments, even base64 
 * an **NFC tag**
 * an **offline paper archive**
 
-## Project media
-
-[![Night Field showcase: search map, form, custom art, 3D model, schematic, dimensioned antenna plan, chart and QSL](docs/media/night-field/showcase/scribe-readme.png)](docs/media/night-field/showcase/scribe-showcase-4x.png)
-
-**Send the instructions, not the image.** The 287-byte map file carries the search sector, markers, range rings and scale. The satellite photo is shown for context, not sent; the overlay still draws without it. Labels show encoded SCRIBE file sizes, not airtime.
-[Open or download the full-resolution showcase (4640 × 3040 PNG)](docs/media/night-field/showcase/scribe-showcase-4x.png). **The entire showcase is a SCRIBE drawing.** [Download its .sbrd source](docs/media/night-field/showcase/scribe-readme.sbrd?raw=1). The poster bundles the satellite photo; the 287-byte overlay does not.
-[Get the media pack, logos, startup artwork and original SCRIBE documents](docs/media/night-field/README.md).
-
 ## What is in it
 
 * **Vector pictures**: lines, arcs, Catmull-Rom and B-spline curves, fills, gradients, Hershey stroke fonts, 16-colour palette, sticky state,

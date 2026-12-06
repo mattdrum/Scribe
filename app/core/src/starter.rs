@@ -372,6 +372,19 @@ fn freq_text(n: u64) -> String {
 
 const BAND_OTHER: usize = BANDS.len() - 1;
 
+fn read_qso_rows(r: &mut R, keyed: bool, rows: &mut Vec<Qso>) -> Result<(), ReadError> {
+    let n = r.size()?;
+    for _ in 0..n {
+        if !crate::fuel::charge(128) { return Err(ReadError(crate::fuel::EXHAUSTED.into())); }
+        let call = read_text(r, keyed)?;
+        let utc = match dec_value(r, "utc", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
+        let band = match dec_value(r, "band", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
+        let mode = match dec_value(r, "mode", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
+        rows.push(Qso { call, utc, band, mode, rst_s: dec_rst(r.u()?)?, rst_r: dec_rst(r.u()?)? });
+    }
+    Ok(())
+}
+
 fn dec_value(r: &mut R, typ: &str, keyed: bool) -> Result<SlotVal, ReadError> {
     Ok(match typ {
         "str" => SlotVal::Text(read_text(r, keyed)?),
@@ -398,15 +411,8 @@ fn dec_value(r: &mut R, typ: &str, keyed: bool) -> Result<SlotVal, ReadError> {
             SlotVal::Text(QSL_REQ.get(i).copied().unwrap_or("").into())
         }
         "qsos" => {
-            let n = r.size()?;
             let mut rows = Vec::new();
-            for _ in 0..n {
-                let call = read_text(r, keyed)?;
-                let utc = match dec_value(r, "utc", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
-                let band = match dec_value(r, "band", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
-                let mode = match dec_value(r, "mode", keyed)? { SlotVal::Text(s) => s, _ => String::new() };
-                rows.push(Qso { call, utc, band, mode, rst_s: dec_rst(r.u()?)?, rst_r: dec_rst(r.u()?)? });
-            }
+            read_qso_rows(r, keyed, &mut rows)?;
             SlotVal::Qsos(rows)
         }
         _ => return Err(ReadError(format!("slot {typ}"))),
@@ -415,7 +421,7 @@ fn dec_value(r: &mut R, typ: &str, keyed: bool) -> Result<SlotVal, ReadError> {
 
 const IMAGE_KINDS: [&str; 4] = ["symbol", "SYMDEF", "IMAGE", "hash"];
 
-fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>, ReadError> {
+fn decode_keyed_value(slot: &Value, value: WireValue, qso_prefix: &mut Vec<Qso>) -> Result<Option<SlotVal>, ReadError> {
     let typ = slot["type"].as_str().unwrap();
     let out = match (typ, value) {
         (t, WireValue::Typed { type_id, version: 0, payload }) if enum_type(t) == Some(type_id) =>
@@ -444,9 +450,9 @@ fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>,
         }
         ("qsos", WireValue::Bytes(bytes)) => {
             let mut body = R::new(bytes);
-            let rows = dec_value(&mut body, typ, true)?;
+            read_qso_rows(&mut body, true, qso_prefix)?;
             if body.more() { return Err(ReadError("trailing QSO data".into())); }
-            rows
+            SlotVal::Qsos(std::mem::take(qso_prefix))
         }
         (_, WireValue::Signed(n)) if slot["wire_class"].as_u64() == Some(1) => SlotVal::Text(n.to_string()),
         ("snr", WireValue::Signed(n)) => SlotVal::Text(format!("{n:+03}")),
@@ -596,7 +602,8 @@ fn receive_field(recovery: &mut Recovery, slots: &mut HashMap<String, SlotVal>, 
                 WireValue::Signed(n) if slot["wire_class"] == 1 => Some(json!(n)),
                 _ => None,
             };
-            match decode_keyed_value(slot, value) {
+            let mut qso_prefix = Vec::new();
+            match decode_keyed_value(slot, value, &mut qso_prefix) {
                 Ok(Some(v)) => {
                     let shown = number.unwrap_or_else(|| projection_value(&v, slot["type"].as_str().unwrap_or("")));
                     recovery.rendered.push(json!({"ordinal":recovery.ordinal,"slot":id,"value":shown}));
@@ -604,7 +611,11 @@ fn receive_field(recovery: &mut Recovery, slots: &mut HashMap<String, SlotVal>, 
                 }
                 Ok(None) => {}
                 Err(err) if crate::fuel::denied() => return Err(err),
-                Err(_) => { recovery.error(id); slots.remove(name); }
+                Err(_) => {
+                    recovery.error(id);
+                    if qso_prefix.is_empty() { slots.remove(name); }
+                    else { slots.insert(name.into(), SlotVal::Qsos(qso_prefix)); }
+                }
             }
         }
         (None, Some(_)) => {}
@@ -805,22 +816,51 @@ fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
     t
 }
 
-fn fallback_chunk(r: &TplRef) -> Result<(Value, String), String> {
+fn append_qso_line(lines: &mut Vec<String>, n: usize, call: &str, utc: &str, band: &str, mode: &str, reports: (&str, &str)) {
+    lines.push(format!("QSO {n}: {call}  {utc}z  {band}  {mode}  {}/{}", reports.0, reports.1));
+}
+
+fn append_fallback_value(lines: &mut Vec<String>, label: &str, value: &SlotVal) {
+    match value {
+        SlotVal::Qsos(rows) => {
+            for (i, q) in rows.iter().enumerate() {
+                append_qso_line(lines, i.saturating_add(1), &q.call, &q.utc, &q.band, &q.mode, (&q.rst_s, &q.rst_r));
+            }
+        }
+        SlotVal::Text(text) => lines.push(format!("{label}: {text}")),
+        SlotVal::Index(n) => lines.push(format!("{label}: {n}")),
+    }
+}
+
+fn fallback_chunk(r: &TplRef, rendered: &[Value]) -> Result<(Value, String), String> {
     charge_slots(&r.slots, 2)?;
     let mut lines = Vec::new();
-    for def in registry_slots() {
-        let name = def["name"].as_str().unwrap();
-        let label = def["id"].as_u64().and_then(|id| u8::try_from(id).ok()).and_then(slot_of).map_or(name, |s| s.label);
-        if let Some(v) = r.slots.get(name) {
-            match v {
-                SlotVal::Qsos(rows) => {
-                    for (i, q) in rows.iter().enumerate() {
-                        let Some(n) = i.checked_add(1) else { break };
-                        lines.push(format!("QSO {}: {}  {}z  {}  {}  {}/{}", n, q.call, q.utc, q.band, q.mode, q.rst_s, q.rst_r));
-                    }
+    if r.recovery.notices.is_empty() {
+        for def in registry_slots() {
+            let name = def["name"].as_str().unwrap();
+            let label = def["id"].as_u64().and_then(|id| u8::try_from(id).ok()).and_then(slot_of).map_or(name, |s| s.label);
+            if let Some(v) = r.slots.get(name) { append_fallback_value(&mut lines, label, v); }
+        }
+    } else {
+        let last_qsos = rendered.iter().rposition(|row| row["slot"] == 34);
+        for (i, row) in rendered.iter().enumerate() {
+            let Some(id) = row["slot"].as_u64() else { continue };
+            if row.get("error").is_some() {
+                if last_qsos == Some(i) {
+                    if let Some(rows) = r.slots.get("qsos") { append_fallback_value(&mut lines, "QSOs", rows); }
                 }
-                SlotVal::Text(text) => lines.push(format!("{label}: {text}")),
-                SlotVal::Index(n) => lines.push(format!("{label}: {n}")),
+                lines.push(format!("Slot {id}: [unreadable field]"));
+            } else if let Some(rows) = row["value"].as_array() {
+                for (n, q) in rows.iter().enumerate() {
+                    let field = |k: &str| q[k].as_str().unwrap_or("");
+                    append_qso_line(&mut lines, n.saturating_add(1), field("call"), field("utc"), field("band"), field("mode"), (field("rst_s"), field("rst_r")));
+                }
+            } else {
+                let label = u8::try_from(id).ok().and_then(slot_of).map(|s| s.label)
+                    .or_else(|| registry_slots().iter().find(|s| s["id"] == id).and_then(|s| s["name"].as_str())).unwrap_or("Slot");
+                let value = &row["value"];
+                if let Some(text) = value.as_str() { lines.push(format!("{label}: {text}")); }
+                else { lines.push(format!("{label}: {value}")); }
             }
         }
     }
@@ -885,8 +925,9 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) -> Vec<(usize,
         }
         cards.push((index, json!({"rendered":rendered, "stopped_at":r.recovery.stopped_at,
             "notices":r.recovery.notices, "verification":if damaged { "unverified" } else { "unchecked" }})));
+        let ordered = cards.last().and_then(|(_, card)| card["rendered"].as_array()).map(Vec::as_slice).unwrap_or_default();
         if r.pack_id != 1 {
-            let (d, note) = match fallback_chunk(&r) {
+            let (d, note) = match fallback_chunk(&r, ordered) {
                 Ok(fallback) => fallback,
                 Err(err) => { notices.push(err); break; }
             };
@@ -897,7 +938,7 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) -> Vec<(usize,
         let pk = match pack() {
             Ok(pack) => pack,
             Err(err) => {
-                let (d, _) = match fallback_chunk(&r) {
+                let (d, _) = match fallback_chunk(&r, ordered) {
                     Ok(fallback) => fallback,
                     Err(err) => { notices.push(err); break; }
                 };
@@ -907,7 +948,7 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) -> Vec<(usize,
             }
         };
         let Some(tm) = pk.templates.get(&r.template) else {
-            let (d, note) = match fallback_chunk(&r) {
+            let (d, note) = match fallback_chunk(&r, ordered) {
                 Ok(fallback) => fallback,
                 Err(err) => { notices.push(err); break; }
             };
@@ -917,7 +958,7 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) -> Vec<(usize,
         };
         let theme = r.theme.unwrap_or(tm.default_theme);
         let Some(compiled) = pk.compiled.get(&(r.template, theme)) else {
-            let (d, note) = match fallback_chunk(&r) {
+            let (d, note) = match fallback_chunk(&r, ordered) {
                 Ok(fallback) => fallback,
                 Err(err) => { notices.push(err); break; }
             };

@@ -175,7 +175,25 @@ OCCURRENCES = [
 ]
 
 
+def qso_prefix_card(call):
+    row = uint(len(call)) + call + bytes((0, 0, 1)) + uint(599) * 2
+    table = b"\x02" + row + b"\x08K"  # Second call overruns the table slice.
+    fields = uint(34 << 2 | 2) + uint(len(table)) + table + CALL
+    return document(67, b"\x0c\x02\x01\x02" + fields)  # An unavailable pack uses the field list.
+
+
+FORM_TEXT = b"\x00\x08W1AW"
+FORM_PREFIX = bytes((1, 0, 1, 3, 4)) + FORM_TEXT
+FORM_BAD_TIME = boxed(68, FORM_PREFIX + bytes((6, 6, 7)) + FORM_TEXT)  # Reserved time zone.
+FORM_BROKEN = boxed(68, FORM_PREFIX + bytes((127, 7)) + FORM_TEXT)  # No boundary for unknown field 127.
+
+
 def all_probes():
+    for call in (b"W1AW", b"K2XYZ"):
+        for op in ("view", "recovery"):
+            yield op, qso_prefix_card(call)
+    for raw in (FORM_BAD_TIME, FORM_BROKEN):
+        yield "recovery", raw
     for payload, _ in OCCURRENCES:
         yield "recovery", document(67, payload)
     yield "view", BLANK
@@ -362,3 +380,25 @@ def test_truncated_standalone_carriers_keep_the_prefix():
     assert eq.damaged and [item["text"] for item in eq.items] == ["W1AW"]
     text = lexicon.decode(bytes.fromhex("010002013b02aa"))
     assert text.damaged and lexicon.render(text) == "CQ"
+
+def test_qso_table_keeps_complete_rows(decoder):
+    _, probe = decoder
+    raw, other = qso_prefix_card(b"W1AW"), qso_prefix_card(b"K2XYZ")
+    card, = probe("recovery", raw)
+    assert card["rendered"] == [{"ordinal": 0, "slot": 34, "error": "unreadable field"},
+                                {"ordinal": 1, "slot": 1, "value": "W1AW"}]
+    assert card["notices"] == ["some fields could not be read"] and card["stopped_at"] is None
+    # Changing just the validated table row must change the displayed card.
+    assert probe("view", raw)[0] != probe("view", other)[0]
+
+
+def test_form_prefix_and_bounded_scalar(decoder):
+    _, probe = decoder
+    prefix = {"ordinal": 0, "slot": 4, "value": "W1AW"}
+    bounded, = probe("recovery", FORM_BAD_TIME)
+    assert bounded == {"rendered": [prefix, {"ordinal": 1, "slot": 6, "error": "unreadable field"},
+                                     {"ordinal": 2, "slot": 7, "value": "W1AW"}],
+                       "notices": ["some fields could not be read"], "stopped_at": None, "verification": "unverified"}
+    broken, = probe("recovery", FORM_BROKEN)
+    assert broken == {"rendered": [prefix], "notices": ["damaged card"],
+                      "stopped_at": {"ordinal": 1, "slot": 127}, "verification": "unverified"}

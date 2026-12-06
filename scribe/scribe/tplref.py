@@ -208,9 +208,13 @@ def _read_keyed(r, ref):
         try:
             if f.value is None:
                 raise ValueError("invalid bounded field")
-            known, unknown = SL.decode_fields([f])
+            known, unknown = SL.decode_fields([f], fuel=r.fuel)
         except (F.ReceiveWorkLimit, F.DecodeTextLimit, F.DecodeTextArithmetic):
             raise
+        except SL.IncompleteQsoTable as exc:
+            ref.field_error(ordinal, f.slot_id)
+            if exc.rows:
+                ref.slots["qsos"] = exc.rows
         except (ValueError, OverflowError):
             ref.field_error(ordinal, f.slot_id)
         else:
@@ -461,13 +465,27 @@ def uninstall(pack_id=1):
 def fallback_lines(ref: TplRef, pack: Pack | None = None):
     """(title, [label: value, ...], notice) for a receiver that cannot expand the reference"""
     lines = []
-    for k, v in ref.slots.items():
+    def append_value(k, v):
         label = SL.BY_NAME[k][2] if k in SL.BY_NAME else k
         if k == "qsos":
             for i, q in enumerate(v, 1):
                 lines.append(f"QSO {i}: {q['call']}  {q['utc']}z  {q['band']}  {q['mode']}  {q['rst_s']}/{q['rst_r']}")
         else:
             lines.append(f"{label}: {SL.display(k, v)}")
+    if ref.notices:
+        last = {row["slot"]: row for row in ref.rendered}
+        for row in ref.rendered:
+            sid = row["slot"]
+            slot = SL.KEYED_SLOTS.get(sid)
+            if "error" in row:
+                if slot and slot["type"] == "qsos" and last[sid] is row and "qsos" in ref.slots:
+                    append_value("qsos", ref.slots["qsos"])
+                lines.append(f"Slot {sid}: [unreadable field]")
+            elif slot:
+                append_value(slot["name"], row["value"])
+    else:
+        for name, value in ref.slots.items():
+            append_value(name, value)
     theme = TH.THEMES.get(ref.theme)
     title = f"Template #{ref.template}" + (f", theme {theme['label']}" if theme else (f", theme #{ref.theme}" if ref.theme else ""))
     notice = (f"This message uses template #{ref.template} of starter pack {ref.pack_id}, which this receiver does not "

@@ -30,7 +30,7 @@ from . import equip as E
 from . import maps as M
 from . import keyed_slots as wire
 from .resources import RESOURCE_ROOT
-from .format import R, W
+from .format import R, W, DecodeTextArithmetic, DecodeTextLimit, ReceiveWorkLimit
 
 EPOCH = dt.date(2020, 1, 1)
 BANDS = list(E.BANDS)            # '2200 m' .. 'other'; shared with the equipment dictionary
@@ -340,13 +340,24 @@ def _dec_value(r: R, t: str, keyed=False):
         i = r.u()
         return QSL_REQ[i] if i < len(QSL_REQ) else ""
     if t == "qsos":
-        out = []
-        for _ in range(r.u()):
-            c = read_string()
-            out.append({"call": c, "utc": _dec_value(r, "utc"), "band": _dec_value(r, "band", keyed),
-                        "mode": _dec_value(r, "mode", keyed), "rst_s": _dec_rst(r.u()), "rst_r": _dec_rst(r.u())})
-        return out
+        rows = []
+        _read_qso_rows(r, keyed, rows)
+        return rows
     raise KeyError(t)
+
+
+class IncompleteQsoTable(ValueError):
+    def __init__(self, rows):
+        super().__init__("incomplete QSO table")
+        self.rows = rows
+
+
+def _read_qso_rows(r, keyed, rows):
+    for _ in range(r.u()):
+        r.charge(128)
+        rows.append({"call": _dec_value(r, "str", keyed), "utc": _dec_value(r, "utc"),
+                     "band": _dec_value(r, "band", keyed), "mode": _dec_value(r, "mode", keyed),
+                     "rst_s": _dec_rst(r.u()), "rst_r": _dec_rst(r.u())})
 
 
 IMAGE_KINDS = ("symbol", "SYMDEF", "IMAGE", "hash")
@@ -412,7 +423,7 @@ def decode_slots(r: R) -> tuple[dict, list]:
     return decode_fields(wire.decode(r))
 
 
-def decode_fields(fields):
+def decode_fields(fields, *, fuel=None):
     out, unknown = {}, []
     for field in fields:
         slot = KEYED_SLOTS.get(field.slot_id)
@@ -463,10 +474,16 @@ def decode_fields(fields):
         elif field.wire_class == 1:
             value = v
         elif t == "qsos":
-            body = R(v)
-            value = _dec_value(body, t, keyed=True)
-            if body.p != body.end:
-                raise ValueError("invalid QSO rows length")
+            body = R(v, fuel=fuel)
+            value = []
+            try:
+                _read_qso_rows(body, True, value)
+                if body.more():
+                    raise ValueError("trailing QSO data")
+            except (ReceiveWorkLimit, DecodeTextLimit, DecodeTextArithmetic):
+                raise
+            except (ValueError, IndexError, OverflowError) as exc:
+                raise IncompleteQsoTable(value) from exc
         elif name in BY_NAME or t in {"grid", "date", "utc", "rst", "freq", "uint", "qslreq"}:
             w = W()
             w.u(v)

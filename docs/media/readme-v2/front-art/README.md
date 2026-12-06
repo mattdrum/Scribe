@@ -11,11 +11,15 @@ map credit is painted into either front-art image. Natural Earth is credited on
 
 The shared board inset measures the [offline replay fixture](../../../research/shared-board/session.json),
 the [hide REF vector](../../../research/shared-board/ref_hide.json), and the
-[reference replay checks](../../../../tools/check_shared_board_vectors.py).
+[roster vectors](../../../research/shared-board/roster.json). The
+[board ADR](../../../adr/proposed-shared-board.md) explains the scope of the
+prices, and the [reference checker](../../../../tools/check_shared_board_vectors.py)
+verifies the underlying streams.
 It reports ten turn streams excluding the 12 B root, the standalone snapshot
 stream, the 11 B FETCH plus the snapshot and optional 16 B human receipt for
 late join (the 27 B announcement is already known), a bare hide REF entry,
-and the full author-hide stream. These are not airtime or RF qualification claims.
+the full author-hide stream, and one host join assignment (not the join request).
+These are not airtime or RF qualification claims.
 
 The [hero assembly](../../../../samples/hero/hero.asm) carries the three fictional points
 from the standalone route. The hero's overlay count is the sum of the framed map-only

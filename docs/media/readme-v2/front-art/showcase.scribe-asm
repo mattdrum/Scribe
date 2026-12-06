@@ -1,4 +1,4 @@
-; SCRIBE assembly (60294 bytes)
+; SCRIBE assembly (60326 bytes)
 .scribe {'version': 1, 'caps': 97, 'libset': 1, 'form': 'file'}
 .chunk H {'w': 3480, 'h': 2280, 'bg': 0}
 COLOR 16, 11, 20, 28  ; #0b141c
@@ -11265,10 +11265,19 @@ TALIGN 2
 TCOLOR 152
 TEXT (2797, 2167), '39 B'
 FONT 0
+TSIZE 21
+TALIGN 0
+TCOLOR 212
+TEXT (2858, 2167), 'JOIN ASSIGNMENT'
+FONT 1
+TSIZE 24
+TALIGN 2
+TCOLOR 152
+TEXT (3285, 2167), '28 B'
+FONT 0
 TSIZE 17
 TCOLOR 151
-TEXT (3320, 2167), 'EXCLUDES KNOWN ROOT'
-TEXT (3320, 2203), 'AND ANNOUNCEMENT'
+TEXT (3320, 2209), 'EXCLUDES KNOWN ROOT AND ANNOUNCEMENT'
 ; generated gallery tiles:end
 ; Hand-authored Lunar Net illustration (not a measured standalone file).
 PUSH

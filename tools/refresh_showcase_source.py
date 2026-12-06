@@ -66,6 +66,7 @@ def board_metrics():
     """Measure the actual serialized replay vectors, not rounded transport estimates."""
     session = json.loads((BOARD / "session.json").read_text())
     hide = json.loads((BOARD / "ref_hide.json").read_text())
+    roster = json.loads((BOARD / "roster.json").read_text())
 
     def stream_size(item):
         size = len(bytes.fromhex(item["stream_hex"]))
@@ -83,9 +84,14 @@ def board_metrics():
     hide_ref = len(bytes.fromhex(hide["entry_hex"]))
     if late_join != join["snapshot_service_B"] or hide_ref != hide["entry_bytes"]:
         raise ValueError("shared board byte labels disagree with the replay fixture")
+    for entries in (roster["assignments"], [event["message"] for event in roster["events"]
+                                             if event["kind"] == "assign"]):
+        if not entries or set(map(stream_size, entries)) != {roster["assignment_bytes"]}:
+            raise ValueError("shared board join assignment price disagrees with its streams")
     return dict(ten_turns=sum(map(stream_size, turns)), snapshot=snapshot, late_join=late_join,
                 hide_ref=hide_ref, hide_object=stream_size(next(
-                    item for item in turns if item["key"] == "author-hide")))
+                    item for item in turns if item["key"] == "author-hide")),
+                join_assignment=roster["assignment_bytes"])
 
 
 def draw_board(panel):
@@ -99,6 +105,7 @@ def draw_board(panel):
     labels = (
         ("TEN TURNS", "ten_turns"), ("SNAPSHOT", "snapshot"), ("LATE JOIN", "late_join"),
         ("HIDE REF ENTRY", "hide_ref"), ("HIDE OBJECT", "hide_object"),
+        ("JOIN ASSIGNMENT", "join_assignment"),
     )
     for index, (label, key) in enumerate(labels):
         left = x+34+(index % 3)*488
@@ -106,9 +113,7 @@ def draw_board(panel):
         panel.text(left, by, label, font=0, size=21, align="l", tcolor="#edf6f0", width=2)
         panel.text(left+427, by, f"{prices[key]} B",
                    font=1, size=24, align="r", tcolor="#ffcb74", width=2)
-    panel.text(x+w-34, y+187, "EXCLUDES KNOWN ROOT", font=0, size=17,
-               align="r", tcolor="#9cbfb2", width=2)
-    panel.text(x+w-34, y+223, "AND ANNOUNCEMENT", font=0, size=17,
+    panel.text(x+w-34, y+229, "EXCLUDES KNOWN ROOT AND ANNOUNCEMENT", font=0, size=17,
                align="r", tcolor="#9cbfb2", width=2)
 
 

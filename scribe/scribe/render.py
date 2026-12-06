@@ -338,7 +338,7 @@ class Interpreter:
         begin = getattr(be, "begin_object", None)
         changes = {}
         self._journals.append(changes)
-        marks = (len(self.links), len(self.attributions), getattr(self, "_d3", None),
+        marks = (len(self.links), len(self.attributions),
                  self.scene.camera, self.scene.light)
         from . import maps
         earth = maps.current_earth()
@@ -363,7 +363,7 @@ class Interpreter:
                     if length is not None:
                         del value[length:]
                     mapping[key] = value
-            nl, na, self._d3, self.scene.camera, self.scene.light = marks
+            nl, na, self.scene.camera, self.scene.light = marks
             del self.links[nl:]
             del self.attributions[na:]
             maps._EARTH[0] = earth
@@ -1227,6 +1227,7 @@ class Interpreter:
                             self.missing_symbol(st, x, y, sc, sid)
                         cp = (x, y)
                     elif n == "OBJ":
+                        st.pop("dim_view", None)
                         oid, (px, py) = a
                         tr = self.tracks.get(oid, {})
                         tick = self.t * 100
@@ -1253,7 +1254,9 @@ class Interpreter:
                         if vis < 0.5:
                             st["hidden"] = True
                         cp = (px, py)
-                    elif n in ("OBJ_END", "NOP", "END", "SYMDEF", "TIMELINE", "TRACK"):
+                    elif n == "OBJ_END":
+                        st.pop("dim_view", None)
+                    elif n in ("NOP", "END", "SYMDEF", "TIMELINE", "TRACK"):
                         if n == "SYMDEF":
                             self._record_change(self.symbols, a[0])
                             self.symbols[a[0]] = a[1]
@@ -1716,12 +1719,12 @@ class Interpreter:
         return value
 
     def draw3d(self, st, gid, pos, sc16, mode):
-        self._d3 = None
+        st.pop("dim_view", None)
         if st["hidden"]:
             return
         prims = self.scene.project(gid, st["rot3"], self._animation_3d, pos[0], pos[1], sc16 / 16,
                                    charge=self.budget.fuel.charge)
-        self._d3 = {"gid": gid, "pos": pos, "sc16": sc16, "rot3": tuple(st["rot3"]), "mode": mode}
+        st["dim_view"] = (self.scene.view_matrix(st["rot3"]), self.scene.camera[2], pos, sc16 / 16)
         m = st["m"]
         a = st["alpha"] / 255
         self.be.clips = st["clips"]

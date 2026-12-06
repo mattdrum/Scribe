@@ -215,6 +215,7 @@ pub(crate) struct St {
     pub map_outer: ClipStack,
     pub hidden: bool,
     pub rot3: (f64, f64, f64),
+    pub dim_view: Option<crate::r3d::AnnotationView>,
     pub mapopt: MapOpt,
 }
 
@@ -223,7 +224,7 @@ impl St {
         Self {
             fill: 0, stroke: 1, width: 2.0, font: 0, tsize: 20.0, talign: 0, tcolor: 1,
             capjoin: 0, dash: Arc::from([]), alpha: 255.0, local_alpha: 255.0, object_opacity: 1.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
-            clips: None, map: None, map_outer: None, hidden: false, rot3: (0.0, 0.0, 0.0),
+            clips: None, map: None, map_outer: None, hidden: false, rot3: (0.0, 0.0, 0.0), dim_view: None,
             mapopt: MapOpt::default(),
         }
     }
@@ -339,7 +340,6 @@ enum ObjectUndo {
 struct ObjectCheckpoint {
     st: St,
     mark: Option<String>,
-    d3: Option<((f64, f64, f64), f64, f64, f64)>,
     // commands, rasters, tags, links, components, tile plans, attributions,
     // collision boxes, city labels and reference labels.
     lengths: [usize; 11],
@@ -386,7 +386,6 @@ pub(crate) struct Interp {
     mark: Option<String>,
     patterns: HashMap<u64, (f64, f64, Vec<Cmd>)>,
     badge: Option<bool>,
-    pub(crate) d3: Option<((f64, f64, f64), f64, f64, f64)>,
     pub(crate) bg: (u8, u8, u8),
     steps: u64,
     pub(crate) local_maps: bool,
@@ -460,7 +459,6 @@ impl Interp {
             mark: None,
             patterns: HashMap::new(),
             badge: None,
-            d3: None,
             bg: (255, 255, 255),
             steps: 0,
             local_maps: false,
@@ -477,7 +475,7 @@ impl Interp {
     fn begin_object(&mut self) -> ObjectCheckpoint {
         self.object_depth = self.object_depth.saturating_add(1);
         ObjectCheckpoint {
-            st: self.st.clone(), mark: self.mark.clone(), d3: self.d3,
+            st: self.st.clone(), mark: self.mark.clone(),
             lengths: [self.cmds.len(), self.rasters.len(), self.tags.len(),
                       self.links.len(), self.components.len(), self.tile_plans.len(),
                       self.attributions.len(), self.labels.len(), self.reference_cities.len(),
@@ -513,7 +511,6 @@ impl Interp {
             }
             self.st = checkpoint.st;
             self.mark = checkpoint.mark;
-            self.d3 = checkpoint.d3;
             let [cmds, rasters, tags, links, components, plans, credits, labels, cities, refs, projections] = checkpoint.lengths;
             self.cmds.truncate(cmds);
             self.rasters.truncate(rasters);
@@ -1197,7 +1194,8 @@ impl Interp {
             let previous_pen = cp;
             let mut render_object = || -> ObjectResult {
             match name {
-                "NOP" | "END" | "OBJ_END" | "TIMELINE" | "TRACK" => {
+                "OBJ_END" => self.st.dim_view = None,
+                "NOP" | "END" | "TIMELINE" | "TRACK" => {
                     if name == "TIMELINE" || name == "TRACK" {
                         // recorded in the first pass
                     }
@@ -1398,6 +1396,7 @@ impl Interp {
                     }
                 }
                 "OBJ" => {
+                    self.st.dim_view = None;
                     let oid = nu(a.get(1).unwrap_or(&Value::Null));
                     let p = npt(a.get(2).unwrap_or(&Value::Null));
                     let key_work = self.tracks.get(&oid).map_or(0, |props| {
@@ -2489,12 +2488,12 @@ impl Interp {
     }
 
     fn draw3d(&mut self, gid: u64, pos: Pt, sc16: f64, mode: u64, source: Option<&str>) {
-        self.d3 = None;
+        self.st.dim_view = None;
         if self.st.hidden {
             return;
         }
         let sc16 = if self.scene.camera.2 == 0.0 && self.view_dist_mul > 0.0 { sc16 / self.view_dist_mul } else { sc16 };
-        self.d3 = Some((self.st.rot3, pos.0, pos.1, sc16 / 16.0));
+        self.st.dim_view = Some(self.scene.annotation_view(self.st.rot3, pos, sc16 / 16.0));
         let tick = self.t * 100.0;
         let tracks = &self.tracks;
         let prims = self.scene.project(gid, self.st.rot3, |oid| {
@@ -3316,6 +3315,20 @@ impl Interp {
 #[cfg(test)]
 mod numeric_render_tests {
     use super::*;
+
+    #[test]
+    fn dimensions_require_a_model_draw_in_the_current_object() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        let op = json!(["XOP", 64, {"$hex":"01000000140000"}]);
+        i.exec(&[op.clone(), op.clone()]);
+        assert!(i.cmds.is_empty());
+        assert_eq!(i.incomplete.iter().filter(|n| n.contains("DIMS_NO_CONTEXT")).count(), 1);
+        i.exec(&[json!(["M3_DRAW", 1, [50, 50], 16, 0]), json!(["PUSH"]), json!(["OBJ", 2, [0, 0]]), op.clone()]);
+        assert!(i.cmds.is_empty());
+        i.exec(&[json!(["M3_DRAW", 1, [50, 50], 16, 0]), op]);
+        assert!(!i.cmds.is_empty());
+    }
 
     #[test]
     fn dimension_program_is_lazy_and_reuses_parsed_items() {

@@ -12,7 +12,7 @@ const read = filename => JSON.parse(readFileSync(new URL("../../spec/library/" +
 const pairs = read("alias-resolution-vectors.json");
 assert.equal(pairs.length, 26);
 for (const row of pairs) {
-  const base = {template:row.alias, slots:{call:"N0SIM"}};
+  const base = {template:row.alias, slots:{call:"W1QTH"}};
   const make = spec => exchange(Buffer.from(JSON.stringify(spec)), w.scribe_card);
   const render = spec => {
     const output = JSON.parse(exchange(make(spec), n=>w.scribe_view(n,0,0)));

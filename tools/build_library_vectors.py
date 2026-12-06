@@ -85,7 +85,7 @@ def alias_vectors():
 def postcard():
     from scribe import format as F
     from scribe.render import render_png
-    ref = tplref.TplRef(27, style=13, theme=7, slots={"call": "N0SIM", "their_call": "N0CALL", "message": "Thanks for the contact"})
+    ref = tplref.TplRef(27, style=13, theme=7, slots={"call": "W1QTH", "their_call": "N0CALL", "message": "Thanks for the contact"})
     payload = tplref.encode(ref)
     doc = F.Doc([F.Chunk("H", w=640, h=408, bg=1), F.Chunk("x", ext_id=67, data=payload)])
     png = io.BytesIO()

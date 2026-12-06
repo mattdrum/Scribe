@@ -2,7 +2,8 @@
 
 Agent: Sage · Work base: local HEAD `94b7ab5cbc7a03f83283d94d6d677fa0c91ebf62` (clone of
 https://github.com/mattdrum/Scribe.git, main; origin/main was one commit ahead at resume — #101 privacy fix).
-Local milestone commits: M0 `37670e0`, final commit recorded in PROGRESS.md. No push, no PR (per brief).
+Local milestone commits: M0 `37670e0`, M1 `a1fa98b`; branch `research/card-gen` forward-merged with
+origin/main at e17876b (merge commit 7fceb5e) ahead of the draft PR.
 
 ## Headline results
 
@@ -74,5 +75,5 @@ cd /home/mdrummonds/Scribe
 .venv-scribe/bin/python research/card-gen/gen/cards.py        # 24/24 valid, writes gen/out/*.sbrd+*.png
 .venv-scribe/bin/python research/card-gen/gen/checks.py       # interaction checks JSON
 .venv-scribe/bin/python research/card-gen/gen/repro_dims_desync.py   # P1 gap reproduce
-.venv-scribe/bin/python tools/check_slot_budgets.py           # 1283/1283 passed
+.venv-scribe/bin/python tools/check_slot_budgets.py           # 1285/1285 passed (merged tree)
 ```

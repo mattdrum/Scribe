@@ -87,3 +87,36 @@ def test_slot_exhaustion_and_site_marker():
     with pytest.raises(ValueError):
         mm.place(full, 539, 25, 25)
     assert len(full.symbols) == 127 and not full.cur.ops
+
+
+@pytest.mark.parametrize("sid", [539, 541])
+@pytest.mark.parametrize("theme,paper", [("modern", "#eeede4"), ("dark", "#253346")])
+def test_legend_radio_uses_small_glyph_and_contrast_without_changing_width(sid, theme, paper):
+    marker = mm.MARKERS[sid]
+    sizes = (13, 26)
+    for size in sizes:
+        b = Builder(120, 80)
+        root = mm.place(b, sid, 45, 40, size, theme, boxed=size == 13, underlay=paper)
+        symbols = {i: sub.cur.ops for i, sub in b.symbols}
+        glyph_id = symbols[root][-1][1]
+        expected = (mm.COMPACT_RADIO[marker.name], .79) if size == 13 else (marker.glyph, .69)
+        assert symbols[glyph_id] == mm.path_ops(expected[0], size * expected[1])
+        paints = {slot + 1: "#%02x%02x%02x" % rgba[:3]
+                  for rgba, slot in b.pal.slots.items()}
+        ids = {op[0]: op[1] for op in b.cur.ops if op[0] in ("FILL", "STROKE")}
+        assert themes.contrast(paints[ids["FILL"]], paints[ids["STROKE"]]) >= 4.5
+        assert not any(op[0] == "WIDTH" for op in b.cur.ops)
+        assert not any(op[0] == "WIDTH" for op in symbols[glyph_id])
+
+
+@pytest.mark.parametrize("size", [13, 26])
+def test_geographic_radio_uses_legend_silhouette_only_at_small_size(size):
+    b = Builder(100, 100)
+    b.mapview(0, 0, 100, 100, 1, 0, 0, 1, basemap="none")
+    MapBuilder(b).waypoint(0.5, 0.5, sym="yagi", marker_theme="dark", marker_size=size)
+    outer = next(op[3] for op in b.cur.ops if op[0] == "GEOMARK")
+    symbols = {i: sub.cur.ops for i, sub in b.symbols}
+    glyph = symbols[outer][-1][1]
+    expected = (mm.COMPACT_RADIO["yagi"], .79) if size == 13 else (mm.MARKERS[539].glyph, .69)
+    assert symbols[glyph] == mm.path_ops(expected[0], size * 4 * expected[1])
+    assert [op for op in b.cur.ops if op[0] == "WIDTH"] == [("WIDTH", 4)]

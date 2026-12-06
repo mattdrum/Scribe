@@ -1,3 +1,5 @@
+import {bindStarterLibrary, starterSpec, previewStarter} from "./starter-library.mjs";
+export {previewStarter};
 // View/Edit for the same SCRIBE document. The drawing is the decoded op list;
 // Save encodes it with the core so an untouched file comes back byte for byte.
 
@@ -43,9 +45,10 @@ export function bind(coreApi) {
   api = coreApi;
   buildTools();
   $("mode").onclick = () => setMode(editor.mode === "edit" ? "view" : "edit");
-  $("newdoc").onclick = () => newDocument();
+  $("newdoc").onclick = () => { if (api.canReplace()) newDocument(); };
   $("undo").onclick = () => undo();
   $("redo").onclick = () => redo();
+  $("finish-path").onclick = finishGesture;
   $("del").onclick = () => removeSelected();
   $("snap").onchange = () => { editor.snap = $("snap").checked; paintOverlay(); };
   $("grid").onchange = () => { editor.grid = Math.max(1, Number($("grid").value) || 8); paintOverlay(); };
@@ -60,6 +63,11 @@ export function bind(coreApi) {
   loadTemplates();
   loadStarter();
   $("make-card").onclick = () => makeCard();
+  $("template-send").onclick = () => {
+    try {
+      api.reviewCard(api.cardOf(starterSpec()), $("preset-name").value.trim() || $("tpl").selectedOptions[0].textContent);
+    } catch (error) { $("card-status").textContent = error.message; }
+  };
   dicts.load().catch(() => {});
   window.addEventListener("keydown", onKey);
 }
@@ -72,7 +80,7 @@ export function onOpened() {
     editor.undo = [];
     editor.redo = [];
     editor.hidden = new Set();
-    editor.selected = null;
+    editor.draft = editor.selected = null;
     editor.underBytes = null;
     editor.layer = Math.max(0, editor.doc.chunks.findIndex((c) => c.type === "D"));
   } catch (e) {
@@ -96,6 +104,15 @@ export function onPageChanged() {
   paintLayers();
 }
 
+// A drawing may have new work before its operation list is dirty.
+export function hasDrawingEdits() {
+  const { doc, dirty, draft } = editor;
+  if (!doc) return false;
+  if (dirty || draft?.pts?.length) return true;
+  // A click to select an object is not an edit; a live drag can be.
+  return Boolean(draft?.a && draft.b && (draft.kind !== "move" || draft.sel) &&
+    (draft.a[0] !== draft.b[0] || draft.a[1] !== draft.b[1]));
+}
 export function editing() { return editor.mode === "edit"; }
 export function toolIsPan() { return editor.tool === "pan"; }
 
@@ -185,34 +202,60 @@ function buildTools() {
     b.type = "button";
     b.textContent = label;
     b.dataset.tool = id;
-    b.onclick = () => { editor.tool = id; markTool(); if (id !== "polyline" && id !== "path" && id !== "arc" && id !== "dim") editor.draft = null; paintOverlay(); };
+    b.onclick = () => chooseTool(id);
+    $("tool-choice").add(new Option(label, id));
     row.appendChild(b);
   }
+  $("tool-choice").onchange = e => chooseTool(e.target.value);
   const sw = $("swatches");
   const none = document.createElement("button");
-  none.type = "button"; none.textContent = "none"; none.title = "No fill";
-  none.onclick = () => { editor.fill = 0; };
+  none.type = "button"; none.title = "No fill";
+  none.textContent = "No fill";
+  none.onclick = () => { editor.fill = 0; $("color-target").value = "fill"; markColor(); };
   sw.appendChild(none);
   PALETTE.forEach((c, i) => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "swatch";
     b.style.background = c;
-    b.title = "Stroke (shift: fill)";
-    b.onclick = (e) => { if (e.shiftKey) editor.fill = i + 1; else editor.stroke = i + 1; };
+    b.title = ["Black", "White", "Gray", "Silver", "Red", "Maroon", "Yellow", "Olive",
+      "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Magenta", "Purple"][i];
+    b.dataset.color = i + 1;
+    b.onclick = e => {
+      const target = e.shiftKey ? "fill" : $("color-target").value;
+      editor[target] = i + 1;
+      $("color-target").value = target;
+      markColor();
+    };
     sw.appendChild(b);
   });
+  $("color-target").onchange = markColor;
+  markColor();
   markTool();
 }
 
+function markColor() {
+  const target = $("color-target").value;
+  for (const swatch of $("swatches").children) {
+    swatch.setAttribute("aria-pressed", swatch.dataset.color
+      ? Number(swatch.dataset.color) === editor[target] : target === "fill" && editor.fill === 0);
+  }
+}
+function chooseTool(id) {
+  editor.tool = id;
+  if (!["polyline", "path", "arc", "dim"].includes(id)) editor.draft = null;
+  markTool();
+  paintOverlay();
+}
 function markTool() {
-  document.querySelectorAll("#tool-row button").forEach((b) => b.classList.toggle("on", b.dataset.tool === editor.tool));
+  $("tool-choice").value = editor.tool;
+  document.querySelectorAll("#tool-row button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === editor.tool));
   $("stage").classList.toggle("editing", editor.mode === "edit" && editor.tool !== "pan");
 }
 
 function setMode(mode) {
   editor.mode = mode;
-  $("tools").hidden = mode !== "edit";
+  $("tools").hidden = $("layer-panel").hidden = mode !== "edit";
   $("mode").textContent = mode === "edit" ? "View" : "Edit";
   $("mode-label").textContent = mode === "edit" ? "editor" : "viewer";
   markTool();
@@ -240,11 +283,14 @@ function newDocument() {
   editor.hidden = new Set();
   editor.layer = 1;
   editor.underBytes = null;
-  editor.selected = null;
+  editor.draft = editor.selected = null;
   if (!api.current) api.current = { bytes: new Uint8Array(), extra: null, name: "drawing", view: null };
+  api.current.extra = null;
+  delete api.current.responseToken;
   api.current.name = "drawing";
   api.current.page = 0;
   api.current.transferComplete = true;
+  api.enterDocument();
   setMode("edit");
   refresh();
 }
@@ -611,8 +657,16 @@ function paintLayers() {
     b.type = "button";
     b.textContent = (editor.hidden.has(i) ? "○ " : "● ") + "Layer " + i + (i === editor.layer ? " · drawing" : "");
     b.onclick = () => { editor.layer = i; paintLayers(); };
-    b.ondblclick = () => { if (editor.hidden.has(i)) editor.hidden.delete(i); else editor.hidden.add(i); refresh(); };
-    li.appendChild(b);
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.textContent = editor.hidden.has(i) ? "Show" : "Hide";
+    toggle.setAttribute("aria-label", toggle.textContent + " layer " + i);
+    toggle.onclick = b.ondblclick = () => {
+      if (editor.hidden.has(i)) editor.hidden.delete(i);
+      else editor.hidden.add(i);
+      refresh();
+    };
+    li.append(b, toggle);
     ul.appendChild(li);
   });
 }
@@ -716,6 +770,10 @@ function paintAccount(bytes, state) {
 }
 
 function paintOverlay() {
+  $("undo").disabled = !editor.undo.length;
+  $("redo").disabled = !editor.redo.length;
+  $("del").disabled = !editor.selected;
+  $("finish-path").hidden = !editing() || !["path", "polyline"].includes(editor.draft?.kind) || editor.draft.pts.length < 2;
   const svg = $("overlay");
   const view = api.current && api.current.view;
   const w = view ? view.width : 800;
@@ -761,7 +819,8 @@ function canvasPoint(e) {
 }
 
 function onKey(e) {
-  if (editor.mode !== "edit") return;
+  if (editor.mode !== "edit" || $("document").hidden || document.querySelector("dialog[open]") ||
+      e.target.matches("input, select, textarea, [contenteditable=true]")) return;
   if ((e.metaKey || e.ctrlKey) && e.key === "z") { e.preventDefault(); undo(); }
   if ((e.metaKey || e.ctrlKey) && (e.key === "y" || (e.shiftKey && e.key === "Z"))) { e.preventDefault(); redo(); }
   if (e.key === "Escape") { editor.draft = null; paintOverlay(); }
@@ -947,20 +1006,15 @@ async function runUpdate() {
 async function loadStarter() {
   let mf = null;
   try { mf = await fetchJson("dictionaries/starter-pack-v1.json"); } catch (_) { return; }
-  const tpl = $("tpl");
   const theme = $("theme");
-  for (const t of mf.templates || []) {
-    const o = document.createElement("option");
-    o.value = t.id;
-    o.textContent = t.label || t.key;
-    tpl.appendChild(o);
-  }
   for (const t of mf.themes || []) {
     const o = document.createElement("option");
     o.value = t.id;
     o.textContent = t.label || t.key;
     theme.appendChild(o);
   }
+  bindStarterLibrary(mf, api);
+  previewStarter();
   const box = $("blocks");
   for (const b of mf.blocks || []) {
     const btn = document.createElement("button");
@@ -973,31 +1027,25 @@ async function loadStarter() {
 }
 
 function makeCard() {
-  const spec = {
-    template: Number($("tpl").value),
-    theme: Number($("theme").value),
-    by_ref: $("byref").checked,
-    overrides: { accent: $("accent").value },
-    slots: {
-      call: $("slot-call").value,
-      name: $("slot-name").value,
-      qth: $("slot-qth").value,
-      grid: $("slot-grid").value,
-    },
-  };
+  if (!api.canReplace()) return false;
+  const spec = starterSpec();
   let bytes;
-  try { bytes = api.cardOf(spec); } catch (e) { $("lookup-decision").textContent = e.message; return; }
+  try { bytes = api.cardOf(spec); $("card-status").textContent = ""; } catch (e) { $("card-status").textContent = e.message; return; }
   const doc = api.docOf(bytes);
-  if (!api.current) api.current = { bytes, extra: null, name: "card", view: null };
-  api.current.name = spec.by_ref ? "card-ref" : "card-filled";
-  api.current.page = 0;
-  api.current.transferComplete = true;
+  api.current = { bytes, extra: null, view: null, page: 0, transferComplete: true,
+    name: $("preset-name").value.trim() || $("tpl").selectedOptions[0].textContent };
   editor.sourceAdmitted = true;
   editor.doc = doc;
   editor.dirty = true;
   editor.undo = [];
+  editor.redo = [];
+  editor.draft = editor.selected = editor.underBytes = null;
+  editor.hidden.clear();
+  editor.layer = Math.max(0, doc.chunks.findIndex(chunk => chunk.type === "D"));
+  api.enterDocument();
   setMode("edit");
   refresh();
+  return true;
 }
 
 async function dropBlock(name) {
@@ -1011,7 +1059,7 @@ async function dropBlock(name) {
 }
 
 async function loadTemplates() {
-  const box = $("templates");
+  const box = $("gallery-templates");
   if (!box) return;
   let catalog = [];
   try { catalog = await fetchJson("examples/catalog.json"); } catch (_) { return; }

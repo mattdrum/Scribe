@@ -184,7 +184,12 @@ def test_form_sparse_and_unknown_fields():
     c = F.Chunk("x")
     c.ext_id = FM.EXT_ID
     c.data = bytes(b)
-    assert FM.from_chunk(c) is None
+    record = FM.from_chunk(c)
+    assert record.values == {}
+    assert record.recovery == {
+        "rendered": [], "stopped_at": {"ordinal": 0, "slot": 99},
+        "notices": ["damaged card"], "verification": "unverified",
+    }
 
 
 def test_form_caps_advisory_and_render(tmp_path):

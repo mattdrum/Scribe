@@ -24,6 +24,9 @@ PYTHONPATH=scribe python tools/refresh_showcase_source.py --check
 PYTHONPATH=scribe python tools/build_readme_front_art.py --check
 ```
 
+The published showcase uses existing plain-zstd chunks and lossless op packing.
+[Size breakdown and PNG comparison](../../../review/SHOWCASE_LOSSLESS.md).
+
 The coordinate privacy gate checks the hero's map bounds and both route pins,
 in addition to the other authored assets. It reports older sample exceptions
 separately by exact file hash; none cover the hero or README artwork.

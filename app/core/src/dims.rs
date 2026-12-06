@@ -104,6 +104,10 @@ pub fn decode(data: &[u8]) -> Vec<Item> {
         // Double the inline size to account for geometric Vec capacity growth.
         if !crate::fuel::charge(ITEM_BYTES.saturating_mul(2)) { break; }
         let (k, fl) = (head & 15, head >> 4);
+        if (7..=14).contains(&k) {
+            if r.size().and_then(|n| r.raw(n)).is_err() { out.push(Item::Stop(k)); break; }
+            continue;
+        }
         let item = (|| -> Result<Item, ReadError> {
             match k {
                 0 => {
@@ -188,7 +192,8 @@ pub fn decode(data: &[u8]) -> Vec<Item> {
                             if key & 128 != 0 || meta.is_some_and(|m| m.1 == "str") {
                                 rows.push((ParamKey::Id(id), ParamVal::Text(tstr(&mut r)?)));
                             } else if meta.is_none() {
-                                return Err(ReadError("unknown PARAM key".into()));
+                                let len = r.size()?;
+                                r.raw(len)?;
                             } else if meta.unwrap().1 == "s" {
                                 rows.push((ParamKey::Id(key), ParamVal::Num(r.s()?)));
                             } else {

@@ -376,7 +376,8 @@ def decode(b: bytes, *, fuel=None) -> Equip:
         elif form == FORM_USER:
             it["user"] = r.u()
         else:
-            raise ValueError("reserved item form")
+            r.raw(r.u())
+            continue
         if h & 16:
             it["attrs"] = _attrs_dec(r, eq.unknown_attrs)
         if h & 32:

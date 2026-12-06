@@ -138,6 +138,11 @@ def _wseg(w: F.W, s: Seg):
     elif s.kind == "wx":
         w.u(5 << 3 | sp | 3)
         w.u(s.value)
+    elif s.kind == "extension":
+        sub, body = s.value
+        w.u(sub << 3 | sp | 3)
+        w.u(len(body))
+        w.raw(body)
     elif s.kind == "gen":
         w.u(6 << 3 | sp | 3)
         w.u(s.value[0])
@@ -238,6 +243,8 @@ def _rsegs(r, n, phrases):
                 segs.append(Seg("wx", r.u(), sp))
             elif sub == 6:
                 segs.append(Seg("gen", (r.u(), r.u()), sp))
+            elif sub >= 7:
+                segs.append(Seg("extension", (sub, r.raw(r.u())), sp))
             else:
                 raise ValueError(f"unknown lexicon extension {sub}")
         else:
@@ -256,7 +263,9 @@ def render(t: Text, lx: Lexicon | None = None, unknown=None) -> str:
             continue
         if s.space:
             out.append(" ")
-        if s.kind == "term":
+        if s.kind == "extension":
+            out.append(f"[lex #{s.value[0]}]")
+        elif s.kind == "term":
             out.append(lx.terms[s.value] if s.value < len(lx.terms) else _unk(unknown, f"[term #{s.value}]"))
         elif s.kind == "name":
             if s.value < len(lx.names):

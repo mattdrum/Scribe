@@ -168,6 +168,11 @@ fn segments(r: &mut R<'_>, n: u64, upper_names: bool, phrases: bool, out: &mut S
                     let entry = index(key(dictionary(dict).ok_or(())?, "texts")?, num(r)?)?;
                     append(out, cell(entry, 0)?)?;
                 }
+                7.. => {
+                    let n = r.size().map_err(|_| ())?;
+                    r.raw(n).map_err(|_| ())?;
+                    append(out, &format!("[lex #{id}]"))?;
+                }
                 _ => return Err(()),
             },
             _ => return Err(()),

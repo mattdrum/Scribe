@@ -127,7 +127,6 @@ def boxed(ext, raw):
 RECORDS = {}
 DIM_CASES = {}
 NOTE = bytes.fromhex("0500000000000857314157")
-MOVED_NOTE = bytes.fromhex("0502020000000857314157")
 for case in SKIPS:
     raw = bytes.fromhex(case["hex"])
     name = case["name"]
@@ -297,4 +296,7 @@ def test_dimension_boundary(decoder, name):
     elif name == "param_future":
         assert moved.startswith(bytes.fromhex("060101")) and moved.endswith(bytes.fromhex("0501"))
     else:
-        assert moved.endswith(b"\0\0\0" + MOVED_NOTE)
+        # The editor may encode NOTE text literally or with STX1.
+        setup, note = dims.decode_items(moved)
+        assert setup == dims.decode_items(bytes.fromhex("000000"))[0]
+        assert note == ("NOTE", (1, 1, 0), 0, 0, "W1AW", 0)

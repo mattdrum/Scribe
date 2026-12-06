@@ -67,10 +67,15 @@ checker and renderer cannot drift — and audits every shape/text/table bbox in 
   defect class (off-canvas text/shapes, cell overflow — and the n7 WIDTH=24 smear is still caught), i.e. the
   fix removed false positives without losing any true detection.
 
-Known conservative residual: axis-aligned bboxes of *rotated* rects overestimate their footprint — b4's final
-grind note (verified collision-free by vision) still raises a WARN-level graze with the chip's rotated corner.
-Warn tier, errs toward flagging; acceptable for a single-frame static audit. OBJ/OBJ_END animation pivots are
-out of scope (static frame only). Gradient-filled shapes remain excluded from overlap checking as before.
+**Residual, now fixed (follow-up commit):** axis-aligned bboxes of *rotated* rects overestimated their
+footprint — b4's final grind note (verified collision-free by vision) raised a WARN-level graze with the
+chip's rotated corner. The checker now audits every shape/text/table by its TRUE canvas-space polygon:
+exact 4 corners for rects and text, 32-gons for circles/ellipses, sampled arcs for their actual sweep,
+with Sutherland–Hodgman clipping for convex pairs (AABB fallback only when a non-convex polygon is
+involved). Verified: new selftest probe reproduces b4's exact geometry and passes with zero warnings;
+b4 final re-audits 0 failures / 0 warnings; old corpus failure set unchanged (same 10 real defects).
+OBJ/OBJ_END animation pivots remain out of scope (static frame only); gradient-filled shapes remain
+excluded from overlap checking as before.
 
 ## 5. Verdict
 

@@ -15,8 +15,8 @@ from scribe.format import encode, as_file
 from checks import audit_doc
 
 
-def build(fn):
-    b = Builder(640, 520)
+def build(fn, size=(640, 520)):
+    b = Builder(*size)
     fn(b)
     return as_file(encode(b.build()))
 
@@ -24,9 +24,9 @@ def build(fn):
 PROBES = []
 
 
-def probe(name, expect_substr):
+def probe(name, expect_substr, size=None):
     def deco(fn):
-        PROBES.append((name, fn, expect_substr))
+        PROBES.append((name, fn, expect_substr, size))
         return fn
     return deco
 
@@ -97,6 +97,18 @@ def _(b):
         b.table(120, 40, [80], 24, [["A"], ["c"]], size=9)
 
 
+@probe("rotated footprint: AABB graze only — true footprints do not touch", "NOWARN", size=(680, 560))
+def _(b):
+    # exact blind-test b4 geometry (canvas 680x560): 300x44 chip inside group(translate=(190,483),
+    # rotate=-2); grind note right-aligned ending at x=632, y=540. The AABBs intersect (chip's low
+    # corner region) but the true rotated footprints do not — the axis-aligned audit false-warned here.
+    b.rect(20, 20, 100, 60, fill="#3a5f4b")   # decoy panel keeps the canvas non-empty
+    with b.group(translate=(190, 483), rotate=-2):
+        b.rect(10, 10, 300, 44, r=8, fill="#efe2cc", stroke="#8a5a2b")
+    b.style(width=1, size=10, tcolor="#3a2c1e", align="r")
+    b.text(632, 540, "grind: medium - like coarse sand")
+
+
 @probe("clean card: no failures expected", None)
 def _(b):
     g = b.lingrad(0, 0, 0, 520, [(0.0, "#0b1026"), (1.0, "#3d5afe")])
@@ -108,10 +120,14 @@ def _(b):
 
 def main():
     ok = True
-    for name, fn, expect in PROBES:
-        data = build(fn)
+    for name, fn, expect, size in PROBES:
+        data = build(fn, size=size or (640, 520))
         r = audit_doc(data)
-        if expect is None:
+        if expect == "NOWARN":
+            good = not r["failures"] and not r["warnings"]
+            detail = ("clean — no failures, no warnings" if good else
+                      "; ".join(r["failures"] + r["warnings"])[:120])
+        elif expect is None:
             good = not r["failures"]
             detail = "clean" if good else "; ".join(r["failures"])[:120]
         else:

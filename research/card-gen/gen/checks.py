@@ -9,10 +9,12 @@ benchmark rounds 1-2 without any vision pass:
                   DEFAULT_STATE tsize=20 — the round-2 overflow.
 - table_fit     : every cell string measured with hershey.place() against its column width at the
                   effective font/tsize of the TABLE op (catches R1's header-list footgun residue too).
-- edges         : shape/text/table bboxes must sit >=8 px inside the canvas; canvas size is read
+- edges         : shape/text/table footprints must sit >=8 px inside the canvas; canvas size is read
                   from the decoded doc, never assumed.
-- overlap       : partial intersection between a TABLE/TEXT bbox and a filled panel shape — the
-                  round-2 n3 table-over-waterfall collision.
+- overlap       : partial intersection between a TABLE/TEXT footprint and a filled panel — the
+                  round-2 n3 table-over-waterfall collision. Rotated shapes are audited by their TRUE
+                  canvas-space polygon (exact corners / 32-gons / sampled arcs) with Sutherland-Hodgman
+                  clipping, not overestimated axis-aligned boxes (blind-test b4 grind-note residual).
 - dims          : every XOP-64 payload must fully decode (P1 desync) and be preceded by M3_DRAW (P2).
 
 Usage:
@@ -46,21 +48,102 @@ STATE_OPS = {"FILL": "fill", "STROKE": "stroke", "WIDTH": "width", "FONT": "font
 XFORM_OPS = {"TRANSLATE", "SCALE", "ROTATE", "MATRIX"}
 
 
-def _tbb(m, pts):
-    """Axis-aligned canvas-space bbox of local points under matrix m."""
-    tp = [_mapply(m, p) for p in pts]
-    xs = [p[0] for p in tp]; ys = [p[1] for p in tp]
-    return (min(xs), min(ys), max(xs), max(ys))
-
-
-def _circle_pts(cx, cy, r, n=16):
+def _circle_pts(cx, cy, r, n=32):
     import math as _m
     return [(cx + r * _m.cos(2 * _m.pi * i / n), cy + r * _m.sin(2 * _m.pi * i / n)) for i in range(n)]
 
 
-def _ellipse_pts(cx, cy, rx, ry, n=16):
+def _ellipse_pts(cx, cy, rx, ry, n=32):
     import math as _m
     return [(cx + rx * _m.cos(2 * _m.pi * i / n), cy + ry * _m.sin(2 * _m.pi * i / n)) for i in range(n)]
+
+
+# ---------------------------------------------------------------- true-footprint geometry
+# Axis-aligned boxes overestimate rotated shapes (a 300x44 chip tilted -2.1deg carries ~6px of
+# phantom area under its low corner) — enough to false-warn b4's grind note while the rendered
+# pixels never touch. So overlap/containment tests run on the TRUE canvas-space polygon: exact
+# 4 corners for rects/text, 32-gons for circles (chord error <0.1px at card sizes), sampled arcs,
+# and Sutherland-Hodgman clipping when both polygons are convex; non-convex pairs fall back to the
+# conservative AABB estimate.
+
+def _signed_area(pts):
+    a = 0.0
+    for i in range(len(pts)):
+        x1, y1 = pts[i]; x2, y2 = pts[(i + 1) % len(pts)]
+        a += x1 * y2 - x2 * y1
+    return a / 2.0
+
+
+def _poly_area(pts):
+    return abs(_signed_area(pts))
+
+
+def _is_convex(pts):
+    n = len(pts)
+    if n < 3:
+        return False
+    sign = 0
+    for i in range(n):
+        x1, y1 = pts[i]; x2, y2 = pts[(i + 1) % n]; x3, y3 = pts[(i + 2) % n]
+        c = (x2 - x1) * (y3 - y2) - (y2 - y1) * (x3 - x2)
+        if abs(c) < 1e-9:
+            continue
+        s = 1 if c > 0 else -1
+        if sign == 0:
+            sign = s
+        elif s != sign:
+            return False
+    return True
+
+
+def _ccw(pts):
+    """Normalize winding to counter-clockwise (required by Sutherland-Hodgman inside test)."""
+    return list(reversed(pts)) if _signed_area(pts) < 0 else list(pts)
+
+
+def _clip_convex(subject, clip):
+    """Sutherland-Hodgman: clip a convex subject polygon against each edge of a convex clip."""
+    out = list(subject)
+    n = len(clip)
+    for i in range(n):
+        if not out:
+            break
+        x1, y1 = clip[i]; x2, y2 = clip[(i + 1) % n]
+        ex, ey = x2 - x1, y2 - y1
+
+        def side(p):
+            return ex * (p[1] - y1) - ey * (p[0] - x1)   # >0 = left of directed edge
+
+        inp = out
+        out = []
+        for j in range(len(inp)):
+            p, q = inp[j], inp[(j + 1) % len(inp)]
+            sp, sq = side(p), side(q)
+            if sp >= -1e-9:
+                out.append(p)
+            if (sp >= -1e-9) != (sq >= -1e-9):
+                t = sp / (sp - sq)
+                out.append((p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])))
+    return out
+
+
+def _point_in_poly(pt, poly):
+    """Ray casting — works for any simple polygon."""
+    x, y = pt
+    inside = False
+    n = len(poly)
+    j = n - 1
+    for i in range(n):
+        xi, yi = poly[i]; xj, yj = poly[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            inside = not inside
+        j = i
+    return inside
+
+
+def _poly_bb(poly):
+    xs = [p[0] for p in poly]; ys = [p[1] for p in poly]
+    return (min(xs), min(ys), max(xs), max(ys))
 
 MARGIN = 8          # required px from every canvas edge
 TEXT_WIDTH_FAIL = 10   # stream WIDTH units (half-px): >=5px glyph stroke = motif-level smear
@@ -149,31 +232,36 @@ def audit_doc(data):
             elif name == "RECT":
                 _n, (x, y), w, h = op
                 filled = st["fill"] != 0
-                bb = _tbb(m, [(x, y), (x + w, y), (x, y + h), (x + w, y + h)])
-                shapes.append(("rect", bb, filled))
+                poly = [_mapply(m, p) for p in ((x, y), (x + w, y), (x + w, y + h), (x, y + h))]
+                shapes.append(("rect", poly, _poly_bb(poly), filled))
             elif name == "RRECT":
                 _n, (x, y), w, h, _r = op
                 filled = st["fill"] != 0
-                bb = _tbb(m, [(x, y), (x + w, y), (x, y + h), (x + w, y + h)])
-                shapes.append(("rrect", bb, filled))
+                # corners of the bounding rect — corner radius only shrinks the true footprint
+                poly = [_mapply(m, p) for p in ((x, y), (x + w, y), (x + w, y + h), (x, y + h))]
+                shapes.append(("rrect", poly, _poly_bb(poly), filled))
             elif name == "CIRCLE":
                 _n, (cx, cy), r = op
                 filled = st["fill"] != 0
-                shapes.append(("circle", _tbb(m, _circle_pts(cx, cy, r)), filled))
+                poly = [_mapply(m, p) for p in _circle_pts(cx, cy, r)]
+                shapes.append(("circle", poly, _poly_bb(poly), filled))
             elif name == "ELLIPSE":
                 _n, (cx, cy), rx, ry = op
                 filled = st["fill"] != 0
-                shapes.append(("ellipse", _tbb(m, _ellipse_pts(cx, cy, rx, ry)), filled))
+                poly = [_mapply(m, p) for p in _ellipse_pts(cx, cy, rx, ry)]
+                shapes.append(("ellipse", poly, _poly_bb(poly), filled))
             elif name in ("POLYLINE", "POLYGON"):
                 pts = [p for p in op[1] if isinstance(p, (tuple, list))]
-                if pts:
-                    shapes.append((name.lower(), _tbb(m, [(p[0], p[1]) for p in pts]), st["fill"] != 0))
+                if len(pts) >= 2:
+                    poly = [_mapply(m, (p[0], p[1])) for p in pts]
+                    shapes.append((name.lower(), poly, _poly_bb(poly), st["fill"] != 0))
             elif name == "TABLE":
                 (x, y), (flags, colw, rowh, cells) = op[1], op[2]
                 tw, th = sum(colw), rowh * len(cells)
                 # NOTE: cell-fit below measures at unit scale — a scaled group would need the
                 # effective tsize multiplied by mscale(m); no such card exists in the corpus yet.
-                tables.append((_tbb(m, [(x, y), (x + tw, y), (x, y + th), (x + tw, y + th)]), op_i))
+                poly = [_mapply(m, p) for p in ((x, y), (x + tw, y), (x + tw, y + th), (x, y + th))]
+                tables.append((poly, _poly_bb(poly), op_i))
                 # state hygiene at the table: glyph/grid stroke width and tsize
                 if st["width"] >= TEXT_WIDTH_FAIL:
                     fails.append(f"TABLE at ({x},{y}) inherits WIDTH={st['width']} (stream) — "
@@ -212,14 +300,21 @@ def audit_doc(data):
                     lx, rx = x - tw, x
                 else:
                     lx, rx = x, x + tw
-                # canvas-space bbox via the group transform (corner transform is conservative for
-                # rotated text — slightly overestimates, which errs toward flagging)
-                bb = _tbb(m, [(lx, y - th * 0.8), (rx, y - th * 0.8), (lx, y + th * 0.2), (rx, y + th * 0.2)])
+                # canvas-space TRUE footprint via the group transform — exact 4 corners of the
+                # local bbox, so rotated text is audited by its real parallelogram, not its AABB
+                poly = [_mapply(m, p) for p in ((lx, y - th * 0.8), (rx, y - th * 0.8),
+                                                (rx, y + th * 0.2), (lx, y + th * 0.2))]
                 ctr = _mapply(m, ((lx + rx) / 2, y))
-                texts.append((bb, ctr, op_i))
+                texts.append((poly, _poly_bb(poly), ctr, op_i))
             elif name == "ARC":
-                _n, (cx, cy), r = op[0], op[1], op[2]
-                shapes.append(("arc", _tbb(m, _circle_pts(cx, cy, r)), st["fill"] != 0))
+                import math as _math
+                _n, (cx, cy), r, s0, sw = op[0], op[1], op[2], op[3], op[4]
+                a0, a1 = s0 / 1024 * 2 * _math.pi, (s0 + sw) / 1024 * 2 * _math.pi
+                nseg = max(8, int(abs(a1 - a0) / (2 * _math.pi) * 64))
+                pts = [(cx + r * _math.cos(a0 + (a1 - a0) * i / nseg),
+                        cy + r * _math.sin(a0 + (a1 - a0) * i / nseg)) for i in range(nseg + 1)]
+                poly = [_mapply(m, p) for p in pts]   # actual sweep only — not the full circle
+                shapes.append(("arc", poly, _poly_bb(poly), st["fill"] != 0))
             op_i += 1
 
     # edges: content (tables/texts) must sit >=MARGIN px inside; shapes may bleed along an axis only
@@ -248,35 +343,55 @@ def audit_doc(data):
                            f"from the {edge} edge (<{MARGIN}) without spanning that axis")
                     (warns if area < SMALL_DECO_AREA else fails).append(msg)
 
-    for kind, bb, _f in shapes:
+    for kind, poly, bb, _f in shapes:
         check_edges(kind, bb, is_content=False)
-    for (bb, i) in tables:
+    for (poly, bb, i) in tables:
         check_edges(f"TABLE@op{i}", bb)
-    for (bb, ctr, i) in texts:
+    for (poly, bb, ctr, i) in texts:
         check_edges(f"TEXT@op{i}", bb)
 
     # overlap: table vs filled panel shapes — flag partial intersection only; ignore tiny decorative
-    # dots (<25 px^2) and trivial grazes (<16 px^2 of intersection)
-    for (tbb, ti) in tables:
-        tab_area = max(1.0, (tbb[2] - tbb[0]) * (tbb[3] - tbb[1]))
-        for kind, sbb, filled in shapes:
+    # dots (<25 px^2) and trivial grazes (<16 px^2 of intersection). Intersection area is the TRUE
+    # polygon-polygon clip when both footprints are convex (exact for rotated rects), else the
+    # conservative AABB estimate.
+    for (tpoly, tbb, ti) in tables:
+        tab_area = max(1.0, _poly_area(tpoly))
+        tab_convex = _is_convex(tpoly)
+        for kind, spoly, sbb, filled in shapes:
             if not filled or kind in ("arc", "polyline"):
                 continue
-            s_area = max(1.0, (sbb[2] - sbb[0]) * (sbb[3] - sbb[1]))
-            inter = _bbox_intersect(tbb, sbb)
-            if s_area < 25 or inter < 16:
+            s_area = max(1.0, _poly_area(spoly))
+            inter_bb = _bbox_intersect(tbb, sbb)
+            if s_area < 25 or inter_bb < 16:
                 continue
+            if tab_convex and _is_convex(spoly):
+                inter = abs(_signed_area(_clip_convex(_ccw(tpoly), _ccw(spoly))))
+            else:
+                inter = inter_bb
             if 0 < inter < 0.95 * tab_area:   # full containment = deliberate panel behind table
                 fails.append(f"TABLE@op{ti} bbox {tuple(round(v) for v in tbb)} partially overlaps "
                              f"filled {kind} {tuple(round(v) for v in sbb)} ({inter:.0f}px^2)")
-    # text vs filled shapes: center outside but bboxes intersect = collision (center inside = label on panel, fine)
-    for (tbb, ctr, ti) in texts:
-        for kind, sbb, filled in shapes:
+    # text vs filled shapes: true footprints intersect and the text center is outside the shape =
+    # collision (center inside = label on panel, fine). Point-in-polygon when the shape footprint
+    # is convex; AABB containment fallback otherwise.
+    for (tpoly, tbb, ctr, ti) in texts:
+        tab_convex_t = _is_convex(tpoly)
+        for kind, spoly, sbb, filled in shapes:
             if not filled or kind == "arc":
                 continue
-            if max(1.0, (sbb[2] - sbb[0]) * (sbb[3] - sbb[1])) < 25:
+            if max(1.0, _poly_area(spoly)) < 25:
                 continue
-            if _bbox_intersect(tbb, sbb) > 0 and not (sbb[0] <= ctr[0] <= sbb[2] and sbb[1] <= ctr[1] <= sbb[3]):
+            inter_bb = _bbox_intersect(tbb, sbb)
+            if inter_bb <= 0:
+                continue
+            if _is_convex(spoly):
+                inside = _point_in_poly(ctr, spoly)
+                inter = (abs(_signed_area(_clip_convex(_ccw(tpoly), _ccw(spoly))))
+                         if tab_convex_t else inter_bb)
+            else:
+                inside = (sbb[0] <= ctr[0] <= sbb[2] and sbb[1] <= ctr[1] <= sbb[3])
+                inter = inter_bb
+            if inter > 0 and not inside:
                 warns.append(f"TEXT@op{ti} bbox {tuple(round(v) for v in tbb)} crosses filled {kind} "
                              f"{tuple(round(v) for v in sbb)} (center outside)")
 

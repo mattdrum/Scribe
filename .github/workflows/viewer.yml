@@ -182,6 +182,7 @@ jobs:
           tar -xzf "$archive" -C "$RUNNER_TEMP/tauri-cli"
           install -m 755 "$(find "$RUNNER_TEMP/tauri-cli" -type f -name cargo-tauri)" "$HOME/.cargo/bin/cargo-tauri"
           cargo tauri android init --ci
+          python3 tools/apply_android_night_field.py
           cargo tauri android build --debug --apk --target aarch64
       - uses: actions/upload-artifact@v4
         with:

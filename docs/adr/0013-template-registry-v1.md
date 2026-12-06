@@ -341,7 +341,7 @@ slots (bit3 = 1, keyed)  = keyed_count n, n × (u key, value)   or short_list (�
    - wc 2: skip `len`.
    - wc 3: skip `len`.
 
-   A known slot whose wc matches neither its registered class nor its §3.1 custom-enum escape is treated as an unknown slot (display only), not as damage.
+   A known slot whose wc matches neither its registered class nor its §3.1 custom-enum escape uses the bounded unknown-slot rule in §4.1.
 3. If bit 7 is set, unknown header keys are skipped by length.
 4. A bit-3 = 0 payload with any of bits 4–7 set is damaged. Today's MUST-be-0 rule stays in force for unkeyed slots.
 
@@ -358,7 +358,7 @@ slots (bit3 = 1, keyed)  = keyed_count n, n × (u key, value)   or short_list (�
 
 ### 4.1 Unknown-slot display
 
-The extra-fields panel shows:
+For the ordinary card view, ADR 0052 controls malformed values and silently skipped fields. Known values omitted by the layout still use the extra-fields panel. A separate, explicitly opened source inspector can show preserved unknown bytes as follows. [Malformed-field decision](0052-malformed-card-fields.md)
 
 - the label, if the slot is known;
 - otherwise `slot #<id>` with the value decoded by its type, if the type is known (wc 3 carries it);
@@ -491,8 +491,8 @@ render(card):
   if S unknown or S does not fit T: S = default_style(T); warn
   H = theme_id; if H unknown: H = default_theme(S) or library default (2 modern); warn (quiet)
   unknown switch keys: ignore (quiet)
-  place every slot S knows; everything else (unknown slots, slots S does not place,
-  form fields with no binding) -> "Extra fields" panel, in received order
+  place known fields; known unplaced slots and form fields -> "Extra fields" in received order
+  skip bounded unknown fields silently; apply ADR 0052 at every malformed occurrence
   keep the original payload bytes; save/forward/reply re-emit them byte-for-byte
 ```
 
@@ -902,8 +902,8 @@ Vectors live in `spec/starter/vectors.json`, renamed to `spec/library/vectors.js
 | `keyed_slots_basic` | bit 3 keyed form for the 37 B example (§7.4) |
 | `slot_type_<name>` × 59 (types 1–59) | encode and decode of every type. Edge cases: grid 4/6/8, rst dB, freq 4 B, snr negative, latlon at the dateline, potaref 5-digit, ss_exch, qsos2 mask, netci flags, wind gust, aprs_sym overlay, url prefix, image kinds, text literal and lexicon |
 | `slot_typed_twin` | `park_ref` str and `park` potaref show under one label |
-| `unknown_slot_skip_wc0/1/2/3` | a receiver skips unknown slots of each wire class, renders the rest, and lists them in extras (decoded by type for wc 3) |
-| `slot_wc_mismatch` | a known slot with the wrong wc is shown as extra, not treated as damage |
+| `unknown_slot_skip_wc0/1/2/3` | a receiver skips unknown slots of each wire class, renders the rest, and preserves the bytes for source inspection |
+| `slot_wc_mismatch` | an unsupported wire class for a known slot is skipped silently when bounded |
 | `future_template_family` (id 777 → family 3) | falls back to generic 60 `activation`, keeps all fields, shows the warning |
 | `future_template_hint` (id 777 + hint 61) | the hint is used in preference to the family generic |
 | `future_template_unknown_family` (id 5000) | falls back to `minimal` / `kv` |
@@ -939,7 +939,7 @@ Vectors live in `spec/starter/vectors.json`, renamed to `spec/library/vectors.js
 | `utf8_cyrillic_roundtrip` | a Cyrillic name/text field stores and forwards valid UTF-8; missing glyphs use a fallback font, not a replacement in the stored bytes |
 | `callsign_charset` | type `call` uppercases A–Z and rejects characters outside A–Z 0–9 `/` |
 | `slot_semver_0_unchanged` | sem_ver 0 matches the v1 type encodings; wc 0/1/2 carry no extra byte |
-| `slot_semver_unknown_skip` | an unknown sem_ver on wc 3 is skipped, shown in extras, and kept for a byte-exact round trip |
+| `slot_semver_unknown_skip` | an unknown sem_ver on wc 3 is skipped silently and kept for a byte-exact round trip |
 | `capability_header` | header key 7 carries `lib_version` + `lib_caps` and is skipped by an older reader that does not know the key |
 | `capability_beacon` | ext 69 kind 4 encodes and decodes in a few bytes |
 
@@ -1039,7 +1039,7 @@ Every template, style, theme, slot, type and namespace id is append-only.
 ### 14.5 Locale and scripts
 
 - **Unit system** (switch 11) and **date format** (switch 12) are render-time only. Omitting them costs **0 B**. Wire values stay as already encoded (SI units, days since 2020-01-01, UTC times). The receiver applies the switch, or its own default if the switch is absent or unknown (unknown switches are ignored, §7.3).
-- **UTF-8.** `str`, `text`, names, QTH, messages, addressee and other text fields are UTF-8. Invalid UTF-8 is shown as hex in extras; the bytes are kept. v1 theme fonts, Hershey stroke and the lexicon are Latin-script plus ham abbreviations: this is a known **Cyrillic (and other non-Latin script) glyph gap**. Receivers MUST still store and forward the UTF-8, and MUST draw missing glyphs with a system fallback font. They MUST NOT replace, drop or rewrite those characters in the stored bytes.
+- **UTF-8.** `str`, `text`, names, QTH, messages, addressee and other text fields are UTF-8. Malformed UTF-8 in a known string uses the ADR 0052 field indicator. Its original bytes remain available as hex in source inspection. v1 theme fonts, Hershey stroke and the lexicon are Latin-script plus ham abbreviations: this is a known **Cyrillic (and other non-Latin script) glyph gap**. Receivers MUST still store and forward the UTF-8, and MUST draw missing glyphs with a system fallback font. They MUST NOT replace, drop or rewrite those characters in the stored bytes.
 - **Callsign charset.** Type `call` (and slot 1 / `their_call` when used as a callsign) accepts only **A–Z, 0–9 and `/`**. Encoders uppercase ASCII letters. Spaces, punctuation and non-ASCII (including lookalikes) are invalid on the wire; the display name goes in `name`.
 
 ### 14.6 Field semantics versioning
@@ -1048,7 +1048,7 @@ Each field type has a **semantic version** (`sem_ver`), starting at 0 for the en
 
 - `sem_ver` 0 is implicit on wc 0, 1 and 2: **0 extra bytes**, encodings unchanged.
 - A non-zero `sem_ver` MUST use wc 3: `u type_id`, `u len`, bytes = `u sem_ver` + payload. wc 3 with `sem_ver` 0 is also valid and decodes as the v1 type.
-- An unknown `sem_ver` is **skippable**: the receiver skips `len`, lists the slot in extras as "newer variant of type T", and keeps the bytes for a byte-exact round trip. It MUST NOT parse the payload as version 0.
+- An unknown `sem_ver` is **skippable**: the receiver skips `len` silently and keeps the bytes for a byte-exact round trip. It MUST NOT parse the payload as version 0.
 
 ### 14.7 Capability summary
 

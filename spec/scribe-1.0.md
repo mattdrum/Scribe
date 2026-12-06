@@ -1929,7 +1929,7 @@ That is what makes the two orthogonal. Blocks available: `frame`, `panel`, `head
 
 Slot ids are global, append-only and never reused. A receiver that does not have a template can still decode every slot
 it knows and list `label: value`. A keyed receiver skips unfamiliar fields by their wire class and continues with later fields.
-A historical alpha list ends at the first unknown slot ID.
+A historical alpha list ends at the first unknown slot ID. For a malformed known value with intact framing, mark the field at its position, show “some fields could not be read” once, and continue. If field framing cannot be recovered, display only the validated prefix and “damaged card”. An unknown or reserved field with intact framing is skipped silently. A malformed field fails verification of the protected object. [ADR 0052](../docs/adr/0052-malformed-card-fields.md)
 
 | id | name | type | label |
 |---:|---|---|---|
@@ -2088,7 +2088,7 @@ A receiver that knows ext 67 and holds pack `pack_id` with the template:
 3. draws the result **pixel-identically** to the filled-in card the sender would have sent with the same theme, slots
    and overrides (the reference implementation tests this for every template).
 
-Otherwise (no ext 67, no such pack, no such template or theme, or a damaged payload) the receiver follows §19: it draws
+For field damage, apply §31.2 and ADR 0052. Otherwise (no ext 67, no such pack, or no such template or theme) the receiver follows §19: it draws
 what it has (`H` canvas, the map, QR and equipment chunks after the reference are normal chunks), lists the slot values it
 could decode as `label: value` text, and says so in a notice: which template and pack the message uses and that the
 starter pack should be installed or updated. A receiver that does not know ext 67 at all skips the chunk as any

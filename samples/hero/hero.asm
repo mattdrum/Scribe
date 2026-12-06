@@ -1,4 +1,4 @@
-; SCRIBE assembly (1179 bytes)
+; SCRIBE assembly (1014 bytes)
 .scribe {'version': 1, 'caps': 4193, 'libset': 1, 'form': 'file'}  ; caps: text records geo schematic
 .chunk H {'w': 800, 'h': 480, 'bg': 0}
 COLOR 16, 7, 26, 74  ; #071a4a
@@ -23,10 +23,6 @@ COLOR 34, 29, 53, 87  ; #1d3557
 COLOR 35, 214, 40, 40  ; #d62828
 COLORA 36, 29, 53, 87, 204
 COLORA 37, 255, 255, 255, 170
-COLOR 38, 211, 232, 239  ; #d3e8ef
-COLOR 39, 228, 239, 215  ; #e4efd7
-COLOR 40, 155, 182, 164  ; #9bb6a4
-COLOR 41, 190, 211, 218  ; #bed3da
 .chunk D {'pass_': 0}
 FILL 20
 STROKE 0
@@ -70,53 +66,17 @@ TEXT (256, 78), 'FT8  14.074 MHz  2026-12-02 1432 UTC'
 FILL 31
 STROKE 0
 RRECT (13, 115), 398, 306, 6
-PUSH
-CLIPRECT (16, 118), 392, 300
-FILL 39
-RECT (16, 118), 392, 300
-FILL 40
-STROKE 41
-WIDTH 2
-P_MOVE (16, 151)
-P_CATMULL [(78, 161), (117, 180), (154, 160), (187, 175), (237, 171), (271, 186), (321, 168), (358, 183), (408, 165)]
-P_LINE (408, 365)
-P_CATMULL [(363, 357), (317, 374), (270, 361), (239, 379), (193, 365), (151, 380), (112, 359), (69, 369), (16, 343)]
-P_CLOSE
-P_END 3
-FILL 0
-STROKE 42
-WIDTH 1
-MOVE (78, 118)
-LINE (78, 418)
-MOVE (146, 118)
-LINE (146, 418)
-MOVE (214, 118)
-LINE (214, 418)
-MOVE (282, 118)
-LINE (282, 418)
-MOVE (350, 118)
-LINE (350, 418)
-MOVE (16, 195)
-LINE (408, 195)
-MOVE (16, 260)
-LINE (408, 260)
-MOVE (16, 325)
-LINE (408, 325)
-MOVE (16, 390)
-LINE (408, 390)
-FONT 1
-TSIZE 11
-TCOLOR 34
-TEXT (26, 138), 'FN42  /  EXERCISE MAP'
-STROKE 0
-MAPVIEW (16, 118), 392, 300, 4125000, -7105000, 4108000, -7070000, 1, 32
-MOPT 0, 0, 1
-FILL 0
-STROKE 32
-WIDTH 6
+.chunk D {'pass_': 0}
+; Receiving viewers draw this public-domain basemap locally; no outlines or imagery are carried.
 TSIZE 8
 TCOLOR 34
-MROUTE 1, 5
+MAPVIEW (16, 118), 392, 300, 4193000, -7140000, 4103000, -6990000, 1, 34
+MOPT 0, 0, 1
+FILL 0
+STROKE 35
+WIDTH 6
+FONT 1
+MROUTE 1, 4
 STROKE 34
 WIDTH 2
 TCOLOR 34
@@ -124,7 +84,7 @@ TSIZE 9
 MWPT 0, 1, 14
 MSCALE 0, 0
 MNORTH 3, 26
-POP
+.chunk D {'pass_': 0}
 FILL 33
 RRECT (424, 118), 360, 122, 6
 FILL 0
@@ -159,7 +119,9 @@ TCOLOR 38
 TEXT (790, 472), 'SCRIBE'
 .chunk r {}
 WPT 2, 4117000, -7090000, None, None, 1, 'Gate A', ''
-WPT 3, 4118400, -7078500, None, None, 21, 'Site B', ''
-ROUTE 1, 'hike', 0, [('w', 2), ('w', 3)]
+WPT 3, 4138000, -7050000, None, None, 21, 'Waypoint 2', ''
+WPT 4, 4163000, -7013000, None, None, 21, 'Site B', ''
+ROUTE 1, 'Exercise route', 0, [('w', 2), ('w', 3), ('w', 4)]
+.chunk r {}
 DATASET 1, [('TITLE', '20 m MUF (illustration)'), ('XLABEL', 'UTC hour'), ('YLABEL', 'MHz'), ('X0', 0), ('DX', 2), ('YEXP', 0), ('UNIT', 'MHz')], [('MUF', [9, 8, 8, 10, 14, 18, 21, 22, 19, 16, 13, 11])]
-META [('TITLE', 'SCRIBE hero: QSL card K2XYZ'), ('AUTHOR', 'K2XYZ'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'Schematic, contour map, splines, chart and table in one stream.')]
+META [('TITLE', 'SCRIBE hero: QSL card K2XYZ'), ('AUTHOR', 'K2XYZ'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'Schematic, route overlay, splines, chart and table in one stream.')]

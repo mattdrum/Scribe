@@ -4,7 +4,7 @@
 
 ![SCRIBE showcase: mapping, forms, custom art, multimedia, schematics, dimensional drawings, charts, and QSL cards](docs/media/readme-v2/front-art/showcase.png)
 
-**The entire showcase is a SCRIBE drawing.** [Download the editable showcase (.sbrd, 109,511 B)](docs/media/readme-v2/front-art/showcase.sbrd?raw=1) · [Full-resolution PNG (4640 × 3040)](docs/media/readme-v2/front-art/showcase-4x.png). The tile labels show the sizes of the individual example documents, not the size of this poster. The poster embeds the satellite photo for illustration; the 287 B map overlay does not carry that imagery. [Imagery credits](docs/wiki/About.md).
+**The entire showcase is a SCRIBE drawing.** [Download the editable showcase (.sbrd, 60,015 B)](docs/media/readme-v2/front-art/showcase.sbrd?raw=1) · [Full-resolution PNG (4640 × 3040)](docs/media/readme-v2/front-art/showcase-4x.png). The tile labels show the sizes of the individual example documents, not the size of this poster. The 304 B map tile shows the standalone route card. Its Natural Earth basemap is supplied by the viewer, not included in those bytes. [Map credits](docs/wiki/About.md).
 
 SCRIBE is an open, compact document format for links where bytes matter. Instead of sending every pixel, it can send the instructions to draw a map, recover the values in a form, render a schematic, or replay an animation. QUILL is the companion weak-signal modem, radio mode, and traffic controller. It carries bytes without needing to know what those bytes represent. You can open, edit, save, or pass a `.sbrd` file around without QUILL or a radio.
 
@@ -14,7 +14,7 @@ SCRIBE is an open, compact document format for links where bytes matter. Instead
 
 ![SCRIBE hero QSL card with an exercise route, crystal-radio schematic, chart, and contact table](samples/hero/hero.png)
 
-**1,179 bytes** for the [editable hero card (.sbrd)](samples/hero/hero.sbrd?raw=1). The card carries the route, schematic, chart, and contact table. The backdrop is an illustrative exercise map drawn from the file, not a navigational chart. [Assembly source](samples/hero/hero.asm) · [Imagery credits](docs/wiki/About.md).
+**1,014 bytes** for the [editable hero card (.sbrd)](samples/hero/hero.sbrd?raw=1), including **155 B for the map overlay** (framed drawing and waypoint/route records). The map isn’t transmitted. Only the overlay (markers, routes, labels and the map view) goes over the air; the receiving editor draws the basemap from its local cache, or online if available. This example uses offline Natural Earth data and the gallery’s fictional exercise route. [Assembly source](samples/hero/hero.asm) · [Map credits](docs/wiki/About.md).
 
 ## How much data?
 

@@ -20,6 +20,10 @@ consequences. Once merged, a record is never edited to change the decision; a la
 | [0012](0012-acknowledgements-outside-cards.md) | Credits and licences live in the app, not in cards or transmissions | accepted (Python renderer follow-up) | §15.10 |
 | [0013](0013-template-registry-v1.md) | Template, style and theme registry v1 | Accepted | §31, §32.6, §30, §3.1.1 (proposed §31.10–§31.16) |
 
+## Shared board under review
+
+The [shared board proposal](proposed-shared-board.md) applies the decided eight-byte REF width to new turns and snapshots. Sparky assigned hide relation 10 under Matthew’s delegation on December 6. Matthew decided author-or-host hide authority, host-designated snapshots, numbered membership with a host-assigned join sequence (lowest live join number succeeds the host) and the ten-minute timeout.
+
 ## Phase 4 defensive review (draft)
 
 These notes address the independent review before further manifest execution. They do not freeze V1 or allocate wire values.

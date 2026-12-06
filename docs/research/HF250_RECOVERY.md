@@ -101,8 +101,22 @@ Cold IC-718, blind 2 KiB at −6 dB: mean ACK delay 42.466 → 2.966 s, p95 294.
 
 Cold IC-718, centered 2 KiB at −6 dB: mean ACK delay 4.118 → 3.501 s, p95 25.688 → 25.688 s. The mean counts 998 and 1020 pairs completing under their respective observed and ideal ACK paths. Corrected actual DATA and ACK opportunities were 19589/20118 and 17251/19589.
 
+**First-DATA trade-off.** On the same cold blind −6 dB held-out bank the first DATA probe fell from 990 to 961/1,024, even as 200 B delivery rose from 994 to 1,024. The probe counts the initial grant. Reacquisition and later granted retries contribute to the complete-object result.
+
 **First-ACK trade-off.** On the −6 dB blind cold bank, first-slot ACKs fell from 889 to 829/1,024 (61 paired losses and one gain). All 61 lost cases previously needed the decision-directed third attempt. The corrected policy used its three attempts; in a diagnostic replay, giving the primary candidate all three restored all 61 at the decision-directed stage. Wider reacquisition on subsequent grants still improved completed objects and their delay. At twice the modeled thermal rate, first ACK fell from 878 to 782/1,024, while 2 KiB completion rose from 896 to 1,023. Keep the attempted-candidate trade-off visible when pricing a real ACK turn. The shipping selector stayed frozen. [Per-draw lost-ACK attribution](../../tools/sim/quill/cascade/recovery_results/lost_ack.csv)
 
 The reviewed-policy rerun reproduced all 7,680 original peer observations field for field, including object counts, opportunities and clocks. Raw paired rows number 15,360 on the reviewed bank and 98,304 on holdout. The holdout includes digital ready at 10/21/28 MHz, blind and once-centered cold pairs, faster warm-up, a +160 Hz frequency step at 80 s and a cold-pair retune at 90 s. Keep these off-nominal conditions distinct from manufacturer guarantees. The frozen selector has no access to generator truth or the first-contact FA calibration bank.
 
 [Paired object observations](../../tools/sim/quill/cascade/recovery_results/trials.csv.gz) · [Run and artifacts](https://github.com/mattdrum/Scribe/actions/runs/47621291954) · [Audit and regenerate all tables](../../tools/sim/quill/cascade/audit_recovery.py)
+
+### Independent primary-candidate comparison
+
+Research bank 8124937 compares the frozen receiver with disabling only the secondary wide-search candidate. This leaves up to three attempts on the primary peak. Source and seed were frozen together at `7d0bede` before the run. Both policies use the same IQ and separate carrier histories. There are 256 fresh station pairs per profile at both SNRs, three correlated object sizes, and 9,216 verified object rows. There was no tuning or shipping change.
+
+| Paired results, frozen → primary only | First ACK at −6 dB | 2 KiB delivered at −6 dB | Added ACK delay, mean / p95 (s) | First ACK at +6 dB |
+|---|---:|---:|---:|---:|
+| Cold blind 10 MHz | 206 → 217 | 256 → 256 | 3.913 / 25.688 → 3.813 / 25.688 | 254 → 255 |
+| Cold centered 10 MHz | 200 → 217 | 255 → 255 | 4.533 / 25.688 → 4.130 / 25.688 | 255 → 256 |
+| Digital + path 28 MHz | 222 → 222 | 256 → 256 | 3.412 / 25.688 → 3.412 / 25.688 | 256 → 256 |
+
+The primary allocation improved cold first ACK and first DATA on this bank. Complete 2 KiB delivery counts and the 95th-percentile delay held across the three profiles. At +6 dB both policies delivered every 2 KiB object. The previous deep-fade second-candidate rescue remains a separate behavioral distinction. The standalone first-slot ACK probe includes hypothetical ACKs after a lost DATA and never trains a live peer on those observations. Added delay pairs actual and perfect-feedback completions within policy. The summary includes all sizes, both SNRs, first DATA/ACK counts, exact binomial first-ACK intervals and the paired delay denominator. Reproduce with `python tools/sim/quill/cascade/primary_study.py PROFILE`, then use the summary script on the combined archive. [Summary](../../tools/sim/quill/cascade/primary_results/summary.csv) · [Paired trials and analysis](../../tools/sim/quill/cascade/primary_results/) · [Workflow and artifact](https://github.com/mattdrum/Scribe/actions/runs/47662112740)

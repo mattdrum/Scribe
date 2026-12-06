@@ -1,0 +1,49 @@
+name: QUILL primary acquisition comparison
+on:
+  workflow_dispatch:
+  push:
+    paths: [tools/sim/quill/cascade/primary_study.py]
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        profile: [cold718_blind_path, cold718_path, digital_path]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      PROFILE: ${{ matrix.profile }}
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.5.5 scipy==1.18.1 numba==0.68.1
+      - run: python tools/sim/quill/cascade/primary_study.py "$PROFILE" --first "$((32 * SHARD))" --draws 32 > "$PROFILE-$SHARD.csv"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: primary-${{ matrix.profile }}-${{ matrix.shard }}
+          path: ${{ matrix.profile }}-${{ matrix.shard }}.csv
+  collect:
+    needs: paired
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: primary-*
+          merge-multiple: true
+      - name: Archive complete paired draws
+        run: |
+          set -euo pipefail
+          files=(*.csv)
+          test "${#files[@]}" -eq 24
+          { head -1 "${files[0]}"; for file in "${files[@]}"; do tail -n +2 "$file"; done; } > trials.csv
+          test "$(wc -l < trials.csv)" -eq 9217
+          gzip -n trials.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: primary-complete
+          path: trials.csv.gz

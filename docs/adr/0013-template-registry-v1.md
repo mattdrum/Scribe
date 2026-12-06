@@ -341,7 +341,7 @@ slots (bit3 = 1, keyed)  = keyed_count n, n × (u key, value)   or short_list (�
    - wc 2: skip `len`.
    - wc 3: skip `len`.
 
-   A known slot whose wc matches neither its registered class nor its §3.1 custom-enum escape uses the bounded unknown-slot rule in §4.1.
+   A known slot whose wc matches neither its registered class nor its §3.1 custom-enum escape is treated as an unknown slot (display only), not as damage.
 3. If bit 7 is set, unknown header keys are skipped by length.
 4. A bit-3 = 0 payload with any of bits 4–7 set is damaged. Today's MUST-be-0 rule stays in force for unkeyed slots.
 
@@ -358,7 +358,7 @@ slots (bit3 = 1, keyed)  = keyed_count n, n × (u key, value)   or short_list (�
 
 ### 4.1 Unknown-slot display
 
-For the ordinary card view, ADR 0052 controls malformed values and silently skipped fields. Known values omitted by the layout still use the extra-fields panel. A separate, explicitly opened source inspector can show preserved unknown bytes as follows. [Malformed-field decision](0052-malformed-card-fields.md)
+For the ordinary card view, ADR 0052 controls malformed values and silently skipped fields. Known values omitted by the layout still use the extra-fields panel. The “display only” handling of unknown slots is confined to an explicitly opened source inspector, which can show their preserved bytes as follows. [Malformed-field decision](0052-malformed-card-fields.md)
 
 - the label, if the slot is known;
 - otherwise `slot #<id>` with the value decoded by its type, if the type is known (wc 3 carries it);

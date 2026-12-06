@@ -441,6 +441,17 @@ fn decode_keyed_value(slot: &Value, value: WireValue) -> Result<Option<SlotVal>,
     Ok(Some(out))
 }
 
+fn header_count(r: &mut R) -> Result<usize, ReadError> {
+    let count = r.size()?;
+    if count > r.end.saturating_sub(r.p) / 2 {
+        return Err(ReadError("truncated TPLREF header list".into()));
+    }
+    if !crate::fuel::charge(count.saturating_mul(32)) {
+        return Err(ReadError(crate::fuel::EXHAUSTED.into()));
+    }
+    Ok(count)
+}
+
 fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     let mut r = R::new(data);
     let flags = r.u8()?;
@@ -465,13 +476,13 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     }
     let mut switches = Vec::new();
     if flags & 32 != 0 {
-        for _ in 0..r.u()? {
+        for _ in 0..header_count(&mut r)? {
             switches.push((r.u()?, r.u()?));
         }
     }
     let mut header_ext = Vec::new();
     if flags & 128 != 0 {
-        for _ in 0..r.u()? {
+        for _ in 0..header_count(&mut r)? {
             let key = r.u()?;
             let length = r.size()?;
             let body = r.raw(length)?;

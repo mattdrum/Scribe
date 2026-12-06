@@ -39,4 +39,4 @@ These notes address the independent review before further manifest execution. Th
 [Local exchange state and reply selection](proposed-exchange-client.md) covers occurrence identity, reply targeting, local progress, logging and queued or parked conversations in the exchange editor.
 
 - [ADR 0014 amendment](0014-log-database-amendment.md) adds the private-note companion table and the duplicate filing rule.
-- [Hand-raise priority proposal](proposed-hand-raise-priority.md) asks Matthew to decide how an unpolled station could signal urgency before a grant.
+- [Hand-raise priority decision](proposed-hand-raise-priority.md) records Matthew’s December 6 adoption of Choice A for a short version-0 request.

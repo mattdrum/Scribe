@@ -1,15 +1,15 @@
 // Apply appearance before rendering either SCRIBE shell. Settings are local to this origin.
 (() => {
   const key = "scribe.appearance.v1";
-  const modes = ["system", "light", "dark"], palettes = ["forest", "marine", "plum", "amber"];
+  const modes = ["system", "light", "dark"], palettes = ["night", "forest", "marine", "plum", "amber"];
   const system = matchMedia("(prefers-color-scheme: dark)");
-  let mode = "system", palette = "forest", dialog;
+  let mode = "system", palette = "night", dialog;
   function load() {
     try {
       const data = JSON.parse(localStorage.getItem(key)) || {};
       mode = modes.includes(data.mode) ? data.mode : "system";
-      palette = palettes.includes(data.palette) ? data.palette : "forest";
-    } catch { mode = "system"; palette = "forest"; }
+      palette = palettes.includes(data.palette) ? data.palette : "night";
+    } catch { mode = "system"; palette = "night"; }
     paint();
   }
   function paint() {
@@ -41,7 +41,7 @@
     dialog.setAttribute("aria-labelledby", "appearance-title");
     dialog.innerHTML = `<h2 id="appearance-title">Appearance</h2><form method="dialog">
       <label>Display mode<select name="mode"><option value="system">Use system setting</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-      <label>Color theme<select name="palette"><option value="forest">Forest</option><option value="marine">Marine</option><option value="plum">Plum</option><option value="amber">Amber</option></select></label>
+      <label>Color theme<select name="palette"><option value="night">Night Field</option><option value="forest">Forest</option><option value="marine">Marine</option><option value="plum">Plum</option><option value="amber">Amber</option></select></label>
       <p role="status"></p><button type="submit">Done</button></form>`;
     document.body.append(dialog);
     dialog.addEventListener("change", save);

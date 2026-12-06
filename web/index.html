@@ -9,6 +9,7 @@
   <meta property="og:image" content="https://mattdrum.github.io/Scribe/media/scribe-social-wide.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://mattdrum.github.io/Scribe/media/scribe-social-wide.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="favicon.ico" sizes="any">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -19,7 +20,7 @@
 </head>
 <body class="app">
   <header class="top">
-    <a class="brand" href="./">SCRIBE<small>alpha</small></a>
+    <a class="brand" href="./"><img src="icons/icon-192.png" width="32" height="32" alt="">SCRIBE<small>alpha</small></a>
     <div class="row file-row">
       <button id="new" type="button">New</button>
       <button id="open" type="button">Open</button>
@@ -34,6 +35,8 @@
     <details class="menu">
       <summary>Menu</summary>
       <button type="button" data-appearance aria-label="Appearance" title="Appearance">Appearance</button>
+      <a href="overview.html">Overview</a>
+      <a href="quill.html">QUILL</a>
       <a href="licenses.html">About and licenses</a>
       <a href="https://github.com/mattdrum/Scribe">Project</a>
       <a href="https://github.com/mattdrum/Scribe/blob/main/spec/scribe-1.0.md">Specification</a>

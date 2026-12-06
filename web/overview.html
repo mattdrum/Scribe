@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Overview — SCRIBE</title>
+  <meta name="description" content="SCRIBE is a pre-alpha compact document format. QUILL is its companion weak-signal study and is not on the air.">
+  <meta name="theme-color" content="#19262B">
+  <meta property="og:image" content="https://mattdrum.github.io/Scribe/media/scribe-social-wide.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://mattdrum.github.io/Scribe/media/scribe-social-wide.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="appearance.css">
+  <script src="appearance.js"></script>
+</head>
+<body class="sheet">
+  <header class="top">
+    <a class="brand" href="./"><img src="icons/icon-192.png" width="32" height="32" alt="">SCRIBE<small>alpha</small></a>
+    <nav>
+      <a href="./">Editor</a>
+      <a href="overview.html" aria-current="page">Overview</a>
+      <a href="quill.html">QUILL</a>
+      <a href="licenses.html">About</a>
+    </nav>
+    <button type="button" data-appearance aria-label="Appearance" title="Appearance">Appearance</button>
+  </header>
+  <main class="prose">
+    <p class="kicker">Pre-alpha · December 2026</p>
+    <h1>SCRIBE</h1>
+    <p>SCRIBE (Symbolic Compact Radio Instruction-Based Exchange) is an open format for pictures, maps, schematics, typed records, and short audio. A message carries drawing instructions, not the pixels, fonts, or map tiles. The receiver draws them from libraries it already has. Status in the repository is a prototype draft. The viewer and Android packages are pre-alpha test builds.</p>
+    <div class="marks">
+      <figure>
+        <img src="media/scribe-mark.png" alt="SCRIBE mark: a mint S around an amber fountain pen on a dark tile.">
+        <figcaption>SCRIBE. Mint S, amber nib, tile #19262B.</figcaption>
+      </figure>
+      <figure>
+        <img src="media/quill-mark.png" alt="QUILL mark: a dusty-coral ring and three amber arcs around a fountain pen.">
+        <figcaption>QUILL. Amber nib, dusty-coral ring. <a href="quill.html">Full QUILL page</a>.</figcaption>
+      </figure>
+    </div>
+    <img class="wide" src="media/scribe-quill-lockup.png" alt="SCRIBE and QUILL lockup.">
+    <h2>What is in the format</h2>
+    <p>The draft spec covers vector drawing, templates, maps, schematics, simple 3D, receiver-side audio, dictionaries, and references between messages. A receiver that lacks a library still draws what it can and shows a notice. It does not reject the file for that.</p>
+    <p>QUILL (Quiet Universal Instruction Link Layer) is the companion weak-signal study for carrying those bytes. It is not required. Any digital mode that can carry the bytes may carry a SCRIBE message. QUILL has not been built into a modem and has not been tested on the air. <a href="quill.html">QUILL: goals, waveforms, and status</a>.</p>
+    <h2>Specifications and decisions</h2>
+    <ul>
+      <li><a href="https://github.com/mattdrum/Scribe/blob/main/spec/scribe-1.0.md">SCRIBE 1.0 draft</a></li>
+      <li><a href="https://github.com/mattdrum/Scribe/blob/main/spec/transport.md">Transport draft</a></li>
+      <li><a href="https://github.com/mattdrum/Scribe/blob/main/spec/quill.md">QUILL feasibility study</a> (Part 3)</li>
+      <li><a href="https://github.com/mattdrum/Scribe/blob/main/docs/adr/README.md">Architecture decision records</a> on main, through ADR 0013 and the Phase 4 notes</li>
+      <li><a href="https://github.com/mattdrum/Scribe/blob/main/ROADMAP.md">Roadmap</a></li>
+      <li><a href="https://github.com/mattdrum/Scribe/wiki">Wiki</a></li>
+    </ul>
+    <h2>Style and forms catalogs <span class="muted">(draft)</span></h2>
+    <p>These catalogs are not on main. They are in draft pull request <a href="https://github.com/mattdrum/Scribe/pull/84">#84</a>.</p>
+    <ul>
+      <li><a href="https://github.com/mattdrum/Scribe/blob/docs/v1-style-forms-catalogs/docs/research/QSL_STYLE_CATALOG_V1.md">QSL style catalog v1</a> (draft)</li>
+      <li><a href="https://github.com/mattdrum/Scribe/blob/docs/v1-style-forms-catalogs/docs/research/TEMPLATE_CATALOG_V1.md">Template and forms catalog v1</a> (draft)</li>
+      <li><a href="https://github.com/mattdrum/Scribe/blob/docs/v1-style-forms-catalogs/docs/research/STYLE_FORMS_WORKPLAN_R2.md">Style and forms work plan r2</a> (draft)</li>
+    </ul>
+    <h2>Android and desktop test builds</h2>
+    <p>Pre-alpha installers are workflow artifacts, not a release. Download the artifact for your platform from a completed <a href="https://github.com/mattdrum/Scribe/actions/workflows/viewer.yml">SCRIBE viewer</a> run. Each artifact contains an installer and <code>SHA256SUMS</code>. The arm64 Android pre-alpha APK is signed with a disposable CI test key. Back up local work before replacing a build from another run: Android can require uninstalling the previous build when the signing key changes. Steps are in <a href="https://github.com/mattdrum/Scribe/blob/main/app/README.md">app/README.md</a>.</p>
+    <p>The browser editor on this site is the same preview. <a href="./">Open the editor</a>.</p>
+    <h2>Roadmap</h2>
+    <p>From <a href="https://github.com/mattdrum/Scribe/blob/main/ROADMAP.md">ROADMAP.md</a>, as of the first alpha. “Stable” there means the alpha compatibility freeze, not the permanent 1.0 freeze.</p>
+    <ol>
+      <li>Alpha correctness and security, including the resource-limit audit.</li>
+      <li>A reproducible baseline: pinned toolchains, commands, and conformance hashes.</li>
+      <li>SMPL research. No SMPL code is in the alpha.</li>
+      <li>Resource governance and a contingency way to request a dictionary over RF. The wire format is normative in the spec and not implemented yet.</li>
+      <li>Re-evaluate which instructions stay native, then the 1.0 architectural freeze.</li>
+      <li>Comparisons with CBOR, TinyVG, compressed SVG, and FLMSG.</li>
+      <li>Practical integrations. Not built yet.</li>
+      <li>Resume QUILL when appropriate. Until then it stays paused.</li>
+    </ol>
+    <p class="note">Sample pictures in the editor are exercises. Credits for bundled data and third-party code are only on the <a href="licenses.html">About</a> page.</p>
+  </main>
+</body>
+</html>

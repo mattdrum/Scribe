@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QUILL — SCRIBE</title>
+  <meta name="description" content="QUILL is a pre-alpha weak-signal design study. It is not a modem and it has not been tested on the air.">
+  <meta name="theme-color" content="#19262B">
+  <meta property="og:image" content="https://mattdrum.github.io/Scribe/media/scribe-social-wide.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://mattdrum.github.io/Scribe/media/scribe-social-wide.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="appearance.css">
+  <script src="appearance.js"></script>
+</head>
+<body class="sheet">
+  <header class="top">
+    <a class="brand" href="./"><img src="media/quill-icon.png" width="32" height="32" alt="">QUILL</a>
+    <nav>
+      <a href="./">Editor</a>
+      <a href="overview.html">Overview</a>
+      <a href="quill.html" aria-current="page">QUILL</a>
+      <a href="licenses.html">About</a>
+    </nav>
+    <button type="button" data-appearance aria-label="Appearance" title="Appearance">Appearance</button>
+  </header>
+  <main class="prose">
+    <p class="kicker quill">Pre-alpha · design and feasibility · no on-air transmission</p>
+    <h1 class="quill">QUILL</h1>
+    <img class="wide" src="media/quill-mark.png" alt="QUILL mark: dusty-coral ring, three amber arcs, fountain pen, dark tile.">
+    <p>QUILL (Quiet Universal Instruction Link Layer) is the companion study for carrying SCRIBE messages as single forward-error-corrected blocks on HF and VHF/UHF. SCRIBE does not depend on it. A SCRIBE message may use any other digital mode that can carry the bytes.</p>
+    <div class="callout">
+      <p>Nothing in <a href="https://github.com/mattdrum/Scribe/blob/main/spec/quill.md">spec/quill.md</a> has been built into a modem or measured on the air. It is not a conformance test. The roadmap leaves QUILL paused until later work is done. This page is not permission to transmit.</p>
+    </div>
+
+    <h2 class="quill">Goals</h2>
+    <ul>
+      <li>Send one SCRIBE message, from about 48 bytes up to about 1 KB, as one codeword.</li>
+      <li>A robust HF level near the weak-signal modes already on the bands, and a faster level near 1 KB per minute inside 500 Hz.</li>
+      <li>VHF and UHF variants for a stock FM radio, weak-signal SSB, and wider native-digital channels. Those VHF figures are link-budget targets, not simulations.</li>
+    </ul>
+
+    <h2 class="quill">How a SCRIBE payload is carried</h2>
+    <p>Each message is one LDPC codeword with a full-block interleaver. Overhead is 12 bytes: an 8-byte header (format version, type, length, packed callsign or id, message id) plus a CRC-32 over the payload. The code adds its own check. Shortening makes any length in byte steps, so the 64, 256, and 1024 byte labels do not add padding. Airtime in the study is one way, one shot, with no ARQ: a 1 second ramp, then (payload + 12 bytes) × 8 / net rate.</p>
+    <p>The hard size of the recommended code family is 5G NR LDPC base graph 1, up to 8448 bits (1056 bytes), so 1044 bytes of payload after the 12-byte overhead. The study’s own codec is an IRA code, not those exact base graphs. Expect it within about 0.3 dB of the published runs. A recommended airtime cap is 10 minutes per transmission, for the 10-minute identification rule, heat, and sharing a sub-channel.</p>
+
+    <h2 class="quill">Modulation, bandwidth, and rate</h2>
+    <p>The recommended robust HF level is H2: 16-GFSK at 6.25 baud, 100 Hz occupied, 16 sub-channels on a 156.25 Hz grid inside one 2.7 kHz SSB channel. Sensitivity below is 10% message error in a 2500 Hz reference, for a 2048-bit block, with genie sync. Budget about 0.5 dB more for real sync. Source: <a href="https://github.com/mattdrum/Scribe/blob/main/spec/quill.md">spec/quill.md</a> §§0, 4, and 7.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Level</th><th>Waveform</th><th>Occupied</th><th>Net rate</th><th>10% MER, AWGN</th><th>48 B</th><th>200 B</th></tr></thead>
+        <tbody>
+          <tr><td>H2 robust, r 1/3</td><td>16-GFSK, 6.25 Bd</td><td>100 Hz</td><td>7.6 b/s</td><td>−20.2 dB (2-path −18.6 dB)</td><td>1.1 min</td><td>3.7 min</td></tr>
+          <tr><td>H2 fast, r 1/2</td><td>16-GFSK, 6.25 Bd</td><td>100 Hz</td><td>11.5 b/s</td><td>−18.9 dB</td><td>43 s</td><td>2.5 min</td></tr>
+          <tr><td>F3, r 1/4</td><td>4 × 80 Bd QPSK, pilots</td><td>400 Hz</td><td>140 b/s</td><td>−10.3 dB (fading about −8.2 to −8.8 dB)</td><td>5 s</td><td>14 s</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>F3 is the fast level, about 1 KB in 60 seconds. It needs a linear transmitter (PAPR about 7 dB) and tight frequency lock. F1, 4-FSK at 110 baud, is the constant-envelope fallback and is 3.7 to 6 dB less sensitive. Other HF candidates (H1, H3, H4, H5) are in the spec table. H4 is a model only, not a simulation.</p>
+    <p>VHF and UHF numbers come from <code>quill/vhf_calc.py</code>. They are design targets, not measured. A few headlines, with the full table in spec section V5:</p>
+    <ul>
+      <li>A1, audio through an FM radio, QPSK rate 1/2: about 212 bytes/s. Repeater key-up is included in the spec’s airtimes.</li>
+      <li>B2, 64-FSK weak signal, EME-A at 3.33 baud: 1.1 bytes/s at a −20.0 dB target in 2500 Hz. A 48-byte payload is about 72 seconds.</li>
+      <li>C3, 4-GFSK at 38.4 kbaud, about 75 kHz occupied: about 7 kB/s. The spec limits this shape to 222–225 MHz, 70 cm, and fixed forwarding on 219–220 MHz.</li>
+    </ul>
+
+    <h2 class="quill">Framing and sync</h2>
+    <p>On the robust HF level, 7×7 Costas arrays sit at the start and then every 77 symbols (13.4 seconds). Sync costs 1/12 of the energy. Four Costas variants carry 2 bits per block. Over 8 blocks that is a 16-bit mode word: 2-bit PHY version, 2-bit rate, 7-bit length in 16-byte units (up to 1056 bytes), and a 5-bit check, repeated. The receiver learns the length and rate before it decodes. Drift is tracked at each Costas block; the study asks to keep it under about ±0.6 Hz per block, roughly 3 Hz per minute or less.</p>
+    <p>The study recommends starting on 15-second UTC boundaries. Asynchronous starts are possible because sync is self-contained. A slot plan and whether the first send is rate 1/3 or rate 1/2 are <strong>not yet specified</strong>.</p>
+    <p>The fast level uses its own preamble: about 1 second of sync plus about 1 second of header (version, length, CRC-8). The receiver tells the levels apart by which sync pattern correlates. Preamble detection was not simulated.</p>
+
+    <h2 class="quill">FEC</h2>
+    <p>The design choice named in the study is 5G NR LDPC (3GPP TS 38.212). Base graph 2 covers up to 480 bytes at rates down to 1/5. Base graph 1 covers up to 1056 bytes at rates down to 1/3. Incremental redundancy uses the circular buffer. The code that was actually simulated is the IRA codec in <code>quill/ldpc.py</code>, not those base graphs. CRC-32 stays SCRIBE’s CRC-32. Repeats can be combined (about +3 dB per doubling in the study) or can send new parity.</p>
+
+    <h2 class="quill">Operator note</h2>
+    <p>You are responsible for your license, the band plan where you are, and identification. The study checked eCFR Title 47 Part 97 as of 2026-11-30 and wrote down the data segments, bandwidth, and symbol-rate rows it used. It is a reading of that text, not an authorization. HF candidates in the study are 40–600 Hz wide, under the 2.8 kHz data bandwidth. Unspecified digital codes, which include SCRIBE’s binary, have publication and record-keeping conditions in §97.309. Identification at least every 10 minutes, in a form the rule allows, is why the study caps a transmission at 10 minutes. Whether an in-block ASCII callsign satisfies §97.119 is <strong>not yet specified</strong>. Pick a quiet sub-band only after you have checked the current plan. Do not treat this page as a channel assignment.</p>
+    <p>There is no on-air QUILL transmission in this project. Do not key a transmitter with these waveforms.</p>
+
+    <h2 class="quill">Where the writing lives</h2>
+    <ul>
+      <li><a href="https://github.com/mattdrum/Scribe/blob/main/spec/quill.md">spec/quill.md</a> on main: the feasibility study, including the HF and VHF tables. Figures on this page are from that file.</li>
+      <li><a href="https://github.com/mattdrum/Scribe/blob/main/docs/wiki/QUILL-HF.md">Wiki: QUILL-HF</a> and <a href="https://github.com/mattdrum/Scribe/blob/main/docs/wiki/QUILL-V.md">QUILL-V</a>.</li>
+      <li>Code and calculators: <code>quill/</code> (<code>capacity.py</code>, <code>ldpc.py</code>, <code>sim.py</code>, <code>hf_calc.py</code>, <code>vhf_calc.py</code>).</li>
+      <li>No accepted ADR on main is a QUILL waveform decision. The ADR index stops at the records listed in <a href="https://github.com/mattdrum/Scribe/blob/main/docs/adr/README.md">docs/adr/README.md</a>.</li>
+      <li><a href="https://github.com/mattdrum/Scribe/pull/63">Draft #63</a>: candidate ADRs 0020–0032, before a V1 QUILL spec. Not merged. Not normative.</li>
+      <li><a href="https://github.com/mattdrum/Scribe/pull/64">Draft #64</a>: structural SCRIBE V1 and QUILL drafts. The pull request says PHY, waveform, and timing remain unqualified. Not merged.</li>
+    </ul>
+
+    <h2 class="quill">Not yet specified</h2>
+    <ul>
+      <li>Whether H2 rate 1/3 is the only default, or the first transmission uses rate 1/2 and further parity is sent only when needed.</li>
+      <li>The identification policy: ASCII callsign in the header, a CW identification, or both.</li>
+      <li>Which sub-bands, and the sub-channel slot plan.</li>
+      <li>Whether a wider tone spacing (12.5 Hz, 200 Hz occupied) is reserved for flutter paths.</li>
+      <li>How directed acknowledgements work.</li>
+      <li>Whether a constant-envelope coherent fast waveform can match F3. The study says that has not been tried. Real frequency-acquisition loss for F3 is unmeasured.</li>
+      <li>A normative on-air PHY. Draft #64 leaves waveform and timing unqualified.</li>
+    </ul>
+  </main>
+</body>
+</html>

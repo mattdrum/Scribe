@@ -12,11 +12,17 @@ on:
 permissions:
   contents: read
 jobs:
-  native-arm:
-    runs-on: ubuntu-24.04-arm
+  native:
+    strategy:
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, platform: native-x86_64}
+          - {runner: ubuntu-24.04-arm, platform: native-arm64}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
     env:
       OPENBLAS_NUM_THREADS: "1"
+      PLATFORM: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,16 +33,16 @@ jobs:
         run: cargo build --locked --release --manifest-path quill/hf250-rx/Cargo.toml
       - name: Check the shared IQ vectors in Python
         run: python -m pytest -q quill/modem/test_hf250.py
-      - name: Measure both native ARM64 receiver implementations
+      - name: Time both implementations in fresh native processes
         run: |
           set -euo pipefail
           uname -m
           lscpu
           script=tools/sim/quill/cascade/cost.py
           native=quill/hf250-rx/target/release/hf250-replay
-          python "$script" prepare "$RUNNER_TEMP/iq" --platform native-arm64
+          python "$script" prepare "$RUNNER_TEMP/iq" --platform "$PLATFORM"
           for backend in python rust; do
             for policy in stock marker dd cascade; do
-              python "$script" "$backend" "$RUNNER_TEMP/iq" --platform native-arm64 --policy "$policy" --binary "$native"
+              python "$script" "$backend" "$RUNNER_TEMP/iq" --platform "$PLATFORM" --policy "$policy" --binary "$native"
             done
           done

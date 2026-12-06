@@ -2311,6 +2311,42 @@ wrapped lines of a field marks the omission in the form without truncating the d
 the receiver's dictionary skips the record with a notice. A sender that cannot assume ext 68 sends the drawn form
 (§30.6's rule applies: send whichever form the receivers can show).
 
+### 32.6.1 Revision 2 and embedded forms
+
+Select the grammar by the first byte of the ext 68 payload. Revision 1 follows §32.6. Revision 2 uses the record below in either ext 68 or ext 67 slot 141, type 41. Carry exactly the same record bytes in either location. Unknown revisions skip the bounded record. Preserve the original bytes and continue with sibling chunks or slots.
+
+```text
+record = b 02, b flags, [binding], u form_id, u edition, [b drill],
+         u field_count, field_count × field
+binding = u dictionary_id, u dictionary_version, 32 bytes SHA-256 of dictionary file
+field = u field_id, b value_type, u byte_count, byte_count bytes
+table body = u row_count, row_count × (u cell_count, cell_count × field)
+```
+
+Bit 0 introduces the binding, bit 1 the drill byte (1 real, 2 exercise, 3 test), and bit 2 declares a bound drawing in the immediately following physical chunk on the same page. Writers clear bits 3–7. Readers ignore these bits. Future flags cannot introduce bytes or change this layout. Bit 2 is invalid in an embedded record. Without a binding the dictionary is core ID 4, version 1. Later dictionary versions are explicit, even for core. Form edition and dictionary version are positive and independent. Core forms have IDs 1–255. A non-core binding requires dictionary and form IDs ≥256. Verify the exact dictionary file against a trusted manifest before resolving its labels. A missing dictionary, form or edition leaves the fields available by numeric ID with an incomplete-view notice.
+
+All v2 integers use shortest §2 encodings. Field IDs and per-row column IDs are positive and strictly increasing. Each entry is independently bounded. A reader skips unknown types, retains unknown fields and columns, and continues. A malformed value with a good outer length degrades only that value. Broken row framing degrades the bounded table. A duplicate or unordered top-level ID, invalid header, crossing the record boundary or trailing bytes makes the record unavailable. A following chunk or slot still starts at its original offset.
+
+| Type | Value body inside its byte count |
+|---:|---|
+| 1 | Exact UTF-8 bytes. |
+| 2 | Zigzag signed dimensionless scalar. |
+| 3 | Signed days since 2025-01-01 UTC. |
+| 4 | Unsigned minute (0–1439), byte zone (0 unspecified, 1 local, 2 UTC). |
+| 5 | Signed seconds since 2025-01-01T00:00:00Z. |
+| 6 | Unsigned enum code, unsigned positive Gregorian table version YYYYMMDD. |
+| 7 | Signed latitude and longitude in 1e-5 degrees, inclusive ±90°/±180°. |
+| 8 | Table as above. Each field ID inside a row is a column ID. Nested table cells stay opaque. |
+| 9 | One byte, 0 unchecked or 1 checked. Absent means unset. |
+| 10 | Unsigned count, then increasing positive unsigned selected IDs (at most 64). |
+| 11 | Byte-counted UTF-8 name and position (at most 128 bytes each, name nonempty), then signed seconds as type 5. Sender assertion only. |
+| 13 | Unsigned integer frequency in hertz. |
+| other | Opaque. Types 12 and 14 remain held for the separate selector decision. |
+
+The logical record limit is 65,536 bytes including revision. A UTF-8 string is at most 8,192 bytes. Admit at most 256 fields, 256 rows and 4,096 cells cumulatively per record, at most 32 cells per row. Check the enclosing length and work ledger before consuming each value. Preserve a bounded unknown form for a generic view. Resolve a bound drawing only after reproducing the exact logical pass-0 D payload from the pinned edition and comparing it with the adjacent admitted chunk. Otherwise keep the drawing visible. A v1-only reader skips the v2 record and displays the independent drawing.
+
+The grammar follows the ratified S2 field, edition, limit and fallback decisions. The explicit pinned core binding carries a later dictionary version. [Forms review #93](https://github.com/mattdrum/Scribe/pull/93)
+
 ### 32.7 Weather (dictionary 5)
 
 WMO code table **4677** (present weather, ww 00–99), the ten **cloud genera** (WMO International Cloud Atlas) and the

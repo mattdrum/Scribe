@@ -662,6 +662,24 @@ def examples():
     (OUT / "waypoints.sbrd").write_bytes(docbytes(b))
 
 
+def recognition_strip():
+    ids = [548, 539, 540, 541, 547, 549, 528, 529]
+    sheet = Image.new("RGB", (70 * len(ids), 160), "#f2f1e9")
+    draw = ImageDraw.Draw(sheet)
+    for column, sid in enumerate(ids):
+        x = 70 * column
+        draw.text((x + 10, 4), str(column + 1), fill="#111111")
+        for row, (theme, paper) in enumerate((("modern", "#eeede4"), ("dark", "#253346"))):
+            mark, _ = fixed_proof(sid, "Compound", theme, 4, paper)
+            crop = mark.crop(mark.getbbox())
+            tile = Image.new("RGB", (18, 18), paper)
+            tile.paste(crop, ((18 - crop.width) // 2, (18 - crop.height) // 2), crop)
+            y = 25 + 65 * row
+            sheet.paste(tile, (x + 4, y))
+            sheet.paste(tile.resize((45, 45), Image.Resampling.NEAREST), (x + 20, y))
+    sheet.save(OUT / "sheets/recognition.png")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "sheets").mkdir(exist_ok=True)
@@ -683,6 +701,7 @@ def main():
         costs,
     )
     examples()
+    recognition_strip()
     failures = [row for row in comparisons if row[0] < 0]
     if failures:
         raise ValueError(

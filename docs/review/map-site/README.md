@@ -16,6 +16,27 @@ We compared each rendered marker to the exact underlying pixels. The measured ar
 - All **1,176** fixed-box comparisons passed. Here the entire coloured footprint, including antialiasing, fits in 13 × 13 device pixels. The key uses an opaque knockout behind the class frame. A coarse grid and simplified vehicle details keep the tiny interiors distinct. The closest result is the heavy fire engine on shaded terrain in the light theme.
 - The 3/8-grid row records below-floor behaviour at 13 px. The supported default is half a grid unit. Pixel area measures detection against the map. The sheets let a reviewer judge feature identification, including whether the aid station reads differently from a hospital. [Nominal measurements](visibility.csv) · [Fixed-box measurements](boxed-visibility.csv)
 
+### Recognition at 13 device pixels
+
+Read the eight numbered keys before opening the answer. Each has the native 13-pixel footprint beside a nearest-neighbour enlargement of those same pixels. The upper and lower rows use the light and dark themes with the supported half-grid stroke.
+
+![Eight numbered fixed-size map keys](sheets/recognition.png)
+
+<details><summary>Answer key and visual findings</summary>
+
+1. Hotel. Both uprights and the H crossbar survive.
+2. Yagi. The crossing elements read as a directional antenna. Element count is unreliable at this size.
+3. APRS digipeater. The solid five-point star separates it from the two antenna silhouettes.
+4. Repeater. Paired lobes flank an upright mast.
+5. Fire engine. The face is red on both papers. The cab and wheels read more readily than the ladder rungs.
+6. Aid station. The peaked tent is the strongest cue. Its small medical cross loses definition first.
+7. Hospital. The roof and central medical mark separate the building from the hotel's H.
+8. First aid / red cross. The isolated cross has neither tent nor roof.
+
+This is a visual inspection of the rendered keys. Independent operator identification remains a review question. The closest boxed fire engine still measures 80 qualifying pixels versus 78 for C2 and 56 for the issued artwork.
+
+</details>
+
 ### Electrical and site additions
 
 The pack adds **20 electrical parts**, **37 site-equipment drawings**, **five RF hardware pictorials** and **one transmitting-tube pictorial**. The electrical pack distinguishes the centre-tapped 12AX7 base from the shielded 6DJ8 base. The two-terminal RF load exposes its return, complementing the existing one-port dummy load. The 19-inch module faces share a common width, with height set to 1.75 inches per rack unit. Each new drawing has its identifying cue and a technical reference on the equipment page. [New drawings and references](NEW.md)

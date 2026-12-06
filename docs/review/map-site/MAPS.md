@@ -102,7 +102,7 @@ Role **transport** · resource frame · centre anchor. First-placement deltas at
 
 ## 528 · hospital
 
-Role **medical** · resource frame · centre anchor. First-placement deltas at 13 / 26 / 44 px: +143 / +143 / +143 B. [Registered identity](../../../spec/appendix-libraries.md) · [NAPSG frame conventions](https://www.napsgfoundation.org/wp-content/uploads/2015/10/IncidentSymbol_Guideline_20160830_v2.0_PDF.pdf)
+Role **medical** · resource frame · centre anchor. First-placement deltas at 13 / 26 / 44 px: +153 / +158 / +158 B. [Registered identity](../../../spec/appendix-libraries.md) · [NAPSG frame conventions](https://www.napsgfoundation.org/wp-content/uploads/2015/10/IncidentSymbol_Guideline_20160830_v2.0_PDF.pdf)
 
 ![USE 528 hospital, 3 stages on four maps, both themes and all weights](sheets/marker-528.png)
 
@@ -174,13 +174,13 @@ Role **radio** · round frame · centre anchor. First-placement deltas at 13 / 2
 
 ## 540 · digipeater
 
-Role **radio** · round frame · centre anchor. First-placement deltas at 13 / 26 / 44 px: +123 / +138 / +138 B. [Registered identity](../../../spec/appendix-libraries.md) · [NAPSG frame conventions](https://www.napsgfoundation.org/wp-content/uploads/2015/10/IncidentSymbol_Guideline_20160830_v2.0_PDF.pdf)
+Role **radio** · round frame · centre anchor. First-placement deltas at 13 / 26 / 44 px: +110 / +122 / +131 B. [Registered identity](../../../spec/appendix-libraries.md) · [NAPSG frame conventions](https://www.napsgfoundation.org/wp-content/uploads/2015/10/IncidentSymbol_Guideline_20160830_v2.0_PDF.pdf)
 
 ![USE 540 digipeater, 3 stages on four maps, both themes and all weights](sheets/marker-540.png)
 
 ## 541 · repeater
 
-Role **radio** · round frame · centre anchor. First-placement deltas at 13 / 26 / 44 px: +125 / +141 / +141 B. [Registered identity](../../../spec/appendix-libraries.md) · [NAPSG frame conventions](https://www.napsgfoundation.org/wp-content/uploads/2015/10/IncidentSymbol_Guideline_20160830_v2.0_PDF.pdf)
+Role **radio** · round frame · centre anchor. First-placement deltas at 13 / 26 / 44 px: +135 / +147 / +147 B. [Registered identity](../../../spec/appendix-libraries.md) · [NAPSG frame conventions](https://www.napsgfoundation.org/wp-content/uploads/2015/10/IncidentSymbol_Guideline_20160830_v2.0_PDF.pdf)
 
 ![USE 541 repeater, 3 stages on four maps, both themes and all weights](sheets/marker-541.png)
 
@@ -216,13 +216,13 @@ Role **medical** · resource frame · centre anchor. First-placement deltas at 1
 
 ## 547 · fire truck
 
-Role **fire** · resource frame · centre anchor. First-placement deltas at 13 / 26 / 44 px: +210 / +219 / +219 B. [Registered identity](../../../spec/appendix-libraries.md) · [NAPSG frame conventions](https://www.napsgfoundation.org/wp-content/uploads/2015/10/IncidentSymbol_Guideline_20160830_v2.0_PDF.pdf)
+Role **fire-apparatus** · resource frame · centre anchor. First-placement deltas at 13 / 26 / 44 px: +210 / +219 / +219 B. [Registered identity](../../../spec/appendix-libraries.md) · [NAPSG frame conventions](https://www.napsgfoundation.org/wp-content/uploads/2015/10/IncidentSymbol_Guideline_20160830_v2.0_PDF.pdf)
 
 ![USE 547 fire_truck, 3 stages on four maps, both themes and all weights](sheets/marker-547.png)
 
 ## 548 · hotel
 
-Role **service** · resource frame · centre anchor. First-placement deltas at 13 / 26 / 44 px: +167 / +171 / +170 B. [Registered identity](../../../spec/appendix-libraries.md) · [NAPSG frame conventions](https://www.napsgfoundation.org/wp-content/uploads/2015/10/IncidentSymbol_Guideline_20160830_v2.0_PDF.pdf)
+Role **service** · resource frame · centre anchor. First-placement deltas at 13 / 26 / 44 px: +143 / +143 / +143 B. [Registered identity](../../../spec/appendix-libraries.md) · [NAPSG frame conventions](https://www.napsgfoundation.org/wp-content/uploads/2015/10/IncidentSymbol_Guideline_20160830_v2.0_PDF.pdf)
 
 ![USE 548 hotel, 3 stages on four maps, both themes and all weights](sheets/marker-548.png)
 

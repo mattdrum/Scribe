@@ -40,6 +40,7 @@ ROLES = {
     "medical": ("#521023", "#ffafbc"),
     "hazard": ("#4a3000", "#ffda70"),
     "fire": ("#501207", "#ffb49a"),
+    "fire-apparatus": ("#740012", "#ff6271"),
     "command": ("#301c54", "#d9bdff"),
 }
 SHAPES = {
@@ -78,7 +79,7 @@ EXTRA = {
     "water": "M12 1Q4 11 4 15a8 8 0 0 0 16 0Q20 11 12 1Z",
     "balloon": fieldicons.ring(12, 8, 6) + "M7 13l3 6h4l3-6M9 19h6v3H9Z",
     "weather": "M2 16q-2-6 5-7 2-8 10-3 4 1 3 6 6 5-2 5H5M8 19l-2 3m8-3-2 3",
-    "hotel": "M2 3v18m0-6h20v6m0-6v-5H9v5" + fieldicons.ring(5, 10, 2),
+    "hotel": "M4 2v20M20 2v20M4 12h16",
     "summit": "M1 21L10 3l6 10 3-5 4 13ZM7 9l3 2 3-3",
     "trailhead": "M8 23V2m0 2h11l4 4-4 4H8M8 14H4l-3 3 3 3h4",
     "parking": "M7 22V3h6q9 0 6 7-1 3-6 3H7",
@@ -91,6 +92,10 @@ EXTRA = {
     "camera": "M1 7h6l2-4h6l2 4h6v14H1Z" + fieldicons.ring(12, 13, 4),
 }
 LEGEND_GLYPHS = {
+    "hospital": "M1 10l11-8 11 8M4 9v13h16V9M12 10v9m-4-5h8",
+    "yagi": "M1 14l22-5M5 4l4 18M12 5l3 13m4-14 2 10",
+    "repeater": "M12 6v15m-5 0h10M6 4q-8 6 0 12m12-12q8 6 0 12",
+
     "grid": "M12 2v20M2 12h20",
     "ambulance": "M2 16V5h12v5h5l3 6h-3m-4 0H8m-5 0H2M8 7v6m-3-3h6"
     + fieldicons.ring(6, 17, 2)
@@ -131,7 +136,8 @@ def _marker(index, entry):
         "transport": "car truck bicycle aircraft helicopter balloon",
         "water": "water boat",
         "medical": "hospital red_cross ambulance aid_station",
-        "fire": "fire fire_truck",
+        "fire": "fire",
+        "fire-apparatus": "fire_truck",
         "command": "eoc command_post",
         "hazard": "danger",
         "radio": "antenna yagi digipeater repeater dish atv",
@@ -149,7 +155,12 @@ def _marker(index, entry):
         in "dot x_mark eoc aid_station red_cross person eyeball antenna yagi repeater digipeater dish atv".split()
     ):
         frame = "round"
-    inner = (
+    map_glyphs = {
+        "hospital": LEGEND_GLYPHS["hospital"],
+        "digipeater": EXTRA["star"],
+        "repeater": "M12 8v14m-5 0h10M7 5q-5 4 0 8m10-8q5 4 0 8M4 2q-9 7 0 14m16-14q9 7 0 14",
+    }
+    inner = map_glyphs[name] if name in map_glyphs else (
         fieldicons.ICONS[fieldicons.ALIASES[sid]].stylized
         if sid in fieldicons.ALIASES
         else EXTRA[name]
@@ -210,7 +221,11 @@ def define(builder, marker, size, colors, *, boxed=False):
         # At legend size the semantic frame supplies the perimeter. Keep the two
         # wheel centres, cab and medical cross or ladder on the emergency vehicles.
         glyph_path = LEGEND_GLYPHS.get(marker.name, glyph_path)
+    # A digipeater uses a solid five-point APRS star inside the radio frame.
+    # Bind the glyph fill to the caller's glyph paint in its own scope.
     glyph = path_ops(glyph_path, size * inset * (0.89 if boxed else 1))
+    if marker.name == "digipeater":
+        glyph = [("PUSH",), ("FILL", builder.color(colors["glyph"])), *glyph[:-1], ("P_END", 1), ("POP",)]
     # Reserve both slots before modifying the builder if the document is full.
     existing = next((i for i, s in builder.symbols if s.cur.ops == glyph), None)
     if existing is None and len({i for i, _ in builder.symbols}) >= 127:

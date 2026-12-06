@@ -6,17 +6,17 @@ Each row shows the same centreline at 13, 26 and 44 px. Thin, Spec and Heavy are
 
 ![Dual triode · centre-tapped heater, Dual triode · internal shield, Gas voltage regulator, all sizes and weights on both papers](sheets/new-1024.png)
 
-**1024 · Dual triode · centre-tapped heater.** Two independent plate/grid/cathode systems share one envelope and a centre-tapped heater (12AX7). Pins: A1, G1, K1, A2, G2, K2, H1, H2, HC. First placement +261/+261/+261 B. [12AX7 twin-triode data sheet](https://www.r-type.org/pdfs/12ax7.pdf)
+**1024 · Dual triode · centre-tapped heater.** Two independent plate/grid/cathode systems share one envelope and a centre-tapped heater (12AX7). Pins: P1, G1, K1, P2, G2, K2, H1, H2, HC. First placement +261/+261/+261 B. [12AX7 twin-triode data sheet](https://www.r-type.org/pdfs/12ax7.pdf)
 
-**1025 · Dual triode · internal shield.** The 6DJ8 has one heater pair and an inter-section shield connected to its own pin. Pins: A1, G1, K1, A2, G2, K2, H1, H2, SH. First placement +262/+262/+262 B. [ECC88 / 6DJ8 internal connections](https://www.r-type.org/pdfs/ecc88.pdf)
+**1025 · Dual triode · internal shield.** The 6DJ8 has one heater pair and an inter-section shield connected to its own pin. Pins: P1, G1, K1, P2, G2, K2, H1, H2, SH. First placement +262/+262/+262 B. [ECC88 / 6DJ8 internal connections](https://www.r-type.org/pdfs/ecc88.pdf)
 
 **1026 · Gas voltage regulator.** A cold cathode surrounds the anode in a gas-filled envelope. No heater is fitted (0D3/VR150). Pins: A, K. First placement +127/+127/+127 B. [0D3 regulator data sheet](https://www.r-type.org/pdfs/0d3.pdf)
 
 ![Tuning eye, Pentode · suppressor tied to cathode, all sizes and weights on both papers](sheets/new-1027.png)
 
-**1027 · Tuning eye.** The triode plate drives the deflection electrode beside the fluorescent target (6E5). Pins: A, G, K, T, H1, H2. First placement +170/+170/+170 B. [6E5 indicator data sheet](https://www.r-type.org/pdfs/6e5.pdf)
+**1027 · Tuning eye.** The triode plate drives the deflection electrode beside the fluorescent target (6E5). Pins: P, G, K, T, H1, H2. First placement +173/+173/+173 B. [6E5 indicator data sheet](https://www.r-type.org/pdfs/6e5.pdf)
 
-**1028 · Pentode · suppressor tied to cathode.** G3 connects inside the envelope to K. Only control and screen grids have external leads; heater omitted as on the stock pentode. Pins: A, G1, G2, K. First placement +211/+211/+211 B. [EL84 internal electrode connections](https://www.r-type.org/pdfs/el84.pdf)
+**1028 · Pentode · suppressor tied to cathode.** G3 connects inside the envelope to K. Only control and screen grids have external leads; heater omitted as on the stock pentode. Pins: P, G1, G2, K. First placement +221/+221/+221 B. [EL84 internal electrode connections](https://www.r-type.org/pdfs/el84.pdf)
 
 ## RF schematics
 
@@ -176,7 +176,7 @@ Each row shows the same centreline at 13, 26 and 44 px. Thin, Spec and Heavy are
 
 ![Transmitting triode, all sizes and weights on both papers](sheets/new-101.png)
 
-**101 · Transmitting triode.** An external anode cap, tall glass envelope, finned plate and base pins follow the 3-500Z outline. First placement +79/+85/+88 B. [3-500Z envelope and base drawing](https://frank.pocnet.net/sheets/088/3/3-500Z.pdf)
+**101 · Transmitting triode.** 3-500Z side elevation: top plate cap, shouldered glass envelope, transverse plate fins and five jumbo base contacts. The data sheet connects grid to pins 2, 3 and 4, filament to 1 and 5. First placement +127/+130/+133 B. [3-500Z envelope and base drawing](https://frank.pocnet.net/sheets/088/3/3-500Z.pdf)
 
 ## RF hardware
 

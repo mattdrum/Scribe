@@ -335,8 +335,10 @@ item(
     101,
     "Transmitting triode",
     "Ham equipment",
-    "M9 2h6v3l3 2q4 5 1 11l-2 2H7l-2-2Q2 9 7 6l2-1ZM8 9h8v7H8ZM7 20h10m-8 0v3m6-3v3M11 1h2",
-    "An external anode cap, tall glass envelope, finned plate and base pins follow the 3-500Z outline.",
+    "M11 0h2v3q4 0 6 2v11q0 1-2 2l-1 2H8l-1-2q-2-1-2-2V5q2-2 6-2Z"
+    + "M12 3v3m-2 0h4v9h-4ZM8 7h8m-8 3h8m-8 3h8M12 15v3"
+    + "M8 20v3m2-3v4m2-4v3m2-3v4m2-4v3",
+    "3-500Z side elevation: top plate cap, shouldered glass envelope, transverse plate fins and five jumbo base contacts. The data sheet connects grid to pins 2, 3 and 4, filament to 1 and 5.",
     "3500z",
 )
 

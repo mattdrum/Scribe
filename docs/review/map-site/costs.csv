@@ -47,9 +47,9 @@ waypoint,526,aircraft,44,11,165,154,13
 waypoint,527,helicopter,13,11,200,189,13
 waypoint,527,helicopter,26,11,200,189,13
 waypoint,527,helicopter,44,11,200,189,13
-waypoint,528,hospital,13,11,154,143,13
-waypoint,528,hospital,26,11,154,143,13
-waypoint,528,hospital,44,11,154,143,13
+waypoint,528,hospital,13,11,164,153,13
+waypoint,528,hospital,26,11,169,158,13
+waypoint,528,hospital,44,11,169,158,13
 waypoint,529,red_cross,13,11,119,108,13
 waypoint,529,red_cross,26,11,131,120,13
 waypoint,529,red_cross,44,11,142,131,13
@@ -83,12 +83,12 @@ waypoint,538,antenna,44,11,145,134,13
 waypoint,539,yagi,13,11,164,153,13
 waypoint,539,yagi,26,11,176,165,13
 waypoint,539,yagi,44,11,178,167,13
-waypoint,540,digipeater,13,11,134,123,13
-waypoint,540,digipeater,26,11,149,138,13
-waypoint,540,digipeater,44,11,149,138,13
-waypoint,541,repeater,13,11,136,125,13
-waypoint,541,repeater,26,11,152,141,13
-waypoint,541,repeater,44,11,152,141,13
+waypoint,540,digipeater,13,11,121,110,13
+waypoint,540,digipeater,26,11,133,122,13
+waypoint,540,digipeater,44,11,142,131,13
+waypoint,541,repeater,13,11,146,135,13
+waypoint,541,repeater,26,11,158,147,13
+waypoint,541,repeater,44,11,158,147,13
 waypoint,542,balloon,13,11,182,171,13
 waypoint,542,balloon,26,11,182,171,13
 waypoint,542,balloon,44,11,188,177,13
@@ -107,9 +107,9 @@ waypoint,546,ambulance,44,11,219,208,13
 waypoint,547,fire_truck,13,11,221,210,13
 waypoint,547,fire_truck,26,11,230,219,13
 waypoint,547,fire_truck,44,11,230,219,13
-waypoint,548,hotel,13,11,178,167,13
-waypoint,548,hotel,26,11,182,171,13
-waypoint,548,hotel,44,11,181,170,13
+waypoint,548,hotel,13,11,154,143,13
+waypoint,548,hotel,26,11,154,143,13
+waypoint,548,hotel,44,11,154,143,13
 waypoint,549,aid_station,13,11,122,111,13
 waypoint,549,aid_station,26,11,136,125,13
 waypoint,549,aid_station,44,11,136,125,13
@@ -162,7 +162,7 @@ boxed waypoint,524,bicycle,13,11,235,224,13
 boxed waypoint,525,boat,13,11,205,194,13
 boxed waypoint,526,aircraft,13,11,194,183,13
 boxed waypoint,527,helicopter,13,11,242,231,13
-boxed waypoint,528,hospital,13,11,195,184,13
+boxed waypoint,528,hospital,13,11,204,193,13
 boxed waypoint,529,red_cross,13,11,158,147,13
 boxed waypoint,530,fire,13,11,144,133,13
 boxed waypoint,531,police,13,11,204,193,13
@@ -173,16 +173,16 @@ boxed waypoint,535,water,13,11,203,192,13
 boxed waypoint,536,command_post,13,11,192,181,13
 boxed waypoint,537,eoc,13,11,170,159,13
 boxed waypoint,538,antenna,13,11,171,160,13
-boxed waypoint,539,yagi,13,11,203,192,13
-boxed waypoint,540,digipeater,13,11,174,163,13
-boxed waypoint,541,repeater,13,11,176,165,13
+boxed waypoint,539,yagi,13,11,166,155,13
+boxed waypoint,540,digipeater,13,11,160,149,13
+boxed waypoint,541,repeater,13,11,170,159,13
 boxed waypoint,542,balloon,13,11,222,211,13
 boxed waypoint,543,weather,13,11,205,194,13
 boxed waypoint,544,dish,13,11,178,167,13
 boxed waypoint,545,person,13,11,189,178,13
 boxed waypoint,546,ambulance,13,11,248,237,13
 boxed waypoint,547,fire_truck,13,11,243,232,13
-boxed waypoint,548,hotel,13,11,218,207,13
+boxed waypoint,548,hotel,13,11,195,184,13
 boxed waypoint,549,aid_station,13,11,161,150,13
 boxed waypoint,550,summit,13,11,194,183,13
 boxed waypoint,551,trailhead,13,11,201,190,13
@@ -204,12 +204,12 @@ SCHEM tag 2,1025,Dual triode · internal shield,44,0,262,262,5
 SCHEM tag 2,1026,Gas voltage regulator,13,0,127,127,5
 SCHEM tag 2,1026,Gas voltage regulator,26,0,127,127,5
 SCHEM tag 2,1026,Gas voltage regulator,44,0,127,127,5
-SCHEM tag 2,1027,Tuning eye,13,0,170,170,5
-SCHEM tag 2,1027,Tuning eye,26,0,170,170,5
-SCHEM tag 2,1027,Tuning eye,44,0,170,170,5
-SCHEM tag 2,1028,Pentode · suppressor tied to cathode,13,0,211,211,5
-SCHEM tag 2,1028,Pentode · suppressor tied to cathode,26,0,211,211,5
-SCHEM tag 2,1028,Pentode · suppressor tied to cathode,44,0,211,211,5
+SCHEM tag 2,1027,Tuning eye,13,0,173,173,5
+SCHEM tag 2,1027,Tuning eye,26,0,173,173,5
+SCHEM tag 2,1027,Tuning eye,44,0,173,173,5
+SCHEM tag 2,1028,Pentode · suppressor tied to cathode,13,0,221,221,5
+SCHEM tag 2,1028,Pentode · suppressor tied to cathode,26,0,221,221,5
+SCHEM tag 2,1028,Pentode · suppressor tied to cathode,44,0,221,221,5
 SCHEM tag 2,1029,Ferrite isolator,13,0,129,129,5
 SCHEM tag 2,1029,Ferrite isolator,26,0,129,129,5
 SCHEM tag 2,1029,Ferrite isolator,44,0,129,129,5
@@ -366,9 +366,9 @@ site pack,99,Cable ladder,44,0,55,55,5
 site pack,100,Tower base,13,0,67,67,5
 site pack,100,Tower base,26,0,67,67,5
 site pack,100,Tower base,44,0,67,67,5
-site pack,101,Transmitting triode,13,0,79,79,5
-site pack,101,Transmitting triode,26,0,85,85,5
-site pack,101,Transmitting triode,44,0,88,88,5
+site pack,101,Transmitting triode,13,0,127,127,5
+site pack,101,Transmitting triode,26,0,130,130,5
+site pack,101,Transmitting triode,44,0,133,133,5
 site pack,102,Coax gas arrestor,13,0,61,61,5
 site pack,102,Coax gas arrestor,26,0,64,64,5
 site pack,102,Coax gas arrestor,44,0,75,75,5

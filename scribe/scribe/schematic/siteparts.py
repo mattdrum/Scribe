@@ -43,10 +43,10 @@ for x, side in ((-16, -1), (16, 1)):
     dual += f"M{x} -32v18m-7 0h14M{x - 7} 8v3h14m-7 0v21"
     dual += f"M{32 * side} 0H{x + 5 * side}m{-3 * side} 0h{-3 * side}m{-3 * side} 0h{-3 * side}"
 dp = [
-    ("A1", -16, -32, "U"),
+    ("P1", -16, -32, "U"),
     ("G1", -32, 0, "L"),
     ("K1", -16, 32, "D"),
-    ("A2", 16, -32, "U"),
+    ("P2", 16, -32, "U"),
     ("G2", 32, 0, "R"),
     ("K2", 16, 32, "D"),
     ("H1", -8, 32, "D"),
@@ -85,9 +85,9 @@ part(
     "Tuning eye",
     "V",
     tube
-    + "M-16 -32v21m-7 0h14M-32 0h11m3 0h4m3 0h4M-22 9h14l-1-3m-7 3v23M8 -32v14l-4 5m4-5 10 6M-16 -19h16l8 11M-8 32V19l4-6 4 6v13",
+    + "M-16 -32v21m-7 0h14M-32 0h11m3 0h4m3 0h4M-22 9h14l-1-3m-7 3v23M8 -32v12M0 -18Q9 -23 19 -16L9 -4ZM-16 -19h12l9 12M-8 32V19l4-6 4 6v13",
     [
-        ("A", -16, -32, "U"),
+        ("P", -16, -32, "U"),
         ("G", -32, 0, "L"),
         ("K", -16, 32, "D"),
         ("T", 8, -32, "U"),
@@ -102,8 +102,8 @@ part(
     "Pentode · suppressor tied to cathode",
     "V",
     tube
-    + "M0 -32v16m-10 0h20M-12 -8h5m3 0h5m3 0h6l7 0v24H4M-12 0h5m3 0h5m3 0h28M-32 8h22m3 0h5m3 0h5m3 0h4M-10 14v2H7v-3m-3 3v8h4v8",
-    [("A", 0, -32, "U"), ("G1", -32, 8, "L"), ("G2", 32, 0, "R"), ("K", 8, 32, "D")],
+    + "M0 -32v16m-10 0h20M-12 -8h4m4 0h4m4 0h4m4 0h4v31H4M-12 0h4m4 0h4m4 0h4m4 0h20M-32 8h22m3 0h5m3 0h5m3 0h4M-10 14v2H7v-3M4 16v8h4v8",
+    [("P", 0, -32, "U"), ("G1", -32, 8, "L"), ("G2", 32, 0, "R"), ("K", 8, 32, "D")],
     "G3 connects inside the envelope to K. Only control and screen grids have external leads; heater omitted as on the stock pentode.",
     "el84",
 )

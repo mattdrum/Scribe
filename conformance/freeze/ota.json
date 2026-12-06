@@ -1,0 +1,142 @@
+{
+  "test_keys": [
+    {
+      "alg": 1,
+      "id": "8c8f6bfeca3c9ae8",
+      "public_key": "2af2e589a6e4fe552067e7908ff956e1fe076f212d3f6edb330413d7b05bf762"
+    },
+    {
+      "alg": 1,
+      "id": "d9d3177a1d5f1960",
+      "public_key": "dc1c4b4d652c4bff3f337c6ef9c23a4d36a899765fb4ceee0bade0f5ca0c068d"
+    }
+  ],
+  "trusted_objects": [
+    {
+      "namespace": 1,
+      "kind": 3,
+      "id": 7,
+      "version": 1,
+      "size": 8,
+      "sha256": "a3c90e3b7448d23d9eacebd0ebf15cae100e21f9b2c688f3f9d238edcd26d67f"
+    },
+    {
+      "namespace": 64,
+      "kind": 3,
+      "id": 7,
+      "version": 1,
+      "size": 8,
+      "sha256": "a3c90e3b7448d23d9eacebd0ebf15cae100e21f9b2c688f3f9d238edcd26d67f"
+    }
+  ],
+  "cases": [
+    {
+      "name": "ota_request_template",
+      "body_hex": "0100045731415701010300011b",
+      "expect": "decode request, await operator"
+    },
+    {
+      "name": "ota_request_style",
+      "body_hex": "0100045731415701010402020101",
+      "expect": "decode request, await operator"
+    },
+    {
+      "name": "ota_request_theme",
+      "body_hex": "01000457314157010103000307",
+      "expect": "decode request, await operator"
+    },
+    {
+      "name": "ota_request_have",
+      "body_hex": "0100045731415701010c04030701a3c90e3b7448d23d",
+      "expect": "prefix match, no automatic reply"
+    },
+    {
+      "name": "unknown_entry_then_theme",
+      "body_hex": "01000457314157010205040307feaa03000307",
+      "expect": "skip first entry, decode theme 7"
+    },
+    {
+      "name": "ota_nothave",
+      "body_hex": "01020103000307",
+      "expect": "no object"
+    },
+    {
+      "name": "ota_offer",
+      "body_hex": "010302010d0602010101a3c90e3b7448d23d",
+      "expect": "style set 1 index 1 offered, no acquisition"
+    },
+    {
+      "name": "capability_beacon",
+      "body_hex": "0104023f",
+      "expect": "peer library 2, capabilities 63"
+    },
+    {
+      "name": "unknown_version",
+      "body_hex": "0200aa",
+      "expect": "skip chunk"
+    },
+    {
+      "name": "unknown_kind",
+      "body_hex": "01ffaa",
+      "expect": "skip chunk"
+    },
+    {
+      "name": "truncated_list",
+      "body_hex": "010004573141570101030003",
+      "expect": "malformed"
+    },
+    {
+      "name": "ota_reply_verified",
+      "body_hex": "01010457314157020803070101a3c90e3b7448d23d9eacebd0ebf15cae100e21f9b2c688f3f9d238edcd26d67f087b226964223a377d018c8f6bfeca3c9ae8406d4b2d48b60cf40ef9399a40c7de98633fa5dd71652db29eda0c1a35e15cb3d4b1427c253602456623b88e97bc1c36c46d7054c8451ae4c1ee38324ccfb5a003",
+      "expect": "master-verified against trusted entry"
+    },
+    {
+      "name": "ota_reply_unsigned",
+      "body_hex": "01010457314157020003070101a3c90e3b7448d23d9eacebd0ebf15cae100e21f9b2c688f3f9d238edcd26d67f087b226964223a377d",
+      "expect": "local only"
+    },
+    {
+      "name": "ota_reply_bad_hash",
+      "body_hex": "01010457314157020003070101a3c90e3b7448d23d9eacebd0ebf15cae100e21f9b2c688f3f9d238edcd26d67f087b226964223a387d",
+      "expect": "reject digest"
+    },
+    {
+      "name": "ota_reply_bad_sig",
+      "body_hex": "01010457314157020803070101a3c90e3b7448d23d9eacebd0ebf15cae100e21f9b2c688f3f9d238edcd26d67f087b226964223a377d018c8f6bfeca3c9ae8406d4b2d48b60cf40ef9399a40c7de98633fa5dd71652db29eda0c1a35e15cb3d4b1427c253602456623b88e97bc1c36c46d7054c8451ae4c1ee38324ccfb5a002",
+      "expect": "reject signature"
+    },
+    {
+      "name": "unknown_hash_alg",
+      "body_hex": "010104573141570200030701fea3c90e3b7448d23d9eacebd0ebf15cae100e21f9b2c688f3f9d238edcd26d67f087b226964223a377d",
+      "expect": "opaque reply"
+    },
+    {
+      "name": "wrong_sig_length",
+      "body_hex": "01010457314157020803070101a3c90e3b7448d23d9eacebd0ebf15cae100e21f9b2c688f3f9d238edcd26d67f087b226964223a377d018c8f6bfeca3c9ae83f4b2d48b60cf40ef9399a40c7de98633fa5dd71652db29eda0c1a35e15cb3d4b1427c253602456623b88e97bc1c36c46d7054c8451ae4c1ee38324ccfb5a003",
+      "expect": "reject signature length"
+    },
+    {
+      "name": "namespace_endorsed",
+      "body_hex": "0101045731415702094003070101a3c90e3b7448d23d9eacebd0ebf15cae100e21f9b2c688f3f9d238edcd26d67f087b226964223a377d01d9d3177a1d5f196040c46f9aca215a0ff47b4c21de18af5a00dc8c924a47d444d1f4b935c7c68dd03f1069b1bccea7b1a8e70c61f27009feaeba581ea29cf36f10e126cf585f995e09",
+      "expect": "namespace-verified for pack 64"
+    },
+    {
+      "name": "namespace_wrong_signer",
+      "body_hex": "0101045731415702094103070101a3c90e3b7448d23d9eacebd0ebf15cae100e21f9b2c688f3f9d238edcd26d67f087b226964223a377d01d9d3177a1d5f196040d97ef351b6448fb86a62ffa89229ac4f9a1c0eb43ac238dd4f2e719ee3777c1916cfee4b6cd426c3f67da141055ece155916be35e4df51f54ae76b576a321c0f",
+      "expect": "unverified for pack 65"
+    },
+    {
+      "name": "post_revocation",
+      "body_hex": "01010457314157020803070101a3c90e3b7448d23d9eacebd0ebf15cae100e21f9b2c688f3f9d238edcd26d67f087b226964223a377d018c8f6bfeca3c9ae8406d4b2d48b60cf40ef9399a40c7de98633fa5dd71652db29eda0c1a35e15cb3d4b1427c253602456623b88e97bc1c36c46d7054c8451ae4c1ee38324ccfb5a003",
+      "expect": "reject revoked signer",
+      "revoked_ids": [
+        "8c8f6bfeca3c9ae8"
+      ]
+    },
+    {
+      "name": "opaque_flags",
+      "body_hex": "0100045731415701020380030703000307",
+      "expect": "skip first entry, decode theme 7"
+    }
+  ]
+}

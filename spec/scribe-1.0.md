@@ -182,7 +182,8 @@ list costs 4 bytes per library (all 9 libraries of set 2026.1: 40 bytes of heade
 | 65536 | lexicon text (`x` chunk, ext 66, §30) | ignorable, **advisory** (the text is not shown; the picture is drawn as before) |
 | 131072 | starter-pack template reference (`x` chunk, ext 67, §31) | ignorable, **advisory** (the card is not drawn from the pack; the sender's map, QR and equipment chunks are, and the slot values are listed) |
 | 262144 | form record (`x` chunk, ext 68, §32.6) | ignorable, **advisory** (the form is not drawn; the picture is drawn as before) |
-| 2^14 … 2^29 | not yet assigned (other than 16384, 32768, 65536, 131072 and 262144) | ignorable by position (§3.1.1) |
+| 524288 | library object (ancillary `x` chunk, ext 69) | ignorable, advisory by default. [Wire grammar](library/ota-v1.md) |
+| 2^14 … 2^29 | unassigned positions other than the advisory assignments above | ignorable by position (§3.1.1) |
 | 2^30 and up | not defined in core v1 | must-understand (§3.1.1) |
 
 **Decoder behaviour (normative):**
@@ -223,8 +224,8 @@ Rules for registering a bit: a feature whose content a v1 decoder can skip by le
 that changes what the rest of the stream means takes a bit at 30 or above (or a bit below 14
 only if one is still free; none is). Bits are never reused.
 
-**Advisory bits.** Bits 8192, 16384, 32768, 65536, 131072 and 262144 describe content that announces itself (`XOP` id 64,
-chunk type `p`, `x` chunk ids 65, 66, 67 and 68). They add nothing a receiver needs in order to render, so an encoder
+**Advisory bits.** Bits 8192, 16384, 32768, 65536, 131072, 262144 and 524288 describe content that announces itself (`XOP` id 64,
+chunk type `p`, `x` chunk ids 65 through 69). They add nothing a receiver needs in order to render, so an encoder
 **SHOULD NOT set them**: the reference encoder omits them by default
 (`compute_caps`; `doc.advisory_caps = True` sets them). A receiver that knows the content
 renders it whether or not the bit is set. A sender sets an advisory bit only when it knows its
@@ -240,7 +241,7 @@ receivers follow this section and it wants them to *name* what they skip.
 A rule cannot change a decoder that is already deployed. The fix for that population is on
 the sending side: new encoders omit the advisory bits, and a **gateway** that forwards a file
 to an older receiver may remove established advisory advertisements with
-`set_caps(data, remove=ADVISORY_CAPS)`. Only the six explicitly listed advisory bits may
+`set_caps(data, remove=ADVISORY_CAPS)`. Only the established six bits at indices 13–18 may
 differ as a forwarding rewrite; unknown ignorable positions and all other declarations MUST
 be preserved. The full `caps` field is not covered by chunk CRCs or message ID (§28.2);
 it **is** covered by a signature over the stream prefix. A gateway MUST NOT rewrite a
@@ -2021,8 +2022,7 @@ to any theme.
 
 ### 31.4 The pack and its manifest
 
-The pack is two files and one hash, published at `spec/starter/` and meant to be fetched from GitHub the same way as the
-other dictionaries:
+The alpha app bundles the starter pack from `spec/starter/` as two files linked by a hash:
 
 * `starter-pack-v1.json`: the manifest. Fields: `pack_id` (1), `version`, `ext_id` 67, `capability_bit` 131072,
   `roles`, `slots`, `themes`, `templates` (id, key, label, family, orientation, size, default theme, example slots, the
@@ -2037,8 +2037,7 @@ other dictionaries:
 Updates are append-only: new templates, themes, blocks and slots take new ids, and nothing is renumbered or removed. A
 receiver verifies `sha256` and refuses a pack that does not match its manifest. The reference build is
 `tools/build_starter.py`; `--check` fails when the committed files differ from what the code builds. The pack is **dictionary id 7** (`starter`, §32.1): the dictionary manifest (`spec/dictionaries/manifest.json`, §32.3)
-lists the JSON with its size, SHA-256 and URL and the `.sbtp` as a *companion* file of the same version, and the update
-client fetches and verifies both; a receiver prefers the newest cached version over its bundled copy. The manifest keys are
+lists the JSON with its size, SHA-256 and URL and the `.sbtp` as a *companion* file of the same version. The alpha template library is **unsigned, app-bundled only**. Both files MUST come from the installed app release. Its manifest has no detached signature or `keys` section. A receiver MUST refuse hot-loaded, previously cached or OTA replacements, even when their hashes match. A later app update can ship a new bundle or provision the keys for signed library updates (ADR 0013 §§8.1, 14.2). The manifest keys are
 documented in `spec/starter/README.md`.
 
 **Pack admission.** SBTP v1 permits 1–4,096 distinct (template, theme) entries and at most 4,194,304 bytes of decoded Brotli body, including the count and all entry framing. Both limits are inclusive. Limit the entire input archive and its JSON companion separately to 4 MiB each before staging. Bound decompression before allocation, require one complete stream and complete entries, and publish only the entire validated pack. Keep the previous pack on failure. The per-card stream and render budgets still apply.
@@ -2209,7 +2208,7 @@ SPEC section and the licence. An optional detached signature `manifest.json.sig`
 (64 bytes) over the exact bytes of `manifest.json` (`build_manifest.py --sign KEY.pem`; no private key is in the
 repository).
 
-A receiver updates as follows (reference: `scribe.dictupdate`, `python -m scribe.dictupdate`):
+For the alpha template library (including dictionary 7), §31.4 takes precedence over the online, RF and provisional installation paths in this section. Other dictionaries follow the update procedure below (reference: `scribe.dictupdate`, `python -m scribe.dictupdate`):
 
 1. **Conditional fetch** of the manifest: `If-None-Match` with the cached `ETag` and `If-Modified-Since` with the cached
    `Last-Modified`. `304 Not Modified` means the cached manifest is current; nothing else is fetched.

@@ -18,6 +18,8 @@ and their versions, template packs, libraries, originators. Two separate questio
 
 **Decision.**
 
+The alpha template library has a release-specific rule (ADR 0013 §8.1). Its inventory and objects, including dictionary 7 and its companion, come only from the installed app. Refuse separate downloads, local imports, cached copies and OTA library objects, including provisional installation. The general distribution rules below apply to other resources.
+
 - **The registry is the source of truth.** Publishing authority belongs only to the specification,
   the registry (`spec/registry.md`, `spec/dictionaries/manifest.json`) and the publishers it names.
   A canonical resource is identified by its registry identity (for a dictionary: id, version, size and

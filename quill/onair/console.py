@@ -33,6 +33,7 @@ COMMANDS = """arm | disarm | quit
 peer NET SOURCE                     select a locally agreed station binding
 load DEST FIRST_OBJECT TEXT_FILE    prepare a readable directed message
 load-scribe DEST FIRST_OBJECT FILE   prepare a validated binary SCRIBE stream
+save-scribe SOURCE FIRST COUNT FILE  save completed directed SCRIBE as a local file
 auto-ack CALL LANE | auto-ack off    authorize a locally controlled interrogator
 listen LANE data|ack [final]         receive one 26-second grant, final closes an auto reply
 send BURST_ID LANE data INDEX [final]   one prepared fragment
@@ -399,6 +400,37 @@ class Console:
             **common,
         )
 
+    def save_scribe(self, source, first, count, path):
+        from scribe import format as fmt
+
+        if not 0 <= first < 256 or not 1 <= count <= 256 - first:
+            raise ValueError("invalid agreed object range")
+        source = audio.validate_call(source)
+        parts = []
+        for obj in range(first, first + count):
+            state = self.rx.inbox.objects.get((*self.binding, obj))
+            if state is None or not state.complete:
+                raise ValueError("receive all agreed objects first")
+            msg = Message.unpack(
+                b"".join(state.parts[i] for i in range(len(state.parts)))
+            )
+            if (msg.source, msg.destination, msg.number) != (
+                source,
+                self.cfg["call"],
+                obj,
+            ):
+                raise ValueError(
+                    "received envelope differs from the agreed endpoints or number"
+                )
+            parts.append(msg.body)
+        payload = b"".join(parts)
+        audio.validate_scribe(payload)
+        # Stage the private file first. An existing destination is never replaced.
+        with tempfile.NamedTemporaryFile(dir=path.parent) as out:
+            out.write(fmt.as_file(payload))
+            out.flush()
+            os.link(out.name, path)
+
     def command(self, words):
         cmd, *a = words
         if cmd == "arm" and not a:
@@ -469,6 +501,9 @@ class Console:
                     Path(file).read_text(),
                 )
             print(len(self.frames), "fragments indexed from zero")
+        elif cmd == "save-scribe":
+            source, first, count, file = a
+            self.save_scribe(source, int(first), int(count), Path(file))
         elif cmd == "listen":
             if len(a) not in (2, 3) or (len(a) == 3 and a[1:] != ["data", "final"]):
                 raise ValueError("listen LANE data|ack [final]")

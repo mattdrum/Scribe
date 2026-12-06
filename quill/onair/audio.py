@@ -45,13 +45,19 @@ def scribe_frames(call, destination, first_object, binding, document):
     payload = fmt.as_stream(document)
     if len(payload) > (256 - first_object) * TEXT_BLOCK:
         raise ValueError("document exceeds this session")
+    validate_scribe(payload)
+    return message_frames(call, destination, first_object, binding, payload)
+
+
+def validate_scribe(payload):
+    from scribe import format as fmt
+
     observations = []
     doc = fmt.decode(payload, report=observations)
     if doc.version != fmt.CORE_VERSION or any(
         status != "ok" for _, status in observations
     ):
         raise ValueError("SCRIBE stream has damaged or unsupported content")
-    return message_frames(call, destination, first_object, binding, payload)
 
 
 def message_frames(call, destination, first_object, binding, payload):

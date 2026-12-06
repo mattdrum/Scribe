@@ -280,6 +280,17 @@ def test_binary_scribe_uses_public_stream(station, tmp_path):
     for _, _, frame in station.frames:
         _, result = rx.accept(frame, binding=station.binding)
     assert Message.unpack(result).body == fmt.as_stream(doc)
+    # Receive under the opposite station's private call, using the agreed binding.
+    receiver = console.Console({**station.cfg, "call": "W1QTH"}, station.args)
+    receiver.rx.inbox = rx
+    saved = tmp_path / "recovered.sbrd"
+    with pytest.raises(ValueError):
+        receiver.command(["save-scribe", "W1AW", "4", "1", str(saved)])
+    assert not saved.exists()
+    receiver.command(["save-scribe", "WA4XAB", "4", "1", str(saved)])
+    assert saved.read_bytes() == doc
+    with pytest.raises(FileExistsError):
+        receiver.command(["save-scribe", "WA4XAB", "4", "1", str(saved)])
     file.write_bytes(b"invalid document")
     with pytest.raises((ValueError, IndexError, EOFError)):
         station.command(["load-scribe", "W1QTH", "4", str(file)])

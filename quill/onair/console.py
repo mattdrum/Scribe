@@ -180,7 +180,7 @@ def key_one(cfg, samples, allowance):
 
 def id_placement(now, epoch, final, burst_limit):
     # Reserve a complete worst-case key-down plus one further one to start the next ID.
-    # The operator initiates every transmission, including a stand-alone closing ID.
+    # The same clock applies to manually initiated emissions and authorized ACK replies.
     due = epoch is not None and now - epoch + 2 * burst_limit >= 600
     if due and final:
         return "both"

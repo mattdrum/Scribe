@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Shared board · SCRIBE</title>
+    <link rel="stylesheet" href="board.css" />
+  </head>
+  <body>
+    <header>
+      <span class="brand">SCRIBE</span><span>Field notebook</span
+      ><button id="theme">Night Field</button>
+    </header>
+    <main>
+      <div class="title">
+        <div>
+          <h1>Shared board</h1>
+        </div>
+        <label class="mode"
+          >Session
+          <select id="mode">
+            <option value="p2p">Peer to peer</option>
+            <option value="net">Net · granted turns</option>
+          </select></label
+        >
+      </div>
+      <section class="floor" aria-live="polite">
+        <div><b id="floor"></b><small id="next"></small></div>
+        <div class="actions">
+          <button id="observe">Replay heard DATA</button
+          ><button id="signal">Miss link update</button>
+        </div>
+      </section>
+      <div id="join" class="notice" hidden>
+        Joining this epoch · partial board
+        <button id="fetchSnapshot">Fetch snapshot</button>
+      </div>
+      <div class="layout">
+        <div>
+          <section class="paper">
+            <div class="cap">
+              <h2>Crossing plan</h2>
+              <span id="state"></span>
+            </div>
+            <div
+              id="stage"
+              tabindex="0"
+              role="button"
+              aria-label="Place the chosen mark on the board. Enter places it at the centre."
+            >
+              <div id="ink"></div>
+            </div>
+            <div class="caption">
+              <span id="boardId"></span><span id="count"></span>
+            </div>
+          </section>
+          <section class="composer">
+            <div class="cap">
+              <h2>Local draft</h2>
+              <button id="undo">Undo draft</button>
+            </div>
+            <div class="cost">
+              <b id="cost"></b><span id="time"></span
+              ><span id="boundary"></span>
+            </div>
+            <div class="tools" id="tools"></div>
+            <button id="bundle">Add study bundle · 3 marks</button>
+            <label id="noteBox" hidden
+              >Note <input id="note" maxlength="80" value="Crossing open"
+            /></label>
+            <p id="drawHint">
+              Choose a mark, then tap the board. Drag to set its extent.
+            </p>
+            <div class="actions">
+              <button class="primary" id="commit">Finish local turn</button
+              ><button id="peer">Replay peer turn</button>
+            </div>
+          </section>
+        </div>
+        <aside>
+          <section>
+            <h2>Operators</h2>
+            <div id="roster"></div>
+            <label id="actorLabel" hidden
+              >Replay as
+              <select id="actor"></select
+            ></label>
+            <div id="rateLabel">
+              <label
+                >Last transfer
+                <input
+                  id="rateBytes"
+                  aria-label="Delivered opaque bytes"
+                  type="number"
+                  min="0"
+                  max="100000"
+                  value="240"
+                />
+                B in
+                <input
+                  id="rateWindow"
+                  aria-label="Elapsed seconds"
+                  type="number"
+                  min="0"
+                  max="1200"
+                  step="0.1"
+                  value="6"
+                />
+                s</label
+              ><label
+                ><input id="idDue" type="checkbox" /> Session ID due</label
+              >
+            </div>
+            <small id="rateSource"></small>
+          </section>
+          <section>
+            <h2>Board controls</h2>
+            <label
+              ><input id="experiment" type="checkbox" /> Enable proposed hide
+              (7+0)</label
+            ><label
+              ><input id="ghost" type="checkbox" /> Show hidden marks</label
+            ><button id="late">Replay late join</button>
+            <button id="gapDemo">Replay a gap</button>
+            <button id="reverse">Reverse receipt order</button>
+            <div id="gaps"></div>
+            <label
+              >Original by ID
+              <input
+                id="lookup"
+                placeholder="8-byte ID"
+                maxlength="16" /></label
+            ><button id="lookupBtn">Look up locally</button>
+          </section>
+          <section>
+            <h2>Epoch</h2>
+            <div class="actions">
+              <button id="snapshot">Cut snapshot</button
+              ><button id="clear">Start blank epoch</button>
+            </div>
+            <small id="epochHint"></small>
+          </section>
+        </aside>
+      </div>
+      <section class="history">
+        <div class="cap">
+          <h2>Operation history</h2>
+          <span id="historyCount"></span>
+        </div>
+        <div id="rows"></div>
+      </section>
+      <details>
+        <summary>Study sizes and link assumptions</summary>
+        <p>
+          The narrow-HF study used 8-byte IDs. Arrow 75 B, circle 40 B,
+          20-character note 46 B, erase 39 B. Three marks bundled cost 99 B (one
+          22.5 s DATA + ID burst). Add an erase entry for 113 B, one byte into a
+          second fragment. A signature adds 87 B and takes the 99 B example to
+          two fragments.
+        </p>
+        <p>
+          A ten-turn session used 536 B. Late join cost 364 B and four fragments
+          for its snapshot, versus 806 B and ten grants for ten fetches. The
+          1,792 B profile fits roughly 50 marks per epoch. Consider a snapshot
+          around 30 marks. The hard cap is 256 operations per epoch. Vector
+          marks and text only.
+        </p>
+        <p>
+          The study’s narrow-HF pace was about 2–7 marks per minute for a whole
+          QSO and fewer on a net. The full-bandwidth peer replay uses session
+          payload goodput and session ID accounting. Waiting for the peer or a
+          grant is outside the DATA estimate.
+        </p>
+      </details>
+      <div id="status" role="status"></div>
+      <dialog id="inspect">
+        <h2>Frozen original</h2>
+        <p id="originalText"></p>
+        <textarea
+          id="originalHex"
+          readonly
+          aria-label="Original receipt hex"
+        ></textarea
+        ><button id="closeInspect">Close</button>
+      </dialog>
+    </main>
+    <script type="module" src="ui.mjs"></script>
+  </body>
+</html>

@@ -1,0 +1,40 @@
+from writer import build, scenario, study_bundle
+from scribe import format as F, refs as R
+
+
+def test_reference_receipts_and_costs():
+    rows = scenario(True)
+    root, arrow, circle = [r["id"] for r in rows[:3]]
+    assert len(rows[0]["hex"]) == 24
+    for row in rows:
+        data = bytes.fromhex(row["hex"])
+        assert R.message_id(data, 8).hex() == row["id"]
+        if row["id"] != root:
+            doc = F.decode(data)
+            assert all(c.type != "H" for c in doc)
+            assert len(F.frame_chunk(R.ref_chunk(R.refs_of(doc)[:2]))) == 22
+    bundle = study_bundle()
+    request = dict(kind="turn", board=root, prev=arrow)
+    def size(ops):
+        return len(build(dict(request, groups=[ops]))["hex"]) // 2
+    assert [size(bundle[:1]), size(bundle[1:4]), size(bundle[4:]), size(bundle)] == [75,40,46,99]
+    control = dict(request, hides=[dict(id=circle, range=[0,1])], experimental=True)
+    assert len(build(control)["hex"]) // 2 == 39
+    assert len(build(dict(control, groups=[bundle]))["hex"]) // 2 == 113
+    assert build(dict(kind="fetch",target=root))["size"] == 11
+    assert len(build(dict(kind="clear",board=root))["hex"]) // 2 == 25
+
+
+def test_experimental_write_and_snapshot_quotes():
+    root = scenario(False)[0]["id"]
+    hidden = dict(kind="turn", board=root, prev=root, hides=[dict(id=root, range=[0,1])])
+    try:
+        build(hidden)
+    except ValueError as exc:
+        assert "proposed hide" in str(exc)
+    else:
+        raise AssertionError("Experimental authoring must default off")
+    sources = [r["id"] for r in scenario(True)[1:4]]
+    snapshot = build(dict(kind="snapshot",board=root,sources=sources,
+                          groups=[[["CIRCLE",[100,120],10]]] * 3))
+    assert [(r["rel"],r["id"]) for r in snapshot["refs"]] == [(6,root),*((1,s) for s in sources)]

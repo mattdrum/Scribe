@@ -184,6 +184,11 @@
           <label for="map-grid">Grid</label><input id="map-grid" type="text" size="7" maxlength="8" spellcheck="false" title="Maidenhead grid square">
           <span id="map-centre" class="muted map-centre" title="Centre"></span>
           <button type="button" id="map-zoom-in" title="Zoom map in" aria-label="Zoom map in">+</button><button type="button" id="map-zoom-out" title="Zoom map out" aria-label="Zoom map out">−</button>
+          <span class="pin-size" title="Coming in 0.2"><label for="map-pin-size">Pin size</label><select id="map-pin-size" disabled title="Coming in 0.2"><option>Small</option><option selected>Medium</option><option>Large</option></select><input id="map-pin-size-n" type="number" value="100" min="25" max="400" step="25" disabled title="Coming in 0.2" aria-label="Pin size (%)"></span>
+        </div>
+        <div class="opt-section" data-for="pin" id="pin-section">
+          <span class="opt-heading">Pin</span>
+          <span class="pin-size" title="Coming in 0.2"><label for="pin-size">Size</label><select id="pin-size" disabled title="Coming in 0.2"><option selected>Map default</option><option>Small</option><option>Medium</option><option>Large</option></select><input id="pin-size-n" type="number" value="100" min="25" max="400" step="25" disabled title="Coming in 0.2" aria-label="Pin size override (%)"></span>
         </div>
         <div class="opt-section" data-for="text" id="text-section">
           <span class="opt-heading">Text</span>

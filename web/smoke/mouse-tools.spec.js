@@ -382,3 +382,21 @@ test("opening a sample over unsaved edits asks first; Save as new file counts as
   await expect(dlg).toBeHidden();
   await expect(page.locator("#layers")).toContainText("Text:");
 });
+
+test("pin size shows on the map and on a pin, disabled until 0.2; the Pin tool stays on with unique labels", async ({ page }) => {
+  await blank(page);
+  await pickTool(page, "mapview");
+  await drag(page, 60, 60, 600, 380);
+  await expect(page.locator("#map-pin-size")).toBeVisible();
+  await expect(page.locator("#map-pin-size")).toBeDisabled();
+  await expect(page.locator("#map-pin-size")).toHaveAttribute("title", "Coming in 0.2");
+  await pickTool(page, "pin");
+  await page.locator("#view").click({ position: { x: 200, y: 200 } });
+  await page.locator("#view").click({ position: { x: 320, y: 240 } });
+  await expect(page.locator('[data-tool="pin"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#pin-size")).toBeVisible();
+  await expect(page.locator("#pin-size")).toBeDisabled();
+  await expect(page.locator("#pin-size-n")).toHaveAttribute("title", "Coming in 0.2");
+  const labels = await page.locator("#layers").innerText();
+  expect(labels).toMatch(/W1QTH 2/);
+});

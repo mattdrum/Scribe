@@ -878,3 +878,5 @@ footer.statusbar { margin: 0; max-width: none; padding: .2rem .6rem; color: var(
 .snap-strip { flex: 0 1 auto; min-width: 0; overflow: hidden; }
 @media (max-width: 1100px) { .snap-strip button { width: 1.3rem; height: 1.3rem; padding: .1rem; } }
 @media (max-width: 860px) { .coord-readout, .snap-strip button:not(.snap-master) { display: none; } }
+.pin-size { display: inline-flex; align-items: center; gap: .3rem; opacity: .55; cursor: not-allowed; }
+.pin-size input { width: 4rem; }

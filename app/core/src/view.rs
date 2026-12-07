@@ -328,7 +328,7 @@ fn repeat_cost(ops: &[Value], cap: u64, depth: u32) -> u64 {
             if a.first().and_then(Value::as_str) == Some("REPEAT") && depth < MAX_CALL_DEPTH {
                 let turns = nu(a.get(1).unwrap_or(&Value::Null)).min(MAX_REPEAT_TURNS);
                 let body = a.get(5).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
-                let per_turn = repeat_cost(body, cap, depth + 1).saturating_add(1);
+                let per_turn = repeat_cost(body, cap, depth.saturating_add(1)).saturating_add(1);
                 total = total.saturating_add(turns.saturating_mul(per_turn));
             }
         }

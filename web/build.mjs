@@ -79,7 +79,7 @@ for (const asset of ["appearance.css", "form-entry.css", "animation-pane.css", "
 mkdirSync(join(dist, "examples/qsl_card"), {recursive:true});
 copyFileSync(join(root, "app/web/examples/qsl_card/qsl_card.sbrd"), join(dist, "examples/qsl_card/qsl_card.sbrd"));
 copyFileSync(join(root, "app/web/pages.mjs"), join(dist, "pages.mjs"));
-for (const name of ["shape-tools.mjs","editor-model.mjs","document-session.mjs","form-entry.mjs","form-record.mjs","signature-dialog.mjs","placement-properties.mjs","lint-loop-seam.mjs"]) {
+for (const name of ["shape-tools.mjs","editor-model.mjs","document-session.mjs","form-entry.mjs","form-record.mjs","signature-dialog.mjs","placement-properties.mjs"]) {
   copyFileSync(join(root,"app/web",name),join(dist,name));
 }
 writeFileSync(join(dist,"model.js"),'export * from "./editor-model.mjs";\n');

@@ -1,5 +1,4 @@
 import {sampleTrack} from "./editor-model.mjs";
-import {lintLoopSeams} from "./lint-loop-seam.mjs";
 
 // V1 §5 exposes one eased property track per object. Key time is in 10 ms ticks.
 const properties = ["Position X", "Position Y", "Rotation", "Scale", "Opacity", "Visible", "Rotation X", "Rotation Y", "Rotation Z"];
@@ -77,10 +76,7 @@ export function animationPane(host, {model, change, paint, highlight, player, ca
     field("time").value = tick;
     host.querySelector("output").value = tick + " ms";
     button("add").disabled = !op || keys.some(k=>k[0]*10 === tick);
-    if (!op) {
-      status.textContent = lintLoopSeams(doc).join("\n");
-      return;
-    }
+    if (!op) return;
     field("start").value = startOf(op) * 10;
     field("duration").value = (endOf(op) - startOf(op)) * 10;
     field("duration").disabled = keys.length < 2 || startOf(op) === endOf(op);
@@ -103,7 +99,6 @@ export function animationPane(host, {model, change, paint, highlight, player, ca
     field("value").disabled = !atKey;
     if (!atKey) field("value").dataset.reason = "Select a keyframe to edit its value";
     else delete field("value").dataset.reason;
-    status.textContent = lintLoopSeams(doc).join("\n");
   }
   function synchronize() {
     const doc = model();

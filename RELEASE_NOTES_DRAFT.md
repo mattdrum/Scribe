@@ -1,5 +1,8 @@
 # SCRIBE alpha 1: release notes (draft)
 
+This draft describes main after the #147 alpha batch and the #149 REPEAT reader fix. Nothing here is
+tagged or published.
+
 SCRIBE is a compact binary format for pictures, forms, maps and drawings that fits on QR codes, mesh
 radio, Winlink/VARA and any other slow link. Ham radio is the first use; the format is general.
 
@@ -15,7 +18,7 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## What you get
 
-- A card that nests REPEATs into more steps than the render budget allows is now refused up front, with the usual safety-limit notice, instead of spinning until the budget runs out. A REPEAT also stops turning once the drawing limit is reached. This is a reader change only; no card or wire format changes, and existing cards render the same.
+- A card that nests REPEATs into more steps than the render budget allows is now refused up front, with the usual safety-limit notice, instead of spinning until the budget runs out (PR #149). A REPEAT that still fits the step budget can draw up to the 100,000-command cap, which takes about 3 s in the Python renderer; a REPEAT also stops turning once that drawing limit is reached. This is a reader change only; no card or wire format changes, and existing cards render the same.
 
 - Form revision 2 uses a dictionary binding and length-delimited keyed fields and columns. The same bytes fit ext 68 and type 41. Existing core forms retain their exact hash-free bytes. Later core dictionaries require their version and full SHA-256. A mismatched dictionary is rejected before its labels are used.
 
@@ -90,7 +93,11 @@ Fuzzing is evidence of resilience, not proof of security.
 
 Experimental sections may change between alphas (see `ROADMAP.md`). The FM bulletin is tested on
 simulated FM and acoustic channels, not yet on a real radio. QUILL and dictionary/regional-pack
-expansion are not in this release. The SCRIBE viewer workflow produces checksummed test installers for Windows, Linux, Apple silicon and arm64 Android. Android test builds use a new signing key per workflow run.
+expansion are not in this release. Decoder-parity tests (PR #142), the sample-identity refresh
+(PR #140) and WP2 (PR #93) are also not in this alpha. Reference-map place labels on zoomed-in
+template maps can be oversized (they are sized in map units); fix after the alpha. The SCRIBE viewer
+workflow produces checksummed test installers for Windows, Linux, Apple silicon and arm64 Android.
+Android test builds use a new signing key per workflow run.
 
 ## Under review for V1
 

@@ -129,10 +129,10 @@ for (const mobile of [false,true]) {
     await page.getByLabel("Card design").selectOption("5");
     const compact = await saved(page);
     await page.locator("#fill-form").click();
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
-    await expect(page.locator("#view")).toBeFocused();
-    await expect(page.locator('#tools [data-tool="select"]')).toBeInViewport();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator("#qso-form")).toBeVisible();
+    await expect(page.locator("#qso-form :focus")).toHaveCount(1);
+    await expect(page.locator("#qso-form")).toContainText(/callsign|RST|QTH|grid/i);
     expect(await saved(page)).toEqual(compact);
   });
 }

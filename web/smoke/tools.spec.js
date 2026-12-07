@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { pickTool } from "./tool-helper.mjs";
+import { pickTool, openLibBranch } from "./tool-helper.mjs";
 import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -136,11 +136,18 @@ test("dim", async ({ page }) => {
   await blank(page);
   await pickTool(page, "dim");
   await drag(page, 40, 60, 180, 60);
-  await placed(page, "XOP");
+  await placed(page, "TEXT");
+  await expect(page.locator("#tree")).toContainText("LINE");
+  await expect(page.locator("#tree")).not.toContainText("XOP");
+  await expect(page.locator("#verify")).not.toContainText("DIMS_NO_CONTEXT");
+  await expect(page.locator("#picture")).not.toContainText("DIMS_NO_CONTEXT");
+  await expect(page.locator("#status")).not.toContainText("DIMS_NO_CONTEXT");
 });
 
 test("select, resize and library symbol stay in the tree", async ({ page }) => {
   await blank(page);
+  await openLibBranch(page, "Circuit symbols");
+  await openLibBranch(page, "Passives");
   await page.locator("#libraries button", { hasText: "resistor" }).click();
   await page.locator("#view").click({ position: { x: 160, y: 120 } });
   await expect(page.locator("#tree")).toContainText("USE");

@@ -13,6 +13,7 @@ import { schematicRows, placeSchematics, partAt, describePart } from "./schemati
 import { radioControls } from "./radio/receiver.js";
 import { qsoCards } from "./qso-cards.js";
 import { OP_GROUPS, MORE_GROUPS, findEntry } from "./op-inserter.js";
+import { documentSolids, documentGradients, planPaints, resolvePaint, parseHex, cssOf } from "./document-colors.js";
 import { fitStroke, wrap as wrapStroke } from "./freehand/fit.mjs";
 import { mapDetail } from "./basemap.js";
 import { createPageNav } from "./pages.mjs";
@@ -130,6 +131,10 @@ const state = {
   fill: 0,
   width: 1,
   textSize: 18,
+  textFont: 0,
+  textWidth: 1,
+  textBold: false,
+  textStyle: "body",
   snap: true,
   grid: 8,
   icon: 128,
@@ -1029,7 +1034,37 @@ function onUp(ev) {
   if(state.tool==="circle"){finishDraw(objectOps(a[0],a[1],0,[["FILL",state.fill],["STROKE",state.stroke],["WIDTH",state.width],circlePath([0,0],[b[0]-a[0],b[1]-a[1]])]));return;}
   if (state.tool === "line" || state.tool === "arrow") finishDraw(lineOps(a, b, state.tool === "arrow"));
   else if (state.tool === "rect" || state.tool === "ellipse") finishDraw(boxOps(a, b, state.tool));
-  else if (state.tool === "dim") finishDraw([["XOP", 64, { $hex: dimHex(a, b) }]]);
+  else if (state.tool === "dim") finishDraw(dimOps(a, b));
+}
+
+// A 2D dimension is ordinary drawing commands (extension lines, a measured
+// label and arrowheads). XOP 64 only annotates a preceding M3_DRAW, so it
+// cannot stand alone on a flat card.
+function dimOps(a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const len = Math.hypot(dx, dy) || 1;
+  const ox = (-dy / len) * 16, oy = (dx / len) * 16;
+  const loc = q => [Math.round(q[0] - a[0]), Math.round(q[1] - a[1])];
+  const a2 = [a[0] + ox, a[1] + oy], b2 = [b[0] + ox, b[1] + oy];
+  const mid = [(a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2];
+  const ux = dx / len, uy = dy / len, ah = 6;
+  const arrow = (tip, inward) => {
+    const tx = tip[0] + ux * inward * ah, ty = tip[1] + uy * inward * ah;
+    return [
+      ["MOVE", loc([tx - uy * 3, ty + ux * 3])],
+      ["LINE", loc(tip)],
+      ["LINE", loc([tx + uy * 3, ty - ux * 3])],
+    ];
+  };
+  return objectOps(Math.round(a[0]), Math.round(a[1]), 0, [
+    ["STROKE", state.stroke || 1], ["FILL", 0], ["WIDTH", Math.max(1, state.width || 1)],
+    ["MOVE", loc(a)], ["LINE", loc(a2)],
+    ["MOVE", loc(b)], ["LINE", loc(b2)],
+    ["MOVE", loc(a2)], ["LINE", loc(b2)],
+    ...arrow(a2, 1), ...arrow(b2, -1),
+    ["TSIZE", 12], ["TCOLOR", state.stroke || 1], ["TALIGN", 1],
+    ["TEXT", loc(mid), String(Math.round(len))],
+  ]);
 }
 
 function lineOps(a,b,arrow,control=null) {
@@ -1052,6 +1087,8 @@ function placeClick(p) {
   if (state.tool === "text") {
     if (!label) { setStatus("Type the text first."); return; }
     finishDraw(objectOps(p[0], p[1], 0, [
+      ["FONT", state.textFont || 0],
+      ["WIDTH", Math.max(1, state.textWidth || 1)],
       ["TSIZE", state.textSize], ["TCOLOR", state.stroke || 1], ["TALIGN", 0], ["TEXT", [0, 4], label],
     ]));
     return;
@@ -1502,20 +1539,29 @@ function renderRepeat() {
 // Library browser: one place for symbols (by category, with thumbnails drawn by
 // the receiver itself), schematic parts, art, templates and samples.
 // ICS / emergency symbols already in the V1 libraries, gathered in one place
-// (cross-listed, so they only show under their own chip).
+// (cross-listed, so they only show under their own branch).
 const ICS_SYMBOLS = [536, 537, 549, 528, 529, 546, 530, 547, 531, 534, 533, 527, 553, 139, 545, 535, 555, 554];
+// Library 5, grouped by what the V1 set actually contains. No invented symbols.
+const CIRCUIT_GROUPS = [
+  ["passives", "Passives", [256, 257, 258, 259, 269, 275, 276]],
+  ["semiconductors", "Semiconductors", [260, 261, 262, 263]],
+  ["ics-opamps", "ICs and op-amps", [268]],
+  ["power", "Power and sources", [264, 266, 270, 271, 274]],
+  ["connectors", "Connectors and switches", [267, 277]],
+  ["rf", "RF and antennas", [265, 273, 279]],
+  ["audio", "Audio", [272, 278]],
+];
 const SYMBOL_CATEGORIES = [
-  ["ics", "ICS and emergency", "Libraries 2 and 10", () => ICS_SYMBOLS.map(id => [id, symbolName(id)])],
-  ["station", "Radio station", "Library 2", () => LIB2.slice(0, 4)],
-  ["signs", "Signs and field symbols", "Library 2", () => LIB2.slice(4)],
-  ["schematic", "Circuit symbols", "Library 5", () => LIB5],
-  ["markers", "Waypoint markers", "Library 10", () => LIB10.slice(0, 10)],
-  ["places", "Transport and places", "Library 10", () => LIB10.slice(10, 26)],
-  ["services", "Radio and field services", "Library 10", () => LIB10.slice(26)],
-  ["mine", "This drawing", "Your symbols", () => userSymbolIds(state.doc || { chunks: [] }).map(id => [id, `symbol ${id}`])],
+  ["station", "Radio station", "Library 2", () => LIB2.slice(0, 4), 131],
+  ["signs", "Signs and field", "Library 2", () => LIB2.slice(4).filter(([id]) => !ICS_SYMBOLS.includes(id)), 139],
+  ["schematic", "Circuit symbols", "Library 5", () => LIB5, 256],
+  ["ics", "ICS and emergency", "Libraries 2 and 10", () => ICS_SYMBOLS.map(id => [id, symbolName(id)]), 536],
+  ["markers", "Waypoint markers", "Library 10", () => LIB10.slice(0, 10), 512],
+  ["places", "Transport and places", "Library 10", () => LIB10.slice(10, 26).filter(([id]) => !ICS_SYMBOLS.includes(id)), 522],
+  ["services", "Radio and field services", "Library 10", () => LIB10.slice(26).filter(([id]) => !ICS_SYMBOLS.includes(id)), 538],
+  ["mine", "This drawing", "Your symbols", () => userSymbolIds(state.doc || { chunks: [] }).map(id => [id, `symbol ${id}`]), "star"],
 ];
 const GLYPH_STAR = "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.5-4.2 6.1-.7z";
-const CATEGORY_ICONS = { all: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", ics: 536, station: 128, signs: 139, schematic: 256, markers: 512, places: 522, services: 538, mine: GLYPH_STAR };
 const thumbCache = new Map();
 function symbolThumb(id) {
   if (thumbCache.has(id)) return thumbCache.get(id);
@@ -1530,74 +1576,128 @@ function symbolThumb(id) {
   thumbCache.set(id, svg);
   return svg;
 }
+function libOpenSet() {
+  if (!(state.libOpen instanceof Set)) state.libOpen = new Set(["station"]);
+  return state.libOpen;
+}
+function libBranch(host, key, title, icon, count, haystack, renderBody, forceOpen) {
+  const open = forceOpen || libOpenSet().has(key);
+  const details = document.createElement("details");
+  details.className = "lib-branch";
+  details.dataset.libKey = key;
+  details.open = open;
+  const summary = document.createElement("summary");
+  const glyph = typeof icon === "number" && state.api ? symbolThumb(icon) : `<svg class="cat-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPH_STAR}"/></svg>`;
+  summary.innerHTML = `<span class="lib-branch-icon" aria-hidden="true">${glyph}</span><span class="lib-branch-name">${title}</span><span class="lib-branch-count">${count}</span>`;
+  summary.title = haystack;
+  details.append(summary);
+  const body = document.createElement("div");
+  body.className = "lib-branch-body";
+  details.append(body);
+  details.addEventListener("toggle", () => {
+    if (details.open) libOpenSet().add(key);
+    else libOpenSet().delete(key);
+  });
+  host.append(details);
+  renderBody(body);
+  return details;
+}
+function libGrid(host, rows, tool, query, haystack) {
+  const grid = document.createElement("div");
+  grid.className = "lib lib-grid";
+  let n = 0;
+  for (const row of rows) {
+    const [id, name] = Array.isArray(row) ? row : [null, row];
+    const index = `${haystack} ${id ?? ""} ${name}`;
+    if (query && !index.toLowerCase().includes(query)) continue;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "lib-item";
+    if (tool === "part") button.title = `${name} · Library 9`;
+    else if (id !== null) button.title = `${name} · USE ${id}`;
+    const art = tool === "icon" && id !== null && state.api ? symbolThumb(id) : "";
+    button.innerHTML = art ? `<span class="thumb-box" aria-hidden="true">${art}</span>` : "";
+    const caption = document.createElement("span");
+    caption.className = "lib-name";
+    caption.textContent = name;
+    button.append(caption);
+    if (tool === "icon" && id === state.icon && state.tool === "icon") button.setAttribute("aria-pressed", "true");
+    button.addEventListener("click", () => {
+      if (tool === "part") { circuit.choose(id); return; }
+      if (id !== null) state.icon = id;
+      state.points = [];
+      state.draft = null;
+      state.tool = tool;
+      markTool();
+      renderLibraries();
+      setStatus(`Click the page to place ${name}. Shift-click places more.`);
+    });
+    grid.append(button);
+    n++;
+  }
+  if (n) host.append(grid);
+  return n;
+}
 function renderLibraries() {
   const host = $("libraries");
   const query = $("symbol-search").value.trim().toLowerCase();
-  const active = state.libCategory || "all";
-  const cats = $("lib-cats");
-  if (!cats.childElementCount && state.api) {
-    // Icon tabs: each collection shows one of its own symbols, drawn by the
-    // receiver, with its name as the tooltip and accessible label.
-    const glyph = d => `<svg class="cat-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-    for (const [key, label] of [["all", "All symbols"], ...SYMBOL_CATEGORIES.map(([k, l]) => [k, l])]) {
-      const chip = document.createElement("button");
-      chip.type = "button";
-      chip.dataset.cat = key;
-      chip.title = label;
-      chip.setAttribute("aria-label", label);
-      const rep = CATEGORY_ICONS[key];
-      chip.innerHTML = typeof rep === "number" ? symbolThumb(rep) || glyph(GLYPH_STAR) : glyph(rep);
-      chip.onclick = () => { state.libCategory = key; renderLibraries(); };
-      cats.append(chip);
-    }
-  }
-  for (const chip of cats.children) chip.setAttribute("aria-pressed", String(chip.dataset.cat === active));
-  $("lib-cat-name").textContent = query ? `Search: ${query}` : (active === "all" ? "All symbols" : SYMBOL_CATEGORIES.find(([k]) => k === active)?.[1] || "");
   host.replaceChildren();
-  const groups = [];
-  for (const [key, section, library, rows] of SYMBOL_CATEGORIES) {
-    if (!query && active !== "all" && active !== key) continue;
-    if (key === "ics" && active !== "ics") continue;
-    groups.push([`${library} · ${section}`, `${library} ${section}`, rows(), "icon"]);
-  }
-  if (query && circuit) for (const [section, rows] of circuit.sections) groups.push([`Library 9 · ${section}`, `Library 9 Schematic parts ${section}`, rows, "part"]);
-  for (const [heading, haystack, rows, tool] of groups) {
-    const grid = document.createElement("div");
-    grid.className = "lib lib-grid";
-    for (const row of rows) {
-      const [id, name] = Array.isArray(row) ? row : [null, row];
-      if (!`${haystack} ${id ?? ""} ${name}`.toLowerCase().includes(query)) continue;
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "lib-item";
-      if (tool === "part") button.title = name + " · Library 9";
-      else if (id !== null) button.title = `${name} · USE ${id}`;
-      const art = tool === "icon" && id !== null && state.api ? symbolThumb(id) : "";
-      button.innerHTML = art ? `<span class="thumb-box" aria-hidden="true">${art}</span>` : "";
-      const caption = document.createElement("span");
-      caption.className = "lib-name";
-      caption.textContent = name;
-      button.append(caption);
-      if (tool === "icon" && id === state.icon && state.tool === "icon") button.setAttribute("aria-pressed", "true");
-      button.addEventListener("click", () => {
-        if (tool === "part") { circuit.choose(id); return; }
-        if (id !== null) state.icon = id;
-        state.points = [];
-        state.draft = null;
-        state.tool = tool;
-        markTool();
-        renderLibraries();
-        setStatus(`Click the page to place ${name}. Shift-click places more.`);
-      });
-      grid.append(button);
+  $("lib-cats") && ($("lib-cats").hidden = true);
+  $("lib-cat-name") && ($("lib-cat-name").hidden = true);
+  let shown = 0;
+  for (const [key, title, library, rowsFn, icon] of SYMBOL_CATEGORIES) {
+    if (key === "ics") {
+      // ICS stays its own branch; it is not also listed under the source libraries.
     }
-    if (!grid.childElementCount) continue;
-    const label = document.createElement("h4");
-    label.textContent = heading;
-    host.append(label, grid);
+    const rows = rowsFn();
+    const haystack = `${library} ${title}`;
+    if (key === "schematic") {
+      const branch = document.createElement("div");
+      let total = 0, any = false;
+      const kids = document.createElement("div");
+      for (const [sub, subTitle, ids] of CIRCUIT_GROUPS) {
+        const subRows = ids.map(id => [id, symbolName(id)]);
+        const match = !query || subRows.some(([id, name]) => `${haystack} ${subTitle} ${id} ${name}`.toLowerCase().includes(query));
+        if (query && !match) continue;
+        const wrap = document.createElement("div");
+        const count = libGrid(wrap, subRows, "icon", query, `${haystack} ${subTitle}`);
+        if (!count) continue;
+        total += subRows.length;
+        any = true;
+        libBranch(kids, `circuit-${sub}`, subTitle, ids[0], count, `Library 5 ${subTitle}`, body => body.append(...wrap.childNodes), !!query);
+      }
+      if (!any && query) continue;
+      libBranch(host, key, title, icon, LIB5.length, haystack, body => body.append(kids), !!query);
+      shown++;
+      continue;
+    }
+    if (query && !rows.some(([id, name]) => `${haystack} ${id} ${name}`.toLowerCase().includes(query)) && !haystack.toLowerCase().includes(query)) continue;
+    if (!rows.length && key === "mine" && !query) continue;
+    const wrap = document.createElement("div");
+    const count = libGrid(wrap, rows, "icon", query, haystack);
+    if (!count && query) continue;
+    libBranch(host, key, title, icon, rows.length, haystack, body => body.append(...wrap.childNodes), !!query);
+    shown++;
   }
+  if (circuit) renderPartsTree(query);
   circuit?.refresh();
-  if (!host.childElementCount) host.textContent = "No matching symbols or parts.";
+  if (!shown) host.textContent = "No matching symbols.";
+}
+function renderPartsTree(query = $("symbol-search")?.value.trim().toLowerCase() || "") {
+  const host = $("parts-tree");
+  if (!host || !circuit) return;
+  host.replaceChildren();
+  const onParts = $("library-browser")?.dataset.lib === "parts";
+  for (const [section, rows] of circuit.sections) {
+    const haystack = `Library 9 ${section}`;
+    if (query && !rows.some(r => `${haystack} ${r[0]} ${r[1]}`.toLowerCase().includes(query)) && !haystack.toLowerCase().includes(query)) continue;
+    const wrap = document.createElement("div");
+    const count = libGrid(wrap, rows, "part", query, haystack);
+    if (!count) continue;
+    libBranch(host, `part-${section}`, section, "star", count, haystack, body => body.append(...wrap.childNodes), !!query);
+  }
+  host.hidden = !onParts && !query;
+  if (query && !host.querySelector(".lib-branch")) host.hidden = true;
 }
 
 async function loadArtLibrary() {
@@ -1638,9 +1738,11 @@ function insertArt(bytes, item) {
 }
 
 function showLibrary(section) {
+  showDock("library-browser");
   const target = document.querySelector(`#library-browser [data-lib="${section}"]`);
   if (!target) return;
   if (["symbols", "parts", "art"].includes(section) && !state.editing && admitted) setEditMode(true);
+  $("library-browser").dataset.lib = section;
   for (const button of document.querySelectorAll(".lib-tabs [data-lib-jump]")) button.setAttribute("aria-pressed", String(button.dataset.libJump === section));
   if (target.tagName === "DETAILS") target.open = true;
   const inner = target.querySelector("details");
@@ -1658,7 +1760,84 @@ function chooseTool(id) {
   drawOverlay();
 }
 
+// Hershey faces. "Bold" in the text tool is a heavier pen on a single-stroke
+// face, never a jump to a duplex/triplex face (those look hollow at WIDTH >= 2).
+const TEXT_FACES = [
+  [0, "futural", false], [2, "rowmans", false], [5, "timesr", false], [7, "timesi", false],
+  [9, "scripts", false], [11, "cursive", false], [13, "greek", false],
+  [1, "futuram", true], [3, "rowmand", true], [4, "rowmant", true],
+  [6, "timesrb", true], [8, "timesib", true], [10, "scriptc", true], [12, "gothiceng", true],
+  [14, "cyrillic", true], [15, "markers", false], [16, "meteorology", false],
+  [17, "symbolic", true], [18, "japanese", true], [19, "music", true],
+];
+const MULTI_STROKE_FACES = new Set(TEXT_FACES.filter(r => r[2]).map(r => r[0]));
+const SIMPLEX_PAIR = { 1: 0, 3: 2, 4: 2, 6: 5, 8: 7, 10: 9, 12: 0, 14: 0 };
+function fillTextFaces() {
+  const sel = $("text-face");
+  if (!sel || sel.options.length) return;
+  for (const [id, name, multi] of TEXT_FACES) {
+    sel.append(new Option(multi ? `${name} (multi-stroke)` : name, String(id)));
+  }
+}
+function syncTextOptions() {
+  fillTextFaces();
+  if ($("text-face")) $("text-face").value = String(state.textFont || 0);
+  if ($("text-size")) $("text-size").value = String(state.textSize || 18);
+  if ($("text-width")) $("text-width").value = String(state.textWidth || 1);
+  if ($("text-bold")) $("text-bold").checked = !!state.textBold;
+  if ($("text-style")) $("text-style").value = state.textStyle || "body";
+  warnTextFace();
+}
+function warnTextFace() {
+  const warn = $("text-face-warn");
+  if (!warn) return;
+  const hollow = MULTI_STROKE_FACES.has(state.textFont) && (state.textWidth || 1) >= 2;
+  warn.hidden = !hollow;
+}
+function applyTextStyle(role) {
+  state.textStyle = role;
+  if (role === "title") {
+    // Title: the simplex sans face with a heavier pen, not a bold Hershey face.
+    state.textFont = 0;
+    state.textSize = 32;
+    state.textWidth = Math.max(3, state.textWidth || 1);
+    state.textBold = true;
+  } else {
+    state.textSize = 18;
+    if (state.textBold) state.textWidth = Math.max(3, state.textWidth || 1);
+    else state.textWidth = 1;
+  }
+  syncTextOptions();
+}
+function setTextBold(on) {
+  state.textBold = on;
+  if (on && MULTI_STROKE_FACES.has(state.textFont)) {
+    state.textFont = SIMPLEX_PAIR[state.textFont] ?? 0;
+  }
+  if (on) state.textWidth = Math.max(3, state.textWidth || 1);
+  else state.textWidth = 1;
+  syncTextOptions();
+}
+function bindTextOptions() {
+  fillTextFaces();
+  $("text-face").addEventListener("change", () => {
+    state.textFont = Number($("text-face").value) || 0;
+    warnTextFace();
+  });
+  $("text-size").addEventListener("change", () => {
+    state.textSize = Math.max(4, Number($("text-size").value) || 18);
+  });
+  $("text-width").addEventListener("change", () => {
+    state.textWidth = Math.max(1, Number($("text-width").value) || 1);
+    state.textBold = state.textWidth >= 3;
+    if ($("text-bold")) $("text-bold").checked = state.textBold;
+    warnTextFace();
+  });
+  $("text-bold").addEventListener("change", () => setTextBold($("text-bold").checked));
+  $("text-style").addEventListener("change", () => applyTextStyle($("text-style").value));
+}
 function markTool() {
+  syncTextOptions();
   for (const group of document.querySelectorAll("#draw-panel .opt[data-for]")) {
     group.hidden = !group.dataset.for.split(" ").includes(state.tool);
   }
@@ -1799,21 +1978,45 @@ function buildTools() {
 function paintSwatches() {
   const chip = (id, n) => {
     const span = $(id).firstElementChild;
-    span.style.background = n ? PALETTE[n - 1] : "";
-    span.classList.toggle("none", !n);
-    $(id).title = $(id).title.replace(/ ·.*$/, "") + " · " + (n ? PALETTE_NAMES[n - 1] : "None");
+    const paint = resolvePaint(state.doc || { chunks: [] }, n);
+    span.style.background = paint.css;
+    span.classList.toggle("none", !!paint.none);
+    const base = $(id).getAttribute("aria-label") || $(id).title.replace(/ ·.*$/, "");
+    $(id).title = paint.none ? `${base} · None` : `${base} · ${paint.title || PALETTE_NAMES[n - 1] || paint.hex || "Colour"}`;
   };
   chip("stroke-chip", state.stroke);
   chip("fill-chip", state.fill);
 }
-function setColour(which, n) {
+function setColour(which, n, already = false) {
   state[which] = n;
   if (n) state.recentColors = [n, ...(state.recentColors || []).filter(c => c !== n)].slice(0, 8);
   paintSwatches();
   if (state.editing && admitted && state.selected.length && state.tool !== "fill") {
-    applyPaint(state.selected, which === "stroke" ? "STROKE" : "FILL", n);
-  }
+    applyPaint(state.selected, which === "stroke" ? "STROKE" : "FILL", n, already);
+  } else if (already) refresh("Edited.");
   $("palette-pop")?.remove();
+}
+function paletteBytes(ops) {
+  if (!ops.length) return 0;
+  try {
+    const pack = doc => state.api.encode(JSON.stringify(doc)).length;
+    const next = clone(state.doc);
+    const h = next.chunks.find(c => c.type === "H");
+    (h.ops ||= []).push(...ops);
+    return pack(next) - pack(state.doc);
+  } catch {
+    return ops.reduce((n, op) => n + (op[0] === "COLORA" ? 6 : op[0] === "COLOR" ? 5 : 8), 0);
+  }
+}
+function commitPaletteOps(ops, which, paint) {
+  if (!state.doc || !admitted) return;
+  snapshot();
+  if (ops.length) {
+    const h = state.doc.chunks.find(c => c.type === "H");
+    if (!h) { setStatus("This card has no header to hold a colour."); return; }
+    (h.ops ||= []).push(...ops);
+  }
+  setColour(which, which === "stroke" ? paint || 1 : paint, true);
 }
 function swapColors() {
   [state.stroke, state.fill] = [state.fill || 1, state.stroke];
@@ -1830,22 +2033,45 @@ function togglePalette(which) {
   pop.setAttribute("aria-label", which === "stroke" ? "Stroke colour" : "Fill colour");
   const label = text => Object.assign(document.createElement("p"), { className: "pop-label", textContent: text });
   const choose = n => setColour(which, which === "stroke" ? n || 1 : n);
-  const recent = (state.recentColors || []).filter(Boolean);
-  if (recent.length || which === "fill") {
-    pop.append(label(which === "fill" ? "Recent and none" : "Recent"));
+  const swatchBtn = (title, css, onClick, extra = "") => {
+    const b = Object.assign(document.createElement("button"), { type: "button", className: "swatch" + extra, title });
+    if (css) b.style.background = css;
+    b.onclick = onClick;
+    return b;
+  };
+  if (which === "fill") {
+    pop.append(label("None"));
+    const none = swatchBtn("No fill", "", () => choose(0), " none-swatch");
+    none.textContent = "∅";
+    none.setAttribute("aria-pressed", String(!state.fill));
     const row = document.createElement("div");
     row.className = "swatches recent-row";
-    if (which === "fill") {
-      const none = Object.assign(document.createElement("button"), { type: "button", className: "swatch", textContent: "∅", title: "No fill" });
-      none.setAttribute("aria-pressed", String(!state.fill));
-      none.onclick = () => choose(0);
-      row.append(none);
-    }
+    row.append(none);
+    pop.append(row);
+  }
+  const recent = (state.recentColors || []).filter(Boolean);
+  if (recent.length) {
+    pop.append(label("Recent"));
+    const row = document.createElement("div");
+    row.className = "swatches recent-row";
     for (const n of recent) {
-      const b = Object.assign(document.createElement("button"), { type: "button", className: "swatch", title: `Recent · ${PALETTE_NAMES[n - 1]}` });
-      b.style.background = PALETTE[n - 1];
-      b.onclick = () => choose(n);
-      row.append(b);
+      const paint = resolvePaint(state.doc, n);
+      row.append(swatchBtn(paint.title || `Recent · ${PALETTE_NAMES[n - 1] || n}`, paint.css, () => choose(n)));
+    }
+    pop.append(row);
+  }
+  const solids = documentSolids(state.doc);
+  const grads = documentGradients(state.doc);
+  if (solids.length || grads.length) {
+    pop.append(label("Document colours"));
+    const row = document.createElement("div");
+    row.className = "swatches recent-row";
+    for (const p of solids) {
+      row.append(swatchBtn(`${cssOf(p.r, p.g, p.b, 255)}${p.a < 255 ? ` / ${p.a}` : ""} · slot ${p.slot}`, p.css, () => choose(p.slot + 1)));
+    }
+    for (const g of grads) {
+      const paint = resolvePaint(state.doc, g.slot + 1);
+      row.append(swatchBtn(paint.title, paint.css, () => choose(g.slot + 1), " grad"));
     }
     pop.append(row);
   }
@@ -1854,20 +2080,160 @@ function togglePalette(which) {
   grid.className = "swatches";
   pop.append(grid);
   swatches(grid, () => state[which], choose, false);
+  const actions = document.createElement("div");
+  actions.className = "pop-actions";
+  const customBtn = Object.assign(document.createElement("button"), { type: "button", textContent: "Custom…" });
+  const gradBtn = Object.assign(document.createElement("button"), { type: "button", textContent: "Gradient…" });
+  actions.append(customBtn, gradBtn);
+  pop.append(actions);
+  const panels = document.createElement("div");
+  pop.append(panels);
+  function placePop() {
+    const r = $(which + "-chip").getBoundingClientRect(), f = pop.getBoundingClientRect();
+    const narrowBar = r.bottom > innerHeight - 80;
+    pop.style.position = "fixed";
+    pop.style.left = `${Math.max(4, Math.min(narrowBar ? r.left : r.right + 6, innerWidth - f.width - 4))}px`;
+    pop.style.top = `${Math.max(4, narrowBar ? r.top - f.height - 6 : Math.min(r.top, innerHeight - f.height - 4))}px`;
+    pop.style.bottom = "auto";
+  }
+  customBtn.onclick = () => showCustomPanel(pop, panels, which, placePop);
+  gradBtn.onclick = () => showGradientPanel(pop, panels, which, placePop);
   document.body.append(pop);
-  // Fixed so the palette column's scrolling never clips it.
-  const r = $(which + "-chip").getBoundingClientRect(), f = pop.getBoundingClientRect();
-  const narrowBar = r.bottom > innerHeight - 80;
-  pop.style.position = "fixed";
-  pop.style.left = `${Math.max(4, Math.min(narrowBar ? r.left : r.right + 6, innerWidth - f.width - 4))}px`;
-  pop.style.top = `${Math.max(4, narrowBar ? r.top - f.height - 6 : Math.min(r.top, innerHeight - f.height - 4))}px`;
-  pop.style.bottom = "auto";
+  placePop();
   grid.querySelector("button[aria-pressed=true]")?.focus();
 }
+function rgbaFromInputs(hexBox, alphaBox) {
+  const parsed = parseHex(hexBox.value) || parseHex("#000000");
+  parsed.a = Number(alphaBox.value);
+  return parsed;
+}
+function showCustomPanel(pop, host, which, placePop) {
+  host.replaceChildren();
+  const current = resolvePaint(state.doc || { chunks: [] }, state[which]);
+  const seed = parseHex(current.hex || "#336699") || { r: 51, g: 102, b: 153, a: 255 };
+  if (current.a != null) seed.a = current.a;
+  const panel = document.createElement("div");
+  panel.className = "custom-panel";
+  panel.innerHTML = `<p class="pop-label">Custom colour</p>
+    <div class="custom-row">
+      <input id="custom-color" type="color" aria-label="Colour" value="${cssOf(seed.r, seed.g, seed.b)}">
+      <input id="custom-hex" type="text" spellcheck="false" maxlength="9" aria-label="Hex colour" value="${cssOf(seed.r, seed.g, seed.b)}">
+    </div>
+    <div class="custom-row">
+      <label for="custom-alpha">Opacity</label>
+      <input id="custom-alpha" type="range" min="0" max="255" value="${seed.a}">
+      <output id="custom-alpha-out" for="custom-alpha">${Math.round(seed.a / 255 * 100)}%</output>
+    </div>
+    <p id="custom-cost" class="cost-note"></p>
+    <button type="button" id="custom-use" class="primary">Use colour</button>`;
+  host.append(panel);
+  const color = panel.querySelector("#custom-color");
+  const hex = panel.querySelector("#custom-hex");
+  const alpha = panel.querySelector("#custom-alpha");
+  const out = panel.querySelector("#custom-alpha-out");
+  const cost = panel.querySelector("#custom-cost");
+  const sync = from => {
+    if (from === "color") hex.value = color.value;
+    else if (from === "hex") {
+      const p = parseHex(hex.value);
+      if (p) { color.value = cssOf(p.r, p.g, p.b); if (hex.value.replace("#","").length >= 8) alpha.value = p.a; }
+    }
+    out.textContent = `${Math.round(Number(alpha.value) / 255 * 100)}%`;
+    const { r, g, b, a } = rgbaFromInputs(hex, alpha);
+    const plan = planPaints(state.doc);
+    const paint = plan.solid(r, g, b, a);
+    const bytes = paletteBytes(plan.ops());
+    cost.textContent = bytes
+      ? `${bytes} B to add this colour once, then free to reuse.`
+      : a === 255 && paint <= 16
+        ? "Standard palette. Costs nothing extra."
+        : "Already in this card. Reusing it costs nothing.";
+  };
+  color.oninput = () => sync("color");
+  hex.oninput = () => sync("hex");
+  alpha.oninput = () => sync("alpha");
+  panel.querySelector("#custom-use").onclick = () => {
+    const { r, g, b, a } = rgbaFromInputs(hex, alpha);
+    const plan = planPaints(state.doc);
+    const paint = plan.solid(r, g, b, a);
+    commitPaletteOps(plan.ops(), which, paint);
+  };
+  sync();
+  hex.focus();
+  hex.select();
+  placePop();
+}
+function showGradientPanel(pop, host, which, placePop) {
+  host.replaceChildren();
+  const box = state.selected[0] && boxes(state.doc).get(state.selected[0]);
+  const { w, h } = pageSize(state.doc);
+  const x = box ? box.x : 0, y = box ? box.y : 0, bw = box ? box.w : w, bh = box ? box.h : h;
+  const panel = document.createElement("div");
+  panel.className = "grad-panel";
+  panel.innerHTML = `<p class="pop-label">Gradient</p>
+    <div class="custom-row" role="group" aria-label="Gradient kind">
+      <label><input type="radio" name="grad-kind" value="LINGRAD" checked> Linear</label>
+      <label><input type="radio" name="grad-kind" value="RADGRAD"> Radial</label>
+    </div>
+    <div id="grad-stops"></div>
+    <button type="button" id="grad-add">Add a stop</button>
+    <p id="grad-cost" class="cost-note"></p>
+    <button type="button" id="grad-use" class="primary">Use gradient</button>`;
+  host.append(panel);
+  const stops = [
+    { offset: 0, r: 0, g: 0, b: 0, a: 255 },
+    { offset: 255, r: 255, g: 255, b: 255, a: 255 },
+  ];
+  const list = panel.querySelector("#grad-stops");
+  const cost = panel.querySelector("#grad-cost");
+  const kind = () => panel.querySelector("[name=grad-kind]:checked").value;
+  function plan() {
+    const p = planPaints(state.doc);
+    const geometry = kind() === "RADGRAD"
+      ? { cx: Math.round(x + bw / 2), cy: Math.round(y + bh / 2), r: Math.max(4, Math.round(Math.min(bw, bh) / 2)) }
+      : { x1: Math.round(x), y1: Math.round(y + bh / 2), x2: Math.round(x + bw), y2: Math.round(y + bh / 2) };
+    const paint = p.gradient(kind(), geometry, stops);
+    return { paint, ops: p.ops() };
+  }
+  function renderStops() {
+    list.replaceChildren();
+    stops.forEach((st, i) => {
+      const row = document.createElement("div");
+      row.className = "custom-row";
+      row.innerHTML = `<input type="color" aria-label="Stop ${i + 1} colour" value="${cssOf(st.r, st.g, st.b)}">
+        <input type="range" min="0" max="255" value="${st.offset}" aria-label="Stop ${i + 1} offset">
+        <span>${Math.round(st.offset / 255 * 100)}%</span>
+        ${stops.length > 2 ? `<button type="button" data-del="${i}" aria-label="Remove stop">×</button>` : ""}`;
+      const [c, o, cap] = row.querySelectorAll("input, span");
+      c.oninput = () => { const p = parseHex(c.value); if (p) { st.r = p.r; st.g = p.g; st.b = p.b; estimate(); } };
+      o.oninput = () => { st.offset = Number(o.value); cap.textContent = `${Math.round(st.offset / 255 * 100)}%`; estimate(); };
+      row.querySelector("[data-del]")?.addEventListener("click", () => { stops.splice(i, 1); renderStops(); });
+      list.append(row);
+    });
+    estimate();
+  }
+  function estimate() {
+    const { ops } = plan();
+    const bytes = paletteBytes(ops);
+    cost.textContent = bytes ? `${bytes} B to add this gradient once, then free to reuse.` : "Already in this card. Reusing it costs nothing.";
+  }
+  panel.querySelector("#grad-add").onclick = () => {
+    if (stops.length >= 8) return;
+    stops.splice(stops.length - 1, 0, { offset: 128, r: 128, g: 128, b: 128, a: 255 });
+    renderStops();
+  };
+  panel.querySelectorAll("[name=grad-kind]").forEach(r => r.onchange = estimate);
+  panel.querySelector("#grad-use").onclick = () => {
+    const { paint, ops } = plan();
+    commitPaletteOps(ops, which, paint);
+  };
+  renderStops();
+  placePop();
+}
 // Set STROKE or FILL (and text colour with stroke) on each selected object.
-function applyPaint(ids, key, value) {
+function applyPaint(ids, key, value, already = false) {
   if (!admitted || !state.editing) return;
-  snapshot();
+  if (!already) snapshot();
   let changed = 0;
   editAndRemap(() => {
     const hits = ids.map(id => resolve(state.doc, id)).filter(hit => hit?.op)
@@ -2514,6 +2880,27 @@ async function openSample(item, { onlyIfEmpty = false } = {}) {
 }
 
 const narrow = matchMedia("(max-width: 860px)");
+function showDock(id) {
+  const dock = document.querySelector("aside.dock");
+  if (!dock) return;
+  state.dockTab = id;
+  dock.dataset.dock = id;
+  for (const btn of document.querySelectorAll(".dock-tabs [data-dock]")) {
+    btn.setAttribute("aria-selected", String(btn.dataset.dock === id));
+  }
+}
+function bindDockTabs() {
+  const tabs = document.querySelector(".dock-tabs");
+  if (!tabs) return;
+  tabs.addEventListener("click", ev => {
+    const btn = ev.target.closest("[data-dock]");
+    if (!btn) return;
+    showDock(btn.dataset.dock);
+    const panel = document.getElementById(btn.dataset.dock) || document.querySelector("." + btn.dataset.dock);
+    panel?.scrollTo?.(0, 0);
+  });
+  showDock(state.dockTab || "library-browser");
+}
 function layoutControls() {
   for (const id of ["qso-library", "sample-library", "card-details"]) $(id).open = !narrow.matches;
   if (narrow.matches) $("mobile-actions").append($("document-actions"));
@@ -2608,6 +2995,10 @@ function bindMenus() {
       else if (item.dataset.useTool) { if (!state.editing && admitted) setEditMode(true); chooseTool(item.dataset.useTool); }
       else if (item.dataset.panel) {
         const panel = $(item.dataset.panel) || document.querySelector("." + item.dataset.panel);
+        if (panel.closest("aside.dock")) {
+          const tab = panel.id === "props-panel" ? "props-panel" : panel.classList.contains("tree-panel") || panel.id === "op-inserter" ? "tree-panel" : "library-browser";
+          showDock(tab);
+        }
         if (panel.tagName === "DETAILS") panel.open = true;
         panel.scrollIntoView({ block: "start" });
       }
@@ -2692,6 +3083,23 @@ async function main() {
       return refresh("Applied form data.");
     }
   });
+  const icsForm = $("fill-form").onclick;
+  $("fill-form").onclick = ev => {
+    // A templated QSL card's own fields live in the card form, not in an ICS record.
+    if (cardForm?.active) {
+      ev?.preventDefault?.();
+      showLibrary("templates");
+      const panel = $("qso-library");
+      panel.open = true;
+      const dock = panel.closest("aside.dock");
+      if (dock) dock.scrollTop = Math.max(0, panel.offsetTop - 8);
+      $("qso-form").querySelector("input, select, textarea")?.focus();
+      setStatus("Edit this card’s QSL fields here.");
+      return;
+    }
+    icsForm?.(ev);
+  };
+
   circuit = circuitEditor(state, {
     snapshot, refresh, inspectDetail, markTool, drawOverlay, setStatus,
   });
@@ -2746,6 +3154,7 @@ async function main() {
   $("symbol-search").addEventListener("input", renderLibraries);
   renderLibraries();
   loadArtLibrary();
+  bindDockTabs();
   bindMenus();
   bindOpInserter();
   $("new").addEventListener("click", newDrawing);
@@ -2842,6 +3251,7 @@ async function main() {
   }, { passive: false });
   $("smooth").addEventListener("input", () => { $("smooth-out").textContent = $("smooth").value; });
   $("width").addEventListener("change", () => { state.width = Math.max(1, Number($("width").value) || 1); });
+  bindTextOptions();
   const view = $("view");
   bindZoom();
   view.addEventListener("pointerdown", onDown);

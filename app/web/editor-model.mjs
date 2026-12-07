@@ -244,7 +244,7 @@ export function summary(op) {
   if (n === "ELLIPSE") return `${op[2]}×${op[3]}`;
   if (n === "TRANSLATE") return `${op[1]}, ${op[2]}`;
   if (n === "ROTATE") return `${((op[1] || 0) / 1024 * 360).toFixed(0)}°`;
-  if (n === "STROKE" || n === "FILL" || n === "WIDTH" || n === "TSIZE" || n === "TCOLOR") return String(op[1]);
+  if (n === "STROKE" || n === "FILL" || n === "WIDTH" || n === "TSIZE" || n === "TCOLOR" || n === "FONT" || n === "TALIGN" || n === "COLOR" || n === "COLORA") return String(op[1]);
   if (n === "QR") return String(op[4] || "").slice(0, 18);
   if (n === "GEOMARK") return String(op[4] || "pin");
   if (n === "CHART") return `${op[2]}×${op[3]}`;

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { pickTool } from "./tool-helper.mjs";
+import { pickTool, openLibBranch } from "./tool-helper.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -54,20 +54,22 @@ test("every drawing tool is on screen without scrolling at 1280×800 and on a ph
   await expect(page.locator('#tools [data-tool="select"]')).toBeInViewport({ ratio: 1 });
 });
 
-test("the Library browser filters by category, shows drawn thumbnails and inserts symbols and art", async ({ page }) => {
+test("the Library browser is a collapsible tree with named categories and inserts symbols and art", async ({ page }) => {
   await blank(page);
   const library = page.locator("#libraries");
-  await page.locator('#lib-cats button[aria-label="Circuit symbols"]').click();
-  await expect(page.locator("#lib-cat-name")).toHaveText("Circuit symbols");
-  await expect(library.locator("h4")).toHaveCount(1);
+  await expect(library.locator(".lib-branch > summary .lib-branch-name")).toContainText(["Radio station", "Circuit symbols", "ICS and emergency"]);
+  await expect(library).not.toContainText(/Library \d/);
+  await openLibBranch(page, "Circuit symbols");
+  await openLibBranch(page, "Passives");
   await expect(library.getByRole("button", { name: "resistor", exact: true }).locator(".thumb-box svg")).toHaveCount(1);
   await library.getByRole("button", { name: "resistor", exact: true }).click();
   await expect(page.locator('#tools [data-tool="icon"]')).toHaveAttribute("aria-pressed", "true");
   const [x, y] = await canvasPoint(page, 0.3, 0.4);
   await page.mouse.click(x, y);
   await expect(page.locator("#tree")).toContainText("USE");
-  await page.locator('#lib-cats button[aria-label="All symbols"]').click();
-  expect(await library.locator("h4").count()).toBeGreaterThan(4);
+  await page.locator("#symbol-search").fill("command post");
+  await expect(library.getByRole("button", { name: "command post", exact: true })).toHaveCount(1);
+  await expect(library.locator('.lib-branch').filter({ hasText: "ICS and emergency" })).toHaveJSProperty("open", true);
   await page.getByRole("button", { name: "Library section: art" }).click();
   await page.locator("#art-library button", { hasText: "SCRIBE logo" }).click();
   await expect(page.locator("#status")).toContainText("Edited");
@@ -239,7 +241,7 @@ test("a card built only through the UI uses every V1 drawing-command class", asy
     "P_MOVE", "P_LINE", "P_LINES", "P_CUBIC", "P_CUBICS", "P_SCUBIC", "P_SCUBICS", "P_QUAD", "P_QUADS", "P_TQUAD", "P_TQUADS",
     "P_CATMULL", "P_CATMULL_CL", "P_BSPLINE", "P_BSPLINE_CL", "P_CLOSE", "P_END", "TEXT", "FIELD", "TABLE", "TEXTPATH", "QR", "CHART",
     "MAPVIEW", "GEOPATH", "GEOMARK", "PUSH", "POP", "TRANSLATE", "SCALE", "ROTATE", "MATRIX", "USE", "REPEAT", "OBJ", "OBJ_END",
-    "LINK", "IMAGE", "XOP", "FILL", "STROKE", "WIDTH", "FONT", "TSIZE", "TALIGN", "TCOLOR", "CAPJOIN", "DASH", "SHIFT", "ALPHA",
+    "LINK", "IMAGE", "FILL", "STROKE", "WIDTH", "FONT", "TSIZE", "TALIGN", "TCOLOR", "CAPJOIN", "DASH", "SHIFT", "ALPHA",
     "MARKERS", "DASHOFF", "COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"];
   // Plus every audio, animation, record, map-overlay and 3D command the inserter lists.
   for (const label of labels) expected.push(label.split(" ")[0]);
@@ -264,20 +266,19 @@ test("at 800×800 the canvas, tools and Library are all on screen", async ({ pag
   await expect(page.locator("#picture svg")).toBeInViewport();
   await expect(page.locator('#tools [data-tool="select"]')).toBeInViewport();
   await expect(page.locator("#symbol-search")).toBeInViewport();
+  await expect(page.locator('.dock-tabs [data-dock="library-browser"]')).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator('.dock-tabs [data-dock="tree-panel"]')).toBeVisible();
   await expect(page.locator("#libraries .lib-item").first()).toBeInViewport();
 });
 
 test("ICS and emergency symbols have their own Library category", async ({ page }) => {
   await blank(page);
-  await page.locator('#lib-cats [data-cat="ics"]').click();
   const lib = page.locator("#libraries");
-  await expect(lib).toContainText("ICS and emergency");
+  await openLibBranch(page, "ICS and emergency");
   for (const name of ["command post", "eoc", "aid station", "hospital", "fire truck"]) await expect(lib.getByRole("button", { name, exact: true })).toBeVisible();
   await lib.getByRole("button", { name: "command post", exact: true }).click();
   await page.locator("#view").click({ position: { x: 200, y: 150 } });
   await expect(page.locator("#tree")).toContainText("USE");
-  // Cross-listed: the All view shows each symbol once, under its home library.
-  await page.locator('#lib-cats [data-cat="all"]').click();
   await expect(lib.getByRole("button", { name: "command post", exact: true })).toHaveCount(1);
 });
 
@@ -296,18 +297,16 @@ test("Share hands over the .sbrd file, saving it when the browser cannot share f
   await expect(page.locator("#menubar").getByRole("button", { name: "Share…" })).toBeVisible();
 });
 
-test("Fill form data on a QSL template points to the card's own fields", async ({ page }) => {
+test("Fill form data on a QSL template opens the card's own fields, not an ICS form", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 850 });
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
   await page.getByLabel("Card design").selectOption({ label: "Classic QSL (landscape)" });
   await page.locator("#fill-form").click();
-  const dialog = page.getByRole("dialog", { name: "Form data entry" });
-  await expect(dialog).toContainText("This QSL card’s own fields");
-  await dialog.getByRole("button", { name: "Edit this card’s QSL fields" }).click();
-  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Form data entry" })).toHaveCount(0);
   await expect(page.locator("#qso-form")).toBeInViewport();
   await expect(page.locator("#qso-form :focus")).toHaveCount(1);
+  await expect(page.locator("#qso-form")).toContainText(/callsign|RST|QTH|grid/i);
 });
 
 const selBox = page => page.locator("#overlay rect.sel");
@@ -454,4 +453,86 @@ test("zoom to 400% around the pointer, edit there, then fit", async ({ page }) =
   const fitted = await page.locator("#picture svg").boundingBox();
   const stage = await view.boundingBox();
   expect(fitted.width).toBeLessThanOrEqual(stage.width);
+});
+
+test("Dim on a blank 2D card draws a measured dimension, not XOP 64", async ({ page }) => {
+  await blank(page);
+  await pickTool(page, "dim");
+  await page.locator("#view").dragTo(page.locator("#view"), { sourcePosition: { x: 80, y: 120 }, targetPosition: { x: 260, y: 120 } });
+  await expect(page.locator("#status")).toHaveText(/^Edited/);
+  await expect(page.locator("#tree")).toContainText("TEXT");
+  await expect(page.locator("#tree")).not.toContainText("XOP");
+  for (const loc of ["#verify", "#picture", "#status", "#tree"]) {
+    await expect(page.locator(loc)).not.toContainText("DIMS_NO_CONTEXT");
+  }
+  expect(await page.locator("#picture svg").innerHTML()).toMatch(/<(path|line|polyline)/);
+});
+
+test("hover outline, Alt-click cycling and a 6px hit tolerance", async ({ page }) => {
+  await blank(page);
+  const view = page.locator("#view");
+  await pickTool(page, "line");
+  await view.dragTo(view, { sourcePosition: { x: 80, y: 80 }, targetPosition: { x: 280, y: 80 } });
+  await pickTool(page, "rect");
+  await view.dragTo(view, { sourcePosition: { x: 140, y: 60 }, targetPosition: { x: 220, y: 140 } });
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  // Hover a few pixels off the 1px line, away from the overlapping rectangle.
+  await view.hover({ position: { x: 100, y: 86 } });
+  await expect(page.locator("#overlay rect.hover")).toHaveCount(1);
+  // 6 screen-pixel tolerance selects the thin line.
+  await view.click({ position: { x: 100, y: 86 } });
+  await expect(selBox(page)).toHaveCount(1);
+  await expect(page.locator("#popover")).toBeVisible();
+  // Alt-click on the overlap cycles to the other object.
+  const first = await page.locator('#tree [aria-selected="true"]').textContent();
+  await view.click({ position: { x: 180, y: 80 }, modifiers: ["Alt"] });
+  await expect(selBox(page)).toHaveCount(1);
+  const second = await page.locator('#tree [aria-selected="true"]').textContent();
+  expect(second).not.toEqual(first);
+});
+
+test("custom colours allocate a slot from 48, show the cost, and undo", async ({ page }) => {
+  await blank(page);
+  await page.locator("#fill-chip").click();
+  const pop = page.locator("#palette-pop");
+  await expect(pop).toBeVisible();
+  await pop.getByRole("button", { name: "Custom…" }).click();
+  await pop.locator("#custom-hex").fill("#336699");
+  await expect(pop.locator("#custom-cost")).toContainText(/B to add/);
+  await pop.getByRole("button", { name: "Use colour" }).click();
+  await expect(page.locator("#tree .node-line").filter({ hasText: /^COLOR/ })).toContainText("48");
+  await page.locator("#fill-chip").click();
+  await expect(page.locator("#palette-pop")).toContainText("Document colours");
+  await page.keyboard.press("Escape");
+  await page.locator("#undo").click();
+  await expect(page.locator("#tree")).not.toContainText("COLOR");
+});
+
+test("Bold on the text tool is a heavier pen on futural, not a multi-stroke face", async ({ page }) => {
+  await blank(page);
+  await pickTool(page, "text");
+  await page.locator("#label").fill("CQ");
+  await page.locator("#text-style").selectOption("title");
+  await expect(page.locator("#text-face")).toHaveValue("0");
+  await expect(page.locator("#text-bold")).toBeChecked();
+  expect(Number(await page.locator("#text-width").inputValue())).toBeGreaterThanOrEqual(3);
+  await page.locator("#view").click({ position: { x: 120, y: 90 } });
+  await expect(page.locator("#tree .node-line").filter({ hasText: /^FONT/ })).toHaveText(/FONT\s*0/);
+  await expect(page.locator("#tree .node-line").filter({ hasText: /^WIDTH/ })).toHaveText(/WIDTH\s*[3-9]/);
+  await pickTool(page, "text");
+  await page.locator("#text-style").selectOption("body");
+  await page.locator("#text-face").selectOption("1");
+  await page.locator("#text-width").fill("3");
+  await page.locator("#text-width").dispatchEvent("change");
+  await expect(page.locator("#text-face-warn")).toBeVisible();
+  await page.locator("#text-width").fill("1");
+  await page.locator("#text-width").dispatchEvent("change");
+  await page.locator("#text-bold").uncheck();
+  await page.locator("#text-face").selectOption("1");
+  await page.locator("#text-bold").check();
+  await expect(page.locator("#text-face")).toHaveValue("0");
+  await expect(page.locator("#text-bold")).toBeChecked();
+  expect(Number(await page.locator("#text-width").inputValue())).toBeGreaterThanOrEqual(3);
+  await expect(page.locator("#text-face-warn")).toBeHidden();
 });

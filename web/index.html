@@ -128,6 +128,21 @@
         <p id="tool-hint" class="muted" aria-live="polite"></p>
         <div class="opt" data-for="text qr pin"><label for="label">Text, QR, or pin label</label>
         <input id="label" type="text" value="73" maxlength="80"></div>
+        <div class="opt" data-for="text">
+          <label for="text-style">Style</label>
+          <select id="text-style" aria-label="Text style">
+            <option value="body">Body</option>
+            <option value="title">Title</option>
+          </select>
+          <label for="text-face">Typeface</label>
+          <select id="text-face" aria-label="Typeface"></select>
+          <label class="check" title="A heavier pen on this typeface. Does not switch to a multi-stroke Hershey face."><input id="text-bold" type="checkbox"> Bold</label>
+          <label for="text-size">Size</label>
+          <input id="text-size" type="number" min="4" max="200" value="18">
+          <label for="text-width">Pen width</label>
+          <input id="text-width" type="number" min="1" max="24" value="1">
+          <p id="text-face-warn" class="text-face-warn" hidden>This typeface is already drawn with several strokes. A heavier pen can leave the letters hollow. Use futural or rowmans with a heavier pen instead.</p>
+        </div>
         <div class="opt" data-for="line polyline rect ellipse circle arc arrow icon dim pencil"><label for="width">Stroke width</label>
         <input id="width" type="number" min="1" max="24" value="1"></div>
         <div class="opt" data-for="pencil"><label for="smooth" title="Higher smooths more and makes a smaller file">Smoothing</label>
@@ -182,10 +197,16 @@
       </nav>
     </section>
     <aside class="side pane dock" aria-label="Panels" tabindex="0">
+      <div class="dock-tabs" role="tablist" aria-label="Side panels">
+        <button type="button" role="tab" data-dock="library-browser" aria-selected="true">Library</button>
+        <button type="button" role="tab" data-dock="tree-panel">Objects</button>
+        <button type="button" role="tab" data-dock="props-panel">Properties</button>
+        <button type="button" role="tab" data-dock="dock-more">More</button>
+      </div>
       <div class="row tool-shortcuts">
         <button type="button" id="try-quill" aria-controls="quill-chat-panel"><img src="icons/quill-24.png" width="24" height="24" alt="">Try QUILL</button>
       </div>
-      <section class="panel" id="library-browser" aria-labelledby="library-title">
+      <section class="panel" id="library-browser" data-lib="symbols" aria-labelledby="library-title">
         <h2 id="library-title">Library</h2>
         <div class="lib-tabs" role="group" aria-label="Library sections">
           <button type="button" data-lib-jump="symbols" aria-label="Library section: symbols"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.5-4.2 6.1-.7z"/></svg><span>Symbols</span></button>
@@ -197,12 +218,13 @@
         <section id="libraries-panel" data-lib="symbols">
           <label for="symbol-search">Find a symbol or part</label>
           <input id="symbol-search" type="search" placeholder="Name, category, or symbol ID">
-          <div class="lib-cats" id="lib-cats" role="group" aria-label="Symbol categories"></div>
-          <p class="lib-cat-name" id="lib-cat-name" aria-live="polite"></p>
+          <div class="lib-cats" id="lib-cats" role="group" aria-label="Symbol categories" hidden></div>
+          <p class="lib-cat-name" id="lib-cat-name" aria-live="polite" hidden></p>
           <div id="libraries"></div>
           <div data-lib="parts">
+        <div id="parts-tree" class="lib-tree"></div>
         <details id="circuit-tools">
-          <summary>Library 9 · Circuit builder</summary>
+          <summary title="Library 9">Circuit builder</summary>
           <p>Choose New for a blank drawing. Add a schematic, choose a component, then tap the picture or enter its grid position. Connect pins to route the wires. Drag a component to move it. With a component selected, arrow keys move one grid step, R rotates, and M mirrors.</p>
           <label>Circuit title (optional)<input id="circuit-title"></label>
           <details><summary>New circuit settings</summary>
@@ -251,7 +273,7 @@
       </details>
       </section>
       <section id="animation-pane" hidden></section>
-<section class="panel tree-panel">
+<section class="panel tree-panel" id="tree-panel">
         <h2>Objects and commands</h2>
         <div class="row">
           <button id="undo" type="button">Undo</button>

@@ -626,3 +626,56 @@ footer.statusbar { margin: 0; max-width: none; padding: .2rem .6rem; color: var(
 .lib-cats { gap: 1px; flex-wrap: nowrap; overflow-x: auto; }
 .lib-cats button { width: 28px; height: 28px; flex: none; padding: 1px; }
 .lib-cats button svg { width: 21px; height: 21px; }
+
+/* Collapsible Library tree: category name, icon and count on one row. */
+.lib-branch { margin: .15rem 0; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-2); }
+.lib-branch > summary { display: flex; align-items: center; gap: .4rem; cursor: pointer; list-style: none; padding: .28rem .4rem; font: 600 .8rem ui-sans-serif, system-ui, sans-serif; }
+.lib-branch > summary::-webkit-details-marker { display: none; }
+.lib-branch-icon { width: 1.7rem; height: 1.7rem; flex: none; display: grid; place-items: center; background: #fff; border-radius: 4px; overflow: hidden; }
+.lib-branch-icon svg { width: 26px; height: 26px; }
+.lib-branch-icon svg.cat-glyph { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; background: transparent; }
+.lib-branch-name { flex: 1; min-width: 0; }
+.lib-branch-count { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.lib-branch-body { padding: .15rem .35rem .35rem; }
+.lib-branch .lib-branch { border: 0; background: transparent; margin: .1rem 0; }
+.lib-item { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.lib-item .thumb-box { width: 2.4rem; height: 2.4rem; background: #fff; border-radius: 4px; overflow: hidden; display: grid; place-items: center; }
+.lib-item .thumb-box svg { width: 100%; height: 100%; }
+.lib-name { font-size: .72rem; line-height: 1.15; text-align: center; }
+
+/* Compact colour pop-up: custom + gradient panels. */
+#palette-pop { width: 16.5rem; }
+#palette-pop .pop-actions { display: flex; gap: .35rem; margin: .35rem 0 .15rem; }
+#palette-pop .pop-actions button, #palette-pop .primary, #palette-pop #grad-add { font: 600 .76rem ui-sans-serif, system-ui, sans-serif; padding: .2rem .45rem; }
+#palette-pop .custom-panel, #palette-pop .grad-panel { margin-top: .35rem; padding-top: .3rem; border-top: 1px solid var(--line); }
+#palette-pop .custom-row { display: flex; align-items: center; gap: .35rem; margin: .2rem 0; }
+#palette-pop .custom-row input[type="color"] { width: 2rem; height: 1.6rem; padding: 0; border: 1px solid var(--line); background: transparent; }
+#palette-pop .custom-row input[type="text"] { flex: 1; min-width: 0; font-family: ui-monospace, monospace; font-size: .8rem; }
+#palette-pop .custom-row input[type="range"] { flex: 1; }
+#palette-pop .cost-note { margin: .2rem 0 .35rem; font-size: .72rem; color: var(--muted); }
+#palette-pop .swatch.grad { background-size: 100% 100%; }
+#palette-pop .primary { background: var(--amber); color: #111; border-color: var(--amber); }
+
+/* Side-dock tabs at tablet and phone widths: Library is the default. */
+.dock-tabs { display: none; }
+@media (max-width: 860px) {
+  .dock-tabs { display: flex; position: sticky; top: 0; z-index: 3; gap: 0; background: var(--bg-2); border-bottom: 1px solid var(--line); flex: none; }
+  .dock-tabs [data-dock] { flex: 1; margin: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; padding: .4rem .2rem; font: 600 .78rem ui-sans-serif, system-ui, sans-serif; }
+  .dock-tabs [data-dock][aria-selected="true"] { border-bottom-color: var(--amber); color: var(--amber); }
+  aside.dock > .tool-shortcuts,
+  aside.dock > #library-browser,
+  aside.dock > .tree-panel,
+  aside.dock > #props-panel,
+  aside.dock > #quill-chat-panel,
+  aside.dock > #browser-radio,
+  aside.dock > #card-details { display: none; }
+  aside.dock[data-dock="library-browser"] > #library-browser { display: block; }
+  aside.dock[data-dock="tree-panel"] > .tree-panel { display: block; }
+  aside.dock[data-dock="props-panel"] > #props-panel { display: block; }
+  aside.dock[data-dock="dock-more"] > .tool-shortcuts,
+  aside.dock[data-dock="dock-more"] > #quill-chat-panel,
+  aside.dock[data-dock="dock-more"] > #browser-radio,
+  aside.dock[data-dock="dock-more"] > #card-details { display: block; }
+}
+
+.text-face-warn { margin: .25rem 0 0; max-width: 28rem; white-space: normal; font-size: .76rem; color: var(--muted); }

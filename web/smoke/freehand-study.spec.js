@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { pickTool } from "./tool-helper.mjs";
+import { pickTool, pickMarker } from "./tool-helper.mjs";
 import { readFileSync } from "node:fs";
 import { decode } from "./shared-editor-fixtures.js";
 
@@ -36,7 +36,11 @@ for (const packaged of [false, true]) {
       if (packaged) await tools.locator('[data-tool="circle"]').click(); else await pickTool(page, "circle");
       await drag();
       if (packaged) await tools.locator('[data-tool="arrow"]').click(); else await pickTool(page, "arrow");
-      await page.locator("#arrow-head").selectOption("double");
+      if (packaged) await page.locator("#arrow-head").selectOption("double");
+      else {
+        await pickMarker(page, "start", "Arrow");
+        await pickMarker(page, "end", "Arrow");
+      }
       await page.locator("#arrow-curved").check();
       const at = await drag();
       await page.mouse.click(...at(0.45, 0.2));

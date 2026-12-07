@@ -10,3 +10,17 @@ export async function openLibBranch(page, name) {
   await branch.locator(":scope > summary .lib-branch-name").waitFor();
   if (!(await branch.evaluate(el => el.open))) await branch.locator(":scope > summary").click();
 }
+
+export async function pickDash(page, name) {
+  await page.locator("#dash-style").click();
+  const pop = page.locator("#dash-pop");
+  await pop.waitFor();
+  await pop.locator("button").filter({ hasText: name }).first().click();
+}
+
+export async function pickMarker(page, which, name) {
+  await page.locator(which === "start" ? "#marker-start" : "#marker-end").click();
+  const pop = page.locator("#marker-pop");
+  await pop.waitFor();
+  await pop.locator("button").filter({ hasText: name }).first().click();
+}

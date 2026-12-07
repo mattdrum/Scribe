@@ -39,6 +39,7 @@ const player = cardPlayback($("playback"), seek, error => setStatus(error.messag
 const TOOLS = [
   ["select", "Select", "pick", "V", "Select and move", "M5 3l13 9-6 1.5L15 20l-2.5 1-3-6.5L5 18z"],
   ["fill", "Fill", "pick", "F", "Fill bucket: paint the tapped shape with the fill colour", "M4 12l7-7 8 8-7 7zM11 5L9 3M19 15c0 2 1.5 3 1.5 4.5a1.5 1.5 0 01-3 0c0-1.5 1.5-2.5 1.5-4.5z"],
+  ["eyedrop", "Eyedropper", "pick", "O", "Eyedropper: sample a colour from the page", "M7 17l7-7 3 3-7 7H7v-3zM14 10l2.5-2.5 3 3L17 13"],
   ["line", "Line", "draw", "L", "Line", "M4 20L20 4"],
   ["polyline", "Polyline", "draw", "P", "Polyline", "M3 18l5-9 6 6 7-11"],
   ["arrow", "Arrow", "draw", "A", "Arrow", "M4 20L19 5M11 5h8v8"],
@@ -60,7 +61,7 @@ const TOOLS = [
 // Palette layout: solo tools and flyout groups, in Paint Shop order.
 const TOOL_GROUPS = [
   ["pick", "Select", ["select"]],
-  ["fill", "Fill", ["fill"]],
+  ["fill", "Colour", ["fill", "eyedrop"]],
   ["lines", "Lines and curves", ["line", "polyline", "arrow", "arc", "pencil", "dim"]],
   ["shapes", "Shapes", ["rect", "ellipse", "circle"]],
   ["text", "Text", ["text"]],
@@ -89,6 +90,7 @@ const toolHints = {
   chart: "Chart · Tap to place a chart.",
   icon: "Symbol · Tap to place the symbol chosen in the Library.",
   fill: "Fill bucket · Tap a shape to paint it with the fill colour. Choose No fill to clear it.",
+  eyedrop: "Eyedropper · Tap a shape to sample its colour into the active chip (stroke or fill). Shift samples the other. Escape returns to Select.",
   wire: "Wire · Tap the first pin, then the second.",
   part: "Schematic part · Tap to place the selected component.",
   pin: "Pin · Enter a waypoint label, then tap the map.",
@@ -130,6 +132,18 @@ const state = {
   stroke: 1,
   fill: 0,
   width: 1,
+  dash: [],
+  dashoff: 0,
+  lineCap: 0,
+  lineJoin: 0,
+  markers: [0, 0, 14],
+  colorTarget: "stroke",
+  iconScale: 16,
+  iconAngle: 0,
+  textAlign: 0,
+  textItalic: false,
+  toolStyle: {},
+  syncingStyle: false,
   textSize: 18,
   textFont: 0,
   textWidth: 1,
@@ -264,6 +278,7 @@ function refresh(message, { updateProperties = true, confirmed=false } = {}) {
   if (message) setStatus(message);
   drawOverlay();
   renderTree();
+  if (state.tool === "select") { syncFromSelection(); markTool(); }
   if (updateProperties) renderProps();
   renderInventory();
   renderLibraries();
@@ -691,6 +706,8 @@ function selectOnly(id) {
   state.selected = id ? [id] : [];
   renderTree();
   renderProps();
+  if (state.tool === "select") { syncFromSelection(); markTool(); }
+  else updateSelectActions();
   drawOverlay();
   if (id) showPopover(id);
   else $("popover").hidden = true;
@@ -703,6 +720,8 @@ function toggleSelect(id) {
   else state.selected.push(id);
   renderTree();
   renderProps();
+  if (state.tool === "select") { syncFromSelection(); markTool(); }
+  else updateSelectActions();
   drawOverlay();
 }
 
@@ -727,7 +746,7 @@ function finishFreehand(raw) {
   const width = Math.max(1, Number($("width").value) || state.width);
   const ops = wrapStroke([fit.best.ops], false).map(op =>
     op[0] === "STROKE" ? ["STROKE", state.stroke || 1] : op);
-  ops.splice(1, 0, ["WIDTH", width]);
+  ops.splice(1, 0, ["WIDTH", width], ...strokeStyleOps());
   const result = finishDraw(ops);
   setStatus(`Freehand stroke: ${raw.length} points → ${fit.best.bytes} bytes (${fit.best.family}, max error ${fit.best.bound.toFixed(1)}). Escape returns to Select.`);
   return result;
@@ -739,7 +758,7 @@ function finishDraw(ops) {
   state.draft = null;
   state.points = [];
   const oneShot = PLACE_TOOLS.has(state.tool) && !$("repeat-place").checked && !state.shiftPlace;
-  if (oneShot) { state.tool = "select"; markTool(); }
+  if (oneShot) { snapshotToolStyle(); state.tool = "select"; markTool(); }
   updateGuide();
   const result = refresh("Edited.");
   if (oneShot) showPopover(id);
@@ -814,7 +833,7 @@ function onDown(ev) {
         hitX >= g.box[0] && hitY >= g.box[1] && hitX <= g.box[2] && hitY <= g.box[3]);
       if (group) { selectOnly(group[0]); return; }
     }
-    if (ev.shiftKey && id) {
+    if ((ev.shiftKey || ev.ctrlKey || ev.metaKey) && id) {
       state.cycle = null;
       toggleSelect(id);
     } else if (id) {
@@ -845,6 +864,21 @@ function onDown(ev) {
     const id = hitStack(state.doc, hx, hy, state.hidden, HIT_PX / overlayScale()).filter(onPage)[0];
     if (!id) { setStatus("Tap a shape to fill it."); return; }
     applyPaint([id], "FILL", state.fill);
+    return;
+  }
+  if (state.tool === "eyedrop") {
+    const [hx, hy] = point(ev, false);
+    const id = hitStack(state.doc, hx, hy, state.hidden, HIT_PX / overlayScale()).filter(onPage)[0];
+    if (!id) { setStatus("Tap a shape to sample."); return; }
+    const hit = resolve(state.doc, id);
+    const [a, b] = span(hit.list, hit.index);
+    const paint = styleBefore(hit.list, hit.op[0] === "PUSH" ? b - 1 : hit.index);
+    const kinds = objectKinds(id);
+    const wantStroke = ev.shiftKey ? state.colorTarget === "fill" : state.colorTarget !== "fill";
+    if (wantStroke) state.stroke = kinds.includes("text") ? (paint.TCOLOR || paint.STROKE || 1) : (paint.STROKE || 1);
+    else state.fill = paint.FILL;
+    paintSwatches();
+    if (!ev.shiftKey) chooseTool("select");
     return;
   }
   if (state.tool === "pencil") {
@@ -1031,11 +1065,559 @@ function onUp(ev) {
     state.draft={kind:"bend",a,b,control:[(a[0]+b[0])/2,(a[1]+b[1])/2]};
     $("arrow-guide").textContent="Tap the control point.";drawOverlay();return;
   }
-  if(state.tool==="circle"){finishDraw(objectOps(a[0],a[1],0,[["FILL",state.fill],["STROKE",state.stroke],["WIDTH",state.width],circlePath([0,0],[b[0]-a[0],b[1]-a[1]])]));return;}
+  if(state.tool==="circle"){finishDraw(objectOps(a[0],a[1],0,[["FILL",state.fill],["STROKE",state.stroke],["WIDTH",state.width],...strokeStyleOps({markers:false}),circlePath([0,0],[b[0]-a[0],b[1]-a[1]])]));return;}
   if (state.tool === "line" || state.tool === "arrow") finishDraw(lineOps(a, b, state.tool === "arrow"));
   else if (state.tool === "rect" || state.tool === "ellipse") finishDraw(boxOps(a, b, state.tool));
   else if (state.tool === "dim") finishDraw(dimOps(a, b));
 }
+
+
+const DASH_PRESETS = [
+  ["solid", "Solid", []],
+  ["dash", "Dash", [8, 6]],
+  ["dot", "Dot", [2, 4]],
+  ["dashdot", "Dash-dot", [8, 4, 2, 4]],
+  ["long", "Long dash", [16, 6]],
+];
+const MARKER_KINDS = [
+  [0, "None"],
+  [1, "Arrow"],
+  [2, "Open arrow"],
+  [3, "Dot"],
+  [4, "Bar"],
+  [5, "Diamond"],
+];
+const KIND_OF = {
+  LINE: "line", POLYLINE: "polyline", ARC: "arc",
+  RECT: "rect", RRECT: "rect", ELLIPSE: "ellipse", CIRCLE: "circle", PIE: "ellipse",
+  TEXT: "text", FIELD: "text",
+  USE: "icon", IMAGE: "image", QR: "qr", CHART: "chart",
+  GEOPATH: "path", GEOMARK: "pin",
+};
+const ITALIC_FACE = { 5: 7, 7: 5, 6: 8, 8: 6 };
+const ITALIC_FACES = new Set([5, 6, 7, 8]);
+const TEXT_CHARS = "°±µΩ×÷→←↑↓≈≠≤≥∞πΔΣ√·•–—′″“”‘’©®§";
+
+function sameList(a, b) {
+  const x = a || [], y = b || [];
+  return x.length === y.length && x.every((v, i) => v === y[i]);
+}
+function parseDashList(text) {
+  const n = String(text || "").split(/[,\s]+/).map(Number).filter(v => Number.isFinite(v) && v > 0).map(v => Math.round(v));
+  return n.length ? n : [];
+}
+function dashKey(pattern) {
+  const p = pattern || [];
+  if (!p.length) return "solid";
+  return DASH_PRESETS.find(([, , d]) => sameList(d, p))?.[0] || "custom";
+}
+function capjoinValue() {
+  return (state.lineCap & 3) | ((state.lineJoin & 3) << 2);
+}
+function strokeStyleOps({ markers = true } = {}) {
+  const ops = [];
+  const pattern = state.dash || [];
+  if (pattern.length) ops.push(["DASH", pattern.slice()]);
+  if (state.dashoff && pattern.length) ops.push(["DASHOFF", state.dashoff]);
+  const cj = capjoinValue();
+  if (cj) ops.push(["CAPJOIN", cj]);
+  if (markers) {
+    const [s, e, sz] = state.markers || [0, 0, 14];
+    if (s || e) ops.push(["MARKERS", s, e, sz || 14]);
+  }
+  return ops;
+}
+function styleBefore(list, index) {
+  let s = { STROKE: 1, FILL: 0, WIDTH: 1, TSIZE: 18, TCOLOR: 1, FONT: 0, TALIGN: 0, DASH: [], MARKERS: [0, 0, 14], CAPJOIN: 0, DASHOFF: 0 };
+  const stack = [];
+  for (const op of list.slice(0, index)) {
+    if (op[0] === "PUSH") stack.push({ ...s, DASH: s.DASH.slice(), MARKERS: s.MARKERS.slice() });
+    else if (op[0] === "POP" && stack.length) s = stack.pop();
+    else if (op[0] === "DASH") s.DASH = Array.isArray(op[1]) ? op[1].slice() : [];
+    else if (op[0] === "MARKERS") s.MARKERS = [op[1] | 0, op[2] | 0, op[3] || 14];
+    else if (op[0] === "CAPJOIN") s.CAPJOIN = op[1] | 0;
+    else if (op[0] === "DASHOFF") s.DASHOFF = op[1] | 0;
+    else if (Object.hasOwn(s, op[0]) && !["DASH", "MARKERS"].includes(op[0])) s[op[0]] = op[1];
+  }
+  return s;
+}
+function objectKinds(id) {
+  const hit = resolve(state.doc, id);
+  if (!hit?.op) return [];
+  const [a, b] = span(hit.list, hit.index);
+  const ops = hit.op[0] === "PUSH" ? hit.list.slice(a, b) : [hit.op];
+  const kinds = new Set();
+  for (const op of ops) {
+    if (KIND_OF[op[0]]) kinds.add(KIND_OF[op[0]]);
+    if (op[0]?.startsWith("P_")) kinds.add("polyline");
+  }
+  if (state.schematics.groups.get(id) || state.schematics.details.get(id)) kinds.add("part");
+  return [...kinds];
+}
+function optionTargets() {
+  if (state.tool !== "select") return [state.tool];
+  const keys = new Set(["select"]);
+  for (const id of state.selected) for (const k of objectKinds(id)) keys.add(k);
+  return [...keys];
+}
+function collectObjectStyle(id) {
+  const hit = resolve(state.doc, id);
+  if (!hit?.op) return null;
+  const [a, b] = span(hit.list, hit.index);
+  const at = hit.op[0] === "PUSH" ? b - 1 : hit.index;
+  const s = styleBefore(hit.list, at);
+  const slice = hit.list.slice(a, b);
+  const use = slice.find(op => op[0] === "USE");
+  const rot = slice.find(op => op[0] === "ROTATE");
+  s.iconScale = use ? (use[3] ?? 16) : null;
+  s.iconAngle = rot ? Math.round((rot[1] || 0) * 360 / 1024) : null;
+  return s;
+}
+function writeGroupStyle(list, a, b, key, value, isDefault) {
+  let depth = 0, found = -1, insertAt = a + 1;
+  for (let i = a + 1; i < b - 1; i++) {
+    const op = list[i];
+    if (op[0] === "PUSH") depth++;
+    else if (op[0] === "POP") depth--;
+    else if (!depth && op[0] === key) found = i;
+    if (i === insertAt && ["TRANSLATE", "ROTATE", "SCALE", "STROKE", "FILL", "WIDTH", "TCOLOR", "TSIZE", "FONT", "TALIGN"].includes(op[0]))
+      insertAt = i + 1;
+  }
+  if (isDefault) {
+    if (found >= 0) list.splice(found, 1);
+    return;
+  }
+  const next = key === "MARKERS" ? ["MARKERS", value[0], value[1], value[2]]
+    : key === "DASH" ? ["DASH", value.slice()]
+    : [key, value];
+  if (found >= 0) {
+    if (key === "MARKERS") { list[found][1] = value[0]; list[found][2] = value[1]; list[found][3] = value[2]; }
+    else if (key === "DASH") list[found][1] = value.slice();
+    else list[found][1] = value;
+  } else list.splice(insertAt, 0, next);
+}
+function applyStrokeStyle(ids, key, value, isDefault, already = false) {
+  if (!admitted || !state.editing || !ids.length) return;
+  if (!already) snapshot();
+  editAndRemap(() => {
+    const hits = ids.map(id => resolve(state.doc, id)).filter(hit => hit?.op)
+      .sort((a, b) => b.index - a.index);
+    for (const hit of hits) {
+      if (hit.op[0] === "PUSH") {
+        const [a, b] = span(hit.list, hit.index);
+        writeGroupStyle(hit.list, a, b, key, value, isDefault);
+        if (key === "DASH" && isDefault) writeGroupStyle(hit.list, a, b, "DASHOFF", 0, true);
+      } else if (!isDefault) {
+        const op = key === "MARKERS" ? ["MARKERS", value[0], value[1], value[2]]
+          : key === "DASH" ? ["DASH", value.slice()] : [key, value];
+        hit.list.splice(hit.index, 0, op);
+      }
+    }
+    return true;
+  });
+  if (!already) refresh("Edited.");
+}
+function applyUseScale(ids, scale, angle) {
+  if (!admitted || !state.editing || !ids.length) return;
+  snapshot();
+  editAndRemap(() => {
+    for (const id of ids) {
+      const hit = resolve(state.doc, id);
+      if (!hit) continue;
+      const [a, b] = span(hit.list, hit.index);
+      for (let i = a; i < b; i++) {
+        if (hit.list[i][0] === "USE" && scale != null) hit.list[i][3] = scale;
+      }
+      if (angle != null) setRotate(state.doc, id, Math.round(angle / 360 * 1024));
+    }
+    return true;
+  });
+  refresh("Edited.");
+}
+
+function dashSwatch(pattern, width = 40, height = 12) {
+  const p = (pattern && pattern.length) ? ` stroke-dasharray="${pattern.join(" ")}"` : "";
+  return `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" aria-hidden="true"><line x1="2" y1="${height / 2}" x2="${width - 2}" y2="${height / 2}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="butt"${p}/></svg>`;
+}
+function markerGlyph(kind, atEnd) {
+  const x = atEnd ? 20 : 4;
+  const dir = atEnd ? 1 : -1;
+  if (kind === 1) return `<path d="M${x - dir * 7},${3} L${x},6 L${x - dir * 7},${9} Z" fill="currentColor"/>`;
+  if (kind === 2) return `<path d="M${x - dir * 7},${3} L${x},6 L${x - dir * 7},${9}" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
+  if (kind === 3) return `<circle cx="${x}" cy="6" r="2.4" fill="currentColor"/>`;
+  if (kind === 4) return `<path d="M${x},2 V10" stroke="currentColor" stroke-width="1.8"/>`;
+  if (kind === 5) return `<path d="M${x},2 L${x + 3},6 L${x},10 L${x - 3},6 Z" fill="currentColor"/>`;
+  return "";
+}
+function markerSwatch(kind, atEnd = true) {
+  return `<svg viewBox="0 0 24 12" width="24" height="12" aria-hidden="true"><line x1="2" y1="6" x2="22" y2="6" stroke="currentColor" stroke-width="2"/>${markerGlyph(kind, atEnd)}</svg>`;
+}
+function closeStylePops() {
+  $("dash-pop")?.remove();
+  $("marker-pop")?.remove();
+  $("char-pop")?.remove();
+  if ($("dash-style")) $("dash-style").setAttribute("aria-expanded", "false");
+  if ($("marker-start")) $("marker-start").setAttribute("aria-expanded", "false");
+  if ($("marker-end")) $("marker-end").setAttribute("aria-expanded", "false");
+}
+function placeStylePop(pop, anchor) {
+  document.body.append(pop);
+  const r = anchor.getBoundingClientRect();
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  let left = r.left, top = r.bottom + 4;
+  if (left + w > innerWidth - 8) left = Math.max(8, innerWidth - w - 8);
+  if (top + h > innerHeight - 8) top = Math.max(8, r.top - h - 4);
+  pop.style.left = `${left}px`;
+  pop.style.top = `${top}px`;
+}
+function styleCostLabel() {
+  const n = paletteBytes(strokeStyleOps());
+  return n ? `${n} B` : "";
+}
+function paintStrokeChips() {
+  const dash = $("dash-style");
+  if (!dash) return;
+  const pattern = state.dash || [];
+  const key = dashKey(pattern);
+  const name = key === "custom" ? "Custom" : (DASH_PRESETS.find(r => r[0] === key)?.[1] || "Solid");
+  dash.innerHTML = dashSwatch(pattern);
+  dash.setAttribute("aria-label", `Dash: ${name}`);
+  dash.title = `Dash: ${name}`;
+  const [start, end] = state.markers || [0, 0, 14];
+  const startName = MARKER_KINDS.find(r => r[0] === start)?.[1] || "None";
+  const endName = MARKER_KINDS.find(r => r[0] === end)?.[1] || "None";
+  $("marker-start").innerHTML = markerSwatch(start, false);
+  $("marker-start").setAttribute("aria-label", `Start: ${startName}`);
+  $("marker-start").title = `Start: ${startName}`;
+  $("marker-end").innerHTML = markerSwatch(end, true);
+  $("marker-end").setAttribute("aria-label", `End: ${endName}`);
+  $("marker-end").title = `End: ${endName}`;
+  const cost = $("stroke-cost");
+  const label = styleCostLabel();
+  cost.hidden = !label;
+  cost.textContent = label;
+  if ($("dash-off")) $("dash-off").value = String(state.dashoff || 0);
+  if ($("line-cap")) $("line-cap").value = String(state.lineCap || 0);
+  if ($("line-join")) $("line-join").value = String(state.lineJoin || 0);
+  if ($("marker-size")) $("marker-size").value = String((state.markers && state.markers[2]) || 14);
+  if ($("width") && !state.syncingStyle && $("width").value !== "" && document.activeElement !== $("width"))
+    $("width").value = String(state.width || 1);
+}
+function commitStrokeChange() {
+  if (state.syncingStyle) return;
+  snapshotToolStyle();
+  if (state.selected.length && (state.tool === "select" || state.tool === "eyedrop")) {
+    const [s, e, sz] = state.markers || [0, 0, 14];
+    snapshot();
+    applyStrokeStyle(state.selected, "DASH", state.dash || [], !(state.dash && state.dash.length), true);
+    applyStrokeStyle(state.selected, "MARKERS", [s, e, sz || 14], !(s || e), true);
+    applyStrokeStyle(state.selected, "CAPJOIN", capjoinValue(), !capjoinValue(), true);
+    applyStrokeStyle(state.selected, "DASHOFF", state.dashoff || 0, !state.dashoff || !(state.dash && state.dash.length), true);
+    refresh("Edited.");
+  }
+  paintStrokeChips();
+}
+function openDashPop() {
+  closeStylePops();
+  const pop = document.createElement("div");
+  pop.id = "dash-pop";
+  pop.setAttribute("role", "listbox");
+  pop.setAttribute("aria-label", "Dash");
+  const current = dashKey(state.dash);
+  for (const [id, name, pattern] of DASH_PRESETS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.setAttribute("role", "option");
+    btn.setAttribute("aria-pressed", String(id === current));
+    btn.innerHTML = `${dashSwatch(pattern)}<span>${name}</span>`;
+    btn.addEventListener("click", () => {
+      state.dash = pattern.slice();
+      if (!state.dash.length) state.dashoff = 0;
+      closeStylePops();
+      commitStrokeChange();
+    });
+    pop.append(btn);
+  }
+  const customBtn = document.createElement("button");
+  customBtn.type = "button";
+  customBtn.setAttribute("aria-pressed", String(current === "custom"));
+  customBtn.textContent = "Custom…";
+  pop.append(customBtn);
+  const row = document.createElement("div");
+  row.id = "dash-custom-row";
+  row.hidden = current !== "custom";
+  row.innerHTML = `<label for="dash-custom" title="Lengths in grid units">Custom</label><input id="dash-custom" type="text" value="${(state.dash || []).join(" ")}" title="Lengths in grid units, like 8 4 2 4">`;
+  pop.append(row);
+  customBtn.addEventListener("click", () => {
+    row.hidden = false;
+    $("dash-custom").focus();
+  });
+  row.querySelector("#dash-custom").addEventListener("change", ev => {
+    const list = parseDashList(ev.target.value);
+    if (!list.length) return;
+    state.dash = list;
+    closeStylePops();
+    commitStrokeChange();
+  });
+  placeStylePop(pop, $("dash-style"));
+  $("dash-style").setAttribute("aria-expanded", "true");
+}
+function openMarkerPop(which) {
+  closeStylePops();
+  const pop = document.createElement("div");
+  pop.id = "marker-pop";
+  pop.setAttribute("role", "listbox");
+  pop.setAttribute("aria-label", which === 0 ? "Start" : "End");
+  const current = (state.markers || [0, 0, 14])[which];
+  for (const [id, name] of MARKER_KINDS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.setAttribute("role", "option");
+    btn.setAttribute("aria-pressed", String(id === current));
+    btn.innerHTML = `${markerSwatch(id, which === 1)}<span>${name}</span>`;
+    btn.addEventListener("click", () => {
+      const next = [...(state.markers || [0, 0, 14])];
+      next[which] = id;
+      next[2] = next[2] || 14;
+      state.markers = next;
+      closeStylePops();
+      commitStrokeChange();
+    });
+    pop.append(btn);
+  }
+  const anchor = which === 0 ? $("marker-start") : $("marker-end");
+  placeStylePop(pop, anchor);
+  anchor.setAttribute("aria-expanded", "true");
+}
+
+function snapshotToolStyle() {
+  if (state.syncingStyle || state.tool === "select" || state.tool === "eyedrop") return;
+  state.toolStyle[state.tool] = {
+    width: state.width, dash: (state.dash || []).slice(), dashoff: state.dashoff,
+    lineCap: state.lineCap, lineJoin: state.lineJoin, markers: [...(state.markers || [0, 0, 14])],
+    textSize: state.textSize, textFont: state.textFont, textWidth: state.textWidth,
+    textBold: state.textBold, textStyle: state.textStyle, textAlign: state.textAlign,
+    textItalic: state.textItalic, iconScale: state.iconScale, iconAngle: state.iconAngle,
+  };
+}
+function restoreToolStyle(id) {
+  const s = state.toolStyle[id];
+  if (!s) return;
+  state.width = s.width;
+  state.dash = (s.dash || []).slice();
+  state.dashoff = s.dashoff || 0;
+  state.lineCap = s.lineCap || 0;
+  state.lineJoin = s.lineJoin || 0;
+  state.markers = [...(s.markers || [0, 0, 14])];
+  state.textSize = s.textSize;
+  state.textFont = s.textFont;
+  state.textWidth = s.textWidth;
+  state.textBold = s.textBold;
+  state.textStyle = s.textStyle;
+  state.textAlign = s.textAlign ?? 0;
+  state.textItalic = !!s.textItalic;
+  state.iconScale = s.iconScale ?? 16;
+  state.iconAngle = s.iconAngle ?? 0;
+}
+function setMixed(el, mixed, value) {
+  if (!el) return;
+  if (el.type === "checkbox") {
+    el.indeterminate = mixed;
+    if (!mixed) el.checked = !!value;
+    return;
+  }
+  if (mixed) {
+    if (el.tagName === "SELECT") el.value = "";
+    else { el.value = ""; el.placeholder = "Mixed"; }
+  } else {
+    el.placeholder = "";
+    el.value = String(value);
+  }
+}
+function syncFromSelection() {
+  if (state.tool !== "select" || !state.selected.length) return;
+  const styles = state.selected.map(collectObjectStyle).filter(Boolean);
+  if (!styles.length) return;
+  const mixed = key => styles.some(s => JSON.stringify(s[key]) !== JSON.stringify(styles[0][key]));
+  const first = styles[0];
+  state.syncingStyle = true;
+  state.width = first.WIDTH || 1;
+  state.dash = (first.DASH || []).slice();
+  state.dashoff = first.DASHOFF || 0;
+  state.lineCap = (first.CAPJOIN || 0) & 3;
+  state.lineJoin = ((first.CAPJOIN || 0) >> 2) & 3;
+  state.markers = (first.MARKERS || [0, 0, 14]).slice();
+  state.textSize = first.TSIZE;
+  state.textFont = first.FONT;
+  state.textWidth = first.WIDTH || 1;
+  state.textBold = (first.WIDTH || 1) >= 3;
+  state.textAlign = first.TALIGN & 3;
+  state.textItalic = ITALIC_FACES.has(first.FONT) && (first.FONT === 7 || first.FONT === 8);
+  if (first.iconScale != null) state.iconScale = first.iconScale;
+  if (first.iconAngle != null) state.iconAngle = first.iconAngle;
+  paintStrokeChips();
+  syncTextOptions();
+  setMixed($("width"), mixed("WIDTH"), first.WIDTH);
+  setMixed($("dash-off"), mixed("DASHOFF"), first.DASHOFF);
+  setMixed($("icon-scale"), mixed("iconScale"), first.iconScale);
+  setMixed($("icon-angle"), mixed("iconAngle"), first.iconAngle);
+  setMixed($("text-size"), mixed("TSIZE"), first.TSIZE);
+  setMixed($("text-width"), mixed("WIDTH"), first.WIDTH);
+  setMixed($("text-align"), mixed("TALIGN") || ((first.TALIGN & 3) !== first.TALIGN && styles.some(s => (s.TALIGN & 3) !== (first.TALIGN & 3))), first.TALIGN & 3);
+  state.syncingStyle = false;
+}
+function updateSelectActions() {
+  const n = state.selected.length;
+  const hits = state.selected.map(id => resolve(state.doc, id)).filter(hit => hit?.op);
+  const canUngroup = n === 1 && hits[0]?.op[0] === "PUSH";
+  const set = (id, on) => { if ($(id)) $(id).disabled = !on; };
+  set("opt-select-all", true);
+  set("opt-select-none", n > 0);
+  set("opt-dup", n > 0);
+  set("opt-delete", n > 0);
+  set("opt-group", n >= 2);
+  set("opt-ungroup", canUngroup);
+  set("opt-back", n > 0);
+  set("opt-forward", n > 0);
+  for (const btn of document.querySelectorAll("#select-options [data-align]")) btn.disabled = n < 2;
+  for (const btn of document.querySelectorAll("#select-options [data-dist]")) btn.disabled = n < 3;
+}
+function alignSelection(edge) {
+  if (state.selected.length < 2 || !admitted) return;
+  snapshot();
+  const map = boxes(state.doc);
+  const items = state.selected.map(id => [id, map.get(id)]).filter(([, b]) => b);
+  if (items.length < 2) return;
+  let ux = Infinity, uy = Infinity, ur = -Infinity, ub = -Infinity;
+  for (const [, b] of items) {
+    ux = Math.min(ux, b.x); uy = Math.min(uy, b.y);
+    ur = Math.max(ur, b.x + b.w); ub = Math.max(ub, b.y + b.h);
+  }
+  for (const [id, b] of items) {
+    let dx = 0, dy = 0;
+    if (edge === "left") dx = ux - b.x;
+    else if (edge === "right") dx = ur - (b.x + b.w);
+    else if (edge === "center") dx = (ux + ur) / 2 - (b.x + b.w / 2);
+    else if (edge === "top") dy = uy - b.y;
+    else if (edge === "bottom") dy = ub - (b.y + b.h);
+    else if (edge === "middle") dy = (uy + ub) / 2 - (b.y + b.h / 2);
+    if (dx || dy) nudge(state.doc, [id], Math.round(dx), Math.round(dy));
+  }
+  refresh("Edited.");
+}
+function distributeSelection(axis) {
+  if (state.selected.length < 3 || !admitted) return;
+  snapshot();
+  const map = boxes(state.doc);
+  const items = state.selected.map(id => [id, map.get(id)]).filter(([, b]) => b);
+  if (items.length < 3) return;
+  items.sort((a, b) => axis === "x" ? a[1].x - b[1].x : a[1].y - b[1].y);
+  const first = items[0][1], last = items.at(-1)[1];
+  const start = axis === "x" ? first.x + first.w / 2 : first.y + first.h / 2;
+  const end = axis === "x" ? last.x + last.w / 2 : last.y + last.h / 2;
+  const step = (end - start) / (items.length - 1);
+  for (let i = 1; i < items.length - 1; i++) {
+    const b = items[i][1];
+    const cur = axis === "x" ? b.x + b.w / 2 : b.y + b.h / 2;
+    const d = Math.round(start + step * i - cur);
+    if (d) nudge(state.doc, [items[i][0]], axis === "x" ? d : 0, axis === "x" ? 0 : d);
+  }
+  refresh("Edited.");
+}
+function openCharPop() {
+  closeStylePops();
+  const pop = document.createElement("div");
+  pop.id = "char-pop";
+  pop.setAttribute("role", "listbox");
+  pop.setAttribute("aria-label", "Characters");
+  const face = state.textFont || 0;
+  const extra = face === 15 || face === 16 || face === 17 || face === 19
+    ? " !\"#$%&'()*+,-./0123456789:<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+    : TEXT_CHARS;
+  for (const ch of extra) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = ch;
+    btn.title = ch;
+    btn.addEventListener("click", () => {
+      const input = $("label");
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? start;
+      input.value = input.value.slice(0, start) + ch + input.value.slice(end);
+      input.focus();
+      input.setSelectionRange(start + ch.length, start + ch.length);
+      closeStylePops();
+    });
+    pop.append(btn);
+  }
+  placeStylePop(pop, $("text-chars"));
+}
+function bindStrokeStyle() {
+  $("dash-style").addEventListener("click", ev => {
+    ev.stopPropagation();
+    $("dash-pop") ? closeStylePops() : openDashPop();
+  });
+  $("marker-start").addEventListener("click", ev => {
+    ev.stopPropagation();
+    $("marker-pop") ? closeStylePops() : openMarkerPop(0);
+  });
+  $("marker-end").addEventListener("click", ev => {
+    ev.stopPropagation();
+    $("marker-pop") ? closeStylePops() : openMarkerPop(1);
+  });
+  $("dash-off").addEventListener("change", () => {
+    state.dashoff = Math.max(0, Number($("dash-off").value) || 0);
+    commitStrokeChange();
+  });
+  $("line-cap").addEventListener("change", () => {
+    state.lineCap = Number($("line-cap").value) || 0;
+    commitStrokeChange();
+  });
+  $("line-join").addEventListener("change", () => {
+    state.lineJoin = Number($("line-join").value) || 0;
+    commitStrokeChange();
+  });
+  $("marker-size").addEventListener("change", () => {
+    const sz = Math.max(1, Number($("marker-size").value) || 14);
+    state.markers = [state.markers[0] || 0, state.markers[1] || 0, sz];
+    commitStrokeChange();
+  });
+  document.addEventListener("pointerdown", ev => {
+    if (!ev.target.closest("#dash-pop, #marker-pop, #char-pop, #dash-style, #marker-start, #marker-end, #text-chars")) closeStylePops();
+  }, true);
+  paintStrokeChips();
+  $("opt-select-all")?.addEventListener("click", () => $("select-all").click());
+  $("opt-select-none")?.addEventListener("click", () => selectOnly(null));
+  $("opt-dup")?.addEventListener("click", () => $("duplicate").click());
+  $("opt-delete")?.addEventListener("click", () => $("delete").click());
+  $("opt-group")?.addEventListener("click", () => $("group").click());
+  $("opt-ungroup")?.addEventListener("click", () => $("ungroup").click());
+  $("opt-back")?.addEventListener("click", () => $("back").click());
+  $("opt-forward")?.addEventListener("click", () => $("forward").click());
+  for (const btn of document.querySelectorAll("#select-options [data-align]")) {
+    btn.addEventListener("click", () => alignSelection(btn.dataset.align));
+  }
+  for (const btn of document.querySelectorAll("#select-options [data-dist]")) {
+    btn.addEventListener("click", () => distributeSelection(btn.dataset.dist));
+  }
+  $("icon-scale")?.addEventListener("change", () => {
+    if (state.syncingStyle) return;
+    state.iconScale = Math.max(1, Number($("icon-scale").value) || 16);
+    snapshotToolStyle();
+    if (state.tool === "select" && state.selected.length) applyUseScale(state.selected, state.iconScale, null);
+  });
+  $("icon-angle")?.addEventListener("change", () => {
+    if (state.syncingStyle) return;
+    state.iconAngle = Number($("icon-angle").value) || 0;
+    snapshotToolStyle();
+    if (state.tool === "select" && state.selected.length) applyUseScale(state.selected, null, state.iconAngle);
+  });
+  $("text-chars")?.addEventListener("click", ev => {
+    ev.stopPropagation();
+    $("char-pop") ? closeStylePops() : openCharPop();
+  });
+}
+
 
 // A 2D dimension is ordinary drawing commands (extension lines, a measured
 // label and arrowheads). XOP 64 only annotates a preceding M3_DRAW, so it
@@ -1057,7 +1639,7 @@ function dimOps(a, b) {
     ];
   };
   return objectOps(Math.round(a[0]), Math.round(a[1]), 0, [
-    ["STROKE", state.stroke || 1], ["FILL", 0], ["WIDTH", Math.max(1, state.width || 1)],
+    ["STROKE", state.stroke || 1], ["FILL", 0], ["WIDTH", Math.max(1, state.width || 1)], ...strokeStyleOps({markers:false}),
     ["MOVE", loc(a)], ["LINE", loc(a2)],
     ["MOVE", loc(b)], ["LINE", loc(b2)],
     ["MOVE", loc(a2)], ["LINE", loc(b2)],
@@ -1069,14 +1651,16 @@ function dimOps(a, b) {
 
 function lineOps(a,b,arrow,control=null) {
   const local=p=>[p[0]-a[0],p[1]-a[1]];
-  const shaft=arrow?arrowPath([0,0],local(b),$("arrow-head").value,control && local(control)):[["MOVE",[0,0]],["LINE",local(b)]];
-  return objectOps(a[0],a[1],0,[["STROKE",state.stroke],["FILL",0],["WIDTH",state.width],...shaft]);
+  const shaft = control
+    ? [["P_MOVE",[0,0]],["P_QUAD",[control && local(control),local(b)]],["P_END",2]]
+    : [["MOVE",[0,0]],["LINE",local(b)]];
+  return objectOps(a[0],a[1],0,[["STROKE",state.stroke],["FILL",0],["WIDTH",state.width],...strokeStyleOps(),...shaft]);
 }
 
 function boxOps(a, b, kind) {
   const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
   const w = Math.max(1, Math.abs(b[0] - a[0])), h = Math.max(1, Math.abs(b[1] - a[1]));
-  const inner = [["STROKE", state.stroke], ["FILL", state.fill], ["WIDTH", state.width]];
+  const inner = [["STROKE", state.stroke], ["FILL", state.fill], ["WIDTH", state.width], ...strokeStyleOps({markers:false})];
   if (kind === "ellipse") inner.push(["ELLIPSE", [0, 0], Math.max(1, Math.trunc(w / 2)), Math.max(1, Math.trunc(h / 2))]);
   else inner.push(["RECT", [Math.trunc(-w / 2), Math.trunc(-h / 2)], w, h]);
   return objectOps(x + w / 2, y + h / 2, 0, inner);
@@ -1089,12 +1673,15 @@ function placeClick(p) {
     finishDraw(objectOps(p[0], p[1], 0, [
       ["FONT", state.textFont || 0],
       ["WIDTH", Math.max(1, state.textWidth || 1)],
-      ["TSIZE", state.textSize], ["TCOLOR", state.stroke || 1], ["TALIGN", 0], ["TEXT", [0, 4], label],
+      ["TSIZE", state.textSize], ["TCOLOR", state.stroke || 1], ["TALIGN", state.textAlign || 0], ["TEXT", [0, 4], label],
     ]));
     return;
   }
   if (state.tool === "icon") {
-    finishDraw(objectOps(p[0], p[1], 0, [["WIDTH", state.width],["USE", state.icon, [0, 0], 16]]));
+    finishDraw(objectOps(p[0], p[1], Math.round((state.iconAngle || 0) / 360 * 1024), [
+      ["WIDTH", state.width], ["STROKE", state.stroke], ["FILL", state.fill],
+      ["USE", state.icon, [0, 0], state.iconScale || 16],
+    ]));
     return;
   }
   if (state.tool === "pin") {
@@ -1155,7 +1742,7 @@ function placeArc(pts) {
   if (sweep < 0) sweep += Math.PI * 2;
   const u = (a) => Math.round(a / (Math.PI * 2) * 1024);
   finishDraw(objectOps(c[0], c[1], 0, [
-    ["STROKE", state.stroke], ["FILL", 0], ["WIDTH", state.width],
+    ["STROKE", state.stroke], ["FILL", 0], ["WIDTH", state.width], ...strokeStyleOps(),
     ["ARC", [0, 0], Math.round(r), u(ang(s)), Math.max(1, u(sweep))],
   ]));
 }
@@ -1180,7 +1767,7 @@ function finishPoly() {
     return;
   }
   finishDraw(objectOps(cx, cy, 0, [
-    ["STROKE", state.stroke], ["FILL", state.fill], ["WIDTH", state.width],
+    ["STROKE", state.stroke], ["FILL", state.fill], ["WIDTH", state.width], ...strokeStyleOps(),
     ["POLYLINE", local],
   ]));
 }
@@ -1774,10 +2361,14 @@ function showLibrary(section) {
 
 function chooseTool(id) {
   if (id === "part") { $("circuit-tools").open = true; showLibrary("parts"); $("circuit-search").focus(); }
+  snapshotToolStyle();
+  if (id !== "select" && id !== "eyedrop") restoreToolStyle(id);
+  if (id === "arrow" && !(state.markers[0] || state.markers[1])) state.markers = [0, 1, state.markers[2] || 14];
   state.tool = id;
   state.points = [];
   state.draft = null;
   markTool();
+  if (state.tool === "select") syncFromSelection();
   drawOverlay();
 }
 
@@ -1802,11 +2393,29 @@ function fillTextFaces() {
 }
 function syncTextOptions() {
   fillTextFaces();
+  if (state.syncingStyle) {
+    if ($("text-italic")) $("text-italic").disabled = !ITALIC_FACES.has(state.textFont || 0);
+    return;
+  }
   if ($("text-face")) $("text-face").value = String(state.textFont || 0);
   if ($("text-size")) $("text-size").value = String(state.textSize || 18);
   if ($("text-width")) $("text-width").value = String(state.textWidth || 1);
   if ($("text-bold")) $("text-bold").checked = !!state.textBold;
   if ($("text-style")) $("text-style").value = state.textStyle || "body";
+  if ($("text-align")) $("text-align").value = String((state.textAlign || 0) & 3);
+  if ($("text-italic")) {
+    $("text-italic").disabled = !ITALIC_FACES.has(state.textFont || 0);
+    $("text-italic").checked = !!state.textItalic && ITALIC_FACES.has(state.textFont || 0);
+  }
+  if ($("icon-scale") && document.activeElement !== $("icon-scale")) $("icon-scale").value = String(state.iconScale || 16);
+  if ($("icon-angle") && document.activeElement !== $("icon-angle")) $("icon-angle").value = String(state.iconAngle || 0);
+}
+function applyTextToSelection() {
+  if (state.syncingStyle || state.tool !== "select" || !state.selected.length) return;
+  applyPaint(state.selected, "FONT", state.textFont || 0);
+  applyPaint(state.selected, "TSIZE", state.textSize || 18, true);
+  applyPaint(state.selected, "TALIGN", state.textAlign || 0, true);
+  applyPaint(state.selected, "WIDTH", state.textWidth || 1, true);
 }
 function applyTextStyle(role) {
   state.textStyle = role;
@@ -1836,27 +2445,53 @@ function bindTextOptions() {
   fillTextFaces();
   $("text-face").addEventListener("change", () => {
     state.textFont = Number($("text-face").value) || 0;
-    warnTextFace();
+    state.textItalic = state.textFont === 7 || state.textFont === 8;
+    snapshotToolStyle();
+    syncTextOptions();
+    applyTextToSelection();
   });
   $("text-size").addEventListener("change", () => {
     state.textSize = Math.max(4, Number($("text-size").value) || 18);
+    snapshotToolStyle();
+    applyTextToSelection();
   });
   $("text-width").addEventListener("change", () => {
     state.textWidth = Math.max(1, Number($("text-width").value) || 1);
     state.textBold = state.textWidth >= 3;
     if ($("text-bold")) $("text-bold").checked = state.textBold;
-    warnTextFace();
+    snapshotToolStyle();
+    applyTextToSelection();
   });
-  $("text-bold").addEventListener("change", () => setTextBold($("text-bold").checked));
-  $("text-style").addEventListener("change", () => applyTextStyle($("text-style").value));
+  $("text-bold").addEventListener("change", () => { setTextBold($("text-bold").checked); snapshotToolStyle(); applyTextToSelection(); });
+  $("text-style").addEventListener("change", () => { applyTextStyle($("text-style").value); snapshotToolStyle(); applyTextToSelection(); });
+  $("text-align")?.addEventListener("change", () => {
+    state.textAlign = Number($("text-align").value) || 0;
+    snapshotToolStyle();
+    applyTextToSelection();
+  });
+  $("text-italic")?.addEventListener("change", () => {
+    const on = $("text-italic").checked;
+    const font = state.textFont || 0;
+    if (ITALIC_FACE[font] != null) {
+      state.textFont = on ? (font === 5 || font === 6 ? ITALIC_FACE[font] : font) : (font === 7 || font === 8 ? ITALIC_FACE[font] : font);
+      state.textItalic = on;
+    } else state.textItalic = false;
+    syncTextOptions();
+    snapshotToolStyle();
+    applyTextToSelection();
+  });
 }
 function markTool() {
   syncTextOptions();
+  const targets = optionTargets();
   for (const group of document.querySelectorAll("#draw-panel .opt[data-for]")) {
-    group.hidden = !group.dataset.for.split(" ").includes(state.tool);
+    group.hidden = !group.dataset.for.split(" ").some(k => targets.includes(k));
   }
-  $("arrow-options").hidden=state.tool!=="arrow";
-  $("arrow-guide").textContent=$("arrow-curved").checked?"Drag tail to head, then tap the control point.":"Drag tail to head.";
+  if ($("arrow-options")) $("arrow-options").hidden = !targets.includes("arrow");
+  if ($("repeat-place") && state.tool === "select") $("repeat-place").closest(".opt").hidden = true;
+  if ($("arrow-guide")) $("arrow-guide").textContent=$("arrow-curved").checked?"Drag tail to head, then tap the control point.":"Drag tail to head.";
+  paintStrokeChips();
+  updateSelectActions();
   state.cycle = null;
   updateGuide();
   document.querySelectorAll("#tools [data-tool]").forEach((button) => {
@@ -1933,7 +2568,8 @@ function buildTools() {
     button.dataset.tool = id;
     button.dataset.shortcut = key;
     button.setAttribute("aria-keyshortcuts", key);
-    button.title = name;
+    button.title = `${name} (${key})`;
+    button.setAttribute("aria-label", `${name} (${key})`);
     if (inFlyout) button.setAttribute("role", "menuitemradio");
     button.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${path}"/></svg><span class="tool-label">${inFlyout ? name : label}</span>${inFlyout ? `<kbd>${key}</kbd>` : ""}`;
     button.addEventListener("click", () => { closeFlyouts(); chooseTool(id); });
@@ -1982,8 +2618,8 @@ function buildTools() {
   document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.querySelector(".flyout:not([hidden])")) { closeFlyouts(); ev.stopPropagation(); } }, true);
   markTool();
   paintSwatches();
-  $("stroke-chip").onclick = () => togglePalette("stroke");
-  $("fill-chip").onclick = () => togglePalette("fill");
+  $("stroke-chip").onclick = () => { state.colorTarget = "stroke"; $("stroke-chip").classList.add("active-chip"); $("fill-chip").classList.remove("active-chip"); togglePalette("stroke"); };
+  $("fill-chip").onclick = () => { state.colorTarget = "fill"; $("fill-chip").classList.add("active-chip"); $("stroke-chip").classList.remove("active-chip"); togglePalette("fill"); };
   $("swap-colors").onclick = swapColors;
 }
 
@@ -2314,6 +2950,8 @@ function doSelectAll() {
   state.inspected = null;
   renderTree();
   renderProps();
+  if (state.tool === "select") { syncFromSelection(); markTool(); }
+  else updateSelectActions();
   drawOverlay();
   setStatus(`${state.selected.length} selected.`);
 }
@@ -2869,6 +3507,7 @@ function onKey(ev) {
   }
   else if (ev.key === "Escape") {
     // Escape leaves any drawing or placement tool for Select; a second Escape clears the selection.
+    if ($("dash-pop") || $("marker-pop") || $("char-pop")) { closeStylePops(); ev.preventDefault(); return; }
     const busy = state.points.length || state.draft;
     cancelPoints();
     if (state.tool !== "select") chooseTool("select");
@@ -3029,7 +3668,7 @@ function bindMenus() {
     if (!event.target.closest("#menubar")) closeAll(null);
     if (!event.target.closest("#palette-pop, .color-chips")) $("palette-pop")?.remove();
   });
-  document.addEventListener("keydown", event => { if (event.key === "Escape") { closeAll(null); $("palette-pop")?.remove(); } });
+  document.addEventListener("keydown", event => { if (event.key === "Escape") { closeAll(null); $("palette-pop")?.remove(); closeStylePops(); } });
   for (const button of document.querySelectorAll(".lib-tabs [data-lib-jump]")) button.onclick = () => showLibrary(button.dataset.libJump);
 }
 function syncMenu(menu) {
@@ -3243,8 +3882,15 @@ async function main() {
     applyMapView();
   }, { passive: false });
   $("smooth").addEventListener("input", () => { $("smooth-out").textContent = $("smooth").value; });
-  $("width").addEventListener("change", () => { state.width = Math.max(1, Number($("width").value) || 1); });
+  $("width").addEventListener("change", () => {
+    if (state.syncingStyle) return;
+    state.width = Math.max(1, Number($("width").value) || 1);
+    snapshotToolStyle();
+    if (state.tool === "select" && state.selected.length) applyPaint(state.selected, "WIDTH", state.width);
+    paintStrokeChips();
+  });
   bindTextOptions();
+  bindStrokeStyle();
   const view = $("view");
   bindZoom();
   view.addEventListener("pointerdown", onDown);

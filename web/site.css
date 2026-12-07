@@ -697,3 +697,31 @@ footer.statusbar { margin: 0; max-width: none; padding: .2rem .6rem; color: var(
 #library-browser[data-lib="samples"] #libraries-panel,
 #library-browser[data-lib="samples"] > #qso-library { display: none; }
 #library-browser:not([data-lib="parts"]):not([data-search]) [data-lib="parts"] { display: none; }
+
+/* Compact Paint Shop-style stroke: dash swatches, end markers, Advanced. */
+.stroke-style { display: inline-flex; align-items: center; gap: .3rem; flex-wrap: wrap; }
+.style-chip { box-sizing: border-box; width: 2.7rem; height: 1.5rem; padding: 0 2px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg-2, #fff); color: inherit; cursor: pointer; display: grid; place-items: center; }
+.style-chip-end { width: 1.75rem; }
+.style-chip[aria-expanded="true"] { outline: 2px solid var(--accent, #36f); outline-offset: 1px; }
+.style-chip svg { display: block; width: 100%; height: 12px; }
+.byte-cost { font: 600 .72rem ui-sans-serif, system-ui, sans-serif; color: var(--muted); }
+.stroke-advanced { display: inline-flex; align-items: center; gap: .3rem; }
+.stroke-advanced > summary { cursor: pointer; list-style: none; font: 600 .76rem ui-sans-serif, system-ui, sans-serif; color: var(--muted); }
+.stroke-advanced > summary::-webkit-details-marker { display: none; }
+.stroke-advanced[open] { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .4rem; }
+#dash-pop, #marker-pop { position: absolute; z-index: 40; min-width: 9.5rem; padding: .25rem; background: var(--bg-2, #fff); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 10px 28px #0007; font-family: ui-sans-serif, system-ui, sans-serif; }
+#dash-pop button, #marker-pop button { display: flex; align-items: center; gap: .4rem; width: 100%; border: 0; background: transparent; padding: .22rem .35rem; border-radius: 4px; cursor: pointer; font: 600 .76rem ui-sans-serif, system-ui, sans-serif; color: inherit; text-align: left; }
+#dash-pop button:hover, #marker-pop button:hover, #dash-pop button[aria-pressed="true"], #marker-pop button[aria-pressed="true"] { background: var(--bg, #0001); }
+#dash-pop button svg, #marker-pop button svg { display: block; width: 2.6rem; height: 12px; flex: 0 0 auto; }
+#dash-custom-row { display: flex; align-items: center; gap: .3rem; padding: .2rem .35rem .15rem; }
+#dash-custom-row label { font: 600 .72rem ui-sans-serif, system-ui, sans-serif; color: var(--muted); }
+#dash-custom { width: 6.5rem; }
+#select-options { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
+#select-options[hidden] { display: none; }
+#select-options button { box-sizing: border-box; min-width: 1.6rem; height: 1.5rem; padding: 0 .35rem; border: 1px solid var(--line); border-radius: 4px; background: var(--bg-2, #fff); color: inherit; cursor: pointer; font: 600 .72rem ui-sans-serif, system-ui, sans-serif; }
+#select-options button:disabled { opacity: .4; cursor: default; }
+#select-options .opt-set { display: inline-flex; gap: 1px; }
+#char-pop { position: absolute; z-index: 40; width: 14rem; padding: .35rem; background: var(--bg-2, #fff); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 10px 28px #0007; display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
+#char-pop button { width: 1.55rem; height: 1.55rem; border: 0; background: transparent; border-radius: 4px; cursor: pointer; font: 600 .9rem ui-sans-serif, system-ui, sans-serif; color: inherit; }
+#char-pop button:hover { background: var(--bg, #0001); }
+#stroke-chip.active-chip, #fill-chip.active-chip { outline: 2px solid var(--accent, #36f); outline-offset: 1px; }

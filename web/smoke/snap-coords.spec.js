@@ -22,7 +22,7 @@ const props = page => page.locator("#props input").evaluateAll(els => els.map(i 
 test("snap strip: icons bottom-right, defaults, toggles persist, top Snap checkbox removed", async ({ page }) => {
   await blank(page);
   await expect(page.locator("#snap")).toHaveCount(0);
-  const buttons = page.locator("#snap-strip button");
+  const buttons = page.locator("#snap-strip button:not(.snap-more)");
   await expect(buttons).toHaveCount(14);
   const pressed = await buttons.evaluateAll(els => els.map(e => e.getAttribute("aria-pressed")));
   // master, grid, endpoint, midpoint, centre, intersection on; the rest off.
@@ -33,8 +33,10 @@ test("snap strip: icons bottom-right, defaults, toggles persist, top Snap checkb
   const readout = await page.locator("#coord-readout").boundingBox();
   expect(readout.x + readout.width).toBeLessThanOrEqual(strip.x + 1);
   expect(strip.x + strip.width).toBeLessThanOrEqual(zoom.x + 1);
-  // Toggle tangent on; it survives a reload (per user).
-  await page.locator('#snap-strip button[aria-label="Snap: Tangent"]').click();
+  // Toggle tangent on (from the strip when it fits, else the caret list); it survives a reload (per user).
+  const tangent = page.locator('#snap-strip button[aria-label="Snap: Tangent"]');
+  if (await tangent.isVisible()) await tangent.click();
+  else { await page.locator("#snap-strip .snap-more").click(); await page.locator(".snap-pop label").filter({ hasText: "Tangent" }).click(); await page.keyboard.press("Escape"); }
   await expect(page.locator('#snap-strip button[aria-label="Snap: Tangent"]')).toHaveAttribute("aria-pressed", "true");
   await page.reload();
   await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
@@ -147,3 +149,41 @@ test("clicking a polyline's first point again closes it into a polygon", async (
   await page.mouse.click(...at(100, 100));
   await expect(page.locator("#layers")).toContainText("Polygon");
 });
+
+test("narrow windows: the caret lists every snap type with All on / All off", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
+  await expect(page.locator('#snap-strip button[aria-label="Snap: Tangent"]')).toBeHidden();
+  await page.locator("#snap-strip .snap-more").click();
+  const pop = page.locator(".snap-pop");
+  await expect(pop.locator("label")).toHaveCount(13);
+  await pop.getByRole("button", { name: "All on" }).click();
+  await expect(page.locator('#snap-strip button[aria-label="Snap: Tangent"]')).toHaveAttribute("aria-pressed", "true");
+  await page.locator(".snap-pop").getByRole("button", { name: "All off" }).click();
+  await expect(page.locator('#snap-strip button[aria-label="Snap: Endpoint"]')).toHaveAttribute("aria-pressed", "false");
+  const zoom = await page.locator(".zoom-ctl").boundingBox();
+  const bar = await page.locator("#statusbar").boundingBox();
+  expect(zoom.x + zoom.width).toBeLessThanOrEqual(bar.x + bar.width + 1);
+});
+
+for (const [w, h] of [[1280, 800], [1024, 700]]) {
+  test(`the text options are not clipped by the options bar at ${w}px and the canvas does not move`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto("/");
+    await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
+    await page.locator("#new").click();
+    const before = await page.locator("#picture svg").boundingBox();
+    await pickTool(page, "text");
+    await page.locator("#label").fill("W1AW");
+    await page.locator("#view").click({ position: { x: 200, y: 150 } });
+    const after = await page.locator("#picture svg").boundingBox();
+    expect(after.y).toBeCloseTo(before.y, 0);
+    const clipped = await page.evaluate(() => {
+      const bar = document.querySelector("#draw-panel").getBoundingClientRect();
+      return [...document.querySelectorAll("#text-section > *")].filter(e => e.offsetParent)
+        .map(e => e.getBoundingClientRect()).filter(r => r.bottom > bar.bottom + 1 || r.right > bar.right + 1).length;
+    });
+    expect(clipped).toBe(0);
+  });
+}

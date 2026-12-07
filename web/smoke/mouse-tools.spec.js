@@ -400,3 +400,59 @@ test("pin size shows on the map and on a pin, disabled until 0.2; the Pin tool s
   const labels = await page.locator("#layers").innerText();
   expect(labels).toMatch(/W1QTH 2/);
 });
+
+test("changing the selection between two shapes moves no toolbar group and not the canvas", async ({ page }) => {
+  await blank(page);
+  await pickTool(page, "rect");
+  await drag(page, 100, 100, 200, 180);
+  await drag(page, 300, 100, 400, 180);
+  await page.keyboard.press("Escape");
+  const pos = () => page.evaluate(() => [...document.querySelectorAll("#draw-panel > :not([hidden])")]
+    .map(e => { const r = e.getBoundingClientRect(); return `${e.id || e.className}@${Math.round(r.x)},${Math.round(r.y)}`; }).join("|"));
+  const view = page.locator("#view");
+  await view.click({ position: { x: 150, y: 140 } });
+  const a = await pos(), ya = (await page.locator("#picture svg").boundingBox()).y;
+  await view.click({ position: { x: 350, y: 140 } });
+  expect(await pos()).toBe(a);
+  expect((await page.locator("#picture svg").boundingBox()).y).toBe(ya);
+});
+
+test("parts drag from the Library onto the page; LED and Zener draw differently, in dark ink", async ({ page }) => {
+  await blank(page);
+  await page.getByRole("button", { name: "Library section: schematic parts" }).click();
+  await page.getByText("Semiconductors", { exact: true }).click();
+  const view = page.locator("#view");
+  const dropPart = async name => {
+    await page.locator(`.lib-item[title="${name} · Library 9"]:visible`).first().dragTo(view, { targetPosition: { x: 200, y: 200 } });
+    await expect(page.locator("#layer-list, #layers").first()).toContainText("Schematic");
+  };
+  const ink = () => page.evaluate(() => {
+    const svg = document.querySelector("#picture svg");
+    const cols = [...svg.querySelectorAll("[stroke],[fill]")].flatMap(e => [e.getAttribute("stroke"), e.getAttribute("fill")])
+      .filter(c => c && /^#[0-9a-f]{6}$/i.test(c)).map(c => parseInt(c.slice(1, 3), 16) + parseInt(c.slice(3, 5), 16) + parseInt(c.slice(5, 7), 16));
+    return { markup: svg.innerHTML, darkest: Math.min(...cols) };
+  });
+  await dropPart("led");
+  const led = await ink();
+  expect(led.darkest).toBeLessThan(3 * 0x60);
+  await page.keyboard.press("Control+z");
+  await dropPart("zener");
+  const zener = await ink();
+  expect(zener.markup).not.toBe(led.markup);
+});
+
+test("a label edit commits on blur to the object it was typed for, even after the selection moves", async ({ page }) => {
+  await blank(page);
+  await pickTool(page, "text");
+  await page.locator("#label").fill("W1AW");
+  await page.locator("#view").click({ position: { x: 120, y: 120 } });
+  await page.keyboard.press("Escape");
+  await page.locator("#view").click({ position: { x: 125, y: 118 } });
+  const label = page.locator("#label");
+  await label.fill("K2XYZ");
+  await label.blur();
+  await expect(page.locator("#layer-list, #layers").first()).toContainText("K2XYZ");
+  await label.fill("WA4XAB");
+  await page.locator("#view").click({ position: { x: 500, y: 300 } });
+  await expect(page.locator("#layer-list, #layers").first()).toContainText("WA4XAB");
+});

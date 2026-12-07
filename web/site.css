@@ -580,7 +580,7 @@ body.app:not(.card-edit) .palette-commands { opacity: .45; }
 .stage-wrap { position: relative; }
 .statusbar { display: flex; align-items: center; gap: .6rem; padding: .2rem .6rem; background: var(--bg-2); border-top: 1px solid var(--line); font: .78rem ui-sans-serif, system-ui, sans-serif; min-height: 1.9rem; }
 .statusbar .status { flex: 1; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.zoom-ctl { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.zoom-ctl { display: flex; align-items: center; gap: 2px; margin-left: auto; flex: none; }
 .zoom-ctl button { padding: .1rem .45rem; font-size: .78rem; min-width: 1.7rem; }
 .zoom-ctl select { font-size: .78rem; padding: .1rem .2rem; background: var(--control); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; }
 .lib-tabs button { display: inline-flex; align-items: center; gap: .25rem; }
@@ -876,7 +876,24 @@ footer.statusbar { margin: 0; max-width: none; padding: .2rem .6rem; color: var(
 /* The status strip never pushes the zoom controls off screen. */
 .statusbar { overflow: hidden; }
 .snap-strip { flex: 0 1 auto; min-width: 0; overflow: hidden; }
-@media (max-width: 1100px) { .snap-strip button { width: 1.3rem; height: 1.3rem; padding: .1rem; } }
+.snap-strip button { flex: none; }
+.snap-strip .snap-more { width: 1.1rem; opacity: .8; font-size: .7rem; padding: 0; }
+.snap-pop .snap-all { display: flex; gap: .3rem; }
+.snap-pop label svg { width: 14px; height: 14px; fill: none; }
+/* Narrow windows keep the master switch and the default snaps; the caret lists the rest. */
+@media (max-width: 1360px) { .snap-strip button[aria-label="Snap: Quadrant"], .snap-strip button[aria-label="Snap: Tangent"], .snap-strip button[aria-label="Snap: Perpendicular"], .snap-strip button[aria-label="Snap: Parallel"], .snap-strip button[aria-label="Snap: Extension"], .snap-strip button[aria-label="Snap: Nearest"], .snap-strip button[aria-label="Snap: Angle"], .snap-strip button[aria-label="Snap: Object edges and pins"] { display: none; } }
+@media (max-width: 1100px) { .snap-strip button:not(.snap-master, .snap-more) { display: none; } .coord-text { width: 9rem; } }
+@media (max-width: 1200px) { .tool-options { height: 6.6rem; min-height: 6.6rem; max-height: 6.6rem; } }
 @media (max-width: 860px) { .coord-readout, .snap-strip button:not(.snap-master) { display: none; } }
 .pin-size { display: inline-flex; align-items: center; gap: .3rem; opacity: .55; cursor: not-allowed; }
 .pin-size input { width: 4rem; }
+/* Text options fit the fixed-height options bar: compact selects, no full-width controls. */
+.tool-options select, .tool-options input[type="number"] { width: auto; }
+#text-section select { max-width: 9.5rem; padding: .15rem .3rem; }
+#text-section input[type="number"] { width: 3.6rem; padding: .15rem .3rem; }
+@media (max-width: 1200px) { #text-section > label[for="text-style"], #text-section > label[for="text-face"], #text-section > .opt-heading { display: none; } }
+/* Let the text controls flow into the bar's own rows instead of starting a new block row. */
+@media (min-width: 861px) {
+  .tool-options #text-section:not([hidden]) { display: contents; }
+  .tool-options #text-section > .opt-heading { border-left: 1px solid var(--line); padding-left: .6rem; }
+}

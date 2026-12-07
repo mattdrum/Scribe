@@ -126,7 +126,7 @@ export function installSnap(env) {
     let s = absoluteText(p, map ? lonLat(map, p[0], p[1]) : null);
     const m = mode();
     if (m) s += " · " + relativeText(m.kind === "move" ? "line" : m.kind, m.a, m.b, { km: map ? kmPerUnit(map) : null, unit: mapUnit, angle: m.angle });
-    if (last.snap) s += ` · ⌖ ${last.snap.type}`;
+    if (last.snap) s += ` · snap: ${last.snap.type}`;
     return s;
   }
   function updateReadout() {

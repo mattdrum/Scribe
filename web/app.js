@@ -1039,21 +1039,37 @@ function syncLabelFromSelection(slice) {
   else restoreToolLabel();
 }
 function bindLabelEdit() {
-  let timer = 0;
-  $("label").addEventListener("input", () => {
-    if (state.tool !== "select" || state.selected.length !== 1 || !state.labelFromSel) return;
+  // Live edit of the selected object's text; a blur or a selection change commits at once,
+  // always to the object the typing started on.
+  let timer = 0, pending = null;
+  const flush = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      const text = $("label").value;
-      if (!text.trim()) return;
+    const job = pending;
+    pending = null;
+    if (!job || !job.text.trim()) return;
+    const saved = state.selected;
+    state.selected = [job.id];
+    try {
       editSelectedGroup(() => true, (list, a, b) => {
         const held = labelHolder(list.slice(a, b));
-        if (!held || held[0][held[1]] === text) return false;
-        held[0][held[1]] = text;
+        if (!held || held[0][held[1]] === job.text) return false;
+        held[0][held[1]] = job.text;
         return true;
       }, "Text updated.");
-    }, 350);
+    } finally {
+      // Text edits keep command positions, so the earlier selection ids stay valid.
+      if (!(saved.length === 1 && saved[0] === job.id)) { state.selected = saved; renderProps(); drawOverlay(); }
+    }
+  };
+  $("label").addEventListener("input", () => {
+    if (state.tool !== "select" || state.selected.length !== 1 || !state.labelFromSel) return;
+    pending = { id: state.selected[0], text: $("label").value };
+    clearTimeout(timer);
+    timer = setTimeout(flush, 350);
   });
+  $("label").addEventListener("blur", flush);
+  $("label").addEventListener("change", flush);
+  $("label").addEventListener("keydown", ev => { if (ev.key === "Enter") flush(); });
 }
 function syncNewToolOptions() {
   {

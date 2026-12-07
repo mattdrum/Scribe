@@ -68,6 +68,15 @@ export function snapStrip(host, { onChange }) {
     buttons.set(key, b);
     host.append(b);
   }
+  // A caret lists every snap type, for windows too narrow to show the whole row.
+  const more = document.createElement("button");
+  more.type = "button";
+  more.className = "snap-more";
+  more.title = "All snap types";
+  more.setAttribute("aria-label", "All snap types");
+  more.textContent = "▾";
+  more.addEventListener("click", () => popover(more, "all"));
+  host.append(more);
   let pop = null;
   function closePop() { pop?.remove(); pop = null; }
   function popover(anchor, key) {
@@ -101,6 +110,23 @@ export function snapStrip(host, { onChange }) {
       num.onchange = () => { cfg.grid = Math.max(0.5, Number(num.value) || 8); cfg.on.grid = true; changed(); };
       cb.onchange = () => { cfg.showGrid = cb.checked; changed(); };
       pop.append(row, custom, show);
+    } else if (key === "all") {
+      const all = document.createElement("div");
+      all.className = "snap-all";
+      const on = document.createElement("button"); on.type = "button"; on.textContent = "All on";
+      const off = document.createElement("button"); off.type = "button"; off.textContent = "All off";
+      on.onclick = () => { for (const [k] of SNAP_TYPES) cfg.on[k] = true; cfg.master = true; changed(); popover(anchor, "all"); };
+      off.onclick = () => { for (const [k] of SNAP_TYPES) cfg.on[k] = false; changed(); popover(anchor, "all"); };
+      all.append(on, off);
+      pop.append(all);
+      for (const [k, label] of SNAP_TYPES) {
+        const row = document.createElement("label");
+        const cb = document.createElement("input");
+        cb.type = "checkbox"; cb.checked = !!cfg.on[k];
+        cb.onchange = () => { cfg.on[k] = cb.checked; changed(); };
+        row.append(icon(k), cb, ` ${label}`);
+        pop.append(row);
+      }
     } else {
       const row = document.createElement("label");
       row.textContent = "Angle step";

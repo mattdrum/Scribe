@@ -289,3 +289,20 @@ test("rectangle corner radius and object opacity live in the options bar and edi
   await expect(page.locator("#tree")).not.toContainText("RRECT");
   await expect(page.locator("#obj-opacity")).toHaveValue("50");
 });
+
+test("the Layers panel is on screen beside the Library, and a chart's popover reads as plain numbers", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
+  await page.locator("#new").click();
+  await pickTool(page, "chart");
+  await drag(page, 120, 120, 380, 300);
+  await expect(page.locator("#layers .layer-row, #layers [data-layer]").first()).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Layers" })).toBeInViewport();
+  await pickTool(page, "select");
+  await page.locator("#view").click({ position: { x: 250, y: 210 } });
+  const pop = page.locator("#popover");
+  await expect(pop).toBeVisible();
+  await expect(pop).not.toContainText(/\[\[|\]\]|"S1"/);
+  await expect(pop).toContainText(/S1: \d/);
+});

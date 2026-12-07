@@ -837,3 +837,9 @@ footer.statusbar { margin: 0; max-width: none; padding: .2rem .6rem; color: var(
 .chart-grid-table input { width: 4.4rem; padding: .1rem .25rem; }
 .chart-grid-table th input { width: 4.4rem; font-weight: 600; }
 .tool-options #chart-title { width: 8rem; }
+
+/* Desktop dock: the Library scrolls inside its own box so Layers and Properties stay on screen. */
+@media (min-width: 861px) {
+  body.app main.app-shell > .dock #library-browser { max-height: 42vh; min-height: 15rem; flex: none; overflow-y: auto; }
+  body.app main.app-shell > .dock .tree-panel .layers { max-height: 30vh; overflow-y: auto; }
+}

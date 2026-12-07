@@ -5001,9 +5001,11 @@ function showPopover(id) {
     }
     if (item[0] === "CHART") {
       const sets = (state.doc.chunks || []).flatMap((c) => (c.ops || []).filter((row) => row[0] === "DATASET"));
-      for (const set of sets) {
-        const data = JSON.stringify(set[3] || set[2] || "").slice(0, 160);
-        if (data) lines.push("data " + data);
+      const set = sets.find(row => row[1] === item[4]) || sets[0];
+      if (set) {
+        const table = dsTable(set);
+        if (table.title && table.title !== title) lines.push(table.title);
+        for (const row of table.series) lines.push(`${row.name}: ${row.vals.map(v => Math.round(v * 1000) / 1000).join(", ")}`);
       }
     }
   }

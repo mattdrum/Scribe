@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { pickTool, openLibBranch } from "./tool-helper.mjs";
+import { pickTool, openLibBranch, openFreehandStudy } from "./tool-helper.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -370,7 +370,7 @@ test("selection: a thin line, a text run, a Freehand study drawing, marquee and 
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   // A Freehand study curve becomes one selectable group.
-  await page.locator("#freehand-study").click();
+  await openFreehandStudy(page);
   await page.locator('[data-k="example"]').selectOption("4");
   await page.locator('[data-k="keep"]').click();
   await expect(page.locator('[data-k="metrics"]')).toContainText("Accepted");

@@ -80,3 +80,18 @@ test("caps and dash offset live under Advanced and a dashed rectangle uses the s
   expect(svg).toMatch(/stroke-dasharray="2 4"/);
   expect(svg).toMatch(/stroke-linecap="round"/);
 });
+
+test("a map path keeps DASH and MARKERS from the stroke style", async ({ page }) => {
+  await blank(page);
+  await pickTool(page, "path");
+  await pickDash(page, "Dash");
+  await pickMarker(page, "end", "Arrow");
+  await page.locator("#view").click({ position: { x: 80, y: 160 } });
+  await page.locator("#view").click({ position: { x: 240, y: 200 } });
+  await page.locator("#view").click({ position: { x: 300, y: 140 } });
+  await page.locator("#finish-points").click();
+  await expect(page.locator("#tree")).toContainText("GEOPATH");
+  await expect(page.locator("#tree")).toContainText("DASH");
+  await expect(page.locator("#tree")).toContainText("MARKERS");
+  expect(await page.locator("#picture").innerHTML()).toMatch(/stroke-dasharray="8 6"/);
+});

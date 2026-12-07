@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { pickTool, pickMarker } from "./tool-helper.mjs";
+import { pickTool, pickMarker, openFreehandStudy } from "./tool-helper.mjs";
 import { readFileSync } from "node:fs";
 import { decode } from "./shared-editor-fixtures.js";
 
@@ -68,7 +68,7 @@ for (const packaged of [false, true]) {
         );
 
       const field = (key) => page.locator('[data-k="' + key + '"]');
-      await page.locator("#freehand-study").click();
+      await openFreehandStudy(page);
       await expect(field("snap")).not.toBeChecked();
       await field("example").selectOption("2");
       await expect(field("metrics")).toContainText("max error");
@@ -81,7 +81,7 @@ for (const packaged of [false, true]) {
       await field("close").click();
       expect(await saved()).toEqual(before);
 
-      await page.locator("#freehand-study").click();
+      await openFreehandStudy(page);
       await field("example").selectOption("4");
       await field("keep").click();
       await expect(field("metrics")).toContainText("Accepted");
@@ -117,7 +117,7 @@ test("the benchmark can save its offline result through the Android document pic
     const page = await context.newPage();
     await page.goto("http://127.0.0.1:4187/");
     await page.locator("#newdoc").click();
-    await page.locator("#freehand-study").click();
+    await openFreehandStudy(page);
     await page.getByText("Phone benchmark", { exact: true }).click();
     await page.getByRole("button", { name: "Run benchmark" }).click();
     await expect(page.locator('[data-k="progress"]')).toContainText(

@@ -278,7 +278,8 @@ function refresh(message, { updateProperties = true, confirmed=false } = {}) {
   if (message) setStatus(message);
   drawOverlay();
   renderTree();
-  if (state.tool === "select") { syncFromSelection(); markTool(); }
+  syncFromSelection();
+  markTool();
   if (updateProperties) renderProps();
   renderInventory();
   renderLibraries();
@@ -706,8 +707,8 @@ function selectOnly(id) {
   state.selected = id ? [id] : [];
   renderTree();
   renderProps();
-  if (state.tool === "select") { syncFromSelection(); markTool(); }
-  else updateSelectActions();
+  syncFromSelection();
+  markTool();
   drawOverlay();
   if (id) showPopover(id);
   else $("popover").hidden = true;
@@ -720,9 +721,10 @@ function toggleSelect(id) {
   else state.selected.push(id);
   renderTree();
   renderProps();
-  if (state.tool === "select") { syncFromSelection(); markTool(); }
-  else updateSelectActions();
+  syncFromSelection();
+  markTool();
   drawOverlay();
+  syncPopover();
 }
 
 // Pencil: fit the captured stroke to quantized V1 curves (the same fitter as
@@ -1155,10 +1157,16 @@ function objectKinds(id) {
   return [...kinds];
 }
 function optionTargets() {
-  if (state.tool !== "select") return [state.tool];
-  const keys = new Set(["select"]);
-  for (const id of state.selected) for (const k of objectKinds(id)) keys.add(k);
+  const keys = new Set([state.tool]);
+  if (state.selected.length) {
+    keys.add("selection");
+    for (const id of state.selected) for (const k of objectKinds(id)) keys.add(k);
+  }
   return [...keys];
+}
+function showEndsControls() {
+  const open = new Set(["line", "polyline", "arrow", "arc", "pencil", "path", "dim"]);
+  return optionTargets().some(k => open.has(k));
 }
 function collectObjectStyle(id) {
   const hit = resolve(state.doc, id);
@@ -1235,12 +1243,12 @@ function applyUseScale(ids, scale, angle) {
   refresh("Edited.");
 }
 
-function dashSwatch(pattern, width = 40, height = 12) {
+function dashSwatch(pattern, width = 58, height = 14) {
   const p = (pattern && pattern.length) ? ` stroke-dasharray="${pattern.join(" ")}"` : "";
   return `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" aria-hidden="true"><line x1="2" y1="${height / 2}" x2="${width - 2}" y2="${height / 2}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="butt"${p}/></svg>`;
 }
 function markerGlyph(kind, atEnd) {
-  const x = atEnd ? 20 : 4;
+  const x = atEnd ? 28 : 4;
   const dir = atEnd ? 1 : -1;
   if (kind === 1) return `<path d="M${x - dir * 7},${3} L${x},6 L${x - dir * 7},${9} Z" fill="currentColor"/>`;
   if (kind === 2) return `<path d="M${x - dir * 7},${3} L${x},6 L${x - dir * 7},${9}" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
@@ -1250,7 +1258,7 @@ function markerGlyph(kind, atEnd) {
   return "";
 }
 function markerSwatch(kind, atEnd = true) {
-  return `<svg viewBox="0 0 24 12" width="24" height="12" aria-hidden="true"><line x1="2" y1="6" x2="22" y2="6" stroke="currentColor" stroke-width="2"/>${markerGlyph(kind, atEnd)}</svg>`;
+  return `<svg viewBox="0 0 32 12" width="32" height="12" aria-hidden="true"><line x1="2" y1="6" x2="30" y2="6" stroke="currentColor" stroke-width="2"/>${markerGlyph(kind, atEnd)}</svg>`;
 }
 function closeStylePops() {
   $("dash-pop")?.remove();
@@ -1306,7 +1314,7 @@ function paintStrokeChips() {
 function commitStrokeChange() {
   if (state.syncingStyle) return;
   snapshotToolStyle();
-  if (state.selected.length && (state.tool === "select" || state.tool === "eyedrop")) {
+  if (state.selected.length) {
     const [s, e, sz] = state.markers || [0, 0, 14];
     snapshot();
     applyStrokeStyle(state.selected, "DASH", state.dash || [], !(state.dash && state.dash.length), true);
@@ -1435,7 +1443,7 @@ function setMixed(el, mixed, value) {
   }
 }
 function syncFromSelection() {
-  if (state.tool !== "select" || !state.selected.length) return;
+  if (!state.selected.length) return;
   const styles = state.selected.map(collectObjectStyle).filter(Boolean);
   if (!styles.length) return;
   const mixed = key => styles.some(s => JSON.stringify(s[key]) !== JSON.stringify(styles[0][key]));
@@ -1470,17 +1478,14 @@ function updateSelectActions() {
   const n = state.selected.length;
   const hits = state.selected.map(id => resolve(state.doc, id)).filter(hit => hit?.op);
   const canUngroup = n === 1 && hits[0]?.op[0] === "PUSH";
-  const set = (id, on) => { if ($(id)) $(id).disabled = !on; };
-  set("opt-select-all", true);
-  set("opt-select-none", n > 0);
-  set("opt-dup", n > 0);
-  set("opt-delete", n > 0);
-  set("opt-group", n >= 2);
-  set("opt-ungroup", canUngroup);
-  set("opt-back", n > 0);
-  set("opt-forward", n > 0);
-  for (const btn of document.querySelectorAll("#select-options [data-align]")) btn.disabled = n < 2;
-  for (const btn of document.querySelectorAll("#select-options [data-dist]")) btn.disabled = n < 3;
+  const hide = (id, off) => { if ($(id)) $(id).hidden = !!off; };
+  hide("arrange-section", n === 0);
+  hide("edit-section", n === 0);
+  hide("align-set", n < 2);
+  hide("dist-set", n < 3);
+  hide("opt-group", n < 2);
+  hide("opt-ungroup", !canUngroup);
+  if ($("ends-pair")) $("ends-pair").hidden = !showEndsControls();
 }
 function alignSelection(edge) {
   if (state.selected.length < 2 || !admitted) return;
@@ -1586,31 +1591,45 @@ function bindStrokeStyle() {
     if (!ev.target.closest("#dash-pop, #marker-pop, #char-pop, #dash-style, #marker-start, #marker-end, #text-chars")) closeStylePops();
   }, true);
   paintStrokeChips();
-  $("opt-select-all")?.addEventListener("click", () => $("select-all").click());
-  $("opt-select-none")?.addEventListener("click", () => selectOnly(null));
   $("opt-dup")?.addEventListener("click", () => $("duplicate").click());
   $("opt-delete")?.addEventListener("click", () => $("delete").click());
   $("opt-group")?.addEventListener("click", () => $("group").click());
   $("opt-ungroup")?.addEventListener("click", () => $("ungroup").click());
   $("opt-back")?.addEventListener("click", () => $("back").click());
   $("opt-forward")?.addEventListener("click", () => $("forward").click());
-  for (const btn of document.querySelectorAll("#select-options [data-align]")) {
+  for (const btn of document.querySelectorAll("#arrange-section [data-align]")) {
     btn.addEventListener("click", () => alignSelection(btn.dataset.align));
   }
-  for (const btn of document.querySelectorAll("#select-options [data-dist]")) {
+  for (const btn of document.querySelectorAll("#arrange-section [data-dist]")) {
     btn.addEventListener("click", () => distributeSelection(btn.dataset.dist));
+  }
+  for (const btn of document.querySelectorAll("#text-section [data-halign]")) {
+    btn.addEventListener("click", () => {
+      state.textAlign = (state.textAlign & ~3) | (Number(btn.dataset.halign) || 0);
+      snapshotToolStyle();
+      syncTextOptions();
+      applyTextToSelection();
+    });
+  }
+  for (const btn of document.querySelectorAll("#text-section [data-valign]")) {
+    btn.addEventListener("click", () => {
+      state.textAlign = (state.textAlign & 3) | ((Number(btn.dataset.valign) || 0) << 2);
+      snapshotToolStyle();
+      syncTextOptions();
+      applyTextToSelection();
+    });
   }
   $("icon-scale")?.addEventListener("change", () => {
     if (state.syncingStyle) return;
     state.iconScale = Math.max(1, Number($("icon-scale").value) || 16);
     snapshotToolStyle();
-    if (state.tool === "select" && state.selected.length) applyUseScale(state.selected, state.iconScale, null);
+    if (state.selected.length) applyUseScale(state.selected, state.iconScale, null);
   });
   $("icon-angle")?.addEventListener("change", () => {
     if (state.syncingStyle) return;
     state.iconAngle = Number($("icon-angle").value) || 0;
     snapshotToolStyle();
-    if (state.tool === "select" && state.selected.length) applyUseScale(state.selected, null, state.iconAngle);
+    if (state.selected.length) applyUseScale(state.selected, null, state.iconAngle);
   });
   $("text-chars")?.addEventListener("click", ev => {
     ev.stopPropagation();
@@ -1763,7 +1782,12 @@ function finishPoly() {
       head.push(map);
     }
     const geo = pts.map((p) => lonLat(map, p[0], p[1]));
-    finishDraw(head.concat([["GEOPATH", 0, [0, geo]]]));
+    finishDraw(head.concat([
+      ["PUSH"],
+      ["STROKE", state.stroke], ["FILL", 0], ["WIDTH", state.width], ...strokeStyleOps(),
+      ["GEOPATH", 0, [0, geo]],
+      ["POP"],
+    ]));
     return;
   }
   finishDraw(objectOps(cx, cy, 0, [
@@ -1979,7 +2003,9 @@ function renderProps() {
     "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Fuchsia", "Purple"].map((name, id) => [id, name]));
   for (const op of state.doc.chunks.find(c => c.type === "H")?.ops || []) {
     if (["COLOR", "COLORA"].includes(op[0])) paints.set(op[1] + 1, "#" + op.slice(2).map(n => n.toString(16).padStart(2, "0")).join(""));
-    if (["LINGRAD", "RADGRAD", "HATCH", "PATTERN"].includes(op[0])) paints.set(op[1] + 1, op[0].toLowerCase());
+    if (["LINGRAD", "RADGRAD", "HATCH", "PATTERN"].includes(op[0])) {
+      paints.set(op[1] + 1, { LINGRAD: "Linear gradient", RADGRAD: "Radial gradient", HATCH: "Hatch", PATTERN: "Pattern" }[op[0]]);
+    }
   }
   paints.forEach((name, i) => colours.append(new Option(name, i)));
   host.append(colours);
@@ -2081,8 +2107,11 @@ function renderProps() {
   }
   const note = document.createElement("p");
   note.className = "muted";
-  note.textContent = summary(node.op) ? `${node.op[0]} ${summary(node.op)}` : node.op[0];
-  host.append(note);
+  const label = friendlyName(id);
+  if (label && label !== (state.doc.names?.[id] || "")) {
+    note.textContent = label;
+    host.append(note);
+  }
 }
 
 function renderInventory() {
@@ -2402,7 +2431,9 @@ function syncTextOptions() {
   if ($("text-width")) $("text-width").value = String(state.textWidth || 1);
   if ($("text-bold")) $("text-bold").checked = !!state.textBold;
   if ($("text-style")) $("text-style").value = state.textStyle || "body";
-  if ($("text-align")) $("text-align").value = String((state.textAlign || 0) & 3);
+  const align = state.textAlign || 0;
+  for (const btn of document.querySelectorAll("#text-section [data-halign]")) btn.setAttribute("aria-pressed", String((Number(btn.dataset.halign) || 0) === (align & 3)));
+  for (const btn of document.querySelectorAll("#text-section [data-valign]")) btn.setAttribute("aria-pressed", String((Number(btn.dataset.valign) || 0) === ((align >> 2) & 3)));
   if ($("text-italic")) {
     $("text-italic").disabled = !ITALIC_FACES.has(state.textFont || 0);
     $("text-italic").checked = !!state.textItalic && ITALIC_FACES.has(state.textFont || 0);
@@ -2411,11 +2442,13 @@ function syncTextOptions() {
   if ($("icon-angle") && document.activeElement !== $("icon-angle")) $("icon-angle").value = String(state.iconAngle || 0);
 }
 function applyTextToSelection() {
-  if (state.syncingStyle || state.tool !== "select" || !state.selected.length) return;
-  applyPaint(state.selected, "FONT", state.textFont || 0);
-  applyPaint(state.selected, "TSIZE", state.textSize || 18, true);
-  applyPaint(state.selected, "TALIGN", state.textAlign || 0, true);
-  applyPaint(state.selected, "WIDTH", state.textWidth || 1, true);
+  if (state.syncingStyle || !state.selected.length) return;
+  // Apply every text attribute before refresh, so style sync does not restore
+  // the previous Bold/width (or typeface) from a half-updated group.
+  applyPaint(state.selected, "FONT", state.textFont || 0, false, false);
+  applyPaint(state.selected, "TSIZE", state.textSize || 18, true, false);
+  applyPaint(state.selected, "TALIGN", state.textAlign || 0, true, false);
+  applyPaint(state.selected, "WIDTH", state.textWidth || 1, true, true);
 }
 function applyTextStyle(role) {
   state.textStyle = role;
@@ -2484,11 +2517,11 @@ function bindTextOptions() {
 function markTool() {
   syncTextOptions();
   const targets = optionTargets();
-  for (const group of document.querySelectorAll("#draw-panel .opt[data-for]")) {
+  for (const group of document.querySelectorAll("#draw-panel [data-for]")) {
     group.hidden = !group.dataset.for.split(" ").some(k => targets.includes(k));
   }
   if ($("arrow-options")) $("arrow-options").hidden = !targets.includes("arrow");
-  if ($("repeat-place") && state.tool === "select") $("repeat-place").closest(".opt").hidden = true;
+  if ($("repeat-place") && state.tool === "select") $("repeat-place").closest(".opt-section, .opt").hidden = true;
   if ($("arrow-guide")) $("arrow-guide").textContent=$("arrow-curved").checked?"Drag tail to head, then tap the control point.":"Drag tail to head.";
   paintStrokeChips();
   updateSelectActions();
@@ -2877,7 +2910,7 @@ function showGradientPanel(pop, host, which, placePop) {
   placePop();
 }
 // Set STROKE or FILL (and text colour with stroke) on each selected object.
-function applyPaint(ids, key, value, already = false) {
+function applyPaint(ids, key, value, already = false, refreshView = true) {
   if (!admitted || !state.editing) return;
   if (!already) snapshot();
   let changed = 0;
@@ -2909,7 +2942,7 @@ function applyPaint(ids, key, value, already = false) {
     }
     return true;
   });
-  refresh(changed ? "Edited." : "Nothing to colour.");
+  if (refreshView) refresh(changed ? "Edited." : "Nothing to colour.");
 }
 
 // Clipboard (in this page only): copies keep their own transform and paint.
@@ -2950,9 +2983,10 @@ function doSelectAll() {
   state.inspected = null;
   renderTree();
   renderProps();
-  if (state.tool === "select") { syncFromSelection(); markTool(); }
-  else updateSelectActions();
+  syncFromSelection();
+  markTool();
   drawOverlay();
+  syncPopover();
   setStatus(`${state.selected.length} selected.`);
 }
 
@@ -3377,30 +3411,86 @@ function newDrawing() {
   refresh("New drawing.");
 }
 
+
+const OP_NAMES = {
+  LINE: "Line", POLYLINE: "Polyline", ARC: "Arc",
+  RECT: "Rectangle", RRECT: "Rounded rectangle", ELLIPSE: "Ellipse", CIRCLE: "Circle",
+  PIE: "Pie", POLYGON: "Polygon",
+  TEXT: "Text", FIELD: "Field",
+  USE: "Symbol", IMAGE: "Image", QR: "QR code", CHART: "Chart",
+  GEOPATH: "Map path", GEOMARK: "Map pin", MAPVIEW: "Map",
+};
+
+function drawingOpsOf(slice) {
+  return (slice || []).filter(op => {
+    const n = op[0];
+    if (!n || n === "PUSH" || n === "POP" || n === "MOVE" || n === "P_MOVE" || n === "P_END" || n === "P_CLOSE") return false;
+    if (["TRANSLATE", "ROTATE", "SCALE", "MATRIX", "STROKE", "FILL", "WIDTH", "DASH", "DASHOFF", "CAPJOIN", "MARKERS",
+         "TSIZE", "TCOLOR", "TALIGN", "FONT", "ALPHA", "TALIGN"].includes(n)) return false;
+    return true;
+  });
+}
+
+function friendlyName(id) {
+  const named = state.doc?.names?.[id];
+  if (named) return named;
+  const hit = resolve(state.doc, id);
+  if (!hit?.op) return "";
+  const slice = hit.op[0] === "PUSH" ? sliceOf(id) : [hit.op];
+  const drawings = drawingOpsOf(slice);
+  const use = drawings.find(op => op[0] === "USE");
+  if (use && drawings.every(op => op[0] === "USE")) {
+    const name = symbolName(use[1]);
+    return name ? `Symbol: ${name}` : "Symbol";
+  }
+  const kinds = [...new Set(drawings.map(op => op[0]?.startsWith("P_") ? "PATH" : op[0]))];
+  if (kinds.length === 1) {
+    if (kinds[0] === "PATH") return "Path";
+    return OP_NAMES[kinds[0]] || "";
+  }
+  if (kinds.includes("TEXT") && kinds.every(k => k === "TEXT" || k === "LINE")) return "Dimension";
+  if (drawings.length > 1 || hit.op[0] === "PUSH") return "Group";
+  return OP_NAMES[hit.op[0]] || "";
+}
+
+function syncPopover() {
+  if (state.selected.length === 1) showPopover(state.selected[0]);
+  else $("popover").hidden = true;
+}
 function showPopover(id) {
   const box = $("popover");
   const node = resolve(state.doc, id);
   if (!node || !node.op) { box.hidden = true; return; }
   const slice = sliceOf(id);
-  const op = node.op;
-  const lines = [`${op[0]} ${summary(op)}`];
+  const title = friendlyName(id);
+  const lines = title ? [title] : [];
   let qr = "";
   for (const item of slice) {
-    if (item[0] === "USE") lines.push(symbolName(item[1]));
-    if (item[0] === "TEXT") lines.push(String(item[2] || ""));
-    if (item[0] === "QR") { qr = String(item[4] || ""); lines.push(qr); }
-    if (item[0] === "GEOMARK") lines.push(String(item[4] || ""));
+    if (item[0] === "TEXT") {
+      const words = String(item[2] || "");
+      if (words && words !== title) lines.push(words);
+    }
+    if (item[0] === "QR") { qr = String(item[4] || ""); if (qr && qr !== title) lines.push(qr); }
+    if (item[0] === "GEOMARK") {
+      const mark = String(item[4] || "");
+      if (mark && mark !== title) lines.push(mark);
+    }
     if (item[0] === "CHART") {
       const sets = (state.doc.chunks || []).flatMap((c) => (c.ops || []).filter((row) => row[0] === "DATASET"));
-      for (const set of sets) lines.push("data " + JSON.stringify(set[3] || set[2] || "").slice(0, 160));
+      for (const set of sets) {
+        const data = JSON.stringify(set[3] || set[2] || "").slice(0, 160);
+        if (data) lines.push("data " + data);
+      }
     }
   }
   if (state.view && state.view.spice && slice.some((item) => item[0] === "USE" || item[0] === "SCHEM")) {
     lines.push(state.view.spice.split("\n").slice(0, 8).join("\n"));
   }
   const link = slice.find(item => item[0] === "LINK");
-  if (link) lines.push(link[5]);
-  box.innerHTML = lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
+  if (link && link[5] && !lines.includes(link[5])) lines.push(link[5]);
+  const useful = lines.filter(Boolean);
+  if (!useful.length) { box.hidden = true; return; }
+  box.innerHTML = useful.map((line) => `<p>${escapeHtml(line)}</p>`).join("");
   if (/^https?:\/\//.test(qr)) {
     const a = document.createElement("a");
     a.href = qr;
@@ -3886,7 +3976,7 @@ async function main() {
     if (state.syncingStyle) return;
     state.width = Math.max(1, Number($("width").value) || 1);
     snapshotToolStyle();
-    if (state.tool === "select" && state.selected.length) applyPaint(state.selected, "WIDTH", state.width);
+    if (state.selected.length) applyPaint(state.selected, "WIDTH", state.width);
     paintStrokeChips();
   });
   bindTextOptions();

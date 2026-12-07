@@ -19,10 +19,10 @@ async function drag(page, x1, y1, x2, y2) {
 }
 
 const TOOLS = [
-  ["select", "V", ["#opt-select-all"]],
+  ["select", "V", []],
   ["fill", "F", []],
   ["eyedrop", "O", []],
-  ["line", "L", ["#width", "#dash-style", "#marker-start", "#marker-end"]],
+  ["line", "L", ["#width", "#dash-style", "#marker-start", "#marker-end", "#stroke-section"]],
   ["polyline", "P", ["#width", "#dash-style", "#finish-points"]],
   ["arrow", "A", ["#width", "#dash-style", "#marker-end", "#arrow-curved"]],
   ["arc", "U", ["#width", "#dash-style", "#finish-points"]],
@@ -31,53 +31,78 @@ const TOOLS = [
   ["rect", "R", ["#width", "#dash-style"]],
   ["ellipse", "E", ["#width", "#dash-style"]],
   ["circle", "C", ["#width", "#dash-style"]],
-  ["text", "T", ["#text-face", "#text-size", "#text-bold", "#text-italic", "#text-align", "#text-chars"]],
+  ["text", "T", ["#text-face", "#text-size", "#text-bold", "#text-italic", "#text-section [data-halign='1']", "#text-section [data-valign='0']", "#text-chars"]],
   ["icon", "S", ["#icon-scale", "#icon-angle"]],
   ["part", "K", []],
   ["image", "I", ["#image-file"]],
   ["qr", "Q", ["#label"]],
   ["chart", "B", []],
   ["pin", "N", ["#label"]],
-  ["path", "H", ["#finish-points"]],
+  ["path", "H", ["#finish-points", "#dash-style"]],
 ];
 
 test("every toolbar tool shows its shortcut and the options that belong to it", async ({ page }) => {
   await blank(page);
+  await expect(page.locator("#opt-select-all")).toHaveCount(0);
+  await expect(page.locator("#arrange-section")).toBeHidden();
+  await expect(page.locator("#edit-section")).toBeHidden();
   for (const [id, key, selectors] of TOOLS) {
     await pickTool(page, id);
     const btn = page.locator(`#tools [data-tool="${id}"]`);
     await expect(btn).toHaveAttribute("title", new RegExp(`\\(${key}\\)`));
     for (const sel of selectors) await expect(page.locator(sel)).toBeVisible();
   }
+  await pickTool(page, "rect");
+  await expect(page.locator("#ends-pair")).toBeHidden();
+  await expect(page.locator("#art-panel > summary")).toHaveText(/^Art$/);
+  await expect(page.locator("#library-browser")).not.toContainText("app-bundled");
+  await expect(page.locator("#library-browser")).not.toContainText("ordinary drawing commands");
 });
 
-test("select options cover all, none, group, z-order, align, and in-place properties", async ({ page }) => {
+test("Arrange and Edit appear only with a selection, use icons, and hide what does not apply", async ({ page }) => {
   await blank(page);
   await pickTool(page, "rect");
   await drag(page, 40, 60, 120, 140);
   await pickTool(page, "rect");
   await drag(page, 160, 80, 250, 200);
-  await pickTool(page, "select");
-  await expect(page.locator("#opt-select-all")).toBeVisible();
-  await page.locator("#opt-select-all").click();
-  await expect(page.locator("#select-options [data-align='left']")).toBeEnabled();
-  await page.locator("#select-options [data-align='top']").click();
+  await expect(page.locator("#edit-section")).toBeVisible();
+  await expect(page.locator("#align-set")).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#arrange-section")).toBeHidden();
+  await expect(page.locator("#edit-section")).toBeHidden();
+  await page.keyboard.press("Control+A");
+  await expect(page.locator("#arrange-section")).toBeVisible();
+  await expect(page.locator("#edit-section")).toBeVisible();
+  await expect(page.locator("#align-set")).toBeVisible();
+  await expect(page.locator("#dist-set")).toBeHidden();
+  await expect(page.locator("#opt-group")).toBeVisible();
+  await expect(page.locator("#opt-ungroup")).toBeHidden();
+  await expect(page.locator("#opt-dup")).toHaveAttribute("title", /Ctrl\+D/);
+  await expect(page.locator("#opt-delete")).toHaveAttribute("title", /Del/);
+  await page.locator("#align-set [data-align='top']").click();
   await expect(page.locator("#status")).toContainText("Edited");
-  await page.locator("#opt-select-none").click();
-  await expect(page.locator("#opt-delete")).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#arrange-section")).toBeHidden();
+  await expect(page.locator("#edit-section")).toBeHidden();
   await page.locator("#view").click({ position: { x: 80, y: 100 } });
   await expect(page.locator("#width")).toBeVisible();
   await expect(page.locator("#dash-style")).toBeVisible();
+  await expect(page.locator("#align-set")).toBeHidden();
+  await expect(page.locator("#edit-section")).toBeVisible();
   await page.locator("#width").fill("4");
   await page.locator("#width").press("Enter");
   await expect(page.locator("#tree .node-line").filter({ hasText: /WIDTH\s*4/ })).toHaveCount(1);
 });
 
-test("text align, italic and the character picker; symbol scale is in 1/16 steps", async ({ page }) => {
+test("text align includes vertical, the bar wraps at 1280×800, and symbols keep 1/16 scale", async ({ page }) => {
   await blank(page);
   await pickTool(page, "text");
+  await expect(page.locator("#text-chars")).toBeVisible();
+  const fits = await page.locator("#draw-panel").evaluate(el => el.scrollWidth <= el.clientWidth + 1);
+  expect(fits).toBe(true);
   await page.locator("#label").fill("CQ");
-  await page.locator("#text-align").selectOption("1");
+  await page.locator("#text-section [data-halign='1']").click();
+  await page.locator("#text-section [data-valign='2']").click();
   await page.locator("#text-face").selectOption("5");
   await page.locator("#text-italic").check();
   await expect(page.locator("#text-face")).toHaveValue("7");
@@ -108,4 +133,20 @@ test("eyedropper samples a fill into the fill chip", async ({ page }) => {
   await pickTool(page, "eyedrop");
   await page.locator("#view").click({ position: { x: 80, y: 80 }, modifiers: ["Shift"] });
   await expect(page.locator("#fill-chip")).toHaveAttribute("title", /Red/i);
+});
+
+test("the selection chip uses a plain-English name, not a raw opcode", async ({ page }) => {
+  await blank(page);
+  await pickTool(page, "rect");
+  await drag(page, 80, 80, 200, 160);
+  const chip = page.locator("#popover");
+  await expect(chip).toBeVisible();
+  await expect(chip).toHaveText(/Rectangle/);
+  await expect(chip).not.toContainText("PUSH");
+  await expect(chip).not.toContainText("TRANSLATE");
+  await page.locator("#libraries").getByRole("button", { name: "tower", exact: true }).click();
+  await page.locator("#view").click({ position: { x: 240, y: 180 } });
+  await expect(chip).toContainText(/Symbol:\s*tower|tower/);
+  await expect(chip).not.toContainText("PUSH");
+  await expect(chip).not.toContainText("USE");
 });

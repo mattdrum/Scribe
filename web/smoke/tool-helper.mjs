@@ -24,3 +24,10 @@ export async function pickMarker(page, which, name) {
   await pop.waitFor();
   await pop.locator("button").filter({ hasText: name }).first().click();
 }
+
+export async function openFreehandStudy(page) {
+  const btn = page.locator("#freehand-study");
+  if (await btn.isVisible()) { await btn.click(); return; }
+  await page.locator("#menubar .mb-menu").filter({ has: page.locator(":scope > summary", { hasText: /^View$/ }) }).locator("summary").click();
+  await btn.click();
+}

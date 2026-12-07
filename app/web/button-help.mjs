@@ -70,7 +70,8 @@ function describe(button) {
     (button.closest(".quill-compose") ? "Start replay, choose a station and write a message" :
       button.hasAttribute("data-open-file") ? "Wait for the reader to load" : "Open a valid card and complete the required fields") :
     original || drawing[button.dataset.tool] || action || label;
-  const title = (button.disabled ? label + " — " : "") + explanation + " (" + (shortcut || button.dataset.shortcut || "Enter or Space when focused") + ")";
+  const keys = shortcut || button.dataset.shortcut;
+  const title = (button.disabled ? label + " — " : "") + explanation + (keys ? " (" + keys + ")" : "");
   previous.set(button, {original, title});
   if (button.title !== title) button.title = title;
   button.setAttribute("aria-disabled", String(button.disabled));

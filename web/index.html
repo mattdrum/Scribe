@@ -91,6 +91,7 @@
         <button type="button" data-toggle="snap">Snap to grid</button>
         <button type="button" data-toggle="viewonly">Move on this screen only</button>
         <button type="button" data-cmd="clear-adjustments">Reset view adjustments</button>
+        <button type="button" id="freehand-study">Freehand study…</button>
         <hr><button type="button" data-panel="library-browser">Library panel</button>
         <button type="button" data-panel="props-panel">Properties panel</button>
         <button type="button" data-panel="tree-panel">Objects and commands panel</button>
@@ -126,9 +127,10 @@
     <section class="stage-wrap">
       <section id="draw-panel" class="tool-options" aria-label="Tool options">
         <p id="tool-hint" class="muted" aria-live="polite"></p>
-        <div class="opt" data-for="text qr pin"><label for="label">Text, QR, or pin label</label>
+        <div class="opt-section" data-for="text qr pin"><label for="label">Label</label>
         <input id="label" type="text" value="73" maxlength="80"></div>
-        <div class="opt" data-for="text">
+        <div class="opt-section" data-for="text" id="text-section">
+          <span class="opt-heading">Text</span>
           <label for="text-style">Style</label>
           <select id="text-style" aria-label="Text style">
             <option value="body">Body</option>
@@ -140,24 +142,29 @@
           <label class="check" title="Italic face when the typeface has one"><input id="text-italic" type="checkbox"> Italic</label>
           <label for="text-size">Size</label>
           <input id="text-size" type="number" min="4" max="200" value="18">
-          <label for="text-width">Pen width</label>
+          <label for="text-width">Pen</label>
           <input id="text-width" type="number" min="1" max="24" value="1">
-          <label for="text-align">Align</label>
-          <select id="text-align" title="Align">
-            <option value="0">Left</option>
-            <option value="1">Centre</option>
-            <option value="2">Right</option>
-          </select>
+          <span class="opt-set" role="group" aria-label="Align">
+            <button type="button" class="icon-btn" data-halign="0" title="Align left"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2v12M5 4h9M5 8h6M5 12h8"/></svg></button>
+            <button type="button" class="icon-btn" data-halign="1" title="Align centre"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M3.5 4h9M5 8h6M4 12h8"/></svg></button>
+            <button type="button" class="icon-btn" data-halign="2" title="Align right"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 2v12M2 4h9M5 8h6M3 12h8"/></svg></button>
+          </span>
+          <span class="opt-set" role="group" aria-label="Vertical align">
+            <button type="button" class="icon-btn" data-valign="2" title="Align top"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12M4 5v9M8 5v6M12 5v8"/></svg></button>
+            <button type="button" class="icon-btn" data-valign="1" title="Align middle"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M4 3v10M8 5v6M12 4v8"/></svg></button>
+            <button type="button" class="icon-btn" data-valign="0" title="Align baseline"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13h10M5 11V5h2.2c1.6 0 2.6.8 2.6 2.2S8.8 9.4 7.2 9.4H5"/></svg></button>
+          </span>
           <button type="button" id="text-chars" class="opt-button" title="Insert a character">Chars</button>
         </div>
-        <div class="opt" data-for="line polyline rect ellipse circle arc arrow icon dim pencil"><label for="width">Stroke width</label>
-        <input id="width" type="number" min="1" max="24" value="1">
-        <div class="stroke-style" id="stroke-style">
-          <label for="dash-style">Dash</label>
-          <button type="button" id="dash-style" class="style-chip" aria-haspopup="true" aria-expanded="false" title="Dash"></button>
-          <label>Ends</label>
-          <button type="button" id="marker-start" class="style-chip style-chip-end" aria-haspopup="true" aria-expanded="false" title="Start"></button>
-          <button type="button" id="marker-end" class="style-chip style-chip-end" aria-haspopup="true" aria-expanded="false" title="End"></button>
+        <div class="opt-section" data-for="line polyline rect ellipse circle arc arrow icon dim pencil path" id="stroke-section">
+          <span class="opt-heading">Stroke</span>
+          <label for="width">Width</label>
+          <input id="width" type="number" min="1" max="24" value="1">
+          <button type="button" id="dash-style" class="style-chip style-chip-wide" aria-haspopup="true" aria-expanded="false" title="Dash"></button>
+          <span id="ends-pair" class="ends-pair">
+            <button type="button" id="marker-start" class="style-chip style-chip-wide style-chip-end-wide" aria-haspopup="true" aria-expanded="false" title="Start"></button>
+            <button type="button" id="marker-end" class="style-chip style-chip-wide style-chip-end-wide" aria-haspopup="true" aria-expanded="false" title="End"></button>
+          </span>
           <span id="stroke-cost" class="byte-cost" hidden></span>
           <details id="stroke-advanced" class="stroke-advanced">
             <summary title="Caps, joins, dash offset, marker size">Advanced</summary>
@@ -173,58 +180,60 @@
               <option value="1">Round</option>
               <option value="2">Bevel</option>
             </select>
-            <label for="dash-off">Dash offset</label>
+            <label for="dash-off">Offset</label>
             <input id="dash-off" type="number" min="0" max="255" value="0" title="Dash offset">
-            <label for="marker-size">Marker size</label>
+            <label for="marker-size">Marker</label>
             <input id="marker-size" type="number" min="1" max="64" value="14" title="Marker size">
           </details>
-        </div></div>
-        <div class="opt" data-for="pencil"><label for="smooth" title="Higher smooths more and makes a smaller file">Smoothing</label>
+        </div>
+        <div class="opt-section" data-for="pencil"><label for="smooth" title="Higher smooths more and makes a smaller file">Smoothing</label>
         <input id="smooth" type="range" min="1" max="10" step="0.5" value="2"><output id="smooth-out" for="smooth">2</output>
         <label for="simplify">Simplify</label><select id="simplify"><option value="RDP">RDP</option><option value="VW">VW</option></select></div>
-        <div class="opt" data-for="icon">
+        <div class="opt-section" data-for="icon">
+          <span class="opt-heading">Symbol</span>
           <label for="icon-scale">Scale</label>
           <input id="icon-scale" type="number" min="1" max="256" value="16" step="1" title="Scale in 1/16 steps (16 = 100%)">
           <label for="icon-angle">Rotate</label>
           <input id="icon-angle" type="number" min="-360" max="360" value="0" step="1" title="Rotation in degrees">
         </div>
-        <div class="opt" data-for="image"><label for="image-file">Image</label>
+        <div class="opt-section" data-for="image"><label for="image-file">Image</label>
         <input id="image-file" type="file" accept="image/png,image/jpeg"></div>
-        <div class="opt" data-for="arrow"><div id="arrow-options" hidden><label class="check"><input type="checkbox" id="arrow-curved"> Curved shaft</label> <span id="arrow-guide" role="status"></span></div></div>
-        <div class="opt" data-for="polyline path arc"><div class="row">
+        <div class="opt-section" data-for="arrow"><div id="arrow-options" hidden><label class="check"><input type="checkbox" id="arrow-curved"> Curved shaft</label> <span id="arrow-guide" role="status"></span></div></div>
+        <div class="opt-section" data-for="polyline path arc"><div class="row">
           <button id="finish-points" type="button" hidden>Finish</button>
           <button id="cancel-points" type="button" hidden>Cancel</button>
         </div></div>
-        <div class="opt" data-for="select" id="select-options">
-          <button type="button" id="opt-select-all" title="Select all (Ctrl+A)">All</button>
-          <button type="button" id="opt-select-none" title="Select none (Esc)">None</button>
-          <button type="button" id="opt-dup" title="Duplicate (Ctrl+D)">Dup</button>
-          <button type="button" id="opt-delete" title="Delete (Del)">Delete</button>
-          <button type="button" id="opt-group" title="Group (Ctrl+G)">Group</button>
-          <button type="button" id="opt-ungroup" title="Ungroup (Ctrl+Shift+G)">Ungroup</button>
-          <span class="opt-set" role="group" aria-label="Align">
-            <button type="button" data-align="left" title="Align left">L</button>
-            <button type="button" data-align="center" title="Align centre">C</button>
-            <button type="button" data-align="right" title="Align right">R</button>
-            <button type="button" data-align="top" title="Align top">T</button>
-            <button type="button" data-align="middle" title="Align middle">M</button>
-            <button type="button" data-align="bottom" title="Align bottom">B</button>
+        <div class="opt-section" id="arrange-section" hidden>
+          <span class="opt-heading">Arrange</span>
+          <span class="opt-set" id="align-set" role="group" aria-label="Align">
+            <button type="button" class="icon-btn" data-align="left" title="Align left"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2v12M5 4h9M5 8h6M5 12h8"/></svg></button>
+            <button type="button" class="icon-btn" data-align="center" title="Align centre"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M3.5 4h9M5 8h6M4 12h8"/></svg></button>
+            <button type="button" class="icon-btn" data-align="right" title="Align right"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 2v12M2 4h9M5 8h6M3 12h8"/></svg></button>
+            <button type="button" class="icon-btn" data-align="top" title="Align top"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12M4 5v9M8 5v6M12 5v8"/></svg></button>
+            <button type="button" class="icon-btn" data-align="middle" title="Align middle"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M4 3v10M8 5v6M12 4v8"/></svg></button>
+            <button type="button" class="icon-btn" data-align="bottom" title="Align bottom"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14h12M4 3v8M8 5v6M12 4v7"/></svg></button>
           </span>
-          <span class="opt-set" role="group" aria-label="Distribute">
-            <button type="button" data-dist="x" title="Distribute horizontally">H</button>
-            <button type="button" data-dist="y" title="Distribute vertically">V</button>
+          <span class="opt-set" id="dist-set" role="group" aria-label="Distribute">
+            <button type="button" class="icon-btn" data-dist="x" title="Distribute horizontally"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3v10M14 3v10M5 6h2v4H5zM9 6h2v4H9z"/></svg></button>
+            <button type="button" class="icon-btn" data-dist="y" title="Distribute vertically"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h10M3 14h10M6 5h4v2H6zM6 9h4v2H6z"/></svg></button>
           </span>
-          <button type="button" id="opt-back" title="Send back ([)">Back</button>
-          <button type="button" id="opt-forward" title="Bring forward (])">Fwd</button>
+          <button type="button" class="icon-btn" id="opt-back" data-shortcut="[" title="Send back"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="2" width="8" height="8"/><rect x="2" y="6" width="8" height="8"/></svg></button>
+          <button type="button" class="icon-btn" id="opt-forward" data-shortcut="]" title="Bring forward"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="6" width="8" height="8"/><rect x="6" y="2" width="8" height="8"/></svg></button>
         </div>
-        <div class="opt" data-for="text icon pin chart qr image line polyline arrow arc dim rect ellipse circle path part"><label class="check" title="Keep drawing with this tool. Without it, each tool makes one object and returns to Select. Holding Shift while placing also keeps the tool. (Shift)"><input id="repeat-place" type="checkbox"> Keep tool after placing</label></div>
-        <div class="opt opt-always"><label class="check"><input id="snap" type="checkbox" checked> Snap to grid</label><label class="check"><input id="viewonly" type="checkbox"> Move on this screen only</label></div>
-        <div class="opt opt-always"><button class="opt-button" type="button" id="freehand-study">Freehand study</button></div>
+        <div class="opt-section" id="edit-section" hidden>
+          <span class="opt-heading">Edit</span>
+          <button type="button" class="icon-btn" id="opt-dup" data-shortcut="Ctrl+D" title="Duplicate"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="5" width="8" height="8"/><rect x="6" y="3" width="8" height="8"/></svg></button>
+          <button type="button" class="icon-btn" id="opt-delete" data-shortcut="Del" title="Delete"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M6.5 5V3.5h3V5M5 5l.7 8h4.6L11 5"/></svg></button>
+          <button type="button" class="icon-btn" id="opt-group" data-shortcut="Ctrl+G" title="Group"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12"/><rect x="4" y="5" width="4" height="4"/><rect x="8" y="7" width="4" height="4"/></svg></button>
+          <button type="button" class="icon-btn" id="opt-ungroup" data-shortcut="Ctrl+Shift+G" title="Ungroup"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="6" height="6"/><rect x="8" y="7" width="6" height="6"/></svg></button>
+        </div>
+        <div class="opt-section" data-for="text icon pin chart qr image line polyline arrow arc dim rect ellipse circle path part"><label class="check" title="Keep drawing with this tool. Without it, each tool makes one object and returns to Select. Holding Shift while placing also keeps the tool."><input id="repeat-place" type="checkbox"> Keep tool</label></div>
+        <div class="opt-section opt-always"><label class="check"><input id="snap" type="checkbox" checked> Snap</label><label class="check"><input id="viewonly" type="checkbox"> Move on this screen only</label></div>
         <details id="help" class="help-pop">
           <summary aria-label="How to edit" title="How to edit">?</summary>
           <p>Click a shape to select it. Click again in the same spot to select the layer beneath it. Shift-click adds to the selection. Drag on empty paper to box-select. Handles resize and rotate. Select a command in the tree and choose Edit properties to change its dimensions, colours, or text. Press Enter or Tab to apply a value. On a schematic, select a part or its label to edit its value or placement in Properties. Select a net in the command tree to see its connected pins. Tap Finish or press Enter to complete a polyline or path.</p>
         </details>
-      </section>
+          </section>
       <div class="stage" id="view" tabindex="-1" aria-label="Card preview">
         <p id="verify" class="verify" hidden></p>
         <div id="orbit" hidden>
@@ -313,8 +322,7 @@
           <p id="circuit-message" role="status"></p>
         </details>
           </div>
-          <details id="art-panel" data-lib="art" open><summary>Art · app-bundled logos</summary>
-            <p class="muted">Inserted as ordinary drawing commands. Not V1 symbol IDs.</p>
+          <details id="art-panel" data-lib="art" open><summary>Art</summary>
             <div class="lib-grid" id="art-library"></div>
           </details>
         <p class="muted" id="inventory">No symbols in this message yet.</p>

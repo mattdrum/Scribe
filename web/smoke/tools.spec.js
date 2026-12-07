@@ -146,9 +146,8 @@ test("dim", async ({ page }) => {
 
 test("select, resize and library symbol stay in the tree", async ({ page }) => {
   await blank(page);
-  await openLibBranch(page, "Circuit symbols");
-  await openLibBranch(page, "Passives");
-  await page.locator("#libraries button", { hasText: "resistor" }).click();
+  await openLibBranch(page, "Electronics");
+  await page.locator("#libraries button", { hasText: "Resistor, freehand body" }).click();
   await page.locator("#view").click({ position: { x: 160, y: 120 } });
   await expect(page.locator("#tree")).toContainText("USE");
   await pickTool(page, "select");

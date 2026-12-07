@@ -6,7 +6,7 @@ export async function pickTool(page, id) {
 }
 
 export async function openLibBranch(page, name) {
-  const branch = page.locator(".lib-branch").filter({ has: page.locator(":scope > summary .lib-branch-name", { hasText: name }) }).first();
+  const branch = page.locator(".lib-branch").filter({ visible: true }).filter({ has: page.locator(":scope > summary .lib-branch-name", { hasText: name }) }).first();
   await branch.locator(":scope > summary .lib-branch-name").waitFor();
   if (!(await branch.evaluate(el => el.open))) await branch.locator(":scope > summary").click();
 }

@@ -3,7 +3,7 @@
 
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { cpSync, copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -69,9 +69,10 @@ cpSync(join(web, "icons"), join(dist, "icons"), {recursive:true});
 mkdirSync(join(dist, "media"));
 copyFileSync(join(web, "media/scribe-social-wide.png"), join(dist, "media/scribe-social-wide.png"));
 
-for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "manifest.webmanifest", "favicon.ico", "icon.svg", "apple-touch-icon.png", "basemap.json", "site.css", "app.js", "qso-cards.js", "schematic-inspector.js", "circuit-editor.js", "op-inserter.js", "document-colors.js", "animation.js", "core.js", "map-tools.mjs", "table-tools.mjs", "map-places.json"]) {
+for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "manifest.webmanifest", "favicon.ico", "icon.svg", "apple-touch-icon.png", "basemap.json", "site.css", "app.js", "qso-cards.js", "schematic-inspector.js", "circuit-editor.js", "op-inserter.js", "document-colors.js", "animation.js", "core.js", "map-tools.mjs", "table-tools.mjs", "map-places.json", "library-catalog.json"]) {
   copyFileSync(join(web, name), join(dist, name));
 }
+if (existsSync(join(web, "library-catalog"))) cpSync(join(web, "library-catalog"), join(dist, "library-catalog"), {recursive:true});
 
 for (const asset of ["appearance.css", "form-entry.css", "animation-pane.css", "animation-pane.mjs", "appearance.js", "quill-monitor.css", "quill-monitor.mjs", "quill-replay.mjs", "send-review.mjs", "station.mjs", "audio.js", "card-playback.mjs", "button-help.mjs"]) {
   copyFileSync(join(root, "app/web", asset), join(dist, asset));

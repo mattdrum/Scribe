@@ -2,7 +2,7 @@ import {animationPane, hiddenObject, highlightObject} from "./animation-pane.mjs
 import {arrowPath, circlePath} from "./shape-tools.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
-import { measureProjections } from "./model.js";
+import { measureProjections, sampleTrack } from "./model.js";
 import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
 import { DocumentSession } from "./document-session.mjs";
 import {drawingText, reviewTransmission, showDrawingText} from "./send-review.mjs";
@@ -47,17 +47,22 @@ const TOOLS = [
   ["arrow", "Arrow", "draw", "A", "Arrow", "M4 20L19 5M11 5h8v8"],
   ["arc", "Arc", "draw", "U", "Arc", "M4 18a10 10 0 0116-8"],
   ["pencil", "Pencil", "draw", "Y", "Pencil (freehand)", "M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"],
+  ["curve", "Curve", "draw", "W", "Curve", "M3 17c3-9 6-9 9 0s6 9 9 0"],
   ["dim", "Dim", "draw", "D", "Dimension", "M3 8v8M21 8v8M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3"],
   ["rect", "Rect", "shape", "R", "Rectangle", "M4 6h16v12H4z"],
   ["ellipse", "Ellipse", "shape", "E", "Ellipse", "M12 6c5 0 9 2.7 9 6s-4 6-9 6-9-2.7-9-6 4-6 9-6z"],
   ["circle", "Circle", "shape", "C", "Circle", "M12 4a8 8 0 110 16 8 8 0 010-16z"],
+  ["polygon", "Polygon", "shape", "G", "Polygon or star", "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.5-4.2 6.1-.7z"],
   ["text", "Text", "place", "T", "Text", "M5 5h14M12 5v15M9 20h6"],
   ["table", "Table", "place", "J", "Table", "M3 5h18v14H3zM3 10h18M3 15h18M9 5v14M15 5v14"],
+  ["textpath", "Text path", "place", "Z", "Text on a path", "M3 19c4-7 14-7 18 0M8 10l1-4h6l1 4M12 6v7"],
+  ["field", "Field", "place", "", "Form field", "M3 8h18v9H3zM3 5h7M6 11v3"],
   ["icon", "Icon", "place", "S", "Symbol", "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.5-4.2 6.1-.7z"],
   ["part", "Schematic", "place", "K", "Schematic part", "M2 12h4l2-4 3 8 3-8 3 8 2-4h3"],
   ["image", "Image", "place", "I", "Image", "M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6"],
   ["qr", "QR", "place", "Q", "QR code", "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z"],
-  ["chart", "Chart", "place", "B", "Chart", "M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-7"],
+  ["chart", "Chart", "place", "B", "Chart or graph", "M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-7"],
+  ["link", "Link", "place", "", "Link or hot region", "M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"],
   ["mapview", "Map view", "map", "M", "Map view", "M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"],
   ["pin", "Pin", "map", "N", "Map pin", "M12 21s-6-6.2-6-11a6 6 0 0112 0c0 4.8-6 11-6 11z"],
   ["path", "Path", "map", "H", "Map path", "M4 19c3-6 5 0 8-6s5-2 8-8"],
@@ -66,16 +71,16 @@ const TOOLS = [
 const TOOL_GROUPS = [
   ["pick", "Select", ["select"]],
   ["fill", "Colour", ["fill", "eyedrop"]],
-  ["lines", "Lines and curves", ["line", "polyline", "arrow", "arc", "pencil", "dim"]],
-  ["shapes", "Shapes", ["rect", "ellipse", "circle"]],
-  ["text", "Text and tables", ["text", "table"]],
+  ["lines", "Lines and curves", ["line", "polyline", "arrow", "curve", "arc", "pencil", "dim"]],
+  ["shapes", "Shapes", ["rect", "ellipse", "circle", "polygon"]],
+  ["text", "Text and tables", ["text", "table", "textpath", "field"]],
   ["symbols", "Symbols and parts", ["icon", "part"]],
-  ["media", "Media and data", ["image", "qr", "chart"]],
+  ["media", "Media and data", ["image", "qr", "chart", "link"]],
   ["map", "Map", ["mapview", "pin", "path"]],
 ];
 // Creation tools make one object and return to Select unless the user keeps them
 // (Shift while placing, or "Keep tool after placing"). Select and the fill bucket stay.
-const PLACE_TOOLS = new Set(["table", "text", "icon", "pin", "chart", "qr", "image", "line", "polyline", "arrow", "arc", "dim", "rect", "ellipse", "circle", "path"]);
+const PLACE_TOOLS = new Set(["table", "textpath", "field", "link", "polygon", "curve", "text", "icon", "pin", "chart", "qr", "image", "line", "polyline", "arrow", "arc", "dim", "rect", "ellipse", "circle", "path"]);
 const PALETTE = ["#000", "#fff", "#808080", "#c0c0c0", "#f00", "#800", "#ff0", "#880", "#0f0", "#080", "#0ff", "#088", "#00f", "#008", "#f0f", "#808"];
 const PALETTE_NAMES = ["Black", "White", "Grey", "Silver", "Red", "Maroon", "Yellow", "Olive", "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Magenta", "Purple"];
 
@@ -103,11 +108,16 @@ const toolHints = {
   path: "Path · Tap each waypoint, then choose Finish.",
   table: "Table · Drag to size the table. Click a cell of a selected table to type.",
   mapview: "Map view · Drag out a frame. With a map selected, drag inside it to pan and scroll to zoom.",
+  curve: "Curve · Click each point the curve passes through, then choose Finish.",
+  polygon: "Polygon · Drag from the centre to a corner.",
+  textpath: "Text on a path · Type the text, click points along the path, then choose Finish.",
+  field: "Form field · Type the field name, then drag out the entry box.",
+  link: "Link · Drag over the area a viewer clicks.",
 };
 
 function updateGuide() {
   const count = state.points.length;
-  const multi = ["polyline","path"].includes(state.tool);
+  const multi = ["polyline", "path", "curve", "textpath"].includes(state.tool);
   const arcSteps = ["Tap the centre.","Tap the start of the arc.","Tap the end of the arc."];
   $("tool-hint").textContent = state.tool === "arc" ? "Arc · " + arcSteps[count] :
     toolHints[state.tool] + (multi && count ? " Points placed: " + count : "");
@@ -453,6 +463,10 @@ function indexCommands(account) {
   state.treeRoots = state.doc ? buildTree(state.doc, state.costs).filter(root =>
     state.doc.chunks[root.chunk].type !== "D" || state.chunkPages[root.chunk] === state.page) : [];
   state.schematics = schematicRows(state.treeRoots, state.api, state.hidden);
+  state.linkBoxes = [];
+  if (state.doc) for (const [id, box] of boxes(state.doc)) {
+    if (resolve(state.doc, id)?.op?.[0] === "LINK" && onPage(id)) state.linkBoxes.push(box);
+  }
   state.inspected = null;
 }
 
@@ -655,9 +669,20 @@ function drawOverlay() {
     parts.push(`<rect x="${x}" y="${y}" width="${Math.abs(b[0] - a[0])}" height="${Math.abs(b[1] - a[1])}" class="marquee"/>`);
   }
   if(state.draft?.kind==="bend"){const {a,b,control}=state.draft;parts.push(`<path d="M${a.join(" ")} Q${control.join(" ")} ${b.join(" ")}" fill="none" class="draft"/>`);}
-  if (state.draft && state.draft.kind === "draw") {
+  if (state.points.length && ["polyline", "path", "curve", "textpath"].includes(state.tool)) {
+    const k = 1 / overlayScale();
+    parts.push(`<polyline points="${state.points.map(q => q.join(",")).join(" ")}" class="draft" fill="none"/>`);
+    for (const q of state.points) parts.push(`<circle cx="${q[0]}" cy="${q[1]}" r="${3.5 * k}" class="handle" stroke-width="${k}"/>`);
+  }
+  for (const box of state.linkBoxes || []) {
+    if (state.editing) parts.push(`<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" class="link-zone" fill="none"/>`);
+  }
+  if (state.draft && state.draft.kind === "draw" && state.tool === "polygon") {
+    const pts = polygonPoints(state.draft.a, state.draft.b).map(([x, y]) => [x + state.draft.a[0], y + state.draft.a[1]]);
+    parts.push(`<polygon points="${pts.map(q => q.join(",")).join(" ")}" class="draft" fill="none"/>`);
+  } else if (state.draft && state.draft.kind === "draw") {
     const a = state.draft.a, b = state.draft.b;
-    if (["rect", "ellipse", "table", "mapview", "link"].includes(state.tool)) {
+    if (["rect", "ellipse", "table", "mapview", "link", "field", "chart"].includes(state.tool)) {
       const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w = Math.abs(b[0] - a[0]), h = Math.abs(b[1] - a[1]);
       parts.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" class="draft" fill="none"/>`);
       if (state.tool === "table") {
@@ -770,7 +795,75 @@ function finishFreehand(raw) {
   setStatus(`Freehand stroke: ${raw.length} points → ${fit.best.bytes} bytes (${fit.best.family}, max error ${fit.best.bound.toFixed(1)}). Escape returns to Select.`);
   return result;
 }
+// New objects take the Opacity and Corner settings from the options bar.
+function withDrawSettings(ops) {
+  if (!Array.isArray(ops) || ops[0]?.[0] !== "PUSH") return ops;
+  const corner = Math.max(0, Math.round(state.rectCorner || 0));
+  if (corner) ops = ops.map(op => op[0] === "RECT" ? ["RRECT", op[1], op[2], op[3], Math.min(corner, Math.trunc(Math.min(op[2], op[3]) / 2))] : op);
+  const pct = state.opacity ?? 100;
+  if (pct < 100 && !ops.some(op => op[0] === "ALPHA")) {
+    let at = 1;
+    while (["TRANSLATE", "ROTATE", "SCALE", "MATRIX", "OBJ"].includes(ops[at]?.[0])) at++;
+    ops = [...ops.slice(0, at), ["ALPHA", Math.round(pct * 2.55)], ...ops.slice(at)];
+  }
+  return ops;
+}
+function editSelectedGroup(test, fn, message) {
+  const ids = state.selected.filter(id => { const h = resolve(state.doc, id); return h?.op?.[0] === "PUSH" && test(h); });
+  if (!ids.length) return false;
+  snapshot();
+  editAndRemap(() => {
+    let any = false;
+    for (const id of ids) {
+      const hit = resolve(state.doc, id);
+      const [a, b] = span(hit.list, hit.index);
+      if (fn(hit.list, a, b)) any = true;
+    }
+    return any;
+  });
+  state.dirty = true;
+  refresh(message);
+  return true;
+}
+function bindDrawSettings() {
+  $("rect-corner").addEventListener("change", () => {
+    state.rectCorner = Math.max(0, Math.min(80, Number($("rect-corner").value) || 0));
+    editSelectedGroup(h => objectKinds(state.selected[0]).includes("rect"), (list, a, b) => {
+      for (let i = a; i < b; i++) {
+        const op = list[i];
+        if (op[0] !== "RECT" && op[0] !== "RRECT") continue;
+        const r = Math.min(state.rectCorner, Math.trunc(Math.min(op[2], op[3]) / 2));
+        list[i] = r ? ["RRECT", op[1], op[2], op[3], r] : ["RECT", op[1], op[2], op[3]];
+        return true;
+      }
+      return false;
+    }, "Corner updated.");
+  });
+  $("obj-opacity").addEventListener("change", () => {
+    state.opacity = Math.max(5, Math.min(100, Number($("obj-opacity").value) || 100));
+    editSelectedGroup(() => true, (list, a, b) => {
+      const byte = Math.round(state.opacity * 2.55);
+      for (let i = a + 1; i < b; i++) if (list[i][0] === "ALPHA") {
+        if (byte >= 255) list.splice(i, 1); else list[i] = ["ALPHA", byte];
+        return true;
+      }
+      if (byte >= 255) return false;
+      let at = a + 1;
+      while (["TRANSLATE", "ROTATE", "SCALE", "MATRIX", "OBJ"].includes(list[at]?.[0])) at++;
+      list.splice(at, 0, ["ALPHA", byte]);
+      return true;
+    }, "Opacity updated.");
+  });
+}
+function syncDrawSettings(slice) {
+  if (!$("obj-opacity") || !slice) return;
+  const alpha = slice.find(op => op[0] === "ALPHA");
+  if (document.activeElement?.id !== "obj-opacity") $("obj-opacity").value = String(alpha ? Math.round(alpha[1] / 2.55) : 100);
+  const rr = slice.find(op => op[0] === "RRECT" || op[0] === "RECT");
+  if (rr && document.activeElement?.id !== "rect-corner") $("rect-corner").value = String(rr[0] === "RRECT" ? rr[4] : 0);
+}
 function finishDraw(ops) {
+  ops = withDrawSettings(ops);
   snapshot();
   const id = editAndRemap(() => appendOps(state.doc, ops, state.page));
   state.selected = [id];
@@ -784,6 +877,608 @@ function finishDraw(ops) {
   return result;
 }
 
+
+// ---- Insert actions that are not a canvas tool ------------------------------
+function insertAction(kind) {
+  if (!admitted) return;
+  if (!state.editing) setEditMode(true);
+  if (kind === "schematic") {
+    showLibrary("parts");
+    $("circuit-tools").open = true;
+    $("circuit-new").click();
+    chooseTool("part");
+  } else if (kind === "cw") {
+    $("cw-dialog").showModal();
+    $("cw-text").focus();
+  } else if (kind === "page") addPage();
+  else if (kind === "animate") startAnimate();
+}
+function addPage() {
+  const pages = drawingPages(state.doc);
+  const used = new Set([0, ...state.doc.chunks.filter(c => c.type === "G").map(c => c.page)]);
+  let id = 1;
+  while (used.has(id)) id++;
+  snapshot();
+  const { w, h } = pageSize(state.doc);
+  void pages; void w; void h;
+  state.doc.chunks.push({ type: "G", page: id, title: `Page ${used.size + 1}`, cmode: 0, ops: [] }, { type: "D", pass: 0, cmode: 0, ops: [] });
+  state.dirty = true;
+  refresh(`Page ${used.size + 1} added.`);
+  showPage(id);
+  setStatus(`Page ${used.size + 1} added.`);
+}
+function bindCwDialog() {
+  const dlg = $("cw-dialog");
+  dlg.addEventListener("keydown", ev => ev.stopPropagation());
+  dlg.addEventListener("close", () => {
+    if (dlg.returnValue !== "ok") return;
+    const text = $("cw-text").value.trim().toUpperCase();
+    if (!text) return;
+    const wpm = Math.max(5, Math.min(60, Number($("cw-wpm").value) || 18));
+    const tone = Math.max(300, Math.min(1500, Number($("cw-tone").value) || 700));
+    const audio = state.doc.chunks.filter(c => c.type === "u").flatMap(c => c.ops || []);
+    const clip = audio.length;
+    insertRecord([["CW", 0, wpm, tone, 180, text]], "u", "CW clip");
+    if ($("cw-button").checked) {
+      const { w } = pageSize(state.doc);
+      const label = `▶ ${text.slice(0, 14)}`;
+      finishDrawKeepTool(objectOps(Math.round(w - 90), 30, 0, [
+        ["STROKE", 1], ["FILL", 4], ["WIDTH", 1], ["RECT", [-70, -14], 140, 28],
+        ["TSIZE", 12], ["TCOLOR", 1], ["TALIGN", 5], ["TEXT", [0, 0], label],
+        ["LINK", [-70, -14], 140, 28, 2, String(clip)],
+      ]));
+    }
+  });
+  $("cw-preview").addEventListener("click", () => {
+    try {
+      const text = $("cw-text").value.trim().toUpperCase();
+      const ctx = new AudioContext();
+      const wpm = Number($("cw-wpm").value) || 18, dot = 1.2 / wpm, tone = Number($("cw-tone").value) || 700;
+      const MORSE = { A: ".-", B: "-...", C: "-.-.", D: "-..", E: ".", F: "..-.", G: "--.", H: "....", I: "..", J: ".---", K: "-.-", L: ".-..", M: "--", N: "-.", O: "---", P: ".--.", Q: "--.-", R: ".-.", S: "...", T: "-", U: "..-", V: "...-", W: ".--", X: "-..-", Y: "-.--", Z: "--..", 0: "-----", 1: ".----", 2: "..---", 3: "...--", 4: "....-", 5: ".....", 6: "-....", 7: "--...", 8: "---..", 9: "----.", "/": "-..-.", "?": "..--..", ".": ".-.-.-", ",": "--..--" };
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.frequency.value = tone; gain.gain.value = 0; osc.connect(gain).connect(ctx.destination);
+      let at = ctx.currentTime + 0.05;
+      for (const ch of text) {
+        if (ch === " ") { at += dot * 4; continue; }
+        for (const s of MORSE[ch] || "") { gain.gain.setValueAtTime(0.25, at); at += s === "." ? dot : dot * 3; gain.gain.setValueAtTime(0, at); at += dot; }
+        at += dot * 2;
+      }
+      osc.start(); osc.stop(at + 0.1);
+    } catch { /* Audio is optional in the preview. */ }
+  });
+}
+function finishDrawKeepTool(ops) {
+  snapshot();
+  const id = editAndRemap(() => appendOps(state.doc, ops, state.page));
+  state.selected = [id];
+  return refresh("Edited.");
+}
+function bindNewToolOptions() {
+  const polySync = () => {
+    state.polySides = Math.max(3, Math.min(12, Number($("poly-sides").value) || 5));
+    state.polyStar = $("poly-star").checked;
+    state.polyInner = Math.max(0.1, Math.min(0.9, (Number($("poly-inner").value) || 45) / 100));
+    const id = state.selected.length === 1 && objectKinds(state.selected[0]).includes("polygon") ? state.selected[0] : null;
+    if (!id) return;
+    snapshot();
+    editAndRemap(() => {
+      const slice = resolve(state.doc, id);
+      const [a, b] = span(slice.list, slice.index);
+      const poly = slice.list.slice(a, b).find(op => op[0] === "POLYGON");
+      if (!poly) return false;
+      const far = poly[1].reduce((m, q) => Math.max(m, Math.hypot(q[0], q[1])), 4);
+      const first = poly[1][0] || [far, 0];
+      poly[1] = polygonPoints([0, 0], [Math.cos(Math.atan2(first[1], first[0])) * far, Math.sin(Math.atan2(first[1], first[0])) * far]);
+      return true;
+    });
+    state.dirty = true;
+    refresh("Edited.");
+  };
+  for (const id of ["poly-sides", "poly-star", "poly-inner"]) $(id).addEventListener("change", polySync);
+  const linkSync = () => {
+    const id = state.selected.length === 1 && objectKinds(state.selected[0]).includes("link") ? state.selected[0] : null;
+    if (!id) return;
+    snapshot();
+    editAndRemap(() => {
+      const hit = resolve(state.doc, id);
+      const [a, b] = span(hit.list, hit.index);
+      const link = hit.list.slice(a, b).find(op => op[0] === "LINK");
+      if (!link) return false;
+      link[4] = Number($("link-action").value) || 0;
+      link[5] = $("link-target").value.trim() || link[5];
+      return true;
+    });
+    state.dirty = true;
+    refresh("Link updated.");
+  };
+  $("link-action").addEventListener("change", linkSync);
+  $("link-target").addEventListener("change", linkSync);
+  $("link-target").addEventListener("keydown", ev => ev.stopPropagation());
+}
+function syncNewToolOptions() {
+  const id = state.selected.length === 1 ? state.selected[0] : null;
+  if (!id && $("obj-opacity")) {
+    if (document.activeElement?.id !== "obj-opacity") $("obj-opacity").value = String(state.opacity ?? 100);
+    if (document.activeElement?.id !== "rect-corner") $("rect-corner").value = String(state.rectCorner ?? 0);
+  }
+  if (!id || !$("link-action")) return;
+  const hit = resolve(state.doc, id);
+  if (!hit?.op) return;
+  const [a, b] = hit.op[0] === "PUSH" ? span(hit.list, hit.index) : [hit.index, hit.index + 1];
+  const slice = hit.list.slice(a, b);
+  const link = slice.find(op => op[0] === "LINK");
+  if (link) { $("link-action").value = String(link[4] || 0); $("link-target").value = link[5] || ""; }
+  syncDrawSettings(slice);
+  const poly = slice.find(op => op[0] === "POLYGON");
+  if (poly && document.activeElement?.id !== "poly-sides") {
+    const n = poly[1].length;
+    const r = poly[1].map(q => Math.hypot(q[0], q[1]));
+    const star = n >= 6 && n % 2 === 0 && Math.abs(r[1] - r[0]) > 1;
+    $("poly-star").checked = star;
+    $("poly-sides").value = String(star ? n / 2 : n);
+  }
+}
+
+// ---- Animation timeline: keys on a track, scrub, play, easing, loop ---------
+const ANIM_REST = { 0: 0, 1: 0, 2: 0, 3: 256, 4: 255, 5: 1 };
+state.anim = { record: false, playing: false, open: false, dragKey: null, raf: 0 };
+function animChunk(doc = state.doc, create = false) {
+  let chunk = doc.chunks.find(c => c.type === "A");
+  if (!chunk && create) { chunk = { type: "A", cmode: 0, ops: [] }; doc.chunks.push(chunk); }
+  return chunk;
+}
+function timelineOp(doc = state.doc, create = false) {
+  const chunk = animChunk(doc, create);
+  if (!chunk) return null;
+  let op = chunk.ops.find(o => o[0] === "TIMELINE");
+  if (!op && create) { op = ["TIMELINE", 300, 25, 1]; chunk.ops.unshift(op); }
+  return op;
+}
+function tracksOf(oid, doc = state.doc) {
+  return (animChunk(doc)?.ops || []).filter(o => o[0] === "TRACK" && o[1] === oid && o[4]?.length);
+}
+function objIdIn(id, doc = state.doc) {
+  const hit = resolve(doc, id);
+  if (!hit?.op) return null;
+  if (hit.op[0] !== "PUSH") return null;
+  const [a, b] = span(hit.list, hit.index);
+  let depth = 0;
+  for (let i = a + 1; i < b - 1; i++) {
+    const op = hit.list[i];
+    if (op[0] === "PUSH") depth++; else if (op[0] === "POP") depth--;
+    else if (!depth && op[0] === "OBJ") return op[1];
+  }
+  return null;
+}
+function nextObjId(doc = state.doc) {
+  let max = 0;
+  const walk = ops => { for (const op of ops || []) { if (op[0] === "OBJ") max = Math.max(max, op[1]); const body = Array.isArray(op.at?.(-1)) && op[0] === "SYMDEF" ? op.at(-1) : null; if (body) walk(body); } };
+  for (const c of doc.chunks) walk(c.ops);
+  for (const o of animChunk(doc)?.ops || []) if (o[0] === "TRACK") max = Math.max(max, o[1]);
+  return max + 1;
+}
+// Wrap the object's drawing in OBJ … OBJ_END (pivot at its own origin) once.
+function ensureObj(id) {
+  const have = objIdIn(id);
+  if (have != null) return have;
+  const hit = resolve(state.doc, id);
+  if (!hit?.op || hit.list !== hit.chunk.ops) return null;
+  const oid = nextObjId();
+  if (hit.op[0] !== "PUSH") {
+    const box = boxes(state.doc).get(id);
+    const piv = box ? [Math.round(box.x + box.w / 2), Math.round(box.y + box.h / 2)] : [0, 0];
+    hit.list.splice(hit.index, 1, ["PUSH"], ["OBJ", oid, piv], hit.op, ["OBJ_END"], ["POP"]);
+    return oid;
+  }
+  const [a, b] = span(hit.list, hit.index);
+  let at = a + 1;
+  while (at < b - 1 && ["TRANSLATE", "ROTATE", "SCALE"].includes(hit.list[at][0])) at++;
+  hit.list.splice(b - 1, 0, ["OBJ_END"]);
+  hit.list.splice(at, 0, ["OBJ", oid, [0, 0]]);
+  return oid;
+}
+function sampleProp(oid, prop, tick) {
+  const tr = tracksOf(oid).find(o => o[2] === prop);
+  return tr ? sampleTrack(tr, tick) : ANIM_REST[prop] ?? 0;
+}
+function setKey(oid, prop, tick, value) {
+  const chunk = animChunk(state.doc, true);
+  timelineOp(state.doc, true);
+  tick = Math.max(0, Math.round(tick));
+  value = Math.round(value);
+  let tr = chunk.ops.find(o => o[0] === "TRACK" && o[1] === oid && o[2] === prop);
+  if (!tr) {
+    const ease = prop === 5 ? 1 : state.anim.ease ?? 2;
+    tr = ["TRACK", oid, prop, ease, tick > 0 ? [[0, ANIM_REST[prop] ?? 0]] : []];
+    chunk.ops.push(tr);
+  }
+  const keys = tr[4];
+  const same = keys.findIndex(k => Math.abs(k[0] - tick) < 1);
+  if (same >= 0) keys[same][1] = value; else keys.push([tick, value]);
+  keys.sort((x, y) => x[0] - y[0]);
+  const tl = timelineOp(state.doc, true);
+  if (tick > tl[1]) tl[1] = tick;
+}
+function animTick() { return Math.round((state.time || 0) * 100); }
+function animApply(message, keepTime = true) {
+  state.dirty = true;
+  const time = state.time;
+  refresh(message);
+  renderTimeline();
+  if (keepTime) seek(time || 0);
+}
+function startAnimate() {
+  if (!state.doc) return;
+  snapshot();
+  timelineOp(state.doc, true);
+  let msg = "Animation on. Select an object, move the playhead, then drag the object.";
+  if (state.selected.length === 1) {
+    editAndRemap(() => { const oid = ensureObj(state.selected[0]); if (oid != null) { setKey(oid, 0, 0, 0); setKey(oid, 1, 0, 0); } return true; });
+    msg = "Animation on. Move the playhead, then drag, rotate or resize the object to add keys.";
+  }
+  state.anim.open = true;
+  state.anim.record = true;
+  animApply(msg);
+}
+// A move, rotate or resize while recording becomes keys at the playhead.
+function recordDrag(drag) {
+  const id = drag.id;
+  const read = doc => {
+    const hit = resolve(doc, id);
+    if (!hit?.op) return null;
+    const [a, b] = hit.op[0] === "PUSH" ? span(hit.list, hit.index) : [hit.index, hit.index + 1];
+    const s = hit.list.slice(a, b);
+    const tr = s.find(o => o[0] === "TRANSLATE"), ro = s.find(o => o[0] === "ROTATE");
+    return { tx: tr ? tr[1] : 0, ty: tr ? tr[2] : 0, rot: ro ? ro[1] : 0, box: boxes(doc).get(id) };
+  };
+  const before = read(drag.before), after = read(state.doc);
+  if (!before || !after) return false;
+  let dx = after.tx - before.tx, dy = after.ty - before.ty;
+  if (!dx && !dy && before.box && after.box && drag.kind === "move") { dx = after.box.x - before.box.x; dy = after.box.y - before.box.y; }
+  const drot = after.rot - before.rot;
+  const ratio = drag.kind === "resize" && before.box?.w ? after.box.w / before.box.w : 1;
+  state.doc = clone(drag.before);
+  snapshot(drag.before);
+  const tick = animTick();
+  editAndRemap(() => {
+    const oid = ensureObj(id);
+    if (oid == null) return false;
+    if (dx || dy) { setKey(oid, 0, tick, sampleProp(oid, 0, tick) + dx); setKey(oid, 1, tick, sampleProp(oid, 1, tick) + dy); }
+    if (drot) setKey(oid, 2, tick, sampleProp(oid, 2, tick) + drot);
+    if (ratio !== 1) setKey(oid, 3, tick, sampleProp(oid, 3, tick) * ratio);
+    return true;
+  });
+  animApply(`Key at ${(tick / 100).toFixed(2)} s.`);
+  return true;
+}
+function animatedObjects() {
+  const out = [];
+  for (const node of layerNodes()) {
+    const oid = objIdIn(node.id);
+    if (oid != null && tracksOf(oid).length) out.push({ oid, id: node.id, name: layerName(node) });
+  }
+  return out;
+}
+function renderTimeline() {
+  const bar = $("timeline");
+  if (!bar) return;
+  const tl = state.doc && timelineOp();
+  const show = !!state.doc && state.editing && state.anim.open;
+  bar.hidden = !show;
+  if (!show) return;
+  const dur = Math.max(10, tl?.[1] || 300);
+  $("tl-duration").value = (dur / 100).toFixed(1);
+  $("tl-loop").checked = !!(tl?.[3]);
+  $("tl-record").setAttribute("aria-pressed", String(state.anim.record));
+  $("tl-play").textContent = state.anim.playing ? "❚❚" : "▶";
+  $("tl-play").title = state.anim.playing ? "Pause" : "Play";
+  $("tl-time").textContent = `${(state.time || 0).toFixed(2)} s`;
+  const rows = $("tl-rows");
+  const objs = animatedObjects();
+  const selOid = state.selected.length === 1 ? objIdIn(state.selected[0]) : null;
+  const selId = state.selected[0];
+  rows.replaceChildren(...objs.map(obj => {
+    const row = document.createElement("div");
+    row.className = "tl-row";
+    row.dataset.oid = obj.oid;
+    row.classList.toggle("on", obj.id === selId);
+    const name = document.createElement("button");
+    name.type = "button"; name.className = "tl-name"; name.textContent = obj.name; name.title = obj.name;
+    name.onclick = () => selectOnly(obj.id);
+    const lane = document.createElement("div");
+    lane.className = "tl-lane";
+    const ticks = [...new Set(tracksOf(obj.oid).flatMap(tr => tr[4].map(k => k[0])))].sort((x, y) => x - y);
+    for (const tick of ticks) {
+      const d = document.createElement("button");
+      d.type = "button"; d.className = "tl-key"; d.dataset.tick = tick;
+      d.style.left = `${(tick / dur) * 100}%`;
+      d.title = `${(tick / 100).toFixed(2)} s`;
+      d.setAttribute("aria-label", `Key at ${(tick / 100).toFixed(2)} s`);
+      d.addEventListener("pointerdown", ev => keyDragStart(ev, obj, tick, lane, dur));
+      d.addEventListener("contextmenu", ev => { ev.preventDefault(); keyMenu(ev, obj, tick); });
+      lane.append(d);
+    }
+    row.append(name, lane);
+    return row;
+  }));
+  if (!objs.length) rows.append(Object.assign(document.createElement("p"), { className: "muted tl-empty", textContent: "No animated objects" }));
+  const head = $("tl-head");
+  head.style.left = `${Math.min(100, ((state.time || 0) * 100 / dur) * 100)}%`;
+  const ease = selOid != null ? tracksOf(selOid)[0]?.[3] : null;
+  $("tl-ease").value = String(ease == null ? state.anim.ease ?? 2 : ease & 127);
+  $("tl-cycle").checked = ease != null && !!(ease & 128);
+  const opacity = selOid != null ? sampleProp(selOid, 4, animTick()) : 255;
+  if (document.activeElement !== $("tl-opacity")) $("tl-opacity").value = String(Math.round(opacity / 2.55));
+  $("tl-visible").checked = selOid != null ? sampleProp(selOid, 5, animTick()) >= 0.5 : true;
+  for (const id of ["tl-ease", "tl-cycle", "tl-opacity", "tl-visible", "tl-key", "tl-delete"]) $(id).disabled = state.selected.length !== 1;
+}
+function scrubAt(ev) {
+  const ruler = $("tl-ruler").getBoundingClientRect();
+  const dur = Math.max(10, timelineOp()?.[1] || 300);
+  const u = Math.max(0, Math.min(1, (ev.clientX - ruler.left) / ruler.width));
+  const tick = Math.round(u * dur / 5) * 5;
+  stopAnim();
+  seek(tick / 100);
+  renderTimeline();
+}
+function keyDragStart(ev, obj, tick, lane, dur) {
+  if (ev.button !== 0) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const rect = lane.getBoundingClientRect();
+  const before = clone(state.doc);
+  let moved = false, to = tick;
+  const move = e => {
+    const u = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    to = Math.round(u * dur / 5) * 5;
+    if (to === tick && !moved) return;
+    moved = true;
+    ev.target.style.left = `${(to / dur) * 100}%`;
+    ev.target.title = `${(to / 100).toFixed(2)} s`;
+  };
+  const up = () => {
+    removeEventListener("pointermove", move); removeEventListener("pointerup", up);
+    if (!moved) { selectOnly(obj.id); seek(tick / 100); renderTimeline(); return; }
+    snapshot(before);
+    for (const tr of tracksOf(obj.oid)) {
+      const k = tr[4].find(x => x[0] === tick);
+      if (!k) continue;
+      tr[4] = tr[4].filter(x => x === k || Math.abs(x[0] - to) >= 1);
+      k[0] = to;
+      tr[4].sort((x, y) => x[0] - y[0]);
+    }
+    const tl = timelineOp(state.doc, true);
+    if (to > tl[1]) tl[1] = to;
+    animApply(`Key moved to ${(to / 100).toFixed(2)} s.`);
+  };
+  addEventListener("pointermove", move); addEventListener("pointerup", up);
+}
+function keyMenu(ev, obj, tick) {
+  const menu = $("context-menu");
+  const item = (label, run) => { const b = document.createElement("button"); b.type = "button"; b.role = "menuitem"; b.textContent = label; b.onclick = () => { closeContextMenu(); run(); }; return b; };
+  menu.replaceChildren(
+    item("Go to this key", () => { selectOnly(obj.id); seek(tick / 100); renderTimeline(); }),
+    item("Delete key", () => deleteKeys(obj.oid, tick)),
+  );
+  menu.hidden = false;
+  const m = menu.getBoundingClientRect();
+  menu.style.left = `${Math.min(ev.clientX, innerWidth - m.width - 6)}px`;
+  menu.style.top = `${Math.max(6, Math.min(ev.clientY, innerHeight - m.height - 6))}px`;
+}
+function deleteKeys(oid, tick) {
+  snapshot();
+  const chunk = animChunk();
+  for (const tr of tracksOf(oid)) tr[4] = tr[4].filter(k => k[0] !== tick);
+  chunk.ops = chunk.ops.filter(o => o[0] !== "TRACK" || o[4].length);
+  animApply(`Key at ${(tick / 100).toFixed(2)} s deleted.`);
+}
+function stopAnim() {
+  if (!state.anim.playing) return;
+  state.anim.playing = false;
+  cancelAnimationFrame(state.anim.raf);
+  renderTimeline();
+}
+function playAnim() {
+  if (state.anim.playing) { stopAnim(); return; }
+  const tl = timelineOp();
+  if (!tl) return;
+  const dur = tl[1] / 100;
+  let base = (state.time || 0) >= dur ? 0 : state.time || 0;
+  const t0 = performance.now();
+  state.anim.playing = true;
+  const step = now => {
+    if (!state.anim.playing) return;
+    let t = base + (now - t0) / 1000;
+    if (t >= dur) {
+      if ($("tl-loop").checked) t %= dur || 1;
+      else { seek(dur); stopAnim(); return; }
+    }
+    seek(t);
+    $("tl-time").textContent = `${t.toFixed(2)} s`;
+    $("tl-head").style.left = `${(t / dur) * 100}%`;
+    state.anim.raf = requestAnimationFrame(step);
+  };
+  renderTimeline();
+  state.anim.raf = requestAnimationFrame(step);
+}
+function bindTimeline() {
+  $("tl-play").addEventListener("click", playAnim);
+  $("tl-start").addEventListener("click", () => { stopAnim(); seek(0); renderTimeline(); });
+  $("tl-record").addEventListener("click", () => { state.anim.record = !state.anim.record; renderTimeline(); setStatus(state.anim.record ? "Recording: drags at the playhead add keys." : "Recording off: drags edit the object."); });
+  $("tl-ruler").addEventListener("pointerdown", ev => {
+    scrubAt(ev);
+    const move = e => scrubAt(e);
+    const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); };
+    addEventListener("pointermove", move); addEventListener("pointerup", up);
+  });
+  $("tl-duration").addEventListener("change", () => {
+    const tl = timelineOp(); if (!tl) return;
+    snapshot();
+    const last = Math.max(0, ...(animChunk()?.ops || []).filter(o => o[0] === "TRACK").map(o => o[4].at(-1)?.[0] || 0));
+    tl[1] = Math.max(last, Math.round((Number($("tl-duration").value) || 3) * 100), 10);
+    animApply("Duration changed.");
+  });
+  $("tl-loop").addEventListener("change", () => { const tl = timelineOp(); if (!tl) return; snapshot(); tl[3] = $("tl-loop").checked ? 1 : 0; animApply("Loop changed."); });
+  const selOid = (create = false) => {
+    if (state.selected.length !== 1) return null;
+    let oid = objIdIn(state.selected[0]);
+    if (oid == null && create) editAndRemap(() => { oid = ensureObj(state.selected[0]); return true; });
+    return oid;
+  };
+  $("tl-ease").addEventListener("change", () => {
+    state.anim.ease = Number($("tl-ease").value);
+    const oid = selOid(); if (oid == null) return;
+    snapshot();
+    for (const tr of tracksOf(oid)) if (tr[2] !== 5) tr[3] = (tr[3] & 128) | state.anim.ease;
+    animApply("Easing changed.");
+  });
+  $("tl-cycle").addEventListener("change", () => {
+    const oid = selOid(); if (oid == null) return;
+    snapshot();
+    for (const tr of tracksOf(oid)) tr[3] = $("tl-cycle").checked ? tr[3] | 128 : tr[3] & 127;
+    animApply("Repeat changed.");
+  });
+  $("tl-key").addEventListener("click", () => {
+    snapshot();
+    const oid = selOid(true); if (oid == null) return;
+    const tick = animTick();
+    for (const prop of [0, 1, 2, 3]) setKey(oid, prop, tick, sampleProp(oid, prop, tick));
+    animApply(`Key at ${(tick / 100).toFixed(2)} s.`);
+  });
+  $("tl-delete").addEventListener("click", () => {
+    const oid = selOid(); if (oid == null) return;
+    deleteKeys(oid, animTick());
+  });
+  $("tl-opacity").addEventListener("change", () => {
+    snapshot();
+    const oid = selOid(true); if (oid == null) return;
+    setKey(oid, 4, animTick(), Math.max(0, Math.min(100, Number($("tl-opacity").value) || 0)) * 2.55);
+    animApply("Opacity key added.");
+  });
+  $("tl-visible").addEventListener("change", () => {
+    snapshot();
+    const oid = selOid(true); if (oid == null) return;
+    setKey(oid, 5, animTick(), $("tl-visible").checked ? 1 : 0);
+    animApply($("tl-visible").checked ? "Shown from here." : "Hidden from here.");
+  });
+  $("tl-close").addEventListener("click", () => { state.anim.open = false; state.anim.record = false; stopAnim(); renderTimeline(); });
+  for (const id of ["tl-duration", "tl-opacity"]) $(id).addEventListener("keydown", ev => ev.stopPropagation());
+}
+
+// ---- Charts: type, grid, title and a data grid ------------------------------
+const DS_KEY = { TITLE: 1, XLABEL: 3, YLABEL: 5, X0: 6, DX: 8, YEXP: 10 };
+function recordsChunk(create = false) {
+  let rec = state.doc.chunks.find(c => c.type === "r");
+  if (!rec && create) { rec = { type: "r", ops: [], cmode: 0 }; state.doc.chunks.push(rec); }
+  return rec;
+}
+function datasetOp(id) {
+  return recordsChunk()?.ops.find(op => op[0] === "DATASET" && op[1] === id) || null;
+}
+function placeChart(a, b) {
+  let x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
+  let w = Math.round(Math.abs(b[0] - a[0])), h = Math.round(Math.abs(b[1] - a[1]));
+  if (w < 40 || h < 30) { w = 180; h = 110; x -= 90; y -= 55; }
+  const rec = recordsChunk(true);
+  const used = new Set(rec.ops.filter(op => op[0] === "DATASET").map(op => op[1]));
+  let id = 1; while (used.has(id)) id++;
+  rec.ops.push(["DATASET", id, [[DS_KEY.TITLE, "Signal"], [DS_KEY.YEXP, 0]], [["S1", [3, 5, 4, 6, 5]]]]);
+  const style = (state.chartStyle ?? 0) | (state.chartGrid === false ? 0 : 16);
+  finishDraw(objectOps(Math.round(x + w / 2), Math.round(y + h / 2), 0, [["CHART", [-Math.trunc(w / 2), -Math.trunc(h / 2)], w, h, id, style]]));
+}
+function selectedChart() {
+  if (state.selected.length !== 1) return null;
+  const hit = resolve(state.doc, state.selected[0]);
+  if (!hit?.op) return null;
+  const [a, b] = hit.op[0] === "PUSH" ? span(hit.list, hit.index) : [hit.index, hit.index + 1];
+  const chart = hit.list.slice(a, b).find(op => op[0] === "CHART");
+  return chart ? { chart, ds: datasetOp(chart[4]) } : null;
+}
+function dsTable(ds) {
+  const exp = (ds?.[2] || []).find(k => k[0] === DS_KEY.YEXP)?.[1] || 0;
+  const series = (ds?.[3] || []).map(([name, vals]) => ({ name, vals: vals.map(v => v * 10 ** exp) }));
+  const title = (ds?.[2] || []).find(k => k[0] === DS_KEY.TITLE)?.[1] || "";
+  return { series, title };
+}
+function writeDataset(ds, table) {
+  const decimals = Math.min(3, Math.max(0, ...table.series.flatMap(s => s.vals.map(v => { const m = String(v).split(".")[1]; return m ? m.length : 0; }))));
+  const exp = -decimals;
+  const kv = (ds[2] || []).filter(k => k[0] !== DS_KEY.YEXP && k[0] !== DS_KEY.TITLE);
+  if (table.title) kv.unshift([DS_KEY.TITLE, table.title]);
+  kv.push([DS_KEY.YEXP, exp]);
+  kv.sort((x, y) => x[0] - y[0]);
+  ds[2] = kv;
+  ds[3] = table.series.map(s => [String(s.name || "S"), s.vals.map(v => Math.round((Number(v) || 0) * 10 ** decimals))]);
+}
+function editChart(fn, message = "Chart updated.") {
+  const sel = selectedChart();
+  if (!sel || state.viewOnly) return;
+  snapshot();
+  editAndRemap(() => {
+    const cur = selectedChart();
+    if (!cur.ds) { const rec = recordsChunk(true); cur.ds = ["DATASET", cur.chart[4], [[DS_KEY.YEXP, 0]], [["S1", [0]]]]; rec.ops.push(cur.ds); }
+    fn(cur.chart, cur.ds);
+    return true;
+  });
+  state.dirty = true;
+  refresh(message);
+  syncChartSection();
+}
+function syncChartSection() {
+  const sec = $("chart-section");
+  if (!sec) return;
+  const sel = selectedChart();
+  const style = sel ? sel.chart[5] : (state.chartStyle ?? 0) | (state.chartGrid === false ? 0 : 16);
+  for (const b of sec.querySelectorAll("[data-chart-style]")) b.setAttribute("aria-pressed", String((style & 15) === Number(b.dataset.chartStyle)));
+  $("chart-grid").checked = !!(style & 16);
+  sec.classList.toggle("has-chart", !!sel);
+  if (sel && document.activeElement !== $("chart-title")) $("chart-title").value = dsTable(sel.ds).title;
+  if (!$("chart-data").hidden) renderChartData();
+}
+function renderChartData() {
+  const sel = selectedChart();
+  const box = $("chart-data");
+  if (!sel) { box.hidden = true; return; }
+  const table = dsTable(sel.ds);
+  const n = Math.max(1, ...table.series.map(s => s.vals.length));
+  const grid = $("chart-grid-table");
+  const head = `<tr><th>#</th>${table.series.map((s, i) => `<th><input data-series="${i}" value="${escapeHtml(s.name)}" aria-label="Series ${i + 1} name"></th>`).join("")}</tr>`;
+  const rows = Array.from({ length: n }, (_, r) => `<tr><th>${r + 1}</th>${table.series.map((s, i) => `<td><input type="number" step="any" data-r="${r}" data-s="${i}" value="${s.vals[r] ?? 0}" aria-label="Series ${i + 1}, point ${r + 1}"></td>`).join("")}</tr>`).join("");
+  grid.innerHTML = head + rows;
+}
+function bindChartSection() {
+  const sec = $("chart-section");
+  for (const b of sec.querySelectorAll("[data-chart-style]")) b.addEventListener("click", () => {
+    const v = Number(b.dataset.chartStyle);
+    if (selectedChart()) editChart(chart => { chart[5] = (chart[5] & 16) | v; });
+    else { state.chartStyle = v; syncChartSection(); if (state.tool !== "chart") chooseTool("chart"); }
+  });
+  $("chart-grid").addEventListener("change", () => {
+    const on = $("chart-grid").checked;
+    if (selectedChart()) editChart(chart => { chart[5] = (chart[5] & 15) | (on ? 16 : 0); });
+    else state.chartGrid = on;
+  });
+  $("chart-title").addEventListener("change", () => editChart((c, ds) => { const tb = dsTable(ds); tb.title = $("chart-title").value.trim(); writeDataset(ds, tb); }));
+  $("chart-title").addEventListener("keydown", ev => ev.stopPropagation());
+  $("chart-data-btn").addEventListener("click", () => { const box = $("chart-data"); box.hidden = !box.hidden; if (!box.hidden) renderChartData(); });
+  $("chart-data-close").addEventListener("click", () => { $("chart-data").hidden = true; });
+  const grid = $("chart-grid-table");
+  grid.addEventListener("keydown", ev => ev.stopPropagation());
+  grid.addEventListener("change", ev => {
+    const input = ev.target;
+    editChart((c, ds) => {
+      const tb = dsTable(ds);
+      if (input.dataset.series != null) tb.series[+input.dataset.series].name = input.value.trim() || `S${+input.dataset.series + 1}`;
+      else { const s = tb.series[+input.dataset.s]; while (s.vals.length <= +input.dataset.r) s.vals.push(0); s.vals[+input.dataset.r] = Number(input.value) || 0; }
+      writeDataset(ds, tb);
+    });
+  });
+  const shape = fn => editChart((c, ds) => { const tb = dsTable(ds); fn(tb); writeDataset(ds, tb); });
+  $("chart-add-row").addEventListener("click", () => shape(tb => tb.series.forEach(s => s.vals.push(s.vals.at(-1) ?? 0))));
+  $("chart-del-row").addEventListener("click", () => shape(tb => tb.series.forEach(s => { if (s.vals.length > 1) s.vals.pop(); })));
+  $("chart-add-series").addEventListener("click", () => shape(tb => { const n = Math.max(1, ...tb.series.map(s => s.vals.length)); if (tb.series.length < 6) tb.series.push({ name: `S${tb.series.length + 1}`, vals: Array(n).fill(1) }); }));
+  $("chart-del-series").addEventListener("click", () => shape(tb => { if (tb.series.length > 1) tb.series.pop(); }));
+  syncChartSection();
+}
 
 // ---- Layers: one row per object, front at the top ---------------------------
 const LAYER_ICON = Object.fromEntries(TOOLS.map(t => [t[0], t[5]]));
@@ -806,8 +1501,19 @@ function layerName(node) {
   if (draws.some(op => op[0] === "MAPVIEW")) return "Map";
   if (draws.length && draws.every(op => op[0] === "GEOMARK")) return `Pin: ${draws[0][4] || ""}`.trim();
   if (draws.some(op => op[0] === "GEOPATH")) return "Map path";
+  const tp = slice.find(op => op[0] === "TEXTPATH");
+  if (tp) return `Text path: ${String(tp[3] || "").slice(0, 24)}`;
+  if (slice.some(op => op[0] === "LINK") && draws.every(op => op[0] === "LINK")) return "Link";
+  if (draws.length === 1 && draws[0][0] === "POLYGON") return "Polygon";
+  if (slice.some(op => op[0] === "P_CATMULL" || op[0] === "P_CATMULL_CL") && !draws.some(op => !op[0].startsWith("P_"))) return "Curve";
   const base = friendlyName(node.id) || OP_NAMES[node.op?.[0]] || "Object";
   if (text && (base === "Text" || draws.every(op => op[0] === "TEXT"))) return `Text: ${String(text[2] || "").slice(0, 28)}`;
+  if (text && !kids.some(k => k.kind === "group")) {
+    const others = draws.filter(op => op[0] !== "TEXT");
+    const label = String(text[2] || "").slice(0, 24);
+    if (slice.some(op => op[0] === "LINK")) return `Button: ${label}`;
+    if (others.length && others.every(op => op[0] === "RECT" || op[0] === "RRECT")) return `Field: ${label}`;
+  }
   if (kids.length > 1 && base === "Group") return `Group (${kids.length})`;
   return base;
 }
@@ -1379,7 +2085,7 @@ function onDown(ev) {
     }
     return;
   }
-  if (["text", "icon", "pin", "chart", "qr", "image", "part"].includes(state.tool)) {
+  if (["text", "icon", "pin", "qr", "image", "part"].includes(state.tool)) {
     state.shiftPlace = ev.shiftKey;
     placeClick(p);
     return;
@@ -1411,7 +2117,7 @@ function onDown(ev) {
     $("view").setPointerCapture?.(ev.pointerId);
     return;
   }
-  if (state.tool === "polyline" || state.tool === "path") {
+  if (["polyline", "path", "curve", "textpath"].includes(state.tool)) {
     state.points.push(p);
     updateGuide();
     setStatus(state.points.length + " points. Choose Finish or press Enter.");
@@ -1580,6 +2286,12 @@ function onUp(ev) {
       return;
     }
     state.cycle = null;
+    if (state.anim?.record && timelineOp() && !state.viewOnly && ["move", "rot", "resize"].includes(state.drag.kind)) {
+      const drag = state.drag;
+      state.drag = null;
+      if (recordDrag(drag)) return;
+      state.drag = drag;
+    }
     if (state.drag.kind !== "move" || !state.viewOnly) {
       snapshot(state.drag.before);
       state.dirty = state.drag.kind === "move" ? !state.viewOnly : true;
@@ -1609,7 +2321,7 @@ function onUp(ev) {
   const a = state.draft.a, b = p;
   state.draft = null;
   drawOverlay();
-  if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 2 && !["table", "mapview"].includes(state.tool)) return;
+  if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 2 && !["table", "mapview", "chart", "field"].includes(state.tool)) return;
   const width = Math.max(1, Number($("width").value) || state.width);
   state.width = width;
   if(state.tool==="arrow" && $("arrow-curved").checked){
@@ -1622,6 +2334,10 @@ function onUp(ev) {
   else if (state.tool === "dim") finishDraw(dimOps(a, b));
   else if (state.tool === "table") finishDraw(tableOps(a, b));
   else if (state.tool === "mapview") finishDraw(mapViewOps(a, b));
+  else if (state.tool === "polygon") finishDraw(objectOps(a[0], a[1], 0, [["STROKE", state.stroke], ["FILL", state.fill], ["WIDTH", state.width], ...strokeStyleOps({ markers: false }), ["POLYGON", polygonPoints(a, b)]]));
+  else if (state.tool === "link") finishDraw(linkOps(a, b));
+  else if (state.tool === "chart") placeChart(a, b);
+  else if (state.tool === "field") finishDraw(fieldOps(a, b));
 }
 
 
@@ -1646,6 +2362,7 @@ const KIND_OF = {
   TEXT: "text", FIELD: "text",
   USE: "icon", IMAGE: "image", QR: "qr", CHART: "chart",
   GEOPATH: "path", GEOMARK: "pin", TABLE: "table", MAPVIEW: "mapview",
+  POLYGON: "polygon", TEXTPATH: "textpath", LINK: "link",
 };
 const ITALIC_FACE = { 5: 7, 7: 5, 6: 8, 8: 6 };
 const ITALIC_FACES = new Set([5, 6, 7, 8]);
@@ -1728,7 +2445,7 @@ function collectObjectStyle(id) {
   const slice = hit.list.slice(a, b);
   const use = slice.find(op => op[0] === "USE");
   const rot = slice.find(op => op[0] === "ROTATE");
-  s.isText = slice.some(op => op[0] === "TEXT" || op[0] === "FIELD") && !slice.some(op => /^(RECT|RRECT|CIRCLE|ELLIPSE|LINE|POLYLINE|POLYGON|ARC|PIE|USE|P_MOVE)$/.test(op[0]));
+  s.isText = slice.some(op => op[0] === "TEXTPATH") || (slice.some(op => op[0] === "TEXT" || op[0] === "FIELD") && !slice.some(op => /^(RECT|RRECT|CIRCLE|ELLIPSE|LINE|POLYLINE|POLYGON|ARC|PIE|USE|P_MOVE)$/.test(op[0])));
   s.iconScale = use ? (use[3] ?? 16) : null;
   s.iconAngle = rot ? Math.round((rot[1] || 0) * 360 / 1024) : null;
   return s;
@@ -2024,6 +2741,8 @@ function syncFromSelection() {
   if (cellInput && !selectedTable()) closeCellEditor(true);
   syncTableSection();
   syncMapSection();
+  syncNewToolOptions();
+  syncChartSection();
   if (!state.selected.length) { restoreDrawDefaults(); return; }
   const styles = state.selected.map(collectObjectStyle).filter(Boolean);
   if (!styles.length) return;
@@ -2278,6 +2997,39 @@ function boxOps(a, b, kind) {
   return objectOps(x + w / 2, y + h / 2, 0, inner);
 }
 
+function polygonPoints(a, b) {
+  const n = Math.max(3, Math.min(12, state.polySides || 5));
+  const star = !!state.polyStar;
+  const r = Math.max(4, Math.hypot(b[0] - a[0], b[1] - a[1]));
+  const start = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const count = star ? n * 2 : n;
+  const pts = [];
+  for (let i = 0; i < count; i++) {
+    const rr = star && i % 2 ? r * (state.polyInner || 0.45) : r;
+    const t = start + (i * 2 * Math.PI) / count;
+    pts.push([Math.round(Math.cos(t) * rr), Math.round(Math.sin(t) * rr)]);
+  }
+  return pts;
+}
+function linkOps(a, b) {
+  const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
+  const w = Math.max(8, Math.round(Math.abs(b[0] - a[0]))), h = Math.max(8, Math.round(Math.abs(b[1] - a[1])));
+  const action = Number($("link-action")?.value) || 0;
+  const target = ($("link-target")?.value || "").trim() || (action === 1 ? "1" : action ? "0" : "https://github.com/mattdrum/Scribe");
+  return objectOps(Math.round(x + w / 2), Math.round(y + h / 2), 0, [["LINK", [-Math.trunc(w / 2), -Math.trunc(h / 2)], w, h, action, target]]);
+}
+function fieldOps(a, b) {
+  const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
+  let w = Math.round(Math.abs(b[0] - a[0])), h = Math.round(Math.abs(b[1] - a[1]));
+  if (w < 30 || h < 12) { w = 160; h = 24; }
+  const label = $("label").value.trim() || "Call sign";
+  const tsize = Math.max(8, Math.min(16, Math.round(h * 0.45)));
+  return objectOps(x, y, 0, [
+    ["STROKE", state.stroke || 1], ["FILL", state.fill || 0], ["WIDTH", 1], ["RECT", [0, 0], w, h],
+    ["TSIZE", tsize], ["TCOLOR", state.stroke || 1], ["TALIGN", 0], ["TEXT", [0, -4], label],
+  ]);
+}
+
 function tableOps(a, b) {
   const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
   const rows = state.tableRows || 3, cols = state.tableCols || 3;
@@ -2383,13 +3135,27 @@ function placeArc(pts) {
 }
 
 function finishPoly() {
-  if (!["polyline", "path"].includes(state.tool)) return;
+  if (!["polyline", "path", "curve", "textpath"].includes(state.tool)) return;
   if (state.points.length < 2) { setStatus("Add at least two points."); return; }
   const pts = state.points;
   let sx = 0, sy = 0;
   for (const p of pts) { sx += p[0]; sy += p[1]; }
   const cx = sx / pts.length, cy = sy / pts.length;
   const local = pts.map((p) => [Math.round(p[0] - cx), Math.round(p[1] - cy)]);
+  if (state.tool === "curve" || state.tool === "textpath") {
+    const even = local.map(([x, y]) => [Math.round(x / 2) * 2, Math.round(y / 2) * 2]);
+    const closed = state.tool === "curve" && $("curve-closed")?.checked && even.length > 2;
+    const path = [["P_MOVE", even[0]], [closed ? "P_CATMULL_CL" : "P_CATMULL", even.slice(1)]];
+    if (state.tool === "textpath") {
+      const label = $("label").value.trim();
+      if (!label) { setStatus("Type the text first."); return; }
+      finishDraw(objectOps(cx, cy, 0, [["TSIZE", state.textSize], ["TCOLOR", state.stroke || 1], ["FONT", state.textFont || 0], ...path, ["TEXTPATH", 1, 0, label]]));
+    } else {
+      finishDraw(objectOps(cx, cy, 0, [["STROKE", state.stroke], ["FILL", closed ? state.fill : 0], ["WIDTH", state.width], ...strokeStyleOps(),
+        ...path, ["P_END", closed ? 3 : 2]]));
+    }
+    return;
+  }
   if (state.tool === "path") {
     let map = findMap(state.doc, state.page);
     const head = [];
@@ -2447,6 +3213,7 @@ function renderTree() {
   }
   sync($("tree"), state.doc ? state.treeRoots || [] : [], 0);
   renderLayers();
+  renderTimeline();
 }
 
 function createTreeRow(kind) {
@@ -2811,7 +3578,7 @@ function symbolThumb(id) {
   return svg;
 }
 function libOpenSet() {
-  if (!(state.libOpen instanceof Set)) state.libOpen = new Set(["station", "waypoints"]);
+  if (!(state.libOpen instanceof Set)) state.libOpen = new Set(["station", "waypoints", "symbols-cat-ham", "symbols-cat-ham-station-and-operating", "map-cat-ems", "map-cat-ems-incident-command"]);
   return state.libOpen;
 }
 function libBranch(host, key, title, icon, count, haystack, renderBody, forceOpen, group) {
@@ -2882,10 +3649,77 @@ const PART_CATEGORIES = {
   relay: ["Relays", 277], tube: ["Tubes", 263], logic: ["Logic", 268], ic: ["ICs", 268],
   meter: ["Meters", 257], misc: ["Other", "star"], rf: ["RF", 265], user: ["Your parts", "star"],
 };
+// Library 9 parts follow the catalog's Electronics subgroups; user parts keep their own group.
+function partSections() {
+  const schem = state.libCatalog?.schem;
+  if (!schem || !circuit) return circuit?.sections || [];
+  const out = new Map();
+  for (const [section, rows] of circuit.sections) {
+    for (const row of rows) {
+      const hit = section !== "user" && schem[row[0]];
+      const key = hit ? hit[0] : section;
+      if (!out.has(key)) out.set(key, []);
+      out.get(key).push(row);
+    }
+  }
+  return [...out];
+}
+const CATALOG_PART_ICONS = {
+  "Passive components": 256, "Semiconductors": 260, "Energy production and conversion": 264,
+  "Switchgear, controlgear and protection": 277, "RF block diagram: receive and transmit": 265,
+  "Grounds, rails and net marks": 264, "Conductors and connections": 267, "Electron tubes": 263,
+  "Logic and digital": 268, "Antennas and propagation": 273, "Analog and mixed-signal elements": 268,
+  "Telecommunications: audio and transmission": 272, "Measuring instruments, lamps and signals": 257,
+};
 function partCategory(key) {
+  if (CATALOG_PART_ICONS[key]) return [key, CATALOG_PART_ICONS[key]];
   if (PART_CATEGORIES[key]) return PART_CATEGORIES[key];
   const title = String(key || "Parts").replace(/_/g, " ").replace(/(^| )[a-z]/g, c => c.toUpperCase());
   return [title, "star"];
+}
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+// Library tabs and subgroups come from the symbol catalog (library-catalog.json).
+function catalogBranches(host, cat, group, query) {
+  let shown = 0;
+  for (const tab of cat.tabs) {
+    const groups = tab.groups.map(g => ({ name: g.name, items: g.items.filter(r => r[3] === group) })).filter(g => g.items.length);
+    if (!groups.length) continue;
+    const kids = document.createElement("div");
+    let total = 0;
+    for (const g of groups) {
+      const wrap = document.createElement("div");
+      const haystack = `${tab.name} ${g.name}`;
+      const rows = g.items.map(([id, name, words]) => [id, name, words]);
+      const count = libGridKeywords(wrap, rows, query, haystack);
+      if (!count) continue;
+      total += count;
+      libBranch(kids, `${group}-cat-${tab.id}-${slug(g.name)}`, g.name, g.items[0][0], count, haystack, body => body.append(...wrap.childNodes), !!query);
+    }
+    if (!total) continue;
+    if (groups.length === 1 && kids.firstChild) {
+      // A tab with one subgroup shows its symbols directly.
+      const only = kids.firstChild.querySelector(".lib-branch-body");
+      libBranch(host, `${group}-cat-${tab.id}`, tab.name, groups[0].items[0][0], total, tab.name, body => body.append(...only.childNodes), !!query, group);
+    } else {
+      libBranch(host, `${group}-cat-${tab.id}`, tab.name, groups[0].items[0][0], total, tab.name, body => body.append(kids), !!query, group);
+    }
+    shown++;
+  }
+  return shown;
+}
+function libGridKeywords(host, rows, query, haystack) {
+  const keep = rows.filter(([id, name, words]) => !query || `${haystack} ${id} ${name} ${words}`.toLowerCase().includes(query));
+  return libGrid(host, keep.map(([id, name]) => [id, name]), "icon", "", haystack);
+}
+async function loadLibraryCatalog() {
+  try {
+    state.libCatalog = await fetchJson("library-catalog.json");
+    if (state.libCatalog.showPlanned) {
+      state.libPlanned = {};
+      for (const id of Object.keys(state.libCatalog.planned || {})) state.libPlanned[id] = await fetchJson(`library-catalog/planned-${id}.json`);
+    }
+  } catch { state.libCatalog = null; }
+  renderLibraries();
 }
 function renderLibraries() {
   const host = $("libraries");
@@ -2924,11 +3758,18 @@ function renderLibraries() {
     libBranch(host, key, title, icon, rows.length, haystack, body => body.append(...wrap.childNodes), !!query, group);
     shown++;
   }
-  for (const [key, title, library, rowsFn, icon] of SYMBOL_CATEGORIES) {
-    addBranch(key, title, library, rowsFn(), icon, "symbols");
-  }
-  for (const [key, title, library, ids, icon] of MAP_CATEGORIES) {
-    addBranch(key, title, library, ids.map(id => [id, symbolName(id)]), icon, "map");
+  const cat = state.libCatalog;
+  if (cat?.tabs?.length) {
+    for (const group of ["symbols", "map"]) shown += catalogBranches(host, cat, group, query);
+    const mine = SYMBOL_CATEGORIES.find(c => c[0] === "mine");
+    addBranch(mine[0], mine[1], mine[2], mine[3](), mine[4], "symbols");
+  } else {
+    for (const [key, title, library, rowsFn, icon] of SYMBOL_CATEGORIES) {
+      addBranch(key, title, library, rowsFn(), icon, "symbols");
+    }
+    for (const [key, title, library, ids, icon] of MAP_CATEGORIES) {
+      addBranch(key, title, library, ids.map(id => [id, symbolName(id)]), icon, "map");
+    }
   }
   if (circuit) renderPartsTree(query);
   circuit?.refresh();
@@ -2939,7 +3780,7 @@ function renderPartsTree(query = $("symbol-search")?.value.trim().toLowerCase() 
   if (!host || !circuit) return;
   host.replaceChildren();
   const onParts = $("library-browser")?.dataset.lib === "parts";
-  for (const [section, rows] of circuit.sections) {
+  for (const [section, rows] of partSections()) {
     const [title, icon] = partCategory(section);
     const haystack = `Library 9 ${title} ${section}`;
     if (query && !rows.some(r => `${haystack} ${r[0]} ${r[1]}`.toLowerCase().includes(query)) && !haystack.toLowerCase().includes(query)) continue;
@@ -3034,7 +3875,7 @@ function showLibrary(section, { picked = true } = {}) {
   (section === "symbols" || section === "map" ? $("symbol-search") : section === "parts" ? $("parts-tree") : target?.querySelector("summary, input, button"))?.focus({ preventScroll: true });
 }
 
-const LABEL_DEFAULTS = { text: "73", qr: "W1AW", pin: "W1QTH" };
+const LABEL_DEFAULTS = { text: "73", qr: "W1AW", pin: "W1QTH", textpath: "W1AW", field: "Call sign" };
 function swapToolLabel(id) {
   if (!(id in LABEL_DEFAULTS) || id === state.labelTool) return;
   state.labelByTool ||= {};
@@ -3184,7 +4025,7 @@ function markTool() {
   if ($("arrow-options")) $("arrow-options").hidden = !targets.includes("arrow");
   // Finish and Cancel belong to the multi-point tool in use, not to a selected object.
   const points = $("finish-points")?.closest(".opt-section");
-  if (points) points.hidden = !["polyline", "path", "arc"].includes(state.tool);
+  if (points) points.hidden = !["polyline", "path", "arc", "curve", "textpath"].includes(state.tool);
   if ($("repeat-place") && state.tool === "select") $("repeat-place").closest(".opt-section, .opt").hidden = true;
   if ($("arrow-guide")) $("arrow-guide").textContent=$("arrow-curved").checked?"Drag tail to head, then tap the control point.":"Drag tail to head.";
   paintStrokeChips();
@@ -3199,7 +4040,7 @@ function markTool() {
     const row = TOOLS.find(r => r[0] === box.dataset.current);
     const face = box.querySelector(".tool-face");
     face.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${row[5]}"/></svg>`;
-    face.title = `${face.dataset.title}: ${row[4]} (${row[3]}). Right-click or the corner triangle for more.`;
+    face.title = `${face.dataset.title}: ${row[4]}${row[3] ? ` (${row[3]})` : ""}. Right-click or the corner triangle for more.`;
     face.setAttribute("aria-label", `${face.dataset.title}: ${row[1]}`);
     face.setAttribute("aria-pressed", String(box.dataset.current === state.tool));
   }
@@ -3608,7 +4449,7 @@ function applyPaint(ids, key, value, already = false, refreshView = true) {
           else if (!depth && keys.includes(op[0])) { op[1] = value; found.add(op[0]); }
           if (i === insertAt && ["TRANSLATE", "ROTATE", "SCALE"].includes(op[0])) insertAt = i + 1;
         }
-        const hasText = hit.list.slice(a, b).some(op => op[0] === "TEXT");
+        const hasText = hit.list.slice(a, b).some(op => op[0] === "TEXT" || op[0] === "TEXTPATH");
         for (const k of keys) {
           if (found.has(k) || (k === "TCOLOR" && !hasText)) continue;
           hit.list.splice(insertAt, 0, [k, value]);
@@ -4107,7 +4948,7 @@ const OP_NAMES = {
 function drawingOpsOf(slice) {
   return (slice || []).filter(op => {
     const n = op[0];
-    if (!n || n === "PUSH" || n === "POP" || n === "MOVE" || n === "P_MOVE" || n === "P_END" || n === "P_CLOSE") return false;
+    if (!n || n === "PUSH" || n === "POP" || n === "MOVE" || n === "P_MOVE" || n === "P_END" || n === "P_CLOSE" || n === "OBJ" || n === "OBJ_END") return false;
     if (["TRANSLATE", "ROTATE", "SCALE", "MATRIX", "STROKE", "FILL", "WIDTH", "DASH", "DASHOFF", "CAPJOIN", "MARKERS",
          "TSIZE", "TCOLOR", "TALIGN", "FONT", "ALPHA", "TALIGN"].includes(n)) return false;
     return true;
@@ -4408,6 +5249,8 @@ function insertCommands(ops, name = "command") {
 
 function openInserter() {
   if (!state.editing && admitted) setEditMode(true);
+  showDock("tree-panel");
+  $("advanced-tree").open = true;
   $("op-inserter").open = true;
   $("op-inserter").scrollIntoView({ block: "start" });
   $("op-choice").focus({ preventScroll: true });
@@ -4426,7 +5269,13 @@ function bindMenus() {
       else if (item.dataset.toggle) $(item.dataset.toggle).click();
       else if (item.dataset.libJump) showLibrary(item.dataset.libJump);
       else if (item.hasAttribute("data-op-inserter")) openInserter();
-      else if (item.dataset.useTool) { if (!state.editing && admitted) setEditMode(true); chooseTool(item.dataset.useTool); }
+      else if (item.dataset.useTool) {
+        if (!state.editing && admitted) setEditMode(true);
+        chooseTool(item.dataset.useTool);
+        const group = item.dataset.flyout && document.querySelector(`#tools .tool-group[data-group="${item.dataset.flyout}"]`);
+        if (group) openFlyout(group);
+      }
+      else if (item.dataset.insert) insertAction(item.dataset.insert);
       else if (item.dataset.panel) {
         const panel = $(item.dataset.panel) || document.querySelector("." + item.dataset.panel);
         if (panel.closest("aside.dock")) {
@@ -4450,7 +5299,7 @@ function syncMenu(menu) {
     const target = item.dataset.cmd ? $(item.dataset.cmd) : item.dataset.toggle ? $(item.dataset.toggle) : null;
     if (target) item.disabled = target.disabled;
     if (item.dataset.toggle) item.setAttribute("aria-checked", String($(item.dataset.toggle).checked));
-    if (item.dataset.useTool) item.disabled = !admitted;
+    if (item.dataset.useTool || item.dataset.insert) item.disabled = !admitted;
     if (item.dataset.key) item.dataset.hint = item.dataset.key;
   }
 }
@@ -4559,6 +5408,7 @@ async function main() {
   $("cancel-points").addEventListener("click", cancelPoints);
   $("symbol-search").addEventListener("input", renderLibraries);
   renderLibraries();
+  loadLibraryCatalog();
   loadArtLibrary();
   bindDockTabs();
   bindMenus();
@@ -4675,6 +5525,11 @@ async function main() {
   }
   bindTableSection();
   bindMapSection();
+  bindNewToolOptions();
+  bindDrawSettings();
+  bindCwDialog();
+  bindTimeline();
+  bindChartSection();
   bindCanvasActions();
   $("smooth").addEventListener("input", () => { $("smooth-out").textContent = $("smooth").value; });
   $("width").addEventListener("change", () => {

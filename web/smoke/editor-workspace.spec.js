@@ -57,21 +57,20 @@ test("every drawing tool is on screen without scrolling at 1280×800 and on a ph
 test("the Library browser is a collapsible tree with named categories and inserts symbols and art", async ({ page }) => {
   await blank(page);
   const library = page.locator("#libraries");
-  await expect(library.locator(".lib-branch[data-lib-group='symbols'] > summary .lib-branch-name")).toContainText(["Radio station", "Signs and field", "Circuit symbols"]);
+  await expect(library.locator(".lib-branch[data-lib-group='symbols'] > summary .lib-branch-name")).toContainText(["Ham radio", "Electronics", "Equipment marks", "Maps and outdoors", "Weather", "Astronomy"]);
   await expect(page.getByRole("button", { name: "Library section: map" })).toBeVisible();
   await expect(library.locator(".lib-branch[data-lib-group='map'] > summary .lib-branch-name").first()).toBeHidden();
   await expect(library).not.toContainText(/Library \d/);
-  await openLibBranch(page, "Circuit symbols");
-  await openLibBranch(page, "Passives");
-  await expect(library.getByRole("button", { name: "resistor", exact: true }).locator(".thumb-box svg")).toHaveCount(1);
-  await library.getByRole("button", { name: "resistor", exact: true }).click();
+  await openLibBranch(page, "Electronics");
+  await expect(library.getByRole("button", { name: "Resistor, freehand body", exact: true }).locator(".thumb-box svg")).toHaveCount(1);
+  await library.getByRole("button", { name: "Resistor, freehand body", exact: true }).click();
   await expect(page.locator('#tools [data-tool="icon"]')).toHaveAttribute("aria-pressed", "true");
   const [x, y] = await canvasPoint(page, 0.3, 0.4);
   await page.mouse.click(x, y);
   await expect(page.locator("#tree")).toContainText("USE");
   await page.locator("#symbol-search").fill("command post");
-  await expect(library.getByRole("button", { name: "command post", exact: true })).toHaveCount(1);
-  await expect(library.locator('.lib-branch').filter({ hasText: "Services and POIs" })).toHaveJSProperty("open", true);
+  await expect(library.getByRole("button", { name: "Command post", exact: true })).toHaveCount(1);
+  await expect(library.locator('.lib-branch[data-lib-key="map-cat-ems-incident-command"]')).toHaveJSProperty("open", true);
   await page.getByRole("button", { name: "Library section: art" }).click();
   await page.locator("#art-library button", { hasText: "SCRIBE logo" }).click();
   await expect(page.locator("#status")).toContainText("Edited");
@@ -282,22 +281,28 @@ test("map symbols live on their own Map tab, grouped by kind, and search still f
   await expect(page.locator("#library-browser")).toHaveAttribute("data-lib", "map");
   const lib = page.locator("#libraries");
   await expect(lib.locator(".lib-branch[data-lib-group='map'] > summary .lib-branch-name")).toContainText([
-    "Waypoints", "Transport", "Services and POIs", "Terrain and outdoors", "Hazards", "Radio sites",
+    "Ham radio", "Emergency and medical", "Maps and outdoors", "Weather",
   ]);
   await expect(lib.locator(".lib-branch[data-lib-group='symbols'] > summary .lib-branch-name").first()).toBeHidden();
-  await openLibBranch(page, "Services and POIs");
-  for (const name of ["command post", "eoc", "aid station", "hospital"]) await expect(lib.getByRole("button", { name, exact: true })).toBeVisible();
-  await openLibBranch(page, "Transport");
-  await expect(lib.getByRole("button", { name: "fire truck", exact: true })).toBeVisible();
-  await openLibBranch(page, "Radio sites");
-  await expect(lib.getByRole("button", { name: "digipeater", exact: true })).toBeVisible();
-  await lib.getByRole("button", { name: "command post", exact: true }).click();
+  await openLibBranch(page, "Emergency and medical");
+  await openLibBranch(page, "Incident command");
+  for (const name of ["Command post", "Emergency operations center"]) await expect(lib.getByRole("button", { name, exact: true })).toBeVisible();
+  await openLibBranch(page, "Medical pictograms");
+  await expect(lib.getByRole("button", { name: "Aid station", exact: true })).toBeVisible();
+  await openLibBranch(page, "Facilities and infrastructure");
+  await expect(lib.getByRole("button", { name: "Hospital", exact: true })).toBeVisible();
+  await openLibBranch(page, "Fire, rescue and law enforcement");
+  await expect(lib.getByRole("button", { name: "Fire truck", exact: true })).toBeVisible();
+  await openLibBranch(page, "Ham radio");
+  await openLibBranch(page, "Station and operating");
+  await expect(lib.getByRole("button", { name: "Digipeater", exact: true })).toBeVisible();
+  await lib.getByRole("button", { name: "Command post", exact: true }).click();
   await page.locator("#view").click({ position: { x: 200, y: 150 } });
   await expect(page.locator("#tree")).toContainText("USE");
   await page.getByRole("button", { name: "Library section: symbols" }).click();
-  await expect(lib.getByRole("button", { name: "command post", exact: true })).toBeHidden();
+  await expect(lib.getByRole("button", { name: "Command post", exact: true })).toBeHidden();
   await page.locator("#symbol-search").fill("digipeater");
-  await expect(lib.getByRole("button", { name: "digipeater", exact: true })).toBeVisible();
+  await expect(lib.getByRole("button", { name: "Digipeater", exact: true })).toBeVisible();
 });
 
 test("a MAPVIEW on the page surfaces the Map library tab first", async ({ page }) => {
@@ -581,8 +586,8 @@ test("the Parts tab shows a named parts tree, not Art or Templates", async ({ pa
   await page.getByRole("button", { name: "Library section: schematic parts" }).click();
   const tree = page.locator("#parts-tree");
   await expect(tree).toBeInViewport();
-  await expect(tree.locator(".lib-branch > summary .lib-branch-name").first()).toHaveText("Passives");
-  await expect(tree.locator(".lib-branch > summary .lib-branch-name")).toContainText(["Passives", "Diodes", "ICs"]);
+  await expect(tree.locator(".lib-branch > summary .lib-branch-name").first()).toHaveText("Passive components");
+  await expect(tree.locator(".lib-branch > summary .lib-branch-name")).toContainText(["Passive components", "Semiconductors", "Logic and digital"]);
   await expect(tree.locator(".lib-branch > summary .lib-branch-icon svg").first()).toBeVisible();
   await expect(tree).not.toContainText(/^(passive|diode|ic)$/m);
   const art = await page.locator("#art-library").boundingBox();

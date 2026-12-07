@@ -136,3 +136,156 @@ test("layers panel: one named row per object, front on top, eye, lock, rename, r
   await page.locator("#context-menu button", { hasText: "Duplicate" }).click();
   await expect(rows).toHaveCount(3);
 });
+
+test("insert menu lists every object type and opens a real tool or picker", async ({ page }) => {
+  await blank(page);
+  const menu = page.locator("#menubar details.mb-menu", { has: page.locator("summary", { hasText: "Insert" }) });
+  await menu.locator("summary").click();
+  const items = await menu.locator(".mb-list button").allTextContents();
+  for (const want of ["Table", "Chart or graph", "Shape", "Line or arrow", "Path or curve", "Text on a path", "Map view", "Map path",
+    "Schematic (new circuit)", "Link or hot region", "Form field", "Audio or CW clip…", "Animation", "New page", "Any command…"])
+    expect(items).toContain(want);
+  expect(items.at(-1)).toBe("Any command…");
+  expect(items.join("|")).not.toMatch(/Gauge/);
+  await menu.locator(".mb-list button", { hasText: "Shape" }).click();
+  await expect(page.locator('[data-tool="rect"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('#tools .tool-group[data-group="shapes"] .flyout')).toBeVisible();
+});
+
+test("curve, polygon, text on a path, link and form field are mouse tools", async ({ page }) => {
+  await blank(page);
+  const view = page.locator("#view");
+  await pickTool(page, "curve");
+  for (const [x, y] of [[80, 300], [160, 240], [240, 320], [320, 250]]) await view.click({ position: { x, y } });
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await expect(page.locator("#tree")).toContainText("P_CATMULL");
+  await pickTool(page, "polygon");
+  await page.locator("#poly-star").check();
+  await drag(page, 450, 120, 500, 120);
+  await expect(page.locator("#tree")).toContainText("POLYGON");
+  await expect(page.locator("#layers")).toContainText("Polygon");
+  await pickTool(page, "textpath");
+  await page.locator("#label").fill("W1AW NEWINGTON");
+  for (const [x, y] of [[80, 420], [200, 380], [320, 420]]) await view.click({ position: { x, y } });
+  await page.getByRole("button", { name: "Finish", exact: true }).click();
+  await expect(page.locator("#tree")).toContainText("TEXTPATH");
+  await expect(page.locator("#layers")).toContainText("Text path: W1AW NEWINGTON");
+  await pickTool(page, "link");
+  await page.locator("#link-action").selectOption("1");
+  await page.locator("#link-target").fill("1");
+  await drag(page, 560, 300, 680, 340);
+  await expect(page.locator("#tree")).toContainText("LINK");
+  await expect(page.locator("#overlay .link-zone")).toHaveCount(1);
+  await pickTool(page, "field");
+  await page.locator("#label").fill("Call sign");
+  await drag(page, 560, 400, 720, 430);
+  await expect(page.locator("#layers")).toContainText("Call sign");
+  await expect(page.locator("#status")).not.toContainText("failed");
+});
+
+test("chart: pick a type, drag to size, edit numbers in the data grid", async ({ page }) => {
+  await blank(page);
+  await pickTool(page, "chart");
+  await page.locator('[data-chart-style="1"]').click();
+  await drag(page, 100, 100, 340, 260);
+  await expect(page.locator("#tree")).toContainText("CHART");
+  await expect(page.locator("#chart-section")).toHaveClass(/has-chart/);
+  await expect(page.locator('[data-chart-style="1"]')).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#chart-data-btn").click();
+  await page.locator('#chart-grid-table input[data-r="0"][data-s="0"]').fill("7.5");
+  await page.locator('#chart-grid-table input[data-r="0"][data-s="0"]').press("Tab");
+  await expect(page.locator("#status")).toContainText("Chart updated");
+  await page.locator("#chart-add-series").click();
+  await expect(page.locator("#chart-grid-table th input")).toHaveCount(2);
+  await page.locator("#chart-add-row").click();
+  await expect(page.locator('#chart-grid-table input[data-s="0"]')).toHaveCount(6);
+  await page.locator("#chart-data-close").click();
+  await page.locator('[data-chart-style="2"]').click();
+  await expect(page.locator('[data-chart-style="2"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#status")).not.toContainText("failed");
+});
+
+test("animation: record a move at the playhead, drag a key, play and loop", async ({ page }) => {
+  await blank(page);
+  await pickTool(page, "rect");
+  await drag(page, 100, 200, 160, 250);
+  await page.keyboard.press("Escape");
+  await page.locator("#view").click({ position: { x: 102, y: 225 } });
+  const menu = page.locator("#menubar details.mb-menu", { has: page.locator("summary", { hasText: "Insert" }) });
+  await menu.locator("summary").click();
+  await menu.locator(".mb-list button", { hasText: "Animation" }).click();
+  await expect(page.locator("#timeline")).toBeVisible();
+  await expect(page.locator("#tl-record")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#tree")).toContainText("TIMELINE");
+  await expect(page.locator("#tree")).toContainText("OBJ");
+  // Scrub to the middle, then drag the object: a key lands at the playhead.
+  const ruler = await page.locator("#tl-ruler").boundingBox();
+  await page.mouse.click(ruler.x + ruler.width * 0.5, ruler.y + ruler.height / 2);
+  await expect(page.locator("#tl-time")).toHaveText("1.50 s");
+  await drag(page, 130, 225, 330, 225);
+  await expect(page.locator("#status")).toContainText("Key at 1.50 s");
+  await expect(page.locator(".tl-row .tl-key")).toHaveCount(2);
+  // Drag the second key to the end of the track.
+  const key = page.locator(".tl-row .tl-key").nth(1);
+  const kb = await key.boundingBox();
+  const lane = await page.locator(".tl-row .tl-lane").first().boundingBox();
+  await page.mouse.move(kb.x + kb.width / 2, kb.y + kb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(lane.x + lane.width - 1, kb.y + kb.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.locator("#status")).toContainText("Key moved to 3.00 s");
+  await page.locator("#tl-ease").selectOption("0");
+  await expect(page.locator("#status")).toContainText("Easing changed");
+  await page.locator("#tl-loop").check();
+  await page.locator("#tl-play").click();
+  await expect(page.locator("#tl-play")).toHaveText("❚❚");
+  await page.locator("#tl-play").click();
+  await expect(page.locator("#tl-play")).toHaveText("▶");
+  await expect(page.locator("#status")).not.toContainText("failed");
+});
+
+test("CW clip picker and new page", async ({ page }) => {
+  await blank(page);
+  const menu = page.locator("#menubar details.mb-menu", { has: page.locator("summary", { hasText: "Insert" }) });
+  await menu.locator("summary").click();
+  await menu.locator(".mb-list button", { hasText: "Audio or CW clip…" }).click();
+  await expect(page.locator("#cw-dialog")).toBeVisible();
+  await page.locator("#cw-insert").click();
+  await expect(page.locator("#tree")).toContainText("CW");
+  await expect(page.locator("#layers")).toContainText("▶ CQ DE W1AW");
+  await menu.locator("summary").click();
+  await menu.locator(".mb-list button", { hasText: "New page" }).click();
+  await expect(page.locator("#status")).toContainText("Page 2 added");
+  await expect(page.locator("#page-count")).toContainText("Page 2 of 2");
+});
+
+test("Library tabs and subgroups come from the symbol catalog, drawable rows only", async ({ page }) => {
+  await blank(page);
+  const cat = await page.evaluate(() => fetch("library-catalog.json").then(r => r.json()));
+  expect(cat.showPlanned).toBe(false);
+  const ids = cat.tabs.flatMap(t => t.groups.flatMap(g => g.items.map(i => i[0])));
+  expect(ids.length).toBe(89);
+  const lib = page.locator("#libraries");
+  await expect(lib.locator('.lib-item[title*="· USE"]')).toHaveCount(ids.length);
+  for (const tab of cat.tabs) await expect(lib.locator(".lib-branch > summary .lib-branch-name", { hasText: tab.name }).first()).toBeAttached();
+  await expect(lib).not.toContainText(/planned|IEC|library \d/i);
+});
+
+test("rectangle corner radius and object opacity live in the options bar and edit a selection", async ({ page }) => {
+  await blank(page);
+  await pickTool(page, "rect");
+  await page.locator("#rect-corner").fill("10");
+  await page.locator("#rect-corner").dispatchEvent("change");
+  await drag(page, 100, 100, 260, 200);
+  await expect(page.locator("#tree")).toContainText("RRECT");
+  await pickTool(page, "select");
+  await page.locator("#view").click({ position: { x: 101, y: 150 } });
+  await expect(page.locator("#rect-corner")).toBeVisible();
+  await page.locator("#obj-opacity").fill("50");
+  await page.locator("#obj-opacity").dispatchEvent("change");
+  await expect(page.locator("#tree")).toContainText("ALPHA");
+  await page.locator("#rect-corner").fill("0");
+  await page.locator("#rect-corner").dispatchEvent("change");
+  await expect(page.locator("#tree")).not.toContainText("RRECT");
+  await expect(page.locator("#obj-opacity")).toHaveValue("50");
+});

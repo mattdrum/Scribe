@@ -99,20 +99,34 @@
         <button type="button" data-panel="browser-radio">FM / Rattlegram radio</button>
         <button type="button" data-panel="help">How to edit</button>
       </div></details>
-      <details class="mb-menu"><summary>Insert</summary><div class="mb-list">
-        <button type="button" data-lib-jump="symbols">Symbol from the library…</button>
+      <details class="mb-menu"><summary>Insert</summary><div class="mb-list" id="insert-menu">
+        <button type="button" data-use-tool="text">Text</button>
+        <button type="button" data-use-tool="table">Table</button>
+        <button type="button" data-use-tool="chart">Chart or graph</button>
+        <button type="button" data-use-tool="rect" data-flyout="shapes">Shape</button>
+        <button type="button" data-use-tool="line" data-flyout="lines">Line or arrow</button>
+        <button type="button" data-use-tool="curve">Path or curve</button>
+        <button type="button" data-use-tool="textpath">Text on a path</button>
+        <button type="button" data-use-tool="image">Image</button>
+        <button type="button" data-use-tool="qr">QR code</button>
+        <hr><button type="button" data-use-tool="mapview">Map view</button>
+        <button type="button" data-use-tool="path">Map path</button>
+        <button type="button" data-use-tool="pin">Map pin</button>
+        <button type="button" data-insert="schematic">Schematic (new circuit)</button>
+        <hr><button type="button" data-use-tool="link">Link or hot region</button>
+        <button type="button" data-use-tool="field">Form field</button>
+        <button type="button" data-insert="cw">Audio or CW clip…</button>
+        <button type="button" data-insert="animate">Animation</button>
+        <button type="button" data-insert="page">New page</button>
+        <hr><button type="button" data-lib-jump="symbols">Symbol from the library…</button>
         <button type="button" data-lib-jump="map">Map symbol…</button>
         <button type="button" data-lib-jump="parts">Schematic part…</button>
         <button type="button" data-lib-jump="art">Art (logos)…</button>
         <button type="button" data-lib-jump="templates">Template…</button>
         <button type="button" data-lib-jump="samples">Sample card…</button>
-        <hr><button type="button" data-use-tool="text">Text</button>
-        <button type="button" data-use-tool="image">Image</button>
-        <button type="button" data-use-tool="qr">QR code</button>
-        <button type="button" data-use-tool="chart">Chart</button>
-        <button type="button" data-use-tool="pin">Map pin</button>
+        <hr><p class="mb-label">Advanced</p>
         <button type="button" data-cmd="freehand-study">Freehand study…</button>
-        <hr><button type="button" data-op-inserter>Any command…</button>
+        <button type="button" data-op-inserter>Any command…</button>
       </div></details>
     </nav>
     <nav id="tool-palette" class="tool-palette" aria-label="Tool palette" hidden>
@@ -128,8 +142,34 @@
     <section class="stage-wrap">
       <section id="draw-panel" class="tool-options" aria-label="Tool options">
         <p id="tool-hint" class="muted" aria-live="polite"></p>
-        <div class="opt-section" data-for="text qr pin"><label for="label">Label</label>
+        <div class="opt-section" data-for="text qr pin textpath field"><label for="label">Label</label>
         <input id="label" type="text" value="73" maxlength="80"></div>
+        <div class="opt-section" data-for="curve" id="curve-section"><label class="check" title="Closed loop"><input type="checkbox" id="curve-closed"> Closed</label></div>
+        <div class="opt-section" data-for="polygon" id="poly-section">
+          <label for="poly-sides">Sides</label><input id="poly-sides" type="number" min="3" max="12" value="5" step="1">
+          <label class="check"><input type="checkbox" id="poly-star"> Star</label>
+          <label for="poly-inner">Inner</label><input id="poly-inner" type="number" min="10" max="90" value="45" step="5" title="Inner radius, percent">
+        </div>
+        <div class="opt-section" data-for="rect" id="rect-section"><label for="rect-corner">Corner</label><input id="rect-corner" type="number" min="0" max="80" value="0" step="2" title="Corner radius"></div>
+        <div class="opt-section" data-for="line polyline rect ellipse circle arc arrow icon polygon text image chart qr table path curve textpath pencil" id="opacity-section"><label for="obj-opacity">Opacity</label><input id="obj-opacity" type="number" min="5" max="100" value="100" step="5" title="Opacity, percent"></div>
+        <div class="opt-section" data-for="link" id="link-section">
+          <label for="link-action">Action</label>
+          <select id="link-action"><option value="0">Open web address</option><option value="1">Go to page</option><option value="2">Play audio clip</option><option value="3">Toggle layer</option></select>
+          <label for="link-target">Target</label><input id="link-target" type="text" placeholder="https://… or page number" spellcheck="false">
+        </div>
+        <div class="opt-section" data-for="chart" id="chart-section">
+          <span class="opt-heading">Chart</span>
+          <span class="seg" role="group" aria-label="Chart type">
+            <button type="button" data-chart-style="0" title="Line chart">Line</button><button type="button" data-chart-style="1" title="Bar chart">Bar</button><button type="button" data-chart-style="2" title="Scatter plot">Scatter</button>
+          </span>
+          <label class="check"><input type="checkbox" id="chart-grid" checked> Grid</label>
+          <span class="chart-edit"><label for="chart-title">Title</label><input id="chart-title" type="text" maxlength="40">
+          <span class="grid-pick"><button type="button" id="chart-data-btn" title="Edit the numbers">Data ▾</button>
+          <span id="chart-data" class="grid-pop chart-data" hidden>
+            <table id="chart-grid-table" class="chart-grid-table"></table>
+            <span class="row"><button type="button" id="chart-add-row">+ Point</button><button type="button" id="chart-del-row">− Point</button><button type="button" id="chart-add-series">+ Series</button><button type="button" id="chart-del-series">− Series</button><button type="button" id="chart-data-close">Done</button></span>
+          </span></span></span>
+        </div>
         <div class="opt-section" data-for="table" id="table-section">
           <span class="opt-heading">Table</span>
           <span class="grid-pick"><button type="button" id="table-size-btn" title="Rows and columns" aria-haspopup="true"><span id="table-size">3 × 3</span> ▾</button>
@@ -263,7 +303,39 @@
         <svg id="overlay" aria-hidden="true"></svg>
         <div id="popover" hidden></div>
         <div id="context-menu" class="context-menu" role="menu" hidden></div>
+        <dialog id="cw-dialog" class="mini-dialog" aria-label="Audio or CW clip">
+          <form method="dialog">
+            <h3>CW clip</h3>
+            <label>Text <input id="cw-text" type="text" value="CQ DE W1AW" maxlength="120" spellcheck="false"></label>
+            <label>Speed (WPM) <input id="cw-wpm" type="number" min="5" max="60" value="18"></label>
+            <label>Tone (Hz) <input id="cw-tone" type="number" min="300" max="1500" value="700" step="10"></label>
+            <label class="check"><input type="checkbox" id="cw-button" checked> Play button on the card</label>
+            <div class="row"><button type="button" id="cw-preview">Listen</button><span class="spacer"></span><button value="cancel" type="submit">Cancel</button><button value="ok" type="submit" id="cw-insert" class="primary">Insert</button></div>
+          </form>
+        </dialog>
       </div>
+      <section id="timeline" class="timeline" aria-label="Keyframes" hidden>
+        <div class="tl-bar">
+          <button type="button" id="tl-start" title="Go to start" aria-label="Go to start">⏮</button>
+          <button type="button" id="tl-play" title="Play" aria-label="Play">▶</button>
+          <span id="tl-time" class="tl-time">0.00 s</span>
+          <button type="button" id="tl-record" class="tl-record" aria-pressed="false" title="Record: drags at the playhead add keys">● Rec</button>
+          <button type="button" id="tl-key" title="Key the current pose at the playhead">◆ Key</button>
+          <button type="button" id="tl-delete" title="Delete the key at the playhead">Delete key</button>
+          <label title="Easing">Ease <select id="tl-ease"><option value="0">Linear</option><option value="2">Smooth</option><option value="1">Hold</option></select></label>
+          <label class="check" title="Repeat this object's keys"><input type="checkbox" id="tl-cycle"> Repeat</label>
+          <label title="Opacity at the playhead">Opacity <input id="tl-opacity" type="number" min="0" max="100" step="5" value="100"></label>
+          <label class="check" title="Visible from the playhead"><input type="checkbox" id="tl-visible" checked> Visible</label>
+          <span class="spacer"></span>
+          <label title="Length in seconds">Length <input id="tl-duration" type="number" min="0.1" max="600" step="0.5" value="3"> s</label>
+          <label class="check"><input type="checkbox" id="tl-loop"> Loop</label>
+          <button type="button" id="tl-close" title="Hide timeline" aria-label="Hide timeline">×</button>
+        </div>
+        <div class="tl-body">
+          <div class="tl-ruler-row"><span class="tl-name-pad"></span><div id="tl-ruler" class="tl-ruler" title="Drag to scrub"><span id="tl-head" class="tl-head"></span></div></div>
+          <div id="tl-rows" class="tl-rows"></div>
+        </div>
+      </section>
       <footer id="statusbar" class="statusbar">
         <div class="canvas-actions" role="group" aria-label="Edit">
           <button type="button" class="icon-btn" id="bar-undo" title="Undo" aria-label="Undo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3L2 6l3 3M2 6h7a4 4 0 010 8H6"/></svg></button>

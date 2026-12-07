@@ -144,7 +144,7 @@ test("the selection chip uses a plain-English name, not a raw opcode", async ({ 
   await expect(chip).toHaveText(/Rectangle/);
   await expect(chip).not.toContainText("PUSH");
   await expect(chip).not.toContainText("TRANSLATE");
-  await page.locator("#libraries").getByRole("button", { name: "tower", exact: true }).click();
+  await page.locator("#libraries").getByRole("button", { name: "Tower", exact: true }).click();
   await page.locator("#view").click({ position: { x: 240, y: 180 } });
   await expect(chip).toContainText(/Symbol:\s*tower|tower/);
   await expect(chip).not.toContainText("PUSH");

@@ -25,6 +25,7 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 - Template-card writers measure plain keyed fields, compact groups and short tags and send the smallest encoding. All 26 starter references are smaller than alpha, and CI checks sparse cards against the same-input alpha size. Python, native Rust and the browser still read historical alpha cards.
 
 - The web editor can fill, theme, save, and reopen QSO cards from the deployed starter pack. Operators can place library symbols over the locked layout or open the artwork in the editor.
+- The app-bundled art library includes the official Night Field SCRIBE and QUILL logos. The editor can insert either mark into a card (633 B and 849 B of drawing ops). They are ordinary drawings, not V1 symbol IDs, and can be revised in a later app update without a format change.
 - Interactive maps use online detail when available. The apps include Natural Earth and labeled U.S. state and county boundaries and cities for offline use. Operators can save the current USGS map area for additional offline detail.
 - The Pages editor and standalone browser receiver can play a card as FM audio and listen through the microphone. Desktop and Android provide native FM controls. Embedded music and Morse playback are separate from sending a bulletin.
 - V1 reserves animation track 9 for color and 10 for progressive stroke reveal. Alpha readers show the original colors and full stroke while other animation tracks continue. [ADR 0053](docs/adr/0053-animation-color-and-path-reveal.md)

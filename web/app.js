@@ -12,6 +12,7 @@ import { circuitEditor, editComponent } from "./circuit-editor.js";
 import { schematicRows, placeSchematics, partAt, describePart } from "./schematic-inspector.js";
 import { radioControls } from "./radio/receiver.js";
 import { qsoCards } from "./qso-cards.js";
+import { OP_GROUPS, findTemplate } from "./op-inserter.js";
 import { mapDetail } from "./basemap.js";
 import { createPageNav } from "./pages.mjs";
 import { downloadBytes, formatBytes, loadCore } from "./core.js";
@@ -32,12 +33,31 @@ let admitted = false, fieldsValid = true;
 const $ = (id) => document.getElementById(id);
 const pageNav = createPageNav(showPage);
 const player = cardPlayback($("playback"), seek, error => setStatus(error.message));
+// Tool palette: [id, label, group, shortcut key, tooltip name, SVG path data (24x24)].
 const TOOLS = [
-  ["select", "Select"], ["line", "Line"], ["polyline", "Polyline"], ["rect", "Rect"],
-  ["ellipse", "Ellipse"], ["circle","Circle"], ["arc", "Arc"], ["text", "Text"], ["arrow", "Arrow"],
-  ["icon", "Icon"], ["part", "Schematic"], ["pin", "Pin"], ["path", "Path"], ["chart", "Chart"],
-  ["qr", "QR"], ["image", "Image"], ["dim", "Dim"],
+  ["select", "Select", "pick", "V", "Select and move", "M5 3l13 9-6 1.5L15 20l-2.5 1-3-6.5L5 18z"],
+  ["fill", "Fill", "pick", "F", "Fill bucket: paint the tapped shape with the fill colour", "M4 12l7-7 8 8-7 7zM11 5L9 3M19 15c0 2 1.5 3 1.5 4.5a1.5 1.5 0 01-3 0c0-1.5 1.5-2.5 1.5-4.5z"],
+  ["line", "Line", "draw", "L", "Line", "M4 20L20 4"],
+  ["polyline", "Polyline", "draw", "P", "Polyline", "M3 18l5-9 6 6 7-11"],
+  ["arrow", "Arrow", "draw", "A", "Arrow", "M4 20L19 5M11 5h8v8"],
+  ["arc", "Arc", "draw", "U", "Arc", "M4 18a10 10 0 0116-8"],
+  ["dim", "Dim", "draw", "D", "Dimension", "M3 8v8M21 8v8M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3"],
+  ["rect", "Rect", "shape", "R", "Rectangle", "M4 6h16v12H4z"],
+  ["ellipse", "Ellipse", "shape", "E", "Ellipse", "M12 6c5 0 9 2.7 9 6s-4 6-9 6-9-2.7-9-6 4-6 9-6z"],
+  ["circle", "Circle", "shape", "C", "Circle", "M12 4a8 8 0 110 16 8 8 0 010-16z"],
+  ["text", "Text", "place", "T", "Text", "M5 5h14M12 5v15M9 20h6"],
+  ["icon", "Icon", "place", "S", "Library symbol", "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.5-4.2 6.1-.7z"],
+  ["part", "Schematic", "place", "K", "Schematic part", "M2 12h4l2-4 3 8 3-8 3 8 2-4h3"],
+  ["image", "Image", "place", "I", "Image", "M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6"],
+  ["qr", "QR", "place", "Q", "QR code", "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z"],
+  ["chart", "Chart", "place", "B", "Chart", "M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-7"],
+  ["pin", "Pin", "map", "N", "Map pin", "M12 21s-6-6.2-6-11a6 6 0 0112 0c0 4.8-6 11-6 11z"],
+  ["path", "Path", "map", "H", "Map path", "M4 19c3-6 5 0 8-6s5-2 8-8"],
 ];
+// Click-to-place tools place once and return to Select unless the user keeps them.
+const PLACE_TOOLS = new Set(["text", "icon", "pin", "chart", "qr", "image"]);
+const PALETTE = ["#000", "#fff", "#808080", "#c0c0c0", "#f00", "#800", "#ff0", "#880", "#0f0", "#080", "#0ff", "#088", "#00f", "#008", "#f0f", "#808"];
+const PALETTE_NAMES = ["Black", "White", "Grey", "Silver", "Red", "Maroon", "Yellow", "Olive", "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Magenta", "Purple"];
 
 const toolHints = {
   select: "Select · Tap an object to edit it or drag it to move. Tap again to cycle layers.",
@@ -51,7 +71,8 @@ const toolHints = {
   qr: "QR · Enter a link or text in Draw, then tap to place the code.",
   image: "Image · Choose a PNG or JPEG in Draw, then tap to place it.",
   chart: "Chart · Tap to place a chart.",
-  icon: "Icon · Tap to place the selected drawing symbol.",
+  icon: "Symbol · Tap to place the symbol chosen in the Library.",
+  fill: "Fill bucket · Tap a shape to paint it with the fill colour. Choose No fill to clear it.",
   wire: "Wire · Tap the first pin, then the second.",
   part: "Schematic part · Tap to place the selected component.",
   pin: "Pin · Enter a waypoint label, then tap the map.",
@@ -393,6 +414,9 @@ function updateCommands() {
   $("back").disabled = ranges.length !== 1 || ranges[0][0] === 0;
   $("forward").disabled = ranges.length !== 1 || ranges[0][1] >= first.list.length;
   $("symbol").disabled = !sameDrawing || nextUserId(state.doc) == null;
+  $("copy").disabled = $("cut").disabled = !admitted || !state.editing || !hits.length;
+  $("paste").disabled = !admitted || !state.editing || !state.clipboard?.slices.length;
+  $("select-all").disabled = !admitted || !state.editing || !state.doc;
   $("undo").disabled = !state.session?.canUndo;
   $("redo").disabled = !state.session?.canRedo;
   for (const tool of $("tools").children) {
@@ -443,8 +467,12 @@ function drawOverlay() {
     if (!box) continue;
     parts.push(`<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" class="sel"/>`);
     if (state.selected.length === 1) {
-      for (const [name, pt] of Object.entries(handlePoints(box))) {
-        parts.push(`<circle cx="${pt[0]}" cy="${pt[1]}" r="5" class="handle" data-handle="${name}"/>`);
+      // Handles keep a constant on-screen size and are drawn last, above every label.
+      const scale = overlayScale();
+      const frame = handlePoints(box, scale);
+      parts.push(`<line x1="${frame.n[0]}" y1="${frame.n[1]}" x2="${frame.rot[0]}" y2="${frame.rot[1]}" class="rot-stem" stroke-width="${1 / scale}"/>`);
+      for (const [name, pt] of Object.entries(frame)) {
+        parts.push(`<circle cx="${pt[0]}" cy="${pt[1]}" r="${HANDLE_PX / scale}" stroke-width="${1.2 / scale}" class="handle" data-handle="${name}"/>`);
       }
     }
   }
@@ -463,12 +491,22 @@ function drawOverlay() {
   overlay.innerHTML = `<g transform="${mapTransform()}">${parts.join("")}</g>`;
 }
 
-function handlePoints(box) {
-  const x = box.x, y = box.y, w = box.w, h = box.h, cx = x + w / 2, cy = y + h / 2;
+const HANDLE_PX = 5.5, HANDLE_HIT_PX = 11, HANDLE_MIN_FRAME_PX = 40, ROT_PX = 26;
+// Screen pixels per drawing unit for the displayed card.
+function overlayScale() {
+  const svg = $("picture").querySelector("svg");
+  const w = Number(svg?.getAttribute("width")) || 1;
+  return (svg?.clientWidth || w) / w * (state.mapZoom || 1);
+}
+// A tiny symbol still gets a frame big enough to grab each handle separately.
+function handlePoints(box, scale = 1) {
+  const minW = HANDLE_MIN_FRAME_PX / scale;
+  const padX = Math.max(0, (minW - box.w) / 2), padY = Math.max(0, (minW - box.h) / 2);
+  const x = box.x - padX, y = box.y - padY, w = box.w + padX * 2, h = box.h + padY * 2, cx = x + w / 2, cy = y + h / 2;
   return {
     nw: [x, y], n: [cx, y], ne: [x + w, y], e: [x + w, cy],
     se: [x + w, y + h], s: [cx, y + h], sw: [x, y + h], w: [x, cy],
-    rot: [cx, y - 22],
+    rot: [cx, y - ROT_PX / scale],
   };
 }
 
@@ -476,10 +514,13 @@ function hitHandle(p) {
   if (state.selected.length !== 1 || !state.doc) return null;
   const box = boxes(state.doc).get(state.selected[0]);
   if (!box) return null;
-  for (const [name, pt] of Object.entries(handlePoints(box))) {
-    if (Math.hypot(pt[0] - p[0], pt[1] - p[1]) <= 8) return name;
+  const scale = overlayScale();
+  let best = null, bestDistance = HANDLE_HIT_PX / scale;
+  for (const [name, pt] of Object.entries(handlePoints(box, scale))) {
+    const distance = Math.hypot(pt[0] - p[0], pt[1] - p[1]);
+    if (distance <= bestDistance) { best = name; bestDistance = distance; }
   }
-  return null;
+  return best;
 }
 
 function inspectDetail(id, placement = null) {
@@ -522,8 +563,12 @@ function finishDraw(ops) {
   state.selected = [id];
   state.draft = null;
   state.points = [];
+  const oneShot = PLACE_TOOLS.has(state.tool) && !$("repeat-place").checked && !state.shiftPlace;
+  if (oneShot) { state.tool = "select"; markTool(); }
   updateGuide();
-  return refresh("Edited.");
+  const result = refresh("Edited.");
+  if (oneShot) showPopover(id);
+  return result;
 }
 
 function onDown(ev) {
@@ -608,7 +653,15 @@ function onDown(ev) {
     return;
   }
   if (["text", "icon", "pin", "chart", "qr", "image", "part"].includes(state.tool)) {
+    state.shiftPlace = ev.shiftKey;
     placeClick(p);
+    return;
+  }
+  if (state.tool === "fill") {
+    const [hx, hy] = point(ev, false);
+    const id = hitStack(state.doc, hx, hy, state.hidden).filter(onPage)[0];
+    if (!id) { setStatus("Tap a shape to fill it."); return; }
+    applyPaint([id], "FILL", state.fill);
     return;
   }
   if (state.tool === "polyline" || state.tool === "path") {
@@ -1250,61 +1303,155 @@ function renderRepeat() {
   box.append(text, button);
 }
 
+// Library browser: one place for symbols (by category, with thumbnails drawn by
+// the receiver itself), schematic parts, art, templates and samples.
+const SYMBOL_CATEGORIES = [
+  ["station", "Radio station", "Library 2", () => LIB2.slice(0, 4)],
+  ["signs", "Signs and field symbols", "Library 2", () => LIB2.slice(4)],
+  ["schematic", "Circuit symbols", "Library 5", () => LIB5],
+  ["markers", "Waypoint markers", "Library 10", () => LIB10.slice(0, 10)],
+  ["places", "Transport and places", "Library 10", () => LIB10.slice(10, 26)],
+  ["services", "Radio and field services", "Library 10", () => LIB10.slice(26)],
+  ["mine", "This drawing", "Your symbols", () => userSymbolIds(state.doc || { chunks: [] }).map(id => [id, `symbol ${id}`])],
+];
+const thumbCache = new Map();
+function symbolThumb(id) {
+  if (thumbCache.has(id)) return thumbCache.get(id);
+  let svg = "";
+  try {
+    const doc = blankDoc(80, 80);
+    doc.chunks[1].ops = [["PUSH"], ["TRANSLATE", 40, 40], ["ROTATE", 0], ["WIDTH", 2], ["USE", id, [0, 0], 16], ["POP"]];
+    declareSymbolLibrary(doc, id);
+    svg = JSON.parse(state.api.receiver_view(state.api.encode(JSON.stringify(doc)), 0, 0, 0, 1, 0)).svg || "";
+    svg = svg.replace(/<svg\b/, '<svg aria-hidden="true" focusable="false" class="thumb"').replace(/\swidth="[^"]*"/, "").replace(/\sheight="[^"]*"/, "");
+  } catch { svg = ""; }
+  thumbCache.set(id, svg);
+  return svg;
+}
 function renderLibraries() {
   const host = $("libraries");
-  const collapsed = new Set([...host.querySelectorAll("details:not([open])")].map(el => el.dataset.title));
   const query = $("symbol-search").value.trim().toLowerCase();
-  host.replaceChildren();
-  function add(title, sections, tool) {
-    const folder = document.createElement("details");
-    folder.dataset.title = title;
-    folder.open = Boolean(query) || !collapsed.has(title);
-    const heading = document.createElement("summary");
-    heading.textContent = title;
-    folder.append(heading);
-    for (const [section, rows] of sections) {
-      const grid = document.createElement("div");
-      grid.className = "lib";
-      for (const row of rows) {
-        const [id, name] = Array.isArray(row) ? row : [null, row];
-        if (!`${title} ${section} ${id ?? ""} ${name}`.toLowerCase().includes(query)) continue;
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = name;
-        if (tool === "part") button.title = name + " · Library 9";
-        else if (id !== null) button.title = `${name} · USE ${id}`;
-        button.addEventListener("click", () => {
-          if (tool === "part") { circuit.choose(id); return; }
-          if (id !== null) state.icon = id;
-
-          state.points = [];
-          state.draft = null;
-          state.tool = tool;
-          markTool();
-          setStatus(`Click the page to place ${name}.`);
-        });
-        grid.append(button);
-      }
-      if (!grid.childElementCount) continue;
-      const label = document.createElement("h4");
-      label.textContent = section;
-      folder.append(label, grid);
+  const active = state.libCategory || "all";
+  const cats = $("lib-cats");
+  if (!cats.childElementCount) {
+    for (const [key, label] of [["all", "All"], ...SYMBOL_CATEGORIES.map(([k, l]) => [k, l])]) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.dataset.cat = key;
+      chip.textContent = label;
+      chip.onclick = () => { state.libCategory = key; renderLibraries(); };
+      cats.append(chip);
     }
-    if (folder.childElementCount > 1) host.append(folder);
   }
-  add("Library 2 · Drawing symbols", [["Radio station", LIB2.slice(0, 4)], ["Signs and field symbols", LIB2.slice(4)]], "icon");
-  add("Library 5 · Schematic", [["Circuit symbols", LIB5]], "icon");
-  add("Library 10 · Waypoints", [["Markers", LIB10.slice(0, 10)], ["Transport and places", LIB10.slice(10, 26)],
-    ["Radio and field services", LIB10.slice(26)]], "icon");
-  if (query && circuit) add("Library 9 · Schematic parts", circuit.sections, "part");
+  for (const chip of cats.children) chip.setAttribute("aria-pressed", String(chip.dataset.cat === active));
+  host.replaceChildren();
+  const groups = [];
+  for (const [key, section, library, rows] of SYMBOL_CATEGORIES) {
+    if (!query && active !== "all" && active !== key) continue;
+    groups.push([`${library} · ${section}`, `${library} ${section}`, rows(), "icon"]);
+  }
+  if (query && circuit) for (const [section, rows] of circuit.sections) groups.push([`Library 9 · ${section}`, `Library 9 Schematic parts ${section}`, rows, "part"]);
+  for (const [heading, haystack, rows, tool] of groups) {
+    const grid = document.createElement("div");
+    grid.className = "lib lib-grid";
+    for (const row of rows) {
+      const [id, name] = Array.isArray(row) ? row : [null, row];
+      if (!`${haystack} ${id ?? ""} ${name}`.toLowerCase().includes(query)) continue;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "lib-item";
+      if (tool === "part") button.title = name + " · Library 9";
+      else if (id !== null) button.title = `${name} · USE ${id}`;
+      const art = tool === "icon" && id !== null && state.api ? symbolThumb(id) : "";
+      button.innerHTML = art ? `<span class="thumb-box" aria-hidden="true">${art}</span>` : "";
+      const caption = document.createElement("span");
+      caption.className = "lib-name";
+      caption.textContent = name;
+      button.append(caption);
+      if (tool === "icon" && id === state.icon && state.tool === "icon") button.setAttribute("aria-pressed", "true");
+      button.addEventListener("click", () => {
+        if (tool === "part") { circuit.choose(id); return; }
+        if (id !== null) state.icon = id;
+        state.points = [];
+        state.draft = null;
+        state.tool = tool;
+        markTool();
+        renderLibraries();
+        setStatus(`Click the page to place ${name}. Shift-click places more.`);
+      });
+      grid.append(button);
+    }
+    if (!grid.childElementCount) continue;
+    const label = document.createElement("h4");
+    label.textContent = heading;
+    host.append(label, grid);
+  }
   circuit?.refresh();
-  const mine = userSymbolIds(state.doc || { chunks: [] });
-  if (mine.length) add("This drawing", [["Your symbols", mine.map(id => [id, `symbol ${id}`])]], "icon");
   if (!host.childElementCount) host.textContent = "No matching symbols or parts.";
+}
 
+async function loadArtLibrary() {
+  const host = $("art-library");
+  let catalog;
+  try { catalog = await fetchJson("starter/art/manifest.json"); } catch { host.textContent = "Art library unavailable."; return; }
+  for (const item of catalog.items || []) {
+    if (!/^starter\/art\/[a-z_]+\.sbrd$/.test(item.file || "")) continue;
+    let bytes;
+    try { bytes = await fetchBytes(item.file); } catch { continue; }
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "lib-item";
+    button.title = `${item.label} · ${bytes.length} bytes as drawing commands`;
+    let art = "";
+    try { art = JSON.parse(state.api.receiver_view(bytes, 0, 0, 0, 1, 0)).svg.replace(/<svg\b/, '<svg aria-hidden="true" class="thumb"').replace(/\swidth="[^"]*"/, "").replace(/\sheight="[^"]*"/, ""); } catch {}
+    button.innerHTML = `<span class="thumb-box" aria-hidden="true">${art}</span>`;
+    const caption = document.createElement("span");
+    caption.className = "lib-name";
+    caption.textContent = item.label;
+    button.append(caption);
+    button.onclick = () => insertArt(bytes, item);
+    host.append(button);
+  }
+}
+// Art is unsigned app-bundled drawing commands, not V1 symbol IDs: it is copied
+// into the drawing as one movable group at the middle of the page.
+function insertArt(bytes, item) {
+  if (!state.editing) setEditMode(true);
+  if (!state.doc || !admitted) return;
+  const art = JSON.parse(state.api.decode_json(bytes));
+  const ops = (art.chunks || []).filter(c => c.type === "D").flatMap(c => c.ops || []);
+  const { w, h } = pageSize(state.doc);
+  const [aw, ah] = item.size || [128, 128];
+  state.tool = "select";
+  markTool();
+  finishDraw(objectOps(Math.round(w / 2 - aw / 2), Math.round(h / 2 - ah / 2), 0, ops));
+}
+
+function showLibrary(section) {
+  const target = document.querySelector(`#library-browser [data-lib="${section}"]`);
+  if (!target) return;
+  if (["symbols", "parts", "art"].includes(section) && !state.editing && admitted) setEditMode(true);
+  for (const button of document.querySelectorAll(".lib-tabs [data-lib-jump]")) button.setAttribute("aria-pressed", String(button.dataset.libJump === section));
+  if (target.tagName === "DETAILS") target.open = true;
+  const inner = target.querySelector("details");
+  if (inner && section === "parts") inner.open = true;
+  target.scrollIntoView({ block: "start", behavior: "instant" });
+  (section === "symbols" ? $("symbol-search") : target.querySelector("summary, input, button"))?.focus({ preventScroll: true });
+}
+
+function chooseTool(id) {
+  if (id === "part") { $("circuit-tools").open = true; showLibrary("parts"); $("circuit-search").focus(); }
+  state.tool = id;
+  state.points = [];
+  state.draft = null;
+  markTool();
+  drawOverlay();
 }
 
 function markTool() {
+  for (const group of document.querySelectorAll("#draw-panel .opt[data-for]")) {
+    group.hidden = !group.dataset.for.split(" ").includes(state.tool);
+  }
   $("arrow-options").hidden=state.tool!=="arrow";
   $("arrow-guide").textContent=$("arrow-curved").checked?"Drag tail to head, then tap the control point.":"Drag tail to head.";
   state.cycle = null;
@@ -1328,9 +1475,7 @@ function swatches(host, get, set, allowNone) {
     host.append(button);
   };
   if (allowNone) paint(0, "No fill", "");
-  ["#000", "#fff", "#808080", "#c0c0c0", "#f00", "#800", "#ff0", "#880", "#0f0", "#080", "#0ff", "#088", "#00f", "#008", "#f0f", "#808"].forEach((color, i) => {
-    paint(i + 1, "Colour " + (i + 1), color);
-  });
+  PALETTE.forEach((color, i) => paint(i + 1, `Colour ${i + 1} · ${PALETTE_NAMES[i]}`, color));
 }
 
 function cancelPoints() {
@@ -1354,23 +1499,148 @@ function buildTools() {
   };
   $("arrow-curved").onchange=()=>{state.draft=null;markTool();drawOverlay();};
   const host = $("tools");
-  for (const [id, label] of TOOLS) {
+  let group = null;
+  for (const [id, label, kind, key, name, path] of TOOLS) {
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.tool = id;
-    button.textContent = label;
-    button.addEventListener("click", () => {
-      if (id === "part") { document.getElementById("circuit-tools").open = true; document.getElementById("circuit-search").focus(); }
-      state.tool = id;
-      state.points = [];
-      state.draft = null;
-      markTool();
-    });
+    if (kind !== group) { button.dataset.groupStart = kind; group = kind; }
+    button.dataset.shortcut = key;
+    button.setAttribute("aria-keyshortcuts", key);
+    button.title = name;
+    button.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${path}"/></svg><span class="tool-label">${label}</span>`;
+    button.addEventListener("click", () => chooseTool(id));
     host.append(button);
   }
   markTool();
-  swatches($("stroke"), () => state.stroke, (n) => { state.stroke = n || 1; }, false);
-  swatches($("fill"), () => state.fill, (n) => { state.fill = n; }, true);
+  paintSwatches();
+  $("stroke-chip").onclick = () => togglePalette("stroke");
+  $("fill-chip").onclick = () => togglePalette("fill");
+  $("swap-colors").onclick = swapColors;
+}
+
+// Colour: the 16 V1 palette indices. Choosing a colour sets the next shapes'
+// colour and, with a selection, repaints the selected objects.
+function paintSwatches() {
+  swatches($("stroke"), () => state.stroke, n => setColour("stroke", n || 1), false);
+  swatches($("fill"), () => state.fill, n => setColour("fill", n), true);
+  const chip = (id, n) => {
+    const span = $(id).firstElementChild;
+    span.style.background = n ? PALETTE[n - 1] : "";
+    span.classList.toggle("none", !n);
+    $(id).title = $(id).title.replace(/ ·.*$/, "") + " · " + (n ? PALETTE_NAMES[n - 1] : "None");
+  };
+  chip("stroke-chip", state.stroke);
+  chip("fill-chip", state.fill);
+}
+function setColour(which, n) {
+  state[which] = n;
+  paintSwatches();
+  if (state.editing && admitted && state.selected.length && state.tool !== "fill") {
+    applyPaint(state.selected, which === "stroke" ? "STROKE" : "FILL", n);
+  }
+  $("palette-pop")?.remove();
+}
+function swapColors() {
+  [state.stroke, state.fill] = [state.fill || 1, state.stroke];
+  paintSwatches();
+}
+function togglePalette(which) {
+  const open = $("palette-pop");
+  open?.remove();
+  if (open?.dataset.which === which) return;
+  const pop = document.createElement("div");
+  pop.id = "palette-pop";
+  pop.dataset.which = which;
+  pop.setAttribute("role", "dialog");
+  pop.setAttribute("aria-label", which === "stroke" ? "Stroke colour" : "Fill colour");
+  const grid = document.createElement("div");
+  grid.className = "swatches";
+  pop.append(grid);
+  swatches(grid, () => state[which], n => setColour(which, which === "stroke" ? n || 1 : n), which === "fill");
+  const note = document.createElement("p");
+  note.className = "muted";
+  note.textContent = "SCRIBE V1 palette. With a selection, the colour is applied to it.";
+  pop.append(note);
+  $(which + "-chip").after(pop);
+  grid.querySelector("button[aria-pressed=true]")?.focus();
+}
+// Set STROKE or FILL (and text colour with stroke) on each selected object.
+function applyPaint(ids, key, value) {
+  if (!admitted || !state.editing) return;
+  snapshot();
+  let changed = 0;
+  editAndRemap(() => {
+    const hits = ids.map(id => resolve(state.doc, id)).filter(hit => hit?.op)
+      .sort((a, b) => b.index - a.index);
+    for (const hit of hits) {
+      const keys = key === "STROKE" ? ["STROKE", "TCOLOR"] : [key];
+      if (hit.op[0] === "PUSH") {
+        const [a, b] = span(hit.list, hit.index);
+        let depth = 0, found = new Set(), insertAt = a + 1;
+        for (let i = a + 1; i < b - 1; i++) {
+          const op = hit.list[i];
+          if (op[0] === "PUSH") depth++;
+          else if (op[0] === "POP") depth--;
+          else if (!depth && keys.includes(op[0])) { op[1] = value; found.add(op[0]); }
+          if (i === insertAt && ["TRANSLATE", "ROTATE", "SCALE"].includes(op[0])) insertAt = i + 1;
+        }
+        const hasText = hit.list.slice(a, b).some(op => op[0] === "TEXT");
+        for (const k of keys) {
+          if (found.has(k) || (k === "TCOLOR" && !hasText)) continue;
+          hit.list.splice(insertAt, 0, [k, value]);
+        }
+      } else {
+        const k = hit.op[0] === "TEXT" && key === "STROKE" ? "TCOLOR" : key;
+        changePaint(hit.list, hit.index, k, value, paintBefore(hit.list, hit.index)[k]);
+      }
+      changed++;
+    }
+    return true;
+  });
+  refresh(changed ? "Edited." : "Nothing to colour.");
+}
+
+// Clipboard (in this page only): copies keep their own transform and paint.
+function selectedSlices() {
+  return state.selected.map(id => resolve(state.doc, id)).filter(hit => hit?.op && hit.list === hit.chunk.ops)
+    .map(hit => { const [a, b] = span(hit.list, hit.index); return clone(hit.list.slice(a, b)); });
+}
+function doCopy() {
+  const slices = selectedSlices();
+  if (!slices.length) { setStatus("Select something to copy."); return false; }
+  state.clipboard = { slices, pasted: 0 };
+  setStatus(`Copied ${slices.length} object${slices.length > 1 ? "s" : ""}.`);
+  updateCommands();
+  return true;
+}
+function doCut() {
+  if (!doCopy()) return;
+  state.clipboard.pasted = -1;
+  doDelete();
+}
+function doPaste() {
+  const clip = state.clipboard;
+  if (!clip?.slices.length || !state.editing || !admitted) return;
+  clip.pasted++;
+  const offset = clip.pasted * state.grid * 2;
+  snapshot();
+  const ids = editAndRemap(() => clip.slices.map(ops => {
+    const id = appendOps(state.doc, clone(ops), state.page);
+    if (offset) nudge(state.doc, [id], offset, offset);
+    return id;
+  }));
+  state.selected = ids || [];
+  refresh(`Pasted ${state.selected.length} object${state.selected.length === 1 ? "" : "s"}.`);
+}
+function doSelectAll() {
+  if (!state.doc || !state.editing) return;
+  state.selected = hitsIn(state.doc, -1e6, -1e6, 2e6, 2e6).filter(onPage);
+  state.inspected = null;
+  renderTree();
+  renderProps();
+  drawOverlay();
+  setStatus(`${state.selected.length} selected.`);
 }
 
 function restoreHistory(action){
@@ -1503,8 +1773,9 @@ function setEditMode(editing) {
   $("mode").textContent = editing ? "Done" : "Edit";
   $("mode").title = editing ? "Keep changes and return to view mode" : "Edit this card";
   $("editing-banner").hidden = !editing;
-  for (const node of document.querySelectorAll("#draw-panel, #libraries-panel, .tree-panel, #props-panel")) node.hidden = !editing;
-  if (editing) $("draw-panel").open = true;
+  for (const node of document.querySelectorAll("#draw-panel, #tool-palette, #libraries-panel, .tree-panel, #props-panel")) node.hidden = !editing;
+  for (const button of document.querySelectorAll('.lib-tabs [data-lib-jump="symbols"], .lib-tabs [data-lib-jump="parts"], .lib-tabs [data-lib-jump="art"]')) button.hidden = !editing;
+  $("palette-pop")?.remove();
   animation?.mode(editing);
   if (state.view && state.session) seek(0);
   $("scrub").hidden = document.querySelector('label[for="scrub"]').hidden = editing || !state.duration;
@@ -1811,12 +2082,24 @@ function showPopover(id) {
     a.textContent = "Open link";
     box.append(a);
   }
-  const hitBox = boxes(state.doc).get(id);
-  if (hitBox) {
-    box.style.left = `${Math.max(8, hitBox.x)}px`;
-    box.style.top = `${Math.max(8, hitBox.y)}px`;
-  }
   box.hidden = false;
+  placePopover(boxes(state.doc).get(id));
+}
+
+// Keep the description clear of the selection frame and its handles: below the
+// object when there is room, otherwise above the rotation handle.
+function placePopover(hitBox) {
+  const box = $("popover");
+  if (!hitBox || box.hidden) return;
+  const scale = overlayScale();
+  const frame = handlePoints(hitBox, scale);
+  const picture = $("picture"), view = $("view");
+  const left = picture.offsetLeft + frame.nw[0] * scale;
+  const below = picture.offsetTop + frame.sw[1] * scale + HANDLE_HIT_PX + 6;
+  const above = picture.offsetTop + frame.rot[1] * scale - HANDLE_HIT_PX - 6 - box.offsetHeight;
+  const room = view.scrollTop + view.clientHeight - box.offsetHeight - 4;
+  box.style.left = `${Math.max(4, Math.min(left, view.scrollLeft + view.clientWidth - box.offsetWidth - 4))}px`;
+  box.style.top = `${below <= room || above < view.scrollTop ? below : above}px`;
 }
 
 function escapeHtml(s) {
@@ -1850,12 +2133,29 @@ function onKey(ev) {
     if (!ev.ctrlKey && !ev.metaKey && circuit.shortcut(ev.key)) ev.preventDefault();
     return;
   }
+  const mod = ev.metaKey || ev.ctrlKey, key = ev.key.toLowerCase();
+  if (mod && !ev.shiftKey && !ev.altKey && ["c", "x", "v", "a"].includes(key)) {
+    ev.preventDefault();
+    $({c: "copy", x: "cut", v: "paste", a: "select-all"}[key]).click();
+    return;
+  }
+  if (!mod && !ev.altKey && !ev.shiftKey && ev.key.length === 1) {
+    if (key === "x") { swapColors(); return; }
+    const tool = TOOLS.find(row => row[3].toLowerCase() === key);
+    if (tool) { ev.preventDefault(); chooseTool(tool[0]); return; }
+  }
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "d") { ev.preventDefault(); $("duplicate").click(); }
   else if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "g") {
     ev.preventDefault();
     $(ev.shiftKey ? "ungroup" : "group").click();
   } else if (ev.key === "Delete" || ev.key === "Backspace") $("delete").click();
-  else if (ev.key === "Escape") { cancelPoints(); selectOnly(null); }
+  else if (ev.key === "Escape") {
+    // Escape leaves any drawing or placement tool for Select; a second Escape clears the selection.
+    const busy = state.points.length || state.draft;
+    cancelPoints();
+    if (state.tool !== "select") chooseTool("select");
+    else if (!busy) selectOnly(null);
+  }
   else if (ev.key === "Enter" && ev.target.tagName !== "BUTTON") $("finish-points").click();
   else if (!admitted || !state.selected.length) return;
   else if (ev.key === "ArrowLeft") { snapshot(); nudge(state.doc, state.selected, -state.grid, 0); refresh("Edited."); }
@@ -1884,31 +2184,98 @@ async function openSample(item, { onlyIfEmpty = false } = {}) {
 
 const narrow = matchMedia("(max-width: 860px)");
 function layoutControls() {
-  for (const id of ["qso-library", "sample-library", "draw-panel", "card-details"]) $(id).open = !narrow.matches;
+  for (const id of ["qso-library", "sample-library", "card-details"]) $(id).open = !narrow.matches;
   if (narrow.matches) $("mobile-actions").append($("document-actions"));
   else $("bytes").before($("document-actions"));
 }
 function showTools(enterEditor) {
   if (enterEditor) setEditMode(true);
-  $("draw-panel").hidden = false;
+  $("draw-panel").hidden = $("tool-palette").hidden = false;
   if (!state.editing) $("tool-hint").textContent = "Choose Edit to use the drawing tools.";
-  $("draw-panel").open = true;
   if (narrow.matches) $("view").scrollIntoView({block: "start"});
-  else $("draw-panel").scrollIntoView({block: "start"});
   $("view").focus({preventScroll: true});
 }
+// "Add any command": every V1 drawing command is reachable from the UI.
+function bindOpInserter() {
+  const choice = $("op-choice");
+  for (const [group, rows] of OP_GROUPS) {
+    const optgroup = document.createElement("optgroup");
+    optgroup.label = group;
+    for (const [label] of rows) optgroup.append(new Option(label, label));
+    choice.append(optgroup);
+  }
+  const show = () => { $("op-args").value = JSON.stringify(findTemplate(choice.value)); };
+  choice.onchange = show;
+  show();
+  $("op-insert").onclick = () => {
+    let ops;
+    try { ops = JSON.parse($("op-args").value); } catch { setStatus("The commands are not valid JSON."); return; }
+    if (!Array.isArray(ops) || !ops.every(op => Array.isArray(op) && typeof op[0] === "string")) { setStatus("Enter a list of commands, such as [[\"CIRCLE\",[0,0],10]]."); return; }
+    insertCommands(ops, choice.value.split(" ")[0]);
+  };
+}
+function insertCommands(ops, name = "command") {
+  if (!state.editing && admitted) setEditMode(true);
+  if (!state.doc || !admitted) return;
+  const target = state.selected.length === 1 ? resolve(state.doc, state.selected[0]) : null;
+  if (target?.op?.[0] === "PUSH") {
+    snapshot();
+    editAndRemap(() => { const [, b] = span(target.list, target.index); target.list.splice(b - 1, 0, ...ops); return true; });
+    refresh(`Edited. Added ${name} to the selected group.`);
+    return;
+  }
+  const { w, h } = pageSize(state.doc);
+  const tool = state.tool;
+  state.tool = "select";
+  finishDraw(objectOps(Math.round(w / 2), Math.round(h / 2), 0, ops));
+  if (tool !== "select") markTool();
+}
+
+// Menu bar entries run the same buttons and panels as the rest of the editor.
+function bindMenus() {
+  const menus = [...document.querySelectorAll("#menubar details")];
+  const closeAll = except => menus.forEach(menu => { if (menu !== except) menu.open = false; });
+  for (const menu of menus) {
+    menu.addEventListener("toggle", () => { if (menu.open) { closeAll(menu); syncMenu(menu); } });
+    menu.addEventListener("click", event => {
+      const item = event.target.closest("button");
+      if (!item) return;
+      menu.open = false;
+      if (item.dataset.cmd) $(item.dataset.cmd).click();
+      else if (item.dataset.toggle) $(item.dataset.toggle).click();
+      else if (item.dataset.libJump) showLibrary(item.dataset.libJump);
+      else if (item.hasAttribute("data-op-inserter")) { if (!state.editing && admitted) setEditMode(true); $("op-inserter").open = true; $("op-inserter").scrollIntoView({ block: "start" }); $("op-choice").focus(); }
+      else if (item.dataset.useTool) { if (!state.editing && admitted) setEditMode(true); chooseTool(item.dataset.useTool); }
+      else if (item.dataset.panel) {
+        const panel = $(item.dataset.panel) || document.querySelector("." + item.dataset.panel);
+        if (panel.tagName === "DETAILS") panel.open = true;
+        panel.scrollIntoView({ block: "start" });
+      }
+    });
+  }
+  document.addEventListener("pointerdown", event => {
+    if (!event.target.closest("#menubar")) closeAll(null);
+    if (!event.target.closest("#palette-pop, .color-chips")) $("palette-pop")?.remove();
+  });
+  document.addEventListener("keydown", event => { if (event.key === "Escape") { closeAll(null); $("palette-pop")?.remove(); } });
+  for (const button of document.querySelectorAll(".lib-tabs [data-lib-jump]")) button.onclick = () => showLibrary(button.dataset.libJump);
+}
+function syncMenu(menu) {
+  for (const item of menu.querySelectorAll("button")) {
+    const target = item.dataset.cmd ? $(item.dataset.cmd) : item.dataset.toggle ? $(item.dataset.toggle) : null;
+    if (target) item.disabled = target.disabled;
+    if (item.dataset.toggle) item.setAttribute("aria-checked", String($(item.dataset.toggle).checked));
+    if (item.dataset.useTool) item.disabled = !admitted;
+    if (item.dataset.key) item.dataset.hint = item.dataset.key;
+  }
+}
+
 async function main() {
   layoutControls();
   updateCommands();
   updateFileActions();
   narrow.addEventListener("change", layoutControls);
   $("mode").onclick = () => setEditMode(!state.editing);
-  $("jump-draw").onclick = () => {
-    setEditMode(true);
-    $("draw-panel").open = true;
-    $("draw-panel").querySelector("summary").focus();
-    $("draw-panel").scrollIntoView({block: "start"});
-  };
   $("open").addEventListener("click", () => $("file").click());
   setStatus("Loading the preview engine…");
   state.api = await loadCore();
@@ -1990,6 +2357,9 @@ async function main() {
   $("cancel-points").addEventListener("click", cancelPoints);
   $("symbol-search").addEventListener("input", renderLibraries);
   renderLibraries();
+  loadArtLibrary();
+  bindMenus();
+  bindOpInserter();
   $("new").addEventListener("click", newDrawing);
   async function openFile(file) {
     try { await openBytes(await readFileBytes(file), file.name); }
@@ -2037,6 +2407,10 @@ async function main() {
   $("undo").addEventListener("click", undo);
   $("redo").addEventListener("click", redo);
   $("delete").addEventListener("click", doDelete);
+  $("copy").addEventListener("click", doCopy);
+  $("cut").addEventListener("click", doCut);
+  $("paste").addEventListener("click", doPaste);
+  $("select-all").addEventListener("click", doSelectAll);
   $("duplicate").addEventListener("click", doDuplicate);
   $("group").addEventListener("click", doGroup);
   $("ungroup").addEventListener("click", doUngroup);

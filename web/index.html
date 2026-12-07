@@ -56,99 +56,95 @@
     </details>
   </header>
   <main class="app-shell">
-    <aside class="side pane editor-side" aria-label="Editor tools" tabindex="0">
-      <div class="row tool-shortcuts">
-        <button type="button" id="try-quill" aria-controls="quill-chat-panel"><img src="icons/quill-24.png" width="24" height="24" alt="">Try QUILL</button>
-        <button type="button" id="jump-draw" aria-controls="draw-panel">Draw tools ↓</button>
+    <nav id="menubar" class="menubar" aria-label="Menu bar">
+      <details class="mb-menu"><summary>File</summary><div class="mb-list">
+        <button type="button" data-cmd="new" data-key="">New drawing</button>
+        <button type="button" data-cmd="open">Open file…</button>
+        <button type="button" data-cmd="save" data-key="Ctrl+S">Save .sbrd</button>
+        <button type="button" data-cmd="save-new">Save as new .sbrd</button>
+        <hr><button type="button" data-cmd="export-png">Export page PNG</button>
+        <button type="button" data-cmd="export-svg">Export page SVG</button>
+        <button type="button" data-cmd="export-jpeg">Export page JPEG</button>
+        <button type="button" data-cmd="export-pdf">Export page PDF</button>
+        <hr><button type="button" data-panel="card-details">Card details and export…</button>
+      </div></details>
+      <details class="mb-menu"><summary>Edit</summary><div class="mb-list">
+        <button type="button" data-cmd="undo" data-key="Ctrl+Z">Undo</button>
+        <button type="button" data-cmd="redo" data-key="Ctrl+Shift+Z">Redo</button>
+        <hr><button type="button" data-cmd="cut" data-key="Ctrl+X">Cut</button>
+        <button type="button" data-cmd="copy" data-key="Ctrl+C">Copy</button>
+        <button type="button" data-cmd="paste" data-key="Ctrl+V">Paste</button>
+        <button type="button" data-cmd="duplicate" data-key="Ctrl+D">Duplicate</button>
+        <button type="button" data-cmd="delete" data-key="Del">Delete</button>
+        <button type="button" data-cmd="select-all" data-key="Ctrl+A">Select all</button>
+        <hr><button type="button" data-cmd="group" data-key="Ctrl+G">Group</button>
+        <button type="button" data-cmd="ungroup" data-key="Ctrl+Shift+G">Ungroup</button>
+        <button type="button" data-cmd="symbol">Make symbol</button>
+        <button type="button" data-cmd="forward" data-key="]">Bring forward</button>
+        <button type="button" data-cmd="back" data-key="[">Send back</button>
+        <hr><button type="button" data-cmd="edit-properties">Edit properties</button>
+        <button type="button" data-cmd="mode">Enter or leave edit mode</button>
+      </div></details>
+      <details class="mb-menu"><summary>View</summary><div class="mb-list">
+        <button type="button" data-toggle="snap">Snap to grid</button>
+        <button type="button" data-toggle="viewonly">Move on this screen only</button>
+        <button type="button" data-cmd="clear-adjustments">Reset view adjustments</button>
+        <hr><button type="button" data-panel="library-browser">Library panel</button>
+        <button type="button" data-panel="props-panel">Properties panel</button>
+        <button type="button" data-panel="tree-panel">Objects and commands panel</button>
+        <button type="button" data-panel="quill-chat-panel">QUILL chat and monitor</button>
+        <button type="button" data-panel="browser-radio">FM / Rattlegram radio</button>
+        <button type="button" data-panel="help">How to edit</button>
+      </div></details>
+      <details class="mb-menu"><summary>Insert</summary><div class="mb-list">
+        <button type="button" data-lib-jump="symbols">Symbol from the library…</button>
+        <button type="button" data-lib-jump="parts">Schematic part…</button>
+        <button type="button" data-lib-jump="art">Art (logos)…</button>
+        <button type="button" data-lib-jump="templates">Template…</button>
+        <button type="button" data-lib-jump="samples">Sample card…</button>
+        <hr><button type="button" data-use-tool="text">Text</button>
+        <button type="button" data-use-tool="image">Image</button>
+        <button type="button" data-use-tool="qr">QR code</button>
+        <button type="button" data-use-tool="chart">Chart</button>
+        <button type="button" data-use-tool="pin">Map pin</button>
+        <button type="button" data-cmd="freehand-study">Freehand study…</button>
+        <hr><button type="button" data-op-inserter>Any command…</button>
+      </div></details>
+    </nav>
+    <nav id="tool-palette" class="tool-palette" aria-label="Tool palette" hidden>
+      <div class="tools" id="tools" role="toolbar" aria-label="Drawing tools" aria-orientation="vertical"></div>
+      <div class="color-chips" role="group" aria-label="Colours">
+        <button type="button" id="stroke-chip" class="chip stroke-chip" aria-label="Stroke colour" title="Stroke colour (outline and text). Click to choose."><span></span></button>
+        <button type="button" id="fill-chip" class="chip fill-chip" aria-label="Fill colour" title="Fill colour (inside closed shapes). Click to choose."><span></span></button>
+        <button type="button" id="swap-colors" class="chip-swap" aria-label="Swap stroke and fill" title="Swap stroke and fill (X)">⇄</button>
       </div>
-      <details class="panel" id="qso-library">
-        <summary>Template library</summary>
-        <label for="template-search">Find a template</label>
-        <input id="template-search" type="search" placeholder="POTA, contest, portrait…">
-        <label for="qso-layout">Card design</label>
-        <select id="qso-layout"><option value="">Choose a design…</option></select>
-        <p id="form-version" role="status" hidden></p><button id="fill-form" type="button">Fill form data</button>
-          <div id="qso-form"></div>
-      </details>
-      <details class="panel" id="sample-library">
-        <summary>Samples</summary>
-        <div class="samples" id="samples"></div>
-        <p class="note">Drop a .sbrd file on the picture. Maps include offline boundaries and place names. With a connection, local and regional maps load online detail.</p>
-      </details>
-      <details class="panel" id="quill-chat-panel"><summary><img src="icons/quill-24.png" width="24" height="24" alt=""> QUILL chat and monitor</summary></details>
-      <section class="panel" id="browser-radio">
-        <h2>FM / Rattlegram radio</h2>
-        <p>On the receiving device, choose Listen and allow microphone access. On the sending device, enter your callsign, hold the radio’s push-to-talk button, then play the bulletin. Release PTT when playback finishes.</p>
-        <label for="radio-call">Transmitting callsign</label>
-        <input id="radio-call" placeholder="Your callsign" autocomplete="off">
-        <button id="radio-send" type="button">Play bulletin</button>
-        <button id="listen" type="button" aria-pressed="false">Listen</button>
-        <p id="rx-status" role="status"></p>
-        <button id="rx-open" type="button" disabled>Open received bulletin</button>
-      </section>
-      <details class="panel" id="draw-panel">
-        <summary>Draw</summary>
-        <div class="tools" id="tools"></div>
-        <div id="arrow-options" hidden><label>Arrowheads <select id="arrow-head"><option value="single">Single</option><option value="double">Double</option><option value="none">None</option></select></label> <label><input type="checkbox" id="arrow-curved"> Curved shaft</label> <span id="arrow-guide" role="status"></span></div>
-        <button type="button" id="freehand-study">Freehand study</button>
+    </nav>
+    <section class="stage-wrap">
+      <section id="draw-panel" class="tool-options" aria-label="Tool options">
         <p id="tool-hint" class="muted" aria-live="polite"></p>
-        <div class="row">
-          <button id="finish-points" type="button" hidden>Finish</button>
-          <button id="cancel-points" type="button" hidden>Cancel</button>
-        </div>
-        <label for="label">Text, QR, or pin label</label>
-        <input id="label" type="text" value="73" maxlength="80">
-        <label for="width">Stroke width</label>
-        <input id="width" type="number" min="1" max="24" value="1">
-        <label for="image-file">Image</label>
-        <input id="image-file" type="file" accept="image/png,image/jpeg">
-        <label class="check"><input id="snap" type="checkbox" checked> Snap to grid</label>
-        <label class="check"><input id="viewonly" type="checkbox"> Move on this screen only</label>
-        <label>Stroke</label>
+        <div class="opt" data-for="text qr pin"><label for="label">Text, QR, or pin label</label>
+        <input id="label" type="text" value="73" maxlength="80"></div>
+        <div class="opt" data-for="line polyline rect ellipse circle arc arrow icon dim"><label for="width">Stroke width</label>
+        <input id="width" type="number" min="1" max="24" value="1"></div>
+        <div class="opt" data-for="image"><label for="image-file">Image</label>
+        <input id="image-file" type="file" accept="image/png,image/jpeg"></div>
+        <div class="opt" data-for="arrow"><div id="arrow-options" hidden><label>Arrowheads <select id="arrow-head"><option value="single">Single</option><option value="double">Double</option><option value="none">None</option></select></label> <label><input type="checkbox" id="arrow-curved"> Curved shaft</label> <span id="arrow-guide" role="status"></span></div></div>
+        <div class="opt opt-colors" data-for="line polyline rect ellipse circle arc arrow text icon fill select"><label>Stroke</label>
         <div class="swatches" id="stroke"></div>
         <label>Fill</label>
-        <div class="swatches" id="fill"></div>
+        <div class="swatches" id="fill"></div></div>
+        <div class="opt" data-for="polyline path arc"><div class="row">
+          <button id="finish-points" type="button" hidden>Finish</button>
+          <button id="cancel-points" type="button" hidden>Cancel</button>
+        </div></div>
+        <div class="opt" data-for="text icon pin chart qr image"><label class="check" title="Keep placing copies with this tool. Without it, a placement tool places once and returns to Select. Shift-click also places another copy."><input id="repeat-place" type="checkbox"> Keep tool after placing</label></div>
+        <div class="opt opt-always"><label class="check"><input id="snap" type="checkbox" checked> Snap to grid</label><label class="check"><input id="viewonly" type="checkbox"> Move on this screen only</label></div>
+        <div class="opt opt-always"><button class="opt-button" type="button" id="freehand-study">Freehand study</button></div>
         <details id="help">
           <summary>How to edit</summary>
           <p>Click a shape to select it. Click again in the same spot to select the layer beneath it. Shift-click adds to the selection. Drag on empty paper to box-select. Handles resize and rotate. Select a command in the tree and choose Edit properties to change its dimensions, colours, or text. Press Enter or Tab to apply a value. On a schematic, select a part or its label to edit its value or placement in Properties. Select a net in the command tree to see its connected pins. Tap Finish or press Enter to complete a polyline or path.</p>
         </details>
-      </details>
-      <section class="panel" id="libraries-panel">
-        <h2>Libraries</h2>
-        <label for="symbol-search">Find a symbol or part</label>
-        <input id="symbol-search" type="search" placeholder="Name, category, or symbol ID">
-        <div id="libraries"></div>
-        <details id="circuit-tools">
-          <summary>Library 9 · Circuit builder</summary>
-          <p>Choose New for a blank drawing. Add a schematic, choose a component, then tap the picture or enter its grid position. Connect pins to route the wires. Drag a component to move it. With a component selected, arrow keys move one grid step, R rotates, and M mirrors.</p>
-          <label>Circuit title (optional)<input id="circuit-title"></label>
-          <details><summary>New circuit settings</summary>
-          <label>Symbol style<select id="circuit-style"><option>IEEE</option><option>IEC</option></select></label>
-          <label>Grid spacing<input id="circuit-step" type="number" min="1" max="128" value="6"></label>
-          <div class="row"><label>Origin X<input type="number" id="circuit-ox" value="0"></label><label>Origin Y<input type="number" id="circuit-oy" value="30"></label></div>
-          </details>
-          <button type="button" id="circuit-new">Add a schematic</button>
-          <label>Active schematic<select id="circuit-target"></select></label>
-          <label>Find a component<input type="search" id="circuit-search" placeholder="Resistor, diode, power…"></label>
-          <label>Library component<select id="circuit-symbol"></select></label>
-          <label>Component value<input id="circuit-value" placeholder="4.7k, 100nF, 2N3904…"></label>
-          <label>Placement rotation<select id="circuit-angle"><option>0</option><option>90</option><option>180</option><option>270</option></select></label>
-          <label><input type="checkbox" id="circuit-mirror"> Mirror component</label>
-          <label><input type="checkbox" id="circuit-flip"> Alternate label placement</label>
-          <div class="row"><label>Grid column<input type="number" id="circuit-x" value="8" min="-4096" max="4096"></label><label>Grid row<input type="number" id="circuit-y" value="8" min="-4096" max="4096"></label></div>
-          <button id="circuit-at">Place at grid position</button>
-          <button id="circuit-place">Place on canvas</button>
-          <label>From pin<select id="circuit-from"></select></label>
-          <label>To pin<select id="circuit-to"></select></label>
-          <label>Net name (optional)<input id="circuit-net"></label>
-          <button id="circuit-connect">Connect selected pins</button>
-          <button id="circuit-wire">Pick two pins on canvas</button>
-          <p id="circuit-message" role="status"></p>
-        </details>
-        <p class="muted" id="inventory">No symbols in this message yet.</p>
       </section>
-    </aside>
-    <section class="stage-wrap">
       <div class="stage" id="view" tabindex="-1" aria-label="Card preview">
         <p id="verify" class="verify" hidden></p>
         <div id="orbit" hidden>
@@ -214,15 +210,88 @@
         </table>
       </details>
     </section>
-    <aside class="side pane">
+    <aside class="side pane dock" aria-label="Panels" tabindex="0">
+      <div class="row tool-shortcuts">
+        <button type="button" id="try-quill" aria-controls="quill-chat-panel"><img src="icons/quill-24.png" width="24" height="24" alt="">Try QUILL</button>
+      </div>
+      <section class="panel" id="library-browser" aria-labelledby="library-title">
+        <h2 id="library-title">Library</h2>
+        <div class="lib-tabs" role="group" aria-label="Library sections">
+          <button type="button" data-lib-jump="symbols" aria-label="Library section: symbols">Symbols</button>
+          <button type="button" data-lib-jump="parts" aria-label="Library section: schematic parts">Parts</button>
+          <button type="button" data-lib-jump="art" aria-label="Library section: art">Art</button>
+          <button type="button" data-lib-jump="templates" aria-label="Library section: templates">Templates</button>
+          <button type="button" data-lib-jump="samples" aria-label="Library section: samples">Samples</button>
+        </div>
+        <section id="libraries-panel" data-lib="symbols">
+          <label for="symbol-search">Find a symbol or part</label>
+          <input id="symbol-search" type="search" placeholder="Name, category, or symbol ID">
+          <div class="lib-cats" id="lib-cats" role="group" aria-label="Symbol categories"></div>
+          <div id="libraries"></div>
+          <div data-lib="parts">
+        <details id="circuit-tools">
+          <summary>Library 9 · Circuit builder</summary>
+          <p>Choose New for a blank drawing. Add a schematic, choose a component, then tap the picture or enter its grid position. Connect pins to route the wires. Drag a component to move it. With a component selected, arrow keys move one grid step, R rotates, and M mirrors.</p>
+          <label>Circuit title (optional)<input id="circuit-title"></label>
+          <details><summary>New circuit settings</summary>
+          <label>Symbol style<select id="circuit-style"><option>IEEE</option><option>IEC</option></select></label>
+          <label>Grid spacing<input id="circuit-step" type="number" min="1" max="128" value="6"></label>
+          <div class="row"><label>Origin X<input type="number" id="circuit-ox" value="0"></label><label>Origin Y<input type="number" id="circuit-oy" value="30"></label></div>
+          </details>
+          <button type="button" id="circuit-new">Add a schematic</button>
+          <label>Active schematic<select id="circuit-target"></select></label>
+          <label>Find a component<input type="search" id="circuit-search" placeholder="Resistor, diode, power…"></label>
+          <label>Library component<select id="circuit-symbol"></select></label>
+          <label>Component value<input id="circuit-value" placeholder="4.7k, 100nF, 2N3904…"></label>
+          <label>Placement rotation<select id="circuit-angle"><option>0</option><option>90</option><option>180</option><option>270</option></select></label>
+          <label><input type="checkbox" id="circuit-mirror"> Mirror component</label>
+          <label><input type="checkbox" id="circuit-flip"> Alternate label placement</label>
+          <div class="row"><label>Grid column<input type="number" id="circuit-x" value="8" min="-4096" max="4096"></label><label>Grid row<input type="number" id="circuit-y" value="8" min="-4096" max="4096"></label></div>
+          <button id="circuit-at">Place at grid position</button>
+          <button id="circuit-place">Place on canvas</button>
+          <label>From pin<select id="circuit-from"></select></label>
+          <label>To pin<select id="circuit-to"></select></label>
+          <label>Net name (optional)<input id="circuit-net"></label>
+          <button id="circuit-connect">Connect selected pins</button>
+          <button id="circuit-wire">Pick two pins on canvas</button>
+          <p id="circuit-message" role="status"></p>
+        </details>
+          </div>
+          <details id="art-panel" data-lib="art" open><summary>Art · app-bundled logos</summary>
+            <p class="muted">Inserted as ordinary drawing commands. Not V1 symbol IDs.</p>
+            <div class="lib-grid" id="art-library"></div>
+          </details>
+        <p class="muted" id="inventory">No symbols in this message yet.</p>
+        </section>
+      <details class="panel" id="qso-library" data-lib="templates">
+        <summary>Template library</summary>
+        <label for="template-search">Find a template</label>
+        <input id="template-search" type="search" placeholder="POTA, contest, portrait…">
+        <label for="qso-layout">Card design</label>
+        <select id="qso-layout"><option value="">Choose a design…</option></select>
+        <p id="form-version" role="status" hidden></p><button id="fill-form" type="button">Fill form data</button>
+          <div id="qso-form"></div>
+      </details>
+      <details class="panel" id="sample-library" data-lib="samples">
+        <summary>Samples</summary>
+        <div class="samples" id="samples"></div>
+        <p class="note">Drop a .sbrd file on the picture. Maps include offline boundaries and place names. With a connection, local and regional maps load online detail.</p>
+      </details>
+      </section>
       <section id="animation-pane" hidden></section>
-      <section class="panel tree-panel">
-        <h2>Commands</h2>
+<section class="panel tree-panel">
+        <h2>Objects and commands</h2>
         <div class="row">
           <button id="undo" type="button">Undo</button>
           <button id="redo" type="button">Redo</button>
           <button id="duplicate" type="button">Duplicate</button>
           <button id="delete" type="button">Delete</button>
+        </div>
+        <div class="row">
+          <button id="cut" type="button">Cut</button>
+          <button id="copy" type="button">Copy</button>
+          <button id="paste" type="button">Paste</button>
+          <button id="select-all" type="button">Select all</button>
         </div>
         <div class="row">
           <button id="group" type="button">Group</button>
@@ -233,12 +302,32 @@
           <button id="back" type="button">Send back</button>
           <button id="forward" type="button">Bring forward</button>
         </div>
+        <details id="op-inserter">
+          <summary>Add any command</summary>
+          <p class="muted">Every V1 drawing command, with a working example. With one group selected the command goes inside it; otherwise it becomes a new object in the middle of the page. Edit its values in Properties.</p>
+          <label for="op-choice">Command</label>
+          <select id="op-choice"></select>
+          <label for="op-args">Commands to insert (editable)</label>
+          <textarea id="op-args" rows="4" spellcheck="false"></textarea>
+          <button id="op-insert" type="button">Insert command</button>
+        </details>
         <button id="edit-properties" type="button" disabled>Edit properties</button>
         <div id="tree"></div>
       </section>
       <section class="panel" id="props-panel">
         <h2>Properties</h2>
         <div id="props" tabindex="-1"><p class="muted">Nothing selected.</p></div>
+      </section>
+      <details class="panel" id="quill-chat-panel"><summary><img src="icons/quill-24.png" width="24" height="24" alt=""> QUILL chat and monitor</summary></details>
+      <section class="panel" id="browser-radio">
+        <h2>FM / Rattlegram radio</h2>
+        <p>On the receiving device, choose Listen and allow microphone access. On the sending device, enter your callsign, hold the radio’s push-to-talk button, then play the bulletin. Release PTT when playback finishes.</p>
+        <label for="radio-call">Transmitting callsign</label>
+        <input id="radio-call" placeholder="Your callsign" autocomplete="off">
+        <button id="radio-send" type="button">Play bulletin</button>
+        <button id="listen" type="button" aria-pressed="false">Listen</button>
+        <p id="rx-status" role="status"></p>
+        <button id="rx-open" type="button" disabled>Open received bulletin</button>
       </section>
     </aside>
   </main>

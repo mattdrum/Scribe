@@ -69,7 +69,7 @@ cpSync(join(web, "icons"), join(dist, "icons"), {recursive:true});
 mkdirSync(join(dist, "media"));
 copyFileSync(join(web, "media/scribe-social-wide.png"), join(dist, "media/scribe-social-wide.png"));
 
-for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "manifest.webmanifest", "favicon.ico", "icon.svg", "apple-touch-icon.png", "basemap.json", "site.css", "app.js", "qso-cards.js", "schematic-inspector.js", "circuit-editor.js", "animation.js", "core.js"]) {
+for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "manifest.webmanifest", "favicon.ico", "icon.svg", "apple-touch-icon.png", "basemap.json", "site.css", "app.js", "qso-cards.js", "schematic-inspector.js", "circuit-editor.js", "op-inserter.js", "animation.js", "core.js"]) {
   copyFileSync(join(web, name), join(dist, name));
 }
 
@@ -87,6 +87,8 @@ copyFileSync(join(root, "app/web/receive-input.mjs"), join(dist, "receive-input.
 copyFileSync(join(root, "app/web/basemap.js"), join(dist, "basemap.js"));
 
 cpSync(join(root,"app/web/freehand"),join(dist,"freehand"),{recursive:true});
+// App-bundled art library (unsigned logos, not V1 symbols) for the Library browser.
+cpSync(join(root,"app/web/starter/art"),join(dist,"starter/art"),{recursive:true});
 cpSync(join(root, "app/web/radio"), join(dist, "radio"), {recursive: true});
 
 const catalog = JSON.parse(readFileSync(join(web, "samples.json"), "utf8"));

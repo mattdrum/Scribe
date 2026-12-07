@@ -36,7 +36,7 @@ export const LIB10 = [
   [560, "atv"],
 ];
 
-const DRAW = new Set(["MOVE", "LINE", "RECT", "RRECT", "CIRCLE", "ELLIPSE", "ARC", "TEXT", "POLYLINE", "POLYGON", "USE", "QR", "CHART", "IMAGE", "GEOMARK", "GEOPATH", "XOP", "M3_DRAW"]);
+const DRAW = new Set(["MOVE", "LINE", "RECT", "RRECT", "CIRCLE", "ELLIPSE", "ARC", "TEXT", "POLYLINE", "POLYGON", "USE", "QR", "CHART", "IMAGE", "GEOMARK", "GEOPATH", "XOP", "M3_DRAW", "TABLE", "MAPVIEW"]);
 
 export function blankDoc(w = 800, h = 500) {
   return {
@@ -390,6 +390,10 @@ function cornersOf(op, m) {
   } else if (n === "MAPVIEW") {
     const [x, y] = op[1];
     put(x, y); put(x + op[2], y + op[3]);
+  } else if (n === "TABLE") {
+    const [x, y] = op[1], t = op[2] || [];
+    const w = (t[1] || []).reduce((a, b) => a + (Number(b) || 0), 0), h = (Number(t[2]) || 0) * ((t[3] || []).length || 1);
+    put(x, y); put(x + w, y + h);
   } else if (n === "XOP") {
     const lin = linPoints(op[2] && op[2].$hex);
     for (const p of lin) put(p[0], p[1]);
@@ -589,7 +593,7 @@ function shiftOps(ops, dx, dy) {
   for (const op of ops) {
     const n = op[0];
     if (n === "TRANSLATE") { op[1] += dx; op[2] += dy; }
-    else if (["MOVE", "LINE", "TEXT", "RECT", "RRECT", "CIRCLE", "ELLIPSE", "ARC", "QR", "CHART", "IMAGE", "MAPVIEW"].includes(n)) {
+    else if (["MOVE", "LINE", "TEXT", "RECT", "RRECT", "CIRCLE", "ELLIPSE", "ARC", "QR", "CHART", "IMAGE", "MAPVIEW", "TABLE"].includes(n)) {
       op[1][0] += dx; op[1][1] += dy;
     } else if (n === "USE" || n==="M3_DRAW") { op[2][0] += dx; op[2][1] += dy; }
     else if (n === "POLYLINE" || n === "POLYGON") op[1].forEach((p) => { p[0] += dx; p[1] += dy; });
@@ -794,6 +798,11 @@ function scaleOp(op, sx, sy) {
     op[1].forEach((p) => { p[0] = Math.round(p[0] * sx); p[1] = Math.round(p[1] * sy); });
   } else if (n === "QR") {
     op[2] = Math.max(1, Math.round(op[2] * (sx + sy) / 2));
+  } else if (n === "TABLE" && Array.isArray(op[2])) {
+    op[1][0] = Math.round(op[1][0] * sx);
+    op[1][1] = Math.round(op[1][1] * sy);
+    op[2][1] = op[2][1].map((w) => Math.max(8, Math.round(w * sx)));
+    op[2][2] = Math.max(6, Math.round(op[2][2] * sy));
   } else if (n.startsWith("P_")) {
     // Path points stay on the even quantum the path coder expects.
     const walk = (v) => {
@@ -916,7 +925,7 @@ export function lonLat(map, x, y) {
 }
 
 export function defaultMap(at) {
-  return ["MAPVIEW", [at[0], at[1]], 640, 400, Math.round(36.6e5), Math.round(-83.2e5), Math.round(35.9e5), Math.round(-82.2e5), 0, 0];
+  return ["MAPVIEW", [at[0], at[1]], 640, 400, 4175000, -7286000, 4163000, -7260000, 0, 0];
 }
 
 const SYMBOL = 0.18;

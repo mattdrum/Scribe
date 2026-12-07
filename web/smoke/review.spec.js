@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openAdvanced } from "./tool-helper.mjs";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -355,6 +356,7 @@ test("click, shift and box selection agree with the command tree", async ({page}
   await load(page,"selection",encode(doc));
   await page.getByRole("button", {name:"Edit",exact:true}).click();
   const picture = page.locator("#picture svg");
+  await openAdvanced(page);
   const first = page.locator('[data-id="c1.o0"]');
   const second = page.locator('[data-id="c1.o1"]');
   await picture.click({position:{x:80,y:70}});

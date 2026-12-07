@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { pickTool, pickDash, pickMarker } from "./tool-helper.mjs";
+import { pickTool, pickDash, pickMarker, openAdvanced } from "./tool-helper.mjs";
 import { decode } from "./shared-editor-fixtures.js";
 
 test.use({ serviceWorkers: "block" });
@@ -75,6 +75,7 @@ test("caps and dash offset live under Advanced and a dashed rectangle uses the s
   await page.locator("#line-cap").selectOption("1");
   await drag(page, 60, 70, 200, 160);
   await expect(tree(page, "DASH")).toContainText(/2.*4/);
+  await openAdvanced(page);
   await expect(tree(page, "CAPJOIN")).toBeVisible();
   const svg = await page.locator("#picture").innerHTML();
   expect(svg).toMatch(/stroke-dasharray="2 4"/);

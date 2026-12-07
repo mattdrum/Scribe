@@ -94,7 +94,7 @@
         <button type="button" id="freehand-study">Freehand study…</button>
         <hr><button type="button" data-panel="library-browser">Library panel</button>
         <button type="button" data-panel="props-panel">Properties panel</button>
-        <button type="button" data-panel="tree-panel">Objects and commands panel</button>
+        <button type="button" data-panel="tree-panel">Layers panel</button>
         <button type="button" data-panel="quill-chat-panel">QUILL chat and monitor</button>
         <button type="button" data-panel="browser-radio">FM / Rattlegram radio</button>
         <button type="button" data-panel="help">How to edit</button>
@@ -130,6 +130,21 @@
         <p id="tool-hint" class="muted" aria-live="polite"></p>
         <div class="opt-section" data-for="text qr pin"><label for="label">Label</label>
         <input id="label" type="text" value="73" maxlength="80"></div>
+        <div class="opt-section" data-for="table" id="table-section">
+          <span class="opt-heading">Table</span>
+          <span class="grid-pick"><button type="button" id="table-size-btn" title="Rows and columns" aria-haspopup="true"><span id="table-size">3 × 3</span> ▾</button>
+          <span id="table-grid-wrap" class="grid-pop" hidden><span id="table-grid"></span><span id="table-grid-label" class="muted">3 × 3</span></span></span>
+          <label class="check" title="Header row"><input type="checkbox" id="table-header" checked> Header</label>
+          <label class="check" title="Striped rows"><input type="checkbox" id="table-zebra"> Stripes</label>
+          <span class="table-edit"><button type="button" id="table-add-row" title="Insert row below">+ Row</button><button type="button" id="table-del-row" title="Delete row">− Row</button><button type="button" id="table-add-col" title="Insert column right">+ Col</button><button type="button" id="table-del-col" title="Delete column">− Col</button></span>
+        </div>
+        <div class="opt-section" data-for="mapview" id="map-section">
+          <span class="opt-heading">Map</span>
+          <span class="place-search"><input id="map-search" type="search" placeholder="Find a place" aria-label="Find a place" autocomplete="off"><span id="map-results" class="place-results" hidden></span></span>
+          <label for="map-grid">Grid</label><input id="map-grid" type="text" size="7" maxlength="8" spellcheck="false" title="Maidenhead grid square">
+          <span id="map-centre" class="muted map-centre" title="Centre"></span>
+          <button type="button" id="map-zoom-in" title="Zoom map in" aria-label="Zoom map in">+</button><button type="button" id="map-zoom-out" title="Zoom map out" aria-label="Zoom map out">−</button>
+        </div>
         <div class="opt-section" data-for="text" id="text-section">
           <span class="opt-heading">Text</span>
           <label for="text-style">Style</label>
@@ -247,8 +262,15 @@
         <div id="picture"></div>
         <svg id="overlay" aria-hidden="true"></svg>
         <div id="popover" hidden></div>
+        <div id="context-menu" class="context-menu" role="menu" hidden></div>
       </div>
       <footer id="statusbar" class="statusbar">
+        <div class="canvas-actions" role="group" aria-label="Edit">
+          <button type="button" class="icon-btn" id="bar-undo" title="Undo" aria-label="Undo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3L2 6l3 3M2 6h7a4 4 0 010 8H6"/></svg></button>
+          <button type="button" class="icon-btn" id="bar-redo" title="Redo" aria-label="Redo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3l3 3-3 3M14 6H7a4 4 0 000 8h3"/></svg></button>
+          <button type="button" class="icon-btn" id="bar-duplicate" title="Duplicate" aria-label="Duplicate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 5h9v9H5zM2 11V2h9"/></svg></button>
+          <button type="button" class="icon-btn" id="bar-delete" title="Delete" aria-label="Delete"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V2h4v2M4 4l1 10h6l1-10"/></svg></button>
+        </div>
         <p class="status" id="status" role="status"></p>
         <div class="zoom-ctl" role="group" aria-label="Zoom">
           <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out (Ctrl+−)">−</button>
@@ -271,7 +293,7 @@
     <aside class="side pane dock" aria-label="Panels" tabindex="0">
       <div class="dock-tabs" role="tablist" aria-label="Side panels">
         <button type="button" role="tab" data-dock="library-browser" aria-selected="true">Library</button>
-        <button type="button" role="tab" data-dock="tree-panel">Objects</button>
+        <button type="button" role="tab" data-dock="tree-panel">Layers</button>
         <button type="button" role="tab" data-dock="props-panel">Properties</button>
         <button type="button" role="tab" data-dock="dock-more">More</button>
       </div>
@@ -346,7 +368,7 @@
       </section>
       <section id="animation-pane" hidden></section>
 <section class="panel tree-panel" id="tree-panel">
-        <h2>Objects and commands</h2>
+        <h2>Layers</h2>
         <div class="row">
           <button id="undo" type="button">Undo</button>
           <button id="redo" type="button">Redo</button>
@@ -368,6 +390,9 @@
           <button id="back" type="button">Send back</button>
           <button id="forward" type="button">Bring forward</button>
         </div>
+        <div id="layers" class="layers" role="tree" aria-label="Layers"></div>
+        <details id="advanced-tree" class="advanced-tree">
+        <summary>Advanced</summary>
         <details id="op-inserter">
           <summary>Add any command</summary>
           <p class="muted">Every V1 command — drawing, maps, 3D, animation, audio and data records — with a working example. Drawing commands go inside the selected group, or become a new object in the middle of the page; the others go into the card’s animation, audio or record list. Edit values in Properties or here before inserting.</p>
@@ -380,6 +405,7 @@
         </details>
         <button id="edit-properties" type="button" disabled>Edit properties</button>
         <div id="tree"></div>
+        </details>
       </section>
       <section class="panel" id="props-panel">
         <h2>Properties</h2>

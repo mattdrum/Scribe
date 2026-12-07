@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { pickTool } from "./tool-helper.mjs";
+import { pickTool, openAdvanced } from "./tool-helper.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -69,6 +69,7 @@ test("viewer and editor addresses open the same page", async ({ page }) => {
   await expect(page.locator("#palette-edit")).toBeVisible();
   await page.goto("/editor.html");
   await page.getByRole("button", {name:"Edit",exact:true}).click();
+  await openAdvanced(page);
   await expect(page.locator("#tree")).toBeVisible();
   await page.locator("summary", { hasText: "Menu" }).click();
   await expect(page.locator("a", { hasText: "Specification" })).toBeVisible();

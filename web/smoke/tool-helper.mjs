@@ -31,3 +31,9 @@ export async function openFreehandStudy(page) {
   await page.locator("#menubar .mb-menu").filter({ has: page.locator(":scope > summary", { hasText: /^View$/ }) }).locator("summary").click();
   await btn.click();
 }
+
+// The raw command tree and "Add any command" sit behind the Layers panel's Advanced toggle.
+export async function openAdvanced(page) {
+  const adv = page.locator("#advanced-tree");
+  if (!(await adv.evaluate(el => el.open))) await adv.locator(":scope > summary").click();
+}

@@ -1,4 +1,5 @@
 import {test, expect} from "@playwright/test";
+import { openAdvanced } from "./tool-helper.mjs";
 import {readFileSync} from "node:fs";
 
 const hero = readFileSync(new URL("../samples/landing-qsl.sbrd", import.meta.url));
@@ -145,6 +146,7 @@ test("selection, history and reset share their command and shortcut state", asyn
   await expect(group).toHaveAttribute("title", /two or more.*Ctrl\/Cmd\+G/);
   await expect(reset).toBeHidden();
   // Two independent drawing rows in the same chunk of the received QSL.
+  await openAdvanced(page);
   const rows = page.locator("#tree button.node-line").filter({hasText:/TEXT/});
   await rows.nth(0).click();
   await expect(group).toBeDisabled();

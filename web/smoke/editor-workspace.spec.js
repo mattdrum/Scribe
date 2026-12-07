@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { pickTool, openLibBranch, openFreehandStudy } from "./tool-helper.mjs";
+import { pickTool, openLibBranch, openFreehandStudy, openAdvanced } from "./tool-helper.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -216,6 +216,7 @@ test("a card built only through the UI uses every V1 drawing-command class", asy
   await page.keyboard.press("Enter");
   await page.keyboard.press("Escape");
   // Every remaining V1 drawing command through "Add any command".
+  await openAdvanced(page);
   await page.locator("#op-inserter > summary").click();
   const labels = await page.locator("#op-choice option").evaluateAll(options => options.map(o => o.value));
   expect(labels.length).toBeGreaterThan(50);
@@ -301,6 +302,7 @@ test("map symbols live on their own Map tab, grouped by kind, and search still f
 
 test("a MAPVIEW on the page surfaces the Map library tab first", async ({ page }) => {
   await blank(page);
+  await openAdvanced(page);
   await page.locator("#op-inserter > summary").click();
   await page.locator("#op-choice").selectOption("MAPVIEW · map frame");
   await page.locator("#op-insert").click();
@@ -447,7 +449,7 @@ test("zoom to 400% around the pointer, edit there, then fit", async ({ page }) =
   await expect(page.locator("#zoom-level")).toHaveValue("4");
   expect((await page.locator("#picture svg").boundingBox()).width).toBeCloseTo(width * 4, -1);
   // Handles keep their on-screen size at 400%.
-  await page.locator("#tree .node-line").filter({ hasText: "RECT" }).first().click();
+  await page.locator("#layers .layer-row").filter({ hasText: "Rectangle" }).first().click();
   await expect(selBox(page)).toHaveCount(1);
   const handle = await page.locator('#overlay circle.handle[data-handle="se"]').boundingBox();
   expect(handle.width).toBeLessThan(16);

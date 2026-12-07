@@ -21,6 +21,8 @@ import { downloadBytes, formatBytes, loadCore } from "./core.js";
 import { MAX_INPUT_BYTES, checkInputSize, fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
 import { animatedGif, checkRasterSize, recordWebm, webmType } from "./animation.js";
 import {cardPlayback} from "./card-playback.mjs";
+import { DEFAULT_PLACE, boundsFor, fmtDeg, gridToLatLon, latLonToGrid, mapCentre, searchPlaces } from "./map-tools.mjs";
+import { cellAt, cellRect, columnEdgeAt, deleteCol, deleteRow, insertCol, insertRow, normalizeTable, resizeTo, rowEdgeAt, tableData } from "./table-tools.mjs";
 import {
   LIB2, LIB5, LIB10, airtime, appendOps, blankDoc, boxes, buildTree, clone, convertRepeats,
   declareSymbolLibrary, defaultMap, dimHex, drawingPages, duplicateIds, filterHidden, findMap, groupIds, hitStack, hitsIn, lonLat,
@@ -50,11 +52,13 @@ const TOOLS = [
   ["ellipse", "Ellipse", "shape", "E", "Ellipse", "M12 6c5 0 9 2.7 9 6s-4 6-9 6-9-2.7-9-6 4-6 9-6z"],
   ["circle", "Circle", "shape", "C", "Circle", "M12 4a8 8 0 110 16 8 8 0 010-16z"],
   ["text", "Text", "place", "T", "Text", "M5 5h14M12 5v15M9 20h6"],
-  ["icon", "Icon", "place", "S", "Library symbol", "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.5-4.2 6.1-.7z"],
+  ["table", "Table", "place", "J", "Table", "M3 5h18v14H3zM3 10h18M3 15h18M9 5v14M15 5v14"],
+  ["icon", "Icon", "place", "S", "Symbol", "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.5-4.2 6.1-.7z"],
   ["part", "Schematic", "place", "K", "Schematic part", "M2 12h4l2-4 3 8 3-8 3 8 2-4h3"],
   ["image", "Image", "place", "I", "Image", "M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6"],
   ["qr", "QR", "place", "Q", "QR code", "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z"],
   ["chart", "Chart", "place", "B", "Chart", "M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-7"],
+  ["mapview", "Map view", "map", "M", "Map view", "M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"],
   ["pin", "Pin", "map", "N", "Map pin", "M12 21s-6-6.2-6-11a6 6 0 0112 0c0 4.8-6 11-6 11z"],
   ["path", "Path", "map", "H", "Map path", "M4 19c3-6 5 0 8-6s5-2 8-8"],
 ];
@@ -64,14 +68,14 @@ const TOOL_GROUPS = [
   ["fill", "Colour", ["fill", "eyedrop"]],
   ["lines", "Lines and curves", ["line", "polyline", "arrow", "arc", "pencil", "dim"]],
   ["shapes", "Shapes", ["rect", "ellipse", "circle"]],
-  ["text", "Text", ["text"]],
+  ["text", "Text and tables", ["text", "table"]],
   ["symbols", "Symbols and parts", ["icon", "part"]],
   ["media", "Media and data", ["image", "qr", "chart"]],
-  ["map", "Map", ["pin", "path"]],
+  ["map", "Map", ["mapview", "pin", "path"]],
 ];
 // Creation tools make one object and return to Select unless the user keeps them
 // (Shift while placing, or "Keep tool after placing"). Select and the fill bucket stay.
-const PLACE_TOOLS = new Set(["text", "icon", "pin", "chart", "qr", "image", "line", "polyline", "arrow", "arc", "dim", "rect", "ellipse", "circle", "path"]);
+const PLACE_TOOLS = new Set(["table", "text", "icon", "pin", "chart", "qr", "image", "line", "polyline", "arrow", "arc", "dim", "rect", "ellipse", "circle", "path"]);
 const PALETTE = ["#000", "#fff", "#808080", "#c0c0c0", "#f00", "#800", "#ff0", "#880", "#0f0", "#080", "#0ff", "#088", "#00f", "#008", "#f0f", "#808"];
 const PALETTE_NAMES = ["Black", "White", "Grey", "Silver", "Red", "Maroon", "Yellow", "Olive", "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Magenta", "Purple"];
 
@@ -97,6 +101,8 @@ const toolHints = {
   arc: "Arc · Tap the centre, start, then end.",
   polyline: "Polyline · Tap each corner, then choose Finish.",
   path: "Path · Tap each waypoint, then choose Finish.",
+  table: "Table · Drag to size the table. Click a cell of a selected table to type.",
+  mapview: "Map view · Drag out a frame. With a map selected, drag inside it to pan and scroll to zoom.",
 };
 
 function updateGuide() {
@@ -123,6 +129,7 @@ const state = {
   dirty: false,
   pending: null,
   hidden: new Set(),
+  locked: new Set(),
   selected: [],
   inspected: null,
   placement: null,
@@ -140,7 +147,7 @@ const state = {
   colorTarget: "stroke",
   iconScale: 16,
   iconAngle: 0,
-  textAlign: 0,
+  textAlign: 5,
   textItalic: false,
   toolStyle: {},
   syncingStyle: false,
@@ -575,6 +582,7 @@ function updateCommands() {
   $("select-all").disabled = !admitted || !state.editing || !state.doc;
   $("undo").disabled = !state.session?.canUndo;
   $("redo").disabled = !state.session?.canRedo;
+  for (const k of ["undo", "redo", "duplicate", "delete"]) if ($(`bar-${k}`)) $(`bar-${k}`).disabled = $(k).disabled || !state.editing;
   $("tool-palette").hidden = !state.editing && !state.doc;
   $("palette-edit").disabled = $("mode").disabled;
   for (const tool of $("tools").querySelectorAll("button")) {
@@ -649,7 +657,15 @@ function drawOverlay() {
   if(state.draft?.kind==="bend"){const {a,b,control}=state.draft;parts.push(`<path d="M${a.join(" ")} Q${control.join(" ")} ${b.join(" ")}" fill="none" class="draft"/>`);}
   if (state.draft && state.draft.kind === "draw") {
     const a = state.draft.a, b = state.draft.b;
-    parts.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="draft"/>`);
+    if (["rect", "ellipse", "table", "mapview", "link"].includes(state.tool)) {
+      const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w = Math.abs(b[0] - a[0]), h = Math.abs(b[1] - a[1]);
+      parts.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" class="draft" fill="none"/>`);
+      if (state.tool === "table") {
+        const rows = state.tableRows || 3, cols = state.tableCols || 3;
+        for (let r = 1; r < rows; r++) parts.push(`<line x1="${x}" y1="${y + r * h / rows}" x2="${x + w}" y2="${y + r * h / rows}" class="draft"/>`);
+        for (let c = 1; c < cols; c++) parts.push(`<line x1="${x + c * w / cols}" y1="${y}" x2="${x + c * w / cols}" y2="${y + h}" class="draft"/>`);
+      }
+    } else parts.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="draft"/>`);
   }
   overlay.style.left = `${$("picture").offsetLeft}px`;
   overlay.style.top = `${$("picture").offsetTop}px`;
@@ -768,6 +784,483 @@ function finishDraw(ops) {
   return result;
 }
 
+
+// ---- Layers: one row per object, front at the top ---------------------------
+const LAYER_ICON = Object.fromEntries(TOOLS.map(t => [t[0], t[5]]));
+LAYER_ICON.group = "M4 4h7v7H4zM13 13h7v7h-7zM11 7.5h4.5V13";
+LAYER_ICON.schematic = LAYER_ICON.wire || LAYER_ICON.part || LAYER_ICON.group;
+function layerKids(node) {
+  return (node.children || []).filter(n => n.kind === "group" || n.kind === "draw");
+}
+function layerName(node) {
+  const named = state.doc.names?.[node.id];
+  if (named) return named;
+  if (state.schematics.groups.has(node.id)) return "Schematic";
+  const slice = node.kind === "group" ? sliceOf(node.id) : [node.op];
+  const draws = drawingOpsOf(slice);
+  const kids = node.kind === "group" ? layerKids(node) : [];
+  if (kids.length > 1 && kids.some(k => k.kind === "group")) return `Group (${kids.length})`;
+  const text = draws.find(op => op[0] === "TEXT");
+  const table = draws.find(op => op[0] === "TABLE");
+  if (table && Array.isArray(table[2])) return `Table ${table[2][3]?.length || 0}×${table[2][1]?.length || 0}`;
+  if (draws.some(op => op[0] === "MAPVIEW")) return "Map";
+  if (draws.length && draws.every(op => op[0] === "GEOMARK")) return `Pin: ${draws[0][4] || ""}`.trim();
+  if (draws.some(op => op[0] === "GEOPATH")) return "Map path";
+  const base = friendlyName(node.id) || OP_NAMES[node.op?.[0]] || "Object";
+  if (text && (base === "Text" || draws.every(op => op[0] === "TEXT"))) return `Text: ${String(text[2] || "").slice(0, 28)}`;
+  if (kids.length > 1 && base === "Group") return `Group (${kids.length})`;
+  return base;
+}
+function layerKind(node) {
+  if (state.schematics.groups.has(node.id)) return "schematic";
+  const slice = node.kind === "group" ? sliceOf(node.id) : [node.op];
+  const kinds = drawingOpsOf(slice).map(op => KIND_OF[op[0]] || (op[0]?.startsWith("P_") ? "path" : null)).filter(Boolean);
+  const kids = node.kind === "group" ? layerKids(node) : [];
+  if (kids.length > 1 && kids.some(k => k.kind === "group")) return "group";
+  return kinds.find(k => k !== "text") || kinds[0] || "group";
+}
+function layerNodes() {
+  const out = [];
+  for (const root of state.treeRoots || []) {
+    if (state.doc.chunks[root.chunk]?.type !== "D") continue;
+    out.push(...layerKids(root));
+  }
+  return out.reverse();
+}
+function isLocked(id) {
+  for (const locked of state.locked) if (id === locked || id.startsWith(`${locked}.`)) return true;
+  return false;
+}
+function renderLayers() {
+  const host = $("layers");
+  if (!host) return;
+  if (host.querySelector(".layer-rename") && !state.renameDone) return;
+  state.renameDone = false;
+  state.layerOpen ||= new Set();
+  const rows = [];
+  const add = (node, depth) => {
+    const kids = node.kind === "group" ? layerKids(node) : [];
+    const container = kids.length > 1 && kids.some(k => k.kind === "group") && !state.schematics.groups.has(node.id);
+    const row = document.createElement("div");
+    row.className = "layer-row";
+    row.role = "treeitem";
+    row.dataset.layer = node.id;
+    row.draggable = depth === 0;
+    row.style.paddingLeft = `${4 + depth * 14}px`;
+    row.setAttribute("aria-selected", String(state.selected.includes(node.id)));
+    const hidden = state.hidden.has(node.id), locked = state.locked.has(node.id);
+    row.classList.toggle("is-hidden", hidden);
+    const caret = document.createElement("button");
+    caret.type = "button"; caret.className = "layer-caret";
+    if (container) {
+      const open = state.layerOpen.has(node.id);
+      caret.textContent = open ? "▾" : "▸";
+      caret.title = open ? "Collapse" : "Expand";
+      caret.setAttribute("aria-expanded", String(open));
+      caret.onclick = ev => { ev.stopPropagation(); open ? state.layerOpen.delete(node.id) : state.layerOpen.add(node.id); renderLayers(); };
+    } else caret.disabled = true;
+    const eye = document.createElement("button");
+    eye.type = "button"; eye.className = "layer-eye";
+    eye.title = hidden ? "Show" : "Hide";
+    eye.setAttribute("aria-pressed", String(!hidden));
+    eye.innerHTML = hidden ? '<svg viewBox="0 0 16 16"><path d="M2 8s2.5-4 6-4 6 4 6 4-2.5 4-6 4-6-4-6-4zM3 13L13 3"/></svg>' : '<svg viewBox="0 0 16 16"><path d="M2 8s2.5-4 6-4 6 4 6 4-2.5 4-6 4-6-4-6-4z"/><circle cx="8" cy="8" r="1.8"/></svg>';
+    eye.onclick = ev => {
+      ev.stopPropagation();
+      snapshot();
+      hidden ? state.hidden.delete(node.id) : state.hidden.add(node.id);
+      state.dirty = true;
+      refresh("Edited.");
+    };
+    const lock = document.createElement("button");
+    lock.type = "button"; lock.className = "layer-lock";
+    lock.title = locked ? "Unlock" : "Lock";
+    lock.setAttribute("aria-pressed", String(locked));
+    lock.innerHTML = locked ? '<svg viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="7" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg>' : '<svg viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="7" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 015 0"/></svg>';
+    lock.onclick = ev => {
+      ev.stopPropagation();
+      locked ? state.locked.delete(node.id) : state.locked.add(node.id);
+      if (!locked && state.selected.includes(node.id)) state.selected = state.selected.filter(id => id !== node.id);
+      renderLayers(); drawOverlay(); renderProps(); syncPopover();
+    };
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.setAttribute("viewBox", "0 0 24 24"); icon.setAttribute("class", "layer-icon"); icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = `<path d="${LAYER_ICON[layerKind(node)] || LAYER_ICON.group}"/>`;
+    const name = document.createElement("span");
+    name.className = "layer-name";
+    name.textContent = layerName(node);
+    name.title = name.textContent;
+    row.append(caret, eye, lock, icon, name);
+    row.onclick = ev => {
+      // Rows are rebuilt on every selection, so a double-click is two clicks on the same object.
+      const last = state.lastLayerClick, now = performance.now();
+      state.lastLayerClick = { id: node.id, t: now };
+      if (last?.id === node.id && now - last.t < 450 && !ev.shiftKey) {
+        state.lastLayerClick = null;
+        const span = [...$("layers").querySelectorAll(".layer-row")].find(r => r.dataset.layer === node.id)?.querySelector(".layer-name");
+        if (span) renameLayer(node.id, span);
+        return;
+      }
+      if (locked) return;
+      if (ev.shiftKey || ev.ctrlKey || ev.metaKey) toggleSelect(node.id); else selectOnly(node.id);
+    };
+    row.oncontextmenu = ev => { ev.preventDefault(); if (!locked && !state.selected.includes(node.id)) selectOnly(node.id); layerMenu(ev); };
+    row.ondragstart = ev => { ev.dataTransfer.setData("text/plain", node.id); ev.dataTransfer.effectAllowed = "move"; };
+    row.ondragover = ev => {
+      ev.preventDefault();
+      const r = row.getBoundingClientRect();
+      row.classList.toggle("drop-above", ev.clientY < r.top + r.height / 2);
+      row.classList.toggle("drop-below", ev.clientY >= r.top + r.height / 2);
+    };
+    row.ondragleave = () => row.classList.remove("drop-above", "drop-below");
+    row.ondrop = ev => {
+      ev.preventDefault();
+      const above = row.classList.contains("drop-above");
+      row.classList.remove("drop-above", "drop-below");
+      const from = ev.dataTransfer.getData("text/plain");
+      if (!from || from === node.id) return;
+      reorderLayer(from, node.id, above);
+    };
+    rows.push(row);
+    if (container && state.layerOpen.has(node.id)) for (const kid of [...kids].reverse()) add(kid, depth + 1);
+  };
+  for (const node of layerNodes()) add(node, 0);
+  host.replaceChildren(...rows);
+  if (!rows.length) host.append(Object.assign(document.createElement("p"), { className: "muted layer-empty", textContent: "No objects" }));
+}
+// Above in the list means in front, which is later in the drawing.
+function reorderLayer(from, to, above) {
+  const a = resolve(state.doc, from), b = resolve(state.doc, to);
+  if (!a || !b || a.ci !== b.ci || a.list !== a.chunk.ops || b.list !== b.chunk.ops) { setStatus("Layers can move within one drawing."); return; }
+  snapshot();
+  editAndRemap(() => {
+    const end = spanEnd(a.list, a.index);
+    const block = a.list.splice(a.index, end - a.index);
+    const bi = b.list.indexOf(b.op);
+    const dest = above ? spanEnd(b.list, bi) : bi;
+    b.list.splice(dest, 0, ...block);
+    return true;
+  });
+  state.dirty = true;
+  refresh("Edited.");
+}
+function renameLayer(id, span) {
+  const input = document.createElement("input");
+  input.type = "text"; input.className = "layer-rename"; input.value = span.textContent;
+  input.setAttribute("aria-label", "Layer name");
+  span.replaceWith(input);
+  input.focus(); input.select();
+  let done = false;
+  const finish = commit => {
+    if (done) return; done = true;
+    state.renameDone = true;
+    const value = input.value.trim();
+    if (commit && value && value !== span.textContent) {
+      snapshot();
+      state.doc.names = { ...(state.doc.names || {}), [id]: value };
+      refresh("Renamed.");
+    } else renderLayers();
+  };
+  input.addEventListener("keydown", ev => { ev.stopPropagation(); if (ev.key === "Enter") finish(true); if (ev.key === "Escape") finish(false); });
+  input.addEventListener("blur", () => finish(true));
+}
+function layerMenu(ev) {
+  updateCommands();
+  const menu = $("context-menu");
+  const items = [["duplicate", "Duplicate"], ["delete", "Delete"], null, ["group", "Group"], ["ungroup", "Ungroup"], null, ["forward", "Bring forward"], ["back", "Send back"]];
+  menu.replaceChildren(...items.map(item => {
+    if (!item) return Object.assign(document.createElement("hr"), { role: "separator" });
+    const b = document.createElement("button");
+    b.type = "button"; b.role = "menuitem"; b.textContent = item[1]; b.disabled = $(item[0]).disabled;
+    b.addEventListener("click", () => { closeContextMenu(); $(item[0]).click(); });
+    return b;
+  }));
+  menu.hidden = false;
+  const m = menu.getBoundingClientRect();
+  menu.style.left = `${Math.min(ev.clientX, innerWidth - m.width - 6)}px`;
+  menu.style.top = `${Math.max(6, Math.min(ev.clientY, innerHeight - m.height - 6))}px`;
+}
+
+// ---- Right-click menu and the canvas edit strip ----------------------------
+function closeContextMenu() { const m = $("context-menu"); if (m) m.hidden = true; }
+function openContextMenu(ev) {
+  if (!state.editing || !state.doc || !admitted) return;
+  ev.preventDefault();
+  closeCellEditor(true);
+  const q = point(ev, false);
+  const ids = hitStack(state.doc, q[0], q[1], state.hidden, HIT_PX / overlayScale()).filter(onPage).filter(id => !isLocked(id));
+  if (ids.length && !ids.some(id => state.selected.includes(id))) selectOnly(ids[0]);
+  if (!ids.length && state.selected.length) selectOnly(null);
+  updateCommands();
+  const menu = $("context-menu");
+  const items = [];
+  const cmd = (id, label) => items.push({ label, disabled: $(id).disabled, run: () => $(id).click() });
+  const sep = () => items.push(null);
+  cmd("undo", "Undo"); cmd("redo", "Redo"); sep();
+  cmd("cut", "Cut"); cmd("copy", "Copy"); cmd("paste", "Paste"); cmd("duplicate", "Duplicate"); cmd("delete", "Delete"); sep();
+  cmd("group", "Group"); cmd("ungroup", "Ungroup"); cmd("forward", "Bring forward"); cmd("back", "Send back");
+  const at = ids.indexOf(state.selected[0]);
+  items.push({ label: ids.length > 1 ? `Select below (${((at + 1) % ids.length) + 1} of ${ids.length})` : "Select below", disabled: ids.length < 2,
+    run: () => { const next = ids[(at + 1) % ids.length]; selectOnly(next); setStatus(`Layer ${((at + 1) % ids.length) + 1} of ${ids.length} under the pointer.`); } });
+  const table = selectedTable();
+  const cell = table && cellAt(table, q[0], q[1]);
+  if (cell) {
+    state.tableCell = cell;
+    sep();
+    items.push({ label: "Edit cell", run: () => openCellEditor(cell.r, cell.c) });
+    items.push({ label: "Insert row above", run: () => editTable(op => insertRow(op, cell.r), "Row added.") });
+    items.push({ label: "Insert row below", run: () => editTable(op => insertRow(op, cell.r + 1), "Row added.") });
+    items.push({ label: "Delete row", run: () => editTable(op => deleteRow(op, cell.r), "Row removed.") });
+    items.push({ label: "Insert column left", run: () => editTable(op => insertCol(op, cell.c), "Column added.") });
+    items.push({ label: "Insert column right", run: () => editTable(op => insertCol(op, cell.c + 1), "Column added.") });
+    items.push({ label: "Delete column", run: () => editTable(op => deleteCol(op, cell.c), "Column removed.") });
+  }
+  menu.replaceChildren(...items.map(item => {
+    if (!item) return Object.assign(document.createElement("hr"), { role: "separator" });
+    const b = document.createElement("button");
+    b.type = "button"; b.role = "menuitem"; b.textContent = item.label; b.disabled = !!item.disabled;
+    b.addEventListener("click", () => { closeContextMenu(); item.run(); });
+    return b;
+  }));
+  menu.hidden = false;
+  const host = $("view").getBoundingClientRect(), m = menu.getBoundingClientRect();
+  menu.style.left = `${Math.min(ev.clientX, innerWidth - m.width - 6)}px`;
+  menu.style.top = `${Math.max(6, Math.min(ev.clientY, innerHeight - m.height - 6))}px`;
+  void host;
+}
+function bindCanvasActions() {
+  for (const k of ["undo", "redo", "duplicate", "delete"]) $(`bar-${k}`)?.addEventListener("click", () => $(k).click());
+  $("view").addEventListener("contextmenu", openContextMenu);
+  document.addEventListener("pointerdown", ev => { if (!ev.target.closest("#context-menu")) closeContextMenu(); }, true);
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("context-menu").hidden) { closeContextMenu(); ev.stopPropagation(); } }, true);
+}
+
+// ---- Tables: locate, edit cells, resize rows and columns -------------------
+function tableInfo(id, doc = state.doc) {
+  const hit = id && resolve(doc, id);
+  if (!hit?.op) return null;
+  let op = hit.op;
+  if (op[0] === "PUSH") {
+    const [a, b] = span(hit.list, hit.index);
+    const inner = hit.list.slice(a + 1, b - 1);
+    if (inner.some(o => o[0] === "PUSH")) return null;
+    op = inner.find(o => o[0] === "TABLE");
+  }
+  if (op?.[0] !== "TABLE" || !Array.isArray(op[2])) return null;
+  const box = boxes(doc).get(id);
+  if (!box) return null;
+  return { id, op, ox: box.x, oy: box.y };
+}
+function selectedTable() {
+  return state.selected.length === 1 ? tableInfo(state.selected[0]) : null;
+}
+function editTable(fn, message = "Edited.") {
+  const info = selectedTable();
+  if (!info || state.viewOnly) return false;
+  snapshot();
+  const ok = editAndRemap(() => { const r = fn(info.op); normalizeTable(info.op); return r !== false; });
+  state.dirty = true;
+  refresh(ok ? message : "Nothing to change.");
+  syncTableSection();
+  return ok;
+}
+function pageToClient(x, y) {
+  const svg = $("picture").querySelector("svg");
+  const rect = svg.getBoundingClientRect();
+  const w = Number(svg.getAttribute("width")) || rect.width;
+  const h = Number(svg.getAttribute("height")) || rect.height;
+  return [rect.left + ((x * state.mapZoom + state.mapPan.x) / w) * rect.width,
+    rect.top + ((y * state.mapZoom + state.mapPan.y) / h) * rect.height, rect.width / w * state.mapZoom];
+}
+let cellInput = null;
+function closeCellEditor(commit) {
+  const box = cellInput;
+  if (!box) return;
+  cellInput = null;
+  box.input.remove();
+  if (commit && box.input.value !== box.before) {
+    const { r, c } = box;
+    editTable(op => { op[2][3][r][c] = box.input.value; }, "Cell updated.");
+  }
+}
+function openCellEditor(r, c) {
+  closeCellEditor(true);
+  const info = selectedTable();
+  if (!info) return;
+  const rows = info.op[2][3];
+  if (r >= rows.length) r = 0;
+  const cell = cellRect(info, r, c);
+  const [x, y, k] = pageToClient(cell.x, cell.y);
+  const input = document.createElement("input");
+  input.type = "text";
+  input.id = "cell-editor";
+  input.className = "cell-editor";
+  input.setAttribute("aria-label", `Row ${r + 1}, column ${c + 1}`);
+  const v = rows[r][c];
+  input.value = typeof v === "string" ? v : "";
+  Object.assign(input.style, { left: `${x}px`, top: `${y}px`, width: `${Math.max(40, cell.w * k)}px`, height: `${Math.max(18, cell.h * k)}px` });
+  document.body.append(input);
+  cellInput = { input, r, c, before: input.value };
+  input.addEventListener("keydown", ev => {
+    ev.stopPropagation();
+    if (ev.key === "Escape") { ev.preventDefault(); closeCellEditor(false); }
+    else if (ev.key === "Enter" || ev.key === "Tab") {
+      ev.preventDefault();
+      const cols = info.op[2][1].length;
+      let nr = r, nc = c;
+      if (ev.key === "Tab") { nc += ev.shiftKey ? -1 : 1; if (nc >= cols) { nc = 0; nr++; } if (nc < 0) { nc = cols - 1; nr--; } }
+      else nr++;
+      closeCellEditor(true);
+      if (nr >= 0 && selectedTable() && nr < selectedTable().op[2][3].length) openCellEditor(nr, nc);
+    }
+  });
+  input.addEventListener("blur", () => setTimeout(() => { if (cellInput?.input === input) closeCellEditor(true); }, 0));
+  input.focus();
+  input.select();
+}
+function syncTableSection() {
+  const info = selectedTable();
+  const sec = $("table-section");
+  if (!sec) return;
+  sec.classList.toggle("has-table", !!info);
+  const rows = info ? info.op[2][3].length : state.tableRows || 3;
+  const cols = info ? info.op[2][1].length : state.tableCols || 3;
+  $("table-size").textContent = `${rows} × ${cols}`;
+  $("table-header").checked = info ? !!(info.op[2][0] & 1) : state.tableHeader !== false;
+  $("table-zebra").checked = info ? !!(info.op[2][0] & 2) : !!state.tableZebra;
+}
+function tableGrid() {
+  const pop = $("table-grid");
+  if (!pop.childElementCount) {
+    for (let r = 1; r <= 8; r++) for (let c = 1; c <= 8; c++) {
+      const b = document.createElement("button");
+      b.type = "button"; b.dataset.r = r; b.dataset.c = c;
+      b.setAttribute("aria-label", `${r} × ${c}`);
+      pop.append(b);
+    }
+    pop.addEventListener("pointerover", ev => {
+      const b = ev.target.closest("button"); if (!b) return;
+      for (const x of pop.children) x.classList.toggle("on", +x.dataset.r <= +b.dataset.r && +x.dataset.c <= +b.dataset.c);
+      $("table-grid-label").textContent = `${b.dataset.r} × ${b.dataset.c}`;
+    });
+    pop.addEventListener("click", ev => {
+      const b = ev.target.closest("button"); if (!b) return;
+      const r = +b.dataset.r, c = +b.dataset.c;
+      $("table-grid-wrap").hidden = true;
+      if (selectedTable()) editTable(op => resizeTo(op, r, c), `Table is ${r} × ${c}.`);
+      else { state.tableRows = r; state.tableCols = c; syncTableSection(); if (state.tool !== "table") chooseTool("table"); }
+    });
+  }
+  const wrap = $("table-grid-wrap");
+  wrap.hidden = !wrap.hidden;
+}
+function bindTableSection() {
+  $("table-size-btn").addEventListener("click", tableGrid);
+  const flag = (bit, on) => {
+    if (selectedTable()) editTable(op => { op[2][0] = on ? op[2][0] | bit : op[2][0] & ~bit; });
+    else if (bit === 1) state.tableHeader = on; else state.tableZebra = on;
+  };
+  $("table-header").addEventListener("change", ev => flag(1, ev.target.checked));
+  $("table-zebra").addEventListener("change", ev => flag(2, ev.target.checked));
+  const at = () => state.tableCell || { r: Infinity, c: Infinity };
+  $("table-add-row").addEventListener("click", () => editTable(op => insertRow(op, at().r + 1), "Row added."));
+  $("table-del-row").addEventListener("click", () => editTable(op => deleteRow(op, Math.min(at().r, op[2][3].length - 1)), "Row removed."));
+  $("table-add-col").addEventListener("click", () => editTable(op => insertCol(op, at().c + 1), "Column added."));
+  $("table-del-col").addEventListener("click", () => editTable(op => deleteCol(op, Math.min(at().c, op[2][1].length - 1)), "Column removed."));
+  syncTableSection();
+}
+
+// ---- Map views: place search, grid, pan and zoom ----------------------------
+function selectedMapView() {
+  if (state.selected.length !== 1) return null;
+  const hit = resolve(state.doc, state.selected[0]);
+  return hit?.op?.[0] === "MAPVIEW" ? hit.op : null;
+}
+function activeMap() {
+  return selectedMapView() || findMap(state.doc, state.page);
+}
+function setMapCentre(lat, lon, spanLat, message) {
+  state.mapPlace = { lat, lon, spanLat };
+  const op = selectedMapView();
+  if (op && !state.viewOnly) {
+    snapshot();
+    editAndRemap(() => {
+      const live = resolve(state.doc, state.selected[0]).op;
+      const [n, w, s, e] = boundsFor(lat, lon, spanLat, live[2], live[3]);
+      live[4] = n; live[5] = w; live[6] = s; live[7] = e;
+      return true;
+    });
+    state.dirty = true;
+    refresh(message || "Map moved.");
+  } else setStatus(message || "Next map view starts here.");
+  syncMapSection();
+}
+function syncMapSection() {
+  const op = selectedMapView();
+  const c = op ? mapCentre(op) : state.mapPlace || DEFAULT_PLACE;
+  if ($("map-centre")) $("map-centre").textContent = fmtDeg(c.lat, c.lon);
+  if ($("map-grid") && document.activeElement !== $("map-grid")) $("map-grid").value = latLonToGrid(c.lat, c.lon);
+  $("map-section")?.classList.toggle("has-map", !!op);
+}
+function zoomMap(factor) {
+  const op = selectedMapView();
+  const c = op ? mapCentre(op) : state.mapPlace || DEFAULT_PLACE;
+  setMapCentre(c.lat, c.lon, Math.min(160, Math.max(0.004, c.spanLat * factor)), factor < 1 ? "Zoomed in." : "Zoomed out.");
+}
+function bindMapSection() {
+  const input = $("map-search"), list = $("map-results");
+  let token = 0;
+  const show = rows => {
+    list.replaceChildren(...rows.map(row => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = row.qual ? `${row.name} · ${row.qual}` : row.name;
+      b.title = fmtDeg(row.lat, row.lon);
+      b.addEventListener("click", () => {
+        list.hidden = true; input.value = row.name;
+        const cur = selectedMapView();
+        setMapCentre(row.lat, row.lon, cur ? mapCentre(cur).spanLat : (state.mapPlace || DEFAULT_PLACE).spanLat, `Map centred on ${row.name}.`);
+      });
+      return b;
+    }));
+    list.hidden = !rows.length;
+  };
+  input.addEventListener("input", async () => { const t = ++token; const rows = await searchPlaces(input.value); if (t === token) show(rows); });
+  input.addEventListener("keydown", ev => { ev.stopPropagation(); if (ev.key === "Enter") list.querySelector("button")?.click(); if (ev.key === "Escape") list.hidden = true; });
+  const grid = $("map-grid");
+  const applyGrid = () => {
+    const g = gridToLatLon(grid.value);
+    if (!g) { grid.setCustomValidity("Grid like FN31pr"); grid.reportValidity(); return; }
+    grid.setCustomValidity("");
+    setMapCentre(g.lat, g.lon, Math.max(g.spanLat * 1.5, 0.05), `Map centred on ${grid.value.trim()}.`);
+  };
+  grid.addEventListener("change", applyGrid);
+  grid.addEventListener("keydown", ev => { ev.stopPropagation(); if (ev.key === "Enter") applyGrid(); });
+  $("map-zoom-in").addEventListener("click", () => zoomMap(0.5));
+  $("map-zoom-out").addEventListener("click", () => zoomMap(2));
+  syncMapSection();
+}
+function mapPanStart(p) {
+  const op = selectedMapView();
+  if (!op) return false;
+  const [x, y] = op[1];
+  if (p[0] < x || p[1] < y || p[0] > x + op[2] || p[1] > y + op[3]) return false;
+  state.drag = { kind: "mappan", id: state.selected[0], p, start: op.slice(4, 8), before: clone(state.doc) };
+  return true;
+}
+function mapPanMove(p) {
+  const d = state.drag;
+  const live = resolve(state.doc, d.id)?.op;
+  if (!live) return;
+  const [n, w, s, e] = d.start;
+  const dLon = (p[0] - d.p[0]) / live[2] * (e - w), dLat = (p[1] - d.p[1]) / live[3] * (n - s);
+  live[4] = Math.round(n + dLat); live[6] = Math.round(s + dLat);
+  live[5] = Math.round(w - dLon); live[7] = Math.round(e - dLon);
+  d.moved = true;
+  state.dirty = true;
+  refresh("Map moved.");
+  syncMapSection();
+}
+
 function onDown(ev) {
   if (animation?.locked || !admitted || ev.button !== 0 || ev.target.closest("button, input, select")) return;
   if ((!state.editing || state.viewOnly) && !ev.altKey && pageNav.activateAt(state.view?.links, ...point(ev, false))) return;
@@ -786,13 +1279,23 @@ function onDown(ev) {
     circuit.canvasClick(point(ev, false));
     return;
   }
+  if (state.tool === "mapview") {
+    const q = point(ev, false);
+    const id = hitStack(state.doc, q[0], q[1], state.hidden, 0).filter(onPage).find(i => resolve(state.doc, i)?.op?.[0] === "MAPVIEW");
+    if (id) {
+      if (state.selected[0] !== id || state.selected.length !== 1) selectOnly(id);
+      syncMapSection();
+      mapPanStart(q);
+      return;
+    }
+  }
   if (state.tool === "select") {
     if (ev.altKey && overMap(p)) {
       state.drag = { kind: "pan", cx: ev.clientX, cy: ev.clientY, pan: { ...state.mapPan } };
       return;
     }
     const [hitX, hitY] = point(ev, false);
-    const ids = hitStack(state.nudges.size ? previewDoc(false) : state.doc, hitX, hitY, state.hidden, HIT_PX / overlayScale()).filter(onPage);
+    const ids = hitStack(state.nudges.size ? previewDoc(false) : state.doc, hitX, hitY, state.hidden, HIT_PX / overlayScale()).filter(onPage).filter(id => !isLocked(id));
     if (ev.altKey && ids.length) {
       // Alt-click picks the next object down the stack under the pointer.
       const at = ids.indexOf(state.selected[0]);
@@ -803,6 +1306,25 @@ function onDown(ev) {
     const previous = state.cycle;
     const repeat = previous && Math.hypot(ev.clientX - previous.x, ev.clientY - previous.y) < 5 &&
       previous.ids === ids.join() && ids.includes(state.selected[0]);
+    const table = !state.viewOnly && selectedTable();
+    if (table) {
+      const tol = HIT_PX / overlayScale();
+      const col = columnEdgeAt(table, hitX, hitY, tol);
+      const row = col < 0 ? rowEdgeAt(table, hitX, hitY, tol) : 0;
+      if (col >= 0 || row) {
+        closeCellEditor(true);
+        state.drag = { kind: col >= 0 ? "tablecol" : "tablerow", id: table.id, col, row, p: [hitX, hitY],
+          w0: col >= 0 ? table.op[2][1][col] : 0, h0: table.op[2][2], before: clone(state.doc) };
+        return;
+      }
+      const cell = cellAt(table, hitX, hitY);
+      if (cell && ids.includes(table.id)) {
+        state.tableCell = cell;
+        state.drag = { kind: "move", id: table.id, p, before: clone(state.doc), origin: p,
+          previous: state.nudges.get(table.id) || { dx: 0, dy: 0 }, next: table.id, cell, cycle: null };
+        return;
+      }
+    }
     const handle = !state.viewOnly && !(repeat && ids.length > 1) && hitHandle([hitX, hitY]);
     if (handle) {
       const id = state.selected[0];
@@ -956,6 +1478,8 @@ function onMove(ev) {
   if (state.editing && state.tool === "select" && !state.draft && ev.buttons === 0) {
     // Hover highlight: outline what a click would select.
     const [hx, hy] = point(ev, false);
+    const table = selectedTable(), tol = HIT_PX / overlayScale();
+    $("view").style.cursor = table ? (columnEdgeAt(table, hx, hy, tol) >= 0 ? "col-resize" : rowEdgeAt(table, hx, hy, tol) ? "row-resize" : cellAt(table, hx, hy) ? "text" : "") : "";
     const hover = hitStack(state.doc, hx, hy, state.hidden, HIT_PX / overlayScale()).filter(onPage)[0] ?? null;
     if (hover !== state.hover) { state.hover = hover; drawOverlay(); }
     return;
@@ -971,6 +1495,18 @@ function onMove(ev) {
 
 function applyDrag(p) {
   const drag = state.drag;
+  if (drag.kind === "mappan") { mapPanMove(p); return; }
+  if (drag.kind === "tablecol" || drag.kind === "tablerow") {
+    state.doc = clone(drag.before);
+    const info = tableInfo(drag.id);
+    if (!info) return;
+    if (drag.kind === "tablecol") info.op[2][1][drag.col] = Math.max(12, Math.round(drag.w0 + p[0] - drag.p[0]));
+    else info.op[2][2] = Math.max(8, Math.round(drag.h0 + (p[1] - drag.p[1]) / drag.row));
+    drag.moved = true;
+    state.dirty = true;
+    refresh("Edited.");
+    return;
+  }
   if (drag.kind === "move") {
     const dx = p[0] - drag.origin[0];
     const dy = p[1] - drag.origin[1];
@@ -1029,6 +1565,13 @@ function onUp(ev) {
     return;
   }
   if (state.drag) {
+    if (state.drag.kind === "move" && !state.drag.moved && state.drag.cell) {
+      const { cell } = state.drag;
+      state.drag = null;
+      openCellEditor(cell.r, cell.c);
+      return;
+    }
+    if (state.drag.kind === "mappan" && !state.drag.moved) { state.drag = null; return; }
     if (state.drag.kind === "move" && !state.drag.moved) {
       const { next, cycle } = state.drag;
       state.drag = null;
@@ -1051,7 +1594,9 @@ function onUp(ev) {
   if (state.draft.kind === "marquee") {
     const a = state.draft.a, b = state.draft.b;
     const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
-    state.selected = hitsIn(state.doc, x, y, Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])).filter(onPage);
+    const tiny = Math.abs(b[0] - a[0]) < 3 && Math.abs(b[1] - a[1]) < 3;
+    state.selected = tiny ? [] : hitsIn(state.doc, x, y, Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])).filter(onPage).filter(id => !isLocked(id));
+    if (tiny) $("popover").hidden = true;
     state.draft = null;
     renderTree();
     renderProps();
@@ -1064,7 +1609,7 @@ function onUp(ev) {
   const a = state.draft.a, b = p;
   state.draft = null;
   drawOverlay();
-  if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 2) return;
+  if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 2 && !["table", "mapview"].includes(state.tool)) return;
   const width = Math.max(1, Number($("width").value) || state.width);
   state.width = width;
   if(state.tool==="arrow" && $("arrow-curved").checked){
@@ -1075,6 +1620,8 @@ function onUp(ev) {
   if (state.tool === "line" || state.tool === "arrow") finishDraw(lineOps(a, b, state.tool === "arrow"));
   else if (state.tool === "rect" || state.tool === "ellipse") finishDraw(boxOps(a, b, state.tool));
   else if (state.tool === "dim") finishDraw(dimOps(a, b));
+  else if (state.tool === "table") finishDraw(tableOps(a, b));
+  else if (state.tool === "mapview") finishDraw(mapViewOps(a, b));
 }
 
 
@@ -1098,7 +1645,7 @@ const KIND_OF = {
   RECT: "rect", RRECT: "rect", ELLIPSE: "ellipse", CIRCLE: "circle", PIE: "ellipse",
   TEXT: "text", FIELD: "text",
   USE: "icon", IMAGE: "image", QR: "qr", CHART: "chart",
-  GEOPATH: "path", GEOMARK: "pin",
+  GEOPATH: "path", GEOMARK: "pin", TABLE: "table", MAPVIEW: "mapview",
 };
 const ITALIC_FACE = { 5: 7, 7: 5, 6: 8, 8: 6 };
 const ITALIC_FACES = new Set([5, 6, 7, 8]);
@@ -1474,6 +2021,9 @@ function restoreDrawDefaults() {
   state.syncingStyle = false;
 }
 function syncFromSelection() {
+  if (cellInput && !selectedTable()) closeCellEditor(true);
+  syncTableSection();
+  syncMapSection();
   if (!state.selected.length) { restoreDrawDefaults(); return; }
   const styles = state.selected.map(collectObjectStyle).filter(Boolean);
   if (!styles.length) return;
@@ -1728,6 +2278,29 @@ function boxOps(a, b, kind) {
   return objectOps(x + w / 2, y + h / 2, 0, inner);
 }
 
+function tableOps(a, b) {
+  const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
+  const rows = state.tableRows || 3, cols = state.tableCols || 3;
+  let w = Math.abs(b[0] - a[0]), h = Math.abs(b[1] - a[1]);
+  if (w < 24 || h < 12) { w = cols * 60; h = rows * 22; }
+  const flags = (state.tableHeader === false ? 0 : 1) | (state.tableZebra ? 2 : 0);
+  const data = tableData(rows, cols, w, h, flags);
+  const tsize = Math.max(8, Math.min(40, Math.round(data[2] * 0.55)));
+  const fill = state.fill === 0 || state.fill == null ? 4 : state.fill;
+  return objectOps(x, y, 0, [
+    ["STROKE", state.stroke || 1], ["FILL", fill], ["WIDTH", Math.max(1, state.width || 1)],
+    ["TSIZE", tsize], ["TCOLOR", 1], ["TABLE", [0, 0], data],
+  ]);
+}
+
+function mapViewOps(a, b) {
+  const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
+  let w = Math.round(Math.abs(b[0] - a[0])), h = Math.round(Math.abs(b[1] - a[1]));
+  if (w < 40 || h < 30) { w = 320; h = 200; }
+  const c = state.mapPlace || DEFAULT_PLACE;
+  return [["MAPVIEW", [Math.round(x), Math.round(y)], w, h, ...boundsFor(c.lat, c.lon, c.spanLat, w, h), 0, 0]];
+}
+
 function placeClick(p) {
   const label = $("label").value.trim();
   if (state.tool === "text") {
@@ -1735,7 +2308,7 @@ function placeClick(p) {
     finishDraw(objectOps(p[0], p[1], 0, [
       ["FONT", state.textFont || 0],
       ["WIDTH", Math.max(1, state.textWidth || 1)],
-      ["TSIZE", state.textSize], ["TCOLOR", state.stroke || 1], ["TALIGN", state.textAlign || 0], ["TEXT", [0, 4], label],
+      ["TSIZE", state.textSize], ["TCOLOR", state.stroke || 1], ["TALIGN", state.textAlign ?? 5], ["TEXT", [0, (state.textAlign ?? 5) >> 2 ? 0 : 4], label],
     ]));
     return;
   }
@@ -1755,7 +2328,7 @@ function placeClick(p) {
     }
     const [lat, lon] = lonLat(map, p[0], p[1]);
     const sym = state.icon >= 512 ? state.icon : 512;
-    finishDraw(extra.concat([["GEOMARK", lat, lon, sym, label || "pin"]]));
+    finishDraw(extra.concat([["PUSH"], ["TSIZE", 12], ["TCOLOR", state.stroke || 1], ["GEOMARK", lat, lon, sym, label || "pin"], ["POP"]]));
     return;
   }
   if (state.tool === "chart") {
@@ -1827,7 +2400,7 @@ function finishPoly() {
     const geo = pts.map((p) => lonLat(map, p[0], p[1]));
     finishDraw(head.concat([
       ["PUSH"],
-      ["STROKE", state.stroke], ["FILL", 0], ["WIDTH", state.width], ...strokeStyleOps(),
+      ["STROKE", state.stroke], ["FILL", 0], ["WIDTH", Math.max(3, state.width)], ...strokeStyleOps(),
       ["GEOPATH", 0, [0, geo]],
       ["POP"],
     ]));
@@ -1873,6 +2446,7 @@ function renderTree() {
     }
   }
   sync($("tree"), state.doc ? state.treeRoots || [] : [], 0);
+  renderLayers();
 }
 
 function createTreeRow(kind) {
@@ -2376,6 +2950,8 @@ function renderPartsTree(query = $("symbol-search")?.value.trim().toLowerCase() 
   }
   host.hidden = !onParts && !query;
   if (query && !host.querySelector(".lib-branch")) host.hidden = true;
+  // Keep no hidden copy of the parts tree in the page.
+  if (host.hidden) host.replaceChildren();
 }
 
 async function loadArtLibrary() {
@@ -2458,12 +3034,23 @@ function showLibrary(section, { picked = true } = {}) {
   (section === "symbols" || section === "map" ? $("symbol-search") : section === "parts" ? $("parts-tree") : target?.querySelector("summary, input, button"))?.focus({ preventScroll: true });
 }
 
+const LABEL_DEFAULTS = { text: "73", qr: "W1AW", pin: "W1QTH" };
+function swapToolLabel(id) {
+  if (!(id in LABEL_DEFAULTS) || id === state.labelTool) return;
+  state.labelByTool ||= {};
+  state.labelTool ||= "text";
+  state.labelByTool[state.labelTool] = $("label").value;
+  $("label").value = state.labelByTool[id] ?? LABEL_DEFAULTS[id];
+  state.labelTool = id;
+}
 function chooseTool(id) {
+  swapToolLabel(id);
   if (id === "part") { $("circuit-tools").open = true; showLibrary("parts"); $("circuit-search").focus(); }
   const showing = !!state.savedDefaults;
   if (showing) { applyStyleState(state.savedDefaults); state.savedDefaults = null; }
   snapshotToolStyle();
   if (id !== "select" && id !== "eyedrop") restoreToolStyle(id);
+  if (id === "text" && !state.toolStyle.text) state.stroke = 1;
   if (showing && state.selected.length) state.savedDefaults = captureStyle();
   if (id === "arrow" && !(state.markers[0] || state.markers[1])) state.markers = [0, 1, state.markers[2] || 14];
   state.tool = id;
@@ -2595,6 +3182,9 @@ function markTool() {
     group.hidden = !group.dataset.for.split(" ").some(k => targets.includes(k));
   }
   if ($("arrow-options")) $("arrow-options").hidden = !targets.includes("arrow");
+  // Finish and Cancel belong to the multi-point tool in use, not to a selected object.
+  const points = $("finish-points")?.closest(".opt-section");
+  if (points) points.hidden = !["polyline", "path", "arc"].includes(state.tool);
   if ($("repeat-place") && state.tool === "select") $("repeat-place").closest(".opt-section, .opt").hidden = true;
   if ($("arrow-guide")) $("arrow-guide").textContent=$("arrow-curved").checked?"Drag tail to head, then tap the control point.":"Drag tail to head.";
   paintStrokeChips();
@@ -2621,8 +3211,10 @@ function openFlyout(box) {
   box.querySelector(".flyout-toggle").setAttribute("aria-expanded", "true");
   // Fixed positioning so the palette's own scrolling never clips the flyout.
   const r = box.getBoundingClientRect(), f = fly.getBoundingClientRect();
-  const beside = r.right + 4 + f.width <= innerWidth;
-  fly.style.left = `${Math.max(4, beside ? r.right + 4 : Math.min(r.left, innerWidth - f.width - 4))}px`;
+  // Open past the palette's right edge so a flyout never covers the next tool.
+  const edge = Math.max(r.right, $("tools").getBoundingClientRect().right);
+  const beside = edge + 4 + f.width <= innerWidth;
+  fly.style.left = `${Math.max(4, beside ? edge + 4 : Math.min(r.left, innerWidth - f.width - 4))}px`;
   fly.style.top = `${Math.max(4, beside ? Math.min(r.top, innerHeight - f.height - 4) : r.top - f.height - 4)}px`;
   (fly.querySelector('[aria-pressed="true"]') || fly.querySelector("[data-tool]")).focus();
 }
@@ -2675,8 +3267,8 @@ function buildTools() {
     button.dataset.tool = id;
     button.dataset.shortcut = key;
     button.setAttribute("aria-keyshortcuts", key);
-    button.title = `${name} (${key})`;
-    button.setAttribute("aria-label", `${name} (${key})`);
+    button.title = name;
+    button.setAttribute("aria-label", name);
     if (inFlyout) button.setAttribute("role", "menuitemradio");
     button.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${path}"/></svg><span class="tool-label">${inFlyout ? name : label}</span>${inFlyout ? `<kbd>${key}</kbd>` : ""}`;
     button.addEventListener("click", () => { closeFlyouts(); chooseTool(id); });
@@ -2819,10 +3411,11 @@ function togglePalette(which) {
     pop.append(row);
   }
   const recent = (state.recentColors || []).filter(Boolean);
-  if (recent.length) {
+  {
+    // Always present (even empty) so the popup never jumps when a colour is first used.
     pop.append(label("Recent"));
     const row = document.createElement("div");
-    row.className = "swatches recent-row";
+    row.className = "swatches recent-row recent-fixed";
     for (const n of recent) {
       const paint = resolvePaint(state.doc, n);
       row.append(swatchBtn(paint.title || `Recent · ${PALETTE_NAMES[n - 1] || n}`, paint.css, () => choose(n)));
@@ -3122,7 +3715,7 @@ function doUngroup() {
 
 // Reconnect editor state to surviving operations when tree paths change.
 function editAndRemap(edit) {
-  const oldIds = new Set([...state.hidden, ...state.nudges.keys(), ...state.selected, ...Object.keys(state.doc.names || {})]);
+  const oldIds = new Set([...state.hidden, ...state.locked, ...state.nudges.keys(), ...state.selected, ...Object.keys(state.doc.names || {})]);
   const oldOps = new Map([...oldIds].map(id => [id, resolve(state.doc, id)?.op]));
   const result = edit();
   if (!result || !oldIds.size) return result;
@@ -3135,6 +3728,7 @@ function editAndRemap(edit) {
   const path = id => paths.get(oldOps.get(id));
   state.selected = state.selected.map(path).filter(Boolean);
   state.hidden = new Set([...state.hidden].map(path).filter(Boolean));
+  state.locked = new Set([...state.locked].map(path).filter(Boolean));
   const remap = entries => entries.filter(([id]) => path(id)).map(([id, value]) => [path(id), value]);
   state.nudges = new Map(remap([...state.nudges]));
   if (state.doc.names) state.doc.names = Object.fromEntries(remap(Object.entries(state.doc.names)));
@@ -3795,6 +4389,7 @@ function insertRecord(ops, type, name) {
   refresh(`Edited. Added ${name} to the card’s ${{ A: "animation", u: "audio", r: "records" }[type]}.`);
 }
 function insertCommands(ops, name = "command") {
+  for (const op of ops) normalizeTable(op);
   if (!state.editing && admitted) setEditMode(true);
   if (!state.doc || !admitted) return;
   const target = state.selected.length === 1 ? resolve(state.doc, state.selected[0]) : null;
@@ -4048,6 +4643,16 @@ async function main() {
   $("orbit-reset").addEventListener("click", () => { state.orbit = { yaw: 0, pitch: 0, zoom: 0 }; refresh(""); });
   $("view").addEventListener("wheel", (ev) => {
     if (!state.doc) return;
+    if (state.editing && state.tool === "mapview" && selectedMapView()) {
+      const op = selectedMapView(), q = point(ev, false);
+      if (q[0] >= op[1][0] && q[1] >= op[1][1] && q[0] <= op[1][0] + op[2] && q[1] <= op[1][1] + op[3]) {
+        ev.preventDefault();
+        clearTimeout(state.mapWheel);
+        state.mapWheelFactor = (state.mapWheelFactor || 1) * (ev.deltaY < 0 ? 0.8 : 1.25);
+        state.mapWheel = setTimeout(() => { const f = state.mapWheelFactor; state.mapWheelFactor = 1; zoomMap(f); }, 120);
+        return;
+      }
+    }
     const map = findMap(state.doc, state.page);
     if (!map) return;
     const p = point(ev);
@@ -4060,6 +4665,17 @@ async function main() {
     state.mapZoom = next;
     applyMapView();
   }, { passive: false });
+  // Number fields in the options bar apply while typing or spinning, not only on blur.
+  for (const input of document.querySelectorAll("#draw-panel input[type=number], #props-panel input[type=number]")) {
+    let timer;
+    input.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { if (input.value !== "" && input.checkValidity()) input.dispatchEvent(new Event("change", { bubbles: true })); }, 250);
+    });
+  }
+  bindTableSection();
+  bindMapSection();
+  bindCanvasActions();
   $("smooth").addEventListener("input", () => { $("smooth-out").textContent = $("smooth").value; });
   $("width").addEventListener("change", () => {
     if (state.syncingStyle) return;

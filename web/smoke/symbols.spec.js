@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { pickTool } from "./tool-helper.mjs";
+import { pickTool, openAdvanced } from "./tool-helper.mjs";
 import { readFileSync } from "node:fs";
 
 async function download(page, selector) {
@@ -113,6 +113,7 @@ test("making the first symbol preserves hidden objects through undo and redo", a
   const canvas = page.locator("#view");
   await pickTool(page, "rect");
   await canvas.dragTo(canvas, { sourcePosition: { x: 80, y: 120 }, targetPosition: { x: 180, y: 190 } });
+  await openAdvanced(page);
   const firstObject = chunk => page.locator(`[data-id="c${chunk}.o0"]`).locator("..").locator(".eye");
   await firstObject(1).click();
   await pickTool(page, "ellipse");

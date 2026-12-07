@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openAdvanced } from "./tool-helper.mjs";
 import { readFileSync } from "node:fs";
 import * as core from "../dist/pkg/scribe_preview.js";
 import { blankDoc } from "../model.js";
@@ -16,6 +17,7 @@ async function open(page, bytes = qrp) {
   await page.locator("#file").setInputFiles({name:"circuit.sbrd",mimeType:"application/octet-stream",buffer:bytes});
   await expect(page.locator("#name")).toHaveText("circuit.sbrd");
   await page.getByRole("button", {name:"Edit",exact:true}).click();
+  await openAdvanced(page);
 }
 async function point(page, x, y) {
   const pos = await page.locator("#picture svg").evaluate((svg, [x,y]) => {

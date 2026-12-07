@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { pickTool } from "./tool-helper.mjs";
+import { pickTool, openAdvanced } from "./tool-helper.mjs";
 import { readFileSync } from "node:fs";
 
 const rows = (page, op) => page.locator("#tree .node-line").filter({
@@ -18,6 +18,7 @@ async function openDiagram(page) {
   await page.locator('#samples [data-id="diagram"]').click();
   await expect(rows(page, "RRECT")).toHaveCount(4);
   await page.locator("#mode").click();
+  await openAdvanced(page);
 }
 
 test("edit a selected station box, change one text colour, export and reopen", async ({ page }) => {
@@ -87,6 +88,7 @@ test("a new ellipse exposes dimensions and rejects invalid radii from either sel
   const old = await radius.inputValue();
   await set(page, "Horizontal radius", -2);
   expect(await radius.evaluate(input => input.validity.rangeUnderflow)).toBe(true);
+  await openAdvanced(page);
   await rows(page, "ELLIPSE").click();
   await expect(radius).toHaveValue(old);
   await set(page, "Horizontal radius", 33);

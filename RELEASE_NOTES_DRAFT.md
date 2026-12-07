@@ -95,7 +95,8 @@ Experimental sections may change between alphas (see `ROADMAP.md`). The FM bulle
 simulated FM and acoustic channels, not yet on a real radio. QUILL and dictionary/regional-pack
 expansion are not in this release. Decoder-parity tests (PR #142), the sample-identity refresh
 (PR #140) and WP2 (PR #93) are also not in this alpha. Reference-map place labels on zoomed-in
-template maps can be oversized (they are sized in map units); fix after the alpha. The SCRIBE viewer
+template maps can be oversized (they are sized in map units). The v0.1.0-alpha binaries still
+have this limit; it is fixed on main in PR #152 and will ship in the next build. The SCRIBE viewer
 workflow produces checksummed test installers for Windows, Linux, Apple silicon and arm64 Android.
 Android test builds use a new signing key per workflow run.
 

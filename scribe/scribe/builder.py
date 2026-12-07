@@ -1,7 +1,9 @@
 """Python builder API -> SCRIBE Document (list of Chunks)."""
 from __future__ import annotations
 from contextlib import contextmanager
+import warnings
 from . import format as F
+from .animlint import ScribeLintWarning, lint_loop_seams
 from .format import Chunk, DEFAULT_STATE, STD_PALETTE, STD_COLOR_NAMES, PROPS, EASE
 
 NAMED = dict(zip(STD_COLOR_NAMES, STD_PALETTE))
@@ -503,6 +505,10 @@ class Builder(Canvas):
             doc.append(Chunk("u", ops=self._audio.ops()))
         if self.records and "r" in include:
             doc.append(Chunk("r", ops=list(self.records)))
+        notes = lint_loop_seams(doc)
+        doc.authoring_warnings = tuple(notes)
+        for text in notes:
+            warnings.warn(text, ScribeLintWarning, stacklevel=2)
         return doc
 
     def template_chunk(self, tid):

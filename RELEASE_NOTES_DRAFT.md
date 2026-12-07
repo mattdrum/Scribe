@@ -14,6 +14,8 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Proposed for review
 
+- A parametric `FLAG` command (`XOP` extension 71, decided) would place a national, state, maritime, status, weather or symbolic flag by namespace and code in 9 bytes, with a text-in-a-box fallback when the receiver does not know the code. Artwork would be frozen per (kind, code, revision) so a later change of a country's flag does not rewrite old cards. Draft ADR: `docs/adr/proposed-flag-command.md`. Not allocated and not implemented until the ADR is accepted.
+
 - HF station draft adds a versioned local rig library and an operator-armed Python console for conducted qualification.
 
 ## What you get

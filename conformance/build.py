@@ -244,6 +244,19 @@ def invalid_vectors():
                                  "four nested REPEATs of 1000: 10^12 rectangles from 30 bytes. The renderer stops at its "
                                  "drawing-command limit (100 000) with a notice",
                                  {"best_effort": {"outcome": "ok", "chunk_types": "HD"}, "render": {"limit_notice": True}})
+    # Implementation-only budget check (no wire change): a REPEAT whose whole expansion cannot fit in the
+    # remaining step budget is refused before it runs, so the notice comes back at once. Cards from Steward's
+    # report; the Rust and Python timing tests hold them to a fast refusal.
+    a56 = ("89534352420d0a1a010001480364640109f14422007ae8070000001a7ae807000000137ae8070000000c7ae807000000053400000101dc05")
+    b42 = ("89534352420d0a1a010001480364640109f14414007ae8070000000c7ae8070000000534000001016878")
+    v["render_repeat_budget_56b"] = (bytes.fromhex(a56),
+                                     "56 bytes: four nested REPEATs of 1000 around one RECT. The step budget is checked before "
+                                     "the REPEAT runs, so it is refused at once with the safety-limit notice",
+                                     {"best_effort": {"outcome": "ok", "chunk_types": "HD"}, "render": {"limit_notice": True}})
+    v["render_repeat_budget_42b"] = (bytes.fromhex(b42),
+                                     "42 bytes: three nested REPEATs of 1000 around one RECT. The step budget is checked before "
+                                     "the REPEAT runs, so it is refused at once with the safety-limit notice",
+                                     {"best_effort": {"outcome": "ok", "chunk_types": "HD"}, "render": {"limit_notice": True}})
     return v
 
 

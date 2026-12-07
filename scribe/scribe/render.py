@@ -165,6 +165,24 @@ MAX_REPEAT = 100_000        # turns of one REPEAT
 MAX_TRACK_POINTS = 50_000   # satellite ground-track points per render (20 000 per track)
 FORM_FIELD_SCOPE_NOTE = "Form field outside a matched template; field not drawn."
 LIMIT_NOTE = "this picture is larger than the viewer's safety limit; the rest is not drawn"
+
+
+def _repeat_cost(ops, cap, depth=0):
+    """Upper bound on the steps `ops` will spend: one per op, and for each REPEAT its turns times
+    (one step per turn plus its body's steps). Saturating at `cap`, so pricing a hostile card costs
+    no more than reading it. USE bodies count as one op here; the runtime step budget covers them."""
+    total = 0
+    for op in ops:
+        total += 1
+        if (depth < MAX_CALL_DEPTH and isinstance(op, (list, tuple)) and len(op) > 5
+                and op[0] == "REPEAT" and isinstance(op[5], (list, tuple))):
+            turns = min(int(op[1]), MAX_REPEAT)
+            total += turns * (_repeat_cost(op[5], cap, depth + 1) + 1)
+        if total > cap:
+            return total
+    return total
+
+
 OFFSCREEN_PIXEL_LIMIT = 4 * 1024 * 1024
 _STATE_OPS = frozenset({
     "MARKERS", "DASHOFF", "FILL", "STROKE", "WIDTH", "FONT", "TSIZE", "TALIGN",
@@ -1144,8 +1162,16 @@ class Interpreter:
                             getattr(self, n.lower())(st, *a)
                     elif n == "REPEAT":
                         cnt, dx, dy, dr, body = a
-                        for i in range(min(cnt, MAX_REPEAT)):
-                            if b.steps > MAX_STEPS or not self.spend():
+                        cnt = min(cnt, MAX_REPEAT)
+                        # Price the whole expansion first; one that cannot fit in what is left of
+                        # the step budget is refused now instead of being run until it gives out.
+                        left = MAX_STEPS - b.steps
+                        if cnt * (_repeat_cost(body, left, b.depth + 1) + 1) > left:
+                            self._limit()
+                            cnt = 0
+                        for i in range(cnt):
+                            # Once MAX_CMDS shapes are drawn nothing more is drawn, so stop turning.
+                            if self.over_budget() or b.steps > MAX_STEPS or not self.spend():
                                 break
                             sub = dict(st)
                             t_ = dr * i / 1024 * 2 * math.pi

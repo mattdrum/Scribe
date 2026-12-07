@@ -18,6 +18,8 @@ SCRIBE is an open, compact document format for links where bytes matter. Instead
 
 **1,014 bytes** for the [editable hero card (.sbrd)](samples/hero/hero.sbrd?raw=1), including **155 B for the map overlay** (framed drawing and waypoint/route records). The map isn’t transmitted. Only the overlay (markers, routes, labels and the map view) goes over the air; the receiving editor draws the basemap from its local cache, or online if available. This example uses offline Natural Earth data and the gallery’s fictional exercise route. [Assembly source](samples/hero/hero.asm) · [Map credits](docs/wiki/About.md).
 
+Real-world images redrawn as SCRIBE cards are in the [conversions gallery](samples/conversions/).
+
 ## How much data?
 
 <!-- readme-cost-summary:start -->

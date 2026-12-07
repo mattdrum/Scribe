@@ -130,6 +130,7 @@ test("place and wire all 31 QRP parts from scratch and reopen the result", async
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes");
   await page.locator("#new").click();
+  await page.getByRole("button", { name: "Library section: schematic parts" }).click();
   await page.locator("#circuit-tools > summary").click();
   const menu = page.getByLabel("Library component");
   await expect(menu.locator("option")).toHaveCount(145);
@@ -173,6 +174,7 @@ test("tap a library symbol onto the canvas and connect two highlighted pins",asy
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes");
   await page.locator("#new").click();
+  await page.getByRole("button", { name: "Library section: schematic parts" }).click();
   await page.locator("#circuit-tools > summary").click();
   await page.getByLabel("Library component").selectOption({label:"resistor"});
   for (const x of [100,200]) {

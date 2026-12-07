@@ -678,4 +678,40 @@ footer.statusbar { margin: 0; max-width: none; padding: .2rem .6rem; color: var(
   aside.dock[data-dock="dock-more"] > #card-details { display: block; }
 }
 
-.text-face-warn { margin: .25rem 0 0; max-width: 28rem; white-space: normal; font-size: .76rem; color: var(--muted); }
+/* Full-width note under the options row — never a skinny column over the canvas. */
+.tool-options { flex-wrap: wrap; }
+#text-face-warn, .text-face-warn {
+  flex: 1 0 100%;
+  order: 200;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: .15rem 0 0;
+  white-space: normal;
+  line-height: 1.35;
+  font-size: .76rem;
+  color: var(--muted);
+}
+
+/* One library section in the dock at a time when Parts or Art is chosen,
+   so the Parts tree is not scrolled off under Art / Templates / Samples. */
+#library-browser[data-lib="parts"] #libraries,
+#library-browser[data-lib="parts"] #libraries-panel > label,
+#library-browser[data-lib="parts"] #symbol-search,
+#library-browser[data-lib="parts"] #art-panel,
+#library-browser[data-lib="parts"] #inventory,
+#library-browser[data-lib="parts"] > #qso-library,
+#library-browser[data-lib="parts"] > #sample-library { display: none; }
+#library-browser[data-lib="art"] #libraries,
+#library-browser[data-lib="art"] [data-lib="parts"],
+#library-browser[data-lib="art"] #libraries-panel > label,
+#library-browser[data-lib="art"] #symbol-search,
+#library-browser[data-lib="art"] #inventory,
+#library-browser[data-lib="art"] > #qso-library,
+#library-browser[data-lib="art"] > #sample-library { display: none; }
+#library-browser[data-lib="templates"] #libraries-panel,
+#library-browser[data-lib="templates"] > #sample-library { display: none; }
+#library-browser[data-lib="samples"] #libraries-panel,
+#library-browser[data-lib="samples"] > #qso-library { display: none; }
+#library-browser:not([data-lib="parts"]):not([data-search]) [data-lib="parts"] { display: none; }

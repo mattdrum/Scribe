@@ -536,3 +536,67 @@ test("Bold on the text tool is a heavier pen on futural, not a multi-stroke face
   expect(Number(await page.locator("#text-width").inputValue())).toBeGreaterThanOrEqual(3);
   await expect(page.locator("#text-face-warn")).toBeHidden();
 });
+
+function boxesOverlap(a, b) {
+  return a && b && a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+}
+
+test("the multi-stroke typeface warning is a readable note in the options bar", async ({ page }) => {
+  await blank(page);
+  await pickTool(page, "text");
+  await page.locator("#text-face").selectOption("3");
+  await page.locator("#text-width").fill("3");
+  await page.locator("#text-width").dispatchEvent("change");
+  const warn = page.locator("#text-face-warn");
+  await expect(warn).toBeVisible();
+  const box = await warn.boundingBox();
+  const canvas = await page.locator("#picture svg").boundingBox();
+  expect(box.width).toBeGreaterThan(240);
+  expect(box.height).toBeLessThan(80);
+  expect(box.y + box.height).toBeLessThanOrEqual(canvas.y + 2);
+});
+
+test("the Parts tab shows a named parts tree, not Art or Templates", async ({ page }) => {
+  await blank(page);
+  await page.getByRole("button", { name: "Library section: schematic parts" }).click();
+  const tree = page.locator("#parts-tree");
+  await expect(tree).toBeInViewport();
+  await expect(tree.locator(".lib-branch > summary .lib-branch-name").first()).toHaveText("Passives");
+  await expect(tree.locator(".lib-branch > summary .lib-branch-name")).toContainText(["Passives", "Diodes", "ICs"]);
+  await expect(tree.locator(".lib-branch > summary .lib-branch-icon svg").first()).toBeVisible();
+  await expect(tree).not.toContainText(/^(passive|diode|ic)$/m);
+  const art = await page.locator("#art-library").boundingBox();
+  const treeBox = await tree.boundingBox();
+  expect(treeBox.width).toBeGreaterThan(80);
+  // Art and Templates stay out of the way of the Parts tree.
+  if (art) expect(art.y).toBeGreaterThan(treeBox.y + treeBox.height - 1);
+  await expect(page.locator("#library-browser")).toHaveAttribute("data-lib", "parts");
+});
+
+test("the selection description sits off the selected object", async ({ page }) => {
+  await blank(page);
+  const view = page.locator("#view");
+  await pickTool(page, "rect");
+  await view.dragTo(view, { sourcePosition: { x: 140, y: 100 }, targetPosition: { x: 280, y: 200 } });
+  await page.keyboard.press("Escape");
+  await view.click({ position: { x: 200, y: 140 } });
+  const chip = page.locator("#popover");
+  await expect(chip).toBeVisible();
+  const sel = await selBox(page).boundingBox();
+  const pop = await chip.boundingBox();
+  expect(boxesOverlap(sel, pop)).toBeFalsy();
+});
+
+test("Fill form data on Classic QSL keeps the example collapsed so the fields are reachable", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 850 });
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
+  await page.getByLabel("Card design").selectOption({ label: "Classic QSL (landscape)" });
+  await page.locator("#fill-form").click();
+  const example = page.locator("#qso-form details").filter({ has: page.locator("summary", { hasText: "Filled example" }) });
+  await expect(example).toHaveCount(1);
+  await expect(example).not.toHaveJSProperty("open", true);
+  const call = page.locator("#qso-form input").first();
+  await expect(call).toBeFocused();
+  await expect(call).toBeInViewport();
+});

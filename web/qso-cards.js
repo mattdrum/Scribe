@@ -149,7 +149,7 @@ export function qsoCards(api, { display, unlock, blank, openSession, currentSess
     form.append(help);
     const sampleSlots = Object.fromEntries(layout.slots.filter(k => k in demo).map(k => [k,demo[k]]));
     const example = document.createElement("details");
-    example.open = !restored;
+    example.open = false;
     const caption = document.createElement("summary"); caption.textContent = "Filled example";
     const image = document.createElement("img");
     image.alt = layout.label+" with fictional contact details";

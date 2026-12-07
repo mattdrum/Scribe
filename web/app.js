@@ -1638,9 +1638,25 @@ function libGrid(host, rows, tool, query, haystack) {
   if (n) host.append(grid);
   return n;
 }
+const PART_CATEGORIES = {
+  passive: ["Passives", 256], diode: ["Diodes", 260], transistor: ["Transistors", 262],
+  power: ["Power", 264], antenna: ["Antennas", 273], source: ["Sources", 270],
+  switch: ["Switches", 277], analog: ["Analog", 268], magnetic: ["Magnetics", 258],
+  protection: ["Protection", 139], audio: ["Audio", 272], connector: ["Connectors", 267],
+  indicator: ["Indicators", 137], annotation: ["Annotations", 132], block: ["Blocks", 134],
+  relay: ["Relays", 277], tube: ["Tubes", 263], logic: ["Logic", 268], ic: ["ICs", 268],
+  meter: ["Meters", 257], misc: ["Other", "star"], rf: ["RF", 265], user: ["Your parts", "star"],
+};
+function partCategory(key) {
+  if (PART_CATEGORIES[key]) return PART_CATEGORIES[key];
+  const title = String(key || "Parts").replace(/_/g, " ").replace(/(^| )[a-z]/g, c => c.toUpperCase());
+  return [title, "star"];
+}
 function renderLibraries() {
   const host = $("libraries");
   const query = $("symbol-search").value.trim().toLowerCase();
+  const root = $("library-browser");
+  if (root) { if (query) root.setAttribute("data-search", ""); else root.removeAttribute("data-search"); }
   host.replaceChildren();
   $("lib-cats") && ($("lib-cats").hidden = true);
   $("lib-cat-name") && ($("lib-cat-name").hidden = true);
@@ -1689,12 +1705,13 @@ function renderPartsTree(query = $("symbol-search")?.value.trim().toLowerCase() 
   host.replaceChildren();
   const onParts = $("library-browser")?.dataset.lib === "parts";
   for (const [section, rows] of circuit.sections) {
-    const haystack = `Library 9 ${section}`;
+    const [title, icon] = partCategory(section);
+    const haystack = `Library 9 ${title} ${section}`;
     if (query && !rows.some(r => `${haystack} ${r[0]} ${r[1]}`.toLowerCase().includes(query)) && !haystack.toLowerCase().includes(query)) continue;
     const wrap = document.createElement("div");
     const count = libGrid(wrap, rows, "part", query, haystack);
     if (!count) continue;
-    libBranch(host, `part-${section}`, section, "star", count, haystack, body => body.append(...wrap.childNodes), !!query);
+    libBranch(host, `part-${section}`, title, icon, count, haystack, body => body.append(...wrap.childNodes), !!query);
   }
   host.hidden = !onParts && !query;
   if (query && !host.querySelector(".lib-branch")) host.hidden = true;
@@ -1739,16 +1756,20 @@ function insertArt(bytes, item) {
 
 function showLibrary(section) {
   showDock("library-browser");
-  const target = document.querySelector(`#library-browser [data-lib="${section}"]`);
-  if (!target) return;
+  const root = $("library-browser");
+  root.dataset.lib = section;
   if (["symbols", "parts", "art"].includes(section) && !state.editing && admitted) setEditMode(true);
-  $("library-browser").dataset.lib = section;
   for (const button of document.querySelectorAll(".lib-tabs [data-lib-jump]")) button.setAttribute("aria-pressed", String(button.dataset.libJump === section));
-  if (target.tagName === "DETAILS") target.open = true;
-  const inner = target.querySelector("details");
-  if (inner && section === "parts") inner.open = true;
-  target.scrollIntoView({ block: "start", behavior: "instant" });
-  (section === "symbols" ? $("symbol-search") : target.querySelector("summary, input, button"))?.focus({ preventScroll: true });
+  if (section === "parts") {
+    renderPartsTree();
+    if ($("parts-tree")) $("parts-tree").hidden = false;
+  }
+  const target = document.querySelector(`#library-browser [data-lib="${section}"]`) || $("libraries-panel");
+  if (target?.tagName === "DETAILS") target.open = true;
+  root.scrollTop = 0;
+  const dock = root.closest("aside.dock");
+  if (dock) dock.scrollTop = 0;
+  (section === "symbols" ? $("symbol-search") : section === "parts" ? $("parts-tree") : target?.querySelector("summary, input, button"))?.focus({ preventScroll: true });
 }
 
 function chooseTool(id) {
@@ -1791,7 +1812,7 @@ function syncTextOptions() {
 function warnTextFace() {
   const warn = $("text-face-warn");
   if (!warn) return;
-  const hollow = MULTI_STROKE_FACES.has(state.textFont) && (state.textWidth || 1) >= 2;
+  const hollow = state.tool === "text" && MULTI_STROKE_FACES.has(state.textFont) && (state.textWidth || 1) >= 2;
   warn.hidden = !hollow;
 }
 function applyTextStyle(role) {
@@ -2773,20 +2794,31 @@ function showPopover(id) {
   placePopover(boxes(state.doc).get(id));
 }
 
-// Keep the description clear of the selection frame and its handles: below the
-// object when there is room, otherwise above the rotation handle.
+// Keep the description chip off the selected object and its handles: prefer
+// the right side, then the left, then fully below (or above) with a clear gap.
 function placePopover(hitBox) {
   const box = $("popover");
   if (!hitBox || box.hidden) return;
   const scale = overlayScale();
   const frame = handlePoints(hitBox, scale);
   const picture = $("picture"), view = $("view");
-  const left = picture.offsetLeft + frame.nw[0] * scale;
-  const below = picture.offsetTop + frame.sw[1] * scale + HANDLE_HIT_PX + 6;
-  const above = picture.offsetTop + frame.rot[1] * scale - HANDLE_HIT_PX - 6 - box.offsetHeight;
-  const room = view.scrollTop + view.clientHeight - box.offsetHeight - 4;
-  box.style.left = `${Math.max(4, Math.min(left, view.scrollLeft + view.clientWidth - box.offsetWidth - 4))}px`;
-  box.style.top = `${below <= room || above < view.scrollTop ? below : above}px`;
+  const gap = HANDLE_HIT_PX + 10;
+  const fx = k => picture.offsetLeft + frame[k][0] * scale;
+  const fy = k => picture.offsetTop + frame[k][1] * scale;
+  const w = box.offsetWidth, h = box.offsetHeight;
+  const minX = 4, maxX = view.scrollLeft + view.clientWidth - w - 4;
+  const minY = view.scrollTop + 4, maxY = view.scrollTop + view.clientHeight - h - 4;
+  const rightX = fx("ne") + gap, leftX = fx("nw") - gap - w, topY = fy("nw");
+  let x, y;
+  if (rightX <= maxX) { x = rightX; y = Math.max(minY, Math.min(topY, maxY)); }
+  else if (leftX >= minX) { x = leftX; y = Math.max(minY, Math.min(topY, maxY)); }
+  else {
+    x = Math.max(minX, Math.min(fx("sw"), maxX));
+    const below = fy("sw") + gap, above = fy("rot") - gap - h;
+    y = below <= maxY ? below : Math.max(minY, above);
+  }
+  box.style.left = `${Math.max(minX, Math.min(x, maxX))}px`;
+  box.style.top = `${Math.max(minY, Math.min(y, maxY))}px`;
 }
 
 function escapeHtml(s) {

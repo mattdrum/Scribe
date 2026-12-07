@@ -60,6 +60,9 @@ nothing is rejected.
   size; the PARTS reassembler already does (32 KiB of shard bytes).
 - **Wall-clock time.** Limits count operations, not seconds. At the 5 000 000-step limit the Rust
   viewer finishes in about a second (measured 0.5-1 s); the Python reference takes about 8 seconds.
+  **Note (6 December 2026, PR #149).** A REPEAT whose worst-case expansion would exceed the step
+  budget is refused up front. A REPEAT that still fits that budget can draw up to the
+  100,000-command cap, which takes about 3 s in the Python renderer.
 - **Embedded raster images (Phase 4 update).** The reference receive gate now caps and meters
   source pixels before passing a still `IMAGE` to Pillow or the webview. See the
   [ADR 0033 raster admission addendum](../phase4/adr-0033-raster-admission.md).

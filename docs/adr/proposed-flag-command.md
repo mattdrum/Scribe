@@ -1,6 +1,6 @@
 # Proposed ADR — FLAG: a parametric flag command keyed by a namespace and a code
 
-**Status:** proposed for Matthew's decision. Matthew approved the direction on 7 Dec 2026 (America/New_York): national flags are a parametric `FLAG` command keyed by country code, with a text fallback, and the command must also cover state flags and other commonly recognized flags. **Nothing here is on the wire.** No opcode, extension id, capability bit, library entry, official `spec/vectors` row or budget is allocated by this document. The ids and bit named below are provisional. This is a docs-only change: no encoder, decoder or library table is implemented in this PR.
+**Status:** proposed for implementation, with the encoding and table rules below **decided by Matthew** on 7 Dec 2026 (America/New_York). He first approved a parametric `FLAG` command keyed by country code, with a text fallback, covering state flags and other commonly recognized flags. He then chose the add-on slot (`XOP` extension 71) and confirmed the table rules in §13. **Nothing here is on the wire yet.** Official `spec/vectors` rows, the encoder and decoder, and the library table wait on acceptance of this ADR as a whole. This PR remains a docs-only draft.
 
 **Origin.** Matthew, reviewing the symbol catalog: national flags should not be hundreds of frozen `USE` ids. He then added state flags and other commonly recognized flags, with a kind/namespace byte plus a code.
 
@@ -13,16 +13,20 @@
 - A placed flag is `FLAG` at point `P`, at a size, with a **kind** (which table) and a **code** (which flag in that table).
 - The receiver draws a **simplified, frozen design** from a versioned flag library. A receiver that does not know that kind or code draws the code as **text in a box** of the same size. The card is never rejected.
 - A country's flag may change after V1 is frozen. The rule is: **artwork for an issued (kind, code, revision) never changes**. A new design is a new revision. Old cards keep the old drawing.
-- The op is a skippable `XOP` so a decoder that does not implement `FLAG` at all skips it by length and continues. That is the same pattern as LBOX (extension 70).
+- The op is a skippable `XOP` so a decoder that does not implement `FLAG` at all skips it by length and continues. That is the same pattern as LBOX (extension 70). Matthew chose this add-on slot rather than a new core opcode.
 
-Provisional assignments, all adjustable until this ADR is accepted:
+**Decided assignments** (Matthew, 7 Dec 2026). The capability bit is still a recommendation, because it was not in that decision list.
 
-| Item | Provisional value | Why |
+| Item | Value | Status |
 |---|---|---|
-| Encoding | `XOP` (`0x0E`) | Every v1 decoder already skips unknown `XOP`s by length (§19, step 13) |
-| Extension id | **71** | 64–69 are assigned; 70 is the provisional LBOX id |
-| Capability bit | **2^22** (4,194,304) | Next free ignorable bit after provisional LBOX (2^20) and outline fonts (2^21). Advisory, **unset by default** |
-| Flag library | **13**, `flags` v1, not in libset 1 | 1–10 are on main. Drafts already claim 11 (stickers, ADR 0017) and 12 (outline fonts, #161, after retargeting 11). Adjust this id if those drafts move before merge |
+| Encoding | `XOP` (`0x0E`), extension id **71** | Decided. 64–69 are assigned; 70 is the provisional LBOX id. Every v1 decoder already skips unknown `XOP`s by length (§19, step 13) |
+| Flag library | **13**, `flags` v1, not in libset 1 | Decided. 1–10 are on main. Drafts already claim 11 (stickers, ADR 0017) and 12 (outline fonts, #161, after retargeting 11). If those drafts land on 13 first, this ADR must be revised before merge so two libraries do not share a number |
+| `size` | The hoist (height when the flag hangs to the right). Width follows the table aspect | Decided |
+| Anchor | Geometric centre, like `USE` | Decided |
+| Kind 4 | Held for other countries' ISO 3166-2 subdivisions; not assigned in v1 | Decided |
+| Companion `TEXT` for old receivers | Optional in the editor, **off by default** | Decided |
+| Red Cross / Red Crescent / Red Crystal, and the Olympic flag and rings | Excluded, and not reserved for later inclusion | Decided |
+| Capability bit | **2^22** (4,194,304), ignorable, advisory, unset by default | Recommended; not yet decided |
 
 ---
 
@@ -32,7 +36,7 @@ Free slots on `origin/main` (`spec/appendix-opcodes.md`) in the symbol block `0x
 
 A new **unprefixed** core opcode such as `0x7B` would sit nicely next to `USE`, but a decoder that does not know `0x7B` cannot know it is length-prefixed, and would lose sync. Map and schematic ops can use a `!` body only because those opcodes are already in the v1 grammar. `FLAG` is not.
 
-**Decision (recommended):** encode `FLAG` as an ignorable `XOP`, extension id **71**:
+**Decision (Matthew, 7 Dec 2026):** encode `FLAG` as an ignorable `XOP`, extension id **71**:
 
 ```
 FLAG  =  0x0E, uleb(71), uleb(len), payload[len]
@@ -91,7 +95,7 @@ Letters are stored and matched in uppercase. A lowercase pair is accepted and fo
 
 ### 3.5 Other countries' subdivisions
 
-**Reserved for a later library version.** Kind **4** is held for ISO 3166-2 outside the United States and Canada. v1 does not assign English counties, Australian states, Japanese prefectures, or any other subdivision set. The length prefix on the `XOP` is what lets kind 4 later use a longer code (country plus subdivision) without moving kinds 0–3. A v1 receiver that sees kind 4 draws the text fallback.
+**Decided: reserved for a later library version.** Kind **4** is held for ISO 3166-2 outside the United States and Canada. v1 does not assign English counties, Australian states, Japanese prefectures, or any other subdivision set. The length prefix on the `XOP` is what lets kind 4 later use a longer code (country plus subdivision) without moving kinds 0–3. A v1 receiver that sees kind 4 draws the text fallback.
 
 ### 3.6 Kind 5 — International organizations
 
@@ -257,45 +261,56 @@ When implementation is approved, the conformance set should also cover: lowercas
 
 ---
 
-## 9. Alternatives considered
+## 9. Why flags are the revisioned exception
+
+Matthew's library rule is: *the library should contain symbols that are nearly universal or don't really change; that makes it ok to be permanent.* Standard schematic symbols, weather and astronomy signs, map conventions and basic pictograms belong in the permanent `USE` tables under that rule. National and state flags do not: official designs change, and there are hundreds of them.
+
+Flags are therefore **not** issued as permanent `USE` ids. They live in this command's versioned flag table instead. That table is the exception that makes a changeable design safe in V1: each issued `(kind, code, revision)` is immutable, a new official design is a new revision, and an old card keeps the old drawing. A receiver that does not know a revision draws the text fallback, never a silently updated flag. Organization flags that are allowed in kind 5 follow the same rule; emblems that cannot legally be drawn are excluded rather than revised.
+
+---
+
+## 10. Alternatives considered
 
 1. **One frozen `USE` id per flag, in library 2 or a new library.** Rejected for national and state flags. Library 2 has 112 free ids; 249 ISO codes plus 57 U.S. subdivisions already overflow it, and the table would still grow. Each id is permanent in V1. Matthew rejected this direction and approved a parametric command.
 2. **ISO only, no DXCC kind.** Workable for current countries, but a poor fit for deleted DXCC entities and for senders who already have a DXCC number from a log. A side mapping plus kind 1 costs nothing when unused.
 3. **DXCC only.** Poor fit for state flags, organization flags, maritime letters and status flags, and it would force every national flag through a ham-specific numbering.
-4. **A `FLAG` core opcode at `0x7B` with a `!` body, next to `USE`.** Two bytes cheaper than `XOP` on every flag (8 B instead of 9 B at the origin). Rejected as the v1 encoding because an old decoder cannot skip an opcode it has never seen. It remains the right shape if a core-version-2 length-prefixed range is later adopted; the payload defined here would move unchanged.
+4. **A `FLAG` core opcode at `0x7B` with a `!` body, next to `USE`.** Two bytes cheaper than `XOP` on every flag (8 B instead of 9 B at the origin). Matthew rejected this for v1 and chose the add-on slot, because an old decoder cannot skip an opcode it has never seen. A core-version-2 length-prefixed range could still carry this same payload later.
 5. **Sending the flag as an inline drawing, or as a `SYMDEF` in the card.** Works today, and costs far more than 9 B, with no shared design across receivers.
 6. **Allowing a later library version to replace the artwork for `(kind, code)` in place.** Rejected: two receivers with v1 and v2 would then draw different flags for the same old card.
 
 ---
 
-## 10. Editor
+## 11. Editor
 
 A Flag tool sits with the other placement tools, not inside the stroke panel and not as a `USE` library page. The author picks a namespace (the kinds in §3), then a flag, by name or code, with search (for example `US`, `United States`, `CT`, `Connecticut`, `checkered`). Placement is one-shot, like other symbols. The options bar shows the kind, the code, and the current size. Escape returns to Select.
 
 ---
 
-## 11. Release-notes line
+## 12. Release-notes line
 
 Proposed for `RELEASE_NOTES_DRAFT.md`, under "Proposed for review", and not to be read as a shipped feature until this ADR is accepted and implemented:
 
-> A parametric `FLAG` command (provisional `XOP` extension 71) places a national, state, maritime, status, weather or symbolic flag by namespace and code in 9 bytes, with a text-in-a-box fallback when the receiver does not know the code. Artwork is frozen per (kind, code, revision) so a later change of a country's flag does not rewrite old cards.
+> A parametric `FLAG` command (`XOP` extension 71) places a national, state, maritime, status, weather or symbolic flag by namespace and code in 9 bytes, with a text-in-a-box fallback when the receiver does not know the code. Artwork is frozen per (kind, code, revision) so a later change of a country's flag does not rewrite old cards.
 
 ---
 
-## 12. Open questions
+## 13. Decisions recorded
 
-Each item has a recommendation. None of these allocate a wire value until the ADR is accepted.
+Recorded on 7 Dec 2026 (America/New_York). These choices are decided. They still do not allocate official `spec/vectors` or start an implementation until this ADR is accepted as a whole.
 
-1. **`XOP` extension 71 versus a core opcode `0x7B`.** Recommendation: `XOP` 71, so today's receivers skip it by length. Reconsider `0x7B` only if a core-version-2 skip rule exists by the time this is implemented.
-2. **Library id 13.** Recommendation: 13, after the provisional sticker (11) and outline-font (12) claims. If those drafts are retargeted before this merges, adjust this id in the same change and do not leave two libraries sharing a number.
-3. **Also emit a `TEXT` fallback for receivers that skip the `XOP`.** Recommendation: off by default. Authors who want a visible stand-in on old viewers can turn it on in the editor. The extra 7–8 bytes are optional airtime.
-4. **Whether `size` is the hoist or the fly.** Recommendation: the hoist (height when the flag hangs to the right). Width follows the table aspect. Pennants in kind 8 are then naturally wider than they are tall.
-5. **Anchor at the centre versus on the hoist edge.** Recommendation: centre, to match `USE`. A flagpole can be a separate stroke if the author wants one.
-6. **Other countries' subdivisions in v1.** Recommendation: no. Hold kind 4 and leave English, Australian, Japanese and other subdivision sets for a later library version, once there is a clear first list.
-7. **Organization list.** Recommendation: the ten in §3.6, and a firm exclusion of the Red Cross family and the Olympic flag, not a postponement of those two.
+1. **Encoding is the add-on slot: `XOP` extension 71.** A core opcode such as `0x7B` would desynchronize today's receivers. Reconsider a core opcode only if a later core-version-2 skip rule exists.
+2. **Library id 13**, `flags` v1, not in libset 1. If the sticker or outline-font drafts land on 13 first, revise this ADR before merge.
+3. **`size` is the hoist.** Width follows the table aspect.
+4. **The anchor is the geometric centre**, to match `USE`.
+5. **Kind 4 is held** for other countries' ISO 3166-2 subdivisions and is not assigned in v1.
+6. **A companion `TEXT` stand-in for old receivers is optional and off by default.** Authors who want letters on a decoder that skips the `XOP` can turn it on in the editor.
+7. **Red Cross, Red Crescent and Red Crystal emblems, and the Olympic flag and rings, are excluded** and are not reserved for later inclusion.
+
+Still open: the advisory capability bit **2^22**, recommended, unset by default, following the same pattern as LBOX (2^20) and outline fonts (2^21).
 
 ---
 
 ## History
 
 - 2026-12-07 — Drafted for review after Matthew approved a parametric `FLAG` command with a text fallback, then asked that state flags and other commonly recognized flags share the same kind-and-code form.
+- 2026-12-07 — Matthew chose the add-on slot (`XOP` 71) and confirmed library 13, hoist size, centre anchor, kind 4 held, optional `TEXT` stand-in off by default, and the Red Cross and Olympic exclusions. Recorded why flags are the revisioned exception to the permanent-library rule.

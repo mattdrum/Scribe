@@ -53,7 +53,7 @@ These notes address the independent review before further manifest execution. Th
 
 ## Flag command under review
 
-[Parametric FLAG command](proposed-flag-command.md) places a national, state, maritime, status, weather or symbolic flag by a kind byte and a code, with a text-in-a-box fallback. Matthew approved this direction on 7 Dec 2026. Extension id, capability bit and library id in that draft are provisional. Nothing is allocated on the wire until the ADR is accepted.
+[Parametric FLAG command](proposed-flag-command.md) places a national, state, maritime, status, weather or symbolic flag by a kind byte and a code, with a text-in-a-box fallback. Matthew approved this direction on 7 Dec 2026 and later that day decided `XOP` 71, library 13, hoist size, centre anchor, kind 4 held, optional `TEXT` stand-in off by default, and the Red Cross and Olympic exclusions. The capability bit is still a recommendation. Flags are the revisioned exception to the permanent-library rule. Nothing is allocated on the wire until the ADR is accepted.
 
 ## Geographic marker proposal
 

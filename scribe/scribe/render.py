@@ -214,6 +214,7 @@ class Interpreter:
         if hasattr(self.be, "set_object_failure"):
             self.be.set_object_failure(self._object_failure)
         self.warnings = []
+        self.extra_fields = []
         self.geo = {"WPT": {}, "ROUTE": {}, "GTRACK": {}, "AREA": {}}   # map records (maps.py)
         self.notices = []
         self.attributions = []     # raster basemap credits, painted last so no overlay hides them
@@ -337,7 +338,7 @@ class Interpreter:
         begin = getattr(be, "begin_object", None)
         changes = {}
         self._journals.append(changes)
-        marks = (len(self.links), len(self.attributions), getattr(self, "_d3", None),
+        marks = (len(self.links), len(self.attributions),
                  self.scene.camera, self.scene.light)
         from . import maps
         earth = maps.current_earth()
@@ -362,7 +363,7 @@ class Interpreter:
                     if length is not None:
                         del value[length:]
                     mapping[key] = value
-            nl, na, self._d3, self.scene.camera, self.scene.light = marks
+            nl, na, self.scene.camera, self.scene.light = marks
             del self.links[nl:]
             del self.attributions[na:]
             maps._EARTH[0] = earth
@@ -611,13 +612,25 @@ class Interpreter:
         if ref is None:
             return
         pack = TR.get_pack(ref.pack_id)
+        resolved = pack.resolve(ref) if pack else None
+        alias = resolved[0] if resolved else None
+        places = pack.templates.get(alias, {}).get("slots", ()) if pack else ()
+        rows = TR.extra_fields(ref, places, fuel=self.budget.fuel)
+        self.extra_fields.extend(rows)
+        if resolved and resolved[3]:
+            self.warnings.append(resolved[3])
         try:
-            if pack is None:
+            if alias is None:
                 raise KeyError(ref.template)
-            t, f = pack.expand(ref)
+            t, f = pack.expand(ref, resolved)
         except KeyError:
             title, lines, notice = TR.fallback_lines(ref, pack)
-            self.warnings.append(notice)
+            if resolved:
+                title = resolved[2]
+            else:
+                self.warnings.append(notice)
+            if rows:
+                lines = [f"{row['label']}: {row['value']}" for row in rows]
             if not self.w:
                 self.w, self.h = 640, 400
                 self.be.begin(self.w, self.h)
@@ -1214,6 +1227,7 @@ class Interpreter:
                             self.missing_symbol(st, x, y, sc, sid)
                         cp = (x, y)
                     elif n == "OBJ":
+                        st.pop("dim_view", None)
                         oid, (px, py) = a
                         tr = self.tracks.get(oid, {})
                         tick = self.t * 100
@@ -1240,7 +1254,9 @@ class Interpreter:
                         if vis < 0.5:
                             st["hidden"] = True
                         cp = (px, py)
-                    elif n in ("OBJ_END", "NOP", "END", "SYMDEF", "TIMELINE", "TRACK"):
+                    elif n == "OBJ_END":
+                        st.pop("dim_view", None)
+                    elif n in ("NOP", "END", "SYMDEF", "TIMELINE", "TRACK"):
                         if n == "SYMDEF":
                             self._record_change(self.symbols, a[0])
                             self.symbols[a[0]] = a[1]
@@ -1703,12 +1719,12 @@ class Interpreter:
         return value
 
     def draw3d(self, st, gid, pos, sc16, mode):
-        self._d3 = None
+        st.pop("dim_view", None)
         if st["hidden"]:
             return
         prims = self.scene.project(gid, st["rot3"], self._animation_3d, pos[0], pos[1], sc16 / 16,
                                    charge=self.budget.fuel.charge)
-        self._d3 = {"gid": gid, "pos": pos, "sc16": sc16, "rot3": tuple(st["rot3"]), "mode": mode}
+        st["dim_view"] = (self.scene.view_matrix(st["rot3"]), self.scene.camera[2], pos, sc16 / 16)
         m = st["m"]
         a = st["alpha"] / 255
         self.be.clips = st["clips"]
@@ -2128,7 +2144,7 @@ def render_png(doc, path=None, scale=1.0, size=None, templates=None, t=0.0, page
         raise
     if info is not None:
         info.update(links=it.links, pages=it.pages, incomplete=it.incomplete,
-                    warnings=it.warnings, notices=getattr(it, "notices", []))
+                    warnings=it.warnings, notices=getattr(it, "notices", []), extra_fields=it.extra_fields)
     if path:
         if be.surface is None:
             raise ValueError("the document has no canvas (no H chunk): nothing to write")

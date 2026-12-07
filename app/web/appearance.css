@@ -18,3 +18,5 @@
   .mast-actions [data-appearance] { width: 44px; height: 44px; font-size: 0; }
   .mast-actions [data-appearance]::before { font-size: 1.2rem; margin: 0; }
 }
+
+button:disabled { opacity: .55; filter: grayscale(1); cursor: default; }

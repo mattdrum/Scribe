@@ -10,7 +10,7 @@ test.use({serviceWorkers: "block"});
 async function oldForm(context) {
   const page = await context.newPage();
   // Only this tab receives #72's page and scripts. Both versions share the exact URL and storage.
-  await page.route(/\/[^/]+\.(html|m?js|css)$/, async route => {
+  await page.route(/\/[^/]+\.(html|m?js|css)(?:\?[^/]*)?$/, async route => {
     const name = new URL(route.request().url()).pathname.slice(1);
     const body = execFileSync("git", ["show", oldRevision + ":app/web/" + name], {cwd: repo});
     const contentType = name.endsWith(".html") ? "text/html" : name.endsWith(".css") ? "text/css" : "text/javascript";

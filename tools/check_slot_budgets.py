@@ -21,7 +21,7 @@ def check(parity_cases=None):
             raise ValueError(f"{name}: missing alpha comparator")
         if ceiling is not None:
             baseline = min(ceiling, baseline)
-        payload = tplref.encode(ref)
+        payload = tplref.encode_new(ref)
         actual = len(payload)
         if parity_cases is not None:
             parity_cases.append(dict(name=name, template=ref.template, slots=ref.slots, theme=ref.theme,
@@ -37,14 +37,14 @@ def check(parity_cases=None):
     for path, payloads in messages.items():
         for raw in payloads:
             ref = tplref.decode(raw)
-            if ref.unknown_slots or tplref.encode(ref) != raw:
+            if ref.unknown_slots or tplref.encode_new(ref) != raw:
                 raise ValueError(f"{path}: cannot verify the original field values and exact bytes")
             measure(path, ref, budgets.get(canonical.get(path)))
     starter_vectors = json.loads((ROOT / "spec/starter/vectors.json").read_text())
     for v in starter_vectors["tplref"]:
         raw = bytes.fromhex(v["payload_hex"])
         ref = tplref.decode(raw)
-        if tplref.encode(ref) != raw:
+        if tplref.encode_new(ref) != raw:
             raise ValueError(f"{v['name']}: reference vector and writer disagree")
         measure(v["name"], ref)
     for name, template in templates.TEMPLATES.items():

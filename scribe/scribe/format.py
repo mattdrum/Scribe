@@ -1472,6 +1472,7 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
     if header:
         effective = read_header(r, doc, supported, policy, caps_rule)
     warn = list(doc.warnings)
+    refused_library_update = False
     undec = []
     from .notice import SkippedOps
     skipped_ops = SkippedOps()
@@ -1551,7 +1552,15 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                 if t == "X":
                     raise ScribeReject(f"unknown must-understand extension chunk {c.ext_id}")
             doc.append(c)
-            if report is not None:
+            if t == "x" and c.ext_id == 69:
+                # Keep the ancillary bytes for forwarding, without interpreting the object.
+                if not refused_library_update:
+                    from .starter_bundle import BUNDLE_ONLY
+                    warn.append("OTA library object refused. " + BUNDLE_ONLY)
+                    refused_library_update = True
+                if report is not None:
+                    report.append((t, "library-update-refused"))
+            elif report is not None:
                 report.append((t, "ok"))
         except ScribeReject:
             raise

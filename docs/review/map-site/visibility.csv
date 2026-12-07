@@ -5837,7 +5837,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,modern,Topo,Thin,13,C2,3.826,3
 539,yagi,modern,Topo,Thin,26,C2,3.76,4
 539,yagi,modern,Topo,Thin,44,C2,3.658,4
-539,yagi,modern,Topo,Thin,13,Compound,11.293,122
+539,yagi,modern,Topo,Thin,13,Compound,11.293,130
 539,yagi,modern,Topo,Thin,26,Compound,13.329,576
 539,yagi,modern,Topo,Thin,44,Compound,13.304,1694
 539,yagi,modern,Topo,Spec,13,Issued,15.764,35
@@ -5846,7 +5846,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,modern,Topo,Spec,13,C2,4.963,6
 539,yagi,modern,Topo,Spec,26,C2,5.863,7
 539,yagi,modern,Topo,Spec,44,C2,5.577,10
-539,yagi,modern,Topo,Spec,13,Compound,11.293,112
+539,yagi,modern,Topo,Spec,13,Compound,11.293,126
 539,yagi,modern,Topo,Spec,26,Compound,13.329,559
 539,yagi,modern,Topo,Spec,44,Compound,13.304,1658
 539,yagi,modern,Topo,Heavy,13,Issued,15.764,35
@@ -5855,7 +5855,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,modern,Topo,Heavy,13,C2,11.301,61
 539,yagi,modern,Topo,Heavy,26,C2,13.211,121
 539,yagi,modern,Topo,Heavy,44,C2,13.218,200
-539,yagi,modern,Topo,Heavy,13,Compound,11.293,99
+539,yagi,modern,Topo,Heavy,13,Compound,11.293,123
 539,yagi,modern,Topo,Heavy,26,Compound,13.329,497
 539,yagi,modern,Topo,Heavy,44,Compound,13.304,1631
 539,yagi,modern,Light,Thin,13,Issued,19.072,35
@@ -5864,7 +5864,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,modern,Light,Thin,13,C2,4.459,4
 539,yagi,modern,Light,Thin,26,C2,3.875,5
 539,yagi,modern,Light,Thin,44,C2,3.846,5
-539,yagi,modern,Light,Thin,13,Compound,13.91,145
+539,yagi,modern,Light,Thin,13,Compound,13.91,146
 539,yagi,modern,Light,Thin,26,Compound,14.06,616
 539,yagi,modern,Light,Thin,44,Compound,14.176,1783
 539,yagi,modern,Light,Spec,13,Issued,19.072,35
@@ -5873,7 +5873,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,modern,Light,Spec,13,C2,6.1,24
 539,yagi,modern,Light,Spec,26,C2,6.067,49
 539,yagi,modern,Light,Spec,44,C2,6.014,68
-539,yagi,modern,Light,Spec,13,Compound,13.91,119
+539,yagi,modern,Light,Spec,13,Compound,13.91,132
 539,yagi,modern,Light,Spec,26,Compound,14.06,585
 539,yagi,modern,Light,Spec,44,Compound,14.176,1682
 539,yagi,modern,Light,Heavy,13,Issued,19.072,35
@@ -5882,7 +5882,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,modern,Light,Heavy,13,C2,13.808,61
 539,yagi,modern,Light,Heavy,26,C2,14.053,121
 539,yagi,modern,Light,Heavy,44,C2,14.053,200
-539,yagi,modern,Light,Heavy,13,Compound,13.91,105
+539,yagi,modern,Light,Heavy,13,Compound,13.91,126
 539,yagi,modern,Light,Heavy,26,Compound,14.06,511
 539,yagi,modern,Light,Heavy,44,Compound,14.176,1644
 539,yagi,modern,Dark,Thin,13,Issued,2.05,0
@@ -5900,7 +5900,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,modern,Dark,Spec,13,C2,1.28,0
 539,yagi,modern,Dark,Spec,26,C2,1.339,0
 539,yagi,modern,Dark,Spec,44,C2,1.211,0
-539,yagi,modern,Dark,Spec,13,Compound,15.373,154
+539,yagi,modern,Dark,Spec,13,Compound,15.373,158
 539,yagi,modern,Dark,Spec,26,Compound,15.868,620
 539,yagi,modern,Dark,Spec,44,Compound,16.25,1812
 539,yagi,modern,Dark,Heavy,13,Issued,2.05,0
@@ -5909,7 +5909,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,modern,Dark,Heavy,13,C2,1.481,0
 539,yagi,modern,Dark,Heavy,26,C2,1.481,0
 539,yagi,modern,Dark,Heavy,44,C2,1.481,0
-539,yagi,modern,Dark,Heavy,13,Compound,15.373,121
+539,yagi,modern,Dark,Heavy,13,Compound,15.373,139
 539,yagi,modern,Dark,Heavy,26,Compound,15.868,573
 539,yagi,modern,Dark,Heavy,44,Compound,16.25,1694
 539,yagi,modern,Terrain,Thin,13,Issued,11.023,31
@@ -5918,7 +5918,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,modern,Terrain,Thin,13,C2,3.112,1
 539,yagi,modern,Terrain,Thin,26,C2,3.195,2
 539,yagi,modern,Terrain,Thin,44,C2,3.112,1
-539,yagi,modern,Terrain,Thin,13,Compound,8.467,103
+539,yagi,modern,Terrain,Thin,13,Compound,8.467,119
 539,yagi,modern,Terrain,Thin,26,Compound,9.171,488
 539,yagi,modern,Terrain,Thin,44,Compound,8.878,1534
 539,yagi,modern,Terrain,Spec,13,Issued,11.023,31
@@ -5927,7 +5927,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,modern,Terrain,Spec,13,C2,4.38,3
 539,yagi,modern,Terrain,Spec,26,C2,4.525,4
 539,yagi,modern,Terrain,Spec,44,C2,4.38,5
-539,yagi,modern,Terrain,Spec,13,Compound,8.467,100
+539,yagi,modern,Terrain,Spec,13,Compound,8.467,118
 539,yagi,modern,Terrain,Spec,26,Compound,9.171,453
 539,yagi,modern,Terrain,Spec,44,Compound,8.878,1531
 539,yagi,modern,Terrain,Heavy,13,Issued,11.023,31
@@ -5936,7 +5936,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,modern,Terrain,Heavy,13,C2,7.983,59
 539,yagi,modern,Terrain,Heavy,26,C2,9.455,107
 539,yagi,modern,Terrain,Heavy,44,C2,8.703,176
-539,yagi,modern,Terrain,Heavy,13,Compound,8.467,86
+539,yagi,modern,Terrain,Heavy,13,Compound,8.467,118
 539,yagi,modern,Terrain,Heavy,26,Compound,9.171,437
 539,yagi,modern,Terrain,Heavy,44,Compound,8.878,1481
 539,yagi,dark,Topo,Thin,13,Issued,15.764,35
@@ -5945,7 +5945,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,dark,Topo,Thin,13,C2,1.5,0
 539,yagi,dark,Topo,Thin,26,C2,1.563,0
 539,yagi,dark,Topo,Thin,44,C2,1.429,0
-539,yagi,dark,Topo,Thin,13,Compound,13.131,131
+539,yagi,dark,Topo,Thin,13,Compound,13.131,140
 539,yagi,dark,Topo,Thin,26,Compound,15.703,591
 539,yagi,dark,Topo,Thin,44,Compound,15.672,1719
 539,yagi,dark,Topo,Spec,13,Issued,15.764,35
@@ -5954,7 +5954,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,dark,Topo,Spec,13,C2,1.664,0
 539,yagi,dark,Topo,Spec,26,C2,1.752,0
 539,yagi,dark,Topo,Spec,44,C2,1.596,0
-539,yagi,dark,Topo,Spec,13,Compound,13.131,116
+539,yagi,dark,Topo,Spec,13,Compound,13.131,128
 539,yagi,dark,Topo,Spec,26,Compound,15.703,572
 539,yagi,dark,Topo,Spec,44,Compound,15.672,1667
 539,yagi,dark,Topo,Heavy,13,Issued,15.764,35
@@ -5963,7 +5963,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,dark,Topo,Heavy,13,C2,2.092,0
 539,yagi,dark,Topo,Heavy,26,C2,2.296,0
 539,yagi,dark,Topo,Heavy,44,C2,2.391,0
-539,yagi,dark,Topo,Heavy,13,Compound,13.131,102
+539,yagi,dark,Topo,Heavy,13,Compound,13.131,125
 539,yagi,dark,Topo,Heavy,26,Compound,15.703,506
 539,yagi,dark,Topo,Heavy,44,Compound,15.672,1644
 539,yagi,dark,Light,Thin,13,Issued,19.072,35
@@ -5981,7 +5981,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,dark,Light,Spec,13,C2,1.053,0
 539,yagi,dark,Light,Spec,26,C2,1.066,0
 539,yagi,dark,Light,Spec,44,C2,1.065,0
-539,yagi,dark,Light,Spec,13,Compound,16.307,151
+539,yagi,dark,Light,Spec,13,Compound,16.307,158
 539,yagi,dark,Light,Spec,26,Compound,16.555,615
 539,yagi,dark,Light,Spec,44,Compound,16.7,1783
 539,yagi,dark,Light,Heavy,13,Issued,19.072,35
@@ -5990,7 +5990,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,dark,Light,Heavy,13,C2,1.076,0
 539,yagi,dark,Light,Heavy,26,C2,1.095,0
 539,yagi,dark,Light,Heavy,44,C2,1.095,0
-539,yagi,dark,Light,Heavy,13,Compound,16.307,121
+539,yagi,dark,Light,Heavy,13,Compound,16.307,138
 539,yagi,dark,Light,Heavy,26,Compound,16.555,568
 539,yagi,dark,Light,Heavy,44,Compound,16.7,1676
 539,yagi,dark,Dark,Thin,13,Issued,2.05,0
@@ -6008,7 +6008,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,dark,Dark,Spec,13,C2,7.575,44
 539,yagi,dark,Dark,Spec,26,C2,7.831,103
 539,yagi,dark,Dark,Spec,44,C2,7.718,182
-539,yagi,dark,Dark,Spec,13,Compound,13.01,142
+539,yagi,dark,Dark,Spec,13,Compound,13.01,149
 539,yagi,dark,Dark,Spec,26,Compound,13.43,597
 539,yagi,dark,Dark,Spec,44,Compound,13.752,1731
 539,yagi,dark,Dark,Heavy,13,Issued,2.05,0
@@ -6017,7 +6017,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,dark,Dark,Heavy,13,C2,12.983,61
 539,yagi,dark,Dark,Heavy,26,C2,13.43,123
 539,yagi,dark,Dark,Heavy,44,C2,13.43,202
-539,yagi,dark,Dark,Heavy,13,Compound,13.01,118
+539,yagi,dark,Dark,Heavy,13,Compound,13.01,138
 539,yagi,dark,Dark,Heavy,26,Compound,13.43,549
 539,yagi,dark,Dark,Heavy,44,Compound,13.752,1676
 539,yagi,dark,Terrain,Thin,13,Issued,11.023,31
@@ -6026,7 +6026,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,dark,Terrain,Thin,13,C2,2.239,0
 539,yagi,dark,Terrain,Thin,26,C2,2.425,0
 539,yagi,dark,Terrain,Thin,44,C2,2.411,0
-539,yagi,dark,Terrain,Thin,13,Compound,9.885,105
+539,yagi,dark,Terrain,Thin,13,Compound,9.885,119
 539,yagi,dark,Terrain,Thin,26,Compound,10.803,504
 539,yagi,dark,Terrain,Thin,44,Compound,10.458,1555
 539,yagi,dark,Terrain,Spec,13,Issued,11.023,31
@@ -6035,7 +6035,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,dark,Terrain,Spec,13,C2,2.828,0
 539,yagi,dark,Terrain,Spec,26,C2,3.138,1
 539,yagi,dark,Terrain,Spec,44,C2,3.108,1
-539,yagi,dark,Terrain,Spec,13,Compound,9.885,102
+539,yagi,dark,Terrain,Spec,13,Compound,9.885,119
 539,yagi,dark,Terrain,Spec,26,Compound,10.803,471
 539,yagi,dark,Terrain,Spec,44,Compound,10.458,1549
 539,yagi,dark,Terrain,Heavy,13,Issued,11.023,31
@@ -6044,7 +6044,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 539,yagi,dark,Terrain,Heavy,13,C2,6.187,5
 539,yagi,dark,Terrain,Heavy,26,C2,7.318,34
 539,yagi,dark,Terrain,Heavy,44,C2,7.205,57
-539,yagi,dark,Terrain,Heavy,13,Compound,9.885,86
+539,yagi,dark,Terrain,Heavy,13,Compound,9.885,114
 539,yagi,dark,Terrain,Heavy,26,Compound,10.803,445
 539,yagi,dark,Terrain,Heavy,44,Compound,10.458,1504
 540,digipeater,modern,Topo,Thin,13,Issued,15.931,63
@@ -6269,7 +6269,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,modern,Topo,Thin,13,C2,2.823,0
 541,repeater,modern,Topo,Thin,26,C2,3.002,1
 541,repeater,modern,Topo,Thin,44,C2,2.83,0
-541,repeater,modern,Topo,Thin,13,Compound,12.463,129
+541,repeater,modern,Topo,Thin,13,Compound,12.463,134
 541,repeater,modern,Topo,Thin,26,Compound,12.808,588
 541,repeater,modern,Topo,Thin,44,Compound,13.811,1736
 541,repeater,modern,Topo,Spec,13,Issued,15.606,27
@@ -6278,7 +6278,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,modern,Topo,Spec,13,C2,3.45,7
 541,repeater,modern,Topo,Spec,26,C2,4.576,10
 541,repeater,modern,Topo,Spec,44,C2,4.357,14
-541,repeater,modern,Topo,Spec,13,Compound,12.463,123
+541,repeater,modern,Topo,Spec,13,Compound,12.463,129
 541,repeater,modern,Topo,Spec,26,Compound,12.808,571
 541,repeater,modern,Topo,Spec,44,Compound,13.811,1708
 541,repeater,modern,Topo,Heavy,13,Issued,15.606,27
@@ -6287,7 +6287,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,modern,Topo,Heavy,13,C2,11.255,34
 541,repeater,modern,Topo,Heavy,26,C2,12.833,72
 541,repeater,modern,Topo,Heavy,44,C2,12.725,124
-541,repeater,modern,Topo,Heavy,13,Compound,12.463,100
+541,repeater,modern,Topo,Heavy,13,Compound,12.463,121
 541,repeater,modern,Topo,Heavy,26,Compound,12.808,534
 541,repeater,modern,Topo,Heavy,44,Compound,13.811,1668
 541,repeater,modern,Light,Thin,13,Issued,18.951,30
@@ -6296,7 +6296,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,modern,Light,Thin,13,C2,3.068,1
 541,repeater,modern,Light,Thin,26,C2,3.422,1
 541,repeater,modern,Light,Thin,44,C2,2.955,0
-541,repeater,modern,Light,Thin,13,Compound,13.91,151
+541,repeater,modern,Light,Thin,13,Compound,13.91,150
 541,repeater,modern,Light,Thin,26,Compound,14.087,619
 541,repeater,modern,Light,Thin,44,Compound,14.246,1789
 541,repeater,modern,Light,Spec,13,Issued,18.951,30
@@ -6305,7 +6305,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,modern,Light,Spec,13,C2,4.144,18
 541,repeater,modern,Light,Spec,26,C2,5.604,34
 541,repeater,modern,Light,Spec,44,C2,4.69,65
-541,repeater,modern,Light,Spec,13,Compound,13.91,138
+541,repeater,modern,Light,Spec,13,Compound,13.91,141
 541,repeater,modern,Light,Spec,26,Compound,14.087,594
 541,repeater,modern,Light,Spec,44,Compound,14.246,1728
 541,repeater,modern,Light,Heavy,13,Issued,18.951,30
@@ -6314,7 +6314,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,modern,Light,Heavy,13,C2,13.808,34
 541,repeater,modern,Light,Heavy,26,C2,14.087,76
 541,repeater,modern,Light,Heavy,44,C2,14.087,125
-541,repeater,modern,Light,Heavy,13,Compound,13.91,119
+541,repeater,modern,Light,Heavy,13,Compound,13.91,129
 541,repeater,modern,Light,Heavy,26,Compound,14.087,557
 541,repeater,modern,Light,Heavy,44,Compound,14.246,1686
 541,repeater,modern,Dark,Thin,13,Issued,1.57,0
@@ -6323,7 +6323,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,modern,Dark,Thin,13,C2,1.211,0
 541,repeater,modern,Dark,Thin,26,C2,1.211,0
 541,repeater,modern,Dark,Thin,44,C2,1.158,0
-541,repeater,modern,Dark,Thin,13,Compound,15.373,161
+541,repeater,modern,Dark,Thin,13,Compound,15.373,160
 541,repeater,modern,Dark,Thin,26,Compound,16.06,631
 541,repeater,modern,Dark,Thin,44,Compound,16.626,1827
 541,repeater,modern,Dark,Spec,13,Issued,1.57,0
@@ -6332,7 +6332,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,modern,Dark,Spec,13,C2,1.263,0
 541,repeater,modern,Dark,Spec,26,C2,1.26,0
 541,repeater,modern,Dark,Spec,44,C2,1.205,0
-541,repeater,modern,Dark,Spec,13,Compound,15.373,158
+541,repeater,modern,Dark,Spec,13,Compound,15.373,157
 541,repeater,modern,Dark,Spec,26,Compound,16.06,621
 541,repeater,modern,Dark,Spec,44,Compound,16.626,1807
 541,repeater,modern,Dark,Heavy,13,Issued,1.57,0
@@ -6341,7 +6341,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,modern,Dark,Heavy,13,C2,1.443,0
 541,repeater,modern,Dark,Heavy,26,C2,1.424,0
 541,repeater,modern,Dark,Heavy,44,C2,1.339,0
-541,repeater,modern,Dark,Heavy,13,Compound,15.373,135
+541,repeater,modern,Dark,Heavy,13,Compound,15.373,143
 541,repeater,modern,Dark,Heavy,26,Compound,16.06,580
 541,repeater,modern,Dark,Heavy,44,Compound,16.626,1734
 541,repeater,modern,Terrain,Thin,13,Issued,7.51,17
@@ -6350,7 +6350,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,modern,Terrain,Thin,13,C2,2.414,0
 541,repeater,modern,Terrain,Thin,26,C2,2.592,0
 541,repeater,modern,Terrain,Thin,44,C2,2.33,0
-541,repeater,modern,Terrain,Thin,13,Compound,9.493,103
+541,repeater,modern,Terrain,Thin,13,Compound,9.493,110
 541,repeater,modern,Terrain,Thin,26,Compound,11.075,482
 541,repeater,modern,Terrain,Thin,44,Compound,11.456,1594
 541,repeater,modern,Terrain,Spec,13,Issued,7.51,17
@@ -6359,7 +6359,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,modern,Terrain,Spec,13,C2,2.878,0
 541,repeater,modern,Terrain,Spec,26,C2,3.875,1
 541,repeater,modern,Terrain,Spec,44,C2,3.242,2
-541,repeater,modern,Terrain,Spec,13,Compound,9.493,98
+541,repeater,modern,Terrain,Spec,13,Compound,9.493,104
 541,repeater,modern,Terrain,Spec,26,Compound,11.075,470
 541,repeater,modern,Terrain,Spec,44,Compound,11.456,1580
 541,repeater,modern,Terrain,Heavy,13,Issued,7.51,17
@@ -6368,7 +6368,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,modern,Terrain,Heavy,13,C2,6.787,28
 541,repeater,modern,Terrain,Heavy,26,C2,9.864,64
 541,repeater,modern,Terrain,Heavy,44,C2,10.282,109
-541,repeater,modern,Terrain,Heavy,13,Compound,9.493,89
+541,repeater,modern,Terrain,Heavy,13,Compound,9.493,105
 541,repeater,modern,Terrain,Heavy,26,Compound,11.075,456
 541,repeater,modern,Terrain,Heavy,44,Compound,11.456,1549
 541,repeater,dark,Topo,Thin,13,Issued,15.606,27
@@ -6377,7 +6377,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,dark,Topo,Thin,13,C2,1.466,0
 541,repeater,dark,Topo,Thin,26,C2,1.466,0
 541,repeater,dark,Topo,Thin,44,C2,1.348,0
-541,repeater,dark,Topo,Thin,13,Compound,14.682,137
+541,repeater,dark,Topo,Thin,13,Compound,14.682,141
 541,repeater,dark,Topo,Thin,26,Compound,15.089,604
 541,repeater,dark,Topo,Thin,44,Compound,16.27,1756
 541,repeater,dark,Topo,Spec,13,Issued,15.606,27
@@ -6386,7 +6386,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,dark,Topo,Spec,13,C2,1.597,0
 541,repeater,dark,Topo,Spec,26,C2,1.554,0
 541,repeater,dark,Topo,Spec,44,C2,1.452,0
-541,repeater,dark,Topo,Spec,13,Compound,14.682,127
+541,repeater,dark,Topo,Spec,13,Compound,14.682,132
 541,repeater,dark,Topo,Spec,26,Compound,15.089,581
 541,repeater,dark,Topo,Spec,44,Compound,16.27,1718
 541,repeater,dark,Topo,Heavy,13,Issued,15.606,27
@@ -6395,7 +6395,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,dark,Topo,Heavy,13,C2,2.011,0
 541,repeater,dark,Topo,Heavy,26,C2,1.981,0
 541,repeater,dark,Topo,Heavy,44,C2,1.855,0
-541,repeater,dark,Topo,Heavy,13,Compound,14.682,107
+541,repeater,dark,Topo,Heavy,13,Compound,14.682,125
 541,repeater,dark,Topo,Heavy,26,Compound,15.089,543
 541,repeater,dark,Topo,Heavy,44,Compound,16.27,1679
 541,repeater,dark,Light,Thin,13,Issued,18.951,30
@@ -6404,7 +6404,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,dark,Light,Thin,13,C2,1.039,0
 541,repeater,dark,Light,Thin,26,C2,1.039,0
 541,repeater,dark,Light,Thin,44,C2,1.037,0
-541,repeater,dark,Light,Thin,13,Compound,16.267,161
+541,repeater,dark,Light,Thin,13,Compound,16.267,160
 541,repeater,dark,Light,Thin,26,Compound,16.596,629
 541,repeater,dark,Light,Thin,44,Compound,16.782,1811
 541,repeater,dark,Light,Spec,13,Issued,18.951,30
@@ -6413,7 +6413,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,dark,Light,Spec,13,C2,1.048,0
 541,repeater,dark,Light,Spec,26,C2,1.048,0
 541,repeater,dark,Light,Spec,44,C2,1.048,0
-541,repeater,dark,Light,Spec,13,Compound,16.267,155
+541,repeater,dark,Light,Spec,13,Compound,16.267,157
 541,repeater,dark,Light,Spec,26,Compound,16.596,615
 541,repeater,dark,Light,Spec,44,Compound,16.782,1775
 541,repeater,dark,Light,Heavy,13,Issued,18.951,30
@@ -6422,7 +6422,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,dark,Light,Heavy,13,C2,1.076,0
 541,repeater,dark,Light,Heavy,26,C2,1.098,0
 541,repeater,dark,Light,Heavy,44,C2,1.098,0
-541,repeater,dark,Light,Heavy,13,Compound,16.267,133
+541,repeater,dark,Light,Heavy,13,Compound,16.267,142
 541,repeater,dark,Light,Heavy,26,Compound,16.596,569
 541,repeater,dark,Light,Heavy,44,Compound,16.782,1715
 541,repeater,dark,Dark,Thin,13,Issued,1.57,0
@@ -6431,7 +6431,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,dark,Dark,Thin,13,C2,4.38,20
 541,repeater,dark,Dark,Thin,26,C2,4.843,34
 541,repeater,dark,Dark,Thin,44,C2,4.271,68
-541,repeater,dark,Dark,Thin,13,Compound,13.01,161
+541,repeater,dark,Dark,Thin,13,Compound,13.01,160
 541,repeater,dark,Dark,Thin,26,Compound,13.592,630
 541,repeater,dark,Dark,Thin,44,Compound,14.071,1813
 541,repeater,dark,Dark,Spec,13,Issued,1.57,0
@@ -6440,7 +6440,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,dark,Dark,Spec,13,C2,5.724,28
 541,repeater,dark,Dark,Spec,26,C2,7.2,61
 541,repeater,dark,Dark,Spec,44,C2,6.454,103
-541,repeater,dark,Dark,Spec,13,Compound,13.01,149
+541,repeater,dark,Dark,Spec,13,Compound,13.01,152
 541,repeater,dark,Dark,Spec,26,Compound,13.592,610
 541,repeater,dark,Dark,Spec,44,Compound,14.071,1766
 541,repeater,dark,Dark,Heavy,13,Issued,1.57,0
@@ -6449,7 +6449,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,dark,Dark,Heavy,13,C2,13.131,36
 541,repeater,dark,Dark,Heavy,26,C2,13.634,77
 541,repeater,dark,Dark,Heavy,44,C2,13.472,135
-541,repeater,dark,Dark,Heavy,13,Compound,13.01,132
+541,repeater,dark,Dark,Heavy,13,Compound,13.01,141
 541,repeater,dark,Dark,Heavy,26,Compound,13.592,570
 541,repeater,dark,Dark,Heavy,44,Compound,14.071,1716
 541,repeater,dark,Terrain,Thin,13,Issued,7.51,17
@@ -6458,7 +6458,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,dark,Terrain,Thin,13,C2,2.224,0
 541,repeater,dark,Terrain,Thin,26,C2,2.174,0
 541,repeater,dark,Terrain,Thin,44,C2,2.038,0
-541,repeater,dark,Terrain,Thin,13,Compound,11.183,106
+541,repeater,dark,Terrain,Thin,13,Compound,11.183,114
 541,repeater,dark,Terrain,Thin,26,Compound,13.047,506
 541,repeater,dark,Terrain,Thin,44,Compound,13.495,1617
 541,repeater,dark,Terrain,Spec,13,Issued,7.51,17
@@ -6467,7 +6467,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,dark,Terrain,Spec,13,C2,2.7,0
 541,repeater,dark,Terrain,Spec,26,C2,2.756,0
 541,repeater,dark,Terrain,Spec,44,C2,2.528,0
-541,repeater,dark,Terrain,Spec,13,Compound,11.183,102
+541,repeater,dark,Terrain,Spec,13,Compound,11.183,112
 541,repeater,dark,Terrain,Spec,26,Compound,13.047,494
 541,repeater,dark,Terrain,Spec,44,Compound,13.495,1607
 541,repeater,dark,Terrain,Heavy,13,Issued,7.51,17
@@ -6476,7 +6476,7 @@ id,name,theme,background,weight,size,stage,peak_contrast,pixels_at_least_3
 541,repeater,dark,Terrain,Heavy,13,C2,4.912,9
 541,repeater,dark,Terrain,Heavy,26,C2,5.92,12
 541,repeater,dark,Terrain,Heavy,44,C2,5.15,6
-541,repeater,dark,Terrain,Heavy,13,Compound,11.183,91
+541,repeater,dark,Terrain,Heavy,13,Compound,11.183,107
 541,repeater,dark,Terrain,Heavy,26,Compound,13.047,476
 541,repeater,dark,Terrain,Heavy,44,Compound,13.495,1569
 542,balloon,modern,Topo,Thin,13,Issued,13.584,36

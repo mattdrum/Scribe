@@ -95,7 +95,27 @@ function pickField(index) {
   }
   $("field-choice").selectedIndex = index;
 }
+function validateButtons(ids, check) {
+  let reason = "";
+  try { check(); } catch (error) { reason = error.message; }
+  for (const id of ids) {
+    $(id).disabled = Boolean(reason);
+    $(id).dataset.reason = reason;
+  }
+}
+function designActions() {
+  $("add-field").disabled = designRows.length >= MAX_FIELDS;
+  $("add-field").dataset.reason = "A form can hold up to 24 fields";
+  validateButtons(["save-design", "export-design", "preview-design", "fill-design"], () => schemaOf(draft()));
+}
+function answerActions() {
+  validateButtons(["save-response", "store-response", "review-filled", "store-preview-response", "prepare-bulletin", "save-preview-response"],
+    () => answersOf(schema, currentAnswers()));
+}
+$("design").addEventListener("input", designActions);
+$("fill").addEventListener("input", answerActions);
 function fieldOptions(index) {
+  designActions();
   $("field-choice").replaceChildren(...designRows.map(({name}, i) =>
     new Option(`${i + 1}. ${name.value || "Untitled field"}`)));
   pickField(index);
@@ -292,7 +312,7 @@ function updateDefaults(forget) {
     throw Error("The defaults library is full. Clear an older form’s defaults first.");
   }
   localStorage.setItem(DEFAULTS, data);
-  $("forget-answers").hidden = forget;
+  $("forget-answers").disabled = forget;
   status(forget ? "Saved defaults cleared." : "Defaults saved for new copies of this form version.");
 }
 $("remember-answers").onclick = action(() => updateDefaults(false));
@@ -311,10 +331,11 @@ function showFill(doc, metadata = null, savedId = null, reviewToken = undefined)
   $("answer-fields").replaceChildren();
   let defaults = {};
   try { defaults = storedDefaults()[responseVersion] || {}; } catch { /* A form still opens without device storage. */ }
-  $("forget-answers").hidden = !Object.keys(defaults).length;
+  $("forget-answers").disabled = !Object.keys(defaults).length;
   const answers = doc.kind === "response" ? doc.answers : {...profileAnswers(schema), ...defaults};
   answerReaders = schema.fields.map(field => drawAnswer(field, Object.hasOwn(answers, field.id) ? answers[field.id] : undefined));
   $("answer-fields").querySelectorAll("[data-growing]").forEach(grow);
+  answerActions();
   $("fill-title").focus({ preventScroll: true });
 }
 function currentAnswers() {

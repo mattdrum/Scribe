@@ -182,7 +182,8 @@ list costs 4 bytes per library (all 9 libraries of set 2026.1: 40 bytes of heade
 | 65536 | lexicon text (`x` chunk, ext 66, §30) | ignorable, **advisory** (the text is not shown; the picture is drawn as before) |
 | 131072 | starter-pack template reference (`x` chunk, ext 67, §31) | ignorable, **advisory** (the card is not drawn from the pack; the sender's map, QR and equipment chunks are, and the slot values are listed) |
 | 262144 | form record (`x` chunk, ext 68, §32.6) | ignorable, **advisory** (the form is not drawn; the picture is drawn as before) |
-| 2^14 … 2^29 | not yet assigned (other than 16384, 32768, 65536, 131072 and 262144) | ignorable by position (§3.1.1) |
+| 524288 | library object (ancillary `x` chunk, ext 69) | ignorable, advisory by default. [Wire grammar](library/ota-v1.md) |
+| 2^14 … 2^29 | unassigned positions other than the advisory assignments above | ignorable by position (§3.1.1) |
 | 2^30 and up | not defined in core v1 | must-understand (§3.1.1) |
 
 **Decoder behaviour (normative):**
@@ -197,7 +198,7 @@ list costs 4 bytes per library (all 9 libraries of set 2026.1: 40 bytes of heade
 | unknown lower-case chunk / x chunk | skip silently |
 | `XOPM` op with an unknown ext id, same core version | **reject** with reason |
 | `XOP` op with an unknown ext id, or `PRIV_xx` op | skip (its length is known) |
-| opcode not defined in v1, including 0xE0–0xEF, in a **v1** stream | that chunk's parse stops. Chunks already accepted are kept. The reference decoder does not raise `ScribeReject` and does not record the "Skipped" notice (that notice is only for a newer core). A report list receives an error. A strict profile MAY fail the whole stream. |
+| opcode not defined in v1, including 0xE0–0xEF, in a **v1** stream | that chunk's parse stops. Keep already accepted chunks. At this fault the reference reader returns its accepted prefix; recovery may resume at the next independently validated chunk boundary. The byte following E0 is never a v1 length. The reference decoder does not raise `ScribeReject` and does not record the "Skipped" notice (that notice is only for a newer core). A report list receives an error. A strict profile MAY fail the whole stream. |
 | opcode not in v1, in a **newer** stream | skip by length (`code  u len  body`); notice the skipped op |
 | bad CRC | skip that chunk, render the rest (radio loss is normal) |
 | library missing, version differs, or hash differs | **never reject**. Render with the local copy; notice *Library mismatch: NAME vX required, vY installed. Upgrade recommended.* Unknown symbol ids draw a placeholder box. |
@@ -223,8 +224,8 @@ Rules for registering a bit: a feature whose content a v1 decoder can skip by le
 that changes what the rest of the stream means takes a bit at 30 or above (or a bit below 14
 only if one is still free; none is). Bits are never reused.
 
-**Advisory bits.** Bits 8192, 16384, 32768, 65536, 131072 and 262144 describe content that announces itself (`XOP` id 64,
-chunk type `p`, `x` chunk ids 65, 66, 67 and 68). They add nothing a receiver needs in order to render, so an encoder
+**Advisory bits.** Bits 8192, 16384, 32768, 65536, 131072, 262144 and 524288 describe content that announces itself (`XOP` id 64,
+chunk type `p`, `x` chunk ids 65 through 69). They add nothing a receiver needs in order to render, so an encoder
 **SHOULD NOT set them**: the reference encoder omits them by default
 (`compute_caps`; `doc.advisory_caps = True` sets them). A receiver that knows the content
 renders it whether or not the bit is set. A sender sets an advisory bit only when it knows its
@@ -240,7 +241,7 @@ receivers follow this section and it wants them to *name* what they skip.
 A rule cannot change a decoder that is already deployed. The fix for that population is on
 the sending side: new encoders omit the advisory bits, and a **gateway** that forwards a file
 to an older receiver may remove established advisory advertisements with
-`set_caps(data, remove=ADVISORY_CAPS)`. Only the six explicitly listed advisory bits may
+`set_caps(data, remove=ADVISORY_CAPS)`. Only the established six bits at indices 13–18 may
 differ as a forwarding rewrite; unknown ignorable positions and all other declarations MUST
 be preserved. The full `caps` field is not covered by chunk CRCs or message ID (§28.2);
 it **is** covered by a signature over the stream prefix. A gateway MUST NOT rewrite a
@@ -453,6 +454,15 @@ Sequences (slides, blinking, reveals) are `visible` tracks with step ease.
 
 Animation properties 6, 7 and 8 (rx, ry, rz in 1/1024 turn) rotate the 3D content drawn
 inside the object.
+
+TRACK property 9 reserves object color. Its absolute key value is the §2 paint reference
+(0 = none, otherwise palette slot + 1). Property 10 reserves progressive stroke reveal.
+Its absolute key is an integer `q` from 0 through 255, denoting `q / 255` of path length.
+Both use the existing signed value deltas, key times, easing and cycle rules. A reader
+MUST silently consume the counted keys of any unsupported property and continue with
+following content. Unsupported color leaves the authored paints intact. Unsupported
+reveal leaves the stroke fully drawn. Independently supported tracks still apply.
+The two reservations and their conformance vectors are specified in [ADR 0053](../docs/adr/0053-animation-color-and-path-reveal.md).
 
 ## 6. Standard tables (pre-installed)
 
@@ -697,10 +707,10 @@ varints. `3s` is three `s` values (x, y, z in model units). Each item is `b head
 | 4 | ANG | `3s vertex` (from the pen), `3s arm1`, `3s arm2` (both from the vertex), `u arc radius` (0 = 60 % of the shorter arm), `[opts]` | 8 opts |
 | 5 | NOTE | `3s anchor` (from the pen), `s dx`, `s dy` (canvas units), `str text` | 1 arrowhead, 2 no leader line |
 | 6 | PARAM | `[str title]`, `u x`, `u y`, `u n`, `n × entry` | 1 title, 2 x is the right edge |
+| 7–14 | reserved | `u byte_count`, then exactly that many opaque bytes | all flags covered by this framing |
 | 15 | EXT | `u len`, bytes (skipped by length) | |
 
-Kinds 7-14 are reserved. A receiver that meets a kind (or a PARAM key) it does not know stops
-reading that payload, keeps what it has drawn, and adds a notice. **The pen:** every `3s` marked
+Skip kinds 7–15 by their byte count, leave the pen and setup state intact, and continue. A future kind in 7–14 MUST preserve this envelope and MUST NOT affect the pen or setup state seen by a subsequent item. Check lengths against the enclosing XOP before advancing. **The pen:** every `3s` marked
 "from the pen" is relative to the last point of the previous item (start: 0,0,0); LIN leaves the
 pen at `b`, CHAIN at `base`, RAD at the centre, ANG at the vertex, NOTE at the anchor.
 
@@ -742,7 +752,7 @@ halo in the page background colour so that labels stay legible over the model.
 *PARAM table.* A compact two-column table at canvas position (x, y), drawn after the other items.
 Entry: `b key`. Key 0 is custom: `str label`, `str value`. Keys 1-127 are registered (below);
 bit 7 set means the value is a `str` (overriding the number). Otherwise the value is `u` or
-`s` as listed. An unregistered key stops reading.
+`s` as listed for keys 1–26. Freeze that unframed set. Keys 27–127 with bit 7 clear always carry `u byte_count, bytes`, even after assignment. With bit 7 set, the historical §2 tagged string frames the override (including unknown keys). Skip an unrecognized entry and continue at the next key. Raw key 0 retains its two strings.
 
 | key | label | value | shown as |
 |---:|---|---|---|
@@ -1272,7 +1282,7 @@ The procedure applies to one buffer.
    - A lower-case letter (including `q`, which the core table does not list) is ancillary. Skip it. The QR profile parses `q` before this step.
    - An upper-case letter, under `reject`, and not forced to best-effort: reject.
    - An upper-case letter under best-effort: keep a placeholder so the picture can be marked incomplete.
-10. Parse operators. On core version 1, an opcode this decoder does not define (including `0xE0`–`0xEF`) makes that chunk's parse stop. Chunks already accepted are kept. The reference decoder does not raise rejection for this case and does not record the "Skipped" notice; that notice is only for a newer core version that used the length-prefixed form. A report list, if the caller passed one, receives an error. A strict product MAY treat the stop as failure of the whole buffer.
+10. Parse operators. On core version 1, an opcode this decoder does not define (including `0xE0`–`0xEF`) makes that chunk's parse stop. The reference reader returns the already accepted prefix. A reader continuing after the damaged chunk must resume at an independently validated chunk boundary. The reference decoder does not raise rejection for this case and does not record the "Skipped" notice; that notice is only for a newer core version that used the length-prefixed form. A report list, if the caller passed one, receives an error. A strict product MAY treat the stop as failure of the whole buffer.
 11. On a newer core version, an unknown opcode is skipped by its length. If the length overruns the chunk, the rest of the chunk is abandoned and the skip is still recorded.
 12. A length-prefixed operator whose body this decoder cannot parse (`SCHEM`, the map operators) is skipped by its length. The picture continues.
 13. `XOP` and `PRIV_xx` are skipped. `XOPM`, and an `X` chunk, reject under policy `reject` on a same-version stream. Best-effort keeps the picture and records an incomplete notice.
@@ -1675,13 +1685,16 @@ count x item
 Item:
 
 ```
-u8  header      bits 0-3 category | 16 has attributes | 32 has note | form << 6   (form 3 reserved: reject)
+u8  header      bits 0-3 category | 16 has attributes | 32 has note | form << 6   (form 3 is the length-delimited escape)
 form 0 (dictionary)  u index
 form 1 (free text)   str text
 form 2 (user table)  u user_index
-[attrs]  when 16
-[str note]  when 32
+form 3 (escape)      u byte_count, byte_count bytes (u form_id, then form-specific bytes)
+[attrs]  when 16 and form 0–2
+[str note]  when 32 and form 0–2
 ```
+
+For form 3 the byte count covers the entire item after the length, including any attributes or note. A reader skips the whole slice, including future flag meanings, then resumes with the next counted item. The form ID is a positive ULEB128. IDs are unassigned in v1. An identified form must fit completely inside this slice.
 
 User item: `u8 (category | 16 if attrs)`, `str text`, `[attrs]`. Attributes: `u n`, then `n` times `u key` and a value.
 `key = id << 2 | class`; class 0 `u`, 1 `s` (zigzag), 2 `str`, 3 list (`u count`, count x `u`). A reader
@@ -1730,7 +1743,8 @@ the type size fitted to the box and never above 9 units.
 | `dict_version` newer than the receiver's | resolve the codes it has; for a code it lacks show *unknown model #N (dict vV): upgrade the equipment dictionary*; notice *Upgrade recommended* (the mismatch policy of §19) |
 | `dict_version` older | resolve normally (ids are never reused) |
 | attribute id unknown, class known | parse and ignore |
-| reserved flag bit or reserved item form | skip the whole list with a notice |
+| unknown form inside item form 3 | skip the bounded item and continue |
+| reserved list flag bit | skip the whole list with a notice |
 | payload truncated or malformed | skip the list with a notice |
 
 The receiver MAY show the entry's own facts from its dictionary (`spec_summary`) and, for a coax item with a length, the loss at
@@ -1824,6 +1838,7 @@ nseg x segment:  u v, then
                     sub 1  equipment, model only     u code
                     sub 2  park / award reference    u (prefix << 1 | five_digits), u number
                     sub 3-6  place, phrase, weather, other dictionary (§32.4)
+                    sub 7+   u byte_count, byte_count bytes (also within a phrase argument)
 ```
 
 A term or name index below 16 costs one byte with its space; below 2,048 two bytes. The park reference
@@ -1837,7 +1852,8 @@ a term exactly as listed, a name in Title case (or all upper case with flag bit 
 |---|---|
 | no lexicon extension | skip the chunk (ancillary) |
 | index beyond the receiver's table | show `[term #N]` / `[name #N]` / `[equipment #N]` in place; notice *Upgrade recommended* |
-| unknown extension sub, reserved flag, truncated payload | skip the text with a notice |
+| unknown sub ≥7 | consume one bounded segment, show `[lex #N]` with its space bit, continue with the next segment |
+| reserved flag, truncated length or body | skip the text with a notice |
 | a park reference | show it as sent; a receiver MAY add name, location and grid from a park table it imported itself (30.7) |
 | a term | MAY offer its meaning (tap to explain); MUST show the text as decoded |
 
@@ -1929,7 +1945,7 @@ That is what makes the two orthogonal. Blocks available: `frame`, `panel`, `head
 
 Slot ids are global, append-only and never reused. A receiver that does not have a template can still decode every slot
 it knows and list `label: value`. A keyed receiver skips unfamiliar fields by their wire class and continues with later fields.
-A historical alpha list ends at the first unknown slot ID.
+A historical alpha list ends at the first unknown slot ID. For a malformed known value with intact framing, mark the field at its position, show “some fields could not be read” once, and continue. If field framing cannot be recovered, display only the validated prefix and “damaged card”. An unknown or reserved field with intact framing is skipped silently. A malformed field fails verification of the protected object. [ADR 0052](../docs/adr/0052-malformed-card-fields.md)
 
 | id | name | type | label |
 |---:|---|---|---|
@@ -2015,8 +2031,7 @@ to any theme.
 
 ### 31.4 The pack and its manifest
 
-The pack is two files and one hash, published at `spec/starter/` and meant to be fetched from GitHub the same way as the
-other dictionaries:
+The alpha app bundles the starter pack from `spec/starter/` as two files linked by a hash:
 
 * `starter-pack-v1.json`: the manifest. Fields: `pack_id` (1), `version`, `ext_id` 67, `capability_bit` 131072,
   `roles`, `slots`, `themes`, `templates` (id, key, label, family, orientation, size, default theme, example slots, the
@@ -2031,9 +2046,10 @@ other dictionaries:
 Updates are append-only: new templates, themes, blocks and slots take new ids, and nothing is renumbered or removed. A
 receiver verifies `sha256` and refuses a pack that does not match its manifest. The reference build is
 `tools/build_starter.py`; `--check` fails when the committed files differ from what the code builds. The pack is **dictionary id 7** (`starter`, §32.1): the dictionary manifest (`spec/dictionaries/manifest.json`, §32.3)
-lists the JSON with its size, SHA-256 and URL and the `.sbtp` as a *companion* file of the same version, and the update
-client fetches and verifies both; a receiver prefers the newest cached version over its bundled copy. The manifest keys are
+lists the JSON with its size, SHA-256 and URL and the `.sbtp` as a *companion* file of the same version. The alpha template library is **unsigned, app-bundled only**. Both files MUST come from the installed app release. Its manifest has no detached signature or `keys` section. A receiver MUST refuse hot-loaded, previously cached or OTA replacements, even when their hashes match. A later app update can ship a new bundle or provision the keys for signed library updates (ADR 0013 §§8.1, 14.2). The manifest keys are
 documented in `spec/starter/README.md`.
+
+**Pack admission.** SBTP v1 permits 1–4,096 distinct (template, theme) entries and at most 4,194,304 bytes of decoded Brotli body, including the count and all entry framing. Both limits are inclusive. Limit the entire input archive and its JSON companion separately to 4 MiB each before staging. Bound decompression before allocation, require one complete stream and complete entries, and publish only the entire validated pack. Keep the previous pack on failure. The per-card stream and render budgets still apply.
 
 **Compiled templates.** A `T` chunk is ordinary: palette ops, then drawing ops whose text is `FIELD` (and table cells
 `("F", i)`), so the matching `F` chunk (SPEC §3.4) supplies the strings. Palette slots: 0..15 standard; **16..27 the 12
@@ -2052,7 +2068,8 @@ may let the receiver generate them from the slots (§31.9).
 One lower-case **`x` chunk**, extension id **67**, ancillary. Payload after the `u ext_id`:
 
 ```
-TPLREF  = b flags  [u pack_id]  u template_id  [u theme_id]  [overrides]  slots
+TPLREF  = b flags [u pack_id] [u lib_version] u template_id [u style_id] [u theme_id]
+          [overrides] [switches] [header extensions] slots
 flags   = bit 0 theme id present (else the template's default theme)
           bit 1 palette overrides present
           bit 2 pack id present (else pack 1)
@@ -2065,7 +2082,11 @@ slots   = keyed_count n, n * ( u key, value )                      key = slot_id
           historical bit 3 clear = u n, n * ( b slot_id, alpha value )
 ```
 
+Set bit 6 and include the minimum library version only when a selected feature requires version 2 or later. An omitted version costs zero bytes and means 1. Pack namespace 1, stream library 1 (Hershey) and dictionary 7 (starter) use independent numbering. ADR 0013 §§3–5 and 14.6 define the frozen fallback blocks, length-delimited typed escapes and image digest algorithm byte.
+
 With bit 3 set, a first list octet of `0x41`–`0x70` selects short tags for the frozen slots 1–48. Keyed counts 65–112 use two octets, `(n | 0x80), 0x00`. Ordinary keys and length-delimited compact groups carry future fields. Writers encode each valid candidate and emit the smallest. Ties prefer plain keyed fields, then groups, then short tags. ADR 0013 §§4.4–4.5 defines the value layouts and grouping rules.
+
+A local template (12288–16383) or local pack (4096+) requires an object hash pin. Use ADR 0013 §§4.2 and 14.3 for the exact keys and cache scope.
 
 So a theme costs **1 byte** (its id) and **0 bytes** when the template's default theme is wanted; the first palette
 override costs 5 bytes (`u n` + 4) and every further one 4. Slots are sent in any order; a slot sent twice keeps the last
@@ -2088,7 +2109,7 @@ A receiver that knows ext 67 and holds pack `pack_id` with the template:
 3. draws the result **pixel-identically** to the filled-in card the sender would have sent with the same theme, slots
    and overrides (the reference implementation tests this for every template).
 
-Otherwise (no ext 67, no such pack, no such template or theme, or a damaged payload) the receiver follows §19: it draws
+For field damage, apply §31.2 and ADR 0052. Otherwise (no ext 67, no such pack, or no such template or theme) the receiver follows §19: it draws
 what it has (`H` canvas, the map, QR and equipment chunks after the reference are normal chunks), lists the slot values it
 could decode as `label: value` text, and says so in a notice: which template and pack the message uses and that the
 starter pack should be installed or updated. A receiver that does not know ext 67 at all skips the chunk as any
@@ -2196,7 +2217,7 @@ SPEC section and the licence. An optional detached signature `manifest.json.sig`
 (64 bytes) over the exact bytes of `manifest.json` (`build_manifest.py --sign KEY.pem`; no private key is in the
 repository).
 
-A receiver updates as follows (reference: `scribe.dictupdate`, `python -m scribe.dictupdate`):
+For the alpha template library (including dictionary 7), §31.4 takes precedence over the online, RF and provisional installation paths in this section. Other dictionaries follow the update procedure below (reference: `scribe.dictupdate`, `python -m scribe.dictupdate`):
 
 1. **Conditional fetch** of the manifest: `If-None-Match` with the cached `ETag` and `If-Modified-Since` with the cached
    `Last-Modified`. `304 Not Modified` means the cached manifest is current; nothing else is fetched.
@@ -2310,6 +2331,42 @@ per table with only the columns that have values) and exposes the values as line
 wrapped lines of a field marks the omission in the form without truncating the decoded value. A form, field or code newer than
 the receiver's dictionary skips the record with a notice. A sender that cannot assume ext 68 sends the drawn form
 (§30.6's rule applies: send whichever form the receivers can show).
+
+### 32.6.1 Revision 2 and embedded forms
+
+Select the grammar by the first byte of the ext 68 payload. Revision 1 follows §32.6. Revision 2 uses the record below in either ext 68 or ext 67 slot 141, type 41. Carry exactly the same record bytes in either location. Unknown revisions skip the bounded record. Preserve the original bytes and continue with sibling chunks or slots.
+
+```text
+record = b 02, b flags, [binding], u form_id, u edition, [b drill],
+         u field_count, field_count × field
+binding = u dictionary_id, u dictionary_version, 32 bytes SHA-256 of dictionary file
+field = u field_id, b value_type, u byte_count, byte_count bytes
+table body = u row_count, row_count × (u cell_count, cell_count × field)
+```
+
+Bit 0 introduces the binding, bit 1 the drill byte (1 real, 2 exercise, 3 test), and bit 2 declares a bound drawing in the immediately following physical chunk on the same page. Writers clear bits 3–7. Readers ignore these bits. Future flags cannot introduce bytes or change this layout. Bit 2 is invalid in an embedded record. The existing core forms dictionary (ID 4, version 1) uses only the implicit binding. An explicit 4 v1 binding in revision 2 is invalid. Both the revision-1 record and the revision-2 implicit binding select that frozen snapshot. Every later core forms dictionary MUST set bit 0 and carry its registered ID, explicit version and the full 32-byte SHA-256 of the exact distributed dictionary file, including any final newline. For the current lineage this means ID 4 and version >1. A newly assigned core forms dictionary would carry its own ID and explicit binding from its first version. An absent binding always selects 4 v1, even when a newer version is installed. Form edition and dictionary version are positive and independent. Core forms have IDs 1–255. A non-core binding requires dictionary and form IDs ≥256. Verify the exact dictionary file against a trusted manifest before resolving its labels. When the ID and version are present locally but the file digest differs, reject that binding and mark the record unverified. Never use the conflicting labels or fall back to another version. Keep the received bytes. A genuinely missing dictionary, form or edition leaves fields available by numeric ID with an incomplete-view notice.
+
+All v2 integers use shortest §2 encodings. Field IDs and per-row column IDs are positive and strictly increasing. Each entry is independently bounded. A reader skips unknown types, retains unknown fields and columns, and continues. A malformed known value with a good outer length gets an inline error and the card notice “some fields could not be read”. Skip intact unknown fields silently. Broken row framing ends the readable portion of the bounded table. A duplicate or unordered top-level ID, invalid header, crossing the record boundary or trailing bytes prevents admission of the complete record. On loss of field framing, show the validated prefix and “damaged card”. A separately bounded sibling still starts at its original offset. A protected record containing a malformed field is unverified.
+
+| Type | Value body inside its byte count |
+|---:|---|
+| 1 | Exact UTF-8 bytes. |
+| 2 | Zigzag signed dimensionless scalar. |
+| 3 | Signed days since 2025-01-01 UTC. |
+| 4 | Unsigned minute (0–1439), byte zone (0 unspecified, 1 local, 2 UTC). |
+| 5 | Signed seconds since 2025-01-01T00:00:00Z. |
+| 6 | Unsigned enum code, unsigned positive Gregorian table version YYYYMMDD. |
+| 7 | Signed latitude and longitude in 1e-5 degrees, inclusive ±90°/±180°. |
+| 8 | Table as above. Each field ID inside a row is a column ID. Nested table cells stay opaque. |
+| 9 | One byte, 0 unchecked or 1 checked. Absent means unset. |
+| 10 | Unsigned count, then increasing positive unsigned selected IDs (at most 64). |
+| 11 | Byte-counted UTF-8 name and position (at most 128 bytes each, name nonempty), then signed seconds as type 5. Sender assertion only. |
+| 13 | Unsigned integer frequency in hertz. |
+| other | Opaque. Types 12 and 14 remain held for the separate selector decision. |
+
+The logical record limit is 65,536 bytes including revision. A UTF-8 string is at most 8,192 bytes. Admit at most 256 fields, 256 rows and 4,096 cells cumulatively per record, at most 32 cells per row. Check the enclosing length and work ledger before consuming each value. Preserve a bounded unknown form for a generic view. Resolve a bound drawing only after reproducing the exact logical pass-0 D payload from the pinned edition and comparing it with the adjacent admitted chunk. Otherwise keep the drawing visible. A v1-only reader skips the v2 record and displays the independent drawing.
+
+The grammar follows the ratified S2 field, edition, limit and fallback decisions. The explicit pinned core binding carries a later dictionary version. [Forms review #93](https://github.com/mattdrum/Scribe/pull/93)
 
 ### 32.7 Weather (dictionary 5)
 

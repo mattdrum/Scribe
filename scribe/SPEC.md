@@ -445,6 +445,15 @@ Sequences (slides, blinking, reveals) are `visible` tracks with step ease.
 Animation properties 6, 7 and 8 (rx, ry, rz in 1/1024 turn) rotate the 3D content drawn
 inside the object.
 
+TRACK property 9 reserves object color. Its absolute key value is the §2 paint reference
+(0 = none, otherwise palette slot + 1). Property 10 reserves progressive stroke reveal.
+Its absolute key is an integer `q` from 0 through 255, denoting `q / 255` of path length.
+Both use the existing signed value deltas, key times, easing and cycle rules. A reader
+MUST silently consume the counted keys of any unsupported property and continue with
+following content. Unsupported color leaves the authored paints intact. Unsupported
+reveal leaves the stroke fully drawn. Independently supported tracks still apply.
+The two reservations and their conformance vectors are specified in [ADR 0053](../docs/adr/0053-animation-color-and-path-reveal.md).
+
 ## 6. Standard tables (pre-installed)
 
 **Fonts** (Hershey, public domain): 0 futural, 1 futuram (bold), 2 rowmans, 3 rowmand,

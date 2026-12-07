@@ -1,0 +1,38 @@
+[
+  {
+    "count_uleb_hex": "00",
+    "entries": 0,
+    "decoded_bytes": 1,
+    "within_caps": false
+  },
+  {
+    "count_uleb_hex": "01",
+    "entries": 1,
+    "decoded_bytes": 1,
+    "within_caps": true
+  },
+  {
+    "count_uleb_hex": "c006",
+    "entries": 832,
+    "decoded_bytes": 606000,
+    "within_caps": true
+  },
+  {
+    "count_uleb_hex": "8020",
+    "entries": 4096,
+    "decoded_bytes": 4194304,
+    "within_caps": true
+  },
+  {
+    "count_uleb_hex": "8120",
+    "entries": 4097,
+    "decoded_bytes": 4194304,
+    "within_caps": false
+  },
+  {
+    "count_uleb_hex": "8020",
+    "entries": 4096,
+    "decoded_bytes": 4194305,
+    "within_caps": false
+  }
+]

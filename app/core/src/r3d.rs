@@ -16,6 +16,22 @@ fn geometry_cost(prims: usize, verts: usize) -> usize {
 type V3 = (f64, f64, f64);
 type M3 = [[f64; 3]; 3];
 
+#[derive(Clone, Copy)]
+pub(crate) struct AnnotationView {
+    matrix: M3,
+    origin: Pt,
+    scale: f64,
+    distance: f64,
+}
+
+impl AnnotationView {
+    pub(crate) fn project(&self, point: V3) -> (f64, f64) {
+        let q = mv(self.matrix, point);
+        let k = if self.distance == 0.0 { 1.0 } else { self.distance / (self.distance + q.2).max(1e-3) };
+        (self.origin.0 + self.scale * q.0 * k, self.origin.1 - self.scale * q.1 * k)
+    }
+}
+
 fn mm(a: M3, b: M3) -> M3 {
     let [b0, b1, b2] = b;
     a.map(|[x, y, z]| {
@@ -244,16 +260,14 @@ impl Scene {
     }
 
     /// Model point to screen, using the same camera as `project`. `root` is the draw's rotation.
+    pub(crate) fn annotation_view(&self, root: V3, origin: Pt, scale: f64) -> AnnotationView {
+        let (yaw, pitch, distance) = self.camera;
+        let matrix = mm(mm(rotm(pitch, 0.0, 0.0), rotm(0.0, -yaw, 0.0)), rotm(root.0, root.1, root.2));
+        AnnotationView { matrix, origin, scale, distance }
+    }
+
     pub fn project_point(&self, root: V3, p: V3, cx: f64, cy: f64, scale: f64) -> (f64, f64) {
-        let (yaw, pitch, dist) = self.camera;
-        let m = mm(mm(rotm(pitch, 0.0, 0.0), rotm(0.0, -yaw, 0.0)), rotm(root.0, root.1, root.2));
-        let q = mv(m, p);
-        if dist != 0.0 {
-            let k = dist / (dist + q.2).max(1e-3);
-            (cx + scale * q.0 * k, cy - scale * q.1 * k)
-        } else {
-            (cx + scale * q.0, cy - scale * q.1)
-        }
+        self.annotation_view(root, Pt(cx, cy), scale).project(p)
     }
 
     pub fn project<F: Fn(u64) -> V3>(

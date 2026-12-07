@@ -1,8 +1,11 @@
+import {animationPane, highlightObject, hiddenObject} from "./animation-pane.mjs";
+import {arrowPath, circlePath} from "./shape-tools.mjs";
+import { LIB2, LIB5, LIB10, userSymbolIds } from "./editor-model.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
 import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
 import { DocumentSession } from "./document-session.mjs";
-import { blankDoc, hitStack, nudge, removeIds, resolve, measureProjections, boxes } from "./editor-model.mjs";
+import { blankDoc, declareSymbolLibrary, hitStack, nudge, removeIds, resolve, measureProjections, boxes } from "./editor-model.mjs";
 import {bindStarterLibrary, starterSpec, previewStarter} from "./starter-library.mjs";
 export {previewStarter};
 // View/Edit for the same SCRIBE document. The drawing is the decoded op list;
@@ -16,7 +19,7 @@ const PALETTE = ["#000000", "#ffffff", "#808080", "#c0c0c0", "#ff0000", "#800000
   "#00ff00", "#008000", "#00ffff", "#008080", "#0000ff", "#000080", "#ff00ff", "#800080"];
 const TOOLS = [
   ["select", "Select"], ["pan", "Pan"], ["line", "Line"], ["polyline", "Polyline"],
-  ["rect", "Rect"], ["ellipse", "Ellipse"], ["arc", "Arc"], ["text", "Text"],
+  ["rect", "Rect"], ["ellipse", "Ellipse"], ["circle","Circle"], ["arc", "Arc"], ["text", "Text"],
   ["arrow", "Arrow"], ["icon", "Icon"], ["pin", "Pin"], ["path", "Path"],
   ["chart", "Chart"], ["qr", "QR"], ["image", "Image"], ["dim", "Dim"],
 ];
@@ -39,22 +42,66 @@ const editor = {
   thread: [],
   sourceAdmitted: false,
   underBytes: null,
-  icon: 128,
 };
 
 let api = null;
 const $ = (id) => document.getElementById(id);
 
+let animation;
+export function previewing() { return Boolean(animation?.locked); }
+export function seekPlayback(seconds) { api.player.seek(seconds); }
 export function bind(coreApi) {
   api = coreApi;
+  animation = animationPane($("animation-pane"), {
+    model: () => editor.doc, player:api.player, paint(seconds) {
+      api.paintAnimationFrame(seconds);
+      if (api.current) measureProjections(editor.doc, api.current.view, seconds);
+      paintOverlay();
+    }, canvas:$("stage"),
+    change(edit) {
+      const proposed = editor.session.model;
+      edit(proposed); editor.doc = proposed; touch(); return refresh();
+    },
+    highlight(id, time) {
+      const raw = editor.session.preview(hiddenObject(editor.session.model, id));
+      const view = api.viewOf(raw, time, api.current.page ?? 0, api.current.extra);
+      highlightObject($("viewport").querySelector("svg"), view.svg);
+    },
+  });
   bindFormEntry($("fill-form"),{
     model:()=>editor.doc, info:api.formInfo,
+    onClose() {
+      $("tools").hidden = false;
+      $("stage").focus({preventScroll:true});
+      $("stage").scrollIntoView({block:"nearest"});
+    },
     async commit(index,chunk){
       if(index===null)editor.doc.chunks.push(chunk);else editor.doc.chunks[index]=chunk;
       touch();
       return refresh();
     }
   });
+  $("freehand-study").onclick = async () => {
+    const session = editor.session;
+    if (!session) return;
+    const {openFreehand} = await import("./freehand/dialog.mjs");
+    const header = session.model.chunks.find(c => c.type === "H");
+    if (!header || session !== editor.session) return;
+    openFreehand({
+      width: header.w, height: header.h, encode: api.encode,
+      background: () => api.viewOf(fileBytes(), 0, api.current?.page ?? 0, api.current?.extra).svg,
+      render: ops => api.viewOf(api.encode({...blankDoc(header.w,header.h),chunks:[
+        {...header,bg:2}, {type:"D",pass:0,cmode:0,ops}]}),0,0,null).svg,
+      accept: async ops => {
+        if (editor.session !== session) return false;
+        for (const op of ops) if (op[0] === "USE") declareSymbolLibrary(editor.doc,op[1]);
+        insertDraw(ops);
+        touch();
+        return await refresh();
+      },
+      undo: () => { if (session === editor.session) undo(); }
+    });
+  };
   buildTools();
   $("mode").onclick = () => setMode(editor.mode === "edit" ? "view" : "edit");
   $("newdoc").onclick = () => { if (api.canReplace()) newDocument(); };
@@ -69,6 +116,7 @@ export function bind(coreApi) {
   $("annotate").onclick = () => spawn(2);
   $("share").onclick = () => share();
   $("lookup").addEventListener("input", onLookup);
+  $("lookup-custom").disabled = true;
   $("lookup-custom").onclick = () => keepWording();
   $("dict-update").onclick = () => runUpdate();
   $("tn-pack").onclick = () => downloadTennessee();
@@ -86,6 +134,7 @@ export function bind(coreApi) {
 
 export function onOpened() {
   if (!api.current) return;
+  setMode("view");
   editor.session=openSession(api.current.bytes);
   editor.originalVerified=api.current.view?.verified;
   try {
@@ -103,7 +152,7 @@ export function onOpened() {
   // Editing a salvage preview must not mint a reference to the preview.
   // Explicit New/Card creation starts a different, locally authored document.
   editor.sourceAdmitted = !!state?.id4;
-  $("save-original").hidden=true;
+  $("save-original").disabled=!editor.sourceAdmitted;
   signatureStatus();
   measureProjections(editor.doc,api.current.view);
   paintAccount(api.current.bytes, state);
@@ -129,13 +178,19 @@ export function hasDrawingEdits() {
   return Boolean(draft?.a && draft.b && (draft.kind !== "move" || draft.sel) &&
     (draft.a[0] !== draft.b[0] || draft.a[1] !== draft.b[1]));
 }
+export function hasValidCard() { return editor.sourceAdmitted; }
+export function differsFromReceipt() { return Boolean(editor.session?.changed); }
 export function editing() { return editor.mode === "edit"; }
 export function toolIsPan() { return editor.tool === "pan"; }
 
 export function pointerDown(e) {
   if (editor.mode !== "edit" || editor.tool === "pan" || e.button !== 0 || e.altKey) return false;
-  if (!editor.doc) newDocument();
+  if (!editor.sourceAdmitted) return false;
   const p = canvasPoint(e);
+  if (editor.tool==="arrow" && editor.draft?.kind==="bend") {
+    commitBox("arrow",editor.draft.a,editor.draft.b,p);
+    return true;
+  }
   if (editor.tool === "select") {
     editor.selected = hit(p);
     editor.session.select(editor.selected);
@@ -176,7 +231,8 @@ export function pointerDown(e) {
 
 export function pointerMove(e) {
   if (!editor.draft || !editor.draft.a) return false;
-  editor.draft.b = canvasPoint(e);
+  if(editor.draft.kind==="bend") editor.draft.control=canvasPoint(e);
+  else editor.draft.b = canvasPoint(e);
   paintOverlay();
   return true;
 }
@@ -191,7 +247,14 @@ export function pointerUp(e) {
     paintOverlay();
     return true;
   }
-  if (d.kind === "line" || d.kind === "arrow" || d.kind === "rect" || d.kind === "ellipse") {
+  if (d.kind === "bend") return true;
+  if (["line","arrow","rect","circle","ellipse"].includes(d.kind)) {
+    d.b = canvasPoint(e);
+    if (d.kind==="arrow" && $("arrow-curved").checked && (d.a[0]!==d.b[0] || d.a[1]!==d.b[1])) {
+      editor.draft={kind:"bend",a:d.a,b:d.b,control:[(d.a[0]+d.b[0])/2,(d.a[1]+d.b[1])/2]};
+      $("arrow-guide").textContent="Tap the control point.";
+      paintOverlay();return true;
+    }
     if (d.a[0] !== d.b[0] || d.a[1] !== d.b[1]) commitBox(d.kind, d.a, d.b);
     else { editor.draft = null; paintOverlay(); }
     return true;
@@ -213,6 +276,7 @@ export function finishGesture() {
 }
 
 function buildTools() {
+  $("arrow-curved").onchange=()=>{editor.draft=null;markTool();paintOverlay();};
   const row = $("tool-row");
   for (const [id, label] of TOOLS) {
     const b = document.createElement("button");
@@ -265,6 +329,21 @@ function chooseTool(id) {
   paintOverlay();
 }
 function markTool() {
+  $("arrow-options").hidden=editor.tool!=="arrow";
+  $("arrow-guide").textContent=$("arrow-curved").checked?"Drag tail to head, then tap the control point.":"Drag tail to head.";
+  $("symbol-options").hidden=editor.tool!=="icon";
+  if(editor.tool==="icon"){
+    const pick=$("symbol-pick"), previous=pick.value;
+    pick.replaceChildren();
+    const own=editor.doc ? userSymbolIds(editor.doc).map(id=>[id,"Symbol "+id]) : [];
+    for(const [label,entries] of [["Drawing",LIB2],["Map and field",LIB10],["Schematic",LIB5],["This drawing",own]]){
+      if(!entries.length)continue;
+      const group=document.createElement("optgroup");group.label=label;
+      for(const [id,name] of entries)group.append(new Option(name+" · "+id,String(id)));
+      pick.append(group);
+    }
+    if([...pick.options].some(o=>o.value===previous)) pick.value=previous;
+  }
   $("tool-choice").value = editor.tool;
   document.querySelectorAll("#tool-row button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === editor.tool));
   $("stage").classList.toggle("editing", editor.mode === "edit" && editor.tool !== "pan");
@@ -273,7 +352,17 @@ function markTool() {
 function setMode(mode) {
   editor.mode = mode;
   $("tools").hidden = $("layer-panel").hidden = mode !== "edit";
-  $("mode").textContent = mode === "edit" ? "View" : "Edit";
+  $("mode").textContent = mode === "edit" ? "Done" : "Edit";
+  $("mode").title = mode === "edit" ? "Keep changes and return to view mode" : "Edit this card";
+  $("editing-banner").hidden = mode !== "edit";
+  $("blocks").inert = $("gallery-templates").inert = mode !== "edit";
+  document.body.classList.toggle("card-edit", mode === "edit");
+  editor.draft = editor.selected = null;
+  animation?.mode(mode === "edit");
+  if (api?.current && editor.session) api.paintAnimationFrame(0);
+  animation?.mark();
+  $("lookup-custom").disabled = !editing() || !$("lookup").value.trim();
+  for (const button of $("lookup-hits").querySelectorAll("button")) button.disabled = !editing();
   $("mode-label").textContent = mode === "edit" ? "editor" : "viewer";
   markTool();
   paintOverlay();
@@ -356,13 +445,14 @@ function addLayer() {
   refresh();
 }
 
-function commitBox(kind, a, b) {
+function commitBox(kind, a, b, control=null) {
   touch();
   const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
   const w = Math.abs(b[0] - a[0]), h = Math.abs(b[1] - a[1]);
   const list = ops();
   if (kind === "line") list.push(...paint(), ["MOVE", [a[0], a[1]]], ["LINE", [b[0], b[1]]]);
-  else if (kind === "arrow") list.push(...paint(), ["MARKERS", 0, 1, 14], ["MOVE", [a[0], a[1]]], ["LINE", [b[0], b[1]]], ["MARKERS", 0, 0, 0]);
+  else if (kind === "arrow") list.push(...paint(), ...arrowPath(a,b,$("arrow-head").value,control));
+  else if (kind === "circle") list.push(...paint(),circlePath(a,b));
   else if (kind === "rect") list.push(...paint(), ["RECT", [x, y], w, h]);
   else if (kind === "ellipse") list.push(...paint(), ["ELLIPSE", [Math.trunc(x + w / 2), Math.trunc(y + h / 2)], Math.max(Math.trunc(w / 2), 1), Math.max(Math.trunc(h / 2), 1)]);
   editor.draft = null;
@@ -402,8 +492,11 @@ function placeText(p) {
 
 function placeIcon(p) {
   touch();
-  ops().push(["PUSH"],["WIDTH",editor.width],["USE", editor.icon, [p[0], p[1]], 16],["POP"]);
-  editor.icon = editor.icon >= 135 ? 128 : editor.icon + 1;
+  const id=Number($("symbol-pick").value);
+  const size=Math.max(1,Math.min(1024,Math.round(Number($("symbol-size").value)||16)));
+  const angle=Math.round((Number($("symbol-angle").value)||0)*1024/360);
+  declareSymbolLibrary(editor.doc,id);
+  ops().push(["PUSH"],["WIDTH",editor.width],["TRANSLATE",...p],["ROTATE",angle],["USE",id,[0,0],size],["POP"]);
   refresh();
 }
 
@@ -576,11 +669,11 @@ function refresh(confirmed=false){
   editor.dirty=editor.session.changed;
   const saved=fileBytes(),bytes=previewBytes();
   signatureStatus();
-  $("save-original").hidden=!editor.session.changed;
+  $("save-original").disabled=!editor.sourceAdmitted;
   if (api.current) {
     api.current.bytes = saved;
-    api.current.view = api.viewOf(bytes, 0, api.current.page ?? 0, api.current.extra);
-    measureProjections(editor.doc,api.current.view);
+    api.current.view = api.viewOf(bytes, animation.time, api.current.page ?? 0, api.current.extra);
+    measureProjections(editor.doc,api.current.view,animation.time);
     api.show(api.current.view, bytes);
   }
   const state = inspectReferences(saved, editor.sourceAdmitted);
@@ -589,6 +682,7 @@ function refresh(confirmed=false){
   paintThread(state);
   paintOverlay();
   if (editor.underBytes) paintUnder();
+  animation.sync();
   if(failure)$("file-save-result").textContent=failure;
   return !failure;
 }
@@ -750,11 +844,21 @@ function paintPlacement(){
   });
 }
 function paintOverlay() {
-  $("undo").disabled = !editor.session?.canUndo;
-  $("redo").disabled = !editor.session?.canRedo;
-  $("del").disabled = !editor.selected;
+  $("undo").disabled = !editing() || !editor.session?.canUndo;
+  $("redo").disabled = !editing() || !editor.session?.canRedo;
+  $("del").disabled = !editor.selected || !editor.sourceAdmitted;
+  for (const id of ["mode", "add-layer", "fill-form", "png", "svg", "share"]) $(id).disabled = !editor.sourceAdmitted;
+  for (const tool of $("tool-row").children) {
+    tool.disabled = !editing() || !editor.sourceAdmitted;
+    if (!editing()) tool.dataset.reason = "Choose Edit to use the drawing tools";
+    else delete tool.dataset.reason;
+  }
+  $("tool-choice").disabled = !editing() || !editor.sourceAdmitted;
+  $("style-open").disabled = !editing();
   if(!editor.draft || editor.draft.kind==="move")paintPlacement();
-  $("finish-path").hidden = !editing() || !["path", "polyline"].includes(editor.draft?.kind) || editor.draft.pts.length < 2;
+  if (!editing()) $("placement").hidden = true;
+  $("finish-path").hidden = !editing();
+  $("finish-path").disabled = !["path", "polyline"].includes(editor.draft?.kind) || editor.draft.pts.length < 2;
   const svg = $("overlay");
   const view = api.current && api.current.view;
   const w = view ? view.width : 800;
@@ -770,6 +874,8 @@ function paintOverlay() {
   }
   const d = editor.draft;
   const line = (a, b) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#ffb703" stroke-width="1.5" fill="none"/>`;
+  if(d?.kind==="bend")body+=`<path d="M${d.a.join(" ")} Q${d.control.join(" ")} ${d.b.join(" ")}" fill="none" stroke="currentColor"/>`;
+  if(d?.kind==="circle") body+=`<circle cx="${d.a[0]}" cy="${d.a[1]}" r="${circlePath(d.a,d.b)[2]}" fill="none" stroke="currentColor"/>`;
   if (d && d.a && d.b && (d.kind === "line" || d.kind === "arrow" || d.kind === "move")) body += line(d.a, d.b);
   if (d && d.a && d.b && (d.kind === "rect" || d.kind === "ellipse")) {
     const x = Math.min(d.a[0], d.b[0]), y = Math.min(d.a[1], d.b[1]);
@@ -800,13 +906,13 @@ function canvasPoint(e) {
 }
 
 function onKey(e) {
-  if (editor.mode !== "edit" || $("document").hidden || document.querySelector("dialog[open]") ||
+  if (previewing() || editor.mode !== "edit" || $("document").hidden || document.querySelector("dialog[open]") ||
       e.target.matches("input, select, textarea, [contenteditable=true]")) return;
-  if ((e.metaKey || e.ctrlKey) && e.key === "z") { e.preventDefault(); undo(); }
-  if ((e.metaKey || e.ctrlKey) && (e.key === "y" || (e.shiftKey && e.key === "Z"))) { e.preventDefault(); redo(); }
+  if ((e.metaKey || e.ctrlKey) && e.key === "z") { e.preventDefault(); $("undo").click(); }
+  if ((e.metaKey || e.ctrlKey) && (e.key === "y" || (e.shiftKey && e.key === "Z"))) { e.preventDefault(); $("redo").click(); }
   if (e.key === "Escape") { editor.draft = null; paintOverlay(); }
-  if (e.key === "Enter") finishGesture();
-  if (e.key === "Delete" || e.key === "Backspace") { if (document.activeElement === $("stage") || document.activeElement === document.body) removeSelected(); }
+  if (e.key === "Enter" && e.target.tagName !== "BUTTON") $("finish-path").click();
+  if (e.key === "Delete" || e.key === "Backspace") { if (document.activeElement === $("stage") || document.activeElement === document.body) $("del").click(); }
 }
 
 function uPush(o, v) {
@@ -895,6 +1001,7 @@ function account(bytes) {
 let lookupTimer = 0;
 let lookupGen = 0;
 function onLookup() {
+  $("lookup-custom").disabled = !editing() || !$("lookup").value.trim();
   clearTimeout(lookupTimer);
   lookupTimer = setTimeout(async () => {
     const gen = ++lookupGen;
@@ -919,6 +1026,7 @@ function onLookup() {
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = `${hit.text} · ${hit.kind} ${hit.score.toFixed(2)}`;
+      b.disabled = !editing();
       b.onclick = () => insertHit(hit);
       li.appendChild(b);
       ul.appendChild(li);

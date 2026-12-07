@@ -27,8 +27,9 @@ export function showDrawingText(section, text) {
 
 let activeReview = null;
 export function reviewTransmission({bytes, text, call, mode, action, sourceName, originalText = "", formReview = false}, viewOf) {
-  if (activeReview) return Promise.resolve(false);
   const section = $("send-review"), trigger = document.activeElement;
+  // A new request cancels the previous one. Confirmation belongs to this review alone.
+  activeReview?.(false);
   const chat = !bytes && trigger?.closest("[data-monitor=threads]");
   const pane = chat || document.querySelector(".desk-composer") || $("radio") || document.querySelector("main.app-shell");
   const render = page => viewOf(bytes, page);

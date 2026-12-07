@@ -215,6 +215,7 @@ pub(crate) struct St {
     pub map_outer: ClipStack,
     pub hidden: bool,
     pub rot3: (f64, f64, f64),
+    pub dim_view: Option<crate::r3d::AnnotationView>,
     pub mapopt: MapOpt,
 }
 
@@ -223,7 +224,7 @@ impl St {
         Self {
             fill: 0, stroke: 1, width: 2.0, font: 0, tsize: 20.0, talign: 0, tcolor: 1,
             capjoin: 0, dash: Arc::from([]), alpha: 255.0, local_alpha: 255.0, object_opacity: 1.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
-            clips: None, map: None, map_outer: None, hidden: false, rot3: (0.0, 0.0, 0.0),
+            clips: None, map: None, map_outer: None, hidden: false, rot3: (0.0, 0.0, 0.0), dim_view: None,
             mapopt: MapOpt::default(),
         }
     }
@@ -285,6 +286,7 @@ pub struct RenderOpts {
 }
 
 pub struct Rendered {
+    pub extra_fields: Vec<Value>,
     pub svg: String,
     pub width: i32,
     pub height: i32,
@@ -338,7 +340,6 @@ enum ObjectUndo {
 struct ObjectCheckpoint {
     st: St,
     mark: Option<String>,
-    d3: Option<((f64, f64, f64), f64, f64, f64)>,
     // commands, rasters, tags, links, components, tile plans, attributions,
     // collision boxes, city labels and reference labels.
     lengths: [usize; 11],
@@ -385,7 +386,6 @@ pub(crate) struct Interp {
     mark: Option<String>,
     patterns: HashMap<u64, (f64, f64, Vec<Cmd>)>,
     badge: Option<bool>,
-    pub(crate) d3: Option<((f64, f64, f64), f64, f64, f64)>,
     pub(crate) bg: (u8, u8, u8),
     steps: u64,
     pub(crate) local_maps: bool,
@@ -459,7 +459,6 @@ impl Interp {
             mark: None,
             patterns: HashMap::new(),
             badge: None,
-            d3: None,
             bg: (255, 255, 255),
             steps: 0,
             local_maps: false,
@@ -476,7 +475,7 @@ impl Interp {
     fn begin_object(&mut self) -> ObjectCheckpoint {
         self.object_depth = self.object_depth.saturating_add(1);
         ObjectCheckpoint {
-            st: self.st.clone(), mark: self.mark.clone(), d3: self.d3,
+            st: self.st.clone(), mark: self.mark.clone(),
             lengths: [self.cmds.len(), self.rasters.len(), self.tags.len(),
                       self.links.len(), self.components.len(), self.tile_plans.len(),
                       self.attributions.len(), self.labels.len(), self.reference_cities.len(),
@@ -512,7 +511,6 @@ impl Interp {
             }
             self.st = checkpoint.st;
             self.mark = checkpoint.mark;
-            self.d3 = checkpoint.d3;
             let [cmds, rasters, tags, links, components, plans, credits, labels, cities, refs, projections] = checkpoint.lengths;
             self.cmds.truncate(cmds);
             self.rasters.truncate(rasters);
@@ -795,14 +793,14 @@ impl Interp {
         if !self.spend(s.len().saturating_mul(8)) { return; }
         let ta = talign.unwrap_or(self.st.talign);
         let drafted = |ch: char| matches!(ch, '°' | '±' | '⌀' | 'Ω' | 'λ');
-        if s.chars().any(|ch| !drafted(ch) && !hershey::has_char(self.st.font.min(19), ch)) {
+        if s.chars().any(|ch| !drafted(ch) && !hershey::has_char(self.st.font, ch)) {
             self.note_once("a character is outside the Hershey set (drawn with the stroke font where possible)");
         }
         if s.chars().any(drafted) {
             self.mixed_text(x, y, s, ta, width_mul);
             return;
         }
-        let fid = self.st.font.min(19);
+        let fid = self.st.font;
         if !hershey::admit_strokes(fid, s, |units| self.spend(units)) { return; }
         let (lines, _) = hershey::place(fid, s, x, y, self.st.tsize, ta);
         let mut segs = Vec::new();
@@ -853,7 +851,7 @@ impl Interp {
         }
         if !self.spend(text.len().saturating_mul(8)) { return; }
         let size = self.st.tsize.max(6.0);
-        let tw = hershey::advance_width(self.st.font.min(19), text, size).max(8.0);
+        let tw = hershey::advance_width(self.st.font, text, size).max(8.0);
         let th = size;
         let gap = th * 0.8;
         let frame = self.st.map.clone();
@@ -912,7 +910,7 @@ impl Interp {
     fn sender_map_text(&mut self, x: f64, y: f64, text: &str) {
         if !self.reference_text.is_empty() && self.reference_work(self.reference_text.len()) && self.spend(text.len()) {
             let size = self.st.tsize;
-            let width = hershey::advance_width(self.st.font.min(19), text, size);
+            let width = hershey::advance_width(self.st.font, text, size);
             let bounds = self.text_bounds((x-2., y-size-2., width+4., size+5.));
             for (r, cmds) in &self.reference_text {
                 if r[0] < bounds[2] && r[2] > bounds[0] && r[1] < bounds[3] && r[3] > bounds[1] {
@@ -981,7 +979,7 @@ impl Interp {
         }
         let measured: Vec<_> = parts.iter().map(|(drafted, run)| {
             if *drafted { run.chars().count() as f64 * size * 0.7 }
-            else { hershey::advance_width(self.st.font.min(19), run, size) }
+            else { hershey::advance_width(self.st.font, run, size) }
         }).collect();
         let total: f64 = measured.iter().sum();
         let ha = ta & 3;
@@ -1019,7 +1017,7 @@ impl Interp {
     }
 
     fn text_plain(&mut self, x: f64, y: f64, s: &str, ta: u8, width_mul: f64) {
-        let fid = self.st.font.min(19);
+        let fid = self.st.font;
         if !hershey::admit_strokes(fid, s, |units| self.spend(units)) { return; }
         let (lines, _) = hershey::place(fid, s, x, y, self.st.tsize, ta);
         let mut segs = Vec::new();
@@ -1196,7 +1194,8 @@ impl Interp {
             let previous_pen = cp;
             let mut render_object = || -> ObjectResult {
             match name {
-                "NOP" | "END" | "OBJ_END" | "TIMELINE" | "TRACK" => {
+                "OBJ_END" => self.st.dim_view = None,
+                "NOP" | "END" | "TIMELINE" | "TRACK" => {
                     if name == "TIMELINE" || name == "TRACK" {
                         // recorded in the first pass
                     }
@@ -1397,6 +1396,7 @@ impl Interp {
                     }
                 }
                 "OBJ" => {
+                    self.st.dim_view = None;
                     let oid = nu(a.get(1).unwrap_or(&Value::Null));
                     let p = npt(a.get(2).unwrap_or(&Value::Null));
                     let key_work = self.tracks.get(&oid).map_or(0, |props| {
@@ -1729,7 +1729,7 @@ impl Interp {
         }
         let ltot = *cum.last().unwrap();
         let k = self.st.tsize / hershey::CAP;
-        let widths: Vec<f64> = s.chars().map(|ch| hershey::advance_width(self.st.font.min(19), &ch.to_string(), self.st.tsize)).collect();
+        let widths: Vec<f64> = s.chars().map(|ch| hershey::advance_width(self.st.font, &ch.to_string(), self.st.tsize)).collect();
         let wt: f64 = widths.iter().sum();
         let s0 = offset + if align == 0 { 0.0 } else if align == 1 { (ltot - wt) / 2.0 } else { ltot - wt };
         let at = |d: f64| -> (Pt, f64) {
@@ -1759,7 +1759,7 @@ impl Interp {
         for (ch, wch) in s.chars().zip(widths.iter()) {
             let ((cx, cy), ang) = { let (p, a) = at(pos + wch / 2.0); ((p.0, p.1), a) };
             let (ca, sa) = (ang.cos(), ang.sin());
-            let fid = self.st.font.min(19);
+            let fid = self.st.font;
             if !self.spend(hershey::glyph_work(fid, ch).saturating_mul(4)) { return; }
             let (_, strokes) = hershey::text_layout(fid, &ch.to_string());
             for stroke in strokes {
@@ -2488,12 +2488,12 @@ impl Interp {
     }
 
     fn draw3d(&mut self, gid: u64, pos: Pt, sc16: f64, mode: u64, source: Option<&str>) {
-        self.d3 = None;
+        self.st.dim_view = None;
         if self.st.hidden {
             return;
         }
         let sc16 = if self.scene.camera.2 == 0.0 && self.view_dist_mul > 0.0 { sc16 / self.view_dist_mul } else { sc16 };
-        self.d3 = Some((self.st.rot3, pos.0, pos.1, sc16 / 16.0));
+        self.st.dim_view = Some(self.scene.annotation_view(self.st.rot3, pos, sc16 / 16.0));
         let tick = self.t * 100.0;
         let tracks = &self.tracks;
         let prims = self.scene.project(gid, self.st.rot3, |oid| {
@@ -2957,7 +2957,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         Err(e) => {
             return Rendered {
                 svg: format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"420\" height=\"80\"><text x=\"8\" y=\"28\" font-family=\"sans-serif\" font-size=\"14\">{e}</text></svg>"),
-                width: 420, height: 80, notices: vec![e.to_string()], audio: json!([]), gpx: String::new(),
+                extra_fields: Vec::new(), width: 420, height: 80, notices: vec![e.to_string()], audio: json!([]), gpx: String::new(),
                 spice: String::new(), pages: vec![], timeline: Value::Null, links: json!([]), components: vec![], projections: vec![], tiles: json!([]),                 credits: vec![],
                 verified: None,
             };
@@ -2989,9 +2989,9 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         }
     }
     let mut extra_notices = Vec::new();
-    if !fuel::denied() {
-        crate::starter::expand(&mut chunks, &mut extra_notices);
-    }
+    let extra_fields = if fuel::denied() { Vec::new() } else {
+        crate::starter::expand(&mut chunks, &mut extra_notices)
+    };
     if !extra.is_empty() && fuel::charge(chunks.len()) {
         if let Ok(mut ex) = decode::decode(extra, Policy::BestEffort) {
             let have: HashSet<(u64, u64)> = chunks.iter()
@@ -3269,7 +3269,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         }
     }
     Rendered {
-        svg, width: w, height: h, notices, audio: Value::Array(audio), gpx, spice,
+        svg, width: w, height: h, notices, extra_fields, audio: Value::Array(audio), gpx, spice,
         pages, timeline, links: Value::Array(it.links), components: it.components, projections: it.projections, tiles: Value::Array(it.tile_plans),
         credits,
         verified: it.badge,
@@ -3315,6 +3315,20 @@ impl Interp {
 #[cfg(test)]
 mod numeric_render_tests {
     use super::*;
+
+    #[test]
+    fn dimensions_require_a_model_draw_in_the_current_object() {
+        let _fuel = fuel::Scope::enter();
+        let mut i = Interp::new(0.0);
+        let op = json!(["XOP", 64, {"$hex":"01000000140000"}]);
+        i.exec(&[op.clone(), op.clone()]);
+        assert!(i.cmds.is_empty());
+        assert_eq!(i.incomplete.iter().filter(|n| n.contains("DIMS_NO_CONTEXT")).count(), 1);
+        i.exec(&[json!(["M3_DRAW", 1, [50, 50], 16, 0]), json!(["PUSH"]), json!(["OBJ", 2, [0, 0]]), op.clone()]);
+        assert!(i.cmds.is_empty());
+        i.exec(&[json!(["M3_DRAW", 1, [50, 50], 16, 0]), op]);
+        assert!(!i.cmds.is_empty());
+    }
 
     #[test]
     fn dimension_program_is_lazy_and_reuses_parsed_items() {

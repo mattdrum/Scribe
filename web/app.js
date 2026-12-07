@@ -1,3 +1,5 @@
+import {animationPane, hiddenObject, highlightObject} from "./animation-pane.mjs";
+import {arrowPath, circlePath} from "./shape-tools.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
 import { measureProjections } from "./model.js";
@@ -15,22 +17,24 @@ import { createPageNav } from "./pages.mjs";
 import { downloadBytes, formatBytes, loadCore } from "./core.js";
 import { MAX_INPUT_BYTES, checkInputSize, fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
 import { animatedGif, checkRasterSize, recordWebm, webmType } from "./animation.js";
-import { prepareScore, previewDuration, previewFps, scheduleScore } from "./audio.js";
+import {cardPlayback} from "./card-playback.mjs";
 import {
   LIB2, LIB5, LIB10, airtime, appendOps, blankDoc, boxes, buildTree, clone, convertRepeats,
   declareSymbolLibrary, defaultMap, dimHex, drawingPages, duplicateIds, filterHidden, findMap, groupIds, hitStack, hitsIn, lonLat,
   makeSymbol, nextUserId, nudge, objectOps, pageSize, pngSize, removeIds, reorder, repeatedKeys,
-  resolve, scaleSelection, setRotate, setTranslate, summary, symbolsInUse, toHex, ungroup, userSymbolIds,
+  resolve, scaleSelection, setRotate, setTranslate, summary, symbolsInUse, span, toHex, ungroup, userSymbolIds,
 } from "./model.js";
 
 const showMapDetail = mapDetail();
 let exporting = false;
-let cardForm;
+let cardForm, updateRadio, animation;
+let admitted = false, fieldsValid = true;
 const $ = (id) => document.getElementById(id);
 const pageNav = createPageNav(showPage);
+const player = cardPlayback($("playback"), seek, error => setStatus(error.message));
 const TOOLS = [
   ["select", "Select"], ["line", "Line"], ["polyline", "Polyline"], ["rect", "Rect"],
-  ["ellipse", "Ellipse"], ["arc", "Arc"], ["text", "Text"], ["arrow", "Arrow"],
+  ["ellipse", "Ellipse"], ["circle","Circle"], ["arc", "Arc"], ["text", "Text"], ["arrow", "Arrow"],
   ["icon", "Icon"], ["part", "Schematic"], ["pin", "Pin"], ["path", "Path"], ["chart", "Chart"],
   ["qr", "QR"], ["image", "Image"], ["dim", "Dim"],
 ];
@@ -38,6 +42,7 @@ const TOOLS = [
 const toolHints = {
   select: "Select · Tap an object to edit it or drag it to move. Tap again to cycle layers.",
   rect: "Rectangle · Drag from one corner to the opposite corner.",
+  circle: "Circle · Drag from its centre to its rim.",
   ellipse: "Ellipse · Drag across the area the ellipse should fill.",
   line: "Line · Drag from the start to the end.",
   arrow: "Arrow · Drag toward the arrowhead.",
@@ -61,9 +66,10 @@ function updateGuide() {
   const arcSteps = ["Tap the centre.","Tap the start of the arc.","Tap the end of the arc."];
   $("tool-hint").textContent = state.tool === "arc" ? "Arc · " + arcSteps[count] :
     toolHints[state.tool] + (multi && count ? " Points placed: " + count : "");
-  $("finish-points").hidden = !multi;
-  $("finish-points").disabled = count < 2;
-  $("cancel-points").hidden = !count;
+  $("finish-points").hidden = false;
+  $("finish-points").disabled = !multi || count < 2;
+  $("cancel-points").hidden = false;
+  $("cancel-points").disabled = !count;
 }
 
 const state = {
@@ -96,6 +102,7 @@ const state = {
   points: [],
   drag: null,
   clipboard: null,
+  editing: false,
   viewOnly: false,
   nudges: new Map(),
   orbit: { yaw: 0, pitch: 0, zoom: 0 },
@@ -104,8 +111,6 @@ const state = {
   received: null,
   bytes: null,
   view: null,
-  raf: 0,
-  actx: null,
 };
 
 function setStatus(text) {
@@ -207,7 +212,7 @@ function refresh(message, { updateProperties = true, confirmed=false } = {}) {
     state.dirty=state.session.changed;
     state.bytes=state.session.encode();
     state.displayBytes=state.nudges.size || drag ? state.session.preview(previewDoc()) : state.bytes;
-    $("save-original").hidden=!state.received || !state.session.changed;
+    $("save-original").disabled=!state.received;
     showBytes(state.displayBytes);
   } catch (err) {
     restoreEntry(state.pending);state.pending=null;
@@ -269,7 +274,7 @@ function indexCommands(account) {
 
 function showPage(page) {
   if (!state.bytes || state.page === page) return;
-  stopPlay();
+  player.reset();
   state.page = page;
   state.time = 0;
   $("scrub").value = "0";
@@ -292,7 +297,7 @@ function showBytes(bytes) {
   formRecordStatus($("form-version"),state.doc);
   const info = receiver(bytes, state.time || 0);
   state.view = info;
-  measureProjections(state.doc,info);
+  measureProjections(state.doc,info,state.time);
   const account = JSON.parse(state.api.inspect(state.bytes));
   indexCommands(account);
   if (bytes === state.received && !state.receipt) {
@@ -318,6 +323,10 @@ function showBytes(bytes) {
     tr.innerHTML = `<td>${row.type}</td><td>${row.bytes}</td>`;
     body.append(tr);
   }
+  const extra = $("extra-fields");
+  const rowsToShow = info.extra_fields || [];
+  extra.hidden = !rowsToShow.length;
+  extra.querySelector("pre").textContent = rowsToShow.map(row => `${row.label}: ${row.value}`).join("\n");
   const notes = $("warnings");
   notes.innerHTML = "";
   const list = []
@@ -340,21 +349,18 @@ function showBytes(bytes) {
       notes.append(p);
     }
   }
-  const timeline = info.timeline?.duration_ms || 0;
-  state.score = prepareScore(info.audio, state.doc);
-  const visual = previewDuration(timeline / 1000);
-  state.duration = Math.max(visual, state.score.duration);
-  if (state.score.limited || visual < timeline / 1000) {
+  const media = player.configure(info, state.doc);
+  state.duration = media.duration;
+  if (media.limited) {
     const warning = document.createElement("p");
     warning.className = "warn";
     warning.textContent = "Playback stops at the receiver’s preview limit.";
     notes.append(warning);
   }
-  $("play").disabled = !state.duration;
-  $("scrub").disabled = !state.duration;
+  $("scrub").hidden = document.querySelector('label[for="scrub"]').hidden = !state.duration || state.editing;
   $("scrub").max = String(Math.round(state.duration * 1000));
-  $("export-gif").disabled = !timeline || exporting;
-  $("export-webm").disabled = !timeline || exporting || !webmType();
+  animation?.sync();
+  updateFileActions();
   const verify = $("verify");
   const verified = state.session.changed ? info.verified : (state.receipt?.verified ?? info.verified);
   const signedDerivative=state.session.changed && typeof state.receipt?.verified==="boolean";
@@ -363,13 +369,47 @@ function showBytes(bytes) {
   verify.textContent = signedDerivative ? "Unsigned edit · received original "+(state.receipt.verified?"verified":"unverified") : state.nudges.size ? `Received file ${status} · adjusted view` : status;
   verify.classList.toggle("bad", verified === false);
   $("orbit").hidden = !JSON.stringify(state.doc || {}).includes("M3_DRAW");
+  $("orbit-reset").disabled = !Object.values(state.orbit).some(Boolean);
   if (state.selected.length === 1) showPopover(state.selected[0]);
 }
 
+function updateFileActions() {
+  const valid = admitted && fieldsValid;
+  for (const id of ["export", "save-new", "save-view", "export-svg", "export-png", "export-jpeg", "export-pdf", "fill-form"]) $(id).disabled = !valid;
+  $("save").disabled = !state.bytes || !fieldsValid;
+  $("export-gif").disabled = !valid || !state.view?.timeline?.duration_ms || exporting;
+  $("export-webm").disabled = $("export-gif").disabled || !webmType();
+  updateRadio?.();
+}
+function updateCommands() {
+  $("mode").disabled = !admitted;
+  const hits = state.selected.map(id => resolve(state.doc, id)).filter(hit => hit?.op);
+  const first = hits[0];
+  const sameDrawing = admitted && first?.chunk.type === "D" && hits.every(hit => hit.list === first.chunk.ops);
+  const ranges = sameDrawing ? hits.map(hit => span(hit.list, hit.index)).sort((a,b) => a[0]-b[0]) : [];
+  $("group").disabled = ranges.length < 2 || ranges.some((range,i) => i && range[0] < ranges[i-1][1]);
+  $("ungroup").disabled = !admitted || hits.length !== 1 || first.op[0] !== "PUSH";
+  $("duplicate").disabled = $("delete").disabled = !admitted || !hits.length;
+  $("back").disabled = ranges.length !== 1 || ranges[0][0] === 0;
+  $("forward").disabled = ranges.length !== 1 || ranges[0][1] >= first.list.length;
+  $("symbol").disabled = !sameDrawing || nextUserId(state.doc) == null;
+  $("undo").disabled = !state.session?.canUndo;
+  $("redo").disabled = !state.session?.canRedo;
+  for (const tool of $("tools").children) {
+    tool.disabled = !state.editing || !admitted;
+    if (!state.editing) tool.dataset.reason = "Choose Edit to use the drawing tools";
+    else delete tool.dataset.reason;
+  }
+  const viewChanged = state.nudges.size || state.mapZoom !== 1 ||
+    state.mapPan.x || state.mapPan.y || Object.values(state.orbit).some(Boolean);
+  $("clear-adjustments").disabled = !viewChanged;
+  $("reset-view").hidden = !state.received || !state.session?.changed;
+}
 function drawOverlay() {
+  updateCommands();
   const svg = $("picture").querySelector("svg");
   const overlay = $("overlay");
-  if (!svg) { overlay.innerHTML = ""; return; }
+  if (!svg || !state.editing) { overlay.replaceChildren(); return; }
   const w = Number(svg.getAttribute("width")) || 1;
   const h = Number(svg.getAttribute("height")) || 1;
   overlay.setAttribute("viewBox", `0 0 ${w} ${h}`);
@@ -413,6 +453,7 @@ function drawOverlay() {
     const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
     parts.push(`<rect x="${x}" y="${y}" width="${Math.abs(b[0] - a[0])}" height="${Math.abs(b[1] - a[1])}" class="marquee"/>`);
   }
+  if(state.draft?.kind==="bend"){const {a,b,control}=state.draft;parts.push(`<path d="M${a.join(" ")} Q${control.join(" ")} ${b.join(" ")}" fill="none" class="draft"/>`);}
   if (state.draft && state.draft.kind === "draw") {
     const a = state.draft.a, b = state.draft.b;
     parts.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="draft"/>`);
@@ -482,15 +523,22 @@ function finishDraw(ops) {
   state.draft = null;
   state.points = [];
   updateGuide();
-  refresh("Edited.");
+  return refresh("Edited.");
 }
 
 function onDown(ev) {
-  if (ev.button !== 0) return;
-  if (state.viewOnly && !ev.altKey && pageNav.activateAt(state.view?.links, ...point(ev, false))) return;
+  if (animation?.locked || !admitted || ev.button !== 0 || ev.target.closest("button, input, select")) return;
+  if ((!state.editing || state.viewOnly) && !ev.altKey && pageNav.activateAt(state.view?.links, ...point(ev, false))) return;
   if (!state.doc) return;
-  if (cardForm.active) { cardForm.place(point(ev, false)); return; }
+  if (cardForm.active) { if (state.editing) cardForm.place(point(ev, false)); return; }
+  if (!state.editing) {
+    if (ev.altKey && overMap(point(ev,false))) state.drag = {kind:"pan",cx:ev.clientX,cy:ev.clientY,pan:{...state.mapPan}};
+    return;
+  }
   const p = point(ev);
+  if (state.tool==="arrow" && state.draft?.kind==="bend") {
+    finishDraw(lineOps(state.draft.a,state.draft.b,true,p));return;
+  }
   if (state.tool === "part" || state.tool === "wire") {
     circuit.canvasClick(point(ev, false));
     return;
@@ -621,6 +669,7 @@ function onMove(ev) {
     applyDrag(p);
     return;
   }
+  if(state.draft?.kind==="bend"){state.draft.control=point(ev);drawOverlay();return;}
   if (state.draft && state.draft.kind === "draw") {
     state.draft.b = p;
     drawOverlay();
@@ -706,7 +755,7 @@ function onUp(ev) {
     refresh(state.viewOnly ? "Moved on this screen." : "Edited.");
     return;
   }
-  if (!state.draft) return;
+  if (!state.draft || state.draft.kind==="bend") return;
   const p = point(ev);
   if (state.draft.kind === "marquee") {
     const a = state.draft.a, b = state.draft.b;
@@ -724,20 +773,20 @@ function onUp(ev) {
   if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 2) return;
   const width = Math.max(1, Number($("width").value) || state.width);
   state.width = width;
+  if(state.tool==="arrow" && $("arrow-curved").checked){
+    state.draft={kind:"bend",a,b,control:[(a[0]+b[0])/2,(a[1]+b[1])/2]};
+    $("arrow-guide").textContent="Tap the control point.";drawOverlay();return;
+  }
+  if(state.tool==="circle"){finishDraw(objectOps(a[0],a[1],0,[["FILL",state.fill],["STROKE",state.stroke],["WIDTH",state.width],circlePath([0,0],[b[0]-a[0],b[1]-a[1]])]));return;}
   if (state.tool === "line" || state.tool === "arrow") finishDraw(lineOps(a, b, state.tool === "arrow"));
   else if (state.tool === "rect" || state.tool === "ellipse") finishDraw(boxOps(a, b, state.tool));
   else if (state.tool === "dim") finishDraw([["XOP", 64, { $hex: dimHex(a, b) }]]);
 }
 
-function lineOps(a, b, arrow) {
-  const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
-  const len = Math.max(1, Math.hypot(b[0] - a[0], b[1] - a[1]));
-  const rot = Math.round(Math.atan2(b[1] - a[1], b[0] - a[0]) / (Math.PI * 2) * 1024);
-  const inner = [["STROKE", state.stroke], ["FILL", 0], ["WIDTH", state.width]];
-  if (arrow) inner.push(["MARKERS", 0, 1, 14]);
-  inner.push(["MOVE", [Math.trunc(-len / 2), 0]], ["LINE", [Math.trunc(len / 2), 0]]);
-  if (arrow) inner.push(["MARKERS", 0, 0, 0]);
-  return objectOps(cx, cy, rot, inner);
+function lineOps(a,b,arrow,control=null) {
+  const local=p=>[p[0]-a[0],p[1]-a[1]];
+  const shaft=arrow?arrowPath([0,0],local(b),$("arrow-head").value,control && local(control)):[["MOVE",[0,0]],["LINE",local(b)]];
+  return objectOps(a[0],a[1],0,[["STROKE",state.stroke],["FILL",0],["WIDTH",state.width],...shaft]);
 }
 
 function boxOps(a, b, kind) {
@@ -896,6 +945,8 @@ function createTreeRow(kind) {
   line.className = "node-line";
   line.innerHTML = '<span class="op"></span><span class="args"></span><span class="cost"></span>';
   const detail = kind === "component" || kind === "net";
+  line.disabled = kind === "chunk";
+  if (line.disabled) line.dataset.reason = "Select a command inside this chunk";
   line.draggable = !detail && kind !== "chunk";
   line.onclick = ev => {
     if (kind === "chunk") return;
@@ -1254,6 +1305,8 @@ function renderLibraries() {
 }
 
 function markTool() {
+  $("arrow-options").hidden=state.tool!=="arrow";
+  $("arrow-guide").textContent=$("arrow-curved").checked?"Drag tail to head, then tap the control point.":"Drag tail to head.";
   state.cycle = null;
   updateGuide();
   document.querySelectorAll("#tools button").forEach((button) => {
@@ -1288,6 +1341,18 @@ function cancelPoints() {
 }
 
 function buildTools() {
+  $("freehand-study").onclick=async()=>{
+    const session=state.session;
+    if(!session || state.viewOnly)return;
+    const {openFreehand}=await import("./freehand/dialog.mjs");
+    const h=state.doc.chunks.find(c=>c.type==="H");
+    if(!h || state.session!==session)return;
+    const encode=doc=>state.api.encode(JSON.stringify(doc));
+    const render=ops=>JSON.parse(state.api.receiver_view(encode({...blankDoc(h.w,h.h),chunks:[{...h,bg:2},{type:"D",pass:0,cmode:0,ops}]}),0,0,0,1,0)).svg;
+    openFreehand({width:h.w,height:h.h,encode,render,background:()=>receiver(state.bytes,0).svg,
+      accept:ops=>state.session===session && finishDraw(ops),undo:()=>{if(state.session===session)undo();}});
+  };
+  $("arrow-curved").onchange=()=>{state.draft=null;markTool();drawOverlay();};
   const host = $("tools");
   for (const [id, label] of TOOLS) {
     const button = document.createElement("button");
@@ -1334,7 +1399,7 @@ function doDuplicate() {
 }
 
 function doGroup() {
-  if (!state.selected.length) return;
+  if ($("group").disabled) return;
   snapshot();
   const id = groupIds(state.doc, state.selected);
   state.selected = id ? [id] : [];
@@ -1423,10 +1488,35 @@ function applyMapView() {
   drawOverlay();
 }
 
+function setEditMode(editing) {
+  state.editing = editing;
+  $("qso-form").inert = !editing;
+  state.drag = state.draft = null;
+  state.points = [];
+  state.selected = [];
+  state.inspected = null;
+  state.tool = "select";
+  state.viewOnly = false;
+  $("viewonly").checked = false;
+  $("popover").hidden = true;
+  document.body.classList.toggle("card-edit", editing);
+  $("mode").textContent = editing ? "Done" : "Edit";
+  $("mode").title = editing ? "Keep changes and return to view mode" : "Edit this card";
+  $("editing-banner").hidden = !editing;
+  for (const node of document.querySelectorAll("#draw-panel, #libraries-panel, .tree-panel, #props-panel")) node.hidden = !editing;
+  if (editing) $("draw-panel").open = true;
+  animation?.mode(editing);
+  if (state.view && state.session) seek(0);
+  $("scrub").hidden = document.querySelector('label[for="scrub"]').hidden = editing || !state.duration;
+  updateGuide();
+  markTool();
+  drawOverlay();
+  animation?.mark();
+}
 function clearView() {
   state.cycle = null;
   circuit?.reset();
-  stopPlay();
+  player.reset();
   state.nudges.clear();
   state.orbit = { yaw: 0, pitch: 0, zoom: 0 };
   state.mapZoom = 1;
@@ -1444,7 +1534,7 @@ function clearView() {
 
 async function resetView() {
   if (state.received) {
-    const opening = openBytes(state.received, $("name").textContent);
+    const opening = openBytes(state.received, $("name").textContent, {autoplay: false});
     const expected = state.received;
     await opening;
     if (state.doc && state.received === expected) setStatus("Showing the file as it was received.");
@@ -1606,21 +1696,21 @@ async function exportAnimation(kind) {
     setStatus(String(err.message || err));
   } finally {
     exporting = false;
-    const hasTimeline = Boolean(state.view?.timeline?.duration_ms);
-    $("export-gif").disabled = !hasTimeline;
-    $("export-webm").disabled = !hasTimeline || !webmType();
+    updateFileActions();
   }
 }
 
-async function openBytes(bytes, name) {
+async function openBytes(bytes, name, {autoplay = true} = {}) {
   checkInputSize(bytes.byteLength);
   cardForm.close();
+  setEditMode(false);
   clearView();
   state.receipt = null;
   state.loadNotice = "";
   state.session=openSession(bytes);
+  admitted = state.api.edit_admitted(bytes);
   state.received = state.session.original();
-  $("save-original").hidden=true;
+  $("save-original").disabled=false;
   state.displayBytes = state.received;
   state.bytes = state.received;
   state.dirty = false;
@@ -1642,6 +1732,7 @@ async function openBytes(bytes, name) {
   if (!state.doc) {
     state.bytes = bytes;
     showBytes(state.received);
+    updateCommands();
     $("overlay").replaceChildren();
     $("tree").innerHTML = "";
     setStatus(decodeError);
@@ -1655,6 +1746,7 @@ async function openBytes(bytes, name) {
   renderLibraries();
   renderRepeat();
   cardForm.restore(state.doc);
+  if (autoplay) player.autoplay();
   if (!decodeError) setStatus(state.loadNotice);
 }
 
@@ -1666,6 +1758,9 @@ function newDrawing() {
   state.doc = blankDoc(800, 500);
   state.session=openSession(state.api.encode(JSON.stringify(state.doc)));state.doc=state.session.model;state.doc.names={};
   state.received = null;
+  admitted = true;
+  setEditMode(true);
+  $("save-original").disabled = true;
   state.originalContent = null;
   state.dirty = true;
   state.hidden = new Set();
@@ -1674,13 +1769,6 @@ function newDrawing() {
   $("name").textContent = "new drawing";
   $("filename").value = "";
   refresh("New drawing.");
-}
-
-function stopPlay() {
-  $("play").textContent = "Play";
-  if (state.raf) cancelAnimationFrame(state.raf);
-  state.raf = 0;
-  if (state.actx) { state.actx.close().catch(() => {}); state.actx = null; }
 }
 
 function showPopover(id) {
@@ -1739,74 +1827,43 @@ function seek(time) {
   state.time = time;
   $("scrub").value = String(Math.round(time * 1000));
   if (state.view?.timeline?.duration_ms) {
-    paintFrame(receiver(state.displayBytes || state.bytes, time));
+    const info = receiver(state.displayBytes || state.bytes, time);
+    state.view = info;
+    if (state.editing && !animation?.locked) measureProjections(state.doc, info, time);
+    paintFrame(info);
     if (state.inspected || state.selected.length) drawOverlay();
   }
 }
 
-function play() {
-  if (state.raf) { stopPlay(); return; }
-  if (!state.duration) return;
-  if (state.time >= state.duration) seek(0);
-  if (state.score?.events.length) {
-    const ctx = new AudioContext();
-    state.actx = ctx;
-    scheduleScore(state.score, ctx, ctx.currentTime, state.time);
-  }
-  $("play").textContent = "Pause";
-  const start = performance.now() - state.time * 1000;
-  const fps = previewFps(state.view.timeline?.fps);
-  let lastSample = -1;
-  const frame = now => {
-    const time = Math.max(0, (now - start) / 1000);
-    const complete = time >= state.duration;
-    const sample = complete ? state.duration : Math.floor(time * fps) / fps;
-    if (sample !== lastSample) {
-      try {
-        seek(sample);
-        lastSample = sample;
-      } catch (err) {
-        stopPlay();
-        setStatus(String(err.message || err));
-        return;
-      }
-    }
-    if (complete) {
-      stopPlay();
-      if (state.view.timeline?.loop) play();
-    } else state.raf = requestAnimationFrame(frame);
-  };
-  state.raf = requestAnimationFrame(frame);
-}
-
 function onKey(ev) {
-  if(document.querySelector("dialog[open]"))return;
-  if (cardForm.active) return;
+  if(!state.editing || animation?.locked || document.querySelector("dialog[open]") || document.body.classList.contains("reviewing-send"))return;
+  if (!cardForm || cardForm.active) return;
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName);
+  if (typing) return;
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "z") {
     ev.preventDefault();
-    if (ev.shiftKey) redo(); else undo();
+    $(ev.shiftKey ? "redo" : "undo").click();
     return;
   }
-  if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "y") { ev.preventDefault(); redo(); return; }
-  if (typing) return;
+  if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "y") { ev.preventDefault(); $("redo").click(); return; }
   if (state.inspected && ev.key !== "Escape") {
     if (!ev.ctrlKey && !ev.metaKey && circuit.shortcut(ev.key)) ev.preventDefault();
     return;
   }
-  if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "d") { ev.preventDefault(); doDuplicate(); }
+  if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "d") { ev.preventDefault(); $("duplicate").click(); }
   else if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "g") {
     ev.preventDefault();
-    if (ev.shiftKey) doUngroup(); else doGroup();
-  } else if (ev.key === "Delete" || ev.key === "Backspace") doDelete();
+    $(ev.shiftKey ? "ungroup" : "group").click();
+  } else if (ev.key === "Delete" || ev.key === "Backspace") $("delete").click();
   else if (ev.key === "Escape") { cancelPoints(); selectOnly(null); }
-  else if (ev.key === "Enter") finishPoly();
+  else if (ev.key === "Enter" && ev.target.tagName !== "BUTTON") $("finish-points").click();
+  else if (!admitted || !state.selected.length) return;
   else if (ev.key === "ArrowLeft") { snapshot(); nudge(state.doc, state.selected, -state.grid, 0); refresh("Edited."); }
   else if (ev.key === "ArrowRight") { snapshot(); nudge(state.doc, state.selected, state.grid, 0); refresh("Edited."); }
   else if (ev.key === "ArrowUp") { snapshot(); nudge(state.doc, state.selected, 0, -state.grid); refresh("Edited."); }
   else if (ev.key === "ArrowDown") { snapshot(); nudge(state.doc, state.selected, 0, state.grid); refresh("Edited."); }
-  else if (ev.key === "[") { if (state.selected[0]) { snapshot(); reorder(state.doc, state.selected[0], -1); refresh("Edited."); } }
-  else if (ev.key === "]") { if (state.selected[0]) { snapshot(); reorder(state.doc, state.selected[0], 1); refresh("Edited."); } }
+  else if (ev.key === "[") $("back").click();
+  else if (ev.key === "]") $("forward").click();
 }
 
 async function openSample(item, { onlyIfEmpty = false } = {}) {
@@ -1825,12 +1882,55 @@ async function openSample(item, { onlyIfEmpty = false } = {}) {
   await openBytes(bytes, item.title);
 }
 
+const narrow = matchMedia("(max-width: 860px)");
+function layoutControls() {
+  for (const id of ["qso-library", "sample-library", "draw-panel", "card-details"]) $(id).open = !narrow.matches;
+  if (narrow.matches) $("mobile-actions").append($("document-actions"));
+  else $("bytes").before($("document-actions"));
+}
+function showTools(enterEditor) {
+  if (enterEditor) setEditMode(true);
+  $("draw-panel").hidden = false;
+  if (!state.editing) $("tool-hint").textContent = "Choose Edit to use the drawing tools.";
+  $("draw-panel").open = true;
+  if (narrow.matches) $("view").scrollIntoView({block: "start"});
+  else $("draw-panel").scrollIntoView({block: "start"});
+  $("view").focus({preventScroll: true});
+}
 async function main() {
+  layoutControls();
+  updateCommands();
+  updateFileActions();
+  narrow.addEventListener("change", layoutControls);
+  $("mode").onclick = () => setEditMode(!state.editing);
+  $("jump-draw").onclick = () => {
+    setEditMode(true);
+    $("draw-panel").open = true;
+    $("draw-panel").querySelector("summary").focus();
+    $("draw-panel").scrollIntoView({block: "start"});
+  };
   $("open").addEventListener("click", () => $("file").click());
   setStatus("Loading the preview engine…");
   state.api = await loadCore();
+  animation = animationPane($("animation-pane"), {
+    model: () => state.doc, player, paint:seek, canvas:$("view"),
+    change(edit) {
+      const draft = clone(state.doc);
+      edit(draft); snapshot(); state.doc = draft;
+      return refresh("Updated animation.");
+    },
+    highlight(id, time) {
+      const bytes = state.session.preview(hiddenObject(clone(state.doc), id));
+      highlightObject($("picture").querySelector("svg"), receiver(bytes, time).svg);
+    },
+  });
   bindFormEntry($("fill-form"),{
     model:()=>state.doc,info:raw=>JSON.parse(state.api.form_info(raw)),
+    onClose() {
+      // Leave compact template editing without expanding or replacing the card.
+      if (cardForm.active) { cardForm.close(); refresh(); }
+      showTools(false);
+    },
     async commit(index,chunk){
       snapshot();
       if(index===null)state.doc.chunks.push(chunk);else state.doc.chunks[index]=chunk;
@@ -1841,19 +1941,22 @@ async function main() {
     snapshot, refresh, inspectDetail, markTool, drawOverlay, setStatus,
   });
   cardForm = qsoCards(state.api, {
-    blank: newDrawing, unlock: openBytes, openSession, currentSession:()=>state.session,
+    availability(ok) { fieldsValid = ok; updateFileActions(); }, blank: newDrawing, async unlock(bytes, name) { await openBytes(bytes, name); showTools(true); }, openSession, currentSession:()=>state.session,
     display(bytes,session) {
       clearView();
+      setEditMode(true);
       if(state.session!==session){state.received=state.receipt=null;}
       state.pending=null;state.selected=[];state.hidden.clear();
       state.bytes = state.displayBytes = bytes;
       state.session=session;state.doc=state.session.model;
+      admitted = true;
       state.dirty = session.changed;
-      $("save-original").hidden=!state.received || !session.changed;
+      $("save-original").disabled=!state.received;
       state.loadNotice = "";
       $("name").textContent = $("qso-layout").selectedOptions[0].textContent;
       showBytes(bytes);
       $("overlay").replaceChildren();
+      updateCommands();
       setStatus("");
     },
   });
@@ -1862,15 +1965,25 @@ async function main() {
     try { return drawingText(JSON.parse(state.api.decode_json(bytes))); } catch { return ""; }
   };
   const review = details => reviewTransmission({...details, originalText: details.bytes ? readText(details.bytes) : ""}, previewPage);
-  const monitor = createMonitor(replaySession(), {review, readText, viewOf: (bytes, time, page) => previewPage(bytes, page)});
+  const replay = replaySession();
+  const monitor = createMonitor(replay, {review, readText, decode: bytes => JSON.parse(state.api.decode_json(bytes)),
+    viewOf: (bytes, time, page) => JSON.parse(state.api.receiver_view(bytes, time, 0, 0, 1, page))});
+  $("try-quill").onclick = () => {
+    const panel = $("quill-chat-panel");
+    panel.open = true;
+    replay.start();
+    panel.querySelector("summary").focus();
+    panel.scrollIntoView({block: "start"});
+  };
   $("quill-chat-panel").append(monitor.panel);
-  radioControls({
+  updateRadio = radioControls({
+    canSend: () => admitted && fieldsValid,
     review: details => review({...details, sourceName: $("name").textContent}),
     getBytes() {
       if ($("save").disabled) throw Error("Correct the invalid card fields before transmitting.");
       return state.bytes;
     },
-    validate: bytes => state.api.decode_json(bytes), open: openBytes, stopPlayback: stopPlay,
+    validate: bytes => state.api.decode_json(bytes), open: openBytes, stopPlayback: player.pause,
   });
   buildTools();
   $("finish-points").addEventListener("click", finishPoly);
@@ -1899,6 +2012,16 @@ async function main() {
   $("reset-view").addEventListener("click", resetView);
   $("save-original").onclick=()=>downloadBytes(drawingFilename("-original.sbrd"),state.session.original());
   $("save-new").addEventListener("click", saveNewFile);
+  $("clear-adjustments").onclick = () => {
+    state.selected = [];
+    state.cycle = state.inspected = null;
+    $("popover").hidden = true;
+    state.nudges.clear();
+    state.orbit = {yaw:0, pitch:0, zoom:0};
+    state.mapPan = {x:0, y:0};
+    state.mapZoom = 1;
+    refresh("View adjustments cleared.");
+  };
   $("save-view").addEventListener("click", saveSidecar);
   $("export-png").addEventListener("click", () => exportFrame("png").catch(err => setStatus(err.message)));
   $("export-jpeg").addEventListener("click", () => exportFrame("jpeg").catch(err => setStatus(err.message)));
@@ -1920,7 +2043,6 @@ async function main() {
   $("symbol").addEventListener("click", doSymbol);
   $("forward").addEventListener("click", () => { if (state.selected[0]) { snapshot(); reorder(state.doc, state.selected[0], 1); refresh("Edited."); } });
   $("back").addEventListener("click", () => { if (state.selected[0]) { snapshot(); reorder(state.doc, state.selected[0], -1); refresh("Edited."); } });
-  $("play").addEventListener("click", play);
   $("snap").addEventListener("change", () => { state.snap = $("snap").checked; drawOverlay(); });
   $("viewonly").addEventListener("change", () => {
     state.viewOnly = $("viewonly").checked;
@@ -1928,10 +2050,7 @@ async function main() {
     refresh(state.viewOnly ? "Moves stay on this screen." : "");
   });
   $("scrub").addEventListener("input", () => {
-    const resume = Boolean(state.raf);
-    stopPlay();
-    seek(Number($("scrub").value) / 1000);
-    if (resume) play();
+    player.seek(Number($("scrub").value) / 1000);
   });
   const orbitBy = (yaw, pitch, zoom) => {
     state.orbit.yaw += yaw;

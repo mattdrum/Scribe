@@ -143,6 +143,7 @@ fn app_view(n: usize, t_sec: f64, page: u32, local_maps: bool) -> *const u8 {
         "width": view.width,
         "height": view.height,
         "notices": view.notices,
+        "extra_fields": view.extra_fields,
         "audio": view.audio,
         "gpx": view.gpx,
         "spice": view.spice,

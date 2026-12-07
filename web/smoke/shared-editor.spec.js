@@ -1,3 +1,5 @@
+import {exerciseYagi} from "./animation-mode.mjs";
+import {checkFormPaper} from "./form-readability.mjs";
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import * as core from "../dist/pkg/scribe_preview.js";
@@ -79,8 +81,7 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
       return readFileSync(await (await pending).path());
     }
     async function editMode(page) {
-      if (bundled) await page.locator("#mode").click();
-      else await page.locator("#viewonly").uncheck();
+      await page.getByRole("button", {name:"Edit", exact:true}).click();
     }
     async function point(page, x, y) {
       const svg = page.locator(bundled ? "#viewport svg" : "#picture svg.recv");
@@ -97,6 +98,20 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
       await box.fill(String(value));
       await box.press("Tab");
     }
+    test("rotating Yagi interpolates in View and Preview, preserves originals and edits V1 rotation", async ({page}) => {
+      const bytes = readFileSync(new URL("../../app/web/examples/model_yagi/model_yagi.sbrd", import.meta.url));
+      await open(page, bytes, "model_yagi.sbrd");
+      const edited = await exerciseYagi(page, {surface:bundled ? "#viewport svg" : "#picture svg.recv", bytes, save:()=>saved(page)});
+      const track = decode(edited).chunks.flatMap(c=>c.ops || []).find(op=>op[0] === "TRACK");
+      expect(track[3]).toBe(128 + 2);
+      expect(track[4]).toHaveLength(3);
+      expect(track[4].at(-1)).toEqual([600,track[4][0][1] - 2048]);
+      if (bundled) page.once("dialog", dialog=>dialog.accept());
+      await open(page, edited, "reopened.sbrd");
+      await editMode(page);
+      await expect(page.getByLabel("Rotation angle")).toHaveValue("720");
+      await expect(page.getByLabel("Rotation direction")).toHaveValue("-1");
+    });
     test("saves untouched noncanonical and signed receipts, confirms once, retains and restores verified bytes", async ({
       page,
     }) => {
@@ -205,6 +220,17 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
           .innerHTML(),
       ).toEqual(before);
     });
+    test("form fields and actions stay readable in both appearance modes", async ({page}) => {
+      for (const mode of ["dark", "light"]) {
+        await page.evaluate(mode => {
+          const key = "scribe.appearance.v1";
+          localStorage.setItem(key, JSON.stringify({mode}));
+          window.dispatchEvent(new StorageEvent("storage", {key}));
+        }, mode);
+        await expect(page.locator("html")).toHaveAttribute("data-mode", mode);
+        await checkFormPaper(page);
+      }
+    });
     test("fills and reopens versioned fields separately from the layout", async ({
       page,
     }) => {
@@ -217,6 +243,7 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
       await dialog.getByLabel(/Incident Name/).fill("Paper lantern exercise");
       await dialog.getByRole("button", { name: "Apply form data" }).click();
       await expect(dialog).not.toBeVisible();
+      await expect(page.locator("#mode")).toHaveText("Edit");
       const data = await saved(page),
         d = decode(data);
       expect(d.chunks.slice(0, 2)).toEqual(decode(mesh).chunks);
@@ -232,7 +259,14 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
       await expect(dialog.getByLabel(/Incident Name/)).toHaveValue(
         "Paper lantern exercise",
       );
-      await dialog.getByRole("button", { name: "Apply form data" }).click();
+      const apply = dialog.getByRole("button", { name: "Apply form data" });
+      await expect(apply).toBeDisabled();
+      const incident = dialog.getByLabel(/Incident Name/);
+      await incident.fill("");
+      await expect(apply).toBeEnabled();
+      await incident.fill("Paper lantern exercise");
+      await expect(apply).toBeDisabled();
+      await dialog.getByRole("button", { name: "Close" }).click();
       expect(await saved(page)).toEqual(data);
     });
     test("opens a newer form read-only and retains it across an unrelated edit", async ({

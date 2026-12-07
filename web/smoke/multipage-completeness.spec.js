@@ -66,11 +66,9 @@ for (const bundled of [false, true]) {
     await prev.click();
     await page.getByRole("button", { name: "Go to Chart", exact: true }).click();
     await expect(counter).toHaveText("Page 2 of 3 · Chart");
-    if (!bundled) await page.locator("#viewonly").check();
     await tap(38, 210); // LINK hot region goes to wire page 4, not ordinal 4.
     await expect(counter).toHaveText("Page 3 of 3 · Notes");
-    if (bundled) await page.locator("#mode").click();
-    else await page.locator("#viewonly").uncheck();
+    await page.locator("#mode").click();
 
     await page.locator(bundled ? "#tool-row" : "#tools").getByRole("button", { name: "Line", exact: true }).click();
     const a = await pos(190, 185), b = await pos(282, 202);

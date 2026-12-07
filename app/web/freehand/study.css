@@ -1,0 +1,52 @@
+.freehand-study {
+  width: min(900px, 95vw);
+  max-height: 94dvh;
+  overflow: auto;
+  padding: 16px;
+  border-radius: 10px;
+  color: var(--text, CanvasText);
+  background: var(--panel, Canvas);
+  border: 1px solid GrayText;
+}
+.freehand-study header,
+.freehand-study .fh-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.freehand-study header {
+  justify-content: space-between;
+  margin: 0 0 12px;
+}
+.freehand-study h2 {
+  margin: 0;
+}
+.freehand-study label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.freehand-study svg[data-k="stage"] {
+  display: block;
+  width: 100%;
+  max-height: 48dvh;
+  margin: 12px 0;
+  background: #fff;
+  border: 1px solid #99a699;
+  touch-action: none;
+  cursor: crosshair;
+}
+.freehand-study [hidden] {
+  display: none !important;
+}
+.freehand-study textarea {
+  width: 100%;
+  height: 7em;
+}
+.freehand-study details {
+  margin-top: 14px;
+}
+.freehand-study::backdrop {
+  background: #142a27aa;
+}

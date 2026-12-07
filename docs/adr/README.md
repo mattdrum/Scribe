@@ -19,6 +19,7 @@ consequences. Once merged, a record is never edited to change the decision; a la
 | [0011](0011-smpl-foundational-research.md) | SMPL: composable protocol definitions, investigated as a foundation | proposed (research) | none yet |
 | [0012](0012-acknowledgements-outside-cards.md) | Credits and licences live in the app, not in cards or transmissions | accepted (Python renderer follow-up) | §15.10 |
 | [0013](0013-template-registry-v1.md) | Template, style and theme registry v1 | Accepted | §31, §32.6, §30, §3.1.1 (proposed §31.10–§31.16) |
+| [0052](0052-malformed-card-fields.md) | Field-local errors, prefix recovery and verification of a partially readable card | Decided by Matthew | §§19, 31 |
 
 ## Shared board under review
 
@@ -45,6 +46,10 @@ These notes address the independent review before further manifest execution. Th
 - [ADR 0014 amendment](0014-log-database-amendment.md) adds the private-note companion table and the duplicate filing rule.
 - [Hand-raise priority decision](proposed-hand-raise-priority.md) records Matthew’s December 6 adoption of Choice A for a short version-0 request.
 - [Forwarding and history proposal](proposed-forwarding-history.md) prices a named relay wrapper and proposes one REF convention for conversations, marker and track updates, and compiled positions. Matthew decided on eight bytes for all new REF entries on December 6. That day he also adopted an optional wrapper origin, omitted by default and included when an owner must be shown.
+
+## Animation
+
+[0053. Color and progressive path reveal tracks](0053-animation-color-and-path-reveal.md) reserves the two property IDs and defines their static fallback.
 
 ## Geographic marker proposal
 

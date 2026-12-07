@@ -8,6 +8,8 @@
 
 The Rust core on main decodes SCRIBE documents. The QUILL HF250 IQ modem currently runs in Python. Adding a bounded IQ decoder is a new subsystem. Its output is a transport frame with integrity evidence, which the caller hands to the existing M2 transport. The caller must still validate its station binding, cumulative ACK semantics, reassembly and application-level trust. Receiver-only frequency correction uses the existing preamble and postamble, pilots, framing and FEC. Air bytes and legacy receivers remain compatible.
 
+The original replay contract below applies to legacy captures. The alpha wire amendment defines explicit protected profiles and rejects mismatched kind/length pairs before body dispatch. [Protected profile amendment](hf250-protected-profile.md)
+
 ## Suggested module boundaries
 
 | Proposed owner | Responsibility and test boundary |

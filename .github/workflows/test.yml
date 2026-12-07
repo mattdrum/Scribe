@@ -63,9 +63,21 @@ jobs:
           python docs/review/marker-objects/check_summary.py
       - name: pytest
         run: python -m pytest -q scribe/tests scribe/scribe/transport/tests
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Shared board reference writer and WASM replay
+        env:
+          PYTHONPATH: scribe
+        run: |
+          python -m pytest -q research/shared-board/test_writer.py
+          node research/shared-board/model.test.mjs
       - name: Install the reference CLI and render outside the checkout
         run: |
-          python -m pip install --no-deps .
+          python -m pip install build
+          python -m build --outdir "$RUNNER_TEMP/dist"
+          python tools/check_packaged_library.py "$RUNNER_TEMP"/dist/*.whl "$RUNNER_TEMP"/dist/*.tar.gz
+          python -m pip install --no-deps "$RUNNER_TEMP"/dist/*.whl
           cd "$RUNNER_TEMP"
           scribe render "$GITHUB_WORKSPACE/samples/starter/templates/minimal-l/minimal-l.ref.sbrd" wheel-qsl.png
           python - <<'PY'
@@ -85,6 +97,12 @@ jobs:
         run: python tools/check_shared_board_vectors.py
       - name: X2 forwarding, owner tiers, relay controls and catch-up replay
         run: python tools/check_exchange_history.py
+      - name: Reserved animation tracks in Python, native Rust and browser WASM
+        env:
+          PYTHONPATH: scribe:/usr/lib/python3/dist-packages
+        run: |
+          cargo build --locked --manifest-path app/core/Cargo.toml --example render_cli
+          python conformance/freeze/check_animation_tracks.py app/core/target/debug/examples/render_cli app/web/scribe_core.wasm
       - name: Template cards stay within their alpha slots-only budgets
         run: python tools/check_slot_budgets.py
       - name: Exchange fixture bytes, references and channel timelines

@@ -81,7 +81,7 @@ test("the Library browser is a collapsible tree with named categories and insert
 
 test("the description label never covers a selected symbol's handles and the corner handle resizes", async ({ page }) => {
   await blank(page);
-  await page.locator("#libraries").getByRole("button", { name: "tower", exact: true }).click();
+  await page.locator("#libraries").getByRole("button", { name: "Tower", exact: true }).click();
   const [x, y] = await canvasPoint(page, 0.45, 0.45);
   await page.mouse.click(x, y);
   const popover = page.locator("#popover");
@@ -207,7 +207,7 @@ test("a card built only through the UI uses every V1 drawing-command class", asy
   await tool("chart"); await view.click({ position: { x: 120, y: 260 } });
   await page.locator("#image-file").setInputFiles(png);
   await tool("image"); await view.click({ position: { x: 400, y: 60 } });
-  await page.locator("#libraries").getByRole("button", { name: "tower", exact: true }).click();
+  await page.locator("#libraries").getByRole("button", { name: "Tower", exact: true }).click();
   await view.click({ position: { x: 420, y: 140 } });
   await tool("pin"); await page.locator("#label").fill("FN31pr"); await view.click({ position: { x: 300, y: 260 } });
   await tool("path");

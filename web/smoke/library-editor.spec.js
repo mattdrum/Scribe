@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { pickTool } from "./tool-helper.mjs";
+import { pickTool, openLibBranch } from "./tool-helper.mjs";
 import { readFileSync } from "node:fs";
 
 async function blank(page) {
@@ -19,7 +19,7 @@ test("find a deployed waypoint, replace it, save and reopen the named card", asy
   await page.getByLabel("Find a symbol or part").fill("parking");
   const parking = page.locator("#libraries button");
   await expect(parking).toHaveCount(1);
-  await expect(parking).toHaveAttribute("title", /^parking · USE 552\b/);
+  await expect(parking).toHaveAttribute("title", /^Parking · USE 552\b/);
   await parking.click();
   await page.locator("#view").click({ position: { x: 180, y: 140 } });
   await page.locator("#props select").selectOption("531");
@@ -65,7 +65,8 @@ test("successive taps select overlapping layers and a drag moves the chosen one"
   await blank(page);
   const canvas = page.locator("#view");
   const at = { x: 190, y: 160 };
-  for (const name of ["tower", "dipole"]) {
+  await openLibBranch(page, "Antennas");
+  for (const name of ["Tower", "Dipole antenna"]) {
     await page.locator("#libraries").getByRole("button", { name, exact: true }).click();
     await canvas.click({ position: at });
   }

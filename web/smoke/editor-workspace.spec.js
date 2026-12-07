@@ -106,24 +106,21 @@ test("the description label never covers a selected symbol's handles and the cor
   await expect.poll(async () => Number(await size.inputValue())).toBeGreaterThan(before);
 });
 
-test("placement tools place once, Shift-click or the lock keeps them, and Escape returns to Select", async ({ page }) => {
+test("placement tools stay active and keep placing until Escape or another tool", async ({ page }) => {
   await blank(page);
   const view = page.locator("#view");
   await pickTool(page, "text");
   await page.locator("#label").fill("W1AW");
   await view.click({ position: { x: 120, y: 90 } });
-  await expect(pressed(page)).toHaveAttribute("data-tool", "select");
+  await expect(pressed(page)).toHaveAttribute("data-tool", "text");
   await view.click({ position: { x: 300, y: 200 } });
-  await expect(page.locator("#tree .node-line", { hasText: "TEXT" })).toHaveCount(1);
-  await pickTool(page, "text");
-  await view.click({ position: { x: 150, y: 160 }, modifiers: ["Shift"] });
   await expect(pressed(page)).toHaveAttribute("data-tool", "text");
-  await view.click({ position: { x: 220, y: 160 } });
-  await expect(pressed(page)).toHaveAttribute("data-tool", "text");
-  await expect(page.locator("#tree .node-line", { hasText: "TEXT" })).toHaveCount(3);
+  await expect(page.locator("#tree .node-line", { hasText: "TEXT" })).toHaveCount(2);
   await pickTool(page, "qr");
   await view.click({ position: { x: 100, y: 240 } });
+  await view.click({ position: { x: 400, y: 240 } });
   await expect(pressed(page)).toHaveAttribute("data-tool", "qr");
+  await expect(page.locator("#tree .node-line", { hasText: "QR" })).toHaveCount(2);
   await page.locator("#view").focus();
   await page.keyboard.press("Escape");
   await expect(pressed(page)).toHaveAttribute("data-tool", "select");

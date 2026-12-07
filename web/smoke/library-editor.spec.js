@@ -51,9 +51,13 @@ test("complete or cancel a multi-point tool with the on-screen controls", async 
   await canvas.click({ position: { x: 200, y: 170 } });
   await finish.click();
   await expect(page.locator("#tree")).toContainText("POLYLINE");
-  // Placement is one-shot: finishing returns to Select, which has no point controls.
-  await expect(page.locator('[data-tool="select"]')).toHaveAttribute("aria-pressed", "true");
-  await expect(finish).toBeHidden();
+  // The tool stays active for the next shape; Finish waits for new points.
+  await expect(page.locator('[data-tool="polyline"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(finish).toBeDisabled();
+  await canvas.click({ position: { x: 300, y: 120 } });
+  await canvas.click({ position: { x: 360, y: 170 } });
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#tree .node-line", { hasText: "POLYLINE" })).toHaveCount(2);
   await pickTool(page, "arc");
   await canvas.click({ position: { x: 160, y: 140 } });
   await expect(page.locator("#tool-hint")).toContainText("start");

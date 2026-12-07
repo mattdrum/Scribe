@@ -2,6 +2,10 @@ import {test, expect} from "@playwright/test";
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 
+// A machine without a sound device runs Chromium's audio clock far slower than real time,
+// which truncates and shifts the recorded track. The fake output sink keeps a real-time clock.
+test.use({ launchOptions: { args: ["--no-sandbox", "--disable-dev-shm-usage", "--disable-audio-output"] } });
+
 test("the gallery jingle's note onsets match the Python reference", async ({page}) => {
   const bytes = readFileSync(new URL("../../app/web/examples/audio_jingle/audio_jingle.sbrd", import.meta.url));
   await page.goto("/");

@@ -2063,6 +2063,28 @@ function onDown(ev) {
   if (state.tool==="arrow" && state.draft?.kind==="bend") {
     finishDraw(lineOps(state.draft.a,state.draft.b,true,p));return;
   }
+  // With the Table tool still active, a click inside the selected table types into that cell.
+  if (state.tool === "table" && !state.viewOnly) {
+    const table = selectedTable(), q = point(ev, false);
+    const cell = table && cellAt(table, q[0], q[1]);
+    if (cell) {
+      // Open on pointer-up, after the browser has moved focus, so the editor keeps it.
+      state.tableCell = cell;
+      state.drag = { kind: "move", id: table.id, p, before: clone(state.doc), origin: p,
+        previous: state.nudges.get(table.id) || { dx: 0, dy: 0 }, next: table.id, cell, cycle: null };
+      return;
+    }
+  }
+  // Sticky placement tools still let the user grab the handles of what was just placed.
+  if (state.tool !== "select" && !state.viewOnly && !state.points.length && !state.draft) {
+    const handle = hitHandle(point(ev, false));
+    if (handle) {
+      const id = state.selected[0];
+      state.drag = { kind: handle === "rot" ? "rot" : "resize", id, handle, p,
+        ops: clone(sliceOf(id)), box: boxes(state.doc).get(id), before: clone(state.doc) };
+      return;
+    }
+  }
   if (state.tool === "part" || state.tool === "wire") {
     circuit.canvasClick(point(ev, false));
     return;
@@ -2115,6 +2137,16 @@ function onDown(ev) {
           previous: state.nudges.get(table.id) || { dx: 0, dy: 0 }, next: table.id, cell, cycle: null };
         return;
       }
+    }
+    // A single click on a cell of a table that isn't selected yet selects it and enters the cell.
+    const topTable = !state.viewOnly && !table && ids[0] && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey && tableInfo(ids[0]);
+    const topCell = topTable && cellAt(topTable, hitX, hitY);
+    if (topCell) {
+      selectOnly(topTable.id);
+      state.tableCell = topCell;
+      state.drag = { kind: "move", id: topTable.id, p, before: clone(state.doc), origin: p,
+        previous: state.nudges.get(topTable.id) || { dx: 0, dy: 0 }, next: topTable.id, cell: topCell, cycle: null };
+      return;
     }
     const handle = !state.viewOnly && !(repeat && ids.length > 1) && hitHandle([hitX, hitY]);
     if (handle) {
@@ -3176,7 +3208,7 @@ function placeClick(p) {
     }
     const [lat, lon] = lonLat(map, p[0], p[1]);
     const sym = state.icon >= 512 ? state.icon : 512;
-    finishDraw(extra.concat([["PUSH"], ["TSIZE", 12], ["TCOLOR", state.stroke || 1], ["GEOMARK", lat, lon, sym, label || "pin"], ["POP"]]));
+    finishDraw(extra.concat([["PUSH"], ["TSIZE", 12], ["TCOLOR", state.stroke || 1], ["GEOMARK", lat, lon, sym, uniquePinLabel(label || "pin")], ["POP"]]));
     return;
   }
   if (state.tool === "chart") {
@@ -3262,7 +3294,8 @@ function finishPoly() {
     const geo = pts.map((p) => lonLat(map, p[0], p[1]));
     finishDraw(head.concat([
       ["PUSH"],
-      ["STROKE", state.stroke], ["FILL", 0], ["WIDTH", Math.max(3, state.width)], ...strokeStyleOps(),
+      // A route reads over busy basemaps: bold, and red unless a colour other than black was chosen.
+      ["STROKE", state.stroke === 1 ? 5 : state.stroke], ["FILL", 0], ["WIDTH", Math.max(5, state.width)], ...strokeStyleOps(),
       ["GEOPATH", 0, [0, geo]],
       ["POP"],
     ]));
@@ -4052,6 +4085,17 @@ function showLibrary(section, { picked = true } = {}) {
   (section === "symbols" || section === "map" ? $("symbol-search") : section === "parts" ? $("parts-tree") : target?.querySelector("summary, input, button"))?.focus({ preventScroll: true });
 }
 
+// Each new pin gets its own label: W1QTH, then W1QTH 2, W1QTH 3, ...
+function uniquePinLabel(label) {
+  const used = new Set();
+  const walk = ops => { for (const op of ops || []) { if (op[0] === "GEOMARK") used.add(String(op[4])); if (op[0] === "SYMDEF") walk(op[2]); } };
+  for (const c of state.doc?.chunks || []) walk(c.ops);
+  if (!used.has(label)) return label;
+  const base = label.replace(/ \d+$/, "");
+  let n = 2;
+  while (used.has(`${base} ${n}`)) n++;
+  return `${base} ${n}`;
+}
 const LABEL_DEFAULTS = { text: "73", qr: "W1AW", pin: "W1QTH", textpath: "W1AW", field: "Call sign" };
 function swapToolLabel(id) {
   if (!(id in LABEL_DEFAULTS) || id === state.labelTool) return;
@@ -4909,6 +4953,7 @@ function saveNewFile() {
   let bytes=state.session.encode();
   if(state.session.changed){const copy=state.session.model;markLocallyEdited(copy);bytes=state.session.preview(copy);}
   downloadBytes(drawingFilename(state.session.changed ? "-edited.sbrd" : "-copy.sbrd"),bytes);
+  state.unsaved = false;
   setStatus(state.session.changed ? "Saved the edited copy. The received file is unchanged." : "Saved the original bytes.");
 }
 
@@ -5268,8 +5313,18 @@ function seek(time) {
 function onKey(ev) {
   if(!state.editing || animation?.locked || document.querySelector("dialog[open]") || document.body.classList.contains("reviewing-send"))return;
   if (!cardForm || cardForm.active) return;
-  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName);
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName) || ev.target.isContentEditable ||
+    /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "") || !!cellInput;
   if (typing) return;
+  // With a table selected, typing goes into a cell instead of firing tool shortcuts.
+  const table = !state.viewOnly && selectedTable();
+  if (table && !ev.ctrlKey && !ev.metaKey && !ev.altKey && (ev.key.length === 1 || ev.key === "Enter" || ev.key === "F2")) {
+    ev.preventDefault();
+    const at = state.tableCell || { r: 0, c: 0 };
+    openCellEditor(at.r, at.c);
+    if (ev.key.length === 1 && cellInput) cellInput.input.value = ev.key;
+    return;
+  }
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "z") {
     ev.preventDefault();
     $(ev.shiftKey ? "redo" : "undo").click();

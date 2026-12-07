@@ -366,3 +366,19 @@ test("tester round 2: chart grid keeps every edit and shows exact values", async
   await expect(cell(1)).toHaveValue("2.5");
   await expect(cell(3)).toHaveValue("6");
 });
+
+test("opening a sample over unsaved edits asks first; Save as new file counts as saved", async ({ page }) => {
+  await blank(page);
+  await pickTool(page, "rect");
+  await drag(page, 100, 100, 260, 200);
+  await page.locator(".lib-tabs button", { hasText: "Samples" }).click();
+  const dlg = page.locator("#replace-dialog");
+  await page.locator("#samples button").first().click();
+  await expect(dlg).toBeVisible();
+  await dlg.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.locator("#layers")).toContainText("Rectangle");
+  await Promise.all([page.waitForEvent("download"), page.locator("#save-new").click()]);
+  await page.locator("#samples button").first().click();
+  await expect(dlg).toBeHidden();
+  await expect(page.locator("#layers")).toContainText("Text:");
+});

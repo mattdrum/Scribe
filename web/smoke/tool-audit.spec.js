@@ -67,6 +67,9 @@ test("Arrange and Edit appear only with a selection, use icons, and hide what do
   await drag(page, 160, 80, 250, 200);
   await expect(page.locator("#edit-section")).toBeVisible();
   await expect(page.locator("#align-set")).toBeHidden();
+  // Tools are sticky: the first Escape returns to Select, the second clears the selection.
+  await page.keyboard.press("Escape");
+  await expect(page.locator('[data-tool="select"]')).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Escape");
   await expect(page.locator("#arrange-section")).toBeHidden();
   await expect(page.locator("#edit-section")).toBeHidden();

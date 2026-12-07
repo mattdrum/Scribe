@@ -87,6 +87,8 @@ pub struct ListenLog {
     candidate_runs: u8,
     reported: Option<Audio>,
     // signal
+    collecting: bool,
+    card_shown: bool,
     samples_seen: u64,
     last_sync_at: Option<u64>,
     no_signal_reported: bool,
@@ -119,6 +121,8 @@ impl ListenLog {
             samples_seen: 0,
             last_sync_at: None,
             no_signal_reported: false,
+            collecting: false,
+            card_shown: false,
             tracked: Vec::new(),
             done: VecDeque::new(),
         }
@@ -224,7 +228,7 @@ impl ListenLog {
         if since >= NO_SIGNAL_SAMPLES {
             self.no_signal_reported = true;
             self.push("no_signal", "No signal yet.".into(), false);
-            let idle = self.status.starts_with("Listening");
+            let idle = !self.collecting && !self.card_shown;
             if self.tracked.is_empty() && idle {
                 self.set_status("Listening, no signal yet.".into());
             }
@@ -245,7 +249,9 @@ impl ListenLog {
             format!("Synced to a frame from {call}.")
         };
         self.push("sync", text.clone(), false);
-        self.set_status(text);
+        if !self.collecting && !self.card_shown {
+            self.set_status(text);
+        }
     }
 
     pub fn preamble_failed(&mut self) {
@@ -394,6 +400,8 @@ impl ListenLog {
                 self.done.pop_front();
             }
             self.done.push_back(Done { call: base.to_string(), msg_id: h.msg_id });
+            self.collecting = !self.tracked.is_empty();
+            self.card_shown = true;
             return;
         }
 
@@ -425,6 +433,8 @@ impl ListenLog {
             format!("Collecting from {who}: {progress}, need {need} more of {total}.")
         };
         self.push("progress", text, false);
+        self.collecting = true;
+        self.card_shown = false;
         self.set_status(format!("Receiving a bulletin from {who}: {progress}."));
     }
 

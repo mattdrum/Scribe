@@ -743,3 +743,8 @@ footer.statusbar { margin: 0; max-width: none; padding: .2rem .6rem; color: var(
 #char-pop button:hover { background: var(--bg, #0001); }
 #stroke-chip.active-chip, #fill-chip.active-chip { outline: 2px solid var(--accent, #36f); outline-offset: 1px; }
 #text-section { max-width: 100%; }
+
+/* A multi-selection with different colours shows a split "mixed" chip. */
+.chip.mixed > span { background: linear-gradient(135deg, #fff 0 45%, #888 45% 55%, #000 55% 100%) !important; }
+.chip.mixed::after { content: "?"; position: absolute; right: -2px; bottom: -4px; font: 700 10px ui-sans-serif, system-ui, sans-serif; color: var(--amber, #ffc47b); }
+.chip { position: relative; }

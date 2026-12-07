@@ -1055,7 +1055,10 @@ function onUp(ev) {
     state.draft = null;
     renderTree();
     renderProps();
+    syncFromSelection();
+    markTool();
     drawOverlay();
+    syncPopover();
     return;
   }
   const a = state.draft.a, b = p;
@@ -1178,6 +1181,7 @@ function collectObjectStyle(id) {
   const slice = hit.list.slice(a, b);
   const use = slice.find(op => op[0] === "USE");
   const rot = slice.find(op => op[0] === "ROTATE");
+  s.isText = slice.some(op => op[0] === "TEXT" || op[0] === "FIELD") && !slice.some(op => /^(RECT|RRECT|CIRCLE|ELLIPSE|LINE|POLYLINE|POLYGON|ARC|PIE|USE|P_MOVE)$/.test(op[0]));
   s.iconScale = use ? (use[3] ?? 16) : null;
   s.iconAngle = rot ? Math.round((rot[1] || 0) * 360 / 1024) : null;
   return s;
@@ -1400,7 +1404,7 @@ function openMarkerPop(which) {
 }
 
 function snapshotToolStyle() {
-  if (state.syncingStyle || state.tool === "select" || state.tool === "eyedrop") return;
+  if (state.syncingStyle || state.savedDefaults || state.tool === "select" || state.tool === "eyedrop") return;
   state.toolStyle[state.tool] = {
     width: state.width, dash: (state.dash || []).slice(), dashoff: state.dashoff,
     lineCap: state.lineCap, lineJoin: state.lineJoin, markers: [...(state.markers || [0, 0, 14])],
@@ -1443,13 +1447,48 @@ function setMixed(el, mixed, value) {
     el.value = String(value);
   }
 }
+// While something is selected the chips and options bar show (and edit) its
+// style; the drawing defaults are stashed and come back when it is deselected.
+const STYLE_KEYS = ["stroke", "fill", "width", "dash", "dashoff", "lineCap", "lineJoin", "markers", "textSize", "textFont",
+  "textWidth", "textBold", "textAlign", "textItalic", "textStyle", "iconScale", "iconAngle"];
+function captureStyle() {
+  return Object.fromEntries(STYLE_KEYS.map(k => [k, Array.isArray(state[k]) ? state[k].slice() : state[k]]));
+}
+function applyStyleState(s) {
+  for (const k of STYLE_KEYS) if (k in s) state[k] = Array.isArray(s[k]) ? s[k].slice() : s[k];
+}
+function clearMixed() {
+  state.mixedPaint = null;
+  for (const id of ["width", "dash-off", "icon-scale", "icon-angle", "text-size", "text-width"]) { const el = $(id); if (el) el.placeholder = ""; }
+}
+function restoreDrawDefaults() {
+  if (!state.savedDefaults) return;
+  applyStyleState(state.savedDefaults);
+  state.savedDefaults = null;
+  clearMixed();
+  state.syncingStyle = true;
+  paintSwatches();
+  paintStrokeChips();
+  syncTextOptions();
+  if ($("width")) $("width").value = String(state.width || 1);
+  state.syncingStyle = false;
+}
 function syncFromSelection() {
-  if (!state.selected.length) return;
+  if (!state.selected.length) { restoreDrawDefaults(); return; }
   const styles = state.selected.map(collectObjectStyle).filter(Boolean);
   if (!styles.length) return;
+  if (!state.savedDefaults) state.savedDefaults = captureStyle();
   const mixed = key => styles.some(s => JSON.stringify(s[key]) !== JSON.stringify(styles[0][key]));
   const first = styles[0];
   state.syncingStyle = true;
+  const strokeOf = s => s.isText ? (s.TCOLOR ?? s.STROKE ?? 1) : (s.STROKE ?? 1);
+  state.stroke = strokeOf(first);
+  state.fill = first.FILL ?? 0;
+  state.mixedPaint = {
+    stroke: styles.some(s => strokeOf(s) !== strokeOf(first)),
+    fill: styles.some(s => (s.FILL ?? 0) !== (first.FILL ?? 0)),
+  };
+  paintSwatches();
   state.width = first.WIDTH || 1;
   state.dash = (first.DASH || []).slice();
   state.dashoff = first.DASHOFF || 0;
@@ -1468,8 +1507,11 @@ function syncFromSelection() {
   syncTextOptions();
   setMixed($("width"), mixed("WIDTH"), first.WIDTH);
   setMixed($("dash-off"), mixed("DASHOFF"), first.DASHOFF);
-  setMixed($("icon-scale"), mixed("iconScale"), first.iconScale);
-  setMixed($("icon-angle"), mixed("iconAngle"), first.iconAngle);
+  const icons = styles.filter(s => s.iconScale != null);
+  if (icons.length) {
+    setMixed($("icon-scale"), icons.some(s => s.iconScale !== icons[0].iconScale), icons[0].iconScale);
+    setMixed($("icon-angle"), icons.some(s => s.iconAngle !== icons[0].iconAngle), icons[0].iconAngle ?? 0);
+  }
   setMixed($("text-size"), mixed("TSIZE"), first.TSIZE);
   setMixed($("text-width"), mixed("WIDTH"), first.WIDTH);
   setMixed($("text-align"), mixed("TALIGN") || ((first.TALIGN & 3) !== first.TALIGN && styles.some(s => (s.TALIGN & 3) !== (first.TALIGN & 3))), first.TALIGN & 3);
@@ -2418,14 +2460,18 @@ function showLibrary(section, { picked = true } = {}) {
 
 function chooseTool(id) {
   if (id === "part") { $("circuit-tools").open = true; showLibrary("parts"); $("circuit-search").focus(); }
+  const showing = !!state.savedDefaults;
+  if (showing) { applyStyleState(state.savedDefaults); state.savedDefaults = null; }
   snapshotToolStyle();
   if (id !== "select" && id !== "eyedrop") restoreToolStyle(id);
+  if (showing && state.selected.length) state.savedDefaults = captureStyle();
   if (id === "arrow" && !(state.markers[0] || state.markers[1])) state.markers = [0, 1, state.markers[2] || 14];
   state.tool = id;
   state.points = [];
   state.draft = null;
   markTool();
-  if (state.tool === "select") syncFromSelection();
+  if (state.savedDefaults) { const keep = state.savedDefaults; state.savedDefaults = null; applyStyleState(keep); state.savedDefaults = keep; }
+  syncFromSelection();
   drawOverlay();
 }
 
@@ -2697,9 +2743,15 @@ function paintSwatches() {
   };
   chip("stroke-chip", state.stroke);
   chip("fill-chip", state.fill);
+  for (const [id, key] of [["stroke-chip", "stroke"], ["fill-chip", "fill"]]) {
+    const mixed = !!(state.selected.length && state.mixedPaint?.[key]);
+    $(id).classList.toggle("mixed", mixed);
+    if (mixed) $(id).title = `${$(id).getAttribute("aria-label")} · Mixed`;
+  }
 }
 function setColour(which, n, already = false) {
   state[which] = n;
+  if (state.mixedPaint) state.mixedPaint[which] = false;
   if (n) state.recentColors = [n, ...(state.recentColors || []).filter(c => c !== n)].slice(0, 8);
   paintSwatches();
   if (state.editing && admitted && state.selected.length && state.tool !== "fill") {
@@ -2730,8 +2782,14 @@ function commitPaletteOps(ops, which, paint) {
   setColour(which, which === "stroke" ? paint || 1 : paint, true);
 }
 function swapColors() {
-  [state.stroke, state.fill] = [state.fill || 1, state.stroke];
+  const [stroke, fill] = [state.fill || 1, state.stroke];
+  [state.stroke, state.fill] = [stroke, fill];
+  if (state.mixedPaint) state.mixedPaint = { stroke: false, fill: false };
   paintSwatches();
+  if (state.editing && admitted && state.selected.length) {
+    applyPaint(state.selected, "STROKE", stroke, false, false);
+    applyPaint(state.selected, "FILL", fill, true, true);
+  }
 }
 function togglePalette(which) {
   const open = $("palette-pop");

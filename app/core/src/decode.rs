@@ -1313,6 +1313,16 @@ const CAPS: &[Caps] = &[
 const ALL_CAPS: u64 = (1 << 15) - 1;
 const IGNORABLE_CLASS: u64 = ((1 << 30) - 1) & !((1 << 14) - 1);
 
+/// Decided assignments for the parametric FLAG command (docs/adr/proposed-flag-command.md,
+/// 7 Dec 2026): ignorable XOP extension 71, flag library 13, advisory capability bit 2^22
+/// (unset by default). Recorded only; this decoder does not implement FLAG yet.
+#[allow(dead_code)]
+pub const FLAG_XOP_EXT: u64 = 71;
+#[allow(dead_code)]
+pub const FLAG_LIBRARY_ID: u64 = 13;
+#[allow(dead_code)]
+pub const FLAG_CAPABILITY_BIT: u64 = 1 << 22;
+
 pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
     if data.len() > fuel::MAX_INPUT_BYTES {
         return Err(DecErr::Damaged("input exceeds the SCRIBE receive limit".into()));

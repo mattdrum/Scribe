@@ -1,6 +1,6 @@
 # Proposed ADR — FLAG: a parametric flag command keyed by a namespace and a code
 
-**Status:** proposed for implementation, with the encoding and table rules below **decided by Matthew** on 7 Dec 2026 (America/New_York). He first approved a parametric `FLAG` command keyed by country code, with a text fallback, covering state flags and other commonly recognized flags. He then chose the add-on slot (`XOP` extension 71) and confirmed the table rules in §13. **Nothing here is on the wire yet.** Official `spec/vectors` rows, the encoder and decoder, and the library table wait on acceptance of this ADR as a whole. This PR remains a docs-only draft.
+**Status:** proposed for implementation, with the encoding and table rules below **decided by Matthew** on 7 Dec 2026 (America/New_York). He first approved a parametric `FLAG` command keyed by country code, with a text fallback, covering state flags and other commonly recognized flags. He then chose the add-on slot (`XOP` extension 71) and confirmed the table rules in §13. **Nothing here is on the wire yet.** Official `spec/vectors` rows, the encoder and decoder, and the library table wait on acceptance of this ADR as a whole. The decided ids (`XOP` 71, library 13 and advisory bit 2^22) are recorded in the spec registries and as reference-code constants; nothing emits or interprets `FLAG` yet.
 
 **Origin.** Matthew, reviewing the symbol catalog: national flags should not be hundreds of frozen `USE` ids. He then added state flags and other commonly recognized flags, with a kind/namespace byte plus a code.
 
@@ -15,7 +15,7 @@
 - A country's flag may change after V1 is frozen. The rule is: **artwork for an issued (kind, code, revision) never changes**. A new design is a new revision. Old cards keep the old drawing.
 - The op is a skippable `XOP` so a decoder that does not implement `FLAG` at all skips it by length and continues. That is the same pattern as LBOX (extension 70). Matthew chose this add-on slot rather than a new core opcode.
 
-**Decided assignments** (Matthew, 7 Dec 2026). The capability bit is still a recommendation, because it was not in that decision list.
+**Decided assignments** (Matthew, 7 Dec 2026). The capability bit 2^22 was decided later the same day.
 
 | Item | Value | Status |
 |---|---|---|
@@ -26,7 +26,7 @@
 | Kind 4 | Held for other countries' ISO 3166-2 subdivisions; not assigned in v1 | Decided |
 | Companion `TEXT` for old receivers | Optional in the editor, **off by default** | Decided |
 | Red Cross / Red Crescent / Red Crystal, and the Olympic flag and rings | Excluded, and not reserved for later inclusion | Decided |
-| Capability bit | **2^22** (4,194,304), ignorable, advisory, unset by default | Recommended; not yet decided |
+| Capability bit | **2^22** (4,194,304), ignorable, advisory, unset by default | Decided (Matthew, 7 Dec 2026) |
 
 ---
 
@@ -231,7 +231,7 @@ Setting capability bit 2^22 grows the stream `caps` varint, as every advisory bi
 
 ## 7. Capability bit
 
-Provisional bit **2^22** (4,194,304), name `flags`, class **ignorable, advisory**, **unset by default**, the same pattern as bits 8,192–524,288 and the provisional LBOX (2^20) and outline-font (2^21) bits. A pre-§3.1.1 decoder treats an unknown set bit as must-understand, so the default encoder must not set it. A sender may set it when they want upgraded receivers to mention that flag content was present.
+Decided bit **2^22** (4,194,304), name `flags`, class **ignorable, advisory**, **unset by default**, the same pattern as bits 8,192–524,288 and the provisional LBOX (2^20) and outline-font (2^21) bits. A pre-§3.1.1 decoder treats an unknown set bit as must-understand, so the default encoder must not set it. A sender may set it when they want upgraded receivers to mention that flag content was present.
 
 ---
 
@@ -306,7 +306,7 @@ Recorded on 7 Dec 2026 (America/New_York). These choices are decided. They still
 6. **A companion `TEXT` stand-in for old receivers is optional and off by default.** Authors who want letters on a decoder that skips the `XOP` can turn it on in the editor.
 7. **Red Cross, Red Crescent and Red Crystal emblems, and the Olympic flag and rings, are excluded** and are not reserved for later inclusion.
 
-Still open: the advisory capability bit **2^22**, recommended, unset by default, following the same pattern as LBOX (2^20) and outline fonts (2^21).
+8. **Advisory capability bit 2^22** (4,194,304), `flags`, ignorable, advisory, unset by default, following the same pattern as LBOX (2^20) and outline fonts (2^21). Decided by Matthew, 7 Dec 2026.
 
 ---
 
@@ -314,3 +314,4 @@ Still open: the advisory capability bit **2^22**, recommended, unset by default,
 
 - 2026-12-07 — Drafted for review after Matthew approved a parametric `FLAG` command with a text fallback, then asked that state flags and other commonly recognized flags share the same kind-and-code form.
 - 2026-12-07 — Matthew chose the add-on slot (`XOP` 71) and confirmed library 13, hoist size, centre anchor, kind 4 held, optional `TEXT` stand-in off by default, and the Red Cross and Olympic exclusions. Recorded why flags are the revisioned exception to the permanent-library rule.
+- 2026-12-07 — Matthew decided yes on the advisory capability bit 2^22. `XOP` 71, library 13 and bit 2^22 are recorded as decided in the ADR, the spec registries and the reference code. The encoder and decoder are not implemented yet.

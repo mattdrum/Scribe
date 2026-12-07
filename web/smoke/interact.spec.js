@@ -44,7 +44,7 @@ test("a static chart shows its data without playback controls", async ({ page })
   await page.locator("#view").click({ position: { x: 160, y: 120 } });
   await pickTool(page, "select");
   await page.locator("#view").click({ position: { x: 160, y: 120 } });
-  await expect(page.locator("#popover")).toContainText("data");
+  await expect(page.locator("#popover")).toContainText(/S1: \d/);
   await expect(page.locator("#play")).toBeHidden();
   await expect(page.locator("#scrub")).toBeHidden();
 });

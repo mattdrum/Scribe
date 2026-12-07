@@ -119,10 +119,9 @@ test("placement tools place once, Shift-click or the lock keeps them, and Escape
   await view.click({ position: { x: 150, y: 160 }, modifiers: ["Shift"] });
   await expect(pressed(page)).toHaveAttribute("data-tool", "text");
   await view.click({ position: { x: 220, y: 160 } });
-  await expect(pressed(page)).toHaveAttribute("data-tool", "select");
+  await expect(pressed(page)).toHaveAttribute("data-tool", "text");
   await expect(page.locator("#tree .node-line", { hasText: "TEXT" })).toHaveCount(3);
   await pickTool(page, "qr");
-  await page.locator("#repeat-place").check();
   await view.click({ position: { x: 100, y: 240 } });
   await expect(pressed(page)).toHaveAttribute("data-tool", "qr");
   await page.locator("#view").focus();

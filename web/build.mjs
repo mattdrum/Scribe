@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { stampDist } from "./stamp-assets.mjs";
 
 const web = fileURLToPath(new URL(".", import.meta.url));
 const root = join(web, "..");
@@ -107,6 +108,9 @@ const published = catalog.map((item) => {
   };
 });
 writeFileSync(join(dist, "samples", "catalog.json"), JSON.stringify(published, null, 2));
+
+// Stamp every local script, stylesheet, import and data fetch with the build hash, then precache.
+console.log(`ASSET_VERSION=${stampDist(dist)}`);
 
 // Precache only shipped assets. Optional detail tiles are managed separately.
 const files = readdirSync(dist, { recursive: true }).filter(name =>

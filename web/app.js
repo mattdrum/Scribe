@@ -235,6 +235,20 @@ function snapshot(doc=state.doc) {
   state.pending=historyEntry(doc);
   state.session.remember(state.pending);
   state.dirty=true;
+  state.unsaved=true;
+}
+// Replacing the card (New, Open, a sample) asks first when edits have not been saved.
+function confirmReplace() {
+  if (!state.unsaved || !state.doc) return Promise.resolve(true);
+  const dlg = $("replace-dialog");
+  return new Promise(resolve => {
+    const done = value => { dlg.close(); resolve(value); };
+    $("replace-save").onclick = () => { exportFile(); state.unsaved = false; done(true); };
+    $("replace-discard").onclick = () => done(true);
+    $("replace-cancel").onclick = () => done(false);
+    dlg.oncancel = ev => { ev.preventDefault(); done(false); };
+    dlg.showModal();
+  });
 }
 function storedDoc() {
   return filterHidden(state.doc, state.hidden);
@@ -869,7 +883,8 @@ function finishDraw(ops) {
   state.selected = [id];
   state.draft = null;
   state.points = [];
-  const oneShot = PLACE_TOOLS.has(state.tool) && !$("repeat-place").checked && !state.shiftPlace;
+  // Placement tools stay active until Esc or another tool; only a plain click in Select mode selects.
+  const oneShot = false;
   if (oneShot) { snapshotToolStyle(); state.tool = "select"; markTool(); }
   updateGuide();
   const result = refresh("Edited.");
@@ -995,7 +1010,53 @@ function bindNewToolOptions() {
   $("link-target").addEventListener("change", linkSync);
   $("link-target").addEventListener("keydown", ev => ev.stopPropagation());
 }
+// The Label box follows the selected object's text and edits it; it never leaks into the next tool.
+function labelHolder(slice) {
+  for (const op of slice) {
+    if (op[0] === "TEXT" && typeof op[2] === "string") return [op, 2];
+    if (op[0] === "TEXTPATH" && typeof op[3] === "string") return [op, 3];
+    if (op[0] === "QR" && typeof op[4] === "string") return [op, 4];
+    if (op[0] === "GEOMARK" && typeof op[4] === "string") return [op, 4];
+  }
+  return null;
+}
+function restoreToolLabel() {
+  if (!state.labelFromSel) return;
+  state.labelFromSel = false;
+  const tool = state.labelTool || "text";
+  $("label").value = state.labelByTool?.[tool] ?? LABEL_DEFAULTS[tool] ?? "";
+}
+function syncLabelFromSelection(slice) {
+  const input = $("label");
+  if (!input || document.activeElement === input) return;
+  const held = state.tool === "select" && slice ? labelHolder(slice) : null;
+  if (held) { input.value = held[0][held[1]]; state.labelFromSel = true; }
+  else restoreToolLabel();
+}
+function bindLabelEdit() {
+  let timer = 0;
+  $("label").addEventListener("input", () => {
+    if (state.tool !== "select" || state.selected.length !== 1 || !state.labelFromSel) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const text = $("label").value;
+      if (!text.trim()) return;
+      editSelectedGroup(() => true, (list, a, b) => {
+        const held = labelHolder(list.slice(a, b));
+        if (!held || held[0][held[1]] === text) return false;
+        held[0][held[1]] = text;
+        return true;
+      }, "Text updated.");
+    }, 350);
+  });
+}
 function syncNewToolOptions() {
+  {
+    const one = state.selected.length === 1 ? resolve(state.doc, state.selected[0]) : null;
+    let slice = null;
+    if (one?.op) { const [a, b] = one.op[0] === "PUSH" ? span(one.list, one.index) : [one.index, one.index + 1]; slice = one.list.slice(a, b); }
+    syncLabelFromSelection(slice);
+  }
   const id = state.selected.length === 1 ? state.selected[0] : null;
   if (!id && $("obj-opacity")) {
     if (document.activeElement?.id !== "obj-opacity") $("obj-opacity").value = String(state.opacity ?? 100);
@@ -1395,7 +1456,7 @@ function selectedChart() {
 }
 function dsTable(ds) {
   const exp = (ds?.[2] || []).find(k => k[0] === DS_KEY.YEXP)?.[1] || 0;
-  const series = (ds?.[3] || []).map(([name, vals]) => ({ name, vals: vals.map(v => v * 10 ** exp) }));
+  const series = (ds?.[3] || []).map(([name, vals]) => ({ name, vals: vals.map(v => exp < 0 ? v / 10 ** -exp : v * 10 ** exp) }));
   const title = (ds?.[2] || []).find(k => k[0] === DS_KEY.TITLE)?.[1] || "";
   return { series, title };
 }
@@ -1443,7 +1504,23 @@ function renderChartData() {
   const grid = $("chart-grid-table");
   const head = `<tr><th>#</th>${table.series.map((s, i) => `<th><input data-series="${i}" value="${escapeHtml(s.name)}" aria-label="Series ${i + 1} name"></th>`).join("")}</tr>`;
   const rows = Array.from({ length: n }, (_, r) => `<tr><th>${r + 1}</th>${table.series.map((s, i) => `<td><input type="number" step="any" data-r="${r}" data-s="${i}" value="${s.vals[r] ?? 0}" aria-label="Series ${i + 1}, point ${r + 1}"></td>`).join("")}</tr>`).join("");
+  // Keep the same inputs when only values changed, so a click into the next cell is never lost.
+  const shape = `${table.series.length}x${n}`;
+  if (grid.dataset.shape === shape && grid.querySelector("input")) {
+    for (const input of grid.querySelectorAll("input")) {
+      if (document.activeElement === input) continue;
+      if (input.dataset.series != null) input.value = table.series[+input.dataset.series]?.name ?? "";
+      else input.value = String(table.series[+input.dataset.s]?.vals[+input.dataset.r] ?? 0);
+    }
+    return;
+  }
+  const focus = document.activeElement && grid.contains(document.activeElement) ? [document.activeElement.dataset.r, document.activeElement.dataset.s, document.activeElement.dataset.series] : null;
   grid.innerHTML = head + rows;
+  grid.dataset.shape = shape;
+  if (focus) {
+    const again = focus[2] != null ? grid.querySelector(`input[data-series="${focus[2]}"]`) : grid.querySelector(`input[data-r="${focus[0]}"][data-s="${focus[1]}"]`);
+    again?.focus();
+  }
 }
 function bindChartSection() {
   const sec = $("chart-section");
@@ -2001,7 +2078,10 @@ function onDown(ev) {
       return;
     }
     const [hitX, hitY] = point(ev, false);
-    const ids = hitStack(state.nudges.size ? previewDoc(false) : state.doc, hitX, hitY, state.hidden, HIT_PX / overlayScale()).filter(onPage).filter(id => !isLocked(id));
+    const stacked = hitStack(state.nudges.size ? previewDoc(false) : state.doc, hitX, hitY, state.hidden, HIT_PX / overlayScale()).filter(onPage).filter(id => !isLocked(id));
+    // Letters win over the shape they sit on; a repeat click walks down the rest of the stack.
+    const isText = id => { try { return objectKinds(id).includes("text"); } catch { return false; } };
+    const ids = [...stacked.filter(isText), ...stacked.filter(id => !isText(id))];
     if (ev.altKey && ids.length) {
       // Alt-click picks the next object down the stack under the pointer.
       const at = ids.indexOf(state.selected[0]);
@@ -2738,6 +2818,7 @@ function restoreDrawDefaults() {
   state.syncingStyle = false;
 }
 function syncFromSelection() {
+  if (!state.selected.length && !state.inspected) $("popover").hidden = true;
   if (cellInput && !selectedTable()) closeCellEditor(true);
   syncTableSection();
   syncMapSection();
@@ -3624,6 +3705,14 @@ function libGrid(host, rows, tool, query, haystack) {
     caption.textContent = name;
     button.append(caption);
     if (tool === "icon" && id === state.icon && state.tool === "icon") button.setAttribute("aria-pressed", "true");
+    if (tool === "part" || (tool === "icon" && id !== null)) {
+      // Parts and symbols can be dragged onto the picture as well as clicked.
+      button.draggable = true;
+      button.addEventListener("dragstart", ev => {
+        ev.dataTransfer.setData("text/plain", `scribe-${tool}:${id}`);
+        ev.dataTransfer.effectAllowed = "copy";
+      });
+    }
     button.addEventListener("click", () => {
       if (tool === "part") { circuit.choose(id); return; }
       if (id !== null) state.icon = id;
@@ -3885,6 +3974,7 @@ function swapToolLabel(id) {
   state.labelTool = id;
 }
 function chooseTool(id) {
+  restoreToolLabel();
   swapToolLabel(id);
   if (id === "part") { $("circuit-tools").open = true; showLibrary("parts"); $("circuit-search").focus(); }
   const showing = !!state.savedDefaults;
@@ -4525,6 +4615,7 @@ function doDelete() {
   snapshot();
   removeIds(state.doc, state.selected);
   state.selected = [];
+  $("popover").hidden = true;
   refresh("Edited.");
 }
 
@@ -4594,6 +4685,7 @@ function drawingFilename(suffix, fallback = "message") {
 function exportFile() {
   if (!state.bytes) return;
   downloadBytes(drawingFilename(".sbrd"), state.bytes);
+  state.unsaved = false;
 }
 // Share hands the .sbrd file to the system share sheet (mail, chat, Nearby
 // Share and so on). Browsers without file sharing save the file instead so it
@@ -4863,6 +4955,7 @@ async function exportAnimation(kind) {
 
 async function openBytes(bytes, name, {autoplay = true} = {}) {
   checkInputSize(bytes.byteLength);
+  state.unsaved = false;
   cardForm.close();
   setEditMode(false);
   clearView();
@@ -4913,7 +5006,11 @@ async function openBytes(bytes, name, {autoplay = true} = {}) {
   if (!decodeError) setStatus(state.loadNotice);
 }
 
-function newDrawing() {
+async function newDrawing() {
+  if (!await confirmReplace()) return;
+  state.unsaved = false;
+  if (state.anim) { state.anim.open = false; state.anim.record = false; stopAnim(); }
+  $("popover").hidden = true;
   cardForm.close();
   clearView();
   state.receipt = null;
@@ -5141,6 +5238,7 @@ function onKey(ev) {
 
 async function openSample(item, { onlyIfEmpty = false } = {}) {
   if (onlyIfEmpty && state.doc) return;
+  if (!onlyIfEmpty && !await confirmReplace()) return;
   let bytes;
   try {
     // The Pages catalog points to bundled files, not inline data/base64 URLs.
@@ -5417,6 +5515,7 @@ async function main() {
   bindOpInserter();
   $("new").addEventListener("click", newDrawing);
   async function openFile(file) {
+    if (!await confirmReplace()) return;
     try { await openBytes(await readFileBytes(file), file.name); }
     catch (err) { setStatus(String(err.message || err)); }
   }
@@ -5471,8 +5570,8 @@ async function main() {
   $("group").addEventListener("click", doGroup);
   $("ungroup").addEventListener("click", doUngroup);
   $("symbol").addEventListener("click", doSymbol);
-  $("forward").addEventListener("click", () => { if (state.selected[0]) { snapshot(); reorder(state.doc, state.selected[0], 1); refresh("Edited."); } });
-  $("back").addEventListener("click", () => { if (state.selected[0]) { snapshot(); reorder(state.doc, state.selected[0], -1); refresh("Edited."); } });
+  $("forward").addEventListener("click", () => { if (state.selected[0]) { snapshot(); editAndRemap(() => reorder(state.doc, state.selected[0], 1)); refresh("Edited."); } });
+  $("back").addEventListener("click", () => { if (state.selected[0]) { snapshot(); editAndRemap(() => reorder(state.doc, state.selected[0], -1)); refresh("Edited."); } });
   $("snap").addEventListener("change", () => { state.snap = $("snap").checked; drawOverlay(); });
   $("viewonly").addEventListener("change", () => {
     state.viewOnly = $("viewonly").checked;
@@ -5529,6 +5628,15 @@ async function main() {
   bindMapSection();
   bindNewToolOptions();
   bindDrawSettings();
+  bindLabelEdit();
+  // A click on the picture or a list can change the selection before a field blurs on its own,
+  // so commit the field being typed in first.
+  document.addEventListener("pointerdown", ev => {
+    const field = document.activeElement;
+    if (!field || field === ev.target || !/^(INPUT|SELECT|TEXTAREA)$/.test(field.tagName) || field.contains(ev.target)) return;
+    if (ev.target.closest?.("label") && ev.target.closest("label").contains(field)) return;
+    field.blur();
+  }, true);
   bindCwDialog();
   bindTimeline();
   bindChartSection();
@@ -5546,6 +5654,21 @@ async function main() {
   const view = $("view");
   bindZoom();
   view.addEventListener("pointerdown", onDown);
+  view.addEventListener("dragover", ev => { if (state.editing && [...(ev.dataTransfer?.types || [])].includes("text/plain")) { ev.preventDefault(); ev.dataTransfer.dropEffect = "copy"; } });
+  view.addEventListener("drop", ev => {
+    const [, kind, id] = /^scribe-(part|icon):(\d+)$/.exec(ev.dataTransfer?.getData("text/plain") || "") || [];
+    if (!kind || !state.editing) return;
+    ev.preventDefault();
+    const at = point(ev, kind === "part" ? false : true);
+    if (kind === "part") {
+      circuit.choose(Number(id));
+      circuit.canvasClick(at);
+    } else {
+      state.icon = Number(id);
+      state.tool = "icon";
+      placeClick(at);
+    }
+  });
   view.addEventListener("dblclick", ev => {
     // Double-click a group to step inside it and pick the part under the pointer.
     if (!state.editing || state.tool !== "select" || state.selected.length !== 1) return;
@@ -5586,6 +5709,17 @@ async function main() {
   else if (!state.doc) newDrawing();
 }
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+if ("serviceWorker" in navigator) {
+  // A new build takes over at once. The page reloads only when no edits are waiting to be saved.
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || reloaded) return;
+    if (state.dirty) { setStatus("New version ready. Save, then reload."); return; }
+    reloaded = true;
+    location.reload();
+  });
+  navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(reg => reg.update()).catch(() => {});
+}
 
 main().catch((err) => setStatus(String(err.message || err)));

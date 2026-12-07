@@ -36,7 +36,7 @@ export const LIB10 = [
   [560, "atv"],
 ];
 
-const DRAW = new Set(["MOVE", "LINE", "RECT", "RRECT", "CIRCLE", "ELLIPSE", "ARC", "TEXT", "POLYLINE", "POLYGON", "USE", "QR", "CHART", "IMAGE", "GEOMARK", "GEOPATH", "XOP", "M3_DRAW", "TABLE", "MAPVIEW"]);
+const DRAW = new Set(["MOVE", "LINE", "RECT", "RRECT", "CIRCLE", "ELLIPSE", "ARC", "TEXT", "POLYLINE", "POLYGON", "USE", "QR", "CHART", "IMAGE", "GEOMARK", "GEOPATH", "XOP", "M3_DRAW", "TABLE", "MAPVIEW", "SCHEM"]);
 
 export function blankDoc(w = 800, h = 500) {
   return {
@@ -335,7 +335,7 @@ export function measureProjections(doc,receiver,seconds=0){
   }
   for(const [op,box] of measured)projectionBoxes.set(op,box);
 }
-function cornersOf(op, m) {
+function cornersOf(op, m, text = { size: 14, align: 0 }) {
   const n = op[0];
   const pts = [];
   const put = (x, y) => pts.push(apply(m, x, y));
@@ -356,9 +356,13 @@ function cornersOf(op, m) {
   } else if (n === "TEXT" || n === "FIELD") {
     // Text sits on its baseline: cover the glyphs above it so a click on the
     // letters selects the run.
+    // Size and alignment come from the TSIZE and TALIGN in force, so large text is as easy to pick as small.
     const [x, y] = op[1];
-    const w = n === "TEXT" ? Math.max(12, String(op[2] || "").length * 8) : 48;
-    put(x, y - 14); put(x + w, y + 4);
+    const size = Math.max(8, text.size || 14), align = text.align || 0;
+    const w = n === "TEXT" ? Math.max(12, String(op[2] || "").length * Math.max(8, size * 0.6)) : 48;
+    const left = (align & 3) === 1 ? x - w / 2 : (align & 3) === 2 ? x - w : x;
+    const above = align >> 2 ? size / 2 : Math.max(14, size * 0.8), below = align >> 2 ? size / 2 : Math.max(4, size * 0.25);
+    put(left, y - above); put(left + w, y + below);
   } else if (n === "LINE" || n === "MOVE") {
     const [x, y] = op[1];
     put(x, y);
@@ -455,8 +459,9 @@ export function boxes(doc) {
   return map;
 }
 
-function measure(ops, m, idBase, map, poses) {
+function measure(ops, m, idBase, map, poses, text = { size: 14, align: 0 }) {
   const stack = [];
+  text = { ...text };
   for (let i = 0; i < ops.length; i++) {
     const op = ops[i];
     const id = `${idBase}${i}`;
@@ -465,7 +470,7 @@ function measure(ops, m, idBase, map, poses) {
       stack.push(m.slice());
       const [a, b] = span(ops, i);
       const child = new Map();
-      measure(ops.slice(a + 1, b - 1), m.slice(), `${id}.b`, child, poses);
+      measure(ops.slice(a + 1, b - 1), m.slice(), `${id}.b`, child, poses, text);
       let box = null;
       for (const value of child.values()) box = union(box, value);
       if (box) map.set(id, box);
@@ -475,6 +480,8 @@ function measure(ops, m, idBase, map, poses) {
       continue;
     }
     if (n === "POP") continue;
+    if (n === "TSIZE") { text.size = op[1]; continue; }
+    if (n === "TALIGN") { text.align = op[1]; continue; }
     if (n === "OBJ" && poses?.has(op[1])) {
       const [tx=0, ty=0, turn=0, scale=256, opacity=255, visible=1] = poses.get(op[1]);
       // PUSH/POP scopes the object's transform and visibility in the receiver.
@@ -490,9 +497,9 @@ function measure(ops, m, idBase, map, poses) {
     } else if (n === "SCALE") m = mul(m, [(op[1] || 256) / 256, 0, 0, (op[2] || 256) / 256, 0, 0]);
     else if (n === "SYMDEF" || n === "REPEAT") {
       const body = bodyOf(op);
-      if (body) measure(body, m.slice(), `${id}.b`, map, poses);
+      if (body) measure(body, m.slice(), `${id}.b`, map, poses, text);
     } else {
-      const box = cornersOf(op, m);
+      const box = cornersOf(op, m, text);
       if (box) map.set(id, box);
     }
   }
@@ -858,11 +865,11 @@ export function nudge(doc, ids, dx, dy) {
 
 export function reorder(doc, id, dir) {
   const hit = resolve(doc, id);
-  if (!hit || hit.list !== hit.chunk.ops) return;
+  if (!hit || hit.list !== hit.chunk.ops) return false;
   const [a, b] = span(hit.list, hit.index);
   const ops = hit.list;
   if (dir < 0) {
-    if (a === 0) return;
+    if (a === 0) return false;
     let prev = a - 1;
     if (ops[prev][0] === "POP") {
       for (let i = prev; i >= 0; i--) if (ops[i][0] === "PUSH" && span(ops, i)[1] - 1 === prev) { prev = i; break; }
@@ -870,12 +877,13 @@ export function reorder(doc, id, dir) {
     const block = ops.splice(a, b - a);
     ops.splice(prev, 0, ...block);
   } else {
-    if (b >= ops.length) return;
+    if (b >= ops.length) return false;
     const after = span(ops, b);
     const dest = after[1] - (b - a);
     const block = ops.splice(a, b - a);
     ops.splice(dest, 0, ...block);
   }
+  return true;
 }
 
 export function filterHidden(doc, hidden) {

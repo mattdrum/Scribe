@@ -306,3 +306,63 @@ test("the Layers panel is on screen beside the Library, and a chart's popover re
   await expect(pop).not.toContainText(/\[\[|\]\]|"S1"/);
   await expect(pop).toContainText(/S1: \d/);
 });
+
+test("tester round 2: property edits commit on blur, text beats the shape under it, Forward reorders Layers", async ({ page }) => {
+  await blank(page);
+  const view = page.locator("#view");
+  await pickTool(page, "ellipse");
+  await drag(page, 120, 120, 460, 360);
+  await pickTool(page, "text");
+  await page.locator("#label").fill("W1AW");
+  await page.locator("#text-size").fill("48").catch(() => {});
+  await view.click({ position: { x: 230, y: 250 } });
+  await pickTool(page, "select");
+  // The big text sits over the ellipse: clicking its letters selects the text.
+  await view.click({ position: { x: 640, y: 440 } });
+  await view.click({ position: { x: 245, y: 245 } });
+  await expect(page.locator('#layers .layer-row[aria-selected="true"]').first()).toContainText("Text");
+  // Property edit: type a name, then click the picture without pressing Return.
+  await page.locator("#prop-name").fill("Callsign");
+  await view.click({ position: { x: 640, y: 440 } });
+  await expect(page.locator("#layers")).toContainText("Callsign");
+  // Forward and Back change the Layers order.
+  const names = () => page.locator("#layers .layer-row .layer-name").allTextContents();
+  const before = await names();
+  await view.click({ position: { x: 150, y: 240 } });
+  await page.locator("#forward").click();
+  const after = await names();
+  expect(after).not.toEqual(before);
+});
+
+test("tester round 2: New asks before dropping unsaved edits and closes the animation bar", async ({ page }) => {
+  await blank(page);
+  await pickTool(page, "rect");
+  await drag(page, 100, 100, 260, 200);
+  await page.locator("#new").click();
+  const dlg = page.locator("#replace-dialog");
+  await expect(dlg).toBeVisible();
+  await dlg.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.locator("#layers")).toContainText("Rectangle");
+  await page.getByRole("button", { name: "Insert" }).or(page.locator(".mb-menu > summary", { hasText: "Insert" })).first().click();
+  await page.locator('[data-insert="animate"]').click();
+  await expect(page.locator("#timeline")).toBeVisible();
+  await page.locator("#new").click();
+  await dlg.getByRole("button", { name: "Don’t save" }).click();
+  await expect(page.locator("#timeline")).toBeHidden();
+  await expect(page.locator("#layers .layer-row")).toHaveCount(0);
+});
+
+test("tester round 2: chart grid keeps every edit and shows exact values", async ({ page }) => {
+  await blank(page);
+  await pickTool(page, "chart");
+  await drag(page, 100, 100, 380, 300);
+  await page.locator("#chart-data-btn").click();
+  const cell = r => page.locator(`#chart-grid-table input[data-r="${r}"][data-s="0"]`);
+  await cell(0).fill("1.5");
+  await cell(1).click();
+  await cell(1).fill("2.5");
+  await cell(2).click();
+  await expect(cell(0)).toHaveValue("1.5");
+  await expect(cell(1)).toHaveValue("2.5");
+  await expect(cell(3)).toHaveValue("6");
+});

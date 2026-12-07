@@ -51,6 +51,10 @@ These notes address the independent review before further manifest execution. Th
 
 [0053. Color and progressive path reveal tracks](0053-animation-color-and-path-reveal.md) reserves the two property IDs and defines their static fallback.
 
+## Flag command under review
+
+[Parametric FLAG command](proposed-flag-command.md) places a national, state, maritime, status, weather or symbolic flag by a kind byte and a code, with a text-in-a-box fallback. Matthew approved this direction on 7 Dec 2026. Extension id, capability bit and library id in that draft are provisional. Nothing is allocated on the wire until the ADR is accepted.
+
 ## Geographic marker proposal
 
 [Marker objects and source-preserving summaries](proposed-map-marker-objects.md) is a draft for a format decision. The offline registry and vectors carry proposal values only.

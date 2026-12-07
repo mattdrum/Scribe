@@ -18,6 +18,7 @@ REGISTRY = {
     6: ("stx", 1, "-", "STX1 short-text model - part of core grammar v1 (frozen, not in library sets)"),
     7: ("gm-synth", 1, "programs 0-127, drums 35-81", "General MIDI program/drum map + Morse table"),
     8: ("ne110-land", 1, "basemap 2", "Natural Earth 1:110m land (public domain)"),
+    11: ("outline-fonts", 1, "font ids 20-39", "pinned OFL outline fonts (provisional, proposed ADR)"),
 }
 # id ranges
 SYMBOL_RANGES = {"user": (0, 127), "lib2": (128, 255), "lib5": (256, 511), "registered-ext-libs": (512, 4095),
@@ -65,6 +66,9 @@ def lib_hash(lid: int) -> bytes:
     if lid == 8:
         from .format import as_stream
         return _sha(as_stream((ROOT / "lib/ne110_land.sbrd").read_bytes()))[:4]   # same data, either form
+    if lid == 11:
+        from .outline import library_hash
+        return library_hash()
     raise KeyError(lid)
 
 
@@ -75,6 +79,7 @@ LIBSETS = {1: {1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 7: 1, 8: 1}}
 # Library mismatch never rejects the stream; the decoder always renders what it can
 # and returns a notice naming the library and the two versions.
 FALLBACK = {1: "draw with the local font; glyph shapes and widths may differ slightly",
+            11: "draw with the nearest Hershey stroke font; widths and shapes will differ",
             2: "use local symbols; unknown ids draw as a placeholder box",
             3: "use the local palette",
             4: "chunks that need this dictionary are listed as undecodable; others still render. Prefer a --robust resend, or upgrade",

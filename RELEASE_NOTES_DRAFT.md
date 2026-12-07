@@ -8,6 +8,8 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Under review
 
+- Proposed outline font table (FONT ids 20–39, library 11): pinned Noto Sans / Serif / Mono, Dancing Script and Noto Sans Condensed, with real bold and italic, as the authoring default for new text. Hershey ids 0–19 and the decoder default are unchanged. Tiny viewers fall back to the nearest Hershey face. [ADR draft](docs/adr/proposed-outline-fonts.md).
+
 - Lexicon subs 7+, reserved dimension kinds and PARAM keys, and equipment form 3 carry skippable lengths. Receivers can resume at the next segment, dimension or item.
 
 - A [draft geographic marker object](docs/adr/proposed-map-marker-objects.md) prices scattered points, native track/area bindings, and both attributed and source-linked summaries using the Exchanges REF proposal. The four receiver styles have offline review sheets. Wire adoption awaits an approved ADR.

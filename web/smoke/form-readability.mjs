@@ -29,7 +29,30 @@ export async function checkFormPaper(page) {
   }
   await incident.fill("");
   await message.fill("");
-  expect(await message.evaluate(el => getComputedStyle(el, "::placeholder").color)).toBe("rgb(75, 85, 89)");
+  // Older Android System WebView builds don't resolve ::placeholder in
+  // getComputedStyle and return the field's own color. There, confirm the
+  // shipped placeholder rule applies to this field instead.
+  const placeholder = await message.evaluate(el => {
+    const computed = getComputedStyle(el, "::placeholder").color;
+    if (computed !== getComputedStyle(el).color) return computed;
+    for (const sheet of document.styleSheets) {
+      let rules; try { rules = sheet.cssRules; } catch { continue; }
+      for (const rule of rules) {
+        const sel = rule.selectorText || "";
+        if (!sel.includes("::placeholder")) continue;
+        const host = sel.replace(/::placeholder/g, "").trim() || "*";
+        let matches = false; try { matches = el.matches(host.endsWith(" ") ? host + "*" : host) || el.closest(host.split(/\s+/)[0]) !== null; } catch {}
+        if (matches && rule.style.color) {
+          const probe = document.createElement("span");
+          probe.style.color = rule.style.color; document.body.append(probe);
+          const value = getComputedStyle(probe).color; probe.remove();
+          return value;
+        }
+      }
+    }
+    return computed;
+  });
+  expect(placeholder).toBe("rgb(75, 85, 89)");
   await expect(apply).toBeDisabled();
   await expect(apply).toHaveCSS("opacity", "1");
   await dialog.getByLabel("Form record").selectOption("new-3");

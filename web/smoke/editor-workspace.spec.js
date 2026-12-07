@@ -57,7 +57,9 @@ test("every drawing tool is on screen without scrolling at 1280×800 and on a ph
 test("the Library browser is a collapsible tree with named categories and inserts symbols and art", async ({ page }) => {
   await blank(page);
   const library = page.locator("#libraries");
-  await expect(library.locator(".lib-branch > summary .lib-branch-name")).toContainText(["Radio station", "Circuit symbols", "ICS and emergency"]);
+  await expect(library.locator(".lib-branch[data-lib-group='symbols'] > summary .lib-branch-name")).toContainText(["Radio station", "Signs and field", "Circuit symbols"]);
+  await expect(page.getByRole("button", { name: "Library section: map" })).toBeVisible();
+  await expect(library.locator(".lib-branch[data-lib-group='map'] > summary .lib-branch-name").first()).toBeHidden();
   await expect(library).not.toContainText(/Library \d/);
   await openLibBranch(page, "Circuit symbols");
   await openLibBranch(page, "Passives");
@@ -69,7 +71,7 @@ test("the Library browser is a collapsible tree with named categories and insert
   await expect(page.locator("#tree")).toContainText("USE");
   await page.locator("#symbol-search").fill("command post");
   await expect(library.getByRole("button", { name: "command post", exact: true })).toHaveCount(1);
-  await expect(library.locator('.lib-branch').filter({ hasText: "ICS and emergency" })).toHaveJSProperty("open", true);
+  await expect(library.locator('.lib-branch').filter({ hasText: "Services and POIs" })).toHaveJSProperty("open", true);
   await page.getByRole("button", { name: "Library section: art" }).click();
   await page.locator("#art-library button", { hasText: "SCRIBE logo" }).click();
   await expect(page.locator("#status")).toContainText("Edited");
@@ -271,15 +273,42 @@ test("at 800×800 the canvas, tools and Library are all on screen", async ({ pag
   await expect(page.locator("#libraries .lib-item").first()).toBeInViewport();
 });
 
-test("ICS and emergency symbols have their own Library category", async ({ page }) => {
+test("map symbols live on their own Map tab, grouped by kind, and search still finds them from Symbols", async ({ page }) => {
   await blank(page);
+  const tabs = page.locator(".lib-tabs [data-lib-jump]");
+  await expect(tabs).toHaveText(["Symbols", "Map", "Parts", "Art", "Templates", "Samples"]);
+  await page.getByRole("button", { name: "Library section: map" }).click();
+  await expect(page.locator("#library-browser")).toHaveAttribute("data-lib", "map");
   const lib = page.locator("#libraries");
-  await openLibBranch(page, "ICS and emergency");
-  for (const name of ["command post", "eoc", "aid station", "hospital", "fire truck"]) await expect(lib.getByRole("button", { name, exact: true })).toBeVisible();
+  await expect(lib.locator(".lib-branch[data-lib-group='map'] > summary .lib-branch-name")).toContainText([
+    "Waypoints", "Transport", "Services and POIs", "Terrain and outdoors", "Hazards", "Radio sites",
+  ]);
+  await expect(lib.locator(".lib-branch[data-lib-group='symbols'] > summary .lib-branch-name").first()).toBeHidden();
+  await openLibBranch(page, "Services and POIs");
+  for (const name of ["command post", "eoc", "aid station", "hospital"]) await expect(lib.getByRole("button", { name, exact: true })).toBeVisible();
+  await openLibBranch(page, "Transport");
+  await expect(lib.getByRole("button", { name: "fire truck", exact: true })).toBeVisible();
+  await openLibBranch(page, "Radio sites");
+  await expect(lib.getByRole("button", { name: "digipeater", exact: true })).toBeVisible();
   await lib.getByRole("button", { name: "command post", exact: true }).click();
   await page.locator("#view").click({ position: { x: 200, y: 150 } });
   await expect(page.locator("#tree")).toContainText("USE");
-  await expect(lib.getByRole("button", { name: "command post", exact: true })).toHaveCount(1);
+  await page.getByRole("button", { name: "Library section: symbols" }).click();
+  await expect(lib.getByRole("button", { name: "command post", exact: true })).toBeHidden();
+  await page.locator("#symbol-search").fill("digipeater");
+  await expect(lib.getByRole("button", { name: "digipeater", exact: true })).toBeVisible();
+});
+
+test("a MAPVIEW on the page surfaces the Map library tab first", async ({ page }) => {
+  await blank(page);
+  await page.locator("#op-inserter > summary").click();
+  await page.locator("#op-choice").selectOption("MAPVIEW · map frame");
+  await page.locator("#op-insert").click();
+  await expect(page.locator("#status")).toHaveText(/^Edited/);
+  const tabs = page.locator(".lib-tabs [data-lib-jump]");
+  await expect(tabs.first()).toHaveAttribute("data-lib-jump", "map");
+  await expect(page.locator('.lib-tabs [data-lib-jump="map"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#library-browser")).toHaveAttribute("data-lib", "map");
 });
 
 test("Share hands over the .sbrd file, saving it when the browser cannot share files", async ({ page }) => {

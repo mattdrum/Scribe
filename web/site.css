@@ -685,6 +685,13 @@ footer.statusbar { margin: 0; max-width: none; padding: .2rem .6rem; color: var(
 #library-browser[data-lib="parts"] #inventory,
 #library-browser[data-lib="parts"] > #qso-library,
 #library-browser[data-lib="parts"] > #sample-library { display: none; }
+#library-browser[data-lib="map"] #art-panel,
+#library-browser[data-lib="map"] #inventory,
+#library-browser[data-lib="map"] > #qso-library,
+#library-browser[data-lib="map"] > #sample-library { display: none; }
+#library-browser[data-lib="map"]:not([data-search]) [data-lib="parts"] { display: none; }
+#library-browser[data-lib="symbols"]:not([data-search]) .lib-branch[data-lib-group="map"],
+#library-browser[data-lib="map"]:not([data-search]) .lib-branch[data-lib-group="symbols"] { display: none; }
 #library-browser[data-lib="art"] #libraries,
 #library-browser[data-lib="art"] [data-lib="parts"],
 #library-browser[data-lib="art"] #libraries-panel > label,

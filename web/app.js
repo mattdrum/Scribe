@@ -284,6 +284,7 @@ function refresh(message, { updateProperties = true, confirmed=false } = {}) {
   renderInventory();
   renderLibraries();
   renderRepeat();
+  suggestLibraryTab();
   return true;
 }
 
@@ -2084,7 +2085,7 @@ function renderProps() {
     const label = document.createElement("label");
     const select = document.createElement("select");
     const mine = userSymbolIds(state.doc).map(id => [id, `symbol ${id}`]);
-    for (const [title, rows] of [["Drawing symbols", LIB2], ["Schematic", LIB5], ["Waypoints", LIB10], ["This drawing", mine]]) {
+    for (const [title, rows] of [["Drawing symbols", LIB2], ["Schematic", LIB5], ["Map symbols", LIB10], ["This drawing", mine]]) {
       if (!rows.length) continue;
       const group = document.createElement("optgroup");
       group.label = title;
@@ -2152,11 +2153,8 @@ function renderRepeat() {
   box.append(text, button);
 }
 
-// Library browser: one place for symbols (by category, with thumbnails drawn by
-// the receiver itself), schematic parts, art, templates and samples.
-// ICS / emergency symbols already in the V1 libraries, gathered in one place
-// (cross-listed, so they only show under their own branch).
-const ICS_SYMBOLS = [536, 537, 549, 528, 529, 546, 530, 547, 531, 534, 533, 527, 553, 139, 545, 535, 555, 554];
+// Library browser: pictorials (library 2 and 5) on Symbols, every library 10
+// map symbol on the Map tab, then schematic parts, art, templates and samples.
 // Library 5, grouped by what the V1 set actually contains. No invented symbols.
 const CIRCUIT_GROUPS = [
   ["passives", "Passives", [256, 257, 258, 259, 269, 275, 276]],
@@ -2169,13 +2167,17 @@ const CIRCUIT_GROUPS = [
 ];
 const SYMBOL_CATEGORIES = [
   ["station", "Radio station", "Library 2", () => LIB2.slice(0, 4), 131],
-  ["signs", "Signs and field", "Library 2", () => LIB2.slice(4).filter(([id]) => !ICS_SYMBOLS.includes(id)), 139],
+  ["signs", "Signs and field", "Library 2", () => LIB2.slice(4), 139],
   ["schematic", "Circuit symbols", "Library 5", () => LIB5, 256],
-  ["ics", "ICS and emergency", "Libraries 2 and 10", () => ICS_SYMBOLS.map(id => [id, symbolName(id)]), 536],
-  ["markers", "Waypoint markers", "Library 10", () => LIB10.slice(0, 10), 512],
-  ["places", "Transport and places", "Library 10", () => LIB10.slice(10, 26).filter(([id]) => !ICS_SYMBOLS.includes(id)), 522],
-  ["services", "Radio and field services", "Library 10", () => LIB10.slice(26).filter(([id]) => !ICS_SYMBOLS.includes(id)), 538],
   ["mine", "This drawing", "Your symbols", () => userSymbolIds(state.doc || { chunks: [] }).map(id => [id, `symbol ${id}`]), "star"],
+];
+const MAP_CATEGORIES = [
+  ["waypoints", "Waypoints", "Library 10", [512, 513, 514, 515, 516, 517, 518, 519, 520, 557, 558, 559], 512],
+  ["transport", "Transport", "Library 10", [522, 523, 524, 525, 526, 527, 546, 547, 560], 522],
+  ["services", "Services and POIs", "Library 10", [521, 528, 529, 530, 531, 532, 534, 536, 537, 548, 549, 545, 552, 554, 555, 556], 521],
+  ["terrain", "Terrain and outdoors", "Library 10", [533, 535, 550, 551, 543], 550],
+  ["hazards", "Hazards", "Library 10", [553], 553],
+  ["radio-sites", "Radio sites", "Library 10", [538, 539, 540, 541, 542, 544], 538],
 ];
 const GLYPH_STAR = "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.5-4.2 6.1-.7z";
 const thumbCache = new Map();
@@ -2193,14 +2195,15 @@ function symbolThumb(id) {
   return svg;
 }
 function libOpenSet() {
-  if (!(state.libOpen instanceof Set)) state.libOpen = new Set(["station"]);
+  if (!(state.libOpen instanceof Set)) state.libOpen = new Set(["station", "waypoints"]);
   return state.libOpen;
 }
-function libBranch(host, key, title, icon, count, haystack, renderBody, forceOpen) {
+function libBranch(host, key, title, icon, count, haystack, renderBody, forceOpen, group) {
   const open = forceOpen || libOpenSet().has(key);
   const details = document.createElement("details");
   details.className = "lib-branch";
   details.dataset.libKey = key;
+  if (group) details.dataset.libGroup = group;
   details.open = open;
   const summary = document.createElement("summary");
   const glyph = typeof icon === "number" && state.api ? symbolThumb(icon) : `<svg class="cat-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPH_STAR}"/></svg>`;
@@ -2277,15 +2280,10 @@ function renderLibraries() {
   $("lib-cats") && ($("lib-cats").hidden = true);
   $("lib-cat-name") && ($("lib-cat-name").hidden = true);
   let shown = 0;
-  for (const [key, title, library, rowsFn, icon] of SYMBOL_CATEGORIES) {
-    if (key === "ics") {
-      // ICS stays its own branch; it is not also listed under the source libraries.
-    }
-    const rows = rowsFn();
+  function addBranch(key, title, library, rows, icon, group) {
     const haystack = `${library} ${title}`;
     if (key === "schematic") {
-      const branch = document.createElement("div");
-      let total = 0, any = false;
+      let any = false;
       const kids = document.createElement("div");
       for (const [sub, subTitle, ids] of CIRCUIT_GROUPS) {
         const subRows = ids.map(id => [id, symbolName(id)]);
@@ -2294,22 +2292,27 @@ function renderLibraries() {
         const wrap = document.createElement("div");
         const count = libGrid(wrap, subRows, "icon", query, `${haystack} ${subTitle}`);
         if (!count) continue;
-        total += subRows.length;
         any = true;
         libBranch(kids, `circuit-${sub}`, subTitle, ids[0], count, `Library 5 ${subTitle}`, body => body.append(...wrap.childNodes), !!query);
       }
-      if (!any && query) continue;
-      libBranch(host, key, title, icon, LIB5.length, haystack, body => body.append(kids), !!query);
+      if (!any && query) return;
+      libBranch(host, key, title, icon, LIB5.length, haystack, body => body.append(kids), !!query, group);
       shown++;
-      continue;
+      return;
     }
-    if (query && !rows.some(([id, name]) => `${haystack} ${id} ${name}`.toLowerCase().includes(query)) && !haystack.toLowerCase().includes(query)) continue;
-    if (!rows.length && key === "mine" && !query) continue;
+    if (query && !rows.some(([id, name]) => `${haystack} ${id} ${name}`.toLowerCase().includes(query)) && !haystack.toLowerCase().includes(query)) return;
+    if (!rows.length && key === "mine" && !query) return;
     const wrap = document.createElement("div");
     const count = libGrid(wrap, rows, "icon", query, haystack);
-    if (!count && query) continue;
-    libBranch(host, key, title, icon, rows.length, haystack, body => body.append(...wrap.childNodes), !!query);
+    if (!count && query) return;
+    libBranch(host, key, title, icon, rows.length, haystack, body => body.append(...wrap.childNodes), !!query, group);
     shown++;
+  }
+  for (const [key, title, library, rowsFn, icon] of SYMBOL_CATEGORIES) {
+    addBranch(key, title, library, rowsFn(), icon, "symbols");
+  }
+  for (const [key, title, library, ids, icon] of MAP_CATEGORIES) {
+    addBranch(key, title, library, ids.map(id => [id, symbolName(id)]), icon, "map");
   }
   if (circuit) renderPartsTree(query);
   circuit?.refresh();
@@ -2370,11 +2373,35 @@ function insertArt(bytes, item) {
   finishDraw(objectOps(Math.round(w / 2 - aw / 2), Math.round(h / 2 - ah / 2), 0, ops));
 }
 
-function showLibrary(section) {
+function documentHasMapView(doc = state.doc) {
+  return !!(doc?.chunks || []).some(chunk => (chunk.ops || []).some(op => op[0] === "MAPVIEW"));
+}
+function syncLibraryTabOrder() {
+  const tabs = document.querySelector(".lib-tabs");
+  const mapBtn = tabs?.querySelector('[data-lib-jump="map"]');
+  const symbolsBtn = tabs?.querySelector('[data-lib-jump="symbols"]');
+  if (!tabs || !mapBtn || !symbolsBtn) return;
+  if (documentHasMapView()) tabs.insertBefore(mapBtn, tabs.firstElementChild);
+  else if (mapBtn.previousElementSibling !== symbolsBtn) tabs.insertBefore(mapBtn, symbolsBtn.nextSibling);
+}
+function suggestLibraryTab() {
+  // Reorder and arm the tab only. Do not steal the dock or focus mid-edit.
+  syncLibraryTabOrder();
+  if (state.libTabPicked) return;
+  const want = documentHasMapView() ? "map" : "symbols";
+  const root = $("library-browser");
+  if (!root || root.dataset.lib === want) return;
+  root.dataset.lib = want;
+  for (const button of document.querySelectorAll(".lib-tabs [data-lib-jump]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.libJump === want));
+  }
+}
+function showLibrary(section, { picked = true } = {}) {
   showDock("library-browser");
   const root = $("library-browser");
   root.dataset.lib = section;
-  if (["symbols", "parts", "art"].includes(section) && !state.editing && admitted) setEditMode(true);
+  if (picked) state.libTabPicked = true;
+  if (["symbols", "map", "parts", "art"].includes(section) && !state.editing && admitted) setEditMode(true);
   for (const button of document.querySelectorAll(".lib-tabs [data-lib-jump]")) button.setAttribute("aria-pressed", String(button.dataset.libJump === section));
   if (section === "parts") {
     renderPartsTree();
@@ -2385,7 +2412,8 @@ function showLibrary(section) {
   root.scrollTop = 0;
   const dock = root.closest("aside.dock");
   if (dock) dock.scrollTop = 0;
-  (section === "symbols" ? $("symbol-search") : section === "parts" ? $("parts-tree") : target?.querySelector("summary, input, button"))?.focus({ preventScroll: true });
+  if (!picked) return;
+  (section === "symbols" || section === "map" ? $("symbol-search") : section === "parts" ? $("parts-tree") : target?.querySelector("summary, input, button"))?.focus({ preventScroll: true });
 }
 
 function chooseTool(id) {
@@ -3143,7 +3171,7 @@ function setEditMode(editing) {
   // The palette stays on screen in view mode (tools greyed, with an Edit
   // button) so the tools are never a hidden mode away.
   $("tool-palette").hidden = !editing && !state.doc;
-  for (const button of document.querySelectorAll('.lib-tabs [data-lib-jump="symbols"], .lib-tabs [data-lib-jump="parts"], .lib-tabs [data-lib-jump="art"]')) button.hidden = !editing;
+  for (const button of document.querySelectorAll('.lib-tabs [data-lib-jump="symbols"], .lib-tabs [data-lib-jump="map"], .lib-tabs [data-lib-jump="parts"], .lib-tabs [data-lib-jump="art"]')) button.hidden = !editing;
   $("palette-pop")?.remove();
   animation?.mode(editing);
   if (state.view && state.session) seek(0);
@@ -3385,6 +3413,8 @@ async function openBytes(bytes, name, {autoplay = true} = {}) {
   renderInventory();
   renderLibraries();
   renderRepeat();
+  state.libTabPicked = false;
+  suggestLibraryTab();
   cardForm.restore(state.doc);
   if (autoplay) player.autoplay();
   if (!decodeError) setStatus(state.loadNotice);
@@ -3399,6 +3429,7 @@ function newDrawing() {
   state.session=openSession(state.api.encode(JSON.stringify(state.doc)));state.doc=state.session.model;state.doc.names={};
   state.received = null;
   admitted = true;
+  state.libTabPicked = false;
   setEditMode(true);
   $("save-original").disabled = true;
   state.originalContent = null;

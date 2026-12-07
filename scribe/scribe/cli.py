@@ -21,6 +21,7 @@ import argparse
 import io
 import sys
 from pathlib import Path
+from scribe.animlint import ScribeLintWarning, lint_loop_seams, print_authoring_warnings
 from scribe.format import encode, decode, frame_chunk, crc16, as_file, as_stream
 from scribe.receive_io import InputLimit, read_file
 from scribe.svgio import compile_svg, to_svg
@@ -79,7 +80,11 @@ def main():
             return "robust"
         return a.compress
     if a.cmd == "encode":
-        doc = compile_svg(Path(a.inp).read_text(), max_chunk=a.chunk)
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", ScribeLintWarning)
+            doc = compile_svg(Path(a.inp).read_text(), max_chunk=a.chunk)
+        print_authoring_warnings(doc)
         b = encode(doc, compress=_compress())
         Path(a.out).write_bytes(_out(b))
         print(f"{len(b)} bytes (stream form; file form {len(b) + 8})" + (f"  compress={_compress()}" if _compress() else ""))
@@ -103,6 +108,7 @@ def main():
     elif a.cmd == "asm":
         from scribe.asm import assemble
         b = assemble(Path(a.inp).read_text())
+        print_authoring_warnings(decode(b, policy="best-effort"))
         Path(a.out).write_bytes(b if a.stream else as_file(b))
         print(f"{len(b)} bytes (stream form)")
     elif a.cmd == "id":
@@ -140,6 +146,8 @@ def main():
               f"  libset {d.libset} {list(d.libs)}  -> {verdict}")
         for w in d.warnings:
             print("  notice:", w)
+        for w in lint_loop_seams(d):
+            print("  authoring:", w)
         for t, reason in d.undecodable:
             print(f"  undecodable [{t}]:", reason)
         modes = [c.cmode for c in d if getattr(c, "cmode", 0)]

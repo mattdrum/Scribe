@@ -44,12 +44,12 @@ cargo +1.100.1 test                                # includes tests/conformance_
 cargo +1.100.1 build --release --target wasm32-unknown-unknown
 ```
 
-Expected at the baseline: pytest 900+ passed, 0 failed; every `cargo test` suite ok; `conformance/run.py`
-prints `57 vectors, 0 failures`.
+Expected at the baseline: pytest 1487 passed, 0 failed; every `cargo test` suite ok; `conformance/run.py`
+prints `59 vectors, 0 failures`.
 
 ## Hashes
 
-`conformance/SHA256SUMS` lists the SHA-256 of every conformance `.sbrd` and `.json` (114 files). Check it
+`conformance/SHA256SUMS` lists the SHA-256 of every conformance `.sbrd` and `.json` (118 files). Check it
 with `cd conformance && sha256sum -c SHA256SUMS`. The expected PNGs are not hashed: they are compared
 with a tolerance, because cairo builds anti-alias differently. `scribe/tests/test_conformance.py`
 checks the digests below.

@@ -1797,7 +1797,7 @@ function fillTextFaces() {
   const sel = $("text-face");
   if (!sel || sel.options.length) return;
   for (const [id, name, multi] of TEXT_FACES) {
-    sel.append(new Option(multi ? `${name} (multi-stroke)` : name, String(id)));
+    sel.append(new Option(name, String(id)));
   }
 }
 function syncTextOptions() {
@@ -1807,13 +1807,6 @@ function syncTextOptions() {
   if ($("text-width")) $("text-width").value = String(state.textWidth || 1);
   if ($("text-bold")) $("text-bold").checked = !!state.textBold;
   if ($("text-style")) $("text-style").value = state.textStyle || "body";
-  warnTextFace();
-}
-function warnTextFace() {
-  const warn = $("text-face-warn");
-  if (!warn) return;
-  const hollow = state.tool === "text" && MULTI_STROKE_FACES.has(state.textFont) && (state.textWidth || 1) >= 2;
-  warn.hidden = !hollow;
 }
 function applyTextStyle(role) {
   state.textStyle = role;
@@ -2164,11 +2157,7 @@ function showCustomPanel(pop, host, which, placePop) {
     const plan = planPaints(state.doc);
     const paint = plan.solid(r, g, b, a);
     const bytes = paletteBytes(plan.ops());
-    cost.textContent = bytes
-      ? `${bytes} B to add this colour once, then free to reuse.`
-      : a === 255 && paint <= 16
-        ? "Standard palette. Costs nothing extra."
-        : "Already in this card. Reusing it costs nothing.";
+    cost.textContent = `${bytes} B`;
   };
   color.oninput = () => sync("color");
   hex.oninput = () => sync("hex");
@@ -2236,7 +2225,7 @@ function showGradientPanel(pop, host, which, placePop) {
   function estimate() {
     const { ops } = plan();
     const bytes = paletteBytes(ops);
-    cost.textContent = bytes ? `${bytes} B to add this gradient once, then free to reuse.` : "Already in this card. Reusing it costs nothing.";
+    cost.textContent = `${bytes} B`;
   }
   panel.querySelector("#grad-add").onclick = () => {
     if (stops.length >= 8) return;
@@ -3078,34 +3067,7 @@ async function main() {
   });
   bindFormEntry($("fill-form"),{
     model:()=>state.doc,info:raw=>JSON.parse(state.api.form_info(raw)),
-    intro(doc, close) {
-      // A templated QSL card keeps its callsign, date, band and report in the
-      // Templates field form; form records here are separate ICS/ARES forms.
-      if (!cardForm?.active) return null;
-      const box = document.createElement("div");
-      box.className = "form-entry-intro";
-      const text = document.createElement("p");
-      text.textContent = "This QSL card’s own fields (callsigns, date, band, signal report) are in the card field form. The form records below attach a separate ICS or ARES form to the card.";
-      const go = document.createElement("button");
-      go.type = "button";
-      go.className = "primary";
-      go.textContent = "Edit this card’s QSL fields";
-      go.onclick = () => {
-        state.toCardFields = true;
-        close();
-        showLibrary("templates");
-        const panel = $("qso-library");
-        panel.open = true;
-        const first = $("qso-form").querySelector("input, select, textarea");
-        panel.scrollIntoView({ block: "start" });
-        first?.focus();
-      };
-      box.append(text, go);
-      return box;
-    },
     onClose() {
-      // Leave compact template editing without expanding or replacing the card.
-      if (state.toCardFields) { state.toCardFields = false; return; }
       if (cardForm.active) { cardForm.close(); refresh(); }
       showTools(false);
     },
@@ -3126,7 +3088,6 @@ async function main() {
       const dock = panel.closest("aside.dock");
       if (dock) dock.scrollTop = Math.max(0, panel.offsetTop - 8);
       $("qso-form").querySelector("input, select, textarea")?.focus();
-      setStatus("Edit this card’s QSL fields here.");
       return;
     }
     icsForm?.(ev);

@@ -567,8 +567,6 @@ body.app:not(.card-edit) #draw-panel > :not(summary, #tools, #tool-hint) { displ
 #palette-edit { display: none; width: 100%; margin-bottom: 6px; font-size: .78rem; padding: .3rem .1rem; }
 body.app:not(.card-edit) #palette-edit { display: block; }
 body.app:not(.card-edit) .tool-palette .tools, body.app:not(.card-edit) .tool-palette .color-chips { opacity: .45; }
-.form-entry-intro { margin: .4rem 0 .6rem; padding: .5rem .6rem; border: 1px solid #586368; border-radius: 6px; background: #f4f1e6; color: #000; }
-.form-entry-intro p { margin: 0 0 .4rem; font-size: .9rem; }
 .palette-commands { width: 36px; height: 30px; padding: 0; font: 600 .8rem ui-monospace, monospace; }
 body.app:not(.card-edit) .palette-commands { opacity: .45; }
 
@@ -676,22 +674,6 @@ footer.statusbar { margin: 0; max-width: none; padding: .2rem .6rem; color: var(
   aside.dock[data-dock="dock-more"] > #quill-chat-panel,
   aside.dock[data-dock="dock-more"] > #browser-radio,
   aside.dock[data-dock="dock-more"] > #card-details { display: block; }
-}
-
-/* Full-width note under the options row — never a skinny column over the canvas. */
-.tool-options { flex-wrap: wrap; }
-#text-face-warn, .text-face-warn {
-  flex: 1 0 100%;
-  order: 200;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: .15rem 0 0;
-  white-space: normal;
-  line-height: 1.35;
-  font-size: .76rem;
-  color: var(--muted);
 }
 
 /* One library section in the dock at a time when Parts or Art is chosen,

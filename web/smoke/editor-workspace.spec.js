@@ -499,7 +499,7 @@ test("custom colours allocate a slot from 48, show the cost, and undo", async ({
   await expect(pop).toBeVisible();
   await pop.getByRole("button", { name: "Custom…" }).click();
   await pop.locator("#custom-hex").fill("#336699");
-  await expect(pop.locator("#custom-cost")).toContainText(/B to add/);
+  await expect(pop.locator("#custom-cost")).toHaveText(/^\d+ B$/);
   await pop.getByRole("button", { name: "Use colour" }).click();
   await expect(page.locator("#tree .node-line").filter({ hasText: /^COLOR/ })).toContainText("48");
   await page.locator("#fill-chip").click();
@@ -523,37 +523,26 @@ test("Bold on the text tool is a heavier pen on futural, not a multi-stroke face
   await pickTool(page, "text");
   await page.locator("#text-style").selectOption("body");
   await page.locator("#text-face").selectOption("1");
-  await page.locator("#text-width").fill("3");
-  await page.locator("#text-width").dispatchEvent("change");
-  await expect(page.locator("#text-face-warn")).toBeVisible();
-  await page.locator("#text-width").fill("1");
-  await page.locator("#text-width").dispatchEvent("change");
   await page.locator("#text-bold").uncheck();
   await page.locator("#text-face").selectOption("1");
   await page.locator("#text-bold").check();
   await expect(page.locator("#text-face")).toHaveValue("0");
   await expect(page.locator("#text-bold")).toBeChecked();
   expect(Number(await page.locator("#text-width").inputValue())).toBeGreaterThanOrEqual(3);
-  await expect(page.locator("#text-face-warn")).toBeHidden();
 });
 
 function boxesOverlap(a, b) {
   return a && b && a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 }
 
-test("the multi-stroke typeface warning is a readable note in the options bar", async ({ page }) => {
+test("the text tool shows no multi-stroke warning note", async ({ page }) => {
   await blank(page);
   await pickTool(page, "text");
   await page.locator("#text-face").selectOption("3");
   await page.locator("#text-width").fill("3");
   await page.locator("#text-width").dispatchEvent("change");
-  const warn = page.locator("#text-face-warn");
-  await expect(warn).toBeVisible();
-  const box = await warn.boundingBox();
-  const canvas = await page.locator("#picture svg").boundingBox();
-  expect(box.width).toBeGreaterThan(240);
-  expect(box.height).toBeLessThan(80);
-  expect(box.y + box.height).toBeLessThanOrEqual(canvas.y + 2);
+  await expect(page.locator("#text-face-warn")).toHaveCount(0);
+  await expect(page.locator("#draw-panel")).not.toContainText(/hollow|already drawn with several strokes/i);
 });
 
 test("the Parts tab shows a named parts tree, not Art or Templates", async ({ page }) => {

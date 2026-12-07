@@ -200,6 +200,13 @@ fn end_session<R: Runtime>(app: tauri::AppHandle<R>) -> Result<String, String> {
 }
 
 #[derive(Serialize)]
+struct ListenOut {
+    seq: u64,
+    kind: String,
+    text: String,
+}
+
+#[derive(Serialize)]
 struct PollEvent {
     kind: String,
     call: String,
@@ -218,6 +225,9 @@ struct PollOut {
     frames: String,
     events: Vec<PollEvent>,
     playing: bool,
+    listen: Vec<ListenOut>,
+    #[serde(rename = "listenStatus")]
+    listen_status: String,
 }
 
 #[tauri::command]
@@ -242,7 +252,10 @@ fn poll() -> PollOut {
         },
         Event::Status { text } => PollEvent { kind: "status".into(), call: String::new(), text, msg_id: 0, b64: String::new(), frames: String::new() },
     }).collect();
+    let listen = g.take_listen().into_iter().map(|e| ListenOut { seq: e.seq, kind: e.kind.into(), text: e.text }).collect();
     PollOut {
+        listen,
+        listen_status: g.listen_status().to_string(),
         listening: g.listening(),
         level: g.level(),
         waterfall: g.waterfall().to_vec(),
@@ -311,4 +324,9 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             Ok(())
         })
         .build()
+}
+
+/// The plain-English listen status line, for the Android foreground notification.
+pub fn listen_status() -> String {
+    lock().listen_status().to_string()
 }

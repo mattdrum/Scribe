@@ -39,3 +39,15 @@ pub extern "system" fn Java_org_scribe_fm_ScribeModem_nativePlayRead<'local>(
     }
     n as jint
 }
+
+#[no_mangle]
+pub extern "system" fn Java_org_scribe_fm_ScribeModem_nativeListenStatus<'local>(
+    env: JNIEnv<'local>,
+    _class: JClass<'local>,
+) -> jni::sys::jstring {
+    let text = tauri_plugin_scribefm::listen_status();
+    match env.new_string(text) {
+        Ok(s) => s.into_raw(),
+        Err(_) => std::ptr::null_mut(),
+    }
+}

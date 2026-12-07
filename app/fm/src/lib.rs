@@ -8,12 +8,14 @@ mod channel;
 mod cw;
 mod framing;
 mod modem;
+mod listen;
 mod resample;
 mod session;
 
 pub use airtime::{estimate, Airtime, CARRIER_HZ, LEAD_DEFAULT_S, SYMBOL_S};
 pub use channel::{fm_channel, ChannelCfg};
 pub use cw::{mcw, CW_HZ, CW_MAX_WPM};
+pub use listen::{ListenEvent, ListenLog, FrameOutcome};
 pub use framing::{
     application_len, build_bulletin, on_air_document, split_callsign, Assembler, Assembled, Bulletin,
     FrameHeader, DATA_HEADER, MODE_170, MODE_85, MODE_FAST,

@@ -170,3 +170,10 @@
 }
 #layers li { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .3rem; }
 #zoom-in, #zoom-out { min-width: 44px; }
+.listen-activity { font-size: .85rem; }
+.listen-activity summary { cursor: pointer; font-weight: 600; }
+.listen-activity-status { margin: .35rem 0; color: var(--ink, inherit); font-weight: 500; }
+.listen-activity-log { list-style: none; margin: 0; padding: .25rem .5rem; max-height: 11rem; overflow-y: auto; border: 1px solid var(--line); border-radius: .4rem; }
+.listen-activity-log li { display: grid; grid-template-columns: auto 1fr; gap: .6rem; padding: .12rem 0; overflow-wrap: anywhere; }
+.listen-activity-log time { font-family: ui-monospace, monospace; font-size: .76rem; color: var(--muted); }
+.listen-activity-log li[data-kind="card"] span { font-weight: 600; }

@@ -6,7 +6,8 @@ use std::time::{Duration, Instant};
 use crate::airtime::{estimate, lead_symbols, Airtime, LEAD_DEFAULT_S};
 use crate::cw::{self, CW_MAX_WPM};
 use crate::framing::{self, Assembler, Assembled, MODE_85};
-use crate::modem::{self, Modem};
+use crate::listen::{FrameOutcome, ListenEvent, ListenLog};
+use crate::modem::{self, Modem, ModemListen};
 use crate::resample::Decimator;
 
 pub const BULLETIN_NAME: &str = "bulletin";
@@ -36,6 +37,8 @@ pub struct Radio {
     hist: Vec<f32>,
     frame_line: String,
     msg_id: u8,
+    log: ListenLog,
+    input: String,
 }
 
 impl Radio {
@@ -56,6 +59,8 @@ impl Radio {
             hist: Vec::new(),
             frame_line: "idle".into(),
             msg_id: 1,
+            log: ListenLog::new(),
+            input: String::new(),
         })
     }
 
@@ -66,6 +71,16 @@ impl Radio {
     pub fn level(&self) -> f32 { self.level }
     pub fn waterfall(&self) -> &[u8] { &self.row }
     pub fn frame_line(&self) -> &str { &self.frame_line }
+    /// Name of the audio input, shown in the first activity line.
+    pub fn set_input(&mut self, name: &str) {
+        self.input = name.trim().to_string();
+        let name = self.input.clone();
+        self.log.input_opened(&name);
+    }
+    /// Listen activity lines since the last call, oldest first.
+    pub fn take_listen(&mut self) -> Vec<ListenEvent> { self.log.take_events() }
+    /// The plain-English listen status line.
+    pub fn listen_status(&self) -> &str { self.log.status() }
 
     pub fn airtime(&self, document: &[u8], mode: u8, parity: u8, lead_s: f64) -> Result<Airtime, String> {
         let (_, suffix) = framing::split_callsign(if self.callsign.is_empty() { "N0CALL" } else { &self.callsign })?;
@@ -124,20 +139,32 @@ impl Radio {
             return Err("Enter your callsign before listening. It is sent with every frame and in the CW ID.".into());
         }
         framing::split_callsign(&self.callsign)?;
+        #[cfg(target_os = "android")]
+        {
+            self.input = "the phone microphone".into();
+        }
         self.listening = true;
         self.note_session();
         self.frame_line = "listening".into();
+        let input = self.input.clone();
+        self.log.start(&input);
         self.queue_event(Event::Status { text: "Listening. Hold the phone against the radio speaker.".into() });
         Ok(())
     }
 
     pub fn stop_listen(&mut self) {
+        self.stop_listen_because("");
+    }
+
+    pub fn stop_listen_because(&mut self, reason: &str) {
+        self.log.stop(reason);
         self.listening = false;
         self.frame_line = "idle".into();
     }
 
     /// CW ID for the end of the session, if the toggle is on.
     pub fn end_session_pcm(&mut self) -> Option<Vec<i16>> {
+        self.log.stop("");
         self.listening = false;
         self.session = false;
         self.started = None;
@@ -182,7 +209,17 @@ impl Radio {
         if !self.listening {
             return;
         }
+        self.log.audio(&pcm);
         let frames = self.modem.push(&pcm);
+        for heard in self.modem.take_listen() {
+            match heard {
+                ModemListen::Synced { call, .. } => self.log.modem_synced(&call),
+                ModemListen::PreambleFailed => self.log.preamble_failed(),
+                ModemListen::PreambleUnsupported => self.log.preamble_unsupported(),
+                ModemListen::Ping => self.log.ping(),
+                ModemListen::PayloadFailed { call } => self.log.payload_failed(&call),
+            }
+        }
         self.ingest(frames);
     }
 
@@ -212,19 +249,29 @@ impl Radio {
     fn ingest(&mut self, frames: Vec<modem::RxFrame>) {
         for fr in frames {
             match self.asm.push(&fr.call, fr.mode, &fr.payload) {
-                Ok(Some(msg)) => self.got_bulletin(msg),
+                Ok(Some(msg)) => {
+                    let outcome = FrameOutcome::Bulletin { call: &msg.callsign, document_bytes: msg.document.len() };
+                    self.log.frame(&fr.call, fr.mode, &fr.payload, outcome);
+                    self.got_bulletin(msg);
+                }
                 Ok(None) => {
                     if framing::parse_header(&fr.payload, fr.mode).is_some() {
+                        self.log.frame(&fr.call, fr.mode, &fr.payload, FrameOutcome::Collecting);
                         self.frame_line = format!("frame from {} (collecting)", fr.call);
                     } else if let Some(text) = framing::rattlegram_text(&fr.payload) {
+                        self.log.frame(&fr.call, fr.mode, &fr.payload, FrameOutcome::Other { text: Some(&text) });
                         self.queue_event(Event::Text { call: fr.call, text });
                     } else if !fr.payload.is_empty() {
+                        self.log.frame(&fr.call, fr.mode, &fr.payload, FrameOutcome::Other { text: None });
                         self.queue_event(Event::Status {
                             text: format!("Frame from {} did not decode as text or a bulletin.", fr.call),
                         });
                     }
                 }
-                Err(e) => self.queue_event(Event::Status { text: e }),
+                Err(e) => {
+                    self.log.frame(&fr.call, fr.mode, &fr.payload, FrameOutcome::Rejected { reason: &e });
+                    self.queue_event(Event::Status { text: e })
+                }
             }
         }
     }

@@ -1,0 +1,33 @@
+{
+ "description": "42 bytes: three nested REPEATs of 1000 around one RECT. The step budget is checked before the REPEAT runs, so it is refused at once with the safety-limit notice",
+ "expect": {
+  "best_effort": {
+   "outcome": "ok",
+   "chunk_types": "HD"
+  },
+  "render": {
+   "limit_notice": true
+  }
+ },
+ "strict": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 0,
+  "chunk_types": "HD",
+  "undecodable": 0,
+  "notices": false
+ },
+ "best_effort": {
+  "outcome": "ok",
+  "form": "file",
+  "version": 1,
+  "caps": 0,
+  "chunk_types": "HD",
+  "undecodable": 0,
+  "notices": false
+ },
+ "render": {
+  "limit_notice": true
+ }
+}

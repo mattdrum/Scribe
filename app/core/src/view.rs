@@ -312,6 +312,30 @@ const MAX_STEPS: u64 = 5_000_000;
 /// SPEC 21: nested op bodies being executed (USE, REPEAT, PATTERN tiles). Without it a symbol that
 /// uses itself overflows the stack long before the step budget runs out.
 const MAX_CALL_DEPTH: u32 = 32;
+const STEP_LIMIT_NOTE: &str = "this picture is larger than the viewer's safety limit; the rest is not drawn";
+/// Most turns one REPEAT may run (SPEC 21).
+const MAX_REPEAT_TURNS: u64 = 100_000;
+
+/// Upper bound on the steps `ops` will spend: one per op, and for each REPEAT its turns times
+/// (one step per turn plus its body's steps). Saturating, and stops adding once past `cap`, so
+/// pricing a hostile card costs no more than reading it. USE bodies are priced as one op here;
+/// the runtime step budget still covers them.
+fn repeat_cost(ops: &[Value], cap: u64, depth: u32) -> u64 {
+    let mut total: u64 = 0;
+    for op in ops {
+        total = total.saturating_add(1);
+        if let Some(a) = op.as_array() {
+            if a.first().and_then(Value::as_str) == Some("REPEAT") && depth < MAX_CALL_DEPTH {
+                let turns = nu(a.get(1).unwrap_or(&Value::Null)).min(MAX_REPEAT_TURNS);
+                let body = a.get(5).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+                let per_turn = repeat_cost(body, cap, depth.saturating_add(1)).saturating_add(1);
+                total = total.saturating_add(turns.saturating_mul(per_turn));
+            }
+        }
+        if total > cap { return total; }
+    }
+    total
+}
 
 // Scoped to one render, shared by pattern tile interpreters. Use immutable
 // operand content rather than an address: symbol slots can be replaced.
@@ -931,7 +955,7 @@ impl Interp {
     pub(crate) fn reference_work(&mut self, units: usize) -> bool {
         self.steps = self.steps.saturating_add(units as u64);
         if self.steps > MAX_STEPS {
-            self.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
+            self.note_once(STEP_LIMIT_NOTE);
             return false;
         }
         !self.over_budget()
@@ -1385,8 +1409,17 @@ impl Interp {
                     let cnt = nu(a.get(1).unwrap_or(&Value::Null)).min(100_000);
                     let (dx, dy, dr) = (nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)), nf(a.get(4).unwrap_or(&Value::Null)));
                     let body = a.get(5).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+                    // Price the whole expansion first. One that cannot fit in what is left of the
+                    // step budget is refused now instead of being run until the budget gives out.
+                    let remaining = MAX_STEPS.saturating_sub(self.steps);
+                    let priced = cnt.saturating_mul(repeat_cost(body, remaining, self.depth.saturating_add(1)).saturating_add(1));
+                    let cnt = if priced > remaining {
+                        self.note_once(STEP_LIMIT_NOTE);
+                        0
+                    } else { cnt };
                     for i in 0..cnt {
-                        if !self.admit_op() || self.depth >= MAX_CALL_DEPTH { break; }
+                        // Once the picture holds MAX_CMDS commands nothing more is drawn, so stop turning.
+                        if self.over_budget() || !self.admit_op() || self.depth >= MAX_CALL_DEPTH { break; }
                         let t = dr * i as f64 / 1024.0 * std::f64::consts::TAU;
                         let (c, s) = (t.cos(), t.sin());
                         let saved = self.st.clone();

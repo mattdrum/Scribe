@@ -12,7 +12,7 @@ export default defineConfig({
     navigationTimeout: 30000,
     launchOptions: {
       timeout: 60000,
-      args: ["--no-sandbox", "--disable-dev-shm-usage"],
+      args: ["--no-sandbox", "--disable-dev-shm-usage", "--disable-features=FileSystemAccessAPI,FileSystemAccessLocal"],
     },
   },
   webServer: [{

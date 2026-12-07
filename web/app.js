@@ -690,7 +690,10 @@ function drawOverlay() {
   if(state.draft?.kind==="bend"){const {a,b,control}=state.draft;parts.push(`<path d="M${a.join(" ")} Q${control.join(" ")} ${b.join(" ")}" fill="none" class="draft"/>`);}
   if (state.points.length && ["polyline", "path", "curve", "textpath"].includes(state.tool)) {
     const k = 1 / overlayScale();
-    parts.push(`<polyline points="${state.points.map(q => q.join(",")).join(" ")}" class="draft" fill="none"/>`);
+    parts.push(`<polyline points="${state.points.map(q => q.join(",")).join(" ")}" class="draft rubber-path" fill="none" stroke-width="${2 * k}"/>`);
+    // Rubber band: a dashed segment from the last point to the cursor.
+    const last = state.points.at(-1), cur = state.rubber;
+    if (cur && (cur[0] !== last[0] || cur[1] !== last[1])) parts.push(`<line x1="${last[0]}" y1="${last[1]}" x2="${cur[0]}" y2="${cur[1]}" class="draft rubber-seg" stroke-width="${1.5 * k}" stroke-dasharray="${4 * k} ${3 * k}"/>`);
     for (const q of state.points) parts.push(`<circle cx="${q[0]}" cy="${q[1]}" r="${3.5 * k}" class="handle" stroke-width="${k}"/>`);
   }
   for (const box of state.linkBoxes || []) {
@@ -1025,6 +1028,12 @@ function labelHolder(slice) {
   }
   return null;
 }
+function selectedLabelHolder() {
+  const one = state.selected.length === 1 ? resolve(state.doc, state.selected[0]) : null;
+  if (!one?.op) return null;
+  const [a, b] = one.op[0] === "PUSH" ? span(one.list, one.index) : [one.index, one.index + 1];
+  return labelHolder(one.list.slice(a, b));
+}
 function restoreToolLabel() {
   if (!state.labelFromSel) return;
   state.labelFromSel = false;
@@ -1062,7 +1071,8 @@ function bindLabelEdit() {
     }
   };
   $("label").addEventListener("input", () => {
-    if (state.tool !== "select" || state.selected.length !== 1 || !state.labelFromSel) return;
+    // Edits the selected object (including the one a placement tool just placed) when it holds text.
+    if (state.selected.length !== 1 || !selectedLabelHolder()) return;
     pending = { id: state.selected[0], text: $("label").value };
     clearTimeout(timer);
     timer = setTimeout(flush, 350);
@@ -2259,8 +2269,10 @@ function onDown(ev) {
       return;
     }
     state.points.push(p);
+    state.rubber = p;
     updateGuide();
-    setStatus(state.points.length + " points. Choose Finish or press Enter.");
+    drawOverlay();
+    setStatus(state.points.length + " points. Choose Finish, press Enter or double-click.");
     return;
   }
   if (state.tool === "arc") {
@@ -2316,6 +2328,7 @@ function onMove(ev) {
     return;
   }
   if(state.draft?.kind==="bend"){state.draft.control=point(ev);drawOverlay();return;}
+  if (state.points.length && ["polyline", "path", "curve", "textpath"].includes(state.tool)) { state.rubber = p; drawOverlay(); return; }
   if (state.draft?.kind === "freehand") {
     const q = point(ev, false), last = state.draft.pts.at(-1);
     if (Math.hypot(q[0] - last[0], q[1] - last[1]) >= 0.5) { state.draft.pts.push(q); drawOverlay(); }
@@ -2394,6 +2407,17 @@ function applyDrag(p) {
     if (drag.handle === "e" || drag.handle === "w") sy = 1;
     if (drag.handle === "n" || drag.handle === "s") sx = 1;
     scaleSelection(state.doc, drag.id, sx, sy);
+    // Corner and edge handles anchor the opposite corner or edge, whatever tool is active.
+    const h = drag.handle;
+    const ax = h.includes("e") ? box.x : h.includes("w") ? box.x + box.w : box.x + box.w / 2;
+    const ay = h.includes("s") ? box.y : h.includes("n") ? box.y + box.h : box.y + box.h / 2;
+    const after = boxes(state.doc).get(drag.id);
+    if (after) {
+      const bx = h.includes("e") ? after.x : h.includes("w") ? after.x + after.w : after.x + after.w / 2;
+      const by = h.includes("s") ? after.y : h.includes("n") ? after.y + after.h : after.y + after.h / 2;
+      const mx = Math.round(ax - bx), my = Math.round(ay - by);
+      if (mx || my) nudge(state.doc, [drag.id], mx, my);
+    }
   }
   state.dirty = true;
   refresh("Edited.");
@@ -4321,6 +4345,7 @@ function swatches(host, get, set, allowNone) {
 
 function cancelPoints() {
   state.points = [];
+  state.rubber = null;
   state.draft = null;
   updateGuide();
   drawOverlay();
@@ -4968,9 +4993,24 @@ function saveNewFile() {
   if (!state.doc) return;
   let bytes=state.session.encode();
   if(state.session.changed){const copy=state.session.model;markLocallyEdited(copy);bytes=state.session.preview(copy);}
-  downloadBytes(drawingFilename(state.session.changed ? "-edited.sbrd" : "-copy.sbrd"),bytes);
+  const name = drawingFilename(state.session.changed ? "-edited.sbrd" : "-copy.sbrd");
+  const saved = state.session.changed ? "Saved the edited copy. The received file is unchanged." : "Saved the original bytes.";
+  if (typeof window.showSaveFilePicker === "function") {
+    // The native save dialog can be cancelled: only a written file counts as saved.
+    return window.showSaveFilePicker({ suggestedName: name, types: [{ description: "SCRIBE card", accept: { "application/vnd.scribe": [".sbrd"] } }] })
+      .then(async handle => {
+        if (!handle) return;
+        const writable = await handle.createWritable();
+        await writable.write(bytes);
+        await writable.close();
+        state.unsaved = false;
+        setStatus(saved);
+      })
+      .catch(error => { if (error?.name !== "AbortError") setStatus(`Could not save: ${error?.message || error}.`); });
+  }
+  downloadBytes(name, bytes);
   state.unsaved = false;
-  setStatus(state.session.changed ? "Saved the edited copy. The received file is unchanged." : "Saved the original bytes.");
+  setStatus(saved);
 }
 
 function saveSidecar() {
@@ -5830,6 +5870,15 @@ async function main() {
     }
   });
   view.addEventListener("dblclick", ev => {
+    // Double-click finishes a multi-point shape. The second click of the pair added a point
+    // on top of the first, so drop it when the last two points coincide.
+    if (state.editing && ["polyline", "path", "curve", "textpath"].includes(state.tool) && state.points.length) {
+      const pts = state.points, tol = 4 / overlayScale();
+      if (pts.length >= 2 && Math.hypot(pts.at(-1)[0] - pts.at(-2)[0], pts.at(-1)[1] - pts.at(-2)[1]) <= tol) pts.pop();
+      finishPoly();
+      state.rubber = null;
+      return;
+    }
     // Double-click a group to step inside it and pick the part under the pointer.
     if (!state.editing || state.tool !== "select" || state.selected.length !== 1) return;
     const group = state.selected[0];

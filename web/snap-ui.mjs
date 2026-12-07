@@ -19,6 +19,7 @@ const GLYPH = {
   nearest: `<path d="M2 13L14 3" stroke="currentColor"/><path d="M7 8l3 1" stroke="currentColor" stroke-width="2.2"/>`,
   angle: `<path d="M2 13h12M2 13L12 4" fill="none" stroke="currentColor"/><path d="M8 13a6 6 0 0 0-1.7-4.2" fill="none" stroke="currentColor"/>`,
   object: `<rect x="2.5" y="2.5" width="11" height="11" fill="none" stroke="currentColor" stroke-dasharray="2 1.5"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/>`,
+  pins: `<path d="M8 14.5C8 14.5 3.5 9.5 3.5 6.5a4.5 4.5 0 0 1 9 0c0 3-4.5 8-4.5 8z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="6.5" r="1.6" fill="currentColor"/>`,
 };
 
 export function loadSnapSettings() {

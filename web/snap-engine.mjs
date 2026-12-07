@@ -18,16 +18,17 @@ export const SNAP_TYPES = [
   ["nearest", "Nearest"],
   ["angle", "Angle"],
   ["object", "Object edges and pins"],
+  ["pins", "Pins"],
 ];
 // On by default: grid, endpoint/coincident, midpoint, centre, intersection.
 export const SNAP_DEFAULTS = {
   master: true, grid: 8, showGrid: false, angleStep: 15,
   on: { grid: true, endpoint: true, midpoint: true, centre: true, intersection: true,
     quadrant: false, tangent: false, perpendicular: false, parallel: false, extension: false,
-    nearest: false, angle: false, object: false },
+    nearest: false, angle: false, object: false, pins: true },
 };
 // Lower number wins when several candidates fall inside the pick radius.
-const PRIORITY = { endpoint: 0, intersection: 1, midpoint: 2, centre: 3, quadrant: 4, tangent: 5,
+const PRIORITY = { pins: 0, endpoint: 0, intersection: 1, midpoint: 2, centre: 3, quadrant: 4, tangent: 5,
   perpendicular: 6, parallel: 7, extension: 8, nearest: 9, object: 10, angle: 11, grid: 12 };
 
 function segmentsOf(geo) {
@@ -59,7 +60,7 @@ export function pickSnap(ctx) {
       for (const p of g.pts) add("endpoint", p);
       for (let i = 0; i < 4; i++) add("midpoint", midpoint(g.pts[i], g.pts[(i + 1) % 4]));
     }
-    if (g.kind === "point") add("endpoint", g.pts[0]);
+    if (g.kind === "pin") add("pins", g.pts[0]);
   }
   for (const g of ctx.geo) {
     if (g.kind === "box" || g.kind === "circle") add("centre", g.kind === "box" ? g.centre : g.circle.c);

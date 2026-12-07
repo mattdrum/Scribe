@@ -1,5 +1,5 @@
 // Collect snap targets (segments, circles, points) from a document's top-level objects.
-import { boxes, resolve, span } from "./model.js";
+import { boxes, resolve, span, findMap } from "./model.js";
 
 const round = v => Math.round(v * 1000) / 1000;
 
@@ -39,7 +39,10 @@ export function snapGeometry(doc, { skip = new Set() } = {}) {
       } else if (n === "ELLIPSE" && axisAligned && op[2] === op[3]) {
         out.push({ id, kind: "circle", circle: { c: [ox + op[1][0], oy + op[1][1]], r: op[2] } });
       } else if (n === "GEOMARK") {
-        out.push({ id, kind: "point", pts: [[box.x + box.w / 2, box.y + box.h]] });
+        // A map pin's anchor is its tip: the symbol is drawn with its point at the projected lat/lon.
+        const map = findMap(doc);
+        const at = map ? pinPoint(map, n, op) : null;
+        out.push({ id, kind: "pin", pts: [at || [box.x + box.w / 2, box.y + box.h]] });
       }
     }
     if (axisAligned) {
@@ -48,4 +51,13 @@ export function snapGeometry(doc, { skip = new Set() } = {}) {
     }
   }
   return out;
+}
+
+// Inverse of lonLat(): page position of a GEOMARK's lat/lon on its map.
+function pinPoint(map, _n, op) {
+  const lat = op[1] / 1e5, lon = op[2] / 1e5;
+  const ox = map[1][0], oy = map[1][1], w = map[2], h = map[3];
+  const la0 = map[4] / 1e5, lo0 = map[5] / 1e5, la1 = map[6] / 1e5, lo1 = map[7] / 1e5;
+  if (lo1 === lo0 || la0 === la1) return null;
+  return [round(ox + ((lon - lo0) / (lo1 - lo0)) * w), round(oy + ((la0 - lat) / (la0 - la1)) * h)];
 }

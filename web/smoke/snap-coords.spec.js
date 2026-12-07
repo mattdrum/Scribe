@@ -23,7 +23,7 @@ test("snap strip: icons bottom-right, defaults, toggles persist, top Snap checkb
   await blank(page);
   await expect(page.locator("#snap")).toHaveCount(0);
   const buttons = page.locator("#snap-strip button:not(.snap-more)");
-  await expect(buttons).toHaveCount(14);
+  await expect(buttons).toHaveCount(15);
   const pressed = await buttons.evaluateAll(els => els.map(e => e.getAttribute("aria-pressed")));
   // master, grid, endpoint, midpoint, centre, intersection on; the rest off.
   expect(pressed.slice(0, 6)).toEqual(["true", "true", "true", "true", "true", "true"]);
@@ -157,7 +157,7 @@ test("narrow windows: the caret lists every snap type with All on / All off", as
   await expect(page.locator('#snap-strip button[aria-label="Snap: Tangent"]')).toBeHidden();
   await page.locator("#snap-strip .snap-more").click();
   const pop = page.locator(".snap-pop");
-  await expect(pop.locator("label")).toHaveCount(13);
+  await expect(pop.locator("label")).toHaveCount(14);
   await pop.getByRole("button", { name: "All on" }).click();
   await expect(page.locator('#snap-strip button[aria-label="Snap: Tangent"]')).toHaveAttribute("aria-pressed", "true");
   await page.locator(".snap-pop").getByRole("button", { name: "All off" }).click();

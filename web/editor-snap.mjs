@@ -23,6 +23,7 @@ const MARKER = {
   angle: (x, y, s) => `<path d="M${x - 5 * s} ${y + 4 * s}h${10 * s}M${x - 5 * s} ${y + 4 * s}l${8 * s} ${-8 * s}" class="snap-marker" fill="none"/>`,
   object: (x, y, s) => `<rect x="${x - 4 * s}" y="${y - 4 * s}" width="${8 * s}" height="${8 * s}" class="snap-marker" stroke-dasharray="2 1.5"/>`,
   grid: (x, y, s) => `<path d="M${x - 3 * s} ${y}h${6 * s}M${x} ${y - 3 * s}v${6 * s}" class="snap-marker" fill="none"/>`,
+  pins: (x, y, s) => `<path d="M${x} ${y}c${-3 * s} ${-4 * s} ${-4.5 * s} ${-6 * s} ${-4.5 * s} ${-8 * s}a${4.5 * s} ${4.5 * s} 0 1 1 ${9 * s} 0c0 ${2 * s} ${-1.5 * s} ${4 * s} ${-4.5 * s} ${8 * s}z" class="snap-marker"/>`,
 };
 
 export function installSnap(env) {

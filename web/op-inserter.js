@@ -50,6 +50,86 @@ export const OP_GROUPS = [
   ]],
 ];
 export function findTemplate(label) {
-  for (const [, rows] of OP_GROUPS) for (const [name, ops] of rows) if (name === label) return JSON.parse(JSON.stringify(ops));
+  return findEntry(label)?.ops ?? null;
+}
+// Returns { ops, chunk } for a label; chunk is "D" for the drawing list.
+export function findEntry(label) {
+  for (const [, rows] of [...OP_GROUPS, ...MORE_GROUPS]) for (const [name, ops, chunk = "D"] of rows) if (name === label) return { ops: JSON.parse(JSON.stringify(ops)), chunk };
   return null;
 }
+
+// Commands that live outside the main drawing list, harvested from the shipped
+// examples so each template is a known-good V1 shape. The third field names the
+// chunk the command goes into; drawing-chunk commands without it are wrapped in
+// an object group like every other insert.
+export const MORE_GROUPS = [
+  ["Maps (overlay commands)", [
+    ["MOPT \u00b7 map options", [["MOPT", 0, 0, 0]]],
+    ["MWPT \u00b7 map waypoint", [["MWPT", 0, 1, 16]]],
+    ["MROUTE \u00b7 map route", [["MROUTE", 1, 4]]],
+    ["MTRACK \u00b7 map track", [["MTRACK", 1, 7]]],
+    ["MAREA \u00b7 map area", [["MAREA", 1, 3, 0, 0]]],
+    ["MRINGS \u00b7 range rings", [["MRINGS", 3620500, -8266000, 5, 1, 0, 0]]],
+    ["MLINE \u00b7 map line", [["MLINE", 3623100, -8270000, 3620900, -8266400, 16, ""]]],
+    ["MRAY \u00b7 map bearing ray", [["MRAY", 3635000, -8255000, 2200, 25, 0, 21, "favored"]]],
+    ["MGRID \u00b7 map grid", [["MGRID", 1, 2, 5]]],
+    ["MSCALE \u00b7 scale bar", [["MSCALE", 0, 0]]],
+    ["MNORTH \u00b7 north arrow", [["MNORTH", 3, 26]]],
+    ["MLEGEND \u00b7 map legend", [["MLEGEND", 0, [[3, 25, "EOC"], [3, 16, "Hospital"], [3, 22, "Shelter"], [3, 18, "Fire"]]]]],
+    ["MTEXT \u00b7 map label", [["MTEXT", 3720000, -8520000, 0, "COLD FRONT"]]],
+    ["MDECL \u00b7 declination", [["MDECL", 1, 64, 7, 542]]],
+    ["MCOORD \u00b7 map coordinate readout", [["MCOORD", 0, 0, 1, 0, "lat/lon"]]],
+    ["MLAYER \u00b7 map layer", [["MLAYER", 1, 0, 0]]],
+    ["GROUNDTRACK \u00b7 satellite ground track", [["GROUNDTRACK", 25544, 29934918, 90, 60]]],
+  ]],
+  ["3D models", [
+    ["M3_LATHE \u00b7 3D lathe solid", [["M3_LATHE", 1, 8, 3, 18, [[2, 0], [2, 478]]]]],
+    ["M3_EXTRUDE \u00b7 3D extrusion", [["M3_EXTRUDE", 2, 32, 0, 22, [[-26, 16], [0, 30], [26, 16]]]]],
+    ["M3_MESH \u00b7 3D mesh", [["M3_MESH", 9, 0, [[0, 0, 0], [40, 0, 0], [0, 40, 0], [0, 0, 40]], [[0, 1, 2], [0, 1, 3], [0, 2, 3]]]]],
+    ["M3_WIRE \u00b7 3D wire", [["M3_WIRE", 10, 18, 5, [[[0, 0, 0], [355, -355, 0]]]]]],
+    ["M3_PLACE \u00b7 3D placement", [["M3_PLACE", 3, 1, 0, 0, 0, 0, 0, 0, 256, 0, 0]]],
+    ["M3_REPEAT \u00b7 3D repeat", [["M3_REPEAT", 31, 30, 4, 0, 1920, 0, 0, 0, 0, 0]]],
+    ["M3_CAMERA \u00b7 3D camera", [["M3_CAMERA", 0, 0, 0, 0]]],
+    ["M3_LIGHT \u00b7 3D light", [["M3_LIGHT", -85, 114, 89]]],
+    ["M3_DRAW \u00b7 draw 3D model", [["M3_DRAW", 10, [300, 262], 6, 3]]],
+  ]],
+  ["Layers, symbols and schematics", [
+    ["LAYER \u00b7 layer", [["LAYER", 1, 0, "Background"]]],
+    ["SYMDEF \u00b7 define symbol", [["SYMDEF", 1024, [["CIRCLE", [0, 0], 8]]]]],
+    ["SCHEM \u00b7 packed schematic", [["SCHEM", {"$hex": "106006861913036c10200c000448461111000c6108000f080200041e100d03000c1007000402000e03000c1500"}]]],
+  ]],
+  ["Animation (A chunk)", [
+    ["TIMELINE \u00b7 animation timeline", [["TIMELINE", 400, 8, 1]], "A"],
+    ["TRACK \u00b7 animation track", [["TRACK", 1, 5, 1, [[0, 1], [0, 1]]]], "A"],
+  ]],
+  ["Audio and CW (u chunk)", [
+    ["TEMPO \u00b7 tempo", [["TEMPO", 160]], "u"],
+    ["TPQ \u00b7 ticks per quarter", [["TPQ", 96]], "u"],
+    ["PROGRAM \u00b7 instrument", [["PROGRAM", 0, 9]], "u"],
+    ["NOTES \u00b7 note run", [["NOTES", 1, [[68, 53, 90, 7], [8, 48, 80, 7], [8, 48, 90, 7], [8, 55, 80, 7], [8, 43, 90, 7], [8, 50, 80, 7], [8, 43, 90, 7], [8, 50, 80, 7]]]], "u"],
+    ["CW \u00b7 Morse code", [["CW", 0, 18, 700, 180, "N0SIM"]], "u"],
+    ["TONE \u00b7 tone", [["TONE", 800, 200, 0, 0, 0]], "u"],
+    ["CHIRP \u00b7 frequency sweep", [["CHIRP", 0, 300, 1500, 3, 90]], "u"],
+    ["WAIT \u00b7 rest", [["WAIT", 100]], "u"],
+    ["START \u00b7 start time", [["START", 0]], "u"],
+    ["START_KEY \u00b7 start on key", [["START_KEY", 1, 3, 0]], "u"],
+    ["VOLUME \u00b7 volume", [["VOLUME", 200]], "u"],
+    ["PATDEF \u00b7 pattern definition", [["PATDEF", 2, 1, [[0, 48, 90, 7], [8, 55, 80, 7]]]], "u"],
+    ["PLAY \u00b7 play pattern", [["PLAY", 4, 1, 8, 16]], "u"],
+  ]],
+  ["Data records (r chunk)", [
+    ["META \u00b7 card details", [["META", [[1, "Observing log"], [3, "N0SIM"], [4, 29409120], [9, "CC0"], [11, "en"], [13, "scribe gallery"], [7, "Visual notes from Redford."]]]], "r"],
+    ["GEO \u00b7 geographic point", [["GEO", 1, 3620000, -8272000, []]], "r"],
+    ["GRID \u00b7 grid locator", [["GRID", 5956993, 6]], "r"],
+    ["APRS \u00b7 APRS position", [["APRS", 4206250, -7195830, 47, 95, [[7, "HAIL PEA FN42"], [8, 315], [10, 25], [12, 35], [14, 44], [27, "N0SIM"]]]], "r"],
+    ["VCARD \u00b7 contact card", [["VCARD", [[1, "Cameron"], [19, "N0SIM"], [15, "Redford, TN"], [20, 47655950], [17, "QRZ"]]]], "r"],
+    ["QSO \u00b7 contact log entry", [["QSO", [[1, "K2QRP"], [2, 20789], [4, 881], [6, 7074000], [8, 8], [13, "FN42"], [15, "-04"], [16, 82564], [27, "N0SIM"], [29, "N0SIM"], [22, 5]]]], "r"],
+    ["SCHED \u00b7 schedule", [["SCHED", 1, 29937300, [[[0, 0], [2, 60], [4, 3925000], [6, 3], [9, "ARES"], [13, "Greene"], [10, 10080]], [[0, 90], [2, 30], [4, 146520000], [6, 5], [9, "simplex"]], [[0, 180], [2, 45], [4, 14074000], [6, 8], [9, "casual"]]]]], "r"],
+    ["DATASET \u00b7 data series", [["DATASET", 1, [[1, "seeing 1-5"], [10, 0], [6, 2], [8, 1]], [["see", [3, 4, 3]]]]], "r"],
+    ["ORBIT \u00b7 orbit elements", [["ORBIT", 25544, 26, 33551782528, 516416, 2474627, 6703, 1305360, 3250288, 1550377579, 48761, 16717, 0, 0, 30270, -3, 999, "98067A", "ISS (ZARYA)"]], "r"],
+    ["WPT \u00b7 waypoint", [["WPT", 1, 3620000, -8272000, null, null, 25, "EOC", ""]], "r"],
+    ["ROUTE \u00b7 route", [["ROUTE", 1, "Exercise route", 0, [["w", 2], ["w", 3], ["w", 4]]]], "r"],
+    ["GTRACK \u00b7 GPS track", [["GTRACK", 1, "hike", 3, [[[3618110, -8272000, 4815, 1788256800], [3618220, -8271977, 4842, 1788256890]]]]], "r"],
+    ["AREA \u00b7 area polygon", [["AREA", 1, "sector", 0, [[[3622000, -8275000], [3622000, -8265000], [3616000, -8265000], [3616000, -8275000]]]]], "r"],
+  ]],
+];

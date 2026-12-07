@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { pickTool } from "./tool-helper.mjs";
 import { readFileSync } from "node:fs";
 
 async function blank(page) {
@@ -40,7 +41,7 @@ test("find a deployed waypoint, replace it, save and reopen the named card", asy
 test("complete or cancel a multi-point tool with the on-screen controls", async ({ page }) => {
   await blank(page);
   const canvas = page.locator("#view");
-  await page.locator('[data-tool="polyline"]').click();
+  await pickTool(page, "polyline");
   const finish = page.getByRole("button", { name: "Finish", exact: true });
   await expect(finish).toBeDisabled();
   await canvas.click({ position: { x: 170, y: 120 } });
@@ -50,8 +51,10 @@ test("complete or cancel a multi-point tool with the on-screen controls", async 
   await canvas.click({ position: { x: 200, y: 170 } });
   await finish.click();
   await expect(page.locator("#tree")).toContainText("POLYLINE");
-  await expect(finish).toBeDisabled();
-  await page.locator('[data-tool="arc"]').click();
+  // Placement is one-shot: finishing returns to Select, which has no point controls.
+  await expect(page.locator('[data-tool="select"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(finish).toBeHidden();
+  await pickTool(page, "arc");
   await canvas.click({ position: { x: 160, y: 140 } });
   await expect(page.locator("#tool-hint")).toContainText("start");
   await page.locator("#cancel-points").click();
@@ -66,7 +69,7 @@ test("successive taps select overlapping layers and a drag moves the chosen one"
     await page.locator("#libraries").getByRole("button", { name, exact: true }).click();
     await canvas.click({ position: at });
   }
-  await page.locator('[data-tool="select"]').click();
+  await pickTool(page, "select");
   await canvas.click({ position: at });
   await expect(page.locator("#props select")).toHaveValue("130");
   await canvas.click({ position: at });

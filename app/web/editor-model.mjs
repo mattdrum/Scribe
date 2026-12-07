@@ -351,10 +351,30 @@ function cornersOf(op, m) {
     const [x, y] = op[1];
     const r = op[2] || 8;
     put(x - r, y - r); put(x + r, y + r);
-  } else if (n === "LINE" || n === "MOVE" || n === "TEXT") {
+  } else if (n === "TEXT" || n === "FIELD") {
+    // Text sits on its baseline: cover the glyphs above it so a click on the
+    // letters selects the run.
     const [x, y] = op[1];
-    const pad = n === "TEXT" ? Math.max(12, (op[2] || "").length * 8) : 6;
-    put(x, y); put(x + (n === "TEXT" ? pad : 0), y + (n === "TEXT" ? 4 : 0));
+    const w = n === "TEXT" ? Math.max(12, String(op[2] || "").length * 8) : 48;
+    put(x, y - 14); put(x + w, y + 4);
+  } else if (n === "LINE" || n === "MOVE") {
+    const [x, y] = op[1];
+    put(x, y);
+  } else if (n.startsWith("P_")) {
+    // Path segments: the control points bound the curve.
+    const walk = v => {
+      if (!Array.isArray(v)) return;
+      if (v.length === 2 && typeof v[0] === "number" && typeof v[1] === "number") put(v[0], v[1]);
+      else v.forEach(walk);
+    };
+    op.slice(1).forEach(walk);
+  } else if (n === "PIE") {
+    const [x, y] = op[1];
+    const r = op[2] || 8;
+    put(x - r, y - r); put(x + r, y + r);
+  } else if (n === "LINK") {
+    const [x, y] = op[1];
+    put(x, y); put(x + (op[2] || 8), y + (op[3] || 8));
   } else if (n === "POLYLINE" || n === "POLYGON") {
     for (const p of op[1] || []) put(p[0], p[1]);
   } else if (n === "USE") {
@@ -480,12 +500,15 @@ function union(a, b) {
   return { x, y, w: r - x, h: bo - y };
 }
 
-export function hitStack(doc, x, y, hidden) {
+// `pad` is the hit tolerance in drawing units (the editor passes about six
+// screen pixels at the current zoom), so thin lines and small marks stay easy
+// to pick.
+export function hitStack(doc, x, y, hidden, pad = 4) {
   return [...boxes(doc)].reverse().filter(([id, box]) => {
     const hit=resolve(doc,id);
     if(!hit || hit.chunk.type!=="D" || hidden.has(id))return false;
     if(id.includes(".b") && (hit.op[0]!=="M3_DRAW" || [...hidden].some(parent=>id.startsWith(parent+"."))))return false;
-    return x >= box.x - 4 && y >= box.y - 4 && x <= box.x + box.w + 4 && y <= box.y + box.h + 4;
+    return x >= box.x - pad && y >= box.y - pad && x <= box.x + box.w + pad && y <= box.y + box.h + pad;
   }).map(([id]) => id);
 }
 
@@ -769,6 +792,16 @@ function scaleOp(op, sx, sy) {
     op[1].forEach((p) => { p[0] = Math.round(p[0] * sx); p[1] = Math.round(p[1] * sy); });
   } else if (n === "QR") {
     op[2] = Math.max(1, Math.round(op[2] * (sx + sy) / 2));
+  } else if (n.startsWith("P_")) {
+    // Path points stay on the even quantum the path coder expects.
+    const walk = (v) => {
+      if (!Array.isArray(v)) return;
+      if (v.length === 2 && typeof v[0] === "number" && typeof v[1] === "number") {
+        v[0] = Math.round((v[0] * sx) / 2) * 2;
+        v[1] = Math.round((v[1] * sy) / 2) * 2;
+      } else v.forEach(walk);
+    };
+    op.slice(1).forEach(walk);
   }
 }
 
@@ -803,6 +836,11 @@ export function nudge(doc, ids, dx, dy) {
     const slice = hit.list.slice(a, b);
     const tr = slice.find((op) => op[0] === "TRANSLATE");
     if (tr && slice[0][0] === "PUSH") { tr[1] += dx; tr[2] += dy; }
+    else if (slice[0][0] === "PUSH" && slice.some((op) => op[0].startsWith("P_"))) {
+      // Freehand and other path groups move by gaining a group offset, so
+      // every curve segment moves together without rewriting its points.
+      hit.list.splice(a + 1, 0, ["TRANSLATE", dx, dy]);
+    }
     else shiftOps(slice, dx, dy);
   }
 }

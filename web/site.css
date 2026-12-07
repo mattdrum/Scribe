@@ -541,10 +541,88 @@ body.app:not(.card-edit) #draw-panel > :not(summary, #tools, #tool-hint) { displ
   .color-chips { margin: 0 .3rem 0 .6rem; }
   #palette-pop { position: fixed; left: .5rem; bottom: 4rem; top: auto; }
   main.app-shell > .dock { order: 4; }
-  body.app main.app-shell:has(> #tool-palette:not([hidden])) { padding-bottom: 58px; }
+  body.app.card-edit main.app-shell:has(> #tool-palette:not([hidden])), body.app.tools-shown main.app-shell:has(> #tool-palette:not([hidden])) { padding-bottom: 58px; }
+  /* On phones the bottom tool bar appears once Edit is chosen. */
+  body.app:not(.card-edit):not(.tools-shown) #tool-palette { display: none !important; }
   .mb-list { position: fixed; left: .5rem; top: auto; }
 }
 #op-inserter { margin: .5rem 0; font-family: ui-sans-serif, system-ui, sans-serif; font-size: .82rem; }
 #op-inserter > summary { cursor: pointer; font-weight: 600; }
 #op-args { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: .75rem; background: var(--control); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: .35rem; }
 #op-insert { margin-top: .35rem; }
+
+/* Tablet widths (700-860px): canvas and the docked panels sit side by side so
+   the Library stays on screen instead of falling below the canvas. */
+@media (min-width: 700px) and (max-width: 860px) {
+  body.app main.app-shell, body.app:not(.card-edit) main.app-shell {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 290px);
+    grid-template-areas: "menu menu" "stage dock"; align-items: start;
+  }
+  body.app main.app-shell > #menubar { grid-area: menu; }
+  body.app main.app-shell > .stage-wrap { grid-area: stage; min-width: 0; }
+  body.app main.app-shell > .dock { grid-area: dock; display: flex; position: sticky; top: 0; max-height: 100vh; overflow-y: auto; border-left: 1px solid var(--line); }
+  body.app.qso-mode main.app-shell { grid-template-columns: minmax(0, 1fr) minmax(250px, 300px); }
+}
+/* In view mode the palette shows the tools greyed out with one Edit button. */
+#palette-edit { display: none; width: 100%; margin-bottom: 6px; font-size: .78rem; padding: .3rem .1rem; }
+body.app:not(.card-edit) #palette-edit { display: block; }
+body.app:not(.card-edit) .tool-palette .tools, body.app:not(.card-edit) .tool-palette .color-chips { opacity: .45; }
+.form-entry-intro { margin: .4rem 0 .6rem; padding: .5rem .6rem; border: 1px solid #586368; border-radius: 6px; background: #f4f1e6; color: #000; }
+.form-entry-intro p { margin: 0 0 .4rem; font-size: .9rem; }
+.palette-commands { width: 36px; height: 30px; padding: 0; font: 600 .8rem ui-monospace, monospace; }
+body.app:not(.card-edit) .palette-commands { opacity: .45; }
+
+/* Compact chrome: one-row options bar, "?" help popover, status bar with zoom. */
+.tool-options { flex-wrap: nowrap; overflow-x: auto; overflow-y: visible; white-space: nowrap; }
+.tool-options .opt { flex-wrap: nowrap; }
+.tool-options #help { order: 100; flex-basis: auto; margin-left: auto; position: static; }
+.help-pop > summary { list-style: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-weight: 700; }
+.help-pop > summary::-webkit-details-marker { display: none; }
+.help-pop[open] > p { position: absolute; right: .6rem; z-index: 30; max-width: 26rem; white-space: normal; background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: .6rem .75rem; box-shadow: 0 8px 20px #0007; }
+.stage-wrap { position: relative; }
+.statusbar { display: flex; align-items: center; gap: .6rem; padding: .2rem .6rem; background: var(--bg-2); border-top: 1px solid var(--line); font: .78rem ui-sans-serif, system-ui, sans-serif; min-height: 1.9rem; }
+.statusbar .status { flex: 1; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zoom-ctl { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.zoom-ctl button { padding: .1rem .45rem; font-size: .78rem; min-width: 1.7rem; }
+.zoom-ctl select { font-size: .78rem; padding: .1rem .2rem; background: var(--control); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; }
+.lib-tabs button { display: inline-flex; align-items: center; gap: .25rem; }
+.lib-tabs svg, .lib-cats svg.cat-glyph { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+/* Category icon tabs: a representative symbol per collection, name on hover and below. */
+.lib-cats { gap: 2px; margin: .4rem 0 .1rem; }
+.lib-cats button { width: 34px; height: 34px; padding: 2px; border-radius: 6px; display: grid; place-items: center; }
+.lib-cats button svg { width: 26px; height: 26px; }
+.lib-cats button svg.thumb { background: #fff; border-radius: 3px; }
+.lib-cat-name { margin: 0 0 .35rem; font: 600 .76rem ui-sans-serif, system-ui, sans-serif; color: var(--muted); }
+.dock-card { margin-top: .6rem; }
+#palette-pop .recent-row { display: flex; gap: 3px; margin: .2rem 0 .35rem; align-items: center; }
+#palette-pop .pop-label { margin: .25rem 0 .15rem; font: 600 .72rem ui-sans-serif, system-ui, sans-serif; color: var(--muted); }
+/* Flyout tool groups. */
+.tool-palette .tools [data-group-start] { grid-column-start: auto; margin: 0 !important; }
+.tool-palette .tools [data-group-start]::before { display: none; }
+.tool-group { position: relative; width: 36px; height: 36px; }
+.tool-palette .tools .flyout-toggle { position: absolute; right: 0; bottom: 0; width: 12px; height: 12px; min-width: 0; padding: 0; border: 0; border-radius: 0 0 6px 0; background: transparent; display: block; }
+.tool-palette .tools .flyout-toggle::after { content: ""; position: absolute; right: 2px; bottom: 2px; border-left: 6px solid transparent; border-bottom: 6px solid var(--muted); }
+.tool-palette .tools .flyout-toggle[aria-expanded="true"]::after, .tool-palette .tools .flyout-toggle:hover::after { border-bottom-color: var(--amber); }
+.tool-palette .tools .flyout { position: fixed; z-index: 40; display: flex; flex-direction: column; gap: 2px; min-width: 12rem; padding: .3rem; background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 20px #0008; }
+.tool-palette .tools .flyout[hidden] { display: none; }
+.tool-palette .tools .flyout button { width: 100%; height: 32px; display: flex; align-items: center; gap: .5rem; padding: 0 .45rem; justify-content: flex-start; }
+.tool-palette .tools .flyout .tool-label { position: static; width: auto; height: auto; clip: auto; overflow: visible; white-space: nowrap; font: .82rem ui-sans-serif, system-ui, sans-serif; flex: 1; text-align: left; }
+.tool-palette .tools .flyout kbd { font: .72rem ui-monospace, monospace; color: var(--muted); }
+.flyout-title { margin: .1rem .3rem .2rem; font: 600 .72rem ui-sans-serif, system-ui, sans-serif; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+@media (max-width: 860px) { .tool-group { flex: none; } }
+/* Selection feedback: constant-width accent frame, light tint, hover outline. */
+#overlay .sel, #overlay .hover, #overlay .marquee, #overlay .grid { vector-effect: non-scaling-stroke; }
+#overlay .sel { fill: rgba(230, 177, 90, 0.16); stroke: #f0a830; stroke-width: 2; }
+#overlay .hover { fill: none; stroke: #4fb3ff; stroke-width: 1.5; stroke-dasharray: 4 3; }
+#overlay .ink { fill: none; stroke: #f0a830; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+#tree .selected, #tree [aria-selected="true"] { background: var(--brand-tint); outline: 1px solid var(--amber); }
+#view.can-pan { cursor: grab; }
+#view.panning { cursor: grabbing; }
+.statusbar { align-self: stretch; width: 100%; box-sizing: border-box; }
+.tool-options #tool-hint { flex: 1 1 8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; }
+.lib-cats button { width: 30px; height: 30px; }
+.lib-cats button svg { width: 22px; height: 22px; }
+footer.statusbar { margin: 0; max-width: none; padding: .2rem .6rem; color: var(--ink); font-size: .78rem; }
+.lib-cats { gap: 1px; flex-wrap: nowrap; overflow-x: auto; }
+.lib-cats button { width: 28px; height: 28px; flex: none; padding: 1px; }
+.lib-cats button svg { width: 21px; height: 21px; }

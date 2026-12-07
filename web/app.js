@@ -12,7 +12,8 @@ import { circuitEditor, editComponent } from "./circuit-editor.js";
 import { schematicRows, placeSchematics, partAt, describePart } from "./schematic-inspector.js";
 import { radioControls } from "./radio/receiver.js";
 import { qsoCards } from "./qso-cards.js";
-import { OP_GROUPS, findTemplate } from "./op-inserter.js";
+import { OP_GROUPS, MORE_GROUPS, findEntry } from "./op-inserter.js";
+import { fitStroke, wrap as wrapStroke } from "./freehand/fit.mjs";
 import { mapDetail } from "./basemap.js";
 import { createPageNav } from "./pages.mjs";
 import { downloadBytes, formatBytes, loadCore } from "./core.js";
@@ -41,6 +42,7 @@ const TOOLS = [
   ["polyline", "Polyline", "draw", "P", "Polyline", "M3 18l5-9 6 6 7-11"],
   ["arrow", "Arrow", "draw", "A", "Arrow", "M4 20L19 5M11 5h8v8"],
   ["arc", "Arc", "draw", "U", "Arc", "M4 18a10 10 0 0116-8"],
+  ["pencil", "Pencil", "draw", "Y", "Pencil (freehand)", "M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"],
   ["dim", "Dim", "draw", "D", "Dimension", "M3 8v8M21 8v8M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3"],
   ["rect", "Rect", "shape", "R", "Rectangle", "M4 6h16v12H4z"],
   ["ellipse", "Ellipse", "shape", "E", "Ellipse", "M12 6c5 0 9 2.7 9 6s-4 6-9 6-9-2.7-9-6 4-6 9-6z"],
@@ -54,12 +56,25 @@ const TOOLS = [
   ["pin", "Pin", "map", "N", "Map pin", "M12 21s-6-6.2-6-11a6 6 0 0112 0c0 4.8-6 11-6 11z"],
   ["path", "Path", "map", "H", "Map path", "M4 19c3-6 5 0 8-6s5-2 8-8"],
 ];
-// Click-to-place tools place once and return to Select unless the user keeps them.
-const PLACE_TOOLS = new Set(["text", "icon", "pin", "chart", "qr", "image"]);
+// Palette layout: solo tools and flyout groups, in Paint Shop order.
+const TOOL_GROUPS = [
+  ["pick", "Select", ["select"]],
+  ["fill", "Fill", ["fill"]],
+  ["lines", "Lines and curves", ["line", "polyline", "arrow", "arc", "pencil", "dim"]],
+  ["shapes", "Shapes", ["rect", "ellipse", "circle"]],
+  ["text", "Text", ["text"]],
+  ["symbols", "Symbols and parts", ["icon", "part"]],
+  ["media", "Media and data", ["image", "qr", "chart"]],
+  ["map", "Map", ["pin", "path"]],
+];
+// Creation tools make one object and return to Select unless the user keeps them
+// (Shift while placing, or "Keep tool after placing"). Select and the fill bucket stay.
+const PLACE_TOOLS = new Set(["text", "icon", "pin", "chart", "qr", "image", "line", "polyline", "arrow", "arc", "dim", "rect", "ellipse", "circle", "path"]);
 const PALETTE = ["#000", "#fff", "#808080", "#c0c0c0", "#f00", "#800", "#ff0", "#880", "#0f0", "#080", "#0ff", "#088", "#00f", "#008", "#f0f", "#808"];
 const PALETTE_NAMES = ["Black", "White", "Grey", "Silver", "Red", "Maroon", "Yellow", "Olive", "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Magenta", "Purple"];
 
 const toolHints = {
+  pencil: "Pencil · Draw freehand. Each stroke becomes one curve object; Smoothing trades detail for bytes. Escape returns to Select.",
   select: "Select · Tap an object to edit it or drag it to move. Tap again to cycle layers.",
   rect: "Rectangle · Drag from one corner to the opposite corner.",
   circle: "Circle · Drag from its centre to its rim.",
@@ -251,6 +266,124 @@ function refresh(message, { updateProperties = true, confirmed=false } = {}) {
   return true;
 }
 
+// Canvas zoom: null fits the page to the window; a number is the scale against
+// the page's own pixel size. Zoom is view-only and never touches the file.
+function sizeCanvas(svg = $("picture").querySelector("svg")) {
+  if (!svg) return;
+  const w = Number(svg.getAttribute("width")) || 0;
+  if (state.zoom && w) { svg.style.width = `${Math.round(w * state.zoom)}px`; svg.style.maxWidth = "none"; }
+  else { svg.style.width = ""; svg.style.maxWidth = ""; }
+  const shown = w ? svg.getBoundingClientRect().width / w : 1;
+  const pick = $("zoom-level");
+  if (!pick) return;
+  pick.querySelector("option[data-custom]")?.remove();
+  if (!state.zoom) pick.value = "fit";
+  else if ([...pick.options].some(o => o.value === String(state.zoom))) pick.value = String(state.zoom);
+  else { const o = new Option(`${Math.round(state.zoom * 100)}%`, String(state.zoom)); o.dataset.custom = ""; pick.add(o); pick.value = o.value; }
+  pick.options[0].textContent = `Fit (${Math.round((state.zoom ? state.zoom : shown) * 100)}%)`;
+  pick.title = `Zoom ${Math.round(shown * 100)}%`;
+}
+function currentZoom() {
+  const svg = $("picture").querySelector("svg");
+  const w = Number(svg?.getAttribute("width")) || 1;
+  return state.zoom || (svg ? svg.getBoundingClientRect().width / w : 1);
+}
+function zoomTo(next, anchor) {
+  const svg = $("picture").querySelector("svg");
+  if (!svg) return;
+  const view = $("view");
+  const before = svg.getBoundingClientRect();
+  const vr = view.getBoundingClientRect();
+  const [cx, cy] = anchor || [vr.left + vr.width / 2, vr.top + vr.height / 2];
+  const fx = (cx - before.left) / before.width, fy = (cy - before.top) / before.height;
+  state.zoom = next == null ? null : Math.min(16, Math.max(0.1, next));
+  sizeCanvas(svg);
+  const after = svg.getBoundingClientRect();
+  view.scrollLeft += after.left + fx * after.width - cx;
+  view.scrollTop += after.top + fy * after.height - cy;
+  drawOverlay();
+  if (state.selected.length === 1) placePopover(boxes(state.doc).get(state.selected[0]));
+}
+const ZOOM_STEPS = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8, 12, 16];
+function zoomStep(dir, anchor) {
+  const z = currentZoom();
+  const next = dir > 0 ? ZOOM_STEPS.find(s => s > z * 1.01) ?? 16 : [...ZOOM_STEPS].reverse().find(s => s < z * 0.99) ?? 0.1;
+  zoomTo(next, anchor);
+}
+function bindZoom() {
+  const view = $("view");
+  $("zoom-in-btn").onclick = () => zoomStep(1);
+  $("zoom-out").onclick = () => zoomStep(-1);
+  $("zoom-fit").onclick = () => zoomTo(null);
+  $("zoom-100").onclick = () => zoomTo(1);
+  $("zoom-level").onchange = ev => zoomTo(ev.target.value === "fit" ? null : Number(ev.target.value));
+  // Ctrl/Cmd+wheel and trackpad pinch zoom around the pointer.
+  view.addEventListener("wheel", ev => {
+    if (!ev.ctrlKey && !ev.metaKey) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    zoomTo(currentZoom() * Math.exp(-ev.deltaY * 0.0025), [ev.clientX, ev.clientY]);
+  }, { passive: false, capture: true });
+  // Space+drag, middle-drag and two-finger touch pan; two fingers also pinch.
+  let pan = null;
+  const touches = new Map();
+  let pinch = null;
+  view.addEventListener("pointerdown", ev => {
+    if (ev.pointerType === "touch") {
+      touches.set(ev.pointerId, [ev.clientX, ev.clientY]);
+      if (touches.size === 2) {
+        const [a, b] = [...touches.values()];
+        pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z: currentZoom(), mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+        state.drag = state.draft = null;
+        state.points = [];
+        ev.stopImmediatePropagation();
+        return;
+      }
+    }
+    if (ev.button === 1 || (ev.button === 0 && state.spaceDown)) {
+      pan = { x: ev.clientX, y: ev.clientY, left: view.scrollLeft, top: view.scrollTop };
+      view.classList.add("panning");
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+    }
+  }, { capture: true });
+  window.addEventListener("pointermove", ev => {
+    if (pan) { view.scrollLeft = pan.left - (ev.clientX - pan.x); view.scrollTop = pan.top - (ev.clientY - pan.y); return; }
+    if (pinch && touches.has(ev.pointerId)) {
+      touches.set(ev.pointerId, [ev.clientX, ev.clientY]);
+      const [a, b] = [...touches.values()];
+      const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      view.scrollLeft -= mid[0] - pinch.mid[0];
+      view.scrollTop -= mid[1] - pinch.mid[1];
+      pinch.mid = mid;
+      zoomTo(pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, mid);
+    }
+  }, { capture: true });
+  const end = ev => {
+    touches.delete(ev.pointerId);
+    if (touches.size < 2) pinch = null;
+    if (pan) { pan = null; view.classList.remove("panning"); }
+  };
+  window.addEventListener("pointerup", end, { capture: true });
+  window.addEventListener("pointercancel", end, { capture: true });
+  view.addEventListener("auxclick", ev => { if (ev.button === 1) ev.preventDefault(); });
+  window.addEventListener("keydown", ev => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName) || ev.target.isContentEditable;
+    if (ev.key === " " && !typing && !document.querySelector("dialog[open]")) {
+      if (!state.spaceDown) { state.spaceDown = true; view.classList.add("can-pan"); }
+      if (ev.target === document.body || ev.target.closest?.("#view")) ev.preventDefault();
+      return;
+    }
+    if (!(ev.ctrlKey || ev.metaKey) || ev.altKey || typing) return;
+    const k = ev.key;
+    if (k === "0") { ev.preventDefault(); zoomTo(null); }
+    else if (k === "1") { ev.preventDefault(); zoomTo(1); }
+    else if (k === "=" || k === "+") { ev.preventDefault(); zoomStep(1); }
+    else if (k === "-" || k === "_") { ev.preventDefault(); zoomStep(-1); }
+  });
+  window.addEventListener("keyup", ev => { if (ev.key === " ") { state.spaceDown = false; view.classList.remove("can-pan"); } });
+  window.addEventListener("resize", () => { if (!state.zoom) { sizeCanvas(); drawOverlay(); } });
+}
 function receiver(bytes, time) {
   const { yaw, pitch, zoom } = state.orbit;
   return JSON.parse(state.api.receiver_view(bytes, time, yaw, pitch, zoom, state.page));
@@ -261,6 +394,7 @@ function paintFrame(info) {
   const svg = $("picture").querySelector("svg");
   if (!svg) return;
   svg.classList.add("recv");
+  sizeCanvas(svg);
   if (!state.session.changed && state.receipt?.badge.length && !svg.querySelector(".scribe-verification")) {
     for (const path of state.receipt.badge) svg.append(path.cloneNode(true));
   }
@@ -396,7 +530,7 @@ function showBytes(bytes) {
 
 function updateFileActions() {
   const valid = admitted && fieldsValid;
-  for (const id of ["export", "save-new", "save-view", "export-svg", "export-png", "export-jpeg", "export-pdf", "fill-form"]) $(id).disabled = !valid;
+  for (const id of ["export", "share", "save-new", "save-view", "export-svg", "export-png", "export-jpeg", "export-pdf", "fill-form"]) $(id).disabled = !valid;
   $("save").disabled = !state.bytes || !fieldsValid;
   $("export-gif").disabled = !valid || !state.view?.timeline?.duration_ms || exporting;
   $("export-webm").disabled = $("export-gif").disabled || !webmType();
@@ -419,7 +553,9 @@ function updateCommands() {
   $("select-all").disabled = !admitted || !state.editing || !state.doc;
   $("undo").disabled = !state.session?.canUndo;
   $("redo").disabled = !state.session?.canRedo;
-  for (const tool of $("tools").children) {
+  $("tool-palette").hidden = !state.editing && !state.doc;
+  $("palette-edit").disabled = $("mode").disabled;
+  for (const tool of $("tools").querySelectorAll("button")) {
     tool.disabled = !state.editing || !admitted;
     if (!state.editing) tool.dataset.reason = "Choose Edit to use the drawing tools";
     else delete tool.dataset.reason;
@@ -476,6 +612,13 @@ function drawOverlay() {
       }
     }
   }
+  if (state.hover && state.tool === "select" && !state.selected.includes(state.hover) && !state.drag) {
+    const box = map.get(state.hover);
+    if (box) parts.push(`<rect x="${box.x}" y="${box.y}" width="${Math.max(1, box.w)}" height="${Math.max(1, box.h)}" class="hover"/>`);
+  }
+  if (state.draft?.kind === "freehand") {
+    parts.push(`<polyline points="${state.draft.pts.map(q => q.join(",")).join(" ")}" class="ink" stroke-width="${Math.max(1, state.width)}"/>`);
+  }
   if (state.draft && state.draft.kind === "marquee") {
     const a = state.draft.a, b = state.draft.b;
     const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
@@ -491,6 +634,7 @@ function drawOverlay() {
   overlay.innerHTML = `<g transform="${mapTransform()}">${parts.join("")}</g>`;
 }
 
+const HIT_PX = 6;
 const HANDLE_PX = 5.5, HANDLE_HIT_PX = 11, HANDLE_MIN_FRAME_PX = 40, ROT_PX = 26;
 // Screen pixels per drawing unit for the displayed card.
 function overlayScale() {
@@ -557,6 +701,32 @@ function toggleSelect(id) {
   drawOverlay();
 }
 
+// Pencil: fit the captured stroke to quantized V1 curves (the same fitter as
+// the Freehand study), colour it with the current stroke and width, and add it
+// as one ordinary group you can select, move, resize, recolour or delete.
+function finishFreehand(raw) {
+  state.draft = null;
+  drawOverlay();
+  if (raw.length < 3) return;
+  const tolerance = Number($("smooth").value) || 2;
+  const size = ops => {
+    const { w, h } = pageSize(state.doc);
+    const doc = blankDoc(w, h);
+    doc.chunks[1].ops = ops;
+    return state.api.encode(JSON.stringify(doc)).length;
+  };
+  let fit;
+  try { fit = fitStroke(raw, { tolerance, method: $("simplify").value, size }); }
+  catch (error) { setStatus(String(error.message || error)); return; }
+  if (!fit.best) { setStatus("No curve fits this stroke at this smoothing. Raise Smoothing or redraw."); return; }
+  const width = Math.max(1, Number($("width").value) || state.width);
+  const ops = wrapStroke([fit.best.ops], false).map(op =>
+    op[0] === "STROKE" ? ["STROKE", state.stroke || 1] : op);
+  ops.splice(1, 0, ["WIDTH", width]);
+  const result = finishDraw(ops);
+  setStatus(`Freehand stroke: ${raw.length} points → ${fit.best.bytes} bytes (${fit.best.family}, max error ${fit.best.bound.toFixed(1)}). Escape returns to Select.`);
+  return result;
+}
 function finishDraw(ops) {
   snapshot();
   const id = editAndRemap(() => appendOps(state.doc, ops, state.page));
@@ -581,6 +751,7 @@ function onDown(ev) {
     return;
   }
   const p = point(ev);
+  state.shiftPlace = ev.shiftKey;
   if (state.tool==="arrow" && state.draft?.kind==="bend") {
     finishDraw(lineOps(state.draft.a,state.draft.b,true,p));return;
   }
@@ -594,7 +765,14 @@ function onDown(ev) {
       return;
     }
     const [hitX, hitY] = point(ev, false);
-    const ids = hitStack(state.nudges.size ? previewDoc(false) : state.doc, hitX, hitY, state.hidden).filter(onPage);
+    const ids = hitStack(state.nudges.size ? previewDoc(false) : state.doc, hitX, hitY, state.hidden, HIT_PX / overlayScale()).filter(onPage);
+    if (ev.altKey && ids.length) {
+      // Alt-click picks the next object down the stack under the pointer.
+      const at = ids.indexOf(state.selected[0]);
+      selectOnly(ids[(at + 1) % ids.length]);
+      setStatus(`Layer ${((at + 1) % ids.length) + 1} of ${ids.length} under the pointer.`);
+      return;
+    }
     const previous = state.cycle;
     const repeat = previous && Math.hypot(ev.clientX - previous.x, ev.clientY - previous.y) < 5 &&
       previous.ids === ids.join() && ids.includes(state.selected[0]);
@@ -659,9 +837,14 @@ function onDown(ev) {
   }
   if (state.tool === "fill") {
     const [hx, hy] = point(ev, false);
-    const id = hitStack(state.doc, hx, hy, state.hidden).filter(onPage)[0];
+    const id = hitStack(state.doc, hx, hy, state.hidden, HIT_PX / overlayScale()).filter(onPage)[0];
     if (!id) { setStatus("Tap a shape to fill it."); return; }
     applyPaint([id], "FILL", state.fill);
+    return;
+  }
+  if (state.tool === "pencil") {
+    state.draft = { kind: "freehand", pts: [point(ev, false)] };
+    $("view").setPointerCapture?.(ev.pointerId);
     return;
   }
   if (state.tool === "polyline" || state.tool === "path") {
@@ -723,6 +906,18 @@ function onMove(ev) {
     return;
   }
   if(state.draft?.kind==="bend"){state.draft.control=point(ev);drawOverlay();return;}
+  if (state.draft?.kind === "freehand") {
+    const q = point(ev, false), last = state.draft.pts.at(-1);
+    if (Math.hypot(q[0] - last[0], q[1] - last[1]) >= 0.5) { state.draft.pts.push(q); drawOverlay(); }
+    return;
+  }
+  if (state.editing && state.tool === "select" && !state.draft && ev.buttons === 0) {
+    // Hover highlight: outline what a click would select.
+    const [hx, hy] = point(ev, false);
+    const hover = hitStack(state.doc, hx, hy, state.hidden, HIT_PX / overlayScale()).filter(onPage)[0] ?? null;
+    if (hover !== state.hover) { state.hover = hover; drawOverlay(); }
+    return;
+  }
   if (state.draft && state.draft.kind === "draw") {
     state.draft.b = p;
     drawOverlay();
@@ -810,6 +1005,7 @@ function onUp(ev) {
   }
   if (!state.draft || state.draft.kind==="bend") return;
   const p = point(ev);
+  if (state.draft.kind === "freehand") { finishFreehand(state.draft.pts); return; }
   if (state.draft.kind === "marquee") {
     const a = state.draft.a, b = state.draft.b;
     const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
@@ -1305,7 +1501,11 @@ function renderRepeat() {
 
 // Library browser: one place for symbols (by category, with thumbnails drawn by
 // the receiver itself), schematic parts, art, templates and samples.
+// ICS / emergency symbols already in the V1 libraries, gathered in one place
+// (cross-listed, so they only show under their own chip).
+const ICS_SYMBOLS = [536, 537, 549, 528, 529, 546, 530, 547, 531, 534, 533, 527, 553, 139, 545, 535, 555, 554];
 const SYMBOL_CATEGORIES = [
+  ["ics", "ICS and emergency", "Libraries 2 and 10", () => ICS_SYMBOLS.map(id => [id, symbolName(id)])],
   ["station", "Radio station", "Library 2", () => LIB2.slice(0, 4)],
   ["signs", "Signs and field symbols", "Library 2", () => LIB2.slice(4)],
   ["schematic", "Circuit symbols", "Library 5", () => LIB5],
@@ -1314,6 +1514,8 @@ const SYMBOL_CATEGORIES = [
   ["services", "Radio and field services", "Library 10", () => LIB10.slice(26)],
   ["mine", "This drawing", "Your symbols", () => userSymbolIds(state.doc || { chunks: [] }).map(id => [id, `symbol ${id}`])],
 ];
+const GLYPH_STAR = "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.5-4.2 6.1-.7z";
+const CATEGORY_ICONS = { all: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", ics: 536, station: 128, signs: 139, schematic: 256, markers: 512, places: 522, services: 538, mine: GLYPH_STAR };
 const thumbCache = new Map();
 function symbolThumb(id) {
   if (thumbCache.has(id)) return thumbCache.get(id);
@@ -1333,21 +1535,29 @@ function renderLibraries() {
   const query = $("symbol-search").value.trim().toLowerCase();
   const active = state.libCategory || "all";
   const cats = $("lib-cats");
-  if (!cats.childElementCount) {
-    for (const [key, label] of [["all", "All"], ...SYMBOL_CATEGORIES.map(([k, l]) => [k, l])]) {
+  if (!cats.childElementCount && state.api) {
+    // Icon tabs: each collection shows one of its own symbols, drawn by the
+    // receiver, with its name as the tooltip and accessible label.
+    const glyph = d => `<svg class="cat-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+    for (const [key, label] of [["all", "All symbols"], ...SYMBOL_CATEGORIES.map(([k, l]) => [k, l])]) {
       const chip = document.createElement("button");
       chip.type = "button";
       chip.dataset.cat = key;
-      chip.textContent = label;
+      chip.title = label;
+      chip.setAttribute("aria-label", label);
+      const rep = CATEGORY_ICONS[key];
+      chip.innerHTML = typeof rep === "number" ? symbolThumb(rep) || glyph(GLYPH_STAR) : glyph(rep);
       chip.onclick = () => { state.libCategory = key; renderLibraries(); };
       cats.append(chip);
     }
   }
   for (const chip of cats.children) chip.setAttribute("aria-pressed", String(chip.dataset.cat === active));
+  $("lib-cat-name").textContent = query ? `Search: ${query}` : (active === "all" ? "All symbols" : SYMBOL_CATEGORIES.find(([k]) => k === active)?.[1] || "");
   host.replaceChildren();
   const groups = [];
   for (const [key, section, library, rows] of SYMBOL_CATEGORIES) {
     if (!query && active !== "all" && active !== key) continue;
+    if (key === "ics" && active !== "ics") continue;
     groups.push([`${library} · ${section}`, `${library} ${section}`, rows(), "icon"]);
   }
   if (query && circuit) for (const [section, rows] of circuit.sections) groups.push([`Library 9 · ${section}`, `Library 9 Schematic parts ${section}`, rows, "part"]);
@@ -1456,9 +1666,34 @@ function markTool() {
   $("arrow-guide").textContent=$("arrow-curved").checked?"Drag tail to head, then tap the control point.":"Drag tail to head.";
   state.cycle = null;
   updateGuide();
-  document.querySelectorAll("#tools button").forEach((button) => {
+  document.querySelectorAll("#tools [data-tool]").forEach((button) => {
     button.setAttribute("aria-pressed", button.dataset.tool === state.tool ? "true" : "false");
   });
+  for (const box of document.querySelectorAll("#tools .tool-group")) {
+    if (box.querySelector(`[data-tool="${state.tool}"]`)) box.dataset.current = state.tool;
+    const row = TOOLS.find(r => r[0] === box.dataset.current);
+    const face = box.querySelector(".tool-face");
+    face.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${row[5]}"/></svg>`;
+    face.title = `${face.dataset.title}: ${row[4]} (${row[3]}). Right-click or the corner triangle for more.`;
+    face.setAttribute("aria-label", `${face.dataset.title}: ${row[1]}`);
+    face.setAttribute("aria-pressed", String(box.dataset.current === state.tool));
+  }
+}
+function openFlyout(box) {
+  closeFlyouts();
+  const fly = box.querySelector(".flyout");
+  fly.hidden = false;
+  box.querySelector(".flyout-toggle").setAttribute("aria-expanded", "true");
+  // Fixed positioning so the palette's own scrolling never clips the flyout.
+  const r = box.getBoundingClientRect(), f = fly.getBoundingClientRect();
+  const beside = r.right + 4 + f.width <= innerWidth;
+  fly.style.left = `${Math.max(4, beside ? r.right + 4 : Math.min(r.left, innerWidth - f.width - 4))}px`;
+  fly.style.top = `${Math.max(4, beside ? Math.min(r.top, innerHeight - f.height - 4) : r.top - f.height - 4)}px`;
+  (fly.querySelector('[aria-pressed="true"]') || fly.querySelector("[data-tool]")).focus();
+}
+function closeFlyouts() {
+  for (const fly of document.querySelectorAll("#tools .flyout")) fly.hidden = true;
+  for (const t of document.querySelectorAll("#tools .flyout-toggle")) t.setAttribute("aria-expanded", "false");
 }
 
 function swatches(host, get, set, allowNone) {
@@ -1499,19 +1734,59 @@ function buildTools() {
   };
   $("arrow-curved").onchange=()=>{state.draft=null;markTool();drawOverlay();};
   const host = $("tools");
-  let group = null;
-  for (const [id, label, kind, key, name, path] of TOOLS) {
+  const toolButton = ([id, label, , key, name, path], inFlyout) => {
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.tool = id;
-    if (kind !== group) { button.dataset.groupStart = kind; group = kind; }
     button.dataset.shortcut = key;
     button.setAttribute("aria-keyshortcuts", key);
     button.title = name;
-    button.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${path}"/></svg><span class="tool-label">${label}</span>`;
-    button.addEventListener("click", () => chooseTool(id));
-    host.append(button);
+    if (inFlyout) button.setAttribute("role", "menuitemradio");
+    button.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${path}"/></svg><span class="tool-label">${inFlyout ? name : label}</span>${inFlyout ? `<kbd>${key}</kbd>` : ""}`;
+    button.addEventListener("click", () => { closeFlyouts(); chooseTool(id); });
+    return button;
+  };
+  for (const [key, title, ids] of TOOL_GROUPS) {
+    const rows = ids.map(id => TOOLS.find(row => row[0] === id));
+    if (rows.length === 1) { const b = toolButton(rows[0], false); b.dataset.groupStart = key; host.append(b); continue; }
+    // A flyout group, as in Paint Shop or Photoshop: the face shows the last
+    // tool used from the group; the corner triangle (or right-click, or a long
+    // press) opens the rest.
+    const box = document.createElement("div");
+    box.className = "tool-group";
+    box.dataset.group = key;
+    box.dataset.groupStart = key;
+    box.dataset.current = ids[0];
+    const face = document.createElement("button");
+    face.type = "button";
+    face.className = "tool-face";
+    face.dataset.title = title;
+    face.setAttribute("aria-haspopup", "menu");
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "flyout-toggle";
+    toggle.setAttribute("aria-label", `More ${title.toLowerCase()} tools`);
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.title = `${title}: show all`;
+    const fly = document.createElement("div");
+    fly.className = "flyout";
+    fly.setAttribute("role", "menu");
+    fly.setAttribute("aria-label", title);
+    fly.hidden = true;
+    fly.append(Object.assign(document.createElement("p"), { className: "flyout-title", textContent: title }));
+    for (const row of rows) fly.append(toolButton(row, true));
+    const open = () => openFlyout(box);
+    face.addEventListener("click", () => { closeFlyouts(); chooseTool(box.dataset.current); });
+    face.addEventListener("contextmenu", ev => { ev.preventDefault(); open(); });
+    let press;
+    face.addEventListener("pointerdown", () => { press = setTimeout(open, 450); });
+    for (const type of ["pointerup", "pointerleave", "pointercancel"]) face.addEventListener(type, () => clearTimeout(press));
+    toggle.addEventListener("click", () => (fly.hidden ? open() : closeFlyouts()));
+    box.append(face, toggle, fly);
+    host.append(box);
   }
+  document.addEventListener("pointerdown", ev => { if (!ev.target.closest(".tool-group")) closeFlyouts(); });
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.querySelector(".flyout:not([hidden])")) { closeFlyouts(); ev.stopPropagation(); } }, true);
   markTool();
   paintSwatches();
   $("stroke-chip").onclick = () => togglePalette("stroke");
@@ -1522,8 +1797,6 @@ function buildTools() {
 // Colour: the 16 V1 palette indices. Choosing a colour sets the next shapes'
 // colour and, with a selection, repaints the selected objects.
 function paintSwatches() {
-  swatches($("stroke"), () => state.stroke, n => setColour("stroke", n || 1), false);
-  swatches($("fill"), () => state.fill, n => setColour("fill", n), true);
   const chip = (id, n) => {
     const span = $(id).firstElementChild;
     span.style.background = n ? PALETTE[n - 1] : "";
@@ -1535,6 +1808,7 @@ function paintSwatches() {
 }
 function setColour(which, n) {
   state[which] = n;
+  if (n) state.recentColors = [n, ...(state.recentColors || []).filter(c => c !== n)].slice(0, 8);
   paintSwatches();
   if (state.editing && admitted && state.selected.length && state.tool !== "fill") {
     applyPaint(state.selected, which === "stroke" ? "STROKE" : "FILL", n);
@@ -1554,15 +1828,40 @@ function togglePalette(which) {
   pop.dataset.which = which;
   pop.setAttribute("role", "dialog");
   pop.setAttribute("aria-label", which === "stroke" ? "Stroke colour" : "Fill colour");
+  const label = text => Object.assign(document.createElement("p"), { className: "pop-label", textContent: text });
+  const choose = n => setColour(which, which === "stroke" ? n || 1 : n);
+  const recent = (state.recentColors || []).filter(Boolean);
+  if (recent.length || which === "fill") {
+    pop.append(label(which === "fill" ? "Recent and none" : "Recent"));
+    const row = document.createElement("div");
+    row.className = "swatches recent-row";
+    if (which === "fill") {
+      const none = Object.assign(document.createElement("button"), { type: "button", className: "swatch", textContent: "∅", title: "No fill" });
+      none.setAttribute("aria-pressed", String(!state.fill));
+      none.onclick = () => choose(0);
+      row.append(none);
+    }
+    for (const n of recent) {
+      const b = Object.assign(document.createElement("button"), { type: "button", className: "swatch", title: `Recent · ${PALETTE_NAMES[n - 1]}` });
+      b.style.background = PALETTE[n - 1];
+      b.onclick = () => choose(n);
+      row.append(b);
+    }
+    pop.append(row);
+  }
+  pop.append(label("Palette (SCRIBE V1)"));
   const grid = document.createElement("div");
   grid.className = "swatches";
   pop.append(grid);
-  swatches(grid, () => state[which], n => setColour(which, which === "stroke" ? n || 1 : n), which === "fill");
-  const note = document.createElement("p");
-  note.className = "muted";
-  note.textContent = "SCRIBE V1 palette. With a selection, the colour is applied to it.";
-  pop.append(note);
-  $(which + "-chip").after(pop);
+  swatches(grid, () => state[which], choose, false);
+  document.body.append(pop);
+  // Fixed so the palette column's scrolling never clips it.
+  const r = $(which + "-chip").getBoundingClientRect(), f = pop.getBoundingClientRect();
+  const narrowBar = r.bottom > innerHeight - 80;
+  pop.style.position = "fixed";
+  pop.style.left = `${Math.max(4, Math.min(narrowBar ? r.left : r.right + 6, innerWidth - f.width - 4))}px`;
+  pop.style.top = `${Math.max(4, narrowBar ? r.top - f.height - 6 : Math.min(r.top, innerHeight - f.height - 4))}px`;
+  pop.style.bottom = "auto";
   grid.querySelector("button[aria-pressed=true]")?.focus();
 }
 // Set STROKE or FILL (and text colour with stroke) on each selected object.
@@ -1727,6 +2026,25 @@ function exportFile() {
   if (!state.bytes) return;
   downloadBytes(drawingFilename(".sbrd"), state.bytes);
 }
+// Share hands the .sbrd file to the system share sheet (mail, chat, Nearby
+// Share and so on). Browsers without file sharing save the file instead so it
+// can be attached by hand.
+async function shareCard() {
+  if (!state.bytes) return;
+  const name = drawingFilename(".sbrd");
+  const file = new File([state.bytes], name, { type: "application/octet-stream" });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: name });
+      setStatus(`Shared ${name}.`);
+    } catch (error) {
+      if (error?.name !== "AbortError") setStatus(`Could not share: ${error?.message || error}. Use Save instead.`);
+    }
+    return;
+  }
+  downloadBytes(name, state.bytes);
+  setStatus(`This browser cannot share files directly, so ${name} was saved. Attach it to an email or message, or send it by radio.`);
+}
 
 const svgNS = "http://www.w3.org/2000/svg";
 
@@ -1773,7 +2091,10 @@ function setEditMode(editing) {
   $("mode").textContent = editing ? "Done" : "Edit";
   $("mode").title = editing ? "Keep changes and return to view mode" : "Edit this card";
   $("editing-banner").hidden = !editing;
-  for (const node of document.querySelectorAll("#draw-panel, #tool-palette, #libraries-panel, .tree-panel, #props-panel")) node.hidden = !editing;
+  for (const node of document.querySelectorAll("#draw-panel, #libraries-panel, .tree-panel, #props-panel")) node.hidden = !editing;
+  // The palette stays on screen in view mode (tools greyed, with an Edit
+  // button) so the tools are never a hidden mode away.
+  $("tool-palette").hidden = !editing && !state.doc;
   for (const button of document.querySelectorAll('.lib-tabs [data-lib-jump="symbols"], .lib-tabs [data-lib-jump="parts"], .lib-tabs [data-lib-jump="art"]')) button.hidden = !editing;
   $("palette-pop")?.remove();
   animation?.mode(editing);
@@ -2149,6 +2470,16 @@ function onKey(ev) {
     ev.preventDefault();
     $(ev.shiftKey ? "ungroup" : "group").click();
   } else if (ev.key === "Delete" || ev.key === "Backspace") $("delete").click();
+  else if (ev.key === "Tab" && (ev.target === document.body || ev.target.closest?.("#view"))) {
+    // Tab and Shift+Tab step through the objects on this page.
+    const ids = [...boxes(state.doc).keys()].filter(id => !id.includes(".b") && onPage(id) && resolve(state.doc, id)?.chunk.type === "D");
+    if (!ids.length) return;
+    ev.preventDefault();
+    const at = ids.indexOf(state.selected[0]);
+    const next = ids[(at + (ev.shiftKey ? -1 : 1) + ids.length) % ids.length] ?? ids[0];
+    selectOnly(next);
+    showPopover(next);
+  }
   else if (ev.key === "Escape") {
     // Escape leaves any drawing or placement tool for Select; a second Escape clears the selection.
     const busy = state.points.length || state.draft;
@@ -2191,6 +2522,7 @@ function layoutControls() {
 function showTools(enterEditor) {
   if (enterEditor) setEditMode(true);
   $("draw-panel").hidden = $("tool-palette").hidden = false;
+  document.body.classList.add("tools-shown");
   if (!state.editing) $("tool-hint").textContent = "Choose Edit to use the drawing tools.";
   if (narrow.matches) $("view").scrollIntoView({block: "start"});
   $("view").focus({preventScroll: true});
@@ -2198,21 +2530,43 @@ function showTools(enterEditor) {
 // "Add any command": every V1 drawing command is reachable from the UI.
 function bindOpInserter() {
   const choice = $("op-choice");
-  for (const [group, rows] of OP_GROUPS) {
+  for (const [group, rows] of [...OP_GROUPS, ...MORE_GROUPS]) {
     const optgroup = document.createElement("optgroup");
     optgroup.label = group;
     for (const [label] of rows) optgroup.append(new Option(label, label));
     choice.append(optgroup);
   }
-  const show = () => { $("op-args").value = JSON.stringify(findTemplate(choice.value)); };
+  const show = () => {
+    const entry = findEntry(choice.value);
+    $("op-args").value = JSON.stringify(entry.ops);
+    $("op-where").textContent = OP_CHUNKS[entry.chunk];
+  };
   choice.onchange = show;
   show();
   $("op-insert").onclick = () => {
     let ops;
     try { ops = JSON.parse($("op-args").value); } catch { setStatus("The commands are not valid JSON."); return; }
     if (!Array.isArray(ops) || !ops.every(op => Array.isArray(op) && typeof op[0] === "string")) { setStatus("Enter a list of commands, such as [[\"CIRCLE\",[0,0],10]]."); return; }
-    insertCommands(ops, choice.value.split(" ")[0]);
+    const { chunk } = findEntry(choice.value);
+    if (chunk === "D") insertCommands(ops, choice.value.split(" ")[0]);
+    else insertRecord(ops, chunk, choice.value.split(" ")[0]);
   };
+}
+const OP_CHUNKS = { D: "Goes into the drawing at the page centre, or into the selected group.", A: "Goes into the card’s animation list.", u: "Goes into the card’s audio list.", r: "Goes into the card’s data records." };
+// Non-drawing commands append to the first chunk of their kind, creating it
+// when the card has none, so a card can carry audio, animation and records
+// built from scratch in the editor.
+function insertRecord(ops, type, name) {
+  if (!state.editing && admitted) setEditMode(true);
+  if (!state.doc || !admitted) return;
+  snapshot();
+  let chunk = state.doc.chunks.find(c => c.type === type);
+  if (!chunk) {
+    chunk = { type, cmode: 0, ops: [] };
+    state.doc.chunks.push(chunk);
+  }
+  chunk.ops.push(...ops);
+  refresh(`Edited. Added ${name} to the card’s ${{ A: "animation", u: "audio", r: "records" }[type]}.`);
 }
 function insertCommands(ops, name = "command") {
   if (!state.editing && admitted) setEditMode(true);
@@ -2231,6 +2585,12 @@ function insertCommands(ops, name = "command") {
   if (tool !== "select") markTool();
 }
 
+function openInserter() {
+  if (!state.editing && admitted) setEditMode(true);
+  $("op-inserter").open = true;
+  $("op-inserter").scrollIntoView({ block: "start" });
+  $("op-choice").focus({ preventScroll: true });
+}
 // Menu bar entries run the same buttons and panels as the rest of the editor.
 function bindMenus() {
   const menus = [...document.querySelectorAll("#menubar details")];
@@ -2244,7 +2604,7 @@ function bindMenus() {
       if (item.dataset.cmd) $(item.dataset.cmd).click();
       else if (item.dataset.toggle) $(item.dataset.toggle).click();
       else if (item.dataset.libJump) showLibrary(item.dataset.libJump);
-      else if (item.hasAttribute("data-op-inserter")) { if (!state.editing && admitted) setEditMode(true); $("op-inserter").open = true; $("op-inserter").scrollIntoView({ block: "start" }); $("op-choice").focus(); }
+      else if (item.hasAttribute("data-op-inserter")) openInserter();
       else if (item.dataset.useTool) { if (!state.editing && admitted) setEditMode(true); chooseTool(item.dataset.useTool); }
       else if (item.dataset.panel) {
         const panel = $(item.dataset.panel) || document.querySelector("." + item.dataset.panel);
@@ -2276,6 +2636,8 @@ async function main() {
   updateFileActions();
   narrow.addEventListener("change", layoutControls);
   $("mode").onclick = () => setEditMode(!state.editing);
+  $("palette-edit").onclick = () => $("mode").click();
+  $("palette-commands").onclick = openInserter;
   $("open").addEventListener("click", () => $("file").click());
   setStatus("Loading the preview engine…");
   state.api = await loadCore();
@@ -2293,8 +2655,34 @@ async function main() {
   });
   bindFormEntry($("fill-form"),{
     model:()=>state.doc,info:raw=>JSON.parse(state.api.form_info(raw)),
+    intro(doc, close) {
+      // A templated QSL card keeps its callsign, date, band and report in the
+      // Templates field form; form records here are separate ICS/ARES forms.
+      if (!cardForm?.active) return null;
+      const box = document.createElement("div");
+      box.className = "form-entry-intro";
+      const text = document.createElement("p");
+      text.textContent = "This QSL card’s own fields (callsigns, date, band, signal report) are in the card field form. The form records below attach a separate ICS or ARES form to the card.";
+      const go = document.createElement("button");
+      go.type = "button";
+      go.className = "primary";
+      go.textContent = "Edit this card’s QSL fields";
+      go.onclick = () => {
+        state.toCardFields = true;
+        close();
+        showLibrary("templates");
+        const panel = $("qso-library");
+        panel.open = true;
+        const first = $("qso-form").querySelector("input, select, textarea");
+        panel.scrollIntoView({ block: "start" });
+        first?.focus();
+      };
+      box.append(text, go);
+      return box;
+    },
     onClose() {
       // Leave compact template editing without expanding or replacing the card.
+      if (state.toCardFields) { state.toCardFields = false; return; }
       if (cardForm.active) { cardForm.close(); refresh(); }
       showTools(false);
     },
@@ -2375,6 +2763,7 @@ async function main() {
   // A file selected while WASM was starting is already in the input.
   await openSelectedFile();
   $("save").addEventListener("click", exportFile);
+  $("share").addEventListener("click", shareCard);
   $("export").addEventListener("click", exportFile);
   for (const kind of ["gif", "webm"]) {
     $("export-" + kind).addEventListener("click", () => exportAnimation(kind));
@@ -2451,9 +2840,25 @@ async function main() {
     state.mapZoom = next;
     applyMapView();
   }, { passive: false });
+  $("smooth").addEventListener("input", () => { $("smooth-out").textContent = $("smooth").value; });
   $("width").addEventListener("change", () => { state.width = Math.max(1, Number($("width").value) || 1); });
   const view = $("view");
+  bindZoom();
   view.addEventListener("pointerdown", onDown);
+  view.addEventListener("dblclick", ev => {
+    // Double-click a group to step inside it and pick the part under the pointer.
+    if (!state.editing || state.tool !== "select" || state.selected.length !== 1) return;
+    const group = state.selected[0];
+    if (resolve(state.doc, group)?.op[0] !== "PUSH") return;
+    const [x, y] = point(ev, false), pad = HIT_PX / overlayScale();
+    const inside = [...boxes(state.doc)].filter(([id, b]) => id.startsWith(group + ".b") &&
+      !resolve(state.doc, id)?.op[0].startsWith("P_") &&
+      x >= b.x - pad && y >= b.y - pad && x <= b.x + b.w + pad && y <= b.y + b.h + pad).map(([id]) => id);
+    const pick = inside.filter(id => id.split(".").length === group.split(".").length + 1).at(-1) ?? inside.at(-1);
+    if (!pick) { setStatus("This group has no separate parts here. Use Ungroup to split it."); return; }
+    selectOnly(pick);
+    setStatus("Inside the group. Double-click again to go deeper; Escape clears the selection.");
+  });
   view.addEventListener("pointermove", onMove);
   window.addEventListener("pointerup", onUp);
   window.addEventListener("keydown", onKey);

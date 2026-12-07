@@ -38,6 +38,7 @@
       <button id="open" type="button">Open</button>
       <input id="file" type="file" accept=".sbrd,application/octet-stream" hidden>
       <button id="save" type="button">Save</button>
+      <button id="share" type="button" title="Share the .sbrd file by email, chat or another app">Share</button>
       <button class="primary" id="export" type="button">Export .sbrd</button>
     </div>
     <p class="airtime" id="airtime">—</p>
@@ -62,6 +63,7 @@
         <button type="button" data-cmd="open">Open file…</button>
         <button type="button" data-cmd="save" data-key="Ctrl+S">Save .sbrd</button>
         <button type="button" data-cmd="save-new">Save as new .sbrd</button>
+        <button type="button" data-cmd="share">Share…</button>
         <hr><button type="button" data-cmd="export-png">Export page PNG</button>
         <button type="button" data-cmd="export-svg">Export page SVG</button>
         <button type="button" data-cmd="export-jpeg">Export page JPEG</button>
@@ -112,36 +114,37 @@
       </div></details>
     </nav>
     <nav id="tool-palette" class="tool-palette" aria-label="Tool palette" hidden>
+      <button type="button" id="palette-edit" aria-label="Start editing" title="Edit this card to use the tools">✎ Edit</button>
       <div class="tools" id="tools" role="toolbar" aria-label="Drawing tools" aria-orientation="vertical"></div>
       <div class="color-chips" role="group" aria-label="Colours">
         <button type="button" id="stroke-chip" class="chip stroke-chip" aria-label="Stroke colour" title="Stroke colour (outline and text). Click to choose."><span></span></button>
         <button type="button" id="fill-chip" class="chip fill-chip" aria-label="Fill colour" title="Fill colour (inside closed shapes). Click to choose."><span></span></button>
         <button type="button" id="swap-colors" class="chip-swap" aria-label="Swap stroke and fill" title="Swap stroke and fill (X)">⇄</button>
       </div>
+      <button type="button" id="palette-commands" class="palette-commands" title="Add any V1 command (maps, 3D, audio, records…)" aria-label="Add any command">{ }</button>
     </nav>
     <section class="stage-wrap">
       <section id="draw-panel" class="tool-options" aria-label="Tool options">
         <p id="tool-hint" class="muted" aria-live="polite"></p>
         <div class="opt" data-for="text qr pin"><label for="label">Text, QR, or pin label</label>
         <input id="label" type="text" value="73" maxlength="80"></div>
-        <div class="opt" data-for="line polyline rect ellipse circle arc arrow icon dim"><label for="width">Stroke width</label>
+        <div class="opt" data-for="line polyline rect ellipse circle arc arrow icon dim pencil"><label for="width">Stroke width</label>
         <input id="width" type="number" min="1" max="24" value="1"></div>
+        <div class="opt" data-for="pencil"><label for="smooth" title="Higher smooths more and makes a smaller file">Smoothing</label>
+        <input id="smooth" type="range" min="1" max="10" step="0.5" value="2"><output id="smooth-out" for="smooth">2</output>
+        <label for="simplify">Simplify</label><select id="simplify"><option value="RDP">RDP</option><option value="VW">VW</option></select></div>
         <div class="opt" data-for="image"><label for="image-file">Image</label>
         <input id="image-file" type="file" accept="image/png,image/jpeg"></div>
         <div class="opt" data-for="arrow"><div id="arrow-options" hidden><label>Arrowheads <select id="arrow-head"><option value="single">Single</option><option value="double">Double</option><option value="none">None</option></select></label> <label><input type="checkbox" id="arrow-curved"> Curved shaft</label> <span id="arrow-guide" role="status"></span></div></div>
-        <div class="opt opt-colors" data-for="line polyline rect ellipse circle arc arrow text icon fill select"><label>Stroke</label>
-        <div class="swatches" id="stroke"></div>
-        <label>Fill</label>
-        <div class="swatches" id="fill"></div></div>
         <div class="opt" data-for="polyline path arc"><div class="row">
           <button id="finish-points" type="button" hidden>Finish</button>
           <button id="cancel-points" type="button" hidden>Cancel</button>
         </div></div>
-        <div class="opt" data-for="text icon pin chart qr image"><label class="check" title="Keep placing copies with this tool. Without it, a placement tool places once and returns to Select. Shift-click also places another copy."><input id="repeat-place" type="checkbox"> Keep tool after placing</label></div>
+        <div class="opt" data-for="text icon pin chart qr image line polyline arrow arc dim rect ellipse circle path"><label class="check" title="Keep drawing with this tool. Without it, each tool makes one object and returns to Select. Holding Shift while placing also keeps the tool."><input id="repeat-place" type="checkbox"> Keep tool after placing</label></div>
         <div class="opt opt-always"><label class="check"><input id="snap" type="checkbox" checked> Snap to grid</label><label class="check"><input id="viewonly" type="checkbox"> Move on this screen only</label></div>
         <div class="opt opt-always"><button class="opt-button" type="button" id="freehand-study">Freehand study</button></div>
-        <details id="help">
-          <summary>How to edit</summary>
+        <details id="help" class="help-pop">
+          <summary aria-label="How to edit" title="How to edit">?</summary>
           <p>Click a shape to select it. Click again in the same spot to select the layer beneath it. Shift-click adds to the selection. Drag on empty paper to box-select. Handles resize and rotate. Select a command in the tree and choose Edit properties to change its dimensions, colours, or text. Press Enter or Tab to apply a value. On a schematic, select a part or its label to edit its value or placement in Properties. Select a net in the command tree to see its connected pins. Tap Finish or press Enter to complete a polyline or path.</p>
         </details>
       </section>
@@ -158,6 +161,16 @@
         <svg id="overlay" aria-hidden="true"></svg>
         <div id="popover" hidden></div>
       </div>
+      <footer id="statusbar" class="statusbar">
+        <p class="status" id="status" role="status"></p>
+        <div class="zoom-ctl" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out (Ctrl+−)">−</button>
+          <select id="zoom-level" aria-label="Zoom level" title="Zoom level"><option value="fit">Fit</option><option value="0.5">50%</option><option value="1">100%</option><option value="2">200%</option><option value="4">400%</option><option value="8">800%</option></select>
+          <button type="button" id="zoom-in-btn" aria-label="Zoom in" title="Zoom in (Ctrl+=)">+</button>
+          <button type="button" id="zoom-fit" title="Fit page to window (Ctrl+0)">Fit</button>
+          <button type="button" id="zoom-100" title="Actual size (Ctrl+1)">1:1</button>
+        </div>
+      </footer>
       <div id="mobile-actions"></div>
       <div class="receipt-action"><button class="primary" id="reset-view" hidden type="button">Reset to as-received</button></div>
       <div id="document-text" class="text-copy" hidden><details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
@@ -167,48 +180,6 @@
         <button id="page-next" type="button" disabled>Next page</button>
         <div id="page-links" aria-label="Links from this page"></div>
       </nav>
-      <details class="meta panel" id="card-details"><summary>Card details and export</summary>
-        <div id="map-detail" hidden>
-          <label>Basemap <select id="basemap">
-            <option value="usgs-topo">USGS Topo (online first)</option>
-            <option value="usgs-imagery">USGS orthoimagery</option>
-            <option value="osm">OpenStreetMap</option>
-            <option value="opentopomap">OpenTopoMap</option>
-            <option value="bundled">Built-in map only</option>
-          </select></label>
-          <button id="save-map-area" type="button">Save this area’s detail offline</button>
-          <span id="map-detail-status" role="status"></span>
-        </div>
-        <p id="name">—</p>
-        <label for="filename">Drawing filename</label>
-        <input id="filename" type="text" placeholder="message" maxlength="100">
-        <p class="status" id="status"></p>
-        <div class="row">
-          <button id="save-original" disabled>Save received original</button><button id="save-new" type="button">Save as new .sbrd</button>
-          <button id="clear-adjustments" type="button" disabled>Reset view adjustments</button>
-          <button id="save-view" type="button">Save view sidecar</button>
-        </div>
-        <p>Graphics exports are for the current page only. Save keeps the whole drawing.</p>
-        <div class="row">
-          <button id="export-png" type="button">PNG</button>
-          <button id="export-jpeg" type="button">JPEG</button>
-          <button id="export-svg" type="button">SVG</button>
-          <button id="export-pdf" type="button">PDF</button>
-          <button id="export-gif" type="button" disabled>Animated GIF</button>
-          <button id="export-webm" type="button" title="Export animation with its audio as WebM video" disabled>WebM</button>
-        </div>
-        <label class="check"><input id="include-verify" type="checkbox"> Include verification on export</label>
-        <label for="scrub" hidden>Time</label>
-        <input id="scrub" hidden type="range" min="0" max="1000" value="0">
-        <p id="repeat" class="repeat" hidden></p>
-        <details id="extra-fields" hidden><summary>Extra fields</summary><pre></pre></details>
-        <div id="warnings"></div>
-        <h2>Chunks</h2>
-        <table>
-          <thead><tr><th>Type</th><th>Bytes</th></tr></thead>
-          <tbody id="chunks"></tbody>
-        </table>
-      </details>
     </section>
     <aside class="side pane dock" aria-label="Panels" tabindex="0">
       <div class="row tool-shortcuts">
@@ -217,16 +188,17 @@
       <section class="panel" id="library-browser" aria-labelledby="library-title">
         <h2 id="library-title">Library</h2>
         <div class="lib-tabs" role="group" aria-label="Library sections">
-          <button type="button" data-lib-jump="symbols" aria-label="Library section: symbols">Symbols</button>
-          <button type="button" data-lib-jump="parts" aria-label="Library section: schematic parts">Parts</button>
-          <button type="button" data-lib-jump="art" aria-label="Library section: art">Art</button>
-          <button type="button" data-lib-jump="templates" aria-label="Library section: templates">Templates</button>
-          <button type="button" data-lib-jump="samples" aria-label="Library section: samples">Samples</button>
+          <button type="button" data-lib-jump="symbols" aria-label="Library section: symbols"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.5-4.2 6.1-.7z"/></svg><span>Symbols</span></button>
+          <button type="button" data-lib-jump="parts" aria-label="Library section: schematic parts"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M2 12h4l2-4 3 8 3-8 3 8 2-4h3"/></svg><span>Parts</span></button>
+          <button type="button" data-lib-jump="art" aria-label="Library section: art"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 20c3 0 5-2 5-5l9-11 2 2-11 9c0 3-2 5-5 5z"/></svg><span>Art</span></button>
+          <button type="button" data-lib-jump="templates" aria-label="Library section: templates"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 5h18v14H3zM6 9h8M6 12h12M6 15h6"/></svg><span>Templates</span></button>
+          <button type="button" data-lib-jump="samples" aria-label="Library section: samples"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3z"/></svg><span>Samples</span></button>
         </div>
         <section id="libraries-panel" data-lib="symbols">
           <label for="symbol-search">Find a symbol or part</label>
           <input id="symbol-search" type="search" placeholder="Name, category, or symbol ID">
           <div class="lib-cats" id="lib-cats" role="group" aria-label="Symbol categories"></div>
+          <p class="lib-cat-name" id="lib-cat-name" aria-live="polite"></p>
           <div id="libraries"></div>
           <div data-lib="parts">
         <details id="circuit-tools">
@@ -304,11 +276,12 @@
         </div>
         <details id="op-inserter">
           <summary>Add any command</summary>
-          <p class="muted">Every V1 drawing command, with a working example. With one group selected the command goes inside it; otherwise it becomes a new object in the middle of the page. Edit its values in Properties.</p>
+          <p class="muted">Every V1 command — drawing, maps, 3D, animation, audio and data records — with a working example. Drawing commands go inside the selected group, or become a new object in the middle of the page; the others go into the card’s animation, audio or record list. Edit values in Properties or here before inserting.</p>
           <label for="op-choice">Command</label>
           <select id="op-choice"></select>
           <label for="op-args">Commands to insert (editable)</label>
           <textarea id="op-args" rows="4" spellcheck="false"></textarea>
+          <p id="op-where" class="note"></p>
           <button id="op-insert" type="button">Insert command</button>
         </details>
         <button id="edit-properties" type="button" disabled>Edit properties</button>
@@ -329,6 +302,47 @@
         <p id="rx-status" role="status"></p>
         <button id="rx-open" type="button" disabled>Open received bulletin</button>
       </section>
+      <details class="meta panel dock-card" id="card-details"><summary>Card details and export</summary>
+        <div id="map-detail" hidden>
+          <label>Basemap <select id="basemap">
+            <option value="usgs-topo">USGS Topo (online first)</option>
+            <option value="usgs-imagery">USGS orthoimagery</option>
+            <option value="osm">OpenStreetMap</option>
+            <option value="opentopomap">OpenTopoMap</option>
+            <option value="bundled">Built-in map only</option>
+          </select></label>
+          <button id="save-map-area" type="button">Save this area’s detail offline</button>
+          <span id="map-detail-status" role="status"></span>
+        </div>
+        <p id="name">—</p>
+        <label for="filename">Drawing filename</label>
+        <input id="filename" type="text" placeholder="message" maxlength="100">
+        <div class="row">
+          <button id="save-original" disabled>Save received original</button><button id="save-new" type="button">Save as new .sbrd</button>
+          <button id="clear-adjustments" type="button" disabled>Reset view adjustments</button>
+          <button id="save-view" type="button">Save view sidecar</button>
+        </div>
+        <p>Graphics exports are for the current page only. Save keeps the whole drawing.</p>
+        <div class="row">
+          <button id="export-png" type="button">PNG</button>
+          <button id="export-jpeg" type="button">JPEG</button>
+          <button id="export-svg" type="button">SVG</button>
+          <button id="export-pdf" type="button">PDF</button>
+          <button id="export-gif" type="button" disabled>Animated GIF</button>
+          <button id="export-webm" type="button" title="Export animation with its audio as WebM video" disabled>WebM</button>
+        </div>
+        <label class="check"><input id="include-verify" type="checkbox"> Include verification on export</label>
+        <label for="scrub" hidden>Time</label>
+        <input id="scrub" hidden type="range" min="0" max="1000" value="0">
+        <p id="repeat" class="repeat" hidden></p>
+        <details id="extra-fields" hidden><summary>Extra fields</summary><pre></pre></details>
+        <div id="warnings"></div>
+        <h2>Chunks</h2>
+        <table>
+          <thead><tr><th>Type</th><th>Bytes</th></tr></thead>
+          <tbody id="chunks"></tbody>
+        </table>
+      </details>
     </aside>
   </main>
   <section id="send-review" aria-labelledby="send-review-title" hidden>

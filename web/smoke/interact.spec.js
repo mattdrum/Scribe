@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { pickTool } from "./tool-helper.mjs";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -11,10 +12,10 @@ async function blank(page) {
 
 test("clicking a text object opens its specs", async ({ page }) => {
   await blank(page);
-  await page.locator("#tools button", { hasText: "Text" }).click();
+  await pickTool(page, "text");
   await page.locator("#label").fill("REFDES");
   await page.locator("#view").click({ position: { x: 120, y: 80 } });
-  await page.locator("#tools button", { hasText: "Select" }).click();
+  await pickTool(page, "select");
   await page.locator("#view").click({ position: { x: 120, y: 80 } });
   await expect(page.locator("#popover")).toContainText("REFDES");
   await expect(page.locator("#verify")).toBeHidden();
@@ -23,12 +24,12 @@ test("clicking a text object opens its specs", async ({ page }) => {
 
 test("screen-only moves do not change the exported file", async ({ page }) => {
   await blank(page);
-  await page.locator("#tools button", { hasText: "Text" }).click();
+  await pickTool(page, "text");
   await page.locator("#label").fill("PIN");
   await page.locator("#view").click({ position: { x: 100, y: 90 } });
   const before = await page.locator("#bytes").innerText();
   await page.locator("#viewonly").check();
-  await page.locator("#tools button", { hasText: "Select" }).click();
+  await pickTool(page, "select");
   await page.locator("#view").dragTo(page.locator("#view"), {
     sourcePosition: { x: 100, y: 90 },
     targetPosition: { x: 180, y: 140 },
@@ -39,9 +40,9 @@ test("screen-only moves do not change the exported file", async ({ page }) => {
 
 test("a static chart shows its data without playback controls", async ({ page }) => {
   await blank(page);
-  await page.locator("#tools button", { hasText: "Chart" }).click();
+  await pickTool(page, "chart");
   await page.locator("#view").click({ position: { x: 160, y: 120 } });
-  await page.locator("#tools button", { hasText: "Select" }).click();
+  await pickTool(page, "select");
   await page.locator("#view").click({ position: { x: 160, y: 120 } });
   await expect(page.locator("#popover")).toContainText("data");
   await expect(page.locator("#play")).toBeHidden();
@@ -73,7 +74,7 @@ test("reset clears a map zoom and keeps the received file", async ({ page }) => 
 
 test("save as new file is marked edited and the sidecar leaves the original", async ({ page }) => {
   await blank(page);
-  await page.locator("#tools button", { hasText: "Text" }).click();
+  await pickTool(page, "text");
   await page.locator("#label").fill("NOTE");
   await page.locator("#view").click({ position: { x: 80, y: 70 } });
   const [edited] = await Promise.all([
@@ -129,7 +130,7 @@ test("an untouched save retains the verified receipt and image exports respect t
 
 test("frame export writes png, jpeg, svg and pdf", async ({ page }) => {
   await blank(page);
-  await page.locator("#tools button", { hasText: "Text" }).click();
+  await pickTool(page, "text");
   await page.locator("#label").fill("FRAME");
   await page.locator("#view").click({ position: { x: 90, y: 80 } });
   await page.locator("#scrub").evaluate((el) => { el.value = "0"; el.dispatchEvent(new Event("input")); });

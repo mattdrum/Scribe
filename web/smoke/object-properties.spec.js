@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pickTool } from "./tool-helper.mjs";
 import { readFileSync } from "node:fs";
 
 const rows = (page, op) => page.locator("#tree .node-line").filter({
@@ -79,7 +80,7 @@ test("four shipped arrow references render in both directions and can be edited 
 test("a new ellipse exposes dimensions and rejects invalid radii from either selection route", async ({ page }) => {
   await page.goto("/");
   await page.locator("#new").click();
-  await page.locator('[data-tool="ellipse"]').click();
+  await pickTool(page, "ellipse");
   const view = page.locator("#view");
   await view.dragTo(view, { sourcePosition: { x: 65, y: 65 }, targetPosition: { x: 145, y: 120 } });
   const radius = property(page, "Horizontal radius");

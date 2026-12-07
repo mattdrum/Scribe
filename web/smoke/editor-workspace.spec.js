@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { pickTool } from "./tool-helper.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,7 +16,7 @@ async function blank(page, width = 1280, height = 800) {
   await expect(page.locator("#status")).toContainText("New drawing");
 }
 const paint = (page, name) => page.locator("#tree .node-line").filter({ has: page.locator(".op", { hasText: new RegExp("^" + name + "$") }) }).locator(".args");
-const pressed = page => page.locator('#tools button[aria-pressed="true"]');
+const pressed = page => page.locator('#tools [data-tool][aria-pressed="true"]');
 async function canvasPoint(page, fx, fy) {
   const box = await page.locator("#picture svg").boundingBox();
   return [box.x + box.width * fx, box.y + box.height * fy];
@@ -24,12 +25,25 @@ async function canvasPoint(page, fx, fy) {
 test("every drawing tool is on screen without scrolling at 1280×800 and on a phone", async ({ page }) => {
   await blank(page);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  const tools = page.locator("#tools button");
-  expect(await tools.count()).toBeGreaterThanOrEqual(17);
-  for (const tool of await tools.all()) {
-    await expect(tool).toBeInViewport({ ratio: 1 });
-    await expect(tool).toHaveAttribute("title", /\(.\)/);
+  // Solo tools and flyout group faces are all on screen; each face shows its
+  // current tool and a corner triangle opens the group.
+  const faces = page.locator("#tools > [data-tool], #tools .tool-face");
+  expect(await faces.count()).toBe(8);
+  for (const face of await faces.all()) {
+    await expect(face).toBeInViewport({ ratio: 1 });
+    await expect(face).toHaveAttribute("title", /\(.\)/);
   }
+  expect(await page.locator("#tools [data-tool]").count()).toBeGreaterThanOrEqual(18);
+  for (const group of await page.locator("#tools .tool-group").all()) {
+    await group.locator(".flyout-toggle").click();
+    for (const tool of await group.locator(".flyout [data-tool]").all()) await expect(tool).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+    await expect(group.locator(".flyout")).toBeHidden();
+  }
+  // The face remembers the last tool used from its group.
+  await pickTool(page, "ellipse");
+  await expect(page.locator('#tools [data-group="shapes"] .tool-face')).toHaveAttribute("aria-label", "Shapes: Ellipse");
+  await page.keyboard.press("Escape");
   await expect(page.locator("#stroke-chip")).toBeInViewport({ ratio: 1 });
   await expect(page.locator("#fill-chip")).toBeInViewport({ ratio: 1 });
   await expect(page.locator("#menubar")).toBeInViewport();
@@ -43,7 +57,8 @@ test("every drawing tool is on screen without scrolling at 1280×800 and on a ph
 test("the Library browser filters by category, shows drawn thumbnails and inserts symbols and art", async ({ page }) => {
   await blank(page);
   const library = page.locator("#libraries");
-  await page.locator("#lib-cats button", { hasText: "Circuit symbols" }).click();
+  await page.locator('#lib-cats button[aria-label="Circuit symbols"]').click();
+  await expect(page.locator("#lib-cat-name")).toHaveText("Circuit symbols");
   await expect(library.locator("h4")).toHaveCount(1);
   await expect(library.getByRole("button", { name: "resistor", exact: true }).locator(".thumb-box svg")).toHaveCount(1);
   await library.getByRole("button", { name: "resistor", exact: true }).click();
@@ -51,7 +66,7 @@ test("the Library browser filters by category, shows drawn thumbnails and insert
   const [x, y] = await canvasPoint(page, 0.3, 0.4);
   await page.mouse.click(x, y);
   await expect(page.locator("#tree")).toContainText("USE");
-  await page.locator("#lib-cats button", { hasText: "All" }).click();
+  await page.locator('#lib-cats button[aria-label="All symbols"]').click();
   expect(await library.locator("h4").count()).toBeGreaterThan(4);
   await page.getByRole("button", { name: "Library section: art" }).click();
   await page.locator("#art-library button", { hasText: "SCRIBE logo" }).click();
@@ -91,19 +106,19 @@ test("the description label never covers a selected symbol's handles and the cor
 test("placement tools place once, Shift-click or the lock keeps them, and Escape returns to Select", async ({ page }) => {
   await blank(page);
   const view = page.locator("#view");
-  await page.locator('#tools [data-tool="text"]').click();
+  await pickTool(page, "text");
   await page.locator("#label").fill("W1AW");
   await view.click({ position: { x: 120, y: 90 } });
   await expect(pressed(page)).toHaveAttribute("data-tool", "select");
   await view.click({ position: { x: 300, y: 200 } });
   await expect(page.locator("#tree .node-line", { hasText: "TEXT" })).toHaveCount(1);
-  await page.locator('#tools [data-tool="text"]').click();
+  await pickTool(page, "text");
   await view.click({ position: { x: 150, y: 160 }, modifiers: ["Shift"] });
   await expect(pressed(page)).toHaveAttribute("data-tool", "text");
   await view.click({ position: { x: 220, y: 160 } });
   await expect(pressed(page)).toHaveAttribute("data-tool", "select");
   await expect(page.locator("#tree .node-line", { hasText: "TEXT" })).toHaveCount(3);
-  await page.locator('#tools [data-tool="qr"]').click();
+  await pickTool(page, "qr");
   await page.locator("#repeat-place").check();
   await view.click({ position: { x: 100, y: 240 } });
   await expect(pressed(page)).toHaveAttribute("data-tool", "qr");
@@ -157,7 +172,9 @@ test("fill and stroke colours apply to the selection and the fill bucket paints 
   await expect(paint(page, "STROKE")).toHaveText(["13"]);
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
-  await page.locator("#fill").locator("button[title^='Colour 10 ']").click();
+  await page.locator("#fill-chip").click();
+  await expect(page.locator("#palette-pop")).toContainText("Recent");
+  await page.locator("#palette-pop button[title^='Colour 10 ']").click();
   await page.keyboard.press("f");
   await view.click({ position: { x: 140, y: 120 } });
   await expect(paint(page, "FILL")).toHaveText(["10"]);
@@ -169,7 +186,7 @@ test("a card built only through the UI uses every V1 drawing-command class", asy
   writeFileSync(png, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"));
   await blank(page);
   const view = page.locator("#view");
-  const tool = name => page.locator(`#tools [data-tool="${name}"]`).click();
+  const tool = name => pickTool(page, name);
   const drag = async (name, a, b) => { await tool(name); await view.dragTo(view, { sourcePosition: a, targetPosition: b }); };
   await drag("line", { x: 40, y: 40 }, { x: 140, y: 60 });
   await drag("arrow", { x: 40, y: 80 }, { x: 140, y: 80 });
@@ -224,5 +241,217 @@ test("a card built only through the UI uses every V1 drawing-command class", asy
     "MAPVIEW", "GEOPATH", "GEOMARK", "PUSH", "POP", "TRANSLATE", "SCALE", "ROTATE", "MATRIX", "USE", "REPEAT", "OBJ", "OBJ_END",
     "LINK", "IMAGE", "XOP", "FILL", "STROKE", "WIDTH", "FONT", "TSIZE", "TALIGN", "TCOLOR", "CAPJOIN", "DASH", "SHIFT", "ALPHA",
     "MARKERS", "DASHOFF", "COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"];
+  // Plus every audio, animation, record, map-overlay and 3D command the inserter lists.
+  for (const label of labels) expected.push(label.split(" ")[0]);
   expect(expected.filter(name => !names.has(name))).toEqual([]);
+});
+
+test("view mode keeps the palette on screen and one click starts editing", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
+  await expect(page.locator("#mode")).toHaveText("Edit");
+  await expect(page.locator('#tools [data-group="shapes"] .tool-face')).toBeInViewport();
+  await expect(page.locator('#tools [data-group="shapes"] .tool-face')).toBeDisabled();
+  await page.locator("#palette-edit").click();
+  await expect(page.locator("#mode")).toHaveText("Done");
+  await expect(page.locator('#tools [data-group="shapes"] .tool-face')).toBeEnabled();
+  await expect(page.locator("#palette-edit")).toBeHidden();
+});
+
+test("at 800×800 the canvas, tools and Library are all on screen", async ({ page }) => {
+  await blank(page, 800, 800);
+  await expect(page.locator("#picture svg")).toBeInViewport();
+  await expect(page.locator('#tools [data-tool="select"]')).toBeInViewport();
+  await expect(page.locator("#symbol-search")).toBeInViewport();
+  await expect(page.locator("#libraries .lib-item").first()).toBeInViewport();
+});
+
+test("ICS and emergency symbols have their own Library category", async ({ page }) => {
+  await blank(page);
+  await page.locator('#lib-cats [data-cat="ics"]').click();
+  const lib = page.locator("#libraries");
+  await expect(lib).toContainText("ICS and emergency");
+  for (const name of ["command post", "eoc", "aid station", "hospital", "fire truck"]) await expect(lib.getByRole("button", { name, exact: true })).toBeVisible();
+  await lib.getByRole("button", { name: "command post", exact: true }).click();
+  await page.locator("#view").click({ position: { x: 200, y: 150 } });
+  await expect(page.locator("#tree")).toContainText("USE");
+  // Cross-listed: the All view shows each symbol once, under its home library.
+  await page.locator('#lib-cats [data-cat="all"]').click();
+  await expect(lib.getByRole("button", { name: "command post", exact: true })).toHaveCount(1);
+});
+
+test("Share hands over the .sbrd file, saving it when the browser cannot share files", async ({ page }) => {
+  await blank(page);
+  await pickTool(page, "rect");
+  await page.locator("#view").dragTo(page.locator("#view"), { sourcePosition: { x: 100, y: 100 }, targetPosition: { x: 200, y: 160 } });
+  await expect(page.locator("#share")).toBeEnabled();
+  const shared = await page.evaluate(() => typeof navigator.canShare === "function");
+  if (shared) await page.evaluate(() => { navigator.canShare = () => false; });
+  const saved = page.waitForEvent("download");
+  await page.locator("#share").click();
+  expect((await saved).suggestedFilename()).toMatch(/\.sbrd$/);
+  await expect(page.locator("#status")).toContainText("cannot share files directly");
+  await page.locator("#menubar summary", { hasText: "File" }).click();
+  await expect(page.locator("#menubar").getByRole("button", { name: "Share…" })).toBeVisible();
+});
+
+test("Fill form data on a QSL template points to the card's own fields", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 850 });
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
+  await page.getByLabel("Card design").selectOption({ label: "Classic QSL (landscape)" });
+  await page.locator("#fill-form").click();
+  const dialog = page.getByRole("dialog", { name: "Form data entry" });
+  await expect(dialog).toContainText("This QSL card’s own fields");
+  await dialog.getByRole("button", { name: "Edit this card’s QSL fields" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#qso-form")).toBeInViewport();
+  await expect(page.locator("#qso-form :focus")).toHaveCount(1);
+});
+
+const selBox = page => page.locator("#overlay rect.sel");
+async function strokeOn(page, pts) {
+  const box = await page.locator("#picture svg").boundingBox();
+  const at = ([fx, fy]) => [box.x + box.width * fx, box.y + box.height * fy];
+  await page.mouse.move(...at(pts[0]));
+  await page.mouse.down();
+  for (const p of pts.slice(1)) await page.mouse.move(...at(p), { steps: 4 });
+  await page.mouse.up();
+}
+async function clickAt(page, fx, fy, options) {
+  const [x, y] = await canvasPoint(page, fx, fy);
+  await page.mouse.click(x, y, options);
+}
+
+test("the pencil draws a freehand stroke you can select, move and undo", async ({ page }) => {
+  await blank(page);
+  await pickTool(page, "pencil");
+  await expect(page.locator("#smooth")).toBeVisible();
+  await strokeOn(page, [[0.2, 0.3], [0.3, 0.4], [0.4, 0.35], [0.5, 0.5], [0.6, 0.45]]);
+  await expect(page.locator("#status")).toContainText(/Freehand stroke: \d+ points → \d+ bytes/);
+  await page.keyboard.press("Escape");
+  await expect(pressed(page)).toHaveAttribute("data-tool", "select");
+  await page.keyboard.press("Escape");
+  await expect(selBox(page)).toHaveCount(0);
+  await clickAt(page, 0.4, 0.36);
+  await expect(selBox(page)).toHaveCount(1);
+  await expect(page.locator('#tree [aria-selected="true"]').first()).toContainText("PUSH");
+  const before = await selBox(page).boundingBox();
+  const [x, y] = await canvasPoint(page, 0.4, 0.36);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y + 30, { steps: 5 });
+  await page.mouse.up();
+  const moved = await selBox(page).boundingBox();
+  expect(moved.x - before.x).toBeGreaterThan(30);
+  // The corner handle resizes the stroke.
+  const se = await page.locator('#overlay circle.handle[data-handle="se"]').boundingBox();
+  await page.mouse.move(se.x + se.width / 2, se.y + se.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(se.x + 60, se.y + 40, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.locator("#status")).toHaveText(/^Edited/);
+  expect((await selBox(page).boundingBox()).width).toBeGreaterThan(moved.width + 20);
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+z");
+  await clickAt(page, 0.4, 0.36);
+  const back = await selBox(page).boundingBox();
+  expect(Math.abs(back.x - before.x)).toBeLessThan(4);
+});
+
+test("selection: a thin line, a text run, a Freehand study drawing, marquee and a visible selected state", async ({ page }) => {
+  await blank(page);
+  const view = page.locator("#view");
+  await pickTool(page, "line");
+  await view.dragTo(view, { sourcePosition: { x: 60, y: 60 }, targetPosition: { x: 260, y: 60 } });
+  await pickTool(page, "text");
+  await page.locator("#label").fill("CQ CQ");
+  await view.click({ position: { x: 80, y: 200 } });
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  // A Freehand study curve becomes one selectable group.
+  await page.locator("#freehand-study").click();
+  await page.locator('[data-k="example"]').selectOption("4");
+  await page.locator('[data-k="keep"]').click();
+  await expect(page.locator('[data-k="metrics"]')).toContainText("Accepted");
+  await page.locator('[data-k="close"]').click();
+  await page.keyboard.press("Escape");
+  // Hover outline, then a 1px line selects from a few pixels away.
+  await view.hover({ position: { x: 160, y: 64 } });
+  await expect(page.locator("#overlay rect.hover")).toHaveCount(1);
+  await view.click({ position: { x: 160, y: 64 } });
+  await expect(selBox(page)).toHaveCount(1);
+  await expect(page.locator('#tree [aria-selected="true"]')).toHaveCount(1);
+  // Clicking the letters of a text run selects it.
+  await view.click({ position: { x: 90, y: 194 } });
+  await expect(page.locator("#popover")).toContainText("CQ CQ");
+  // The study's drawing: Tab cycles to it like any object.
+  const study = await page.locator("#tree .node-line").filter({ hasText: "P_" }).count();
+  expect(study).toBeGreaterThan(0);
+  // Tab steps through all three objects (line, text, study drawing) and wraps.
+  await view.click({ position: { x: 5, y: 5 } });
+  const seen = new Set();
+  for (let i = 0; i < 3; i++) { await page.keyboard.press("Tab"); const b = await selBox(page).boundingBox(); seen.add(`${Math.round(b.x)},${Math.round(b.y)}`); }
+  expect(seen.size).toBe(3);
+  await expect(selBox(page)).toHaveCount(1);
+  // Marquee across the line and the text selects both; Shift-click removes one.
+  await page.keyboard.press("Escape");
+  await view.dragTo(view, { sourcePosition: { x: 40, y: 40 }, targetPosition: { x: 300, y: 215 } });
+  // (the study curve spans the page, so the box may catch it too)
+  const caught = await selBox(page).count();
+  expect(caught).toBeGreaterThanOrEqual(2);
+  await view.click({ position: { x: 90, y: 194 }, modifiers: ["Shift"] });
+  await expect(selBox(page)).toHaveCount(caught - 1);
+  // The selected frame is drawn in the accent colour with a tint.
+  await expect(selBox(page).first()).toHaveCSS("stroke", "rgb(240, 168, 48)");
+});
+
+test("zoom to 400% around the pointer, edit there, then fit", async ({ page }) => {
+  await blank(page);
+  const view = page.locator("#view");
+  await pickTool(page, "rect");
+  await view.dragTo(view, { sourcePosition: { x: 100, y: 100 }, targetPosition: { x: 180, y: 150 } });
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  const width = Number(await page.locator("#picture svg").getAttribute("width"));
+  await page.locator("#zoom-level").selectOption("4");
+  await expect(page.locator("#zoom-level")).toHaveValue("4");
+  expect((await page.locator("#picture svg").boundingBox()).width).toBeCloseTo(width * 4, -1);
+  // Handles keep their on-screen size at 400%.
+  await page.locator("#tree .node-line").filter({ hasText: "RECT" }).first().click();
+  await expect(selBox(page)).toHaveCount(1);
+  const handle = await page.locator('#overlay circle.handle[data-handle="se"]').boundingBox();
+  expect(handle.width).toBeLessThan(16);
+  // Drag the rectangle at 400%: the edit lands in drawing units.
+  await page.locator("#overlay rect.sel").scrollIntoViewIfNeeded();
+  const startBox = await selBox(page).boundingBox();
+  const box = await selBox(page).boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  // 80 screen px at 400% is 20 drawing units; the frame follows the pointer.
+  await expect.poll(async () => (await selBox(page).boundingBox()).x - startBox.x).toBeGreaterThan(60);
+  // Shortcuts: Ctrl+0 fits, Ctrl+1 is actual size, Ctrl+= and Ctrl+- step.
+  await view.click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("Control+0");
+  await expect(page.locator("#zoom-level")).toHaveValue("fit");
+  await page.keyboard.press("Control+1");
+  await expect(page.locator("#zoom-level")).toHaveValue("1");
+  await page.keyboard.press("Control+=");
+  await expect(page.locator("#zoom-level")).toHaveValue("1.5");
+  await page.keyboard.press("Control+-");
+  await expect(page.locator("#zoom-level")).toHaveValue("1");
+  // Ctrl+wheel zooms; the Fit button returns to the whole page.
+  await view.hover({ position: { x: 120, y: 120 } });
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, -300);
+  await page.keyboard.up("Control");
+  expect(Number(await page.locator("#zoom-level").inputValue())).toBeGreaterThan(1);
+  await page.locator("#zoom-fit").click();
+  await expect(page.locator("#zoom-level")).toHaveValue("fit");
+  const fitted = await page.locator("#picture svg").boundingBox();
+  const stage = await view.boundingBox();
+  expect(fitted.width).toBeLessThanOrEqual(stage.width);
 });

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { pickTool } from "./tool-helper.mjs";
 import { readFileSync } from "node:fs";
 import { decode } from "./shared-editor-fixtures.js";
 
@@ -32,9 +33,9 @@ for (const packaged of [false, true]) {
         return readFileSync(await (await pending).path());
       }
       const ops = (bytes) => decode(bytes).chunks.flatMap((c) => c.ops || []);
-      await tools.locator('[data-tool="circle"]').click();
+      if (packaged) await tools.locator('[data-tool="circle"]').click(); else await pickTool(page, "circle");
       await drag();
-      await tools.locator('[data-tool="arrow"]').click();
+      if (packaged) await tools.locator('[data-tool="arrow"]').click(); else await pickTool(page, "arrow");
       await page.locator("#arrow-head").selectOption("double");
       await page.locator("#arrow-curved").check();
       const at = await drag();

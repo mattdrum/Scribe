@@ -355,7 +355,7 @@ function setMode(mode) {
   $("mode").textContent = mode === "edit" ? "Done" : "Edit";
   $("mode").title = mode === "edit" ? "Keep changes and return to view mode" : "Edit this card";
   $("editing-banner").hidden = mode !== "edit";
-  $("blocks").inert = $("gallery-templates").inert = mode !== "edit";
+  $("blocks").inert = $("art").inert = $("gallery-templates").inert = mode !== "edit";
   document.body.classList.toggle("card-edit", mode === "edit");
   editor.draft = editor.selected = null;
   animation?.mode(mode === "edit");
@@ -1113,6 +1113,23 @@ async function loadStarter() {
     btn.onclick = () => dropBlock(name);
     box.appendChild(btn);
   }
+  bindArtLibrary();
+}
+
+async function bindArtLibrary() {
+  const box = $("art");
+  if (!box) return;
+  let catalog = {items: []};
+  try { catalog = await fetchJson("starter/art/manifest.json"); } catch (_) { return; }
+  for (const item of catalog.items || []) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = item.label || item.name;
+    const file = item.file;
+    if (!file || !/^[a-z_]+$/.test(item.name || "")) continue;
+    btn.onclick = () => dropArt(file);
+    box.appendChild(btn);
+  }
 }
 
 function makeCard() {
@@ -1137,7 +1154,15 @@ function makeCard() {
 }
 
 async function dropBlock(name) {
-  const bytes = await fetchBytes("starter/blocks/" + name + ".sbrd");
+  await dropDrawing("starter/blocks/" + name + ".sbrd");
+}
+
+async function dropArt(file) {
+  await dropDrawing(file);
+}
+
+async function dropDrawing(file) {
+  const bytes = await fetchBytes(file);
   const src = api.docOf(bytes);
   ensureDoc();
   touch();

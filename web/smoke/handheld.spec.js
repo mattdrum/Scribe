@@ -26,13 +26,17 @@ test("Listen decodes a native FM bulletin from a microphone stream and stops its
   }, recording);
   await page.locator("#listen").click();
   await expect(page.locator("#rx-status")).toContainText(
-    "Listening for SCRIBE",
+    "Listening on the microphone",
   );
+  const activity = page.locator(".listen-activity-log li");
+  await expect(activity.first()).toContainText("Listening on the microphone");
   await page.evaluate(() => window.transmitFixture());
   await expect(page.locator("#rx-status")).toContainText(
-    "Received a bulletin from TEST",
+    /Received a bulletin from TEST|Card received from TEST/,
     { timeout: 15000 },
   );
+  await expect(activity.filter({ hasText: "Synced to a frame from TEST" }).first()).toBeVisible();
+  await expect(activity.filter({ hasText: "Card received from TEST" }).first()).toBeVisible();
   await expect(page.locator("#name")).toHaveText("QSL card");
   await page.locator("#rx-open").click();
   await expect(page.locator("#tree")).toContainText("73");

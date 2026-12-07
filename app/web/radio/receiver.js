@@ -33,6 +33,11 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
   let active, bulletin, reviewing = false;
   const activity = createListenActivity(document.querySelector("#listen-activity-slot") || status, { status });
   let tracker = null;
+  // Browsers label synthetic or unnamed inputs with internal names; say "the microphone" then.
+  function inputName(label) {
+    const name = (label || "").trim();
+    return !name || /^(MediaStream|AudioDestination|WebAudio)/i.test(name) ? "the microphone" : name;
+  }
   function track(method, ...args) {
     if (!tracker) return;
     try {
@@ -128,7 +133,7 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
       if (active !== session) return;
       const assembler = (session.assembler = new BulletinReceiver());
       try { tracker = new ListenActivity(); } catch { tracker = null; }
-      track("start", stream.getAudioTracks()[0]?.label || "the microphone");
+      track("start", inputName(stream.getAudioTracks()[0]?.label));
       const worker = (session.worker = new Worker(new URL("./rx-worker.js", import.meta.url), { type: "module" }));
       worker.onerror = () => {
         if (active === session) stop("The FM receiver could not start.");

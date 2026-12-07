@@ -1,5 +1,6 @@
 import {animationPane, hiddenObject, highlightObject} from "./animation-pane.mjs";
 import {arrowPath, circlePath} from "./shape-tools.mjs";
+import { installSnap } from "./editor-snap.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
 import { measureProjections, sampleTrack } from "./model.js";
@@ -189,7 +190,9 @@ function setStatus(text) {
   $("status").textContent = text || "";
 }
 
-function snapPoint(p) {
+let snapUI = null;
+function snapPoint(p, ev) {
+  if (snapUI) return snapUI.snap(p, ev);
   if (!state.snap) return [Math.round(p[0]), Math.round(p[1])];
   const g = state.grid;
   return [Math.round(p[0] / g) * g, Math.round(p[1] / g) * g];
@@ -204,7 +207,8 @@ function point(ev, snap = true) {
   const x = ((ev.clientX - rect.left) / rect.width) * w;
   const y = ((ev.clientY - rect.top) / rect.height) * h;
   const position = [(x - state.mapPan.x) / state.mapZoom, (y - state.mapPan.y) / state.mapZoom];
-  return snap ? snapPoint(position) : position;
+  if (!snap) snapUI?.track(position, ev);
+  return snap ? snapPoint(position, ev) : position;
 }
 
 let circuit;
@@ -635,7 +639,8 @@ function drawOverlay() {
   overlay.style.height = `${svg.clientHeight}px`;
   const parts = [];
   if (state.tool === "wire") circuit?.drawPins(parts);
-  if (state.snap) {
+  if (snapUI) parts.push(...snapUI.overlayParts());
+  else if (state.snap) {
     for (let x = 0; x <= w; x += state.grid * 4) parts.push(`<line x1="${x}" y1="0" x2="${x}" y2="${h}" class="grid"/>`);
     for (let y = 0; y <= h; y += state.grid * 4) parts.push(`<line x1="0" y1="${y}" x2="${w}" y2="${y}" class="grid"/>`);
   }
@@ -2198,6 +2203,13 @@ function onDown(ev) {
     return;
   }
   if (["polyline", "path", "curve", "textpath"].includes(state.tool)) {
+    // Coincident endpoint: clicking exactly on the first point closes the path.
+    if (state.tool === "polyline" && state.points.length >= 3 && p[0] === state.points[0][0] && p[1] === state.points[0][1]) {
+      state.closePoly = true;
+      finishPoly();
+      state.closePoly = false;
+      return;
+    }
     state.points.push(p);
     updateGuide();
     setStatus(state.points.length + " points. Choose Finish or press Enter.");
@@ -2398,26 +2410,29 @@ function onUp(ev) {
     syncPopover();
     return;
   }
-  const a = state.draft.a, b = p;
+  commitDrawnShape(state.draft.a, p, state.tool);
+}
+
+function commitDrawnShape(a, b, tool = state.tool) {
   state.draft = null;
   drawOverlay();
-  if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 2 && !["table", "mapview", "chart", "field"].includes(state.tool)) return;
+  if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 2 && !["table", "mapview", "chart", "field"].includes(tool)) return;
   const width = Math.max(1, Number($("width").value) || state.width);
   state.width = width;
-  if(state.tool==="arrow" && $("arrow-curved").checked){
+  if(tool==="arrow" && $("arrow-curved").checked){
     state.draft={kind:"bend",a,b,control:[(a[0]+b[0])/2,(a[1]+b[1])/2]};
     $("arrow-guide").textContent="Tap the control point.";drawOverlay();return;
   }
-  if(state.tool==="circle"){finishDraw(objectOps(a[0],a[1],0,[["FILL",state.fill],["STROKE",state.stroke],["WIDTH",state.width],...strokeStyleOps({markers:false}),circlePath([0,0],[b[0]-a[0],b[1]-a[1]])]));return;}
-  if (state.tool === "line" || state.tool === "arrow") finishDraw(lineOps(a, b, state.tool === "arrow"));
-  else if (state.tool === "rect" || state.tool === "ellipse") finishDraw(boxOps(a, b, state.tool));
-  else if (state.tool === "dim") finishDraw(dimOps(a, b));
-  else if (state.tool === "table") finishDraw(tableOps(a, b));
-  else if (state.tool === "mapview") finishDraw(mapViewOps(a, b));
-  else if (state.tool === "polygon") finishDraw(objectOps(a[0], a[1], 0, [["STROKE", state.stroke], ["FILL", state.fill], ["WIDTH", state.width], ...strokeStyleOps({ markers: false }), ["POLYGON", polygonPoints(a, b)]]));
-  else if (state.tool === "link") finishDraw(linkOps(a, b));
-  else if (state.tool === "chart") placeChart(a, b);
-  else if (state.tool === "field") finishDraw(fieldOps(a, b));
+  if(tool==="circle"){finishDraw(objectOps(a[0],a[1],0,[["FILL",state.fill],["STROKE",state.stroke],["WIDTH",state.width],...strokeStyleOps({markers:false}),circlePath([0,0],[b[0]-a[0],b[1]-a[1]])]));return;}
+  if (tool === "line" || tool === "arrow") finishDraw(lineOps(a, b, tool === "arrow"));
+  else if (tool === "rect" || tool === "ellipse") finishDraw(boxOps(a, b, tool));
+  else if (tool === "dim") finishDraw(dimOps(a, b));
+  else if (tool === "table") finishDraw(tableOps(a, b));
+  else if (tool === "mapview") finishDraw(mapViewOps(a, b));
+  else if (tool === "polygon") finishDraw(objectOps(a[0], a[1], 0, [["STROKE", state.stroke], ["FILL", state.fill], ["WIDTH", state.width], ...strokeStyleOps({ markers: false }), ["POLYGON", polygonPoints(a, b)]]));
+  else if (tool === "link") finishDraw(linkOps(a, b));
+  else if (tool === "chart") placeChart(a, b);
+  else if (tool === "field") finishDraw(fieldOps(a, b));
 }
 
 
@@ -3254,8 +3269,8 @@ function finishPoly() {
     return;
   }
   finishDraw(objectOps(cx, cy, 0, [
-    ["STROKE", state.stroke], ["FILL", state.fill], ["WIDTH", state.width], ...strokeStyleOps(),
-    ["POLYLINE", local],
+    ["STROKE", state.stroke], ["FILL", 0], ["WIDTH", state.width], ...strokeStyleOps(),
+    [state.closePoly ? "POLYGON" : "POLYLINE", local],
   ]));
 }
 
@@ -3402,6 +3417,78 @@ function changePaint(list, index, key, value, previous) {
   return true;
 }
 
+// Size, position and angle of the selection: X, Y, W, H, rotation and radius.
+// Each field commits on Enter and on blur; values are whole canvas units.
+function renderGeometryFields(host, id) {
+  const box = boxes(state.doc).get(id);
+  if (!box) return;
+  const slice = sliceOf(id);
+  const rot = slice.find(op => op[0] === "ROTATE");
+  const circle = slice.find(op => op[0] === "CIRCLE");
+  const grid = document.createElement("div");
+  grid.className = "props-geom";
+  grid.id = "props-geom";
+  const deg = rot ? Math.round(((rot[1] || 0) / 1024 * 360) * 10) / 10 % 360 : null;
+  const items = [
+    ["X", Math.round(box.x), "x"], ["Y", Math.round(box.y), "y"],
+    ["W", Math.round(box.w), "w"], ["H", Math.round(box.h), "h"],
+  ];
+  if (rot) items.push(["Rotation", ((deg + 360) % 360), "rot"]);
+  if (circle) items.push(["Radius", circle[2], "radius"]);
+  for (const [label, value, key] of items) {
+    const l = document.createElement("label");
+    l.textContent = label;
+    l.htmlFor = `geom-${key}`;
+    const inp = document.createElement("input");
+    inp.type = "number";
+    inp.step = key === "rot" ? "1" : "1";
+    inp.id = `geom-${key}`;
+    // Distinct accessible name so the per-op X/Y fields keep their own labels.
+    inp.setAttribute("aria-label", `${label} (selection)`);
+    inp.value = value;
+    inp.dataset.geom = key;
+    let done = false;
+    const commit = () => {
+      if (done) return;
+      const next = Number(inp.value);
+      if (!Number.isFinite(next) || inp.value.trim() === "" || next === value) return;
+      done = true;
+      applyGeometry(id, key, next, box);
+    };
+    inp.addEventListener("keydown", ev => { ev.stopPropagation(); if (ev.key === "Enter") { ev.preventDefault(); commit(); inp.blur(); } });
+    inp.addEventListener("change", commit);
+    inp.addEventListener("blur", commit);
+    grid.append(l, inp);
+  }
+  host.append(grid);
+}
+
+function applyGeometry(id, key, next, box) {
+  snapshot();
+  // Size changes keep the top-left corner where it is.
+  const keepTopLeft = () => {
+    const after = boxes(state.doc).get(id);
+    if (!after) return;
+    const dx = Math.round(box.x) - Math.round(after.x), dy = Math.round(box.y) - Math.round(after.y);
+    if (dx || dy) nudge(state.doc, [id], dx, dy);
+  };
+  if (key === "x" || key === "y") {
+    const dx = key === "x" ? Math.round(next) - Math.round(box.x) : 0;
+    const dy = key === "y" ? Math.round(next) - Math.round(box.y) : 0;
+    editAndRemap(() => { nudge(state.doc, [id], dx, dy); return true; });
+  } else if (key === "w" || key === "h") {
+    const sx = key === "w" && box.w > 0 ? Math.max(0.01, next / box.w) : 1;
+    const sy = key === "h" && box.h > 0 ? Math.max(0.01, next / box.h) : 1;
+    editAndRemap(() => { scaleSelection(state.doc, id, sx, sy); keepTopLeft(); return true; });
+  } else if (key === "rot") {
+    editAndRemap(() => { setRotate(state.doc, id, Math.round(next / 360 * 1024)); return true; });
+  } else if (key === "radius") {
+    editAndRemap(() => { const c = sliceOf(id).find(op => op[0] === "CIRCLE"); if (c) c[2] = Math.max(1, Math.round(next)); keepTopLeft(); return true; });
+  }
+  state.dirty = true;
+  refresh("Edited.");
+}
+
 function renderProps() {
   const host = $("props");
   host.replaceChildren();
@@ -3477,6 +3564,7 @@ function renderProps() {
   field("Name", state.doc.names?.[id] || "", value => {
     (state.doc.names ||= {})[state.selected[0]] = value;
   }, { key: "prop-name", session: true });
+  renderGeometryFields(host, id);
 
   const grouped = node.op[0] === "PUSH";
   const ops = grouped ? sliceOf(id).slice(1, -1) : [node.op];
@@ -5405,6 +5493,8 @@ function syncMenu(menu) {
 }
 
 async function main() {
+  snapUI = installSnap({ $, state, boxes, findMap, lonLat, pageSize, overlayScale, drawOverlay, refresh, snapshot, nudge,
+    editAndRemap, resolve, span, commitDraw: (a, b, tool) => commitDrawnShape(a, b, tool) });
   layoutControls();
   updateCommands();
   updateFileActions();
@@ -5572,7 +5662,6 @@ async function main() {
   $("symbol").addEventListener("click", doSymbol);
   $("forward").addEventListener("click", () => { if (state.selected[0]) { snapshot(); editAndRemap(() => reorder(state.doc, state.selected[0], 1)); refresh("Edited."); } });
   $("back").addEventListener("click", () => { if (state.selected[0]) { snapshot(); editAndRemap(() => reorder(state.doc, state.selected[0], -1)); refresh("Edited."); } });
-  $("snap").addEventListener("change", () => { state.snap = $("snap").checked; drawOverlay(); });
   $("viewonly").addEventListener("change", () => {
     state.viewOnly = $("viewonly").checked;
     if (!state.viewOnly) state.nudges = new Map();

@@ -284,7 +284,7 @@
           <button type="button" class="icon-btn" id="opt-ungroup" data-shortcut="Ctrl+Shift+G" title="Ungroup"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="6" height="6"/><rect x="8" y="7" width="6" height="6"/></svg></button>
         </div>
         
-        <div class="opt-section opt-always"><label class="check"><input id="snap" type="checkbox" checked> Snap</label><label class="check"><input id="viewonly" type="checkbox"> Move on this screen only</label></div>
+        <div class="opt-section opt-always"><label class="check"><input id="viewonly" type="checkbox"> Move on this screen only</label></div>
         <details id="help" class="help-pop">
           <summary aria-label="How to edit" title="How to edit">?</summary>
           <p>Click a shape to select it. Click again in the same spot to select the layer beneath it. Shift-click adds to the selection. Drag on empty paper to box-select. Handles resize and rotate. Select a command in the tree and choose Edit properties to change its dimensions, colours, or text. Press Enter or Tab to apply a value. On a schematic, select a part or its label to edit its value or placement in Properties. Select a net in the command tree to see its connected pins. Tap Finish or press Enter to complete a polyline or path.</p>
@@ -348,6 +348,11 @@
           <button type="button" class="icon-btn" id="bar-delete" title="Delete" aria-label="Delete"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V2h4v2M4 4l1 10h6l1-10"/></svg></button>
         </div>
         <p class="status" id="status" role="status"></p>
+        <div class="coord-readout" id="coord-readout" role="group" aria-label="Coordinates" title="Cursor position">
+          <button type="button" id="coord-text" class="coord-text">X 0 · Y 0</button>
+          <span id="coord-fields" class="coord-fields" hidden></span>
+        </div>
+        <div class="snap-strip" id="snap-strip" role="group" aria-label="Snap"></div>
         <div class="zoom-ctl" role="group" aria-label="Zoom">
           <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out (Ctrl+−)">−</button>
           <select id="zoom-level" aria-label="Zoom level" title="Zoom level"><option value="fit">Fit</option><option value="0.5">50%</option><option value="1">100%</option><option value="2">200%</option><option value="4">400%</option><option value="8">800%</option></select>

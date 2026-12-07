@@ -202,7 +202,9 @@ test("temporary and stored drags round-trip through the correct downloads", asyn
   await opened(page);
   await load(page, "text", input);
   await page.getByRole("button", {name:"Edit",exact:true}).click();
-  await page.locator("#snap").uncheck();
+  // Snap is now a master toggle in the bottom status strip.
+  const snapMaster = page.locator("#snap-strip .snap-master");
+  if (await snapMaster.getAttribute("aria-pressed") === "true") await snapMaster.click();
   const image = page.locator("#picture svg");
   async function drag(x, y, dx, dy) {
     // The export controls can scroll the page between drags.

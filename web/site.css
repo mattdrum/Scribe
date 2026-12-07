@@ -847,3 +847,28 @@ footer.statusbar { margin: 0; max-width: none; padding: .2rem .6rem; color: var(
 /* Arrange and Edit stay at the right edge, so the tool's own options changing never moves them. */
 .tool-options #arrange-section { margin-left: auto; }
 .tool-options #arrange-section[hidden] + #edit-section:not([hidden]) { margin-left: auto; }
+
+/* Status strip: coordinate readout and snap toggles sit left of the zoom controls and never move. */
+.coord-readout { display: flex; align-items: center; gap: .3rem; flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+.zoom-ctl { margin-left: 0; }
+.coord-readout { position: relative; }
+.coord-text { border: 0; background: transparent; color: inherit; padding: 0 .2rem; width: 30rem; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; text-align: right; font: inherit; font-variant-numeric: tabular-nums; cursor: text; white-space: nowrap; }
+.coord-fields { display: inline-flex; gap: .25rem; align-items: center; }
+.coord-fields label { display: inline-flex; gap: .15rem; align-items: center; white-space: nowrap; }
+.coord-fields input { width: 4.2rem; padding: .05rem .25rem; font: inherit; }
+.snap-strip { display: flex; align-items: center; gap: 1px; flex: none; }
+.snap-strip button { width: 1.55rem; height: 1.55rem; padding: .15rem; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--ink); opacity: .38; }
+.snap-strip button[aria-pressed="true"] { opacity: 1; background: color-mix(in srgb, var(--amber) 22%, transparent); border-color: var(--amber); }
+.snap-strip .snap-master { margin-right: .25rem; }
+.snap-strip svg { width: 100%; height: 100%; display: block; }
+.snap-pop { position: fixed; z-index: 40; display: grid; gap: .35rem; padding: .5rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-2); color: var(--ink); box-shadow: 0 6px 18px #0006; font-size: .8rem; }
+.snap-pop label { display: flex; align-items: center; gap: .35rem; justify-content: space-between; }
+.snap-pop input[type="number"] { width: 4rem; }
+.snap-marker { fill: var(--bg-2, #111); stroke: #ff9f1c; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.snap-guide { stroke: #ff9f1c; stroke-dasharray: 4 3; stroke-width: 1; vector-effect: non-scaling-stroke; fill: none; }
+.dim-label { position: absolute; pointer-events: none; z-index: 5; padding: 1px 5px; border-radius: 4px; background: #1d2733dd; color: #fff; font: 11px ui-sans-serif, system-ui, sans-serif; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.coord-fields { position: fixed; z-index: 30;  z-index: 30; padding: .25rem .35rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-2); box-shadow: 0 4px 14px #0006; }
+.snap-strip button svg { fill: none; }
+.props-geom { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: .2rem .35rem; align-items: center; margin: .2rem 0 .5rem; }
+.props-geom input { width: 100%; min-width: 0; }

@@ -70,7 +70,7 @@ cpSync(join(web, "icons"), join(dist, "icons"), {recursive:true});
 mkdirSync(join(dist, "media"));
 copyFileSync(join(web, "media/scribe-social-wide.png"), join(dist, "media/scribe-social-wide.png"));
 
-for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "manifest.webmanifest", "favicon.ico", "icon.svg", "apple-touch-icon.png", "basemap.json", "site.css", "app.js", "qso-cards.js", "schematic-inspector.js", "circuit-editor.js", "op-inserter.js", "document-colors.js", "animation.js", "core.js", "map-tools.mjs", "table-tools.mjs", "map-places.json", "library-catalog.json"]) {
+for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "manifest.webmanifest", "favicon.ico", "icon.svg", "apple-touch-icon.png", "basemap.json", "site.css", "app.js", "qso-cards.js", "schematic-inspector.js", "circuit-editor.js", "op-inserter.js", "document-colors.js", "animation.js", "core.js", "map-tools.mjs", "table-tools.mjs", "map-places.json", "library-catalog.json", "snap-geometry.mjs", "snap-targets.mjs", "snap-engine.mjs", "editor-snap.mjs", "coord-units.mjs", "snap-ui.mjs"]) {
   copyFileSync(join(web, name), join(dist, name));
 }
 if (existsSync(join(web, "library-catalog"))) cpSync(join(web, "library-catalog"), join(dist, "library-catalog"), {recursive:true});

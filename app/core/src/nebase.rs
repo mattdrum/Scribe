@@ -227,7 +227,8 @@ fn paint(it: &mut Interp, scales: &[Scale]) {
                 }
                 let p = it.project(&mv, pl.lat as f64 / 1e5, pl.lon as f64 / 1e5);
                 if it.local_maps {
-                    let size = 9.0;
+                    // Same card/page units as map_context city labels (about 6–7 px).
+                    let size = 6.5;
                     if !it.spend(pl.name.len()) { return; }
                     let width = crate::hershey::advance_width(0, &pl.name, size);
                     let rect = (p.0 + 3., p.1 - size, width + 4., size + 4.);

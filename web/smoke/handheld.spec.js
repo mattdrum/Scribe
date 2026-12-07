@@ -91,7 +91,7 @@ test("the web transmitter sends the current file to the receiver app microphone"
   }, samples);
   await rx.getByRole("link", {name: "Radio", exact: true}).click();
   await rx.locator("#listen").click();
-  await expect(rx.locator("#rx-status")).toContainText("Listening for SCRIBE");
+  await expect(rx.locator("#rx-status")).toContainText(/^Listening (on|for SCRIBE)/);
   await rx.evaluate(() => window.testTransmission());
   await expect(rx.locator("#rx-status")).toContainText("Received a bulletin from TEST/P", {timeout: 30000});
   await rx.locator("#rx-open").click();

@@ -1,0 +1,880 @@
+{
+ "entries": 78,
+ "sum_inline": 7326,
+ "library_zstd19": 2884,
+ "lite_entries": [
+  "lattice-tower",
+  "yagi",
+  "dipole",
+  "radio",
+  "tree-evergreen",
+  "house",
+  "car-sedan",
+  "globe"
+ ],
+ "lite_sum_inline": 998,
+ "lite_zstd19": 511,
+ "rows": [
+  {
+   "slug": "lattice-tower",
+   "category": "radio",
+   "inline": 149,
+   "fallback": "tower",
+   "groups": {
+    "legs": "galvanized",
+    "bracing": "galvanized"
+   },
+   "lite": true
+  },
+  {
+   "slug": "monopole",
+   "category": "radio",
+   "inline": 57,
+   "fallback": "monopole",
+   "groups": {
+    "pole": "galvanized",
+    "base": "concrete"
+   },
+   "lite": false
+  },
+  {
+   "slug": "yagi",
+   "category": "radio",
+   "inline": 173,
+   "fallback": "Yagi",
+   "groups": {
+    "boom": "brushed",
+    "elements": "brushed"
+   },
+   "lite": true
+  },
+  {
+   "slug": "dipole",
+   "category": "radio",
+   "inline": 64,
+   "fallback": "dipole",
+   "groups": {
+    "wire": "brushed",
+    "centre": "black"
+   },
+   "lite": true
+  },
+  {
+   "slug": "vertical",
+   "category": "radio",
+   "inline": 68,
+   "fallback": "vertical",
+   "groups": {
+    "mast": "brushed",
+    "radials": "brushed"
+   },
+   "lite": false
+  },
+  {
+   "slug": "dish",
+   "category": "radio",
+   "inline": 71,
+   "fallback": "dish",
+   "groups": {
+    "dish": "silver",
+    "feed": "gray"
+   },
+   "lite": false
+  },
+  {
+   "slug": "radio",
+   "category": "radio",
+   "inline": 186,
+   "fallback": "radio",
+   "groups": {
+    "case": "gray",
+    "panel": "black",
+    "display": "aqua",
+    "knobs": "black"
+   },
+   "lite": true
+  },
+  {
+   "slug": "tree-evergreen",
+   "category": "outdoors",
+   "inline": 115,
+   "fallback": "evergreen",
+   "groups": {
+    "trunk": "bark",
+    "canopy": "pine-needles"
+   },
+   "lite": true
+  },
+  {
+   "slug": "tree-deciduous",
+   "category": "outdoors",
+   "inline": 65,
+   "fallback": "tree",
+   "groups": {
+    "trunk": "bark",
+    "canopy": "leaves"
+   },
+   "lite": false
+  },
+  {
+   "slug": "mountain",
+   "category": "outdoors",
+   "inline": 40,
+   "fallback": "mountain",
+   "groups": {
+    "rock": "rock",
+    "snow_cap": "snow"
+   },
+   "lite": false
+  },
+  {
+   "slug": "tent",
+   "category": "outdoors",
+   "inline": 60,
+   "fallback": "tent",
+   "groups": {
+    "fabric": "burlap",
+    "door": "black"
+   },
+   "lite": false
+  },
+  {
+   "slug": "house",
+   "category": "buildings",
+   "inline": 94,
+   "fallback": "house",
+   "groups": {
+    "walls": "stucco",
+    "roof": "slate",
+    "door": "oak"
+   },
+   "lite": true
+  },
+  {
+   "slug": "shelter",
+   "category": "buildings",
+   "inline": 156,
+   "fallback": "shelter",
+   "groups": {
+    "posts": "oak",
+    "roof": "slate"
+   },
+   "lite": false
+  },
+  {
+   "slug": "truck",
+   "category": "vehicles",
+   "inline": 182,
+   "fallback": "truck",
+   "groups": {
+    "body": "silver",
+    "wheels": "rubber-mat",
+    "windows": "section-glass"
+   },
+   "lite": false
+  },
+  {
+   "slug": "boat",
+   "category": "vehicles",
+   "inline": 71,
+   "fallback": "boat",
+   "groups": {
+    "hull": "white",
+    "cabin": "silver"
+   },
+   "lite": false
+  },
+  {
+   "slug": "globe",
+   "category": "basics",
+   "inline": 87,
+   "fallback": "globe",
+   "groups": {
+    "globe": "map-water",
+    "stand": "oak"
+   },
+   "lite": true
+  },
+  {
+   "slug": "arrow",
+   "category": "basics",
+   "inline": 43,
+   "fallback": "arrow",
+   "groups": {
+    "body": "red"
+   },
+   "lite": false
+  },
+  {
+   "slug": "pin",
+   "category": "basics",
+   "inline": 38,
+   "fallback": "pin",
+   "groups": {
+    "body": "red"
+   },
+   "lite": false
+  },
+  {
+   "slug": "flag",
+   "category": "basics",
+   "inline": 59,
+   "fallback": "flag",
+   "groups": {
+    "pole": "galvanized",
+    "cloth": "red"
+   },
+   "lite": false
+  },
+  {
+   "slug": "j-pole",
+   "category": "radio",
+   "inline": 46,
+   "fallback": "J-pole",
+   "groups": {
+    "metal": "brushed"
+   },
+   "lite": false
+  },
+  {
+   "slug": "discone",
+   "category": "radio",
+   "inline": 52,
+   "fallback": "discone",
+   "groups": {
+    "metal": "brushed"
+   },
+   "lite": false
+  },
+  {
+   "slug": "magnetic-loop",
+   "category": "radio",
+   "inline": 65,
+   "fallback": "loop",
+   "groups": {
+    "metal": "brushed"
+   },
+   "lite": false
+  },
+  {
+   "slug": "quad-antenna",
+   "category": "radio",
+   "inline": 113,
+   "fallback": "quad",
+   "groups": {
+    "boom": "brushed",
+    "loops": "brushed"
+   },
+   "lite": false
+  },
+  {
+   "slug": "helical-antenna",
+   "category": "radio",
+   "inline": 414,
+   "fallback": "helix",
+   "groups": {
+    "helix": "brushed",
+    "ground": "silver"
+   },
+   "lite": false
+  },
+  {
+   "slug": "crank-up-tower",
+   "category": "radio",
+   "inline": 149,
+   "fallback": "tower",
+   "groups": {
+    "legs": "galvanized",
+    "bracing": "galvanized"
+   },
+   "lite": false
+  },
+  {
+   "slug": "guyed-tower",
+   "category": "radio",
+   "inline": 232,
+   "fallback": "guyed tower",
+   "groups": {
+    "legs": "galvanized",
+    "guys": "silver"
+   },
+   "lite": false
+  },
+  {
+   "slug": "handheld-radio",
+   "category": "radio",
+   "inline": 92,
+   "fallback": "HT",
+   "groups": {
+    "body": "black",
+    "antenna": "black",
+    "display": "aqua"
+   },
+   "lite": false
+  },
+  {
+   "slug": "mobile-radio",
+   "category": "radio",
+   "inline": 95,
+   "fallback": "mobile radio",
+   "groups": {
+    "body": "black",
+    "panel": "black",
+    "knobs": "silver"
+   },
+   "lite": false
+  },
+  {
+   "slug": "amplifier",
+   "category": "radio",
+   "inline": 75,
+   "fallback": "amplifier",
+   "groups": {
+    "body": "gray",
+    "fins": "brushed"
+   },
+   "lite": false
+  },
+  {
+   "slug": "power-supply",
+   "category": "radio",
+   "inline": 65,
+   "fallback": "power supply",
+   "groups": {
+    "body": "gray",
+    "meter": "white"
+   },
+   "lite": false
+  },
+  {
+   "slug": "antenna-tuner",
+   "category": "radio",
+   "inline": 124,
+   "fallback": "tuner",
+   "groups": {
+    "body": "gray",
+    "knobs": "black"
+   },
+   "lite": false
+  },
+  {
+   "slug": "microphone",
+   "category": "radio",
+   "inline": 89,
+   "fallback": "mic",
+   "groups": {
+    "body": "black",
+    "grille": "mesh"
+   },
+   "lite": false
+  },
+  {
+   "slug": "cw-key",
+   "category": "radio",
+   "inline": 91,
+   "fallback": "key",
+   "groups": {
+    "base": "black",
+    "knob": "black",
+    "arm": "brushed"
+   },
+   "lite": false
+  },
+  {
+   "slug": "headphones",
+   "category": "radio",
+   "inline": 137,
+   "fallback": "headphones",
+   "groups": {
+    "band": "black",
+    "cups": "black"
+   },
+   "lite": false
+  },
+  {
+   "slug": "satellite",
+   "category": "space",
+   "inline": 82,
+   "fallback": "satellite",
+   "groups": {
+    "body": "silver",
+    "panels": "navy"
+   },
+   "lite": false
+  },
+  {
+   "slug": "palm-tree",
+   "category": "outdoors",
+   "inline": 70,
+   "fallback": "palm",
+   "groups": {
+    "trunk": "bark",
+    "fronds": "leaves"
+   },
+   "lite": false
+  },
+  {
+   "slug": "bush",
+   "category": "outdoors",
+   "inline": 34,
+   "fallback": "bush",
+   "groups": {
+    "foliage": "leaves"
+   },
+   "lite": false
+  },
+  {
+   "slug": "rock",
+   "category": "outdoors",
+   "inline": 37,
+   "fallback": "rock",
+   "groups": {
+    "rock": "rock"
+   },
+   "lite": false
+  },
+  {
+   "slug": "cactus",
+   "category": "outdoors",
+   "inline": 152,
+   "fallback": "cactus",
+   "groups": {
+    "body": "green"
+   },
+   "lite": false
+  },
+  {
+   "slug": "picnic-table",
+   "category": "outdoors",
+   "inline": 156,
+   "fallback": "picnic table",
+   "groups": {
+    "wood": "oak"
+   },
+   "lite": false
+  },
+  {
+   "slug": "campfire",
+   "category": "outdoors",
+   "inline": 72,
+   "fallback": "campfire",
+   "groups": {
+    "logs": "oak",
+    "flame": "yellow"
+   },
+   "lite": false
+  },
+  {
+   "slug": "lighthouse",
+   "category": "outdoors",
+   "inline": 65,
+   "fallback": "lighthouse",
+   "groups": {
+    "tower": "white",
+    "lamp": "section-glass"
+   },
+   "lite": false
+  },
+  {
+   "slug": "wind-turbine",
+   "category": "outdoors",
+   "inline": 70,
+   "fallback": "wind turbine",
+   "groups": {
+    "tower": "white",
+    "blades": "white"
+   },
+   "lite": false
+  },
+  {
+   "slug": "barn",
+   "category": "buildings",
+   "inline": 71,
+   "fallback": "barn",
+   "groups": {
+    "walls": "red",
+    "roof": "gray"
+   },
+   "lite": false
+  },
+  {
+   "slug": "repeater-hut",
+   "category": "buildings",
+   "inline": 95,
+   "fallback": "hut",
+   "groups": {
+    "walls": "concrete",
+    "roof": "gray",
+    "door": "gray"
+   },
+   "lite": false
+  },
+  {
+   "slug": "log-cabin",
+   "category": "buildings",
+   "inline": 63,
+   "fallback": "cabin",
+   "groups": {
+    "walls": "oak",
+    "roof": "slate"
+   },
+   "lite": false
+  },
+  {
+   "slug": "garage",
+   "category": "buildings",
+   "inline": 64,
+   "fallback": "garage",
+   "groups": {
+    "walls": "stucco",
+    "door": "gray"
+   },
+   "lite": false
+  },
+  {
+   "slug": "fence",
+   "category": "buildings",
+   "inline": 103,
+   "fallback": "fence",
+   "groups": {
+    "wood": "oak"
+   },
+   "lite": false
+  },
+  {
+   "slug": "water-tower",
+   "category": "buildings",
+   "inline": 100,
+   "fallback": "water tower",
+   "groups": {
+    "tank": "silver",
+    "legs": "galvanized"
+   },
+   "lite": false
+  },
+  {
+   "slug": "car-sedan",
+   "category": "vehicles",
+   "inline": 130,
+   "fallback": "car",
+   "groups": {
+    "body": "silver",
+    "wheels": "rubber-mat",
+    "windows": "section-glass"
+   },
+   "lite": true
+  },
+  {
+   "slug": "van",
+   "category": "vehicles",
+   "inline": 121,
+   "fallback": "van",
+   "groups": {
+    "body": "white",
+    "wheels": "rubber-mat"
+   },
+   "lite": false
+  },
+  {
+   "slug": "trailer",
+   "category": "vehicles",
+   "inline": 112,
+   "fallback": "trailer",
+   "groups": {
+    "body": "silver",
+    "wheels": "rubber-mat"
+   },
+   "lite": false
+  },
+  {
+   "slug": "helicopter",
+   "category": "vehicles",
+   "inline": 105,
+   "fallback": "helicopter",
+   "groups": {
+    "body": "silver",
+    "rotor": "black"
+   },
+   "lite": false
+  },
+  {
+   "slug": "sailboat",
+   "category": "vehicles",
+   "inline": 95,
+   "fallback": "sailboat",
+   "groups": {
+    "hull": "white",
+    "sail": "white"
+   },
+   "lite": false
+  },
+  {
+   "slug": "traffic-cone",
+   "category": "basics",
+   "inline": 61,
+   "fallback": "cone",
+   "groups": {
+    "cone": "red",
+    "base": "black"
+   },
+   "lite": false
+  },
+  {
+   "slug": "sign-post",
+   "category": "basics",
+   "inline": 60,
+   "fallback": "sign",
+   "groups": {
+    "post": "galvanized",
+    "sign": "yellow"
+   },
+   "lite": false
+  },
+  {
+   "slug": "barrel",
+   "category": "basics",
+   "inline": 39,
+   "fallback": "barrel",
+   "groups": {
+    "body": "blue"
+   },
+   "lite": false
+  },
+  {
+   "slug": "crate",
+   "category": "basics",
+   "inline": 32,
+   "fallback": "crate",
+   "groups": {
+    "wood": "oak"
+   },
+   "lite": false
+  },
+  {
+   "slug": "generator",
+   "category": "basics",
+   "inline": 32,
+   "fallback": "generator",
+   "groups": {
+    "body": "red",
+    "panel": "black"
+   },
+   "lite": false
+  },
+  {
+   "slug": "solar-panel",
+   "category": "basics",
+   "inline": 93,
+   "fallback": "solar panel",
+   "groups": {
+    "cells": "navy",
+    "frame": "brushed"
+   },
+   "lite": false
+  },
+  {
+   "slug": "battery",
+   "category": "basics",
+   "inline": 58,
+   "fallback": "battery",
+   "groups": {
+    "body": "silver",
+    "terminal_pos": "silver"
+   },
+   "lite": false
+  },
+  {
+   "slug": "bench",
+   "category": "basics",
+   "inline": 125,
+   "fallback": "bench",
+   "groups": {
+    "wood": "oak"
+   },
+   "lite": false
+  },
+  {
+   "slug": "pcb",
+   "category": "components",
+   "inline": 33,
+   "fallback": "PCB",
+   "groups": {
+    "board": "green",
+    "pads": "silver"
+   },
+   "lite": false
+  },
+  {
+   "slug": "resistor-axial",
+   "category": "components",
+   "inline": 185,
+   "fallback": "resistor",
+   "groups": {
+    "body": "silver",
+    "leads": "silver",
+    "band1": "maroon",
+    "band2": "black",
+    "band3": "red",
+    "band4": "gold"
+   },
+   "lite": false
+  },
+  {
+   "slug": "capacitor-electrolytic-radial",
+   "category": "components",
+   "inline": 66,
+   "fallback": "electrolytic cap",
+   "groups": {
+    "can": "blue",
+    "leads": "silver"
+   },
+   "lite": false
+  },
+  {
+   "slug": "capacitor-ceramic-disc",
+   "category": "components",
+   "inline": 69,
+   "fallback": "disc cap",
+   "groups": {
+    "body": "orange",
+    "leads": "silver"
+   },
+   "lite": false
+  },
+  {
+   "slug": "diode-axial",
+   "category": "components",
+   "inline": 96,
+   "fallback": "diode",
+   "groups": {
+    "body": "black",
+    "band": "silver",
+    "leads": "silver"
+   },
+   "lite": false
+  },
+  {
+   "slug": "led-5mm",
+   "category": "components",
+   "inline": 93,
+   "fallback": "LED",
+   "groups": {
+    "lens": "red",
+    "rim": "red",
+    "leads": "silver"
+   },
+   "lite": false
+  },
+  {
+   "slug": "transistor-to92",
+   "category": "components",
+   "inline": 75,
+   "fallback": "transistor",
+   "groups": {
+    "body": "black",
+    "leads": "silver"
+   },
+   "lite": false
+  },
+  {
+   "slug": "ic-dip",
+   "category": "components",
+   "inline": 97,
+   "fallback": "IC",
+   "groups": {
+    "body": "black",
+    "pins": "silver",
+    "mark": "white"
+   },
+   "lite": false
+  },
+  {
+   "slug": "crystal",
+   "category": "components",
+   "inline": 69,
+   "fallback": "crystal",
+   "groups": {
+    "body": "silver",
+    "leads": "silver"
+   },
+   "lite": false
+  },
+  {
+   "slug": "connector-bnc",
+   "category": "components",
+   "inline": 32,
+   "fallback": "BNC",
+   "groups": {
+    "body": "silver"
+   },
+   "lite": false
+  },
+  {
+   "slug": "battery-coin",
+   "category": "components",
+   "inline": 29,
+   "fallback": "coin cell",
+   "groups": {
+    "body": "silver",
+    "label": "black"
+   },
+   "lite": false
+  },
+  {
+   "slug": "switch-slide",
+   "category": "components",
+   "inline": 58,
+   "fallback": "switch",
+   "groups": {
+    "body": "black",
+    "knob": "white"
+   },
+   "lite": false
+  },
+  {
+   "slug": "tube-octal",
+   "category": "components",
+   "inline": 180,
+   "fallback": "tube",
+   "groups": {
+    "base": "black",
+    "glass": "section-glass",
+    "plate": "gray",
+    "getter": "silver",
+    "heater": "yellow"
+   },
+   "lite": false
+  },
+  {
+   "slug": "car-body",
+   "category": "vehicles",
+   "inline": 46,
+   "fallback": "car body",
+   "groups": {
+    "body": "silver"
+   },
+   "lite": false
+  },
+  {
+   "slug": "car-windows",
+   "category": "vehicles",
+   "inline": 134,
+   "fallback": "windows",
+   "groups": {
+    "windows": "section-glass"
+   },
+   "lite": false
+  },
+  {
+   "slug": "tower-section",
+   "category": "radio",
+   "inline": 150,
+   "fallback": "tower section",
+   "groups": {
+    "legs": "galvanized",
+    "bracing": "galvanized"
+   },
+   "lite": false
+  }
+ ]
+}

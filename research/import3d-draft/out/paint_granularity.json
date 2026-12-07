@@ -1,0 +1,422 @@
+[
+ {
+  "model": "bunny",
+  "faces": 160,
+  "colouring": "clustered: 3 height bands",
+  "group": 355,
+  "facet-rle": 190,
+  "facet-sparse": 215,
+  "chosen": "facet-rle",
+  "chosen_bytes": 190
+ },
+ {
+  "model": "bunny",
+  "faces": 160,
+  "colouring": "clustered: 2 halves",
+  "group": 355,
+  "facet-rle": 166,
+  "facet-sparse": 163,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 163
+ },
+ {
+  "model": "bunny",
+  "faces": 160,
+  "colouring": "clustered: 6 patches",
+  "group": 355,
+  "facet-rle": 226,
+  "facet-sparse": 239,
+  "chosen": "facet-rle",
+  "chosen_bytes": 226
+ },
+ {
+  "model": "bunny",
+  "faces": 160,
+  "colouring": "scattered: random 3",
+  "group": 355,
+  "facet-rle": 222,
+  "facet-sparse": 211,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 211
+ },
+ {
+  "model": "bunny",
+  "faces": 160,
+  "colouring": "scattered: 5% exceptions",
+  "group": 355,
+  "facet-rle": 22,
+  "facet-sparse": 13,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 13
+ },
+ {
+  "model": "bunny",
+  "faces": 160,
+  "colouring": "one facet changed",
+  "group": 355,
+  "facet-rle": 8,
+  "facet-sparse": 5,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 5
+ },
+ {
+  "model": "cow",
+  "faces": 150,
+  "colouring": "clustered: 3 height bands",
+  "group": 325,
+  "facet-rle": 116,
+  "facet-sparse": 203,
+  "chosen": "facet-rle",
+  "chosen_bytes": 116
+ },
+ {
+  "model": "cow",
+  "faces": 150,
+  "colouring": "clustered: 2 halves",
+  "group": 325,
+  "facet-rle": 58,
+  "facet-sparse": 153,
+  "chosen": "facet-rle",
+  "chosen_bytes": 58
+ },
+ {
+  "model": "cow",
+  "faces": 150,
+  "colouring": "clustered: 6 patches",
+  "group": 325,
+  "facet-rle": 142,
+  "facet-sparse": 239,
+  "chosen": "facet-rle",
+  "chosen_bytes": 142
+ },
+ {
+  "model": "cow",
+  "faces": 150,
+  "colouring": "scattered: random 3",
+  "group": 325,
+  "facet-rle": 222,
+  "facet-sparse": 195,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 195
+ },
+ {
+  "model": "cow",
+  "faces": 150,
+  "colouring": "scattered: 5% exceptions",
+  "group": 325,
+  "facet-rle": 34,
+  "facet-sparse": 19,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 19
+ },
+ {
+  "model": "cow",
+  "faces": 150,
+  "colouring": "one facet changed",
+  "group": 325,
+  "facet-rle": 8,
+  "facet-sparse": 5,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 5
+ },
+ {
+  "model": "spot",
+  "faces": 159,
+  "colouring": "clustered: 3 height bands",
+  "group": 352,
+  "facet-rle": 98,
+  "facet-sparse": 215,
+  "chosen": "facet-rle",
+  "chosen_bytes": 98
+ },
+ {
+  "model": "spot",
+  "faces": 159,
+  "colouring": "clustered: 2 halves",
+  "group": 352,
+  "facet-rle": 34,
+  "facet-sparse": 161,
+  "chosen": "facet-rle",
+  "chosen_bytes": 34
+ },
+ {
+  "model": "spot",
+  "faces": 159,
+  "colouring": "clustered: 6 patches",
+  "group": 352,
+  "facet-rle": 126,
+  "facet-sparse": 193,
+  "chosen": "facet-rle",
+  "chosen_bytes": 126
+ },
+ {
+  "model": "spot",
+  "faces": 159,
+  "colouring": "scattered: random 3",
+  "group": 352,
+  "facet-rle": 202,
+  "facet-sparse": 183,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 183
+ },
+ {
+  "model": "spot",
+  "faces": 159,
+  "colouring": "scattered: 5% exceptions",
+  "group": 352,
+  "facet-rle": 46,
+  "facet-sparse": 25,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 25
+ },
+ {
+  "model": "spot",
+  "faces": 159,
+  "colouring": "one facet changed",
+  "group": 352,
+  "facet-rle": 8,
+  "facet-sparse": 5,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 5
+ },
+ {
+  "model": "antenna",
+  "faces": 159,
+  "colouring": "clustered: 3 height bands",
+  "group": 352,
+  "facet-rle": 108,
+  "facet-sparse": 193,
+  "chosen": "facet-rle",
+  "chosen_bytes": 108
+ },
+ {
+  "model": "antenna",
+  "faces": 159,
+  "colouring": "clustered: 2 halves",
+  "group": 352,
+  "facet-rle": 70,
+  "facet-sparse": 161,
+  "chosen": "facet-rle",
+  "chosen_bytes": 70
+ },
+ {
+  "model": "antenna",
+  "faces": 159,
+  "colouring": "clustered: 6 patches",
+  "group": 352,
+  "facet-rle": 70,
+  "facet-sparse": 183,
+  "chosen": "facet-rle",
+  "chosen_bytes": 70
+ },
+ {
+  "model": "antenna",
+  "faces": 159,
+  "colouring": "scattered: random 3",
+  "group": 352,
+  "facet-rle": 214,
+  "facet-sparse": 199,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 199
+ },
+ {
+  "model": "antenna",
+  "faces": 159,
+  "colouring": "scattered: 5% exceptions",
+  "group": 352,
+  "facet-rle": 36,
+  "facet-sparse": 19,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 19
+ },
+ {
+  "model": "antenna",
+  "faces": 159,
+  "colouring": "one facet changed",
+  "group": 352,
+  "facet-rle": 8,
+  "facet-sparse": 5,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 5
+ },
+ {
+  "model": "radio",
+  "faces": 160,
+  "colouring": "clustered: 3 height bands",
+  "group": 355,
+  "facet-rle": 58,
+  "facet-sparse": 211,
+  "chosen": "facet-rle",
+  "chosen_bytes": 58
+ },
+ {
+  "model": "radio",
+  "faces": 160,
+  "colouring": "clustered: 2 halves",
+  "group": 355,
+  "facet-rle": 46,
+  "facet-sparse": 163,
+  "chosen": "facet-rle",
+  "chosen_bytes": 46
+ },
+ {
+  "model": "radio",
+  "faces": 160,
+  "colouring": "clustered: 6 patches",
+  "group": 355,
+  "facet-rle": 92,
+  "facet-sparse": 223,
+  "chosen": "facet-rle",
+  "chosen_bytes": 92
+ },
+ {
+  "model": "radio",
+  "faces": 160,
+  "colouring": "scattered: random 3",
+  "group": 355,
+  "facet-rle": 210,
+  "facet-sparse": 203,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 203
+ },
+ {
+  "model": "radio",
+  "faces": 160,
+  "colouring": "scattered: 5% exceptions",
+  "group": 355,
+  "facet-rle": 40,
+  "facet-sparse": 21,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 21
+ },
+ {
+  "model": "radio",
+  "faces": 160,
+  "colouring": "one facet changed",
+  "group": 355,
+  "facet-rle": 8,
+  "facet-sparse": 5,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 5
+ },
+ {
+  "model": "tower",
+  "faces": 157,
+  "colouring": "clustered: 3 height bands",
+  "group": 346,
+  "facet-rle": 78,
+  "facet-sparse": 197,
+  "chosen": "facet-rle",
+  "chosen_bytes": 78
+ },
+ {
+  "model": "tower",
+  "faces": 157,
+  "colouring": "clustered: 2 halves",
+  "group": 346,
+  "facet-rle": 76,
+  "facet-sparse": 135,
+  "chosen": "facet-rle",
+  "chosen_bytes": 76
+ },
+ {
+  "model": "tower",
+  "faces": 157,
+  "colouring": "clustered: 6 patches",
+  "group": 346,
+  "facet-rle": 142,
+  "facet-sparse": 227,
+  "chosen": "facet-rle",
+  "chosen_bytes": 142
+ },
+ {
+  "model": "tower",
+  "faces": 157,
+  "colouring": "scattered: random 3",
+  "group": 346,
+  "facet-rle": 222,
+  "facet-sparse": 199,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 199
+ },
+ {
+  "model": "tower",
+  "faces": 157,
+  "colouring": "scattered: 5% exceptions",
+  "group": 346,
+  "facet-rle": 36,
+  "facet-sparse": 21,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 21
+ },
+ {
+  "model": "tower",
+  "faces": 157,
+  "colouring": "one facet changed",
+  "group": 346,
+  "facet-rle": 8,
+  "facet-sparse": 5,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 5
+ },
+ {
+  "model": "vase",
+  "faces": 160,
+  "colouring": "clustered: 3 height bands",
+  "group": 355,
+  "facet-rle": 68,
+  "facet-sparse": 211,
+  "chosen": "facet-rle",
+  "chosen_bytes": 68
+ },
+ {
+  "model": "vase",
+  "faces": 160,
+  "colouring": "clustered: 2 halves",
+  "group": 355,
+  "facet-rle": 36,
+  "facet-sparse": 163,
+  "chosen": "facet-rle",
+  "chosen_bytes": 36
+ },
+ {
+  "model": "vase",
+  "faces": 160,
+  "colouring": "clustered: 6 patches",
+  "group": 355,
+  "facet-rle": 58,
+  "facet-sparse": 255,
+  "chosen": "facet-rle",
+  "chosen_bytes": 58
+ },
+ {
+  "model": "vase",
+  "faces": 160,
+  "colouring": "scattered: random 3",
+  "group": 355,
+  "facet-rle": 208,
+  "facet-sparse": 203,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 203
+ },
+ {
+  "model": "vase",
+  "faces": 160,
+  "colouring": "scattered: 5% exceptions",
+  "group": 355,
+  "facet-rle": 56,
+  "facet-sparse": 29,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 29
+ },
+ {
+  "model": "vase",
+  "faces": 160,
+  "colouring": "one facet changed",
+  "group": 355,
+  "facet-rle": 8,
+  "facet-sparse": 5,
+  "chosen": "facet-sparse",
+  "chosen_bytes": 5
+ }
+]

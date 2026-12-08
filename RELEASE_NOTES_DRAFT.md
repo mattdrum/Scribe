@@ -25,6 +25,7 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## What you get
 
+- The desktop, Android, iOS, and browser apps use the Night Field SCRIBE mark, and show its startup artwork only while the window loads.
 - A card that nests REPEATs into more steps than the render budget allows is now refused up front, with the usual safety-limit notice, instead of spinning until the budget runs out (PR #149). A REPEAT that still fits the step budget can draw up to the 100,000-command cap, which takes about 3 s in the Python renderer; a REPEAT also stops turning once that drawing limit is reached. This is a reader change only; no card or wire format changes, and existing cards render the same.
 
 - Form revision 2 uses a dictionary binding and length-delimited keyed fields and columns. The same bytes fit ext 68 and type 41. Existing core forms retain their exact hash-free bytes. Later core dictionaries require their version and full SHA-256. A mismatched dictionary is rejected before its labels are used.

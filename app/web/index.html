@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#173d33">
+<meta name="theme-color" content="#19262B">
 <title>SCRIBE · Workspace</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="shell.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="desktop.css">
@@ -17,8 +19,13 @@
   <script src="appearance.js"></script>
   <script type="module" src="button-help.mjs"></script>
 <link rel="stylesheet" href="freehand/study.css">
+<script>if (/Android|iPhone|iPad/i.test(navigator.userAgent)) document.documentElement.classList.add("startup-phone");</script>
 </head>
 <body>
+<div id="startup" role="status">
+  <img class="startup-desktop" src="startup/scribe-startup-desktop.png" alt="SCRIBE. Compact documents for low-bandwidth links.">
+  <img class="startup-phone" src="startup/scribe-startup-phone.png" alt="SCRIBE. Compact documents for low-bandwidth links.">
+</div>
 <header class="masthead">
   <div class="mast-inner">
     <a class="brand" href="#workspace"><img src="icon.svg" alt="">SCRIBE</a>
@@ -280,5 +287,27 @@
 </div>
 <script src="vendor/jsQR.js"></script>
 <script src="app.js" type="module"></script>
+<script>
+(function () {
+  var hidden = false;
+  function hide() {
+    if (hidden) return;
+    hidden = true;
+    var el = document.getElementById("startup");
+    if (el) el.hidden = true;
+  }
+  function whenReady(promise) {
+    return Promise.resolve(promise).then(function (value) { hide(); return value; });
+  }
+  var instantiate = WebAssembly.instantiate;
+  WebAssembly.instantiate = function () { return whenReady(instantiate.apply(WebAssembly, arguments)); };
+  if (WebAssembly.instantiateStreaming) {
+    var streaming = WebAssembly.instantiateStreaming;
+    WebAssembly.instantiateStreaming = function () { return whenReady(streaming.apply(WebAssembly, arguments)); };
+  }
+  var empty = document.getElementById("empty");
+  if (empty) new MutationObserver(hide).observe(empty, {childList: true, characterData: true, subtree: true});
+})();
+</script>
 </body>
 </html>

@@ -191,6 +191,7 @@ jobs:
           tar -xzf "$archive" -C "$RUNNER_TEMP/tauri-cli"
           install -m 755 "$(find "$RUNNER_TEMP/tauri-cli" -type f -name cargo-tauri)" "$HOME/.cargo/bin/cargo-tauri"
           cargo tauri android init --ci
+          python3 tools/apply_android_night_field.py
           # The Rust library links before this. The red runs on docs-only PRs
           # (#64, #65) and on main (job 145686993311) die in Gradle, not in the
           # Android sources: repo.maven.apache.org returns 429 for Kotlin 2.4.21,

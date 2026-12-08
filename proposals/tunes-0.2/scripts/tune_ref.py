@@ -1,6 +1,6 @@
 """Reference model for the proposed 0.2 TUNE (0x95) and TUNEX (0x96) ops.
 
-Wire (0.2 numbering, audio family, plain fixed grammar):
+Wire (0.2 numbering, audio family, plain codes 0x95 TUNE and 0x96 TUNEX; 0xD2 released):
   0x95 TUNE   u id
   0x96 TUNEX  u len  u id  b flags  [fields in bit order]
 flags: bit0 tempo (u quarter-bpm), bit1 transpose (z zigzag -> signed semitones),
@@ -87,12 +87,16 @@ def decode_ref(b, p=0):
     code = b[p]; p += 1
     if code == TUNE:
         i, p = rd_uleb(b, p)
+        if i == 0:
+            raise ValueError("tune id 0 is reserved")
         return dict(op="TUNE", id=i), p
     if code != TUNEX:
         raise ValueError("not a tune op")
     ln, p = rd_uleb(b, p)
     end = p + ln
     i, q = rd_uleb(b, p, end)
+    if i == 0:
+        raise ValueError("tune id 0 is reserved")
     flags = b[q]; q += 1
     d = dict(op="TUNEX", id=i, flags=flags)
     if flags & F_TEMPO:

@@ -50,3 +50,15 @@ Licences: the melodies are public domain (published before 1930, or traditional)
 * The conversion is one-way.
 
 `scripts/test_editor_hybrid.py` checks these cases (5 tests).
+
+## Test vectors
+
+`vectors/tune-vectors.json` (17 vectors, built by `scripts/make_vectors.py`, checked by `scripts/check_vectors.py`):
+
+* plays from the library: bare TUNE, CW signature, alert chime, TUNEX tempo/transpose, bar range, pickup bar 0, instrument/volume
+* unknown id: with inline fallback (plays it), with a title only (silent), bare (silent)
+* retired id: bare (silent), with inline fallback (plays it)
+* TUNEX with reserved flag bit 7 and unknown bytes: skipped by `len`, the next op is read
+* id 0 rejected (TUNE and TUNEX)
+* library update that reuses an id rejected; appending a new id accepted
+* editor hybrid: stock tune written as an id, after one note edit written as plain ops

@@ -22,7 +22,7 @@ scribe = "scribe.cli:main"
 include = [
   "/pyproject.toml", "/LICENSE", "/scribe/README.md", "/scribe/scribe",
   "/spec/library/manifest-v1.json",
-  "/scribe/lib", "/scribe/dict", "/scribe/layers/dem",
+  "/scribe/lib", "/scribe/fonts", "/scribe/dict", "/scribe/layers/dem",
   "/spec/dictionaries", "/spec/equipment", "/spec/lexicon", "/spec/places",
   "/spec/forms", "/spec/weather", "/spec/phrases", "/spec/starter", "/spec/library/slot-registry-v1.json", "/spec/library/starter-fallbacks.json", "/spec/regions",
 ]

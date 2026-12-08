@@ -1,0 +1,56 @@
+name: QUILL research receiver cost
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - quill/modem/hf250*.py
+      - quill/modem/lanes.py
+      - quill/modem/test_*.py
+      - tools/sim/quill/cascade/*.py
+      - tools/sim/quill/hardening/benchmark.py
+      - .github/workflows/quill-receiver-benchmark.yml
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, platform: native-x86_64}
+          - {runner: ubuntu-24.04-arm, platform: native-arm64}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.5.5 scipy==1.18.1 numba==0.68.1 pytest
+      - name: Check receiver vectors, object clocks and the passive logger
+        run: python -m pytest -q quill/modem/test_hf250.py quill/modem/test_peer_carrier.py tools/sim/quill/cascade/test_clocks.py tools/sim/quill/cascade/test_measure.py tools/sim/quill/cascade/test_recovery.py
+      - name: Time first contact, prediction and all nine idle lanes
+        run: |
+          set -euo pipefail
+          for action in first predicted idle idle-grant; do
+            python tools/sim/quill/cascade/peer_benchmark.py "$action" --platform "$PLATFORM" > "$RUNNER_TEMP/$PLATFORM-$action.csv"
+          done
+          lscpu > "$RUNNER_TEMP/$PLATFORM-cpu.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cost-${{ matrix.platform }}
+          path: |
+            ${{ runner.temp }}/${{ matrix.platform }}-*.csv
+            ${{ runner.temp }}/${{ matrix.platform }}-cpu.txt
+      - name: Time the Python reference on native hardware
+        run: |
+          set -euo pipefail
+          uname -m
+          lscpu
+          script=tools/sim/quill/cascade/cost.py
+          python "$script" prepare "$RUNNER_TEMP/iq" --platform "$PLATFORM"
+          for policy in stock marker dd cascade; do
+            python "$script" python "$RUNNER_TEMP/iq" --platform "$PLATFORM" --policy "$policy"
+          done

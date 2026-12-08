@@ -1,0 +1,372 @@
+{
+  "id": "X1-42",
+  "title": "The link ACK that never arrives",
+  "profile": "Failures",
+  "setting": "A completed contact is already in both logs. A card fits one compact DATA fragment. A lost transport ACK prompts a byte-identical retry.",
+  "band_m": 20,
+  "station_roles": {
+    "KA0XTT": "Card sender",
+    "WA4XAB": "Receiving station"
+  },
+  "conditions": {
+    "snr_db": -3,
+    "snr_reference": "2500 Hz",
+    "drift_hz_per_min": 0.2,
+    "fading": "The reverse control burst falls in a deep notch"
+  },
+  "mode": "HF250 normal",
+  "friction": "The sender cannot see a private receive event. The receiver can have the card while the sender still sees unconfirmed.",
+  "log": [
+    {
+      "after": 1,
+      "stations": [
+        "WA4XAB"
+      ],
+      "record": "attachment",
+      "entry": "Deliver card once against the earlier contact.",
+      "utc": "2026-06-27T16:00:22.516Z"
+    },
+    {
+      "after": 5,
+      "stations": [
+        "KA0XTT"
+      ],
+      "record": "attachment",
+      "entry": "Mark transfer link-confirmed. No second QSO and no claim that B read the card.",
+      "utc": "2026-06-27T16:01:50.976Z"
+    }
+  ],
+  "private_notes": [
+    {
+      "owner": "KA0XTT",
+      "text": "The second receipt was a link bitmap.",
+      "after_step": 5,
+      "visibility": "owner only"
+    }
+  ],
+  "sources": [
+    {
+      "label": "SCRIBE QUILL M2 file replay, incomplete transfers and lost ACKs",
+      "url": "../../../quill/modem/M2.md"
+    },
+    {
+      "label": "JS8Call User Guide, directed messages, free text, acknowledgments and logging",
+      "url": "https://js8call.com/JS8Call-improved/d6/d14/md_docs_2user__guide_2JS8Call__User__Guide.html"
+    },
+    {
+      "label": "47 CFR Part 97, §§97.113(a)(4), 97.119(a)–(b), 97.309",
+      "url": "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97"
+    }
+  ],
+  "initial_state": "An earlier completed QSO is in both logs. The card starts a fresh bound transfer.",
+  "events": [
+    {
+      "step": 1,
+      "start_utc": "2026-06-27T16:00:00.000Z",
+      "end_utc": "2026-06-27T16:00:22.516Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "card",
+      "template": "classic-l (1)",
+      "body": "Blue hour",
+      "comment": "Good contact.",
+      "content": {
+        "template_id": 1,
+        "slots": {
+          "call": "KA0XTT",
+          "their_call": "WA4XAB",
+          "greeting": "Blue hour",
+          "band": "20 m",
+          "mode": "QUILL",
+          "message": "Good contact."
+        }
+      },
+      "refs": [],
+      "bytes": 51,
+      "logical_link_bytes": 97,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Choose the card and verify both station fields before sending. Add the public comment as written.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Card sent · unconfirmed",
+          "next": "Wait for link ACK"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Card received",
+          "next": "Return bitmap for this transfer"
+        }
+      },
+      "scribe_id": "02a60365",
+      "scribe_digest": "02a6036582b62c977b5505c36490a4a73758c5c217e8f88a06a2271dc41d8e5f",
+      "stream_b64": "AQABeCxDCAFGAQxLQTBYVFQHBwgAB1ldqAwMV0E0WEFCFg07Aj1HVLAXDUW0W9tqiG2A",
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 42,
+        "source": 1,
+        "object_id": 1,
+        "original_event": 1,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 42001,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 2,
+      "start_utc": "2026-06-27T16:00:26.516Z",
+      "end_utc": "2026-06-27T16:00:36.488Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "link ACK",
+      "template": "QUILL selective bitmap ACK",
+      "body": "Complete bitmap",
+      "comment": null,
+      "content": {
+        "bitmap": 1,
+        "object_event": 1
+      },
+      "refs": [],
+      "bytes": 15,
+      "logical_link_bytes": 15,
+      "airtime_s": {
+        "HF250 normal": 6.072
+      },
+      "id_tail_s": 3.9,
+      "operator": "Inspect the receive bitmap in the simulation and return it for this bound transfer.",
+      "reception": {
+        "KA0XTT": "undecoded",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Energy detected · no valid decode",
+          "thread": [
+            1
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Card sent · unconfirmed",
+          "next": "Wait for link ACK"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Receipt returned",
+          "next": "Return to listening"
+        }
+      },
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 42,
+        "source": 1,
+        "object_id": 1,
+        "original_event": 1,
+        "fragments_total": 1,
+        "fragment_indices_sent": []
+      },
+      "frame_hex": "11002a0001000000010001c392f3cf"
+    },
+    {
+      "step": 3,
+      "start_utc": "2026-06-27T16:01:10.488Z",
+      "end_utc": "2026-06-27T16:01:10.488Z",
+      "sender": "KA0XTT",
+      "to": "LOCAL",
+      "kind": "timeout",
+      "template": "Local observation",
+      "body": "No ACK in the return window. Keep transfer binding and offer retry.",
+      "comment": null,
+      "content": {},
+      "refs": [],
+      "bytes": 0,
+      "logical_link_bytes": 0,
+      "airtime_s": {
+        "HF250 normal": 0
+      },
+      "id_tail_s": 0,
+      "operator": "No ACK in the return window. Keep transfer binding and offer retry.",
+      "reception": {
+        "KA0XTT": "local",
+        "WA4XAB": "no event"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Local action · no burst",
+          "thread": [
+            1
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Link unconfirmed",
+          "next": "Decide whether to retry the same transfer"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Receipt returned",
+          "next": "Return to listening"
+        }
+      }
+    },
+    {
+      "step": 4,
+      "start_utc": "2026-06-27T16:01:14.488Z",
+      "end_utc": "2026-06-27T16:01:37.004Z",
+      "sender": "KA0XTT",
+      "to": "WA4XAB",
+      "kind": "repeat",
+      "template": "Original compact DATA",
+      "body": "Repeat original card bytes and transfer ID.",
+      "comment": null,
+      "content": {
+        "object_event": 1,
+        "original_object_bytes": 51
+      },
+      "refs": [],
+      "bytes": 51,
+      "logical_link_bytes": 97,
+      "airtime_s": {
+        "HF250 normal": 18.616,
+        "HF250 flutter": 50.624
+      },
+      "id_tail_s": 3.9,
+      "operator": "Repeat original card bytes and transfer ID.",
+      "reception": {
+        "KA0XTT": "sent",
+        "WA4XAB": "copied"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "Out · KA0XTT → WA4XAB",
+          "thread": [
+            1
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Repeat sent",
+          "next": "Wait for receipt"
+        },
+        "WA4XAB": {
+          "band_activity": "In · KA0XTT → WA4XAB",
+          "thread": [
+            1
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Duplicate reception",
+          "next": "Keep one copy and return current bitmap"
+        }
+      },
+      "id_tail_call": "KA0XTT",
+      "transfer": {
+        "session": 42,
+        "source": 1,
+        "object_id": 1,
+        "original_event": 1,
+        "fragments_total": 1,
+        "fragment_indices_sent": [
+          0
+        ]
+      },
+      "envelope": {
+        "kind": "DIRECT",
+        "source": "KA0XTT",
+        "destination": "WA4XAB",
+        "number": 42001,
+        "hops": 0,
+        "bytes": 34
+      }
+    },
+    {
+      "step": 5,
+      "start_utc": "2026-06-27T16:01:41.004Z",
+      "end_utc": "2026-06-27T16:01:50.976Z",
+      "sender": "WA4XAB",
+      "to": "KA0XTT",
+      "kind": "link ACK",
+      "template": "QUILL selective bitmap ACK",
+      "body": "Complete bitmap after duplicate",
+      "comment": null,
+      "content": {
+        "bitmap": 1,
+        "object_event": 1
+      },
+      "refs": [],
+      "bytes": 15,
+      "logical_link_bytes": 15,
+      "airtime_s": {
+        "HF250 normal": 6.072
+      },
+      "id_tail_s": 3.9,
+      "operator": "Inspect the receive bitmap in the simulation and return it for this bound transfer.",
+      "reception": {
+        "KA0XTT": "copied",
+        "WA4XAB": "sent"
+      },
+      "screens": {
+        "KA0XTT": {
+          "band_activity": "In · WA4XAB → KA0XTT",
+          "thread": [
+            1
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Link confirmed",
+          "next": "File transfer receipt"
+        },
+        "WA4XAB": {
+          "band_activity": "Out · WA4XAB → KA0XTT",
+          "thread": [
+            1
+          ],
+          "focus": "KA0XTT/WA4XAB",
+          "step": "Receipt returned",
+          "next": "Return to listening"
+        }
+      },
+      "id_tail_call": "WA4XAB",
+      "transfer": {
+        "session": 42,
+        "source": 1,
+        "object_id": 1,
+        "original_event": 1,
+        "fragments_total": 1,
+        "fragment_indices_sent": []
+      },
+      "frame_hex": "11002a0001000000010001c392f3cf"
+    }
+  ],
+  "log_context": {
+    "date_utc": "2026-06-27",
+    "band_m": 20,
+    "mode": "QUILL",
+    "profile": "HF250 normal"
+  }
+}

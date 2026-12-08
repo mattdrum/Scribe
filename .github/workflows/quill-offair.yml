@@ -1,0 +1,42 @@
+name: QUILL mocked station and software spectrum
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'quill/onair/**'
+      - '.github/workflows/quill-offair.yml'
+permissions:
+  contents: read
+jobs:
+  offair:
+    runs-on: ubuntu-24.04
+    env:
+      CI: 'true'
+      PYTHONPATH: scribe
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install public SCRIBE parser dependencies and modem tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y libcairo2-dev pkg-config python3-dev
+          python -m pip install -c scribe/constraints-alpha.txt . numpy==2.5.5 scipy==1.18.1 numba==0.68.1 pytest
+      - run: python -m pytest -q quill/onair
+      - run: python -m quill.onair.measure > "$RUNNER_TEMP/spectrum.csv"
+      - name: Check every mode and lane against the measured software envelope
+        run: |
+          python - <<'PY'
+          import csv, os
+          from pathlib import Path
+          def read(path):
+              with path.open() as f:
+                  return {(r["mode"],r["lane"],r["id_at"]): r for r in csv.DictReader(f)}
+          baseline = read(Path("quill/onair/bandwidth.csv"))
+          observed = read(Path(os.environ["RUNNER_TEMP"])/"spectrum.csv")
+          assert len(observed) == 189 and baseline.keys() == observed.keys()
+          for key in observed:
+              for col in ("obw99_hz","low26_hz","high26_hz","width26_hz"):
+                  assert abs(float(observed[key][col])-float(baseline[key][col])) < 2, (key,col)
+          PY

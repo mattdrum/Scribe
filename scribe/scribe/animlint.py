@@ -1,0 +1,149 @@
+"""Authoring-time lint for animation loop seams.
+
+Not a decoder or renderer check: a looping TIMELINE whose cycling TRACK
+periods do not divide the duration (within one 10 ms tick) jumps at the
+wrap. Non-cycling tracks whose last key value differs from the first
+also jump; that note is lower severity. Nothing here is written into
+the file or shown to a receiver.
+"""
+from __future__ import annotations
+import sys
+import warnings
+
+CYCLE = 0x80
+
+
+class ScribeLintWarning(UserWarning):
+    """An authoring issue that does not affect decode or render."""
+
+
+def format_seconds(ticks):
+    """1400 -> '14 s'; 750 -> '7.5 s'; 701 -> '7.01 s'."""
+    ticks = int(ticks)
+    if ticks % 100 == 0:
+        return f"{ticks // 100} s"
+    return f"{ticks / 100:.2f}".rstrip("0") + " s"
+
+
+def divides_within_tick(duration, period):
+    """True when some positive integer number of periods lands within 1 tick of duration."""
+    if period <= 0:
+        return True
+    n = max(1, int(round(duration / period)))
+    return abs(n * period - duration) <= 1
+
+
+def _chunks(doc):
+    if doc is None:
+        return []
+    chunks = getattr(doc, "chunks", None)
+    if chunks is not None and not isinstance(doc, (list, tuple)):
+        return chunks
+    return list(doc)
+
+
+def _timeline(chunks):
+    """Last TIMELINE in the document, matching the reference renderer."""
+    found = None
+    for chunk in chunks:
+        if getattr(chunk, "type", None) != "A":
+            continue
+        for op in getattr(chunk, "ops", ()) or ():
+            if op and op[0] == "TIMELINE" and len(op) >= 4:
+                found = op
+    return found
+
+
+def _divisors(n):
+    out = []
+    if n <= 0:
+        return out
+    i = 1
+    # Bound the search so a pathological duration cannot stall authoring.
+    while i * i <= n and i <= 100_000:
+        if n % i == 0:
+            out.append(i)
+            q = n // i
+            if q != i:
+                out.append(q)
+        i += 1
+    if not out:
+        out.append(n)
+    return out
+
+
+def suggest_periods(duration, period):
+    """Tick periods that divide *duration*, closest first, then the duration itself."""
+    if duration <= 0:
+        return []
+    divs = _divisors(duration)
+    closest = min(divs, key=lambda d: (abs(d - period), -d))
+    out = []
+    if closest != period:
+        out.append(closest)
+    if duration != period and duration not in out:
+        out.append(duration)
+    return out
+
+
+def _use_clause(duration, period):
+    labels = [format_seconds(t) for t in suggest_periods(duration, period)]
+    if not labels:
+        return ""
+    return "; use " + " or ".join(labels)
+
+
+def lint_loop_seams(doc):
+    """Return authoring warning strings for a Doc or an editor {chunks} object."""
+    chunks = _chunks(doc)
+    tl = _timeline(chunks)
+    if not tl or not tl[3]:
+        return []
+    duration = int(tl[1])
+    if duration <= 0:
+        return []
+    dur_s = format_seconds(duration)
+    out = []
+    index = 0
+    for chunk in chunks:
+        if getattr(chunk, "type", None) != "A":
+            continue
+        for op in getattr(chunk, "ops", ()) or ():
+            if not op or op[0] != "TRACK":
+                continue
+            index += 1
+            keys = op[4] if len(op) > 4 else ()
+            if not keys or len(keys) < 2:
+                continue
+            ease = int(op[3]) if len(op) > 3 else 0
+            first_t, first_v = keys[0][0], keys[0][1]
+            last_t, last_v = keys[-1][0], keys[-1][1]
+            if ease & CYCLE:
+                period = int(last_t) - int(first_t)
+                if period > 0 and not divides_within_tick(duration, period):
+                    out.append(
+                        f"track {index} period {format_seconds(period)} does not divide "
+                        f"{dur_s} loop{_use_clause(duration, period)}"
+                    )
+            elif first_v != last_v:
+                out.append(
+                    f"note: track {index} start and end values differ; the {dur_s} loop will jump"
+                )
+    return out
+
+
+def warn_loop_seams(doc, stacklevel=2):
+    """Lint and emit :class:`ScribeLintWarning` for each finding. Returns the messages."""
+    messages = lint_loop_seams(doc)
+    for text in messages:
+        warnings.warn(text, ScribeLintWarning, stacklevel=stacklevel)
+    return messages
+
+
+def print_authoring_warnings(doc, file=None):
+    """Write 'authoring: …' lines to *file* (stderr by default)."""
+    file = sys.stderr if file is None else file
+    messages = lint_loop_seams(doc)
+    for text in messages:
+        print(f"authoring: {text}", file=file)
+    return messages

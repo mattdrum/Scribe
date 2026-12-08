@@ -3,6 +3,7 @@
 #![deny(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_possible_wrap)]
 
 mod casts;
+pub mod lbox;
 pub mod contour;
 pub mod dimdraw;
 pub mod dims;
@@ -12,6 +13,7 @@ pub mod encode;
 pub mod geom;
 mod fuel;
 mod forms;
+pub use forms::editor_info as form_editor_info;
 pub mod hershey;
 pub mod keyed_slots;
 mod compact_slots;
@@ -142,12 +144,15 @@ fn app_view(n: usize, t_sec: f64, page: u32, local_maps: bool) -> *const u8 {
         "width": view.width,
         "height": view.height,
         "notices": view.notices,
+        "extra_fields": view.extra_fields,
         "audio": view.audio,
         "gpx": view.gpx,
         "spice": view.spice,
         "pages": view.pages,
         "timeline": view.timeline,
         "links": view.links,
+        "projections": view.projections,
+        "verified":view.verified,
         "tiles": view.tiles,
         "credits": view.credits,
     });
@@ -220,6 +225,41 @@ pub extern "C" fn scribe_encode(n: usize) -> *const u8 {
     };
     drop(bytes);
     finish_out(&out)
+}
+
+#[no_mangle]
+pub extern "C" fn scribe_form_info(n: usize) -> *const u8 {
+    let input = INPUT.lock().unwrap();
+    let info = input_buffer(&input,n).map(form_editor_info).unwrap_or_default();
+    drop(input);
+    finish_out(&serde_json::to_vec(&info).unwrap_or_default())
+}
+
+#[no_mangle]
+pub extern "C" fn scribe_edit_admitted(n: usize) -> u32 {
+    let input=INPUT.lock().unwrap();
+    u32::from(input_buffer(&input,n).is_some_and(decode::editable_receipt))
+}
+
+#[no_mangle]
+pub extern "C" fn scribe_frame_table(n: usize) -> *const u8 {
+    let input=INPUT.lock().unwrap();
+    let table=input_buffer(&input,n).map(encode::chunk_account).unwrap_or_default();
+    drop(input);
+    finish_out(&serde_json::to_vec(&table).unwrap_or_default())
+}
+
+/// The argument contains one original frame followed by edited chunk JSON.
+#[no_mangle]
+pub extern "C" fn scribe_edit_frame(n: usize, split: usize) -> *const u8 {
+    let input=INPUT.lock().unwrap();
+    let result=input_buffer(&input,n).and_then(|bytes|bytes.split_at_checked(split))
+        .ok_or_else(||INPUT_MISMATCH.to_string()).and_then(|(frame, json)|{
+            let text=std::str::from_utf8(json).map_err(|e|e.to_string())?;
+            encode::edit_frame(frame,text)
+        });
+    drop(input);
+    finish_out(&result.unwrap_or_else(|e|format!("ERR:{e}").into_bytes()))
 }
 
 /// Build a starter card from JSON in `scribe_in`: `{template, theme, overrides, slots, by_ref}`.

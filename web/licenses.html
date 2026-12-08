@@ -1,29 +1,56 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-mode="dark" data-palette="night">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>About — SCRIBE alpha</title>
+  <title>SCRIBE · About</title>
   <meta name="theme-color" content="#19262B">
-  <link rel="icon" href="favicon.ico" sizes="any">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" type="image/x-icon" sizes="16x16 24x24 32x32 48x48 64x64 256x256" href="favicon.ico">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SCRIBE · About">
+  <meta property="og:description" content="Open a SCRIBE card, edit the drawing or try a local QUILL replay.">
+  <meta property="og:image" content="https://mattdrum.github.io/Scribe/media/scribe-social-wide.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SCRIBE and QUILL showcase with native examples of compact field documents">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://mattdrum.github.io/Scribe/media/scribe-social-wide.png">
   <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="appearance.css">
+  <script src="appearance.js"></script>
+  <script type="module" src="button-help.mjs"></script>
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="./">SCRIBE<small>alpha</small></a>
+    <a class="brand" href="./"><img src="icon.svg" width="32" height="32" alt="">SCRIBE<small>pre-alpha</small></a>
     <nav>
       <a href="./">SCRIBE</a>
       <a href="licenses.html" aria-current="page">About</a>
     </nav>
-  </header>
+  <button type="button" data-appearance aria-label="Appearance" title="Appearance">Appearance</button>
+</header>
   <main class="prose licenses">
     <h1>About</h1>
     <p>This preview is Apache-2.0, the same as the SCRIBE core. The browser and installed apps use the Rattlegram modem by Ahmet Inan. <a href="radio/NOTICE">FM modem license</a>.</p>
     <p>The receiver assets bundled here are public domain, so this page does not put a credit on the picture or in an exported file: Hershey stroke fonts, the EM86 SRTM elevation crop (NASA/NGA), the WMM2025 coefficients (NOAA/NCEI and BGS), and Natural Earth land. The offline U.S. map uses Census Bureau cartographic boundaries and Gazetteer place names. The default online detail is USGS The National Map. These U.S. government sources are public domain.</p>
     <p>Optional map sources include © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) and <a href="https://opentopomap.org/about">OpenTopoMap</a> (OSM and SRTM data, CC BY-SA map style).</p>
     <p>Animated GIF encoding uses the Rust <a href="https://github.com/image-rs/image-gif">gif crate</a>, available under Apache-2.0 or MIT.</p>
+    <h2>Marker design review</h2>
+    <p>The prototype uses original SCRIBE drawings and geometry from <a href="https://github.com/lucide-icons/lucide/tree/0.468.0">Lucide 0.468.0</a>, with source concepts from the APRS Working Group and the NAPSG Foundation’s <a href="https://www.napsgfoundation.org/symbology">incident symbol library</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Its frames and monochrome treatments are SCRIBE review designs.</p>
+    <details><summary>Lucide and Feather permission notices</summary>
+      <p>ISC License</p>
+      <p>Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.</p>
+      <p>Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.</p>
+      <p>THE SOFTWARE IS PROVIDED &quot;AS IS&quot; AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.</p>
+      <p>The MIT License (MIT)</p>
+      <p>Copyright (c) 2013-2023 Cole Bemis</p>
+      <p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the &quot;Software&quot;), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p>
+      <p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p>
+      <p>THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
+    </details>
   </main>
   <footer><a href="licenses.html">About</a></footer>
 </body>

@@ -37,15 +37,15 @@ test("screen-only moves do not change the exported file", async ({ page }) => {
   await expect(page.locator("#bytes")).toHaveText(before);
 });
 
-test("a chart shows its data and the clock can pause", async ({ page }) => {
+test("a static chart shows its data without playback controls", async ({ page }) => {
   await blank(page);
   await page.locator("#tools button", { hasText: "Chart" }).click();
   await page.locator("#view").click({ position: { x: 160, y: 120 } });
   await page.locator("#tools button", { hasText: "Select" }).click();
   await page.locator("#view").click({ position: { x: 160, y: 120 } });
   await expect(page.locator("#popover")).toContainText("data");
-  await expect(page.locator("#play")).toBeVisible();
-  await expect(page.locator("#scrub")).toBeVisible();
+  await expect(page.locator("#play")).toBeHidden();
+  await expect(page.locator("#scrub")).toBeHidden();
 });
 
 test("reset clears a map zoom and keeps the received file", async ({ page }) => {
@@ -64,8 +64,9 @@ test("reset clears a map zoom and keeps the received file", async ({ page }) => 
   await page.mouse.up();
   await page.keyboard.up("Alt");
   await expect.poll(() => page.locator("#picture svg").evaluate(el => el.querySelector(".map-view")?.getAttribute("transform") || "")).toContain("translate");
-  await page.locator("#reset-view").click();
-  await expect(page.locator("#status")).toContainText("as it was received");
+  await expect(page.locator("#reset-view")).toBeHidden();
+  await page.locator("#clear-adjustments").click();
+  await expect(page.locator("#status")).toContainText("View adjustments cleared");
   await expect(page.locator("#bytes")).toContainText("456 bytes");
   await expect.poll(() => page.locator("#picture svg").evaluate(el => el.querySelector(".map-view")?.getAttribute("transform") || "")).toBe("");
 });
@@ -95,7 +96,7 @@ test("save as new file is marked edited and the sidecar leaves the original", as
   await expect(page.locator("#tree")).toContainText("locally edited");
 });
 
-test("a new file drops the signature and an export hides the mark unless asked", async ({ page }) => {
+test("an untouched save retains the verified receipt and image exports respect the mark option", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
   await page.locator("#file").setInputFiles(fileURLToPath(new URL("../../samples/gallery/signed_message/signed_message.sbrd", import.meta.url)));
@@ -121,10 +122,9 @@ test("a new file drops the signature and an export hides the mark unless asked",
   await expect(page.locator("#bytes")).toHaveText(shown);
   await expect(page.locator("#verify")).toBeVisible();
   await expect(page.locator("#tree .op", { hasText: /^SIG$/ })).toHaveCount(1);
+  expect(readFileSync(await edited.path())).toEqual(readFileSync(new URL("../../samples/gallery/signed_message/signed_message.sbrd", import.meta.url)));
   await page.locator("#file").setInputFiles(await edited.path());
-  await expect(page.locator("#verify")).toBeHidden();
-  await expect(page.locator("#tree")).toContainText("locally edited");
-  await expect(page.locator("#tree .op", { hasText: /^SIG$/ })).toHaveCount(0);
+  await expect(page.locator("#verify")).toHaveText("verified");
 });
 
 test("frame export writes png, jpeg, svg and pdf", async ({ page }) => {

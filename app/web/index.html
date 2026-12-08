@@ -1,51 +1,24 @@
 <!DOCTYPE html>
-<html lang="en" data-mode="dark">
+<html lang="en">
 <head>
-<script>
-(function () {
-  var key = "scribe.appearance.v1";
-  var mode = "dark";
-  try {
-    var data = JSON.parse(localStorage.getItem(key) || "{}");
-    if (data.mode === "light" || data.mode === "dark" || data.mode === "system") mode = data.mode;
-  } catch (e) {}
-  function darkNow(value) {
-    return value === "dark" || (value === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-  }
-  function paint(value) {
-    var dark = darkNow(value);
-    var root = document.documentElement;
-    root.dataset.mode = dark ? "dark" : "light";
-    root.style.colorScheme = dark ? "dark" : "light";
-    var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", "#19262B");
-  }
-  paint(mode);
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
-    try { mode = (JSON.parse(localStorage.getItem(key) || "{}").mode) || "dark"; } catch (e) { mode = "dark"; }
-    if (mode === "system") paint(mode);
-  });
-  document.addEventListener("DOMContentLoaded", function () {
-    var select = document.getElementById("appearance");
-    if (!select) return;
-    select.value = mode;
-    select.addEventListener("change", function () {
-      mode = select.value;
-      try { localStorage.setItem(key, JSON.stringify({mode: mode})); } catch (e) {}
-      paint(mode);
-    });
-  });
-})();
-</script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#19262B">
-<title>SCRIBE</title>
+<title>SCRIBE · Workspace</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="shell.css">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="desktop.css">
+<link rel="stylesheet" href="quill-monitor.css">
+  <link rel="stylesheet" href="appearance.css">
+  <link rel="stylesheet" href="form-entry.css">
+  <link rel="stylesheet" href="animation-pane.css">
+  <script src="appearance.js"></script>
+  <script type="module" src="button-help.mjs"></script>
+<link rel="stylesheet" href="freehand/study.css">
 <script>if (/Android|iPhone|iPad/i.test(navigator.userAgent)) document.documentElement.classList.add("startup-phone");</script>
 </head>
 <body>
@@ -53,35 +26,18 @@
   <img class="startup-desktop" src="startup/scribe-startup-desktop.png" alt="SCRIBE. Compact documents for low-bandwidth links.">
   <img class="startup-phone" src="startup/scribe-startup-phone.png" alt="SCRIBE. Compact documents for low-bandwidth links.">
 </div>
-<header>
-  <div class="brand">
-    <strong>SCRIBE</strong>
-    <span id="mode-label">viewer</span>
+<header class="masthead">
+  <div class="mast-inner">
+    <a class="brand" href="#workspace"><img src="icon.svg" alt="">SCRIBE</a>
+    <nav class="destinations" aria-label="Main navigation">
+      <a href="#workspace" data-nav="workspace" aria-current="page">Workspace</a>
+      <a href="#editor" data-nav="document">Editor</a>
+      <a href="#templates" data-nav="templates">Templates</a>
+      <a id="custom-forms" href="custom-forms.html" aria-label="Custom forms">Forms</a>
+      <a href="#listen" data-nav="radio">Radio</a>
+    </nav>
+    <div class="mast-actions"><button type="button" data-appearance aria-label="Appearance" title="Appearance">Appearance</button><button type="button" data-station>My station</button><button class="about-link" id="about" type="button">About</button></div>
   </div>
-  <nav>
-    <button id="mode" type="button">Edit</button>
-    <button id="newdoc" type="button">New</button>
-    <label class="file">Open<input id="file" type="file" accept=".sbrd,.scribe-asm,application/vnd.scribe"></label>
-    <button id="paste" type="button">Paste base64</button>
-    <button id="scan" type="button">Scan QR</button>
-    <button id="play" type="button">Play</button>
-    <button id="png" type="button">Page PNG</button>
-    <button id="svg" type="button">Page SVG</button>
-    <button id="gpx" type="button" disabled title="Exports routes, waypoints and track geometry, names, comments and elevation. Timestamps, symbols, closed-route flags and other SCRIBE objects are not exported.">GPX geometry only</button>
-    <button id="spice" type="button" disabled>SPICE</button>
-    <button id="save" type="button">Save .sbrd</button>
-    <button id="share" type="button">Share</button>
-    <button id="reply" type="button" disabled aria-describedby="reference-status">Reply</button>
-    <button id="annotate" type="button" disabled aria-describedby="reference-status">Annotate</button>
-    <label class="appearance">Appearance
-      <select id="appearance" aria-label="Appearance">
-        <option value="dark">Dark</option>
-        <option value="light">Light</option>
-        <option value="system">System</option>
-      </select>
-    </label>
-    <button id="about" type="button">About</button>
-  </nav>
 </header>
 <dialog id="about-dlg">
   <h2>About SCRIBE</h2>
@@ -109,43 +65,95 @@
   </ul>
   <form method="dialog"><button>Close</button></form>
 </dialog>
-<section id="tools" hidden>
-  <div id="tool-row"></div>
-  <div id="swatches"></div>
-  <label class="chk"><input id="snap" type="checkbox" checked> Snap</label>
-  <label>Grid <input id="grid" type="number" min="1" max="64" value="8"></label>
-  <button id="undo" type="button">Undo</button>
-  <button id="redo" type="button">Redo</button>
-  <button id="del" type="button">Delete</button>
-</section>
-<section id="examples">
-  <div class="ex-head">
-    <h2>Examples</h2>
-    <p>Built-in gallery. Each card opens in the same app, then switches to Edit.</p>
-    <label>Category <select id="ex-filter"><option value="">All</option></select></label>
-  </div>
-  <div id="ex-grid"></div>
-</section>
-<main>
-  <div id="stage" tabindex="0">
-    <div id="underlay"></div>
-    <div id="viewport"></div>
-    <svg id="overlay" xmlns="http://www.w3.org/2000/svg"></svg>
-    <p id="empty">Drop a .sbrd file, paste base64, or open one of the samples.</p>
-  </div>
-  <aside>
-    <nav id="page-nav" aria-label="Document pages" hidden>
+<input type="file" id="file" hidden accept=".sbrd,.scribe-asm,application/vnd.scribe">
+<main id="app-main" class="page">
+  <p id="app-error" class="feedback" role="alert" hidden></p>
+  <section id="workspace" aria-labelledby="workspace-title">
+    <div class="page-heading"><h1 id="workspace-title" tabindex="-1">Workspace</h1>
+      <a class="button" id="resume" href="#document" hidden>Resume document</a>
+    </div>
+    <label id="workspace-library" hidden>Saved and favorite items<select id="quick-pick"><option value="">Choose a template or form</option></select></label>
+    <section class="radio-launch" aria-label="Radio modes"><h2>Radio</h2><div class="radio-shortcuts">
+      <a class="button" href="#listen">Listen</a><a class="button" href="#send">Send</a><a class="button" href="#chat">Chat</a></div></section>
+    <div class="launch-grid">
+      <section class="paper launch-card"><h2>Editor</h2><p>Draw or open a SCRIBE document.</p>
+        <div class="actions"><button type="button" id="newdoc" class="primary" disabled>New drawing</button>
+          <button type="button" data-open-file disabled>Open file</button></div>
+        <div class="launch-links"><button type="button" id="paste" disabled>Paste base64</button><button type="button" id="scan" disabled>Scan QR</button></div>
+      </section>
+      <section class="paper launch-card"><h2>Templates</h2><p>Choose a card design, theme, and station details.</p>
+        <a class="button primary" href="#templates">Choose template</a>
+        <div class="launch-links"><a href="#examples">Browse examples</a></div>
+      </section>
+      <section class="paper launch-card forms-launch"><h2>Custom forms</h2><p>Fill a survey or build a reusable form.</p>
+        <a class="button primary" href="custom-forms.html?start=sample">Fill sample survey</a>
+        <div class="launch-links"><a href="custom-forms.html?start=saved">Saved responses</a><a href="custom-forms.html?start=design">Design a form</a></div>
+      </section>
+    </div>
+    <section class="home-examples">
+      <div class="section-heading"><h2>Featured examples</h2><a href="#examples">Browse all <span aria-hidden="true">→</span></a></div>
+      <div id="featured-grid" class="gallery-grid"></div>
+    </section>
+  </section>
+  <section id="examples" aria-labelledby="examples-title" hidden>
+    <div class="page-heading"><h1 id="examples-title" tabindex="-1">Examples</h1><span id="ex-count" role="status"></span></div>
+    <div class="filters"><label>Find an example<input id="ex-search" type="search" placeholder="Search names or descriptions"></label>
+    <label>Category<select id="ex-filter"><option value="">All categories</option></select></label></div>
+    <div id="ex-grid" class="gallery-grid"></div>
+  </section>
+  <section id="templates" aria-labelledby="templates-title" hidden>
+    <div class="page-heading"><h1 id="templates-title" tabindex="-1">Templates</h1><a href="#examples">Browse examples</a></div>
+    <div class="preset-bar"><label>Saved and favorite templates<select id="preset-choice"><option value="">Choose a saved setup</option></select></label>
+      <button id="remove-preset" type="button" disabled>Remove setup</button></div>
+    <div class="template-layout">
+      <section class="paper template-form"><h2>Starter card</h2>
+        <label>Find a template<input type="search" id="template-search" placeholder="POTA, classic, portrait…"></label>
+        <label>Template<select id="tpl"></select></label>
+        <div id="contact-fields" class="input-grid"></div>
+        <details id="more-card-fields"><summary>More card fields</summary><div id="other-fields" class="input-grid"></div><div id="qso-rows"></div></details>
+        <details><summary>Station details and style</summary><div class="input-grid">
+          <label>Your callsign<input id="slot-call" placeholder="Your callsign" maxlength="100"></label><label>Operator name<input id="slot-name" maxlength="100"></label>
+          <label>QTH<input id="slot-qth" maxlength="100"></label><label>Grid square<input id="slot-grid" maxlength="12"></label>
+          <label>Theme<select id="theme"></select></label><label>Accent<input id="accent" type="color" value="#c45c26"></label></div>
+          <label class="check"><input id="byref" type="checkbox" checked> Use compact template reference</label>
+        </details>
+        <div class="preset-actions"><label>Setup name<input id="preset-name" maxlength="80" placeholder="Name this setup"></label><button type="button" id="save-preset">Save setup</button><button type="button" id="pin-preset" aria-pressed="false">Favorite</button></div>
+        <div class="template-dock actions"><button id="make-card" type="button" disabled>Open in editor</button><button type="button" class="primary" id="template-send" disabled>Review &amp; send</button></div>
+        <p id="card-status" role="status"></p>
+      </section>
+      <section class="paper template-preview"><h2>Card preview</h2><div id="template-picture"></div><p id="template-description"></p></section>
+    </div>
+  </section>
+  <section id="document" aria-labelledby="document-title" hidden>
+    <div class="page-heading document-heading"><div><span class="mode" id="mode-label">viewer</span><h1 id="document-title" tabindex="-1">Document</h1></div>
+      <div class="actions"><button id="mode" type="button" title="Edit this card">Edit</button><span id="editing-banner" hidden>Editing</span><button id="save" class="primary" type="button">Save .sbrd</button><span id="signature-status" role="status" hidden></span><button id="save-original" type="button" disabled>Save received original</button><button id="share" type="button">Share</button><a id="send-current" class="button" href="#send">Send</a></div>
+    </div>
+    <div class="studio">
+      <div class="canvas-column">
+        <section id="tools" aria-label="Drawing tools" hidden>
+          <label class="tool-picker">Tool<select id="tool-choice" aria-label="Drawing tool"></select></label>
+          <div id="tool-row" aria-label="Drawing tools"></div>
+          <div id="arrow-options" hidden><label>Arrowheads <select id="arrow-head"><option value="single">Single</option><option value="double">Double</option><option value="none">None</option></select></label> <label><input type="checkbox" id="arrow-curved"> Curved shaft</label> <span id="arrow-guide" role="status"></span></div>
+          <div id="label-options" hidden><label>Shape <select id="label-shape"><option value="3">Pill</option><option value="1">Rectangle</option><option value="2">Rounded</option><option value="4">Ellipse</option><option value="5">Circle</option><option value="6">Tag</option></select></label> <label><input type="checkbox" id="label-ink" checked> Auto ink</label></div>
+          <div id="symbol-options" hidden><label>Symbol <select id="symbol-pick"></select></label> <label>Size (sixteenths) <input id="symbol-size" type="number" value="16" min="1" max="1024"></label> <label>Rotation (degrees) <input id="symbol-angle" type="number" value="0" min="-360" max="360"></label></div>
+          <button id="freehand-study" type="button">Freehand study</button>
+          <div class="edit-actions"><button type="button" id="undo">Undo</button><button type="button" id="redo">Redo</button><button type="button" id="del">Delete</button><button type="button" id="style-open">Style &amp; grid</button></div>
+        </section>
+        <div id="stage" tabindex="0" role="region" aria-label="Document canvas">
+          <div id="underlay"></div><div id="viewport"></div>
+          <svg id="overlay" xmlns="http://www.w3.org/2000/svg"></svg>
+          <p id="empty">Drop a SCRIBE file here.</p>
+        </div>
+        <p id="file-save-result" role="status"></p>
+        <div class="canvas-footer"><button id="fit" type="button">Fit to view</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><span id="playback" hidden><button id="play" data-play type="button">Play</button> <button data-stop type="button" hidden>Stop</button></span><button type="button" id="reset-view" hidden>Reset to as received</button><button type="button" data-open-file disabled>Open file</button><button type="button" id="finish-path" hidden>Finish path</button><span id="dim-readout"></span></div>
+        <div id="document-text" class="text-copy" hidden><details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
+      <nav id="page-nav" aria-label="Document pages" hidden>
         <button id="page-prev" type="button" disabled>Previous page</button>
         <span id="page-count" role="status"></span>
         <button id="page-next" type="button" disabled>Next page</button>
         <div id="page-links" aria-label="Links from this page"></div>
       </nav>
-    <p id="reference-status" role="status"></p>
-    <section id="reference-panel" aria-labelledby="reference-heading" hidden>
-      <h2 id="reference-heading">Message references</h2>
-      <ul id="reference-list"></ul>
-    </section>
-    <div id="map-detail" hidden>
+        <div id="map-detail" hidden>
       <label>Basemap <select id="basemap">
         <option value="usgs-topo">USGS Topo (online first)</option>
         <option value="usgs-imagery">USGS orthoimagery</option>
@@ -156,52 +164,84 @@
       <button id="save-map-area" type="button">Save this area’s detail offline</button>
       <span id="map-detail-status" role="status"></span>
     </div>
-    <h2>On air</h2>
-    <p id="bytes">—</p>
-    <ul id="chunks"></ul>
-    <h2>Layers</h2>
-    <ul id="layers"></ul>
-    <button id="add-layer" type="button">Add layer</button>
-    <h2>Dictionary</h2>
-    <input id="lookup" type="search" placeholder="Rig, term, or name" autocomplete="off">
-    <p id="lookup-decision"></p>
-    <ul id="lookup-hits"></ul>
-    <button id="lookup-custom" type="button">Keep my wording</button>
-    <button id="dict-update" type="button">Check for updates</button>
-    <button id="tn-pack" type="button">Download Tennessee detail</button>
-    <p id="dict-status"></p>
-    <h2>Starter pack</h2>
-    <label>Template <select id="tpl"></select></label>
-    <label>Theme <select id="theme"></select></label>
-    <label>Accent <input id="accent" type="color" value="#c45c26"></label>
-    <label class="chk"><input id="byref" type="checkbox" checked> Send by reference</label>
-    <input id="slot-call" placeholder="Call" value="N0SIM">
-    <input id="slot-name" placeholder="Name" value="Cameron">
-    <input id="slot-qth" placeholder="QTH" value="Redford, TN">
-    <input id="slot-grid" placeholder="Grid" value="FN42">
-    <button id="make-card" type="button">Make card</button>
-    <h2>Blocks</h2>
-    <div id="blocks"></div>
-    <h2>Gallery templates</h2>
-    <div id="templates"></div>
-    <h2>Thread</h2>
-    <ul id="thread"></ul>
-    <p id="dim-readout"></p>
-<section class="panel" id="browser-radio" hidden>
-        <h2>Handheld radio</h2>
-        <p>On the receiving device, choose Listen and allow microphone access. On the sending device, enter your callsign, hold the radio’s push-to-talk button, then play the bulletin. Release PTT when playback finishes.</p>
-        <label for="radio-call">Transmitting callsign</label>
-        <input id="radio-call" placeholder="Your callsign" autocomplete="off">
-        <button id="radio-send" type="button">Play bulletin</button>
-        <button id="listen" type="button" aria-pressed="false">Listen</button>
-        <p id="rx-status" role="status"></p>
-        <button id="rx-open" type="button" hidden>Open received bulletin</button>
-      </section>
-    <div id="native-radio">
-    <h2>FM bulletin</h2>
-    <p id="fm-coach">Hold the phone speaker against the radio microphone, and the radio speaker against the phone microphone. Keep them close and still, volume up. A cable or Digirig works the same way: that USB device is the sound card, and the radio keys by VOX. This is a one-way bulletin to other stations, not a broadcast.</p>
-    <label>Callsign <input id="fm-call" placeholder="N0SIM" autocomplete="off"></label>
-    <label>Mode <select id="fm-mode">
+      </div>
+      <aside class="inspector">
+        <section id="animation-pane" hidden></section>
+        <nav class="section-switch" aria-label="Document tools">
+          <button type="button" data-panel="details" aria-current="true">Details</button>
+          <button type="button" data-panel="insert">Insert</button>
+          <button type="button" data-panel="dictionary">Dictionary</button>
+        </nav>
+        <div id="details" class="inspect-body">
+          <p id="form-version" role="status" hidden></p><button id="fill-form" type="button">Fill form data</button>
+          <section id="placement" hidden></section>
+          <section id="layer-panel" hidden><div class="section-heading"><h2>Layers</h2><button id="add-layer" type="button">Add layer</button></div><ul id="layers"></ul></section>
+          <section><h2>Document</h2><dl id="meta"></dl><p id="bytes"></p>
+            <details><summary>On-air breakdown</summary><ul id="chunks"></ul></details></section>
+          <section><h2>Export page or data</h2><div class="actions"><button id="png" type="button">Page PNG</button><button id="svg" type="button">Page SVG</button>
+            <button id="gpx" type="button" disabled title="Exports routes, waypoints and tracks, names, comments and elevation.">GPX geometry only</button><button id="spice" type="button" disabled>SPICE</button></div></section>
+          <section><h2>Thread</h2><div class="actions"><button id="reply" type="button" disabled aria-describedby="reference-status">Reply</button><button id="annotate" type="button" disabled aria-describedby="reference-status">Annotate</button></div>
+          <p id="reference-status" role="status"></p>
+    <section id="reference-panel" aria-labelledby="reference-heading" hidden>
+      <h2 id="reference-heading">Message references</h2>
+      <ul id="reference-list"></ul>
+    </section>
+          <ul id="thread"></ul></section>
+          <details id="extra-fields" hidden><summary>Extra fields</summary><pre></pre></details>
+          <section><h2>Notices</h2><ul id="notices"></ul></section>
+        </div>
+        <div id="insert" class="inspect-body" hidden>
+          <section><h2>Starter cards</h2><a class="button" href="#templates">Choose template</a></section>
+          <section><h2>Blocks</h2><div id="blocks" class="actions"></div></section>
+          <section><h2>Art</h2><div id="art" class="actions"></div></section>
+          <section><h2>Gallery templates</h2><div id="gallery-templates" class="actions"></div></section>
+        </div>
+        <div id="dictionary" class="inspect-body" hidden>
+          <section><h2>Dictionary lookup</h2><label>Search the dictionary<input id="lookup" type="search" placeholder="Rig, term, or name" autocomplete="off"></label>
+          <p id="lookup-decision" role="status"></p><ul id="lookup-hits"></ul><button id="lookup-custom" type="button">Keep my wording</button></section>
+          <section><h2>Offline data</h2><div class="actions"><button id="dict-update" type="button">Check for updates</button><button id="tn-pack" type="button">Download Tennessee detail</button></div><p id="dict-status" role="status"></p></section>
+        </div>
+      </aside>
+    </div>
+  </section>
+  <section id="radio" aria-labelledby="radio-title" hidden>
+    <div class="page-heading"><h1 id="radio-title" tabindex="-1">Radio</h1><a href="#document" id="radio-document" hidden>View document</a></div>
+    <nav class="radio-modes" aria-label="Radio modes"><a href="#listen">Listen</a><a href="#send">Send</a><a href="#chat">Chat</a></nav>
+    <nav id="chat-transports" aria-label="Chat transport" class="actions" hidden><a class="button" href="#chat">QUILL</a><a class="button" href="#fm-chat">FM / Rattlegram</a></nav>
+    <div id="quill-mobile" hidden></div>
+    <label id="send-transport-label" hidden>Send via<select id="send-transport"><option value="fm">FM bulletin</option><option value="quill">QUILL</option></select></label>
+    <div class="radio-grid">
+      <section class="paper radio-card">
+        <label id="native-call" hidden>Station callsign<input id="fm-call" placeholder="Your callsign" autocomplete="off"></label>
+        <label id="browser-call" hidden>Transmitting callsign<input id="radio-call" placeholder="Your callsign" autocomplete="off"></label>
+        <div id="receive-mode">
+          <p>Listen for SCRIBE bulletins and Rattlegram text.</p>
+          <span id="listen-slot"><button id="fm-listen" class="primary" type="button" hidden>Listen</button><button id="listen" class="primary" type="button" aria-pressed="false" hidden>Listen</button></span>
+        </div>
+        <div id="send-mode" hidden>
+          <h2>Send a document</h2><p id="radio-source"></p><div id="prepared-actions" class="actions" hidden><a href="#templates">Edit template</a><button id="use-current" type="button">Use open document</button></div><a id="return-response" hidden>Back to answers</a>
+          <div class="actions"><button data-open-file type="button" disabled>Choose file</button><a class="button" href="#templates">Use a template</a><a class="button" href="custom-forms.html">Use a form</a></div>
+          <p id="browser-ptt">Hold push-to-talk on the radio while the bulletin plays. Release when playback finishes.</p>
+          <button id="fm-send" class="primary" type="button" hidden>Send bulletin</button><button id="radio-send" class="primary" type="button" hidden>Play bulletin</button>
+          <div id="quill-send" hidden><p id="quill-send-state" role="status"></p><label>Destination station<select id="quill-to"></select></label>
+            <button type="button" id="quill-submit" class="primary" disabled>QUILL send unavailable</button>
+            <button type="button" id="quill-start">Start replay</button><button type="button" id="quill-last" disabled>View last simulated card</button>
+            <p id="quill-send-result" role="status"></p></div>
+          <p id="fm-airtime" hidden>Open a message to estimate airtime.</p>
+        </div>
+        <div id="chat-mode" hidden>
+          <h2>Rattlegram chat</h2>
+          <p id="chat-help"></p>
+          <div id="chat-compose" hidden><label>Message<input id="fm-text" placeholder="Write a message" autocomplete="off"></label>
+          <button id="fm-text-send" class="primary" type="button">Send text</button></div>
+          <span id="chat-listen-slot"></span>
+        </div>
+        <p id="fm-status" role="status" hidden></p><p id="rx-status" role="status" hidden></p>
+        <div id="native-settings" hidden>
+          <details><summary>Audio and transmission settings</summary>
+        <p id="fm-coach">Place the phone speaker near the radio microphone and the radio speaker near the phone microphone. With a cable or Digirig, select the USB sound device and key the radio by VOX.</p>
+        <div class="input-grid">
+        <label>Mode <select id="fm-mode">
       <option value="16" selected>85 B robust (mode 16)</option>
       <option value="15">128 B (mode 15)</option>
       <option value="14">170 B (mode 14)</option>
@@ -213,34 +253,39 @@
       <option value="acoustic">Phone against the radio</option>
       <option value="cable">Cable or Digirig (USB audio, VOX)</option>
     </select></label>
-    <p id="fm-airtime">Open a message to estimate airtime.</p>
-    <button id="fm-send" type="button">Send bulletin</button>
-    <button id="fm-tone" type="button">Level-test tone</button>
-    <label>Rattlegram text <input id="fm-text" placeholder="Plain text for the Rattlegram app"></label>
-    <button id="fm-text-send" type="button">Send Rattlegram text</button>
-    <button id="fm-listen" type="button">Listen</button>
-    <button id="fm-end" type="button">End session</button>
-    <p id="fm-status"></p>
-    <div id="fm-listen-panel">
-      <div id="fm-meter" aria-label="Input level"><span></span></div>
-      <canvas id="fm-waterfall" width="288" height="96"></canvas>
-      <p id="fm-frames">frames —</p>
-      <h3>Rattlegram text</h3>
-      <ul id="fm-text-log"></ul>
-      <h3>Received</h3>
-      <ul id="fm-rx-log"></ul>
-    </div></div>
-    <h2>Notices</h2>
-    <ul id="notices"></ul>
-    <h2>Document</h2>
-    <dl id="meta"></dl>
-  </aside>
+        </div><button id="fm-tone" type="button">Level-test tone</button></details>
+          <button type="button" id="fm-end">End session</button>
+        </div>
+      </section>
+      <section class="paper radio-card" id="fm-listen-panel"><h2>Receiver</h2>
+        <div id="native-signal" hidden><div id="fm-meter" aria-label="Input level"><span></span></div><canvas id="fm-waterfall" width="288" height="96" aria-label="Signal waterfall"></canvas><p id="fm-frames">frames —</p></div>
+        <h3>Received bulletins</h3><ul id="fm-rx-log"></ul><button id="rx-open" type="button" disabled>Open received bulletin</button>
+      </section>
+      <section class="paper radio-card" id="chat-history" hidden><h2>Session messages</h2><ul id="fm-text-log" aria-live="polite"></ul></section>
+    </div>
+  </section>
 </main>
+<section id="send-review" aria-labelledby="send-review-title" hidden>
+  <h2 id="send-review-title" tabindex="-1">Review before sending</h2>
+  <p id="review-source"></p><p id="review-info"></p>
+  <div id="review-font-note" class="text-copy" hidden><p>Some characters may be missing from a reader’s display font. The document includes the original text.</p>
+    <details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
+  <select id="review-pages" aria-label="Page to review" hidden></select><div id="review-picture"></div><p id="review-text" dir="auto"></p>
+  <div class="actions"><button type="button" id="review-back">Back</button><button class="primary" type="button" id="review-confirm">Confirm send</button></div>
+</section>
+<dialog id="style-dialog"><h2>Style &amp; grid</h2>
+  <label>Apply color to<select id="color-target"><option value="stroke">Stroke</option><option value="fill">Fill</option></select></label>
+  <div id="swatches"></div>
+  <div class="input-grid"><label>Grid size<input id="grid" type="number" min="1" max="64" value="8"></label><label class="check"><input id="snap" type="checkbox" checked> Snap to grid</label></div>
+  <form method="dialog"><button class="primary">Done</button></form>
+</dialog>
 <div id="cam" hidden>
   <video id="video" playsinline autoplay></video>
   <canvas id="camc" hidden></canvas>
   <button id="camclose" type="button">Close camera</button>
 </div>
+<script src="vendor/jsQR.js"></script>
+<script src="app.js" type="module"></script>
 <script>
 (function () {
   var hidden = false;
@@ -263,7 +308,5 @@
   if (empty) new MutationObserver(hide).observe(empty, {childList: true, characterData: true, subtree: true});
 })();
 </script>
-<script src="vendor/jsQR.js"></script>
-<script src="app.js" type="module"></script>
 </body>
 </html>

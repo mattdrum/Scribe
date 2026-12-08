@@ -1,0 +1,92 @@
+[
+  {
+    "name": "profile_1",
+    "pre_fec_hex": "117c9256",
+    "legacy_context": null,
+    "expect": "compact DATA"
+  },
+  {
+    "name": "profile_2",
+    "pre_fec_hex": "120f89f1",
+    "legacy_context": null,
+    "expect": "ACK"
+  },
+  {
+    "name": "profile_3",
+    "pre_fec_hex": "1386ba61",
+    "legacy_context": null,
+    "expect": "explicit DATA"
+  },
+  {
+    "name": "profile_4",
+    "pre_fec_hex": "1410c089",
+    "legacy_context": null,
+    "expect": "compact heartbeat"
+  },
+  {
+    "name": "profile_5",
+    "pre_fec_hex": "151c3234",
+    "legacy_context": null,
+    "expect": "full heartbeat"
+  },
+  {
+    "name": "ACK_length_with_DATA_profile",
+    "pre_fec_hex": "110fdca2",
+    "legacy_context": null,
+    "expect": "reject"
+  },
+  {
+    "name": "DATA_length_with_ACK_profile",
+    "pre_fec_hex": "127cc705",
+    "legacy_context": null,
+    "expect": "reject"
+  },
+  {
+    "name": "unknown_profile_same_length",
+    "pre_fec_hex": "167c0bc1",
+    "legacy_context": null,
+    "expect": "reject"
+  },
+  {
+    "name": "future_revision",
+    "pre_fec_hex": "217c97c3",
+    "legacy_context": null,
+    "expect": "reject"
+  },
+  {
+    "name": "CRC_failure",
+    "pre_fec_hex": "117c9257",
+    "legacy_context": null,
+    "expect": "reject"
+  },
+  {
+    "name": "old_data_with_grant",
+    "pre_fec_hex": "007ca214",
+    "legacy_context": "compact DATA",
+    "expect": "compact DATA"
+  },
+  {
+    "name": "old_ack_with_context",
+    "pre_fec_hex": "000fece0",
+    "legacy_context": "ACK",
+    "expect": "ACK"
+  },
+  {
+    "name": "old_data_with_wrong_context",
+    "pre_fec_hex": "007ca214",
+    "legacy_context": "ACK",
+    "expect": "reject"
+  },
+  {
+    "name": "old_data_without_context",
+    "pre_fec_hex": "007ca214",
+    "legacy_context": null,
+    "expect": "unclassified"
+  },
+  {
+    "name": "old_ack_without_context",
+    "pre_fec_hex": "000fece0",
+    "legacy_context": null,
+    "expect": "unclassified"
+  }
+]

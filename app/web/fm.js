@@ -1,7 +1,6 @@
 // FM bulletin controls. Audio runs in the desktop or Android shell.
 // Airtime here matches app/fm/src/airtime.rs (SPEC §33).
 
-import * as editor from "./editor.js";
 import { MAX_INPUT_BYTES, checkBase64Size, readBase64Bytes } from "./receive-input.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -16,7 +15,11 @@ let shot = false;
 let shotView = "tx";
 
 
-export function bind(open) {
+let reviewSend, getDocumentBytes, canSend;
+export function bind(open, review, getBytes, validCard) {
+  canSend = validCard;
+  getDocumentBytes = getBytes;
+  reviewSend = review;
   openBytes = open;
   for (const id of ["fm-call", "fm-mode", "fm-parity", "fm-lead", "fm-cw", "fm-path"]) {
     $(id).addEventListener("input", refresh);
@@ -28,6 +31,7 @@ export function bind(open) {
   $("fm-listen").onclick = () => toggleListen();
   $("fm-end").onclick = () => endSession();
   const q = new URLSearchParams(location.search);
+  $("fm-text").addEventListener("input", refresh);
   shot = q.get("fmshot") === "1";
   shotView = q.get("fmview") || "tx";
   const saved = localStorage.getItem("scribe-fm-call");
@@ -69,7 +73,7 @@ function onAirLen(bytes) {
 }
 
 function estimate() {
-  const bytes = editor.fileBytes();
+  const bytes = getDocumentBytes();
   const mode = Number($("fm-mode").value) || 16;
   const parity = Math.max(0, Math.min(15, Number($("fm-parity").value) || 0));
   const lead = Math.max(0, Math.min(16, Math.round((Number($("fm-lead").value) || 0.36) / SYMBOL)));
@@ -81,10 +85,16 @@ function estimate() {
   return { app, data, frames, seconds: (lead + 7 * frames) * SYMBOL, mode, parity, lead };
 }
 
+export function updateAirtime() { refresh(); }
+
 function refresh() {
   localStorage.setItem("scribe-fm-call", callsign());
   let a = null;
   try { a = estimate(); } catch (e) { a = null; }
+  $("fm-send").disabled = !a || !canSend() || !callsign() || a.data > 64;
+  $("fm-send").dataset.reason = !a || !canSend() ? "Open a valid card" : !callsign() ? "Enter your callsign" : "The card exceeds 64 data frames";
+  $("fm-text-send").disabled = !callsign() || !$("fm-text").value.trim() || new TextEncoder().encode($("fm-text").value).length > 170;
+  $("fm-listen").disabled = !listening && !callsign();
   const path = $("fm-path").value === "cable"
     ? "Cable or Digirig: set that USB device as the system sound input and output. The radio still keys by VOX."
     : "Phone against the radio: speaker to mic, mic to speaker.";
@@ -118,20 +128,31 @@ function status(text) {
 
 async function sendBulletin() {
   refresh();
-  const bytes = editor.fileBytes();
+  const bytes = getDocumentBytes();
   if (!callsign()) { status("Enter the station callsign. A suffix such as /P is carried in the payload."); return; }
   if (!bytes.length) { status("Open or draw a message first."); return; }
   try {
-    status(await invoke("transmit", { ...opts(), documentB64: b64(bytes) }));
+    const options = opts();
+    const air = estimate();
+    if (air.data > 64) { status("This document exceeds 64 data frames in the selected mode. Choose a larger mode or shorten the document."); return; }
+    const mode = $("fm-mode").selectedOptions[0].text + " · " + air.seconds.toFixed(1) + " s estimated airtime";
+    if (!await reviewSend({bytes, call: options.callsign, mode, action: "Send bulletin"})) return;
+    status(await invoke("transmit", { ...options, documentB64: b64(bytes) }));
   } catch (e) { status(e.message || String(e)); }
 }
 
 async function sendText() {
   if (!callsign()) { status("Enter the station callsign."); return; }
   const text = $("fm-text").value;
-  if (!text) { status("Type the Rattlegram text to send."); return; }
+  if (!text.trim()) { status("Type the Rattlegram text to send."); return; }
+  if (new TextEncoder().encode(text).length > 170) { status("Rattlegram text can contain up to 170 bytes."); return; }
   try {
-    status(await invoke("transmit_text", { callsign: callsign(), text, leadS: opts().leadS, cw: opts().cw }));
+    const {callsign: call, leadS, cw} = opts();
+    if (!await reviewSend({text, call, mode: "Rattlegram", action: "Send text"})) return;
+    status(await invoke("transmit_text", {callsign: call, text, leadS, cw}));
+    chatMessage(call + " (you)", text);
+    if ($("fm-text").value === text) $("fm-text").value = "";
+    refresh();
   } catch (e) { status(e.message || String(e)); }
 }
 
@@ -179,6 +200,7 @@ async function poll() {
   let out;
   try { out = await invoke("poll"); }
   catch (e) { return; }
+  if (!out) return;
   const bar = $("fm-meter").firstElementChild;
   bar.style.width = Math.round((out.level || 0) * 100) + "%";
   $("fm-frames").textContent = out.frames || "frames —";
@@ -189,7 +211,7 @@ async function poll() {
     stopPoll();
   }
   for (const ev of out.events || []) {
-    if (ev.kind === "text") push($("fm-text-log"), `${ev.call}: ${ev.text}`);
+    if (ev.kind === "text") chatMessage(ev.call, ev.text);
     else if (ev.kind === "status") status(ev.text);
     else if (ev.kind === "bulletin") {
       if (!ev.b64) continue;
@@ -214,7 +236,7 @@ async function poll() {
           const file = new Uint8Array(MAGIC.length + stream.byteLength);
           file.set(MAGIC);
           file.set(stream, MAGIC.length);
-          await openBytes(file, ev.call.replace(/[^\w.-]+/g, "") + ".sbrd");
+          if (!await openBytes(file, ev.call.replace(/[^\w.-]+/g, "") + ".sbrd")) return;
           status("Opened a bulletin from " + ev.call + ".");
         } catch (error) { status(error.message || String(error)); }
       };
@@ -224,6 +246,12 @@ async function poll() {
   }
 }
 
+export function chatMessage(call, text) {
+  const item = push($("fm-text-log"), "");
+  const sender = document.createElement("strong");
+  sender.textContent = call;
+  item.append(sender, document.createTextNode(text));
+}
 function push(list, text) {
   const li = document.createElement("li");
   li.textContent = text;
@@ -251,8 +279,6 @@ function drawRow(row) {
 }
 
 function preview() {
-  const examples = document.getElementById("examples");
-  if (examples) examples.hidden = true;
   if (!$("fm-call").value) $("fm-call").value = "N0SIM/P";
   $("fm-parity").value = "1";
   try {
@@ -272,10 +298,5 @@ function preview() {
   push($("fm-rx-log"), "N0SIM/P bulletin 7/8 (60)");
   status("Listening. Hold the phone against the radio speaker.");
   $("fm-listen").textContent = "Stop listening";
-  const target = document.getElementById(shotView === "listen" ? "fm-waterfall" : "fm-coach");
-  const aside = document.querySelector("aside");
-  if (target && aside) {
-    const y = target.getBoundingClientRect().top - aside.getBoundingClientRect().top + aside.scrollTop;
-    aside.scrollTop = Math.max(0, y - 12);
-  }
+  if (shotView !== "listen") $("fm-coach").closest("details").open = true;
 }

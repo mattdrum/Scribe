@@ -1,7 +1,16 @@
-[
-  {"code": 0, "grid": "AA00"},
-  {"code": 32399, "grid": "RR99"},
-  {"code": 32400, "grid": "AA00aa"},
-  {"code": 18694799, "grid": "RR99xx"},
-  {"code": 18694800, "grid": null}
-]
+{
+  "wire": [
+    {"grid": "AA00",     "code": 0,          "slots_hex": "011000"},
+    {"grid": "FN31",     "code": 10331,      "slots_hex": "0110db50"},
+    {"grid": "RR99",     "code": 32399,      "slots_hex": "01108ffd01"},
+    {"grid": "AA00aa",   "code": 32400,      "slots_hex": "011090fd01"},
+    {"grid": "FN31pr",   "code": 5983433,    "slots_hex": "0110c999ed02"},
+    {"grid": "RR99xx",   "code": 18694799,   "slots_hex": "01108f85f508"},
+    {"grid": "AA00aa00", "code": 18694800,   "slots_hex": "01109085f508"},
+    {"grid": "FN31pr00", "code": 613798100,  "slots_hex": "0110d4a1d7a402"},
+    {"grid": "FN31pr01", "code": 613798101,  "slots_hex": "0110d5a1d7a402", "input": "fn31PR01"},
+    {"grid": "RR99xx99", "code": 1884934799, "slots_hex": "01108fa5e78207"},
+    {"grid": null,       "code": 1884934800, "slots_hex": "011090a5e78207"}
+  ],
+  "invalid_text": ["FN3", "FN31p", "FN31pr0", "FN31pr0000", "SN31", "FN3A", "FN31py00", "FN31pr0X", "FN３1", "FN31pr０0"]
+}

@@ -52,7 +52,8 @@ def text_width(font: int, s: str, size: float) -> float:
 class Ctx:
     """Drawing context: a Builder plus a theme, slot values and a mode (fill | compile | overlay)."""
 
-    def __init__(self, W, H, theme, mode="fill", slots=None):
+    def __init__(self, W, H, theme, mode="fill", slots=None, *, pack_version=None):
+        self.pack_version = pack_version
         self.W, self.H, self.mode = W, H, mode
         self.th = theme
         self.slots = slots or {}
@@ -669,6 +670,19 @@ def badge(cx, x, y, w, h, kind="pota"):
                       "contest": ("trophy", "CONTEST", "{contest}"), "dx": ("globe", "DX", "{dxcc}"),
                       "meet": ("people", "EYEBALL", "{event}"), "swl": ("headphones", "SWL", "{heard}"),
                       "xmas": ("gift", "HAPPY", "{year}")}[kind]
+    if cx.pack_version != 1:
+        reference = expand_field(fmt, cx.flat)
+        label_height = min(16, h / 5) if reference else 0
+        r = min(w - 4, h - label_height - 4) / 2
+        centre_x, centre_y = x + w / 2, y + (h - label_height) / 2
+        cx.circle(centre_x, centre_y, r, fill="paper", stroke="ink", width=1.5)
+        cx.icon(icon, centre_x, centre_y - r * 0.18, r * 1.10, "ink", "accent")
+        cx.text(centre_x, centre_y + r * 0.57, cap, style="head", color="ink",
+                size=max(3, min(9, r * 0.38)), align="c", valign="mid")
+        if reference:
+            cx.text(centre_x, y + h - label_height / 2, fmt, style="head", color="ink",
+                    size=9, align="c", valign="mid", maxchars=12, maxw=w-6)
+        return
     r = min(w, h * 0.78) / 2
     cxm, cym = x + w / 2, y + r + 1
     cx.circle(cxm, cym, r, fill="accent", stroke="hilite", width=2.5)

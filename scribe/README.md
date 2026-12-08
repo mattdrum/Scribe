@@ -1,4 +1,10 @@
-# SCRIBE: the format (reference implementation, spec, samples, measurements)
+# SCRIBE reference implementation
+
+<img src="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/scribe-icon/icon-192.png" alt="SCRIBE logo" width="72" height="72">
+
+[Download the SCRIBE logo source](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/scribe-icon/scribe-icon.sbrd).
+
+[Project guide](../docs/wiki/Home.md) · [Examples](../docs/wiki/Samples-Gallery.md) · [Format reference](../docs/wiki/Format-Reference.md)
 
 SCRIBE (Symbolic Compact Radio Instruction-Based Exchange) is a general-purpose ultra-compact multimedia format; amateur radio is its flagship use,
 and QR codes, LoRa/Meshtastic, satellite/IoT links, NFC tags and paper archives are others. The sender transmits compact bytecode and the

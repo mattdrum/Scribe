@@ -1,0 +1,10 @@
+* Colpitts oscillator (CC0)
+V1 +12V 0 12
+R1 +12V B 47k
+R2 B 0 10k
+Q1 +12V B E Q2N3904
+L1 B 0 4.7u
+C1 B E 1n
+C2 E 0 4n7
+R4 E 0 1k
+.end

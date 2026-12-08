@@ -1,0 +1,76 @@
+name: QUILL fixed-pair receiver review
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - tools/sim/quill/cascade/evaluate_recovery.py
+      - .github/workflows/quill-rig-transfer-study.yml
+permissions:
+  contents: read
+jobs:
+  pairs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [cold718_path-10, cold718_blind_path-10, digital_path-10, digital_path-21, digital_path-28, cold718_fast_path-10, digital_step_path-28, cold718_retune_path-10]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      CASE: ${{ matrix.case }}
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.5.5 scipy==1.18.1 numba==0.68.1
+      - name: Compare both receivers on identical IQ
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin aa23744488405464767f1bbfa467007359c471e0
+          git show FETCH_HEAD:quill/modem/hf250.py > "$RUNNER_TEMP/prior.py"
+          sim=tools/sim/quill/cascade/evaluate_recovery.py
+          for bank in 930671 735129; do
+            if [[ "$bank" == 735129 ]]; then
+              if (( SHARD >= 2 )); then continue; fi
+              case "$CASE" in *fast*|*step*|*retune*) continue;; esac
+            fi
+            name="$CASE-$bank-$SHARD.csv"
+            python "$sim" "${CASE%-*}" "${CASE##*-}" "$RUNNER_TEMP/prior.py" \
+              --first "$((128 * SHARD))" --draws 128 --bank "$bank" > "$RUNNER_TEMP/$name"
+            test "$(wc -l < "$RUNNER_TEMP/$name")" -eq 1537
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recovery-${{ matrix.case }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/${{ matrix.case }}-*.csv
+  collect:
+    needs: pairs
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: recovery-*
+          path: trials
+          merge-multiple: true
+      - name: Collect and check the full raw matrix
+        run: |
+          python - <<'PY'
+          import csv, gzip, io
+          from pathlib import Path
+          files = sorted(Path("trials").glob("*.csv"))
+          assert len(files) == 74
+          with open("review-trials.csv.gz", "wb") as out, gzip.GzipFile(filename="", mtime=0, fileobj=out, mode="wb") as gz:
+              for i, path in enumerate(files):
+                  with path.open("rb") as f:
+                      head = f.readline()
+                      if not i:
+                          gz.write(head)
+                      gz.write(f.read())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: complete-recovery
+          path: review-trials.csv.gz

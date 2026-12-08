@@ -1,0 +1,644 @@
+[
+  {
+    "name": "slot_type_str",
+    "type": 1,
+    "slot": 1,
+    "wc": 2,
+    "meaning": "W1AW",
+    "body_hex": "57314157",
+    "slots_hex": "01060457314157"
+  },
+  {
+    "name": "slot_type_grid",
+    "type": 2,
+    "slot": 4,
+    "wc": 0,
+    "meaning": "FN31pr",
+    "body_hex": "c999ed02",
+    "slots_hex": "0110c999ed02"
+  },
+  {
+    "name": "slot_type_date",
+    "type": 3,
+    "slot": 5,
+    "wc": 0,
+    "meaning": "2020-01-02",
+    "body_hex": "01",
+    "slots_hex": "011401"
+  },
+  {
+    "name": "slot_type_utc",
+    "type": 4,
+    "slot": 6,
+    "wc": 0,
+    "meaning": "14:32 UTC",
+    "body_hex": "e806",
+    "slots_hex": "0118e806"
+  },
+  {
+    "name": "slot_type_band",
+    "type": 5,
+    "slot": 7,
+    "wc": 0,
+    "meaning": "20 m",
+    "body_hex": "07",
+    "slots_hex": "011c07"
+  },
+  {
+    "name": "slot_type_mode",
+    "type": 6,
+    "slot": 8,
+    "wc": 0,
+    "meaning": "FT8",
+    "body_hex": "05",
+    "slots_hex": "012005"
+  },
+  {
+    "name": "slot_type_rst",
+    "type": 7,
+    "slot": 9,
+    "wc": 0,
+    "meaning": "-12 dB",
+    "body_hex": "a710",
+    "slots_hex": "0124a710"
+  },
+  {
+    "name": "slot_type_snr",
+    "type": 8,
+    "slot": 20,
+    "wc": 1,
+    "meaning": "-15 dB",
+    "body_hex": "1d",
+    "slots_hex": "01511d"
+  },
+  {
+    "name": "slot_type_freq",
+    "type": 9,
+    "slot": 11,
+    "wc": 0,
+    "meaning": "435.300 MHz",
+    "body_hex": "e8d78902",
+    "slots_hex": "012ce8d78902"
+  },
+  {
+    "name": "slot_type_uint",
+    "type": 10,
+    "slot": 19,
+    "wc": 0,
+    "meaning": "5",
+    "body_hex": "05",
+    "slots_hex": "014c05"
+  },
+  {
+    "name": "slot_type_qslreq",
+    "type": 11,
+    "slot": 44,
+    "wc": 0,
+    "meaning": "QSL via LoTW",
+    "body_hex": "04",
+    "slots_hex": "01b00104"
+  },
+  {
+    "name": "slot_type_qsos",
+    "type": 12,
+    "slot": 34,
+    "wc": 2,
+    "meaning": "1 row: K2XYZ, 14:32, 20 m, FT8, 599/599",
+    "body_hex": "01054b3258595ae8060705d704d704",
+    "slots_hex": "018a010f01054b3258595ae8060705d704d704"
+  },
+  {
+    "name": "slot_type_call",
+    "type": 13,
+    "slot": 111,
+    "wc": 2,
+    "meaning": "WA4XAB",
+    "body_hex": "574134584142",
+    "slots_hex": "01be0306574134584142"
+  },
+  {
+    "name": "slot_type_text",
+    "type": 14,
+    "slot": 118,
+    "wc": 2,
+    "meaning": "literal W1QTH",
+    "body_hex": "000a5731515448",
+    "slots_hex": "01da0307000a5731515448"
+  },
+  {
+    "name": "slot_type_enum",
+    "type": 15,
+    "slot": 92,
+    "wc": 0,
+    "meaning": "slot enum index 1",
+    "body_hex": "01",
+    "slots_hex": "01f00201"
+  },
+  {
+    "name": "slot_type_latlon",
+    "type": 16,
+    "slot": 50,
+    "wc": 2,
+    "meaning": "dateline: 0, +180 degrees",
+    "body_hex": "0080a29511",
+    "slots_hex": "01ca01050080a29511"
+  },
+  {
+    "name": "slot_type_place",
+    "type": 17,
+    "slot": 52,
+    "wc": 0,
+    "meaning": "Connecticut",
+    "body_hex": "8421",
+    "slots_hex": "01d0018421"
+  },
+  {
+    "name": "slot_type_dxcc",
+    "type": 18,
+    "slot": 54,
+    "wc": 0,
+    "meaning": "DXCC 291",
+    "body_hex": "a302",
+    "slots_hex": "01d801a302"
+  },
+  {
+    "name": "slot_type_zone",
+    "type": 19,
+    "slot": 56,
+    "wc": 0,
+    "meaning": "CQ zone 5",
+    "body_hex": "05",
+    "slots_hex": "01e00105"
+  },
+  {
+    "name": "slot_type_potaref",
+    "type": 20,
+    "slot": 62,
+    "wc": 2,
+    "meaning": "prefix escape US, number 00001",
+    "body_hex": "0004555303",
+    "slots_hex": "01fa01050004555303"
+  },
+  {
+    "name": "slot_type_sotaref",
+    "type": 21,
+    "slot": 70,
+    "wc": 2,
+    "meaning": "association index 1, region pair AA, number 1",
+    "body_hex": "010001",
+    "slots_hex": "019a0203010001"
+  },
+  {
+    "name": "slot_type_wwffref",
+    "type": 22,
+    "slot": 71,
+    "wc": 2,
+    "meaning": "program index 1, number 1",
+    "body_hex": "0101",
+    "slots_hex": "019e02020101"
+  },
+  {
+    "name": "slot_type_iotaref",
+    "type": 23,
+    "slot": 72,
+    "wc": 0,
+    "meaning": "continent index 0, number 1",
+    "body_hex": "01",
+    "slots_hex": "01a00201"
+  },
+  {
+    "name": "slot_type_genref",
+    "type": 24,
+    "slot": 73,
+    "wc": 2,
+    "meaning": "custom program and reference, literal W1AW",
+    "body_hex": "0008573141570857314157",
+    "slots_hex": "01a6020b0008573141570857314157"
+  },
+  {
+    "name": "slot_type_serial",
+    "type": 25,
+    "slot": 80,
+    "wc": 0,
+    "meaning": "serial 421",
+    "body_hex": "a503",
+    "slots_hex": "01c002a503"
+  },
+  {
+    "name": "slot_type_section",
+    "type": 26,
+    "slot": 82,
+    "wc": 0,
+    "meaning": "section index 1",
+    "body_hex": "01",
+    "slots_hex": "01c80201"
+  },
+  {
+    "name": "slot_type_ss_exch",
+    "type": 27,
+    "slot": 84,
+    "wc": 2,
+    "meaning": "421, precedence index 1, check 99, section index 1",
+    "body_hex": "a503016301",
+    "slots_hex": "01d20205a503016301"
+  },
+  {
+    "name": "slot_type_fd_exch",
+    "type": 28,
+    "slot": 86,
+    "wc": 2,
+    "meaning": "three transmitters, class index 0, section index 1",
+    "body_hex": "030001",
+    "slots_hex": "01da0203030001"
+  },
+  {
+    "name": "slot_type_cqww_exch",
+    "type": 29,
+    "slot": 88,
+    "wc": 2,
+    "meaning": "59, zone 5",
+    "body_hex": "a30805",
+    "slots_hex": "01e20203a30805"
+  },
+  {
+    "name": "slot_type_gen_exch",
+    "type": 30,
+    "slot": 90,
+    "wc": 2,
+    "meaning": "serial and RST: 12, 599",
+    "body_hex": "030cd704",
+    "slots_hex": "01ea0204030cd704"
+  },
+  {
+    "name": "slot_type_power",
+    "type": 31,
+    "slot": 97,
+    "wc": 0,
+    "meaning": "5 watts",
+    "body_hex": "32",
+    "slots_hex": "01840332"
+  },
+  {
+    "name": "slot_type_equip",
+    "type": 32,
+    "slot": 98,
+    "wc": 0,
+    "meaning": "equipment code 16",
+    "body_hex": "10",
+    "slots_hex": "01880310"
+  },
+  {
+    "name": "slot_type_datetime",
+    "type": 33,
+    "slot": 105,
+    "wc": 0,
+    "meaning": "2020-01-01 00:01Z",
+    "body_hex": "06",
+    "slots_hex": "01a40306"
+  },
+  {
+    "name": "slot_type_duration",
+    "type": 34,
+    "slot": 106,
+    "wc": 0,
+    "meaning": "90 minutes",
+    "body_hex": "5a",
+    "slots_hex": "01a8035a"
+  },
+  {
+    "name": "slot_type_utc_s",
+    "type": 35,
+    "slot": 104,
+    "wc": 0,
+    "meaning": "14:32:15 UTC",
+    "body_hex": "ef9803",
+    "slots_hex": "01a003ef9803"
+  },
+  {
+    "name": "slot_type_qsos2",
+    "type": 36,
+    "slot": 96,
+    "wc": 2,
+    "meaning": "call and UTC: W1AW, 14:32",
+    "body_hex": "03010457314157e806",
+    "slots_hex": "0182030903010457314157e806"
+  },
+  {
+    "name": "slot_type_netci",
+    "type": 37,
+    "slot": 127,
+    "wc": 2,
+    "meaning": "K2XYZ, one traffic, portable and traffic",
+    "body_hex": "054b3258595a0105",
+    "slots_hex": "01fe0308054b3258595a0105"
+  },
+  {
+    "name": "slot_type_prec",
+    "type": 38,
+    "slot": 136,
+    "wc": 0,
+    "meaning": "precedence index 1",
+    "body_hex": "01",
+    "slots_hex": "01a00401"
+  },
+  {
+    "name": "slot_type_hx",
+    "type": 39,
+    "slot": 137,
+    "wc": 0,
+    "meaning": "HXG",
+    "body_hex": "40",
+    "slots_hex": "01a40440"
+  },
+  {
+    "name": "slot_type_arl",
+    "type": 40,
+    "slot": 138,
+    "wc": 0,
+    "meaning": "phrase index 1",
+    "body_hex": "01",
+    "slots_hex": "01a80401"
+  },
+  {
+    "name": "slot_type_form",
+    "type": 41,
+    "slot": 141,
+    "wc": 2,
+    "meaning": "ICS 213 revision 1, field 7 literal W1AW",
+    "body_hex": "0100010107000857314157",
+    "slots_hex": "01b6040b0100010107000857314157"
+  },
+  {
+    "name": "slot_type_temp",
+    "type": 42,
+    "slot": 154,
+    "wc": 1,
+    "meaning": "-4.5 C",
+    "body_hex": "59",
+    "slots_hex": "01e90459"
+  },
+  {
+    "name": "slot_type_wind",
+    "type": 43,
+    "slot": 155,
+    "wc": 2,
+    "meaning": "25 kt, 270 degrees, gust 40 kt",
+    "body_hex": "198e0228",
+    "slots_hex": "01ee0404198e0228"
+  },
+  {
+    "name": "slot_type_pressure",
+    "type": 44,
+    "slot": 156,
+    "wc": 0,
+    "meaning": "1013.2 hPa",
+    "body_hex": "944f",
+    "slots_hex": "01f004944f"
+  },
+  {
+    "name": "slot_type_precip",
+    "type": 45,
+    "slot": 157,
+    "wc": 0,
+    "meaning": "12.7 mm",
+    "body_hex": "7f",
+    "slots_hex": "01f4047f"
+  },
+  {
+    "name": "slot_type_wx_event",
+    "type": 46,
+    "slot": 152,
+    "wc": 0,
+    "meaning": "weather event index 1",
+    "body_hex": "01",
+    "slots_hex": "01e00401"
+  },
+  {
+    "name": "slot_type_hail",
+    "type": 47,
+    "slot": 153,
+    "wc": 0,
+    "meaning": "hail size index 1",
+    "body_hex": "01",
+    "slots_hex": "01e40401"
+  },
+  {
+    "name": "slot_type_aprs_sym",
+    "type": 48,
+    "slot": 162,
+    "wc": 0,
+    "meaning": "overlay A, symbol > ",
+    "body_hex": "be43",
+    "slots_hex": "018805be43"
+  },
+  {
+    "name": "slot_type_course",
+    "type": 49,
+    "slot": 164,
+    "wc": 0,
+    "meaning": "270 degrees",
+    "body_hex": "8e02",
+    "slots_hex": "0190058e02"
+  },
+  {
+    "name": "slot_type_speed",
+    "type": 50,
+    "slot": 165,
+    "wc": 0,
+    "meaning": "72 km/h",
+    "body_hex": "48",
+    "slots_hex": "01940548"
+  },
+  {
+    "name": "slot_type_alt",
+    "type": 51,
+    "slot": 166,
+    "wc": 1,
+    "meaning": "-1 metre",
+    "body_hex": "01",
+    "slots_hex": "01990501"
+  },
+  {
+    "name": "slot_type_url",
+    "type": 52,
+    "slot": 174,
+    "wc": 2,
+    "meaning": "QRZ callsign W1AW",
+    "body_hex": "030857314157",
+    "slots_hex": "01ba0506030857314157"
+  },
+  {
+    "name": "slot_type_qr",
+    "type": 53,
+    "slot": 173,
+    "wc": 2,
+    "meaning": "QR of slot 174",
+    "body_hex": "00ae01",
+    "slots_hex": "01b6050300ae01"
+  },
+  {
+    "name": "slot_type_image",
+    "type": 54,
+    "slot": 171,
+    "wc": 2,
+    "meaning": "cached object, SHA-256 prefix",
+    "body_hex": "04010001020304050607",
+    "slots_hex": "01ae050a04010001020304050607"
+  },
+  {
+    "name": "slot_type_bool",
+    "type": 55,
+    "slot": 78,
+    "wc": 0,
+    "meaning": "true",
+    "body_hex": "01",
+    "slots_hex": "01b80201"
+  },
+  {
+    "name": "slot_type_count",
+    "type": 56,
+    "slot": 77,
+    "wc": 0,
+    "meaning": "17",
+    "body_hex": "11",
+    "slots_hex": "01b40211"
+  },
+  {
+    "name": "slot_type_percent",
+    "type": 57,
+    "slot": 167,
+    "wc": 0,
+    "meaning": "80 percent",
+    "body_hex": "50",
+    "slots_hex": "019c0550"
+  },
+  {
+    "name": "slot_type_volt",
+    "type": 58,
+    "slot": 168,
+    "wc": 0,
+    "meaning": "13.8 volts",
+    "body_hex": "8a01",
+    "slots_hex": "01a0058a01"
+  },
+  {
+    "name": "slot_type_bytes",
+    "type": 59,
+    "slot": 512,
+    "wc": 3,
+    "sem_ver": 0,
+    "meaning": "opaque 00ff",
+    "body_hex": "00ff",
+    "slots_hex": "0183103b030000ff"
+  },
+  {
+    "name": "grid4",
+    "type": 2,
+    "slot": 4,
+    "wc": 0,
+    "meaning": "FN31",
+    "body_hex": "db50",
+    "slots_hex": "0110db50"
+  },
+  {
+    "name": "grid8",
+    "type": 2,
+    "slot": 4,
+    "wc": 0,
+    "meaning": "FN31pr, final digits 00",
+    "body_hex": "d4a1d7a402",
+    "slots_hex": "0110d4a1d7a402"
+  },
+  {
+    "name": "text_term",
+    "type": 14,
+    "slot": 118,
+    "wc": 2,
+    "meaning": "lexicon CQ",
+    "body_hex": "0201",
+    "slots_hex": "01da03020201"
+  },
+  {
+    "name": "image_kind_1",
+    "type": 54,
+    "slot": 171,
+    "wc": 2,
+    "meaning": "image kind 1 index 1",
+    "body_hex": "0101",
+    "slots_hex": "01ae05020101"
+  },
+  {
+    "name": "image_kind_2",
+    "type": 54,
+    "slot": 171,
+    "wc": 2,
+    "meaning": "image kind 2 index 1",
+    "body_hex": "0201",
+    "slots_hex": "01ae05020201"
+  },
+  {
+    "name": "image_kind_3",
+    "type": 54,
+    "slot": 171,
+    "wc": 2,
+    "meaning": "image kind 3 index 1",
+    "body_hex": "0301",
+    "slots_hex": "01ae05020301"
+  },
+  {
+    "name": "image_hash_unknown",
+    "type": 54,
+    "slot": 171,
+    "wc": 2,
+    "meaning": "unknown digest algorithm, preserve as opaque",
+    "body_hex": "04feaa",
+    "slots_hex": "01ae050304feaa"
+  },
+  {
+    "name": "slot_semver_0_unchanged",
+    "type": 51,
+    "slot": 166,
+    "wc": 3,
+    "sem_ver": 0,
+    "meaning": "-1 metre inside typed escape",
+    "body_hex": "01",
+    "slots_hex": "019b0533020001"
+  },
+  {
+    "name": "slot_semver_unknown_skip",
+    "type": 51,
+    "slot": 166,
+    "wc": 3,
+    "sem_ver": 1,
+    "meaning": "unknown version, opaque aa",
+    "body_hex": "aa",
+    "slots_hex": "019b05330201aa"
+  },
+  {
+    "name": "callsign_charset",
+    "type": 13,
+    "slot": 111,
+    "wc": 2,
+    "meaning": "uppercase w1aw on input",
+    "body_hex": "57314157",
+    "slots_hex": "01be030457314157"
+  },
+  {
+    "name": "callsign_invalid",
+    "type": 13,
+    "slot": 111,
+    "wc": 2,
+    "meaning": "invalid on wire: U+FF11 in W1AW",
+    "body_hex": "57efbc914157",
+    "slots_hex": "01be030657efbc914157"
+  },
+  {
+    "name": "utf8_cyrillic_roundtrip",
+    "type": 1,
+    "slot": 3,
+    "wc": 2,
+    "meaning": "Cyrillic transliteration of Newington (free text)",
+    "body_hex": "d09dd18cd18ed0b8d0bdd0b3d182d0bed0bd",
+    "slots_hex": "010e12d09dd18cd18ed0b8d0bdd0b3d182d0bed0bd"
+  }
+]

@@ -1,7 +1,9 @@
 """Python builder API -> SCRIBE Document (list of Chunks)."""
 from __future__ import annotations
 from contextlib import contextmanager
+import warnings
 from . import format as F
+from .animlint import ScribeLintWarning, lint_loop_seams
 from .format import Chunk, DEFAULT_STATE, STD_PALETTE, STD_COLOR_NAMES, PROPS, EASE
 
 NAMED = dict(zip(STD_COLOR_NAMES, STD_PALETTE))
@@ -274,9 +276,13 @@ class Canvas:
         pts = [(round(la * 1e5 / qq) * qq, round(lo * 1e5 / qq) * qq) for la, lo in latlon]
         self.cur.add("GEOPATH", (1 if closed else 0) | (2 if filled else 0), (q, pts))
 
-    def geomark(self, lat, lon, label="", sym=0, **st):
+    def geomark(self, lat, lon, label="", sym=0, *, marker_theme=None, marker_size=13, marker_role=None, underlay=None, boxed=False, **st):
         from .records import e5
         self.style(**st)
+        if marker_theme is not None:
+            from . import mapmarkers
+            return mapmarkers.place(self, sym, lat, lon, marker_size, marker_theme, marker_role,
+                                    geographic=True, label=label, width=st.get("width"), underlay=underlay, boxed=boxed)
         self.cur.add("GEOMARK", e5(lat), e5(lon), sym, label)
 
     def groundtrack(self, oid, start_unix_min, dur_min, step_s=60, **st):
@@ -310,6 +316,11 @@ class Canvas:
         """Dimension annotations (XOP 64, see dims.py) for the 3D view drawn by the preceding draw3d."""
         from . import dims as _d
         self.xop(_d.EXT_ID, _d.encode_items(items))
+
+    def lbox(self, shape="pill", **kw):
+        """Label box style (XOP 70, see lbox.py): the following label-bearing ops are drawn in a box."""
+        from . import lbox as _l
+        self.xop(_l.EXT_ID, _l.encode(shape, **kw))
 
     # 3D
     def lathe(self, mid, profile, segments=12, paint=None, caps=3):
@@ -499,6 +510,10 @@ class Builder(Canvas):
             doc.append(Chunk("u", ops=self._audio.ops()))
         if self.records and "r" in include:
             doc.append(Chunk("r", ops=list(self.records)))
+        notes = lint_loop_seams(doc)
+        doc.authoring_warnings = tuple(notes)
+        for text in notes:
+            warnings.warn(text, ScribeLintWarning, stacklevel=2)
         return doc
 
     def template_chunk(self, tid):

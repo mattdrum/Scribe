@@ -117,6 +117,19 @@ def test_forwarding_preserves_a_cryptographically_signed_prefix():
     assert F.set_caps(signed, remove=0) == signed
 
 
+@pytest.mark.parametrize("alg", [0, 2, 255])
+def test_unsupported_signature_algorithms_skip_ed25519(alg):
+    from unittest.mock import patch
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    from scribe.records import verify_stream
+
+    records = [("SIG", alg, "W1AW", bytes(n), bytes(64)) for n in (8, 32)]
+    wire = RECT + F.frame_chunk(F.Chunk("r", ops=records))
+    with patch.object(Ed25519PublicKey, "from_public_bytes") as ed25519:
+        assert verify_stream(wire, {bytes(8): bytes(32)}) == [("W1AW", False)] * 2
+        ed25519.assert_not_called()
+
+
 def test_damaged_receipt_cannot_create_a_capability_conflict():
     store = R.Store(policy="reject")
     intact = store.add(RECT)

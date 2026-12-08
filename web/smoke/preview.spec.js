@@ -9,9 +9,12 @@ async function drawn(page) {
 
 test("loads a bundled document", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("#bytes")).toContainText("496 bytes");
+  const bytes = readFileSync(new URL("../samples/landing-qsl.sbrd", import.meta.url)).length;
+  await expect(page.locator("#bytes")).toHaveText(`${bytes} bytes`);
   await expect(page.locator("#chunks")).toContainText("D");
   expect(await drawn(page)).toBeGreaterThan(5);
+  await expect(page.locator("#tree")).toContainText("W1AW");
+  await expect(page.locator("#tree")).toContainText("Newington, CT FN31");
   await expect(page.locator("#credit")).toHaveCount(0);
   await expect(page.locator("#picture svg")).toBeVisible();
 });
@@ -20,6 +23,7 @@ test("edits a card and exports the file", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
   const before = await page.locator("#bytes").innerText();
+  await page.getByRole("button", {name:"Edit",exact:true}).click();
   await page.locator("#tools button", { hasText: "Text" }).click();
   await page.locator("#label").fill("ALPHA");
   await page.locator("#view").click({ position: { x: 120, y: 48 } });
@@ -58,8 +62,10 @@ test("the bundled basemap opens without a basemap server", async ({ page }) => {
 
 test("viewer and editor addresses open the same page", async ({ page }) => {
   await page.goto("/viewer.html");
-  await expect(page.locator("#tools")).toBeVisible();
+  await expect(page.getByRole("button", {name:"Edit",exact:true})).toBeEnabled();
+  await expect(page.locator("#tools")).toBeHidden();
   await page.goto("/editor.html");
+  await page.getByRole("button", {name:"Edit",exact:true}).click();
   await expect(page.locator("#tree")).toBeVisible();
   await page.locator("summary", { hasText: "Menu" }).click();
   await expect(page.locator("a", { hasText: "Specification" })).toBeVisible();

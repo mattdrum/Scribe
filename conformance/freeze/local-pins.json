@@ -1,0 +1,283 @@
+{
+  "objects": [
+    {
+      "bytes_utf8": "W1AW",
+      "sha256": "959c59cf037e499fafbda4506f3bcc63aab27c4456e7c7b19a1188c70a0a9d92"
+    },
+    {
+      "bytes_utf8": "K2XYZ",
+      "sha256": "c3003ea8e23985aa541a6e7d98cb7c1ceefd83143e97613af51c0f2b7d59e1ab"
+    }
+  ],
+  "cases": [
+    {
+      "name": "local_lower",
+      "pack": 1,
+      "template": 12288,
+      "payload_hex": "88806001030901959c59cf037e499f00",
+      "expect": "match W1AW object only",
+      "expected_pins": {
+        "template": "official-local-template"
+      }
+    },
+    {
+      "name": "local_upper_unpinned",
+      "pack": 1,
+      "template": 16383,
+      "payload_hex": "08ff7f00",
+      "expect": "unresolved",
+      "expected_pins": {
+        "template": null
+      }
+    },
+    {
+      "name": "local_pack_same_id_other_bytes",
+      "pack": 4096,
+      "template": 27,
+      "payload_hex": "8c80201b01030901c3003ea8e23985aa00",
+      "expect": "match K2XYZ object only",
+      "expected_pins": {
+        "template": "local-qsl-other-bytes"
+      }
+    },
+    {
+      "name": "local_pack_missing_pin",
+      "pack": 4096,
+      "template": 27,
+      "payload_hex": "0c80201b00",
+      "expect": "unresolved",
+      "expected_pins": {
+        "template": null
+      }
+    },
+    {
+      "name": "unsupported_pin",
+      "pack": 4097,
+      "template": 27,
+      "payload_hex": "8c81201b010309fe959c59cf037e499f00",
+      "expect": "unresolved",
+      "expected_pins": {
+        "template": null
+      }
+    },
+    {
+      "name": "duplicate_pin",
+      "pack": 4096,
+      "template": 27,
+      "payload_hex": "8c80201b02030901959c59cf037e499f030901c3003ea8e23985aa00",
+      "expect": "unresolved",
+      "expected_pins": {
+        "template": null
+      }
+    },
+    {
+      "name": "explicit_style_theme",
+      "pack": 4096,
+      "template": 27,
+      "payload_hex": "9d80201b010703030901959c59cf037e499f040901c3003ea8e23985aa050901959c59cf037e499f00",
+      "expect": "resolve each within its own kind and set",
+      "expected_pins": {
+        "template": "local-qsl",
+        "style": "local-style",
+        "theme": "local-theme"
+      }
+    },
+    {
+      "name": "explicit_theme_unpinned",
+      "pack": 4096,
+      "template": 27,
+      "payload_hex": "8d80201b0701030901959c59cf037e499f00",
+      "expect": "template hit, theme fallback",
+      "expected_pins": {
+        "template": "local-qsl",
+        "theme": null
+      }
+    },
+    {
+      "name": "local_style_without_pin",
+      "pack": 1,
+      "template": 27,
+      "payload_hex": "181b806000",
+      "expect": "style fallback",
+      "expected_pins": {
+        "style": null
+      }
+    },
+    {
+      "name": "local_style_pinned",
+      "pack": 1,
+      "template": 27,
+      "payload_hex": "981b806001040901959c59cf037e499f00",
+      "expect": "match only pinned style",
+      "expected_pins": {
+        "style": "official-local-style"
+      }
+    },
+    {
+      "name": "local_theme_without_pin",
+      "pack": 1,
+      "template": 27,
+      "payload_hex": "091bff7f00",
+      "expect": "theme fallback",
+      "expected_pins": {
+        "theme": null
+      }
+    },
+    {
+      "name": "local_theme_pinned",
+      "pack": 1,
+      "template": 27,
+      "payload_hex": "891bff7f01050901959c59cf037e499f00",
+      "expect": "match only pinned theme",
+      "expected_pins": {
+        "theme": "official-local-theme"
+      }
+    },
+    {
+      "name": "digest_only_in_another_namespace_or_id",
+      "pack": 1,
+      "template": 12288,
+      "payload_hex": "88806001030901c3003ea8e23985aa00",
+      "expect": "unresolved",
+      "expected_pins": {
+        "template": null
+      }
+    },
+    {
+      "name": "style_digest_only_in_another_set",
+      "pack": 4096,
+      "template": 27,
+      "payload_hex": "9d80201b010703030901959c59cf037e499f040901959c59cf037e499f050901959c59cf037e499f00",
+      "expect": "style fallback",
+      "expected_pins": {
+        "template": "local-qsl",
+        "style": null,
+        "theme": "local-theme"
+      }
+    }
+  ],
+  "cache_cases": [
+    {
+      "same": [
+        "namespace",
+        "kind",
+        "set",
+        "id"
+      ],
+      "different": "hash",
+      "expect": "retain both",
+      "insert": [
+        "local-qsl",
+        "local-qsl-other-bytes"
+      ]
+    },
+    {
+      "same": [
+        "kind",
+        "set",
+        "id",
+        "hash"
+      ],
+      "different": "namespace",
+      "expect": "distinct entries",
+      "insert": [
+        "local-qsl",
+        "master-qsl"
+      ]
+    },
+    {
+      "matches_for_truncated_pin": 2,
+      "expect": "unresolved",
+      "insert": [
+        "local-qsl"
+      ],
+      "synthetic_full_digest": "959c59cf037e499fafbda4506f3bcc63aab27c4456e7c7b19a1188c70a0a9d00"
+    }
+  ],
+  "cache_entries": {
+    "official-local-template": {
+      "namespace": 1,
+      "kind": "template",
+      "set": null,
+      "id": 12288,
+      "algorithm": 1,
+      "sha256": "959c59cf037e499fafbda4506f3bcc63aab27c4456e7c7b19a1188c70a0a9d92"
+    },
+    "local-qsl": {
+      "namespace": 4096,
+      "kind": "template",
+      "set": null,
+      "id": 27,
+      "algorithm": 1,
+      "sha256": "959c59cf037e499fafbda4506f3bcc63aab27c4456e7c7b19a1188c70a0a9d92"
+    },
+    "local-qsl-other-bytes": {
+      "namespace": 4096,
+      "kind": "template",
+      "set": null,
+      "id": 27,
+      "algorithm": 1,
+      "sha256": "c3003ea8e23985aa541a6e7d98cb7c1ceefd83143e97613af51c0f2b7d59e1ab"
+    },
+    "master-qsl": {
+      "namespace": 1,
+      "kind": "template",
+      "set": null,
+      "id": 27,
+      "algorithm": 1,
+      "sha256": "959c59cf037e499fafbda4506f3bcc63aab27c4456e7c7b19a1188c70a0a9d92"
+    },
+    "local-style": {
+      "namespace": 4096,
+      "kind": "style",
+      "set": "QSL",
+      "id": 1,
+      "algorithm": 1,
+      "sha256": "c3003ea8e23985aa541a6e7d98cb7c1ceefd83143e97613af51c0f2b7d59e1ab"
+    },
+    "other-style-set": {
+      "namespace": 4096,
+      "kind": "style",
+      "set": "LOG",
+      "id": 1,
+      "algorithm": 1,
+      "sha256": "959c59cf037e499fafbda4506f3bcc63aab27c4456e7c7b19a1188c70a0a9d92"
+    },
+    "local-theme": {
+      "namespace": 4096,
+      "kind": "theme",
+      "set": null,
+      "id": 7,
+      "algorithm": 1,
+      "sha256": "959c59cf037e499fafbda4506f3bcc63aab27c4456e7c7b19a1188c70a0a9d92"
+    },
+    "official-local-style": {
+      "namespace": 1,
+      "kind": "style",
+      "set": "QSL",
+      "id": 12288,
+      "algorithm": 1,
+      "sha256": "959c59cf037e499fafbda4506f3bcc63aab27c4456e7c7b19a1188c70a0a9d92"
+    },
+    "official-local-theme": {
+      "namespace": 1,
+      "kind": "theme",
+      "set": null,
+      "id": 16383,
+      "algorithm": 1,
+      "sha256": "959c59cf037e499fafbda4506f3bcc63aab27c4456e7c7b19a1188c70a0a9d92"
+    }
+  },
+  "template_style_sets": [
+    {
+      "namespace": 1,
+      "template": 27,
+      "set": "QSL"
+    },
+    {
+      "namespace": 4096,
+      "template": 27,
+      "set": "QSL"
+    }
+  ]
+}

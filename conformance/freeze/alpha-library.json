@@ -1,0 +1,95 @@
+{
+  "name": "alpha_app_bundled_only",
+  "profile": "unsigned, app-bundled only",
+  "inventory": {
+    "format": "scribe-template-library",
+    "manifest_version": 1,
+    "pack_id": 1,
+    "lib_version": 1,
+    "dictionary_id": 7,
+    "dictionary_version": 1,
+    "files": [],
+    "objects": [
+      {
+        "kind": "theme",
+        "id": 7,
+        "version": 1,
+        "size": 8,
+        "hash": {
+          "alg": 1,
+          "digest": "a3c90e3b7448d23d9eacebd0ebf15cae100e21f9b2c688f3f9d238edcd26d67f"
+        }
+      }
+    ]
+  },
+  "theme_utf8": "{\"id\":7}",
+  "damaged_theme_utf8": "{\"id\":8}",
+  "streams_hex": {
+    "ota_reply_verified": "0100017881014501010457314157020803070101a3c90e3b7448d23d9eacebd0ebf15cae100e21f9b2c688f3f9d238edcd26d67f087b226964223a377d018c8f6bfeca3c9ae8406d4b2d48b60cf40ef9399a40c7de98633fa5dd71652db29eda0c1a35e15cb3d4b1427c253602456623b88e97bc1c36c46d7054c8451ae4c1ee38324ccfb5a003e1cb4401012ee1",
+    "ota_reply_unsigned": "01000178374501010457314157020003070101a3c90e3b7448d23d9eacebd0ebf15cae100e21f9b2c688f3f9d238edcd26d67f087b226964223a377dc6df4401012ee1"
+  },
+  "card_pin_sha256_prefix": "a3c90e3b7448d23d",
+  "admission_note": "The app release supplies provenance. External cases have operator confirmation. Refusal leaves the library, provisional cache and trust state unchanged. Preserve card bytes and process the following draw chunk in both streams.",
+  "cases": [
+    {
+      "name": "bundled_inventory",
+      "source": "installed-app",
+      "artifact": "inventory",
+      "expected": "use-bundle"
+    },
+    {
+      "name": "app_update_supplies_theme",
+      "source": "updated-app",
+      "artifact": "theme",
+      "expected": "use-bundle"
+    },
+    {
+      "name": "damaged_bundled_theme",
+      "source": "installed-app",
+      "artifact": "damaged-theme",
+      "expected": "refuse"
+    },
+    {
+      "name": "unsigned_manifest_over_https",
+      "source": "https",
+      "artifact": "inventory",
+      "expected": "refuse"
+    },
+    {
+      "name": "signed_manifest_cannot_bootstrap",
+      "source": "https",
+      "artifact": "initial_release",
+      "expected": "refuse"
+    },
+    {
+      "name": "pinned_theme_over_https",
+      "source": "https",
+      "artifact": "theme",
+      "expected": "refuse"
+    },
+    {
+      "name": "operator_confirmed_import",
+      "source": "file-import",
+      "artifact": "theme",
+      "expected": "refuse"
+    },
+    {
+      "name": "previously_cached_theme",
+      "source": "update-cache",
+      "artifact": "theme",
+      "expected": "refuse"
+    },
+    {
+      "name": "verified_reply_then_draw",
+      "source": "ext-69",
+      "artifact": "ota_reply_verified",
+      "expected": "refuse"
+    },
+    {
+      "name": "unsigned_reply_then_draw",
+      "source": "ext-69",
+      "artifact": "ota_reply_unsigned",
+      "expected": "refuse"
+    }
+  ]
+}

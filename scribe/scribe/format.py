@@ -385,6 +385,18 @@ OPTIONAL_CAP_MASK = ((1 << 30) - 1) & ~((1 << 14) - 1)
 # v1 decoder (XOP, ancillary chunks), so a sender leaves them out unless asked (SPEC 3.1.1). A
 # receiver that understands the content renders it whether or not the bit is set.
 ADVISORY_CAPS = 8192 | 16384 | 32768 | 65536 | 131072 | 262144
+# Decided assignments for the parametric FLAG command (docs/adr/proposed-flag-command.md, 7 Dec 2026):
+# ignorable XOP extension 71, flag library 13, advisory capability bit 2^22 (unset by default).
+# Recorded here only; no encoder or decoder implements FLAG yet, so these are not in CAPS.
+FLAG_XOP_EXT = 71
+FLAG_LIBRARY_ID = 13
+FLAG_CAPABILITY_BIT = 1 << 22
+# Assignments for the label box LBOX (docs/adr/proposed-label-box.md, PR 160; 0.2 numbering plan):
+# alpha carrier XOP extension 70, 0.2 native skippable code 0xD1 (alpha 0xD1 is IMAGE, so the native
+# form is not emitted here), advisory capability bit 2^20 (unset by default).
+LBOX_XOP_EXT = 70
+LBOX_NATIVE_02 = 0xD1
+LBOX_CAPABILITY_BIT = 1 << 20
 DEFAULT_LIBSET = 1
 
 
@@ -1472,6 +1484,7 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
     if header:
         effective = read_header(r, doc, supported, policy, caps_rule)
     warn = list(doc.warnings)
+    refused_library_update = False
     undec = []
     from .notice import SkippedOps
     skipped_ops = SkippedOps()
@@ -1551,7 +1564,15 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                 if t == "X":
                     raise ScribeReject(f"unknown must-understand extension chunk {c.ext_id}")
             doc.append(c)
-            if report is not None:
+            if t == "x" and c.ext_id == 69:
+                # Keep the ancillary bytes for forwarding, without interpreting the object.
+                if not refused_library_update:
+                    from .starter_bundle import BUNDLE_ONLY
+                    warn.append("OTA library object refused. " + BUNDLE_ONLY)
+                    refused_library_update = True
+                if report is not None:
+                    report.append((t, "library-update-refused"))
+            elif report is not None:
                 report.append((t, "ok"))
         except ScribeReject:
             raise

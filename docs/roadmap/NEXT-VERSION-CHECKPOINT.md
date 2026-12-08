@@ -1,0 +1,98 @@
+# Next-version checkpoint
+
+Items deferred from the current release (0.2). New deferrals get appended here, under the matching area.
+
+## Tunes library
+
+Source: draft [#164](https://github.com/mattdrum/Scribe/pull/164), [CHECKPOINT](https://github.com/mattdrum/Scribe/blob/proposal/tunes-library-0.2/proposals/tunes-0.2/CHECKPOINT.md)
+
+- Tunes expansion: parked. 100 tunes are in, including Happy Birthday, with occasions tags.
+- Funeral March of a Marionette (Gounod, 1872): left out because its melody was not checked against a score; re-add only after verifying.
+- Scotland the Brave, bars 9–10: library has "A4 G4 F#4 E4 | E4 D4 E4"; check against the thesession setting (expected A B A F# E | D D E).
+- Brahms' Lullaby, bars 5–8: filled in at a glance from the Commons score; recheck.
+- Londonderry Air: not compared with the 1855 Petrie print; verify.
+- Bluegrass fiddle tunes: not individually checked against a score.
+
+## App signing and store distribution
+
+Source: draft [#165](https://github.com/mattdrum/Scribe/pull/165), [CODE_SIGNING.md](https://github.com/mattdrum/Scribe/blob/feature/free-code-signing/docs/distribution/CODE_SIGNING.md)
+
+- Signing and store work: parked. No release, tag, Store submission or SignPath submission until Matthew says so.
+- SignPath Foundation application: not submitted.
+- MSIX EntryPoint fix: not yet through CI.
+- Licence for the 48 ARRL numbered radiogram texts and 4 Red Cross Safe and Well messages: unknown (no open licence stated).
+
+## 0.2 format
+
+Source: draft [#168](https://github.com/mattdrum/Scribe/pull/168), [vectors list](https://github.com/mattdrum/Scribe/blob/docs/adr-v02-reorganization/docs/adr/v02-reorganization/v02-06-test-vectors-and-release-notes.md)
+
+- 0.2 card conversion and the rebase of PRs 159–162 after ADR #168: held for usage.
+- Vectors to write: CANVAS with `npal` = 0, and H not first.
+- Vectors to write: symbol page resets (chunk start, inside SYMDEF, not saved by PUSH/POP).
+- Vectors to write: waypoint table (index 0 to 48 gives the same symbols as before).
+- Vectors to write: SCHEM flags (hot-type value kinds, ESC forcing, IEC/NOREF/NOVAL/NOEXT).
+- Vectors to write: 3D M3_PRIM face order.
+
+## Label boxes
+
+Source: [#166](https://github.com/mattdrum/Scribe/pull/166), [CHECKPOINT](https://github.com/mattdrum/Scribe/blob/feature/label-box-0.2/CHECKPOINT.md)
+
+- Native 0xD1 emission and decoding: needs the 0.2 grammar (alpha 0xD1 is IMAGE; LBOX rides XOP ext 70 for now).
+- Shape-0 halo: not drawn.
+- Icon in a label: drawn with the symbol's own paint, not the ink.
+- Tail: the box outline is stroked across the base of the tail.
+- Editor Label Box tool: no pointer drag or restyle.
+- One-shot map-label groups: not unioned.
+- Rust/Python map-label placement may differ (collision, multi-line MWPT).
+
+## Fonts
+
+Source: draft [#161](https://github.com/mattdrum/Scribe/pull/161), [CHECKPOINT](https://github.com/mattdrum/Scribe/blob/docs/adr-outline-fonts/CHECKPOINT.md), [ADR §14](https://github.com/mattdrum/Scribe/blob/docs/adr-outline-fonts/docs/adr/proposed-outline-fonts.md)
+
+- Rust/WASM/web outline rendering port (§14 item 8, "follow-up, not now"): Rust and web still draw Hershey for outline ids.
+- Library 11 hash (§14 item 10): covers only the original 5 families, not all 48.
+- `tools/build_outline_font_packs.py`: still writes the old `packs` catalog layout; a rebuild must be followed by `tools/update_outline_catalog.py`.
+
+## Editor
+
+Source: draft [#158](https://github.com/mattdrum/Scribe/pull/158)
+
+- Map overlays (MGRID, MSCALE, MNORTH, MLEGEND): remaining tools.
+- Hatch and pattern fills: remaining tools.
+- Record and score forms: remaining (audio, record and 3D ops are editable as JSON only).
+- Editing an existing Bézier pen path's anchors and handles: not built.
+- Clipping to an arbitrary path (CLIP): only the rectangle clip is built.
+- SPICE export: not built.
+- Template definition editor for new T/F chunks from scratch: not built (FIELD placement and the bundled templates work today).
+- Align/distribute: not built (V1 has no align op; a UI convenience that writes TRANSLATE).
+- Library 5 circuit symbol gaps (SA602, LM386, BS170, 2N2222, multi-crystal filter, logic gates, FETs, measurement instruments): pending a V1 library revision.
+- Editor tester round 4 plus an Android touch pass: held for usage.
+- Desktop station layout (`desktop_workspace`) in the Tauri apps: deferred. The desktop, Android and iOS apps now embed the website editor (`web/dist`, #158); it has the OS open-file and Android save hooks, and the Examples gallery and custom forms, but not the desktop station layout.
+- Custom forms page in the new editor (#158): deferred. It is the old Workspace page copied as is, so its header still says "Workspace" and links to the old #editor/#templates/#listen views.
+- Two-file examples `qsl_fields` and `winlink_fields` (#158): deferred. The new editor opens only the main file, not their separate template file.
+
+## ADIF to QSO report
+
+Source: draft [#167](https://github.com/mattdrum/Scribe/pull/167), [CHECKPOINT](https://github.com/mattdrum/Scribe/blob/feature/adif-qso-generator/CHECKPOINT.md)
+
+- LBOX labels on ADIF report cards: plain MTEXT labels by default until LBOX lands.
+- Import ADIF in the editor: not added (no File menu on main).
+
+## 3D import and object library
+
+Source: [CHECKPOINT](https://github.com/mattdrum/Scribe/blob/draft/import3d-library/research/import3d-draft/CHECKPOINT.md) (branch `draft/import3d-library`)
+
+- 3D import and object library: waits on Steward.
+- Library paint plans with named groups: TODO.
+- Compound costs and explode: TODO.
+- Contact sheets (library, primitives, glass/glow): TODO.
+- Design record: TODO (a draft exists).
+- Draft branch push: TODO.
+
+## Branding (Night Field)
+
+Source: draft [#79](https://github.com/mattdrum/Scribe/pull/79)
+
+- Pen fix (middle stroke of the S passes in front of the pen barrel): in progress; Matthew to approve previews first.
+- Regenerate every platform's icons and splash after the pen fix lands: waiting on the fix and approval.
+- Merge main into #79 (no force push), get green, then merge: waiting on the regenerated assets.

@@ -1,0 +1,22 @@
+:root {
+  --brand-bg: #173d33; --brand-ink: #173d33; --brand-highlight: #e0ed9c; --brand-tint: #e7eee3;
+}
+:root[data-palette=marine] { --brand-bg:#16445c; --brand-ink:#14536a; --brand-highlight:#92d9ef; --brand-tint:#e3eef3; }
+:root[data-palette=plum] { --brand-bg:#573651; --brand-ink:#693563; --brand-highlight:#edbbdf; --brand-tint:#f0e6ef; }
+:root[data-palette=amber] { --brand-bg:#573d20; --brand-ink:#704718; --brand-highlight:#f4d393; --brand-tint:#f2eadb; }
+:root[data-mode=dark] { --brand-ink:#addfbb; --brand-tint:#22382c; }
+:root[data-mode=dark][data-palette=marine] { --brand-ink:#a0d8ed; --brand-tint:#233847; }
+:root[data-mode=dark][data-palette=plum] { --brand-ink:#e6b9e3; --brand-tint:#382d3a; }
+:root[data-mode=dark][data-palette=amber] { --brand-ink:#efd392; --brand-tint:#3a3326; }
+.appearance-dialog { max-width: 30rem; width: calc(100% - 2rem); padding: 1.25rem; border-radius: .65rem; }
+.appearance-dialog form { display: grid; gap: .85rem; }
+.appearance-dialog label { display: grid; }
+.appearance-dialog button { justify-self: start; }
+.appearance-dialog p:empty { display: none; }
+[data-appearance]::before { content: "◐"; margin-right: .35em; }
+@media (max-width: 420px) {
+  .mast-actions [data-appearance] { width: 44px; height: 44px; font-size: 0; }
+  .mast-actions [data-appearance]::before { font-size: 1.2rem; margin: 0; }
+}
+
+button:disabled { opacity: .55; filter: grayscale(1); cursor: default; }

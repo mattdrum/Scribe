@@ -1,0 +1,273 @@
+{
+  "id": "X2-01",
+  "title": "The binder and its return receipt",
+  "objects": [
+    {
+      "key": "message",
+      "author": "KA0XTT",
+      "kind": "card",
+      "body": "EXERCISE. Blue binder ready at base.",
+      "id8": "cf09a4d5fa1d135d",
+      "digest": "cf09a4d5fa1d135d48cfc938732fe4563a6612c959772e5f742eab94de2e3004",
+      "sha256": "5b02fede485f9cef85151ac9e0d4415c493ce620846e9d620045a8ec5ddcf1a7",
+      "bytes": 165,
+      "stream_b64": "AaEIAXIKoAEDDEtBMFhUVLmdSAWQA4wBASzzRBcAYAoeJUHwbwWUL0JYidvkZzyJUmoWUInbcmuqAQxLQTBYVFQgw0OKxNTusLNiVzDDUKKVO+k0aEfuUbskojANbnoqMjFAqN6J7p5GW7OdHR2pSzdtOrJWvKvQBJSXNeXZAEhbZosWYZWTTGtEgnJp+5ZcQL/eI4oA0t4sfJL6xYNOgxr0AZ7H",
+      "signature": "valid fixture Ed25519",
+      "refs": []
+    },
+    {
+      "key": "human-receipt",
+      "author": "KD5XHJ",
+      "kind": "human receipt",
+      "body": "Copied the blue binder message at the exercise desk.",
+      "id8": "851d4d7ac55b7e30",
+      "digest": "851d4d7ac55b7e3077415f23e378623cd08e8d09956326af127d6f328a0be48d",
+      "sha256": "abcb938e76d360accb4e6eb76227ca97d5dc87c507d93404685171d299681545",
+      "bytes": 182,
+      "stream_b64": "AaEIAXAJmM8JpNX6HRNdru9yCqABAwxLRDVYSEqTbkgFkAOMAQEs80QbAGAKHi0+tcPWMO9d32Ye4fYrMpsin8ICsOCQQX1ya6oBDEtENVhISiDlWn/Z5SFy8OC9Mc+bAaxoGUTj772d9A+LZ7rMZJuPXkDZ6fM6qYlB75e/XKtiRwBiQAJHk5q336IauAIod5VI7gxMTwOrq0vAMrTqKIthIJBcZykoE5ch+YbMi9qqn6EDmVw=",
+      "signature": "valid fixture Ed25519",
+      "refs": [
+        {
+          "relation": "ack",
+          "parent": "message",
+          "id8": "cf09a4d5fa1d135d"
+        }
+      ]
+    }
+  ],
+  "outbound": [
+    {
+      "sender": "KA0XTT",
+      "receiver": "WA4XAB",
+      "medium": "QUILL HF",
+      "object": "message",
+      "origin": "KA0XTT",
+      "limit": 3,
+      "path": [],
+      "wrapper_B": 9,
+      "wrapped_B": 174,
+      "payload_sha256": "5b02fede485f9cef85151ac9e0d4415c493ce620846e9d620045a8ec5ddcf1a7",
+      "signature": "valid fixture Ed25519",
+      "step": 1,
+      "receiver_view": "WA4XAB admits the original, verifies the issuer key and holds the card for mesh.",
+      "remaining_named_relays": 3
+    },
+    {
+      "sender": "WA4XAB",
+      "receiver": "KC2XDE",
+      "medium": "mesh",
+      "object": "message",
+      "origin": "KA0XTT",
+      "limit": 3,
+      "path": [
+        "WA4XAB"
+      ],
+      "wrapper_B": 16,
+      "wrapped_B": 181,
+      "payload_sha256": "5b02fede485f9cef85151ac9e0d4415c493ce620846e9d620045a8ec5ddcf1a7",
+      "signature": "valid fixture Ed25519",
+      "step": 2,
+      "receiver_view": "KC2XDE sees KA0XTT as author and WA4XAB as the received-from station. It queues one VHF delivery.",
+      "remaining_named_relays": 2
+    },
+    {
+      "sender": "KC2XDE",
+      "receiver": "KB7XFG",
+      "medium": "VHF",
+      "object": "message",
+      "origin": "KA0XTT",
+      "limit": 3,
+      "path": [
+        "WA4XAB",
+        "KC2XDE"
+      ],
+      "wrapper_B": 23,
+      "wrapped_B": 188,
+      "payload_sha256": "5b02fede485f9cef85151ac9e0d4415c493ce620846e9d620045a8ec5ddcf1a7",
+      "signature": "valid fixture Ed25519",
+      "step": 3,
+      "receiver_view": "KB7XFG sees the same signed card and two claimed upstream relays. It selects the exercise desk.",
+      "remaining_named_relays": 1
+    },
+    {
+      "sender": "KB7XFG",
+      "receiver": "KD5XHJ",
+      "medium": "mesh",
+      "object": "message",
+      "origin": "KA0XTT",
+      "limit": 3,
+      "path": [
+        "WA4XAB",
+        "KC2XDE",
+        "KB7XFG"
+      ],
+      "wrapper_B": 30,
+      "wrapped_B": 195,
+      "payload_sha256": "5b02fede485f9cef85151ac9e0d4415c493ce620846e9d620045a8ec5ddcf1a7",
+      "signature": "valid fixture Ed25519",
+      "step": 4,
+      "receiver_view": "KD5XHJ admits one original and sees the three-relay route. Forwarding allowance is exhausted. The operator opens the card and chooses Acknowledge.",
+      "remaining_named_relays": 0
+    }
+  ],
+  "receipt_return": [
+    {
+      "sender": "KD5XHJ",
+      "receiver": "KB7XFG",
+      "medium": "mesh",
+      "object": "human-receipt",
+      "origin": "KD5XHJ",
+      "limit": 3,
+      "path": [],
+      "wrapper_B": 9,
+      "wrapped_B": 191,
+      "payload_sha256": "abcb938e76d360accb4e6eb76227ca97d5dc87c507d93404685171d299681545",
+      "signature": "valid fixture Ed25519",
+      "step": 5,
+      "receiver_view": "KB7XFG sees a new signed receipt from KD5XHJ. Its ack resolves to the card already held. It selects the return route.",
+      "remaining_named_relays": 3
+    },
+    {
+      "sender": "KB7XFG",
+      "receiver": "KC2XDE",
+      "medium": "VHF",
+      "object": "human-receipt",
+      "origin": "KD5XHJ",
+      "limit": 3,
+      "path": [
+        "KB7XFG"
+      ],
+      "wrapper_B": 16,
+      "wrapped_B": 198,
+      "payload_sha256": "abcb938e76d360accb4e6eb76227ca97d5dc87c507d93404685171d299681545",
+      "signature": "valid fixture Ed25519",
+      "step": 6,
+      "receiver_view": "KC2XDE verifies the receipt and keeps the card as its parent. It holds one mesh delivery.",
+      "remaining_named_relays": 2
+    },
+    {
+      "sender": "KC2XDE",
+      "receiver": "WA4XAB",
+      "medium": "mesh",
+      "object": "human-receipt",
+      "origin": "KD5XHJ",
+      "limit": 3,
+      "path": [
+        "KB7XFG",
+        "KC2XDE"
+      ],
+      "wrapper_B": 23,
+      "wrapped_B": 205,
+      "payload_sha256": "abcb938e76d360accb4e6eb76227ca97d5dc87c507d93404685171d299681545",
+      "signature": "valid fixture Ed25519",
+      "step": 7,
+      "receiver_view": "WA4XAB verifies the receipt and holds it for the HF grant.",
+      "remaining_named_relays": 1
+    },
+    {
+      "sender": "WA4XAB",
+      "receiver": "KA0XTT",
+      "medium": "QUILL HF",
+      "object": "human-receipt",
+      "origin": "KD5XHJ",
+      "limit": 3,
+      "path": [
+        "KB7XFG",
+        "KC2XDE",
+        "WA4XAB"
+      ],
+      "wrapper_B": 30,
+      "wrapped_B": 212,
+      "payload_sha256": "abcb938e76d360accb4e6eb76227ca97d5dc87c507d93404685171d299681545",
+      "signature": "valid fixture Ed25519",
+      "step": 8,
+      "receiver_view": "KA0XTT verifies the receipt signature, resolves the ack to the sent card and shows human confirmation.",
+      "remaining_named_relays": 0
+    }
+  ],
+  "alternate": {
+    "sender": "WA4XAB",
+    "receiver": "KD5XHJ",
+    "medium": "VHF",
+    "object": "message",
+    "origin": "KA0XTT",
+    "limit": 3,
+    "path": [
+      "WA4XAB"
+    ],
+    "wrapper_B": 16,
+    "wrapped_B": 181,
+    "payload_sha256": "5b02fede485f9cef85151ac9e0d4415c493ce620846e9d620045a8ec5ddcf1a7",
+    "signature": "valid fixture Ed25519",
+    "step": 9,
+    "receiver_view": "Existing binder card and receipt stay in place. Record a second route via WA4XAB. Do not originate a second receipt or pending forward."
+  },
+  "assertions": [
+    "The destination admits one original, verifies its signature, and records both paths.",
+    "A copy containing the local call in its path is ineligible for onward relay.",
+    "Source verifies the returning receipt signature and resolves its ack REF to the same admitted binder object."
+  ],
+  "local_loop_check": {
+    "step": 10,
+    "station": "WA4XAB",
+    "inspected_leg": 4,
+    "object": "message",
+    "operator_action": "Evaluate the overheard transmission for onward relay.",
+    "expected": "Own call already in its path and count equals limit. Hold no forward.",
+    "emitted_B": 0
+  },
+  "fixture_key_pins": {
+    "KA0XTT": "c3438ac4d4eeb0b3625730c350a2953be9346847ee51bb24a2300d6e7a2a3231",
+    "KD5XHJ": "e55a7fd9e52172f0e0bd31cf9b01ac681944e3efbd9df40f8b67bacc649b8f5e"
+  },
+  "wrapper_controls": {
+    "encoding": "Hex starts after the unassigned discriminator. Append the indicated SCRIBE stream. The quoted bytes contain the limit/count and length-prefixed calls.",
+    "object": "message",
+    "receiver": "KD5XHJ",
+    "observed_sender": "KB7XFG",
+    "cases": [
+      {
+        "case": "original final leg",
+        "fields_hex": "33064b413058545406574134584142064b4332584445064b4237584647",
+        "expected": "admit"
+      },
+      {
+        "case": "malformed origin length",
+        "fields_hex": "33ff4b4130585454",
+        "expected": "invalid"
+      },
+      {
+        "case": "declared count consumes part of payload",
+        "fields_hex": "44064b413058545406574134584142064b4332584445064b4237584647",
+        "expected": "invalid"
+      },
+      {
+        "case": "exhausted before destination",
+        "fields_hex": "33064b413058545406574134584142064b4332584445064b4237584647",
+        "expected": "hold",
+        "receiver_is_destination": false
+      },
+      {
+        "case": "forged last transmitter",
+        "fields_hex": "33064b413058545406574134584142064b4332584445064b4533584b4c",
+        "expected": "invalid"
+      },
+      {
+        "case": "upstream path repeats a station",
+        "fields_hex": "33064b41305854540657413458414206574134584142064b4237584647",
+        "expected": "invalid"
+      },
+      {
+        "case": "plausible invented upstream call",
+        "fields_hex": "33064b4130585454064b4533584b4c064b4332584445064b4237584647",
+        "expected": "admit as claimed"
+      },
+      {
+        "case": "second identical arrival",
+        "fields_hex": "33064b413058545406574134584142064b4332584445064b4237584647",
+        "expected": "duplicate",
+        "already_held": true
+      }
+    ]
+  }
+}

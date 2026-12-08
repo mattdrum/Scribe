@@ -30,6 +30,72 @@ def test_keyed_wire_vectors():
         assert not r.more()
 
 
+@pytest.mark.parametrize("case", json.loads((ROOT / "spec/library/family-fallback-vectors.json").read_text()),
+                         ids=lambda case: case["name"])
+def test_frozen_family_fallback(case):
+    pack = tplref.get_pack()
+    raw = bytes.fromhex(case["hex"])
+    ref = tplref.decode(raw)
+    assert ref.slots == {"power_w": 5}
+    assert tplref.encode(ref) == raw
+    alias, theme, title, notice = pack.resolve(ref)
+    if case["template"] is None:
+        assert (alias, theme, title) == (None, 2, "Extra fields")
+    else:
+        direct = tplref.TplRef(case["template"], style=case.get("style"), slots=ref.slots)
+        assert (alias, theme, title) == pack.resolve(direct)[:3]
+    assert "default layout" in notice
+
+
+@pytest.mark.parametrize("case", json.loads((ROOT / "spec/library/receiver-fallback-vectors.json").read_text()),
+                         ids=lambda case: case["name"])
+def test_render_fallbacks_preserve_fields_and_original_wire(case):
+    from scribe.render import render_png
+    raw = bytes.fromhex(case["hex"])
+    chunk = Chunk("x", ext_id=67, data=raw)
+    source = encode(Doc([Chunk("H", w=640, h=408), chunk]))
+    document = decode(source)
+    ref = tplref.find(document)[0]
+    assert tplref.encode(ref) == raw
+    alias, theme, _, notice = tplref.get_pack().resolve(ref)
+    assert (alias, theme) == (case["alias"], case["theme"])
+    assert (case["note"] in notice) if case["note"] else notice is None
+    info = {}
+    render_png(document, info=info)
+    assert [[r["id"], r["label"], r["value"]] for r in info["extra_fields"]] == case["extras"]
+    assert encode(document) == source
+
+
+@pytest.mark.parametrize("case", json.loads((ROOT / "spec/library/tplref-header-vectors.json").read_text()),
+                         ids=lambda case: case["name"])
+def test_keyed_headers(case):
+    spec = dict(case["spec"])
+    spec["switches"] = [tuple(pair) for pair in spec.get("switches", [])]
+    spec["header_ext"] = [(key, bytes.fromhex(body)) for key, body in spec.get("header_ext", [])]
+    expected = tplref.TplRef(**spec)
+    raw = bytes.fromhex(case["hex"])
+    assert tplref.decode(raw) == expected
+    assert tplref.encode(expected) == raw
+
+
+def test_version_zero_and_cached_image_boundaries():
+    with pytest.raises(ValueError, match="version zero"):
+        tplref.decode(bytes.fromhex("48001b00"))
+    with pytest.raises(ValueError, match="version zero"):
+        tplref.encode(tplref.TplRef(27, lib_version=0))
+    for body in ("04", "040100010203040506", "0401000102030405060708"):
+        raw = bytes.fromhex(body)
+        with pytest.raises(ValueError):
+            tplref.decode(bytes.fromhex("080101ae05") + bytes([len(raw)]) + raw)
+    # An unknown algorithm is opaque within its field, even before a known slot.
+    raw = bytes.fromhex("080102ae050304feaa4c05")
+    ref = tplref.decode(raw)
+    assert ref.unknown_slots == [171]
+    assert ref.slots == {"power_w": 5}
+    message = encode(Doc([Chunk("x", ext_id=67, data=raw)]))
+    assert encode(decode(message)) == message
+
+
 def test_alpha_alias_roundtrip():
     for alias in range(1, 27):
         # Historical literal alpha tstr for N0CALL. Independent of today's writer.
@@ -44,6 +110,14 @@ def test_alpha_alias_roundtrip():
         message = encode(doc)
         assert tplref.find(decode(message))[0].slots == ref.slots
         assert encode(decode(message)) == message
+
+
+def test_reply_keeps_opaque_slots_when_a_known_slot_changes():
+    fields = [wire.Field(1, 2, b"W1AW"), wire.Field(201, 2, b"\xff"), wire.Field(1, 2, b"K2XYZ")]
+    ref = tplref.decode(bytes((8, 1)) + wire.encode(fields))
+    ref.slots["call"] = "W1QTH"
+    edited = tplref.decode(tplref.encode(ref))
+    assert edited.received_fields == (*fields[:2], wire.Field(1, 2, b"W1QTH"))
 
 
 def test_slot_registry():

@@ -1,5 +1,13 @@
 # SCRIBE viewer and editor
 
+<img src="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/scribe-icon/icon-192.png" alt="SCRIBE logo" width="72" height="72">
+
+[Download the SCRIBE logo source](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/scribe-icon/scribe-icon.sbrd).
+
+[Project guide](../docs/wiki/Home.md) · [Quick start](../docs/wiki/Getting-Started.md) · [Editor and export scope](../docs/wiki/Editor.md)
+
+The platform notes below describe development and test builds. They are not a guarantee of feature parity or a release announcement.
+
 One codebase for the web, Windows, Linux, macOS, Android, and iOS. The decoder, encoder and renderer are Rust (`app/core`) and compile to WebAssembly. The page in `app/web` is the interface everywhere, with a View/Edit switch. View opens a file, drops one, pastes base64, scans a QR code, plays the timeline and the audio, and exports PNG, SVG, GPX or SPICE. Edit draws on the same document: line, polyline, rect, ellipse, arc, text, arrow, icon, map pin and path, chart, QR, image, and dimension annotations whose labels are measured from the geometry. Selection moves those marks. Layers, the 16-colour palette, undo, redo and grid snap are in the toolbar. Reply and Annotate save a child `.sbrd` with a REF chunk and list the thread. Save, share and the on-air counter use the encoder, so a file that was not edited comes back byte for byte. The dictionary box searches the equipment list and the lexicon as you type. An exact or alias match that is shorter on the air replaces the wording; a close match is only a suggestion; your own wording is kept when you ask for it. Check for updates fetches the dictionary manifest, verifies each file's size and SHA-256, and keeps every version offline. The starter pack (extension 67) has a template picker, a theme picker and an accent override. Send by reference names the template and the slots; send filled bakes the card into ordinary drawing ops. A receiver with the pack draws a by-reference card the same way as the filled card. Without the pack it lists the slots as text. Blocks drop in as their own layer.
 
 The Examples browser is part of the page. It lists the gallery in `samples/gallery` (bundled under `app/web/examples`) by category, with the byte size and the description from that gallery's README. A click renders the file with the WASM core. Thumbnails are only for the grid. The service worker caches the core, the catalog, every `.sbrd`, and every thumbnail, so the PWA works offline after the first load. The Tauri bundles ship the same files, so desktop and mobile are offline too.
@@ -62,7 +70,7 @@ For a two-handheld test of the native apps or website, see the [pre-alpha FM tes
 
 ## Coverage
 
-The core decodes every v1 opcode, both header forms, CRC-16, plain zstd, and dictionary zstd (library 4). Structural tests compare the decoded document with the Python reference for every file in `scribe/samples`. Rendering is drawn to SVG. Pixel tests rasterise that SVG and compare it with the reference PNG. Mean channel error on the checked pictures is under the tolerance in `app/core/tests/render_smoke.rs`.
+The core handles the supported baseline opcodes, both header forms, CRC-16, plain zstd, and dictionary zstd (library 4). An unqualified capability is not promised for every document or runtime. Structural tests compare the decoded document with the Python reference for every file in `scribe/samples`. Rendering is drawn to SVG. Pixel tests rasterise that SVG and compare it with the reference PNG. Mean channel error on the checked pictures is under the tolerance in `app/core/tests/render_smoke.rs`.
 
 | Area | In this viewer |
 |---|---|
@@ -84,7 +92,7 @@ The core decodes every v1 opcode, both header forms, CRC-16, plain zstd, and dic
 | SRTM contours | MLAYER contours use the FN42 1-arcsecond crop, 3×3 smoothed, at the interval in the opcode. Levels match the reference crop. |
 | IMAGE and PATTERN | IMAGE is embedded (PNG, JPEG, WebP, AVIF bytes). PATTERN repeats its tile from the canvas origin. |
 | Ed25519 verify | A signature that carries the 32-byte public key is checked. The picture gets a verified or unverified badge. An 8-byte key id, with no key to look up, stays unverified. |
-| Dictionary chunks (`x` ext 65 equipment, 66 lexicon, 68 form records) | Not decoded yet: skipped by length like any ancillary chunk, so the rest of the picture draws. The Python reference (`scribe/scribe/equip.py`, `lexicon.py`, `forms.py`) is the model for a port. |
+| Typed forms and dictionaries | The browser app-completeness tests exercise ext 68 form labels, values, and missing or mismatched dictionary behavior. This does not establish parity for every dictionary, editor, or device; see the [acceptance scope](../docs/spec/APP-COMPLETENESS.md). |
 
 ## Dictionary updates (SPEC section 32.3)
 
@@ -103,8 +111,8 @@ A viewer that decodes the dictionary chunks keeps its dictionaries current like 
 
 The bundled copies under `spec/` are version 1 of each dictionary and are always available.
 
-QSL cards in the gallery and in `scribe/samples` use callsign N0SIM, name Cameron, Redford, Tennessee, grid FN42.
+For new QSL examples, use an approved fictional station call such as **W1QTH**. Older gallery files are kept as published until their source and previews can be regenerated together.
 
 ### Installing the pre-alpha test builds
 
-Download the artifact for your platform from a completed **SCRIBE viewer** workflow. Each pre-alpha artifact contains an installer and `SHA256SUMS`. The arm64 Android pre-alpha APK is signed with a disposable CI test key. Back up any local work before replacing a build from another run, since Android can require uninstalling the previous build when the signing key changes. These workflow artifacts are for testing.
+Download the artifact for your platform from a completed **SCRIBE viewer** workflow. Each pre-alpha artifact contains an installer and `SHA256SUMS`. The arm64 Android pre-alpha APK is signed with a disposable CI test key. Check the package ID, version, and signing certificate before attempting an in-place update. A build signed by another disposable key is not an update to the installed copy. Do not uninstall an installation with saved forms just to get past a signing conflict. Preserve it and use a spare device or a separately identified test build. These workflow artifacts are for testing.

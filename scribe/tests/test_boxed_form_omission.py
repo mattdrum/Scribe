@@ -37,3 +37,15 @@ def test_boxed_form_marks_omission_without_changing_the_received_answer(line_cou
         assert 10 < baseline <= 10 + height
         assert [entry[0] for entry in field] == rows[:63]
     assert "<path " in svg.svg()
+
+
+@pytest.mark.parametrize(("form", "values"), [
+    (1, {"message": "W" * 300}),
+    (2, {"resources": [["W" * 300]]}),
+])
+def test_sender_warns_about_unrenderable_width_and_preserves_text(form, values):
+    with pytest.warns(UserWarning, match="too wide"):
+        wire = forms.encode(forms.Record(form, values, box=(0, 0, 320, 200)))
+    received = forms.decode(wire)
+    assert ("W" * 300) in str(received.values)
+    assert received.box == (0, 0, 320, 200)

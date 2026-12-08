@@ -16,6 +16,8 @@ all versions side by side, prefers the newest, and falls back to the bundled cop
 blocks decoding. Codes newer than the installed dictionary draw as placeholders with an *Upgrade
 recommended* notice.
 
+**Template library trust amendment.** The template-library master uses the two-key trust section and sequence rules of ADR 0013 §14.2. The alpha policy is **unsigned, app-bundled only**. The installed app supplies the template library, including dictionary 7. Refuse external manifests, cached updates and OTA objects until an app release ships the primary and backup public keys. That later release requires a verified detached signature for independent master updates. The independent dictionary manifest retains its §32.3 layout. [Published manifest schema](../../spec/library/manifest-v1.schema.json)
+
 **Consequences.** Storage grows by one file per version, which is small. No private key lives in the
 repository. A message naming a dictionary never installs it; a dictionary file that arrives over any channel is canonical only if it matches a trusted manifest entry (ADR 0008). Expansion of dictionary
 content is frozen until after the alpha; the framework is not.

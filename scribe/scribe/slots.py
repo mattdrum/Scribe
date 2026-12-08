@@ -5,7 +5,7 @@ Slot ids are global and append-only, so a receiver that has no copy of a templat
 and list ``label: value`` (the graceful fallback of SPEC 31.6). Types fix the wire encoding::
 
     str    u byte count + UTF-8                    callsigns, names, free text, references
-    grid   u    4 chars: g (0..32399); 6 chars: 32400 + g * 576 + sub     Maidenhead locator
+    grid   u    4-, 6- or 8-character Maidenhead locator (ADR 0013 §4)
     date   u    days since 2020-01-01 (UTC)
     utc    u    minutes since 00:00
     band   u    standard BANDS index; class-3 escape for a custom label
@@ -29,7 +29,8 @@ import re
 from . import equip as E
 from . import maps as M
 from . import keyed_slots as wire
-from .resources import RESOURCE_ROOT
+from . import starter_bundle
+from .records import grid_pack, grid_unpack
 from .format import R, W
 
 EPOCH = dt.date(2020, 1, 1)
@@ -91,7 +92,7 @@ SLOTS = {
     48: ("pass_utc", "utc", "Pass UTC", "1844"),
 }
 BY_NAME = {v[0]: (k, v[1], v[2], v[3]) for k, v in SLOTS.items()}
-REGISTRY = json.loads((RESOURCE_ROOT / "spec/library/slot-registry-v1.json").read_text())
+REGISTRY = json.loads(starter_bundle.read_resource(starter_bundle.SLOTS))
 KEYED_SLOTS = {s["id"]: s for s in REGISTRY["slots"]}
 KEYED_NAMES = {s["name"]: s for s in REGISTRY["slots"]}
 TYPES = {t["name"]: t for t in REGISTRY["types"]}
@@ -121,38 +122,29 @@ def mode_index(m) -> int:
     return 0
 
 
+# Each precision occupies its own consecutive range of mixed-radix locators.
+_GRID6_START = 18 * 18 * 10 * 10
+_GRID6_COUNT = _GRID6_START * 24 * 24
+_GRID8_START = _GRID6_START + _GRID6_COUNT
+_GRID_LIMIT = _GRID8_START + _GRID6_COUNT * 100
+
+
 def grid_to_int(g: str) -> int:
     g = g.strip()
-    if len(g) not in (4, 6):
-        raise ValueError(f"grid {g!r}: 4 or 6 characters")
-    f1, f2 = ord(g[0].upper()) - 65, ord(g[1].upper()) - 65
-    s1, s2 = int(g[2]), int(g[3])
-    if not (0 <= f1 < 18 and 0 <= f2 < 18):
-        raise ValueError(f"grid {g!r}")
-    n4 = ((f1 * 18 + f2) * 10 + s1) * 10 + s2
-    if len(g) == 4:
-        return n4
-    e1, e2 = ord(g[4].lower()) - 97, ord(g[5].lower()) - 97
-    if not (0 <= e1 < 24 and 0 <= e2 < 24):
-        raise ValueError(f"grid {g!r}")
-    return 32400 + n4 * 576 + e1 * 24 + e2
+    if not re.fullmatch(r"[A-R]{2}[0-9]{2}(?:[A-X]{2}(?:[0-9]{2})?)?", g, re.ASCII | re.I):
+        raise ValueError(f"invalid 4-, 6- or 8-character grid {g!r}")
+    value, length = grid_pack(g)
+    return value + {4: 0, 6: _GRID6_START, 8: _GRID8_START}[length]
 
 
 def int_to_grid(n: int) -> str:
-    if not 0 <= n < 32400 + 32400 * 576:
+    if not 0 <= n < _GRID_LIMIT:
         raise ValueError("template grid is outside its defined range")
-    if n < 32400:
-        n4, sub = n, None
-    else:
-        n4, sub = divmod(n - 32400, 576)
-    n4, s2 = divmod(n4, 10)
-    n4, s1 = divmod(n4, 10)
-    f1, f2 = divmod(n4, 18)
-    out = f"{chr(65 + f1)}{chr(65 + f2)}{s1}{s2}"
-    if sub is not None:
-        e1, e2 = divmod(sub, 24)
-        out += f"{chr(97 + e1)}{chr(97 + e2)}"
-    return out
+    if n < _GRID6_START:
+        return grid_unpack(n, 4)
+    if n < _GRID8_START:
+        return grid_unpack(n - _GRID6_START, 6)
+    return grid_unpack(n - _GRID8_START, 8)
 
 
 def norm_date(d) -> str:
@@ -205,7 +197,7 @@ def norm(slot: str, v):
         return v
     if t in ("enum", "section", "equip"):
         return v
-    if t == "str":
+    if t in ("str", "image"):
         return str(v)
     if t == "grid":
         g = str(v).strip()
@@ -308,7 +300,13 @@ def _enc_value(w: W, t: str, v):
 
 
 def _dec_value(r: R, t: str, keyed=False):
-    read_string = r.rawstr if keyed else r.str
+    def read_string():
+        if keyed:
+            return r.rawstr()
+        try:
+            return r.str()
+        except UnicodeDecodeError as error:
+            return error.object.hex()
     if t == "str":
         return read_string()
     if t == "grid":
@@ -349,6 +347,9 @@ def _dec_value(r: R, t: str, keyed=False):
     raise KeyError(t)
 
 
+IMAGE_KINDS = ("symbol", "SYMDEF", "IMAGE", "hash")
+
+
 def encode_field(slot, value):
     """Map a semantic value to its canonical registry-v1 wire field."""
     name, sid, t = slot["name"], slot["id"], slot["type"]
@@ -361,6 +362,20 @@ def encode_field(slot, value):
         return wire.Field(sid, 1, int(value))
     if t in ("str", "call"):
         return wire.Field(sid, 2, value.encode("utf-8"))
+    if t == "image":
+        label, _, arg = value.partition(" ")
+        kind = IMAGE_KINDS.index(label) + 1
+        w = W()
+        w.u(kind)
+        if kind == 4:
+            digest = bytes.fromhex(arg)
+            if len(digest) != 8:
+                raise ValueError("expected 8-byte cached image hash")
+            w.u8(1)  # SHA-256, truncated to eight bytes for the image selector
+            w.raw(digest)
+        else:
+            wire._uint(w, int(arg))
+        return wire.Field(sid, 2, bytes(w.b))
     if t in CUSTOM_ENUMS:
         if t == "band":
             index = band_index(value)
@@ -406,12 +421,36 @@ def decode_fields(fields):
         typ = TYPES[t]
         v = field.value
         if t in CUSTOM_ENUMS and isinstance(v, wire.TypedValue) and (v.type_id, v.version) == (typ["id"], 0):
-            value = v.payload.decode("utf-8")
+            try:
+                value = v.payload.decode("utf-8")
+            except UnicodeDecodeError:
+                unknown.append(field.slot_id)
+                continue
         elif field.wire_class != slot.get("wire_class", typ["wire_class"]):
             unknown.append(field.slot_id)
             continue
         elif t in ("str", "call"):
-            value = norm(name, v.decode("utf-8"))
+            try:
+                value = norm(name, v.decode("utf-8"))
+            except UnicodeDecodeError:
+                unknown.append(field.slot_id)
+                continue
+        elif t == "image":
+            body = R(v)
+            kind = body.u()
+            if not 1 <= kind <= len(IMAGE_KINDS):
+                unknown.append(field.slot_id)
+                continue
+            if kind == 4:
+                if body.u8() != 1:
+                    unknown.append(field.slot_id)
+                    continue
+                arg = body.raw(8).hex()
+            else:
+                arg = body.u()
+            if body.more():
+                raise ValueError("trailing image reference bytes")
+            value = f"{IMAGE_KINDS[kind - 1]} {arg}"
         elif t in ("section", "equip", "enum"):
             choices = slot.get("enum", [])
             value = choices[v - 1] if 0 < v <= len(choices) else v
@@ -425,7 +464,11 @@ def decode_fields(fields):
             value = v
         elif t == "qsos":
             body = R(v)
-            value = _dec_value(body, t, keyed=True)
+            try:
+                value = _dec_value(body, t, keyed=True)
+            except UnicodeDecodeError:
+                unknown.append(field.slot_id)
+                continue
             if body.p != body.end:
                 raise ValueError("invalid QSO rows length")
         elif name in BY_NAME or t in {"grid", "date", "utc", "rst", "freq", "uint", "qslreq"}:

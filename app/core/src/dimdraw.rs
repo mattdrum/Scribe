@@ -9,6 +9,10 @@ use crate::view::Interp;
 
 pub(crate) fn draw(it: &mut Interp, items: &[Item]) {
     if it.st.hidden { return; }
+    if it.st.dim_view.is_none() {
+        it.note_once("DIMS_NO_CONTEXT: Dimension annotations require a preceding M3_DRAW in this object.");
+        return;
+    }
     let mut setup = Setup::new();
     for item in items {
         if !it.spend(1) { break; }
@@ -90,12 +94,7 @@ fn unit3(a: (f64, f64, f64)) -> (f64, f64, f64) {
 const AXES: [(f64, f64, f64); 3] = [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)];
 
 fn screen(it: &Interp, p: (f64, f64, f64)) -> (f64, f64) {
-    // A 3D view projects with the model camera. On a flat drawing the anchors are canvas points.
-    if let Some((rot, cx, cy, sc)) = it.d3 {
-        it.scene.project_point(rot, p, cx, cy, sc)
-    } else {
-        (p.0, p.1)
-    }
+    it.st.dim_view.expect("dimension draw requires an active model view").project(p)
 }
 
 fn stroke(it: &mut Interp, pts: &[(f64, f64)], width: f64) {
@@ -146,7 +145,7 @@ fn text(it: &mut Interp, s: &str, x: f64, y: f64, size: f64, align: u8) {
     if s.is_empty() || !label_size_ok(it, s) || !it.spend(s.len()) {
         return;
     }
-    let fid = it.st.font.min(19);
+    let fid = it.st.font;
     // Compute work without constructing glyph or stroke vectors. Allocation
     // can proceed only after all of this label's geometry has been admitted.
     let work = s.chars().fold(0usize, |n, ch| {

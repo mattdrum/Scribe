@@ -1,0 +1,135 @@
+{
+  "profile": "Later app release with signed updates enabled and both trusted keys provisioned (ADR 0013 §8.1).",
+  "styles": [
+    {
+      "definition": {
+        "id": 1,
+        "set": 1,
+        "version": 1
+      },
+      "t_chunk_hex": "540401080801b7be",
+      "size": 36,
+      "sha256": "6e92dc251448c948ac47e61b4b750a1d5f387b383ef55782b47fd16278ecbff6"
+    },
+    {
+      "definition": {
+        "id": 1,
+        "set": 1,
+        "version": 2
+      },
+      "t_chunk_hex": "540501080801002c9c",
+      "size": 37,
+      "sha256": "99ff22aefd42f137fc7f6fb0c27854e65fc7cd20d872e534a15b54dcce673992"
+    }
+  ],
+  "cases": [
+    {
+      "name": "library_nag_when_master_newer",
+      "input": {
+        "installed": 1,
+        "trusted_remote": 2
+      },
+      "expected": {
+        "update_notice": true,
+        "installed": 1
+      }
+    },
+    {
+      "name": "library_hotload_verified",
+      "input": {
+        "installed": 1,
+        "reply": "ota_reply_verified",
+        "missing_theme": 7
+      },
+      "expected": {
+        "rerender": true,
+        "theme": 7,
+        "authoritative": true
+      }
+    },
+    {
+      "name": "library_hotload_unsigned_not_authoritative",
+      "input": {
+        "installed": 1,
+        "reply": "ota_reply_unsigned"
+      },
+      "expected": {
+        "cache": "local-only",
+        "forward_as_master": false
+      }
+    },
+    {
+      "name": "library_pin_style_hash",
+      "input": {
+        "card": "981b01010409016e92dc251448c94800",
+        "available": [
+          "6e92dc251448c948ac47e61b4b750a1d5f387b383ef55782b47fd16278ecbff6",
+          "99ff22aefd42f137fc7f6fb0c27854e65fc7cd20d872e534a15b54dcce673992"
+        ]
+      },
+      "expected": {
+        "selected": "6e92dc251448c948ac47e61b4b750a1d5f387b383ef55782b47fd16278ecbff6",
+        "forward_hex": "981b01010409016e92dc251448c94800"
+      }
+    },
+    {
+      "name": "library_rollback_to_floor",
+      "input": {
+        "card": "981b01010409016e92dc251448c94800",
+        "installed": 2,
+        "floor": 1,
+        "rollback": 1
+      },
+      "expected": {
+        "active": 1,
+        "forward_hex": "981b01010409016e92dc251448c94800",
+        "retain_pins": true,
+        "trust_sequence_decreases": false
+      }
+    },
+    {
+      "name": "withdrawn_object_warn",
+      "input": {
+        "card": "981b01010409016e92dc251448c94800",
+        "style_state": "withdrawn",
+        "cached": true
+      },
+      "expected": {
+        "picker": false,
+        "render_pinned": true,
+        "warn": true,
+        "forward_hex": "981b01010409016e92dc251448c94800"
+      }
+    },
+    {
+      "name": "deprecated_object_renders",
+      "input": {
+        "card": "981b01010409016e92dc251448c94800",
+        "style_state": "deprecated",
+        "cached": true
+      },
+      "expected": {
+        "picker": "marked",
+        "render_pinned": true,
+        "send_allowed": true,
+        "forward_hex": "981b01010409016e92dc251448c94800"
+      }
+    },
+    {
+      "name": "ota_ui_confirm_no_auto",
+      "input": {
+        "events": [
+          "FETCH",
+          "OFFER",
+          "REQUEST",
+          "refresh",
+          "REPLY"
+        ],
+        "operator_confirmation": false
+      },
+      "expected": {
+        "outbound_frames": 0
+      }
+    }
+  ]
+}

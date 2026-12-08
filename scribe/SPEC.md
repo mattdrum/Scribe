@@ -784,7 +784,7 @@ zstd dictionary are never a reason to reject the stream.
 
 ## 15. Maps: waypoints, routes, tracks, areas and map tools
 
-Everything here is *additive* (`scribe/maps.py`, `mapdraw.py`, `mapsyms.py`). Data lives in
+Everything here is *additive* (`scribe/maps.py`, `mapdraw.py`, `mapsyms.py`; `geo_import.py` imports GPX/KML/GeoJSON into these primitives via `scribe geo2sbrd`). Data lives in
 **records** (r chunk, ancillary, like §12). Drawing lives in **map ops** in the D chunk, which refer to
 the records by id and to the nearest preceding MAPVIEW. The receiver computes everything that can be
 computed (leg distances and bearings, areas, ring radii, scale bar, grid lines, coordinate text), so

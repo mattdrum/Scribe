@@ -16,5 +16,7 @@ class ScribeModem {
 
         @JvmStatic external fun nativeFeed(samples: ShortArray, n: Int, rate: Int): Int
         @JvmStatic external fun nativePlayRead(dst: ShortArray): Int
+        /** Current plain-English listen status line. */
+        @JvmStatic external fun nativeListenStatus(): String
     }
 }

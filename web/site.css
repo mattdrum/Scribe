@@ -457,3 +457,6 @@ html:has(#startup:not([hidden])) body { overflow: hidden; }
 }
 html.startup-phone #startup .startup-desktop { display: none; }
 html.startup-phone #startup .startup-phone { display: block; }
+.font-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.7rem; margin: 0.4rem 0; }
+.font-picker label { margin: 0; }
+.font-picker select { max-width: 14rem; }

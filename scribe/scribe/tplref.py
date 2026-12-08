@@ -28,6 +28,7 @@ import brotli
 from . import starter_bundle as bundle
 
 from . import format as F
+from . import outline
 from . import slots as SL
 from . import compact_slots, keyed_slots as wire
 from . import themes as TH
@@ -352,7 +353,9 @@ class Pack:
         alias, theme, _, _ = resolved or self.resolve(ref)
         tm = self.templates[alias]
         t0 = self.compiled[(alias, theme)]
-        t = F.Chunk("T", ops=_apply_overrides(t0.ops, ref.overrides), tid=t0.tid, w=t0.w, h=t0.h, bg=t0.bg)
+        ops = _apply_overrides(t0.ops, ref.overrides)
+        ops = outline.apply_type_style(ops, dict(ref.switches).get(4, 0))
+        t = F.Chunk("T", ops=ops, tid=t0.tid, w=t0.w, h=t0.h, bg=t0.bg)
         flat = SL.flat(ref.slots)
         values = [SL.expand_field(f, flat) for f in tm["fields"]]
         return t, F.Chunk("F", tid=t.tid, tcrc=F.template_crc(t), values=values)

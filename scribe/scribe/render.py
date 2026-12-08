@@ -8,7 +8,7 @@ from itertools import chain, pairwise
 from . import format as F
 from .format import DEFAULT_STATE, STD_PALETTE
 from .geom import PathState
-from . import hershey, notice, raster, textlayout
+from . import hershey, notice, outline, raster, textlayout
 from .r3d import Scene
 
 K = 0.5522847498  # circle cubic constant
@@ -966,7 +966,20 @@ class Interpreter:
         self.budget.cmds += 1
         size = size or st["tsize"]
         ta = st["talign"] if talign is None else talign
-        glyphs = hershey.font(st["font"] if st["font"] < len(F.FONTS) else 0).all_glyphs
+        fid = st["font"]
+        if outline.is_outline_id(fid):
+            face = outline.resolve(fid)
+            if face is None:
+                note = outline.fallback_notice(fid)
+                if note and note not in self.warnings:
+                    self.warnings.append(note)
+                fid = outline.hershey_fallback_id(fid)
+                st = dict(st)
+                st["font"] = fid
+            else:
+                self._outline_text(st, face, x, y, s, ta, size)
+                return
+        glyphs = hershey.font(fid if isinstance(fid, int) and fid < len(F.FONTS) else 0).all_glyphs
         if any(ch not in glyphs for ch in s) and hasattr(self.be, "utext"):
             # Unicode fallback: characters outside the Hershey set use any receiver font
             sp = self.paint(st["tcolor"], st["m"], st["alpha"])
@@ -995,6 +1008,45 @@ class Interpreter:
         self.be.text(tf_segs(m, segs), sp, wpx, tstate,
                      info=(s, x, y, size, ta, st["font"], w) if m == IDENT else None,
                      m=m)
+
+    def _outline_text(self, st, face, x, y, s, ta, size):
+        outline.charge_work(face.fid, s, self.budget.fuel.charge)
+        segs, _w, hershey_chars, utext_chars = outline.layout_run(face, s, x, y, size, ta)
+        m = st["m"]
+        sp = self.paint(st["tcolor"], m, st["alpha"])
+        self.be.clips = st["clips"]
+        if segs:
+            # Filled outlines; WIDTH does not fake bold (the Bold face does).
+            self.be.draw(tf_segs(m, segs), sp, None, 0, st, False)
+        for ch, gx, gy in hershey_chars:
+            self._hershey_char(st, ch, gx, gy, size)
+        if utext_chars and hasattr(self.be, "utext"):
+            # Last resort for a code point in neither table: any receiver font,
+            # same cap height, as already specified for Hershey-missing Unicode.
+            for ch, gx, gy in utext_chars:
+                if self.be.utext(ch, gx, gy, size, 0, sp, m) is False:
+                    note = "Text with an invalid drawing transform is not drawn."
+                    if note not in self.incomplete:
+                        self.incomplete.append(note)
+                    break
+
+    def _hershey_char(self, st, ch, x, y, size):
+        textlayout.charge_strokes(0, ch, self.budget.fuel.charge)
+        lines, _w = hershey.place(0, ch, x, y, size, 0)
+        m = st["m"]
+        sp = self.paint(st["tcolor"], m, st["alpha"])
+        segs = []
+        for ln in lines:
+            segs.append(("M", ln[0]))
+            if len(ln) == 1:
+                segs.append(("L", ln[0]))
+            for p in ln[1:]:
+                segs.append(("L", p))
+        tstate = dict(st)
+        tstate["capjoin"] = 1 | (1 << 2)
+        tstate["dash"] = ()
+        wpx = max(st["width"] / 2, 0.5) * mscale(m)
+        self.be.text(tf_segs(m, segs), sp, wpx, tstate, info=None, m=m)
 
     def over_budget(self):
         """True once the render has drawn MAX_CMDS shapes; the caller stops drawing (SPEC 21)."""
@@ -1337,10 +1389,21 @@ class Interpreter:
         for p, q in zip(pts, pts[1:]):
             cum.append(cum[-1] + math.hypot(q[0] - p[0], q[1] - p[1]))
         Ltot = cum[-1]
-        k = st["tsize"] / hershey.CAP
         fid = st["font"]
-        textlayout.charge_strokes(fid, s, self.budget.fuel.charge)
-        widths = [hershey.advance_width(fid, ch, st["tsize"]) for ch in s]
+        face = outline.resolve(fid) if outline.is_outline_id(fid) else None
+        if outline.is_outline_id(fid) and face is None:
+            note = outline.fallback_notice(fid)
+            if note and note not in self.warnings:
+                self.warnings.append(note)
+            fid = outline.hershey_fallback_id(fid)
+        if face is not None:
+            outline.charge_work(face.fid, s, self.budget.fuel.charge)
+            widths = [face.advance_width(ch, st["tsize"]) for ch in s]
+            k = face.scale(st["tsize"])
+        else:
+            k = st["tsize"] / hershey.CAP
+            textlayout.charge_strokes(fid, s, self.budget.fuel.charge)
+            widths = [hershey.advance_width(fid, ch, st["tsize"]) for ch in s]
         W = sum(widths)
         s0 = offset + (0 if align == 0 else (Ltot - W) / 2 if align == 1 else Ltot - W)
 
@@ -1359,23 +1422,32 @@ class Interpreter:
             return pts[-1], 0.0
         out = []
         pos = s0
+        fill_segs = []
         for ch, wch in zip(s, widths):
             (cx, cy), ang = at(pos + wch / 2)
-            ca, sa = math.cos(ang), math.sin(ang)
-            _, strokes = hershey.text_layout(fid, ch)
-            for stroke in strokes:
-                seg = []
-                for px, py in stroke:
-                    lx, ly = px * k - wch / 2, py * k
-                    seg.append((cx + lx * ca - ly * sa, cy + lx * sa + ly * ca))
-                out.append(("M", seg[0]))
-                out += [("L", p) for p in seg[1:]] or [("L", seg[0])]
+            if face is not None and face.has(ch):
+                fill_segs.extend(outline.glyph_at(face, ch, cx, cy, st["tsize"], ang))
+            else:
+                ca, sa = math.cos(ang), math.sin(ang)
+                use_fid = fid if face is None else 0
+                hk = st["tsize"] / hershey.CAP
+                _, strokes = hershey.text_layout(use_fid, ch)
+                for stroke in strokes:
+                    seg = []
+                    for px, py in stroke:
+                        lx, ly = px * hk - wch / 2, py * hk
+                        seg.append((cx + lx * ca - ly * sa, cy + lx * sa + ly * ca))
+                    out.append(("M", seg[0]))
+                    out += [("L", p) for p in seg[1:]] or [("L", seg[0])]
             pos += wch
         m = st["m"]
-        ts = dict(st); ts["capjoin"] = 5; ts["dash"] = ()
         self.be.clips = st["clips"]
-        self.be.text(tf_segs(m, out), self.paint(st["tcolor"], m, st["alpha"]),
-                     max(st["width"] / 2, 0.5) * mscale(m), ts)
+        paint = self.paint(st["tcolor"], m, st["alpha"])
+        if fill_segs:
+            self.be.draw(tf_segs(m, fill_segs), paint, None, 0, st, False)
+        if out:
+            ts = dict(st); ts["capjoin"] = 5; ts["dash"] = ()
+            self.be.text(tf_segs(m, out), paint, max(st["width"] / 2, 0.5) * mscale(m), ts)
 
     # ------------------------------------------------------------ QR
     def qr(self, st, pos, mod, ecc, data):

@@ -22,7 +22,7 @@ scribe = "scribe.cli:main"
 include = [
   "/pyproject.toml", "/LICENSE", "/scribe/README.md", "/scribe/scribe",
   "/spec/library/manifest-v1.json",
-  "/scribe/lib", "/scribe/dict", "/scribe/layers/dem",
+  "/scribe/lib", "/scribe/fonts", "/scribe/dict", "/scribe/layers/dem",
   "/spec/dictionaries", "/spec/equipment", "/spec/lexicon", "/spec/places",
   "/spec/forms", "/spec/weather", "/spec/phrases", "/spec/starter", "/spec/library/slot-registry-v1.json", "/spec/library/starter-fallbacks.json", "/spec/regions",
 ]
@@ -34,6 +34,8 @@ exclude = ["**/tests/**", "**/transport/results/**"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "scribe/lib" = "scribe/_data/scribe/lib"
+"scribe/fonts/outline-v1" = "scribe/_data/scribe/fonts/outline-v1"
+"scribe/fonts/outline-packs" = "scribe/_data/scribe/fonts/outline-packs"
 "scribe/dict" = "scribe/_data/scribe/dict"
 "scribe/layers/dem" = "scribe/_data/scribe/layers/dem"
 "spec/dictionaries" = "scribe/_data/spec/dictionaries"

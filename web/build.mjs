@@ -71,7 +71,7 @@ mkdirSync(join(dist, "media"));
 copyFileSync(join(web, "media/scribe-social-wide.png"), join(dist, "media/scribe-social-wide.png"));
 copyFileSync(join(web, "media/scribe-quill-lockup.png"), join(dist, "media/scribe-quill-lockup.png"));
 
-for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "manifest.webmanifest", "favicon.ico", "icon.svg", "apple-touch-icon.png", "basemap.json", "site.css", "app.js", "qso-cards.js", "schematic-inspector.js", "circuit-editor.js", "animation.js", "core.js"]) {
+for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "manifest.webmanifest", "favicon.ico", "icon.svg", "apple-touch-icon.png", "basemap.json", "site.css", "app.js", "qso-cards.js", "schematic-inspector.js", "circuit-editor.js", "animation.js", "core.js", "outline-fonts.js"]) {
   copyFileSync(join(web, name), join(dist, name));
 }
 
@@ -81,7 +81,7 @@ for (const asset of ["appearance.css", "form-entry.css", "animation-pane.css", "
 mkdirSync(join(dist, "examples/qsl_card"), {recursive:true});
 copyFileSync(join(root, "app/web/examples/qsl_card/qsl_card.sbrd"), join(dist, "examples/qsl_card/qsl_card.sbrd"));
 copyFileSync(join(root, "app/web/pages.mjs"), join(dist, "pages.mjs"));
-for (const name of ["shape-tools.mjs","editor-model.mjs","document-session.mjs","form-entry.mjs","form-record.mjs","signature-dialog.mjs","placement-properties.mjs"]) {
+for (const name of ["listen-activity.mjs","shape-tools.mjs","editor-model.mjs","document-session.mjs","form-entry.mjs","form-record.mjs","signature-dialog.mjs","placement-properties.mjs"]) {
   copyFileSync(join(root,"app/web",name),join(dist,name));
 }
 writeFileSync(join(dist,"model.js"),'export * from "./editor-model.mjs";\n');

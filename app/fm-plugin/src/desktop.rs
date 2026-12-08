@@ -73,10 +73,13 @@ fn audio_loop(recv: mpsc::Receiver<Cmd>) {
         let cmd = recv.recv_timeout(Duration::from_millis(30));
         match cmd {
             Ok(Cmd::StartInput) => match open_input(&host) {
-                Ok(s) => input = Some(s),
+                Ok((s, name)) => {
+                    input = Some(s);
+                    lock().set_input(&name);
+                }
                 Err(e) => {
                     let mut state = lock();
-                    state.stop_listen();
+                    state.stop_listen_because(&format!("Listening stopped. Microphone: {e}"));
                     state.note(format!("Microphone: {e}"));
                 }
             },
@@ -196,8 +199,9 @@ fn fill(pending: &Mutex<Pending>, data: &mut [f32], channels: usize) {
     }
 }
 
-fn open_input(host: &cpal::Host) -> Result<Stream, String> {
+fn open_input(host: &cpal::Host) -> Result<(Stream, String), String> {
     let device = host.default_input_device().ok_or("No microphone. For a Digirig, select that USB sound device as the system input.")?;
+    let name = device.name().unwrap_or_else(|_| "the default input".into());
     let supported = device.default_input_config().map_err(|e| e.to_string())?;
     let channels = supported.channels().max(1);
     let rate = supported.sample_rate().0;
@@ -240,7 +244,7 @@ fn open_input(host: &cpal::Host) -> Result<Stream, String> {
     }
     .map_err(|e| e.to_string())?;
     stream.play().map_err(|e| e.to_string())?;
-    Ok(stream)
+    Ok((stream, name))
 }
 
 fn capture_f32(data: &[f32], channels: u16, rate: u32) {

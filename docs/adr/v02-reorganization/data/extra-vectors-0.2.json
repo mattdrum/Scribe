@@ -1,0 +1,508 @@
+[
+ {
+  "name": "old_format_alpha_stream",
+  "area": "Header",
+  "hex": "010001",
+  "bytes": 3,
+  "expect": "reject with 'old format (0.1)'",
+  "note": "alpha stream header: grammar 1"
+ },
+ {
+  "name": "old_format_alpha_file",
+  "area": "Header",
+  "hex": "89534352420d0a1a010001",
+  "bytes": 11,
+  "expect": "reject with 'old format (0.1)'",
+  "note": "alpha file form"
+ },
+ {
+  "name": "file_magic_exact",
+  "area": "Header",
+  "hex": "89534352420d0a1a4200c8016402004407e603010a0a6432bfbe",
+  "bytes": 26,
+  "expect": "read as file form, decode as 0.2",
+  "note": "file form, exact 8-byte magic"
+ },
+ {
+  "name": "damaged_magic_high_bit_lost",
+  "area": "Header",
+  "hex": "09534352420d0a1a4200c8016402004407e603010a0a6432bfbe",
+  "bytes": 26,
+  "expect": "damaged file magic (transfer damage), not an unknown format",
+  "note": "magic first byte 0x09 (high bit stripped)"
+ },
+ {
+  "name": "lite_flag_set",
+  "area": "Lite",
+  "hex": "c200c8016402004407e603010a0a6432bfbe",
+  "bytes": 18,
+  "expect": "Lite card; Full and Lite read it the same",
+  "note": "byte 0 = 0xC2: grammar 2 | CANVAS | LITE(0x80)"
+ },
+ {
+  "name": "lite_flag_clear",
+  "area": "Lite",
+  "hex": "4200c8016402004407e603010a0a6432bfbe",
+  "bytes": 18,
+  "expect": "Full card; Lite receiver tries it and applies the Lite rules for non-Lite ops",
+  "note": "byte 0 = 0x42: same card without LITE"
+ },
+ {
+  "name": "lite_3d_library_text_fallback",
+  "area": "Lite",
+  "hex": "c200c801640200440be603010a0a6432dc020500a019",
+  "bytes": 22,
+  "expect": "Lite receiver skips the op by len and shows the entry's text fallback (e.g. 'tower')",
+  "note": "Lite card containing M3_USE3D (0xDC) entry 5"
+ },
+ {
+  "name": "lite_fixed_3d_op_needs_full",
+  "area": "Lite",
+  "hex": "4200c801640200440d10031101340a0a6432780100008840",
+  "bytes": 24,
+  "expect": "Lite receiver draws the rect, stops that chunk, shows 'needs Full'",
+  "note": "Full card (LITE clear) with OBJ (0x78, fixed grammar) after a rect"
+ },
+ {
+  "name": "lite_gradient_flat_fallback",
+  "area": "Lite",
+  "hex": "c200c801640200441522010000c80100020005ff011001110034141464327f59",
+  "bytes": 32,
+  "expect": "Lite receiver paints the rect with the first stop colour (5)",
+  "note": "LINGRAD slot 1 (0,0)-(100,0) with two stops (paint 5 at 0, paint 1 at 255) then a rect filled with slot 1"
+ },
+ {
+  "name": "lite_chunk_raw_deflate_cmode3",
+  "area": "Lite",
+  "hex": "4200c801640200c411031360166434e1e24a31121865d092010084c5",
+  "bytes": 28,
+  "expect": "Lite receiver with inflate reads it; without inflate lists it undecodable and renders the rest",
+  "note": "D chunk compressed with raw deflate, cmode 3 (Lite only)"
+ },
+ {
+  "name": "lite_chunk_zstd_cmode1",
+  "area": "Lite",
+  "hex": "4200c801640200c41b0128b52ffd6068008500004810031101340a0a643201005c54cb115214",
+  "bytes": 38,
+  "expect": "Lite receiver without zstd lists it undecodable and renders the rest; Full reads it",
+  "note": "D chunk compressed with zstd, cmode 1"
+ },
+ {
+  "name": "robust_never_larger_than_raw",
+  "area": "Compression",
+  "hex": "4200c8016402004407e60301141464325e21",
+  "bytes": 18,
+  "raw_bytes": 18,
+  "expect": "len(robust) <= len(raw)",
+  "note": "minimal rect card"
+ },
+ {
+  "name": "dict_missing_fallback",
+  "area": "Compression",
+  "hex": "4200c801640200c41c020228b52ffd6068008500004810031101340a0a643201005c54cb1113e8",
+  "bytes": 39,
+  "expect": "receiver without that dictionary skips the chunk, lists it undecodable with the library-mismatch notice, renders other chunks",
+  "note": "D chunk with cmode 2 (zstd + dictionary, version 2 = library 4 v2)"
+ },
+ {
+  "name": "unknown_fixed_op_09",
+  "area": "Opcodes",
+  "hex": "4200c8016402004409e603010a0a64320900cb4a",
+  "bytes": 20,
+  "expect": "stream invalid",
+  "note": "code 0x09 unassigned, fixed grammar (below 0xB0)"
+ },
+ {
+  "name": "reserved_skippable_D8",
+  "area": "Opcodes",
+  "hex": "4200c801640200440bd8020102e603010a0a64324a67",
+  "bytes": 22,
+  "expect": "skipped by length; rect drawn",
+  "note": "0xD8 LOGREC reservation (skippable block) before a rect"
+ },
+ {
+  "name": "released_D2_still_skippable",
+  "area": "Opcodes",
+  "hex": "4200c801640200440bd2020102e603010a0a6432485a",
+  "bytes": 22,
+  "expect": "skipped by length; rect drawn",
+  "note": "0xD2 (released tunes reservation) is free skippable growth"
+ },
+ {
+  "name": "fused_E0",
+  "area": "Fused",
+  "code": "0xE0",
+  "expands_to": [
+   "COLOR",
+   "COLOR"
+  ],
+  "fused_card_hex": "4200c8016402004409e005c81e1e05c81e1ebf47",
+  "plain_card_hex": "4200c801640200440a2005c81e1e2005c81e1e7aea",
+  "fused_bytes": 20,
+  "plain_bytes": 21,
+  "saved_bytes": 1,
+  "fused_code_present": true,
+  "exact_round_trip": true,
+  "expect": "fused form decodes to the same base ops as the plain form"
+ },
+ {
+  "name": "fused_E1",
+  "area": "Fused",
+  "code": "0xE1",
+  "expands_to": [
+   "TCOLOR",
+   "TEXT"
+  ],
+  "fused_card_hex": "4200c8016402004408e101283c0768db109fe6",
+  "plain_card_hex": "4200c80164020044091a0160283c0768db10abb8",
+  "fused_bytes": 19,
+  "plain_bytes": 20,
+  "saved_bytes": 1,
+  "fused_code_present": true,
+  "exact_round_trip": true,
+  "expect": "fused form decodes to the same base ops as the plain form"
+ },
+ {
+  "name": "fused_E2",
+  "area": "Fused",
+  "code": "0xE2",
+  "expands_to": [
+   "FILL",
+   "STROKE"
+  ],
+  "fused_card_hex": "4200c8016402004403e20301999d",
+  "plain_card_hex": "4200c8016402004404100311018933",
+  "fused_bytes": 14,
+  "plain_bytes": 15,
+  "saved_bytes": 1,
+  "fused_code_present": true,
+  "exact_round_trip": true,
+  "expect": "fused form decodes to the same base ops as the plain form"
+ },
+ {
+  "name": "fused_E3",
+  "area": "Fused",
+  "code": "0xE3",
+  "expands_to": [
+   "FONT",
+   "TSIZE"
+  ],
+  "fused_card_hex": "4200c8016402004403e3000c2a53",
+  "plain_card_hex": "4200c80164020044041700180cea7b",
+  "fused_bytes": 14,
+  "plain_bytes": 15,
+  "saved_bytes": 1,
+  "fused_code_present": true,
+  "exact_round_trip": true,
+  "expect": "fused form decodes to the same base ops as the plain form"
+ },
+ {
+  "name": "fused_E4",
+  "area": "Fused",
+  "code": "0xE4",
+  "expands_to": [
+   "TALIGN",
+   "TCOLOR",
+   "TEXT"
+  ],
+  "fused_card_hex": "4200c8016402004409e40101283c0768db10c7dd",
+  "plain_card_hex": "4200c801640200440b19011a0160283c0768db1066d2",
+  "fused_bytes": 20,
+  "plain_bytes": 22,
+  "saved_bytes": 2,
+  "fused_code_present": true,
+  "exact_round_trip": true,
+  "expect": "fused form decodes to the same base ops as the plain form"
+ },
+ {
+  "name": "fused_E5",
+  "area": "Fused",
+  "code": "0xE5",
+  "expands_to": [
+   "WIDTH",
+   "FONT",
+   "TSIZE"
+  ],
+  "fused_card_hex": "4200c8016402004404e502000c7ce4",
+  "plain_card_hex": "4200c801640200440612021700180cbd3d",
+  "fused_bytes": 15,
+  "plain_bytes": 17,
+  "saved_bytes": 2,
+  "fused_code_present": true,
+  "exact_round_trip": true,
+  "expect": "fused form decodes to the same base ops as the plain form"
+ },
+ {
+  "name": "fused_E6",
+  "area": "Fused",
+  "code": "0xE6",
+  "expands_to": [
+   "FILL",
+   "STROKE",
+   "RECT"
+  ],
+  "fused_card_hex": "4200c8016402004407e60301141464325e21",
+  "plain_card_hex": "4200c8016402004409100311013414146432af40",
+  "fused_bytes": 18,
+  "plain_bytes": 20,
+  "saved_bytes": 2,
+  "fused_code_present": true,
+  "exact_round_trip": true,
+  "expect": "fused form decodes to the same base ops as the plain form"
+ },
+ {
+  "name": "fused_E7",
+  "area": "Fused",
+  "code": "0xE7",
+  "expands_to": [
+   "WIDTH",
+   "TSIZE"
+  ],
+  "fused_card_hex": "4200c8016402004403e7020c90f1",
+  "plain_card_hex": "4200c80164020044041202180c385e",
+  "fused_bytes": 14,
+  "plain_bytes": 15,
+  "saved_bytes": 1,
+  "fused_code_present": true,
+  "exact_round_trip": true,
+  "expect": "fused form decodes to the same base ops as the plain form"
+ },
+ {
+  "name": "fused_E8",
+  "area": "Fused",
+  "code": "0xE8",
+  "expands_to": [
+   "P_MOVE",
+   "P_LINE"
+  ],
+  "fused_card_hex": "4200c8016402004405e8141450508d7b",
+  "plain_card_hex": "4200c8016402004406401414415050216b",
+  "fused_bytes": 16,
+  "plain_bytes": 17,
+  "saved_bytes": 1,
+  "fused_code_present": true,
+  "exact_round_trip": true,
+  "expect": "fused form decodes to the same base ops as the plain form"
+ },
+ {
+  "name": "fused_E9",
+  "area": "Fused",
+  "code": "0xE9",
+  "expands_to": [
+   "COLOR",
+   "COLOR",
+   "COLOR"
+  ],
+  "fused_card_hex": "4200c801640200440de905c81e1e05c81e1e05c81e1eee0e",
+  "plain_card_hex": "4200c801640200440f2005c81e1e2005c81e1e2005c81e1e77bb",
+  "fused_bytes": 24,
+  "plain_bytes": 26,
+  "saved_bytes": 2,
+  "fused_code_present": true,
+  "exact_round_trip": true,
+  "expect": "fused form decodes to the same base ops as the plain form"
+ },
+ {
+  "name": "fused_EA",
+  "area": "Fused",
+  "code": "0xEA",
+  "expands_to": [
+   "MOVE",
+   "LINE"
+  ],
+  "fused_card_hex": "4200c8016402004405ea14145050c9f8",
+  "plain_card_hex": "4200c8016402004406301414315050bcff",
+  "fused_bytes": 16,
+  "plain_bytes": 17,
+  "saved_bytes": 1,
+  "fused_code_present": true,
+  "exact_round_trip": true,
+  "expect": "fused form decodes to the same base ops as the plain form"
+ },
+ {
+  "name": "fused_EB",
+  "area": "Fused",
+  "code": "0xEB",
+  "expands_to": [
+   "FILL",
+   "STROKE",
+   "WIDTH"
+  ],
+  "fused_card_hex": "4200c8016402004404eb0301023b71",
+  "plain_card_hex": "4200c80164020044061003110112028280",
+  "fused_bytes": 15,
+  "plain_bytes": 17,
+  "saved_bytes": 2,
+  "fused_code_present": true,
+  "exact_round_trip": true,
+  "expect": "fused form decodes to the same base ops as the plain form"
+ },
+ {
+  "name": "pinsize_PIN1_default",
+  "area": "Pin size",
+  "hex": "4200ac02c80102004427701464ac02c801a0cafd03afa3f806c0ecfc03afa6f706010072b09bfd03efe4f706000768db108bbd",
+  "bytes": 51,
+  "expect": "no PINSIZE: default 8 canvas units; label offset +5",
+  "note": "sample data: W1AW, Newington CT area map"
+ },
+ {
+  "name": "pinsize_PIN2_whole_map_12",
+  "area": "Pin size",
+  "hex": "4200ac02c80102004445701464ac02c801a0cafd03afa3f806c0ecfc03afa6f70601001d0c7280abfd03a7fcf706000768db1072c893fd03afd8f706000768db1072f883fd038f84f806000768db102c95",
+  "bytes": 81,
+  "expect": "one PINSIZE 12 before the GEOMARKs: all pins 12, label offset +7.5",
+  "note": "sample data: W1AW, Newington CT area map"
+ },
+ {
+  "name": "pinsize_PIN3_per_pin_override",
+  "area": "Pin size",
+  "hex": "4200ac02c80102004449701464ac02c801a0cafd03afa3f806c0ecfc03afa6f70601001d0c7280abfd03a7fcf706000768db101d1472c893fd03afd8f706000768db101d0c72f883fd038f84f806000768db10aace",
+  "bytes": 85,
+  "expect": "second pin 20, first and third 12",
+  "note": "sample data: W1AW, Newington CT area map"
+ },
+ {
+  "name": "pinsize_PIN4_push_pop_restore",
+  "area": "Pin size",
+  "hex": "4200ac02c8010200443b701464ac02c801a0cafd03afa3f806c0ecfc03afa6f70601001d0c511d067280abfd03a7fcf706000768db105272c893fd03afd8f706000768db1069b6",
+  "bytes": 71,
+  "expect": "inside PUSH/POP pin 6; after POP back to 12",
+  "note": "sample data: W1AW, Newington CT area map"
+ },
+ {
+  "name": "pinsize_zero_means_default",
+  "area": "Pin size",
+  "hex": "4200ac02c80102004429701464ac02c801a0cafd03afa3f806c0ecfc03afa6f70601001d0072b09bfd03efe4f706000768db106561",
+  "bytes": 53,
+  "expect": "PINSIZE 0 = default 8",
+  "note": "sample data: W1AW, Newington CT area map"
+ },
+ {
+  "name": "tune_tier_a",
+  "area": "Tunes",
+  "hex": "4200c80164020044029501b9f2",
+  "bytes": 13,
+  "expect": "play library tune 1 from the clip cursor; 2 B",
+  "note": "TUNE id 1 (tier A, 1 byte)"
+ },
+ {
+  "name": "tune_tier_b",
+  "area": "Tunes",
+  "hex": "4200c801640200440395c8010eab",
+  "bytes": 14,
+  "expect": "play tune 200; 3 B",
+  "note": "TUNE id 200 (tier B, 2 bytes)"
+ },
+ {
+  "name": "tunex_tempo_transpose",
+  "area": "Tunes",
+  "hex": "4200c8016402004406960401035a053dd0",
+  "bytes": 17,
+  "expect": "play tune 1 at 90 bpm, 3 semitones down",
+  "note": "TUNEX id 1, flags bit0 tempo 90, bit1 transpose -3 (zigzag)"
+ },
+ {
+  "name": "tunex_unknown_flag_bit",
+  "area": "Tunes",
+  "hex": "4200c801640200440596030180aae63e",
+  "bytes": 16,
+  "expect": "read id 1, ignore the unknown bit, skip to the end of len",
+  "note": "TUNEX with reserved flag bit 7 and trailing bytes"
+ },
+ {
+  "name": "tune_id_zero_invalid",
+  "area": "Tunes",
+  "hex": "4200c80164020044029500a9d3",
+  "bytes": 13,
+  "expect": "id 0 is reserved and invalid (tunes ADR 2.2)",
+  "note": "TUNE id 0 (reserved)"
+ },
+ {
+  "name": "m3_use3d_reference",
+  "area": "3D",
+  "hex": "4200c8016402004404dc020c00279b",
+  "bytes": 15,
+  "expect": "draw library model 12; receivers that do not know 0xDC skip it by len",
+  "note": "M3_USE3D (0xDC): library entry 12, no params, library 15"
+ },
+ {
+  "name": "m3_prim_cylinder",
+  "area": "3D",
+  "hex": "4200c8016402004407dd050103101e50fc5e",
+  "bytes": 18,
+  "expect": "receiver generates the cylinder; face order = lathe rule (side quads k=0..seg-1, bottom cap, top cap); groups side=18, bottom=17, top=16",
+  "note": "M3_PRIM (0xDD): cylinder id 1, paint 16, r 30, h 80"
+ },
+ {
+  "name": "m3paint_plain_mode",
+  "area": "3D",
+  "hex": "4200c8016402004405db030701005885",
+  "bytes": 16,
+  "expect": "plain mode; the textured/plain/override mode is only here",
+  "note": "M3PAINT (0xDB) target 7, head bits 0-1 = 1 (plain)"
+ },
+ {
+  "name": "m3paint_trailing_glow_list",
+  "area": "3D",
+  "hex": "4200c8016402004406db0407000103d5c9",
+  "bytes": 17,
+  "expect": "receivers that know the list apply glow; receivers that know M3PAINT but not the list ignore the trailing bytes inside len",
+  "note": "M3PAINT target 7, textured mode, followed by a glow flags list at the end of the body"
+ },
+ {
+  "name": "gauge_unknown_style",
+  "area": "GAUGE",
+  "hex": "4200c8016402004409cb070000140c006432d4ca",
+  "bytes": 20,
+  "expect": "skip op",
+  "note": "style 12 (unknown): skip the GAUGE, keep the TEXT companion"
+ },
+ {
+  "name": "gauge_trailing_bytes",
+  "area": "GAUGE",
+  "hex": "4200c801640200440acb0800001400006432002a7c",
+  "bytes": 21,
+  "expect": "skip op",
+  "note": "one extra byte at the end of the GAUGE body: skip the op"
+ },
+ {
+  "name": "gauge_one_zone",
+  "area": "GAUGE",
+  "hex": "4200c801640200440bcb0900001420006432010a326b",
+  "bytes": 22,
+  "expect": "skip op",
+  "note": "zone list with a single zone (invalid): skip the op"
+ },
+ {
+  "name": "gauge_pos_beyond_span",
+  "area": "GAUGE",
+  "hex": "4200c801640200440acb080000140000649601ebe7",
+  "bytes": 21,
+  "expect": "draw, needle at end",
+  "note": "pos 150 of span 100: needle pinned at the end"
+ },
+ {
+  "name": "gauge_neg_min_over_pos",
+  "area": "GAUGE",
+  "hex": "4200c801640200440acb080000140827289601e765",
+  "bytes": 21,
+  "expect": "draw, needle at end",
+  "note": "voltmeter min -20 V, span 40, pos 150: pinned at the high end"
+ },
+ {
+  "name": "gauge_smeter_s9_plus_40",
+  "area": "GAUGE",
+  "hex": "4200c8016402004408cb06000014069501fffb",
+  "bytes": 19,
+  "expect": "draw S9+40",
+  "note": "s_meter pos 149 (= S9+40)"
+ },
+ {
+  "name": "gauge_zone_preset_1",
+  "area": "GAUGE",
+  "hex": "4200c801640200440acb08000014802000645a27ef",
+  "bytes": 21,
+  "expect": "draw preset zones",
+  "note": "ext bits 5-6 = 1 (60/85 preset): green, yellow, red"
+ }
+]

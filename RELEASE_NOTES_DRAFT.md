@@ -8,7 +8,7 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Under review
 
-- Proposed outline font table (FONT ids 20–39, library 11): pinned Noto Sans / Serif / Mono, Dancing Script and Noto Sans Condensed, with real bold and italic, as the authoring default for new text. Hershey ids 0–19 and the decoder default are unchanged. Tiny viewers fall back to the nearest Hershey face. [ADR draft](docs/adr/proposed-outline-fonts.md).
+- Proposed outline fonts (library 11, advisory bit 2^21): 48 pinned OFL/Apache families with real bold and italic — a bundled 5-family core (FONT 20–39: Noto Sans / Serif / Mono, Dancing Script, Noto Sans Condensed) plus optional text, display, script and specialty packs (FONT 40–211); missing packs and Lite receivers fall back visibly to Hershey; as the authoring default for new text. Hershey ids 0–19 and the decoder default are unchanged. Tiny viewers fall back to the nearest Hershey face. [ADR draft](docs/adr/proposed-outline-fonts.md).
 
 - Lexicon subs 7+, reserved dimension kinds and PARAM keys, and equipment form 3 carry skippable lengths. Receivers can resume at the next segment, dimension or item.
 

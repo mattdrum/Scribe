@@ -20,6 +20,19 @@ import android.os.Process
 class ListenService : Service() {
     @Volatile private var running = false
     private var thread: Thread? = null
+    private val statusHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var shownStatus = ""
+    private val statusTick = object : Runnable {
+        override fun run() {
+            if (!running) return
+            val status = try { ScribeModem.nativeListenStatus() } catch (_: UnsatisfiedLinkError) { "" }
+            if (status.isNotEmpty() && status != shownStatus) {
+                shownStatus = status
+                getSystemService(NotificationManager::class.java).notify(1, notification(status))
+            }
+            statusHandler.postDelayed(this, 1000)
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -33,17 +46,19 @@ class ListenService : Service() {
         if (!running) {
             running = true
             thread = Thread { record() }.also { it.start() }
+            statusHandler.postDelayed(statusTick, 500)
         }
         return START_STICKY
     }
 
     override fun onDestroy() {
         running = false
+        statusHandler.removeCallbacks(statusTick)
         thread?.join(500)
         super.onDestroy()
     }
 
-    private fun notification(): Notification {
+    private fun notification(status: String = "Listening for a bulletin"): Notification {
         val mgr = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) {
             val ch = NotificationChannel("scribe-fm", "SCRIBE listen", NotificationManager.IMPORTANCE_LOW)
@@ -56,7 +71,7 @@ class ListenService : Service() {
             Notification.Builder(this)
         }
         return b.setContentTitle("SCRIBE")
-            .setContentText("Listening for a bulletin")
+            .setContentText(status)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setOngoing(true)
             .build()

@@ -391,6 +391,12 @@ ADVISORY_CAPS = 8192 | 16384 | 32768 | 65536 | 131072 | 262144
 FLAG_XOP_EXT = 71
 FLAG_LIBRARY_ID = 13
 FLAG_CAPABILITY_BIT = 1 << 22
+# Assignments for the label box LBOX (docs/adr/proposed-label-box.md, PR 160; 0.2 numbering plan):
+# alpha carrier XOP extension 70, 0.2 native skippable code 0xD1 (alpha 0xD1 is IMAGE, so the native
+# form is not emitted here), advisory capability bit 2^20 (unset by default).
+LBOX_XOP_EXT = 70
+LBOX_NATIVE_02 = 0xD1
+LBOX_CAPABILITY_BIT = 1 << 20
 DEFAULT_LIBSET = 1
 
 

@@ -317,6 +317,11 @@ class Canvas:
         from . import dims as _d
         self.xop(_d.EXT_ID, _d.encode_items(items))
 
+    def lbox(self, shape="pill", **kw):
+        """Label box style (XOP 70, see lbox.py): the following label-bearing ops are drawn in a box."""
+        from . import lbox as _l
+        self.xop(_l.EXT_ID, _l.encode(shape, **kw))
+
     # 3D
     def lathe(self, mid, profile, segments=12, paint=None, caps=3):
         self.cur.add("M3_LATHE", mid, segments, caps, self.pal.color(paint), [ipt(p) for p in profile])

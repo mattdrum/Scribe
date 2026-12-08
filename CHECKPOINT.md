@@ -7,5 +7,5 @@ recorded, not emitted), advisory bit 2^20. No clash with FLAG (0xD0 / XOP 71 / 2
 - [x] (2) Python decoder and renderer: XOP 70 hook, modal + one-shot groups (canvas TEXT/FIELD), MTEXT, MWPT, GEOMARK labels, anchors, nosym, ink. Open: shape-0 halo, icon in ink paint (drawn with symbol's own paint), tail base not cut from outline.
 - [x] (3) vectors: lbox_pill, lbox_callout, lbox_malformed in spec/vectors
 - [x] (4) Rust core decoder/renderer (app/core/src/lbox.rs) + browser WASM rebuilt; Python tests in scribe/tests/test_lbox.py
-- [ ] (5) editor Label Box tool
-- [ ] (6) release-notes line
+- [x] (5) editor Label Box tool (shape select, Auto ink)
+- [x] (6) release-notes line + registry rows (ext 70, bit 2^20)

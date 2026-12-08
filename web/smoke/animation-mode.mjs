@@ -75,7 +75,11 @@ export async function exerciseYagi(page, {surface, bytes, save}) {
   expect(await save()).toEqual(bytes);
 
   // Stop explicitly so the first pose can be compared with the pose on Edit.
-  await page.locator("#playback [data-stop]").click();
+  // Stop is hidden while paused at time 0 (a looping card can pause right on the loop point),
+  // so resume playback first; Stop shows whenever playback is running.
+  const stop = page.locator("#playback [data-stop]");
+  if (!await stop.isVisible() && (await page.locator("#play").textContent()) !== "Pause") await page.locator("#play").click();
+  await stop.click();
   const first = await picture.innerHTML();
   await page.locator("#play").click();
   await edit.click();

@@ -626,7 +626,8 @@ function updateFileActions() {
   updateRadio?.();
 }
 function updateCommands() {
-  $("mode").disabled = !admitted;
+  // The animation Preview lock disables #mode; redraws must not switch it back on.
+  $("mode").disabled = !admitted || !!animation?.locked;
   const hits = state.selected.map(id => resolve(state.doc, id)).filter(hit => hit?.op);
   const first = hits[0];
   const sameDrawing = admitted && first?.chunk.type === "D" && hits.every(hit => hit.list === first.chunk.ops);

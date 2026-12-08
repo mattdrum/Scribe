@@ -2,7 +2,7 @@
 // the live dimension label and typed exact values while drawing.
 import { pickSnap } from "./snap-engine.mjs";
 import { snapStrip, loadSnapSettings } from "./snap-ui.mjs";
-import { snapGeometry } from "./snap-targets.mjs";
+import { snapGeometry, pinTargets } from "./snap-targets.mjs";
 import { absoluteText, relativeText, kmPerUnit, parseLength, lengthToUnits } from "./coord-units.mjs";
 
 const LINE_TOOLS = new Set(["line", "arrow", "dim"]);
@@ -48,7 +48,7 @@ export function installSnap(env) {
   function freshGeo() {
     if (!state.doc) return [];
     const skip = state.drag && state.drag.id ? new Set([state.drag.id]) : new Set();
-    return snapGeometry(state.doc, { skip });
+    return snapGeometry(state.doc, { skip }).concat(pinTargets(state.doc).filter(g => !skip.has(g.id)));
   }
 
   function anchor() {

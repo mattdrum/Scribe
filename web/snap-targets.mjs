@@ -38,11 +38,6 @@ export function snapGeometry(doc, { skip = new Set() } = {}) {
         out.push({ id, kind: "circle", circle: { c: [ox + op[1][0], oy + op[1][1]], r: op[2] } });
       } else if (n === "ELLIPSE" && axisAligned && op[2] === op[3]) {
         out.push({ id, kind: "circle", circle: { c: [ox + op[1][0], oy + op[1][1]], r: op[2] } });
-      } else if (n === "GEOMARK") {
-        // A map pin's anchor is its tip: the symbol is drawn with its point at the projected lat/lon.
-        const map = findMap(doc);
-        const at = map ? pinPoint(map, n, op) : null;
-        out.push({ id, kind: "pin", pts: [at || [box.x + box.w / 2, box.y + box.h]] });
       }
     }
     if (axisAligned) {
@@ -60,4 +55,30 @@ function pinPoint(map, _n, op) {
   const la0 = map[4] / 1e5, lo0 = map[5] / 1e5, la1 = map[6] / 1e5, lo1 = map[7] / 1e5;
   if (lo1 === lo0 || la0 === la1) return null;
   return [round(ox + ((lon - lo0) / (lo1 - lo0)) * w), round(oy + ((la0 - lat) / (la0 - la1)) * h)];
+}
+
+// Map pins may have no measured box (the receiver draws the symbol), so find every GEOMARK directly.
+export function pinTargets(doc) {
+  const out = [];
+  (doc.chunks || []).forEach((chunk, ci) => {
+    if (chunk.type !== "D") return;
+    let map = null;
+    for (const op of chunk.ops || []) if (op[0] === "MAPVIEW") { map = op; break; }
+    if (!map) return;
+    const ops = chunk.ops || [];
+    for (let i = 0; i < ops.length; i++) {
+      const op = ops[i];
+      if (op[0] === "PUSH") {
+        const [a, b] = span(ops, i);
+        ops.slice(a + 1, b - 1).forEach((inner, k) => {
+          if (inner[0] === "GEOMARK") { const at = pinPoint(map, null, inner); if (at) out.push({ id: `c${ci}.o${i}.b${k}`, kind: "pin", pts: [at] }); }
+        });
+        i = b - 1;
+      } else if (op[0] === "GEOMARK") {
+        const at = pinPoint(map, null, op);
+        if (at) out.push({ id: `c${ci}.o${i}`, kind: "pin", pts: [at] });
+      }
+    }
+  });
+  return out;
 }

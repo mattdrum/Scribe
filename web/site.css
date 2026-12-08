@@ -942,3 +942,6 @@ input.cell-editor { position: fixed; z-index: 60; box-sizing: border-box; paddin
 .font-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.7rem; margin: 0.4rem 0; }
 .font-picker label { margin: 0; }
 .font-picker select { max-width: 14rem; }
+
+/* The font picker sits in the options bar; no extra vertical margin there. */
+#draw-panel .font-picker { margin: 0; }

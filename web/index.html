@@ -146,7 +146,6 @@
         <p id="tool-hint" class="muted" aria-live="polite"></p>
         <div class="opt-section" data-for="text qr pin textpath field"><label for="label">Label</label>
         <input id="label" type="text" value="73" maxlength="80"></div>
-        <div class="opt-section" data-for="text textpath"><div id="font-tool" class="font-picker"></div></div>
         <div class="opt-section" data-for="curve" id="curve-section"><label class="check" title="Closed loop"><input type="checkbox" id="curve-closed"> Closed</label></div>
         <div class="opt-section" data-for="polygon" id="poly-section">
           <label for="poly-sides">Sides</label><input id="poly-sides" type="number" min="3" max="12" value="5" step="1">
@@ -200,10 +199,7 @@
             <option value="body">Body</option>
             <option value="title">Title</option>
           </select>
-          <label for="text-face">Typeface</label>
-          <select id="text-face" aria-label="Typeface"></select>
-          <label class="check" title="Heavier pen"><input id="text-bold" type="checkbox"> Bold</label>
-          <label class="check" title="Italic face when the typeface has one"><input id="text-italic" type="checkbox"> Italic</label>
+          <div id="font-tool" class="font-picker"></div>
           <label for="text-size">Size</label>
           <input id="text-size" type="number" min="4" max="200" value="18">
           <label for="text-width">Pen</label>

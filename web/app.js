@@ -4306,7 +4306,9 @@ function fillTextFaces() {
     sel.append(new Option(name, String(id)));
   }
 }
+let fontPicker = null;
 function syncTextOptions() {
+  fontPicker?.sync(state.textFont || 0);
   fillTextFaces();
   if (state.syncingStyle) {
     if ($("text-italic")) $("text-italic").disabled = !ITALIC_FACES.has(state.textFont || 0);
@@ -4362,7 +4364,7 @@ function setTextBold(on) {
 }
 function bindTextOptions() {
   fillTextFaces();
-  $("text-face").addEventListener("change", () => {
+  $("text-face")?.addEventListener("change", () => {
     state.textFont = Number($("text-face").value) || 0;
     state.textItalic = state.textFont === 7 || state.textFont === 8;
     snapshotToolStyle();
@@ -4381,7 +4383,7 @@ function bindTextOptions() {
     snapshotToolStyle();
     applyTextToSelection();
   });
-  $("text-bold").addEventListener("change", () => { setTextBold($("text-bold").checked); snapshotToolStyle(); applyTextToSelection(); });
+  $("text-bold")?.addEventListener("change", () => { setTextBold($("text-bold").checked); snapshotToolStyle(); applyTextToSelection(); });
   $("text-style").addEventListener("change", () => { applyTextStyle($("text-style").value); snapshotToolStyle(); applyTextToSelection(); });
   $("text-align")?.addEventListener("change", () => {
     state.textAlign = Number($("text-align").value) || 0;
@@ -4551,13 +4553,12 @@ function buildTools() {
   const fontHost = $("font-tool");
   if (fontHost) {
     // The picker sets the same typeface the Text options use for new text.
-    mountFontPicker(fontHost, state.textFont ?? 0, (next) => {
+    fontPicker = mountFontPicker(fontHost, state.textFont ?? 0, (next) => {
       state.textFont = next;
-      const face = $("text-face");
-      if (face) {
-        if (![...face.options].some(o => o.value === String(next))) face.append(new Option(String(next), String(next)));
-        face.value = String(next);
-      }
+      state.textItalic = next === 7 || next === 8;
+      snapshotToolStyle();
+      syncTextOptions();
+      applyTextToSelection();
     });
   }
 }

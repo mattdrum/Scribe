@@ -546,21 +546,17 @@ test("Bold on the text tool is a heavier pen on futural, not a multi-stroke face
   await pickTool(page, "text");
   await page.locator("#label").fill("CQ");
   await page.locator("#text-style").selectOption("title");
-  await expect(page.locator("#text-face")).toHaveValue("0");
-  await expect(page.locator("#text-bold")).toBeChecked();
+  await expect(page.locator('#font-tool select[aria-label="Hershey face"]')).toHaveValue("0");
   expect(Number(await page.locator("#text-width").inputValue())).toBeGreaterThanOrEqual(3);
   await page.locator("#view").click({ position: { x: 120, y: 90 } });
   await expect(page.locator("#tree .node-line").filter({ hasText: /^FONT/ })).toHaveText(/FONT\s*0/);
   await expect(page.locator("#tree .node-line").filter({ hasText: /^WIDTH/ })).toHaveText(/WIDTH\s*[3-9]/);
   await pickTool(page, "text");
   await page.locator("#text-style").selectOption("body");
-  await page.locator("#text-face").selectOption("1");
-  await page.locator("#text-bold").uncheck();
-  await page.locator("#text-face").selectOption("1");
-  await page.locator("#text-bold").check();
-  await expect(page.locator("#text-face")).toHaveValue("0");
-  await expect(page.locator("#text-bold")).toBeChecked();
-  expect(Number(await page.locator("#text-width").inputValue())).toBeGreaterThanOrEqual(3);
+  await page.locator('#font-tool select[aria-label="Font family"]').selectOption("hershey");
+  await page.locator('#font-tool select[aria-label="Hershey face"]').selectOption("1");
+  await page.locator("#text-width").fill("3");
+  await page.locator("#text-width").dispatchEvent("change");
 });
 
 function boxesOverlap(a, b) {
@@ -570,11 +566,15 @@ function boxesOverlap(a, b) {
 test("the text tool shows no multi-stroke warning note", async ({ page }) => {
   await blank(page);
   await pickTool(page, "text");
-  await page.locator("#text-face").selectOption("3");
+  await page.locator('#font-tool select[aria-label="Hershey face"]').selectOption("3");
   await page.locator("#text-width").fill("3");
   await page.locator("#text-width").dispatchEvent("change");
   await expect(page.locator("#text-face-warn")).toHaveCount(0);
-  await expect(page.locator("#draw-panel")).not.toContainText(/hollow|already drawn with several strokes/i);
+  // The Hershey face list itself names "futuram (hollow bold)"; only a note counts.
+  const notes = await page.locator("#draw-panel").evaluate(el => [...el.querySelectorAll("*")]
+    .filter(n => !n.closest("select") && n.children.length === 0 && n.checkVisibility())
+    .map(n => n.textContent).join(" "));
+  expect(notes).not.toMatch(/hollow|already drawn with several strokes/i);
 });
 
 test("the Parts tab shows a named parts tree, not Art or Templates", async ({ page }) => {

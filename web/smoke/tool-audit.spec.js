@@ -31,7 +31,7 @@ const TOOLS = [
   ["rect", "R", ["#width", "#dash-style"]],
   ["ellipse", "E", ["#width", "#dash-style"]],
   ["circle", "C", ["#width", "#dash-style"]],
-  ["text", "T", ["#text-face", "#text-size", "#text-bold", "#text-italic", "#text-section [data-halign='1']", "#text-section [data-valign='0']", "#text-chars"]],
+  ["text", "T", ['#font-tool select[aria-label="Font family"]', "#text-size", "#text-section [data-halign='1']", "#text-section [data-valign='0']", "#text-chars"]],
   ["icon", "S", ["#icon-scale", "#icon-angle"]],
   ["part", "K", []],
   ["image", "I", ["#image-file"]],
@@ -106,9 +106,10 @@ test("text align includes vertical, the bar wraps at 1280×800, and symbols keep
   await page.locator("#label").fill("CQ");
   await page.locator("#text-section [data-halign='1']").click();
   await page.locator("#text-section [data-valign='2']").click();
-  await page.locator("#text-face").selectOption("5");
-  await page.locator("#text-italic").check();
-  await expect(page.locator("#text-face")).toHaveValue("7");
+  await page.locator('#font-tool select[aria-label="Font family"]').selectOption("hershey");
+  await page.locator('#font-tool select[aria-label="Hershey face"]').selectOption("5");
+  await page.locator('#font-tool select[aria-label="Hershey face"]').selectOption("7");
+  await expect(page.locator('#font-tool select[aria-label="Hershey face"]')).toHaveValue("7");
   await page.locator("#text-chars").click();
   await page.locator("#char-pop").getByRole("button", { name: "°", exact: true }).click();
   await expect(page.locator("#label")).toHaveValue("CQ°");

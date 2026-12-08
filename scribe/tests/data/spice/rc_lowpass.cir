@@ -1,0 +1,7 @@
+* RC low-pass filter (CC0)
+V1 IN 0 5
+R1 IN OUT 4k7
+C1 OUT 0 100n
+RLOAD OUT 0 100k
+* fc = 1 / (2*pi*R*C) ~ 339 Hz
+.end

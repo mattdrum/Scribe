@@ -1,0 +1,8 @@
+* CMOS inverter (CC0)
+* M1 exercises the MOSFET path with the bulk node tied to the source
+V1 +5V 0 5
+M1 OUT IN 0 0 2N7000
+RLOAD +5V OUT 1k
+C1 OUT 0 10p
+V2 IN 0 PULSE(0 5 0 1n 1n 1u 2u)
+.end

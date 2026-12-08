@@ -1,0 +1,11 @@
+* Buck converter (CC0)
+* S1 is the control switch (voltage-controlled), driven by a PULSE source
+V1 +24V 0 24
+CIN +24V 0 470u
+S1 +24V SW NCTRL 0 NSW
+V2 NCTRL 0 PULSE(0 5 0 1n 1n 20u 40u)
+D1 0 SW DFRWHEEL
+L1 SW VOUT 100u
+COUT VOUT 0 100u
+RLOAD VOUT 0 240
+.end

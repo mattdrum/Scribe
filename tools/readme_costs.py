@@ -34,7 +34,7 @@ PACTOR3 = 80.0
 VOICE_WPM = 120
 VOICE_TURN_S = 1.0
 FORMS = {"form", "ics", "ics213"}
-APPROVED = {"K2XYZ", "WA4XAB", "KA0XTT", "W1QTH", "W1AW", "K4XYZ", "N4XYZ"}
+APPROVED = {"K2XYZ", "WA4XAB", "KA0XTT", "W1QTH", "W1AW", "K2XYZ", "KA0XTT"}
 SUMMARY_MARKER = "readme-cost-summary"
 DETAIL_MARKER = "readme-cost-detail"
 os.environ.setdefault("SCRIBE_TILES", "offline")

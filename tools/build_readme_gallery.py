@@ -184,7 +184,7 @@ def gallery_source(file, *, static=False):
         drawing = next(chunk for chunk in doc if chunk.type == "D")
         replacements = {
             "DK7ZB design, 6 mm elements, plan view, mm": "6 mm elements, plan view, mm",
-            "N0SIM  elements insulated above the boom": "Elements insulated above the boom",
+            "K2XYZ  elements insulated above the boom": "Elements insulated above the boom",
         }
         for i, op in enumerate(drawing.ops):
             if op[0] == "TEXT" and op[-1] in replacements:

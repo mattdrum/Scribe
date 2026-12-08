@@ -4,7 +4,7 @@
 COLOR 16, 255, 253, 248  ; #fffdf8
 COLOR 17, 13, 110, 130  ; #0d6e82
 COLOR 18, 26, 26, 26  ; #1a1a1a
-.chunk p {'data': hex'0437e2a012054e3053494d'}  ; REF: reply N0SIM #37e2a012
+.chunk p {'data': hex'047f9ec3a7054b3258595a'}  ; REF: reply K2XYZ #7f9ec3a7
 .chunk D {'pass_': 0}
 FILL 18
 STROKE 0
@@ -13,7 +13,7 @@ WIDTH 4
 FONT 1
 TSIZE 11
 TCOLOR 2
-TEXT (8, 17), 'KN4ABC'
+TEXT (8, 17), 'WA4XAB'
 WIDTH 2
 TSIZE 10
 TCOLOR 19

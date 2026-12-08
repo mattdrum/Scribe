@@ -3,7 +3,7 @@
 .chunk H {'w': 640, 'h': 460, 'bg': 0}
 COLOR 16, 208, 0, 0  ; #d00000
 COLOR 17, 122, 0, 0  ; #7a0000
-.chunk p {'data': hex'44feec1fcf054e3053494d'}  ; REF: annotate N0SIM #feec1fcf
+.chunk p {'data': hex'44e13aae59054b3258595a'}  ; REF: annotate K2XYZ #e13aae59
 .chunk D {'pass_': 0}
 STROKE 17
 WIDTH 5

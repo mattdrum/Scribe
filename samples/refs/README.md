@@ -8,7 +8,7 @@ A message names an earlier one by a truncated hash of its bytes (4 to 8 bytes, n
 
 ![SAR markup](sar_markup/sar_markup.png)
 
-N0SIM sends the sector map (278 B). KN4ABC marks it up with a circle, a note with a leader and a new waypoint, and sends **141 bytes**: the REF chunk (15 B, with a callsign origin) and the new `D` chunk, which inherits the parent's map frame. Re-sending the whole map with the additions would be 385 B, so the annotation is **63% smaller (2.7 times)**.
+K2XYZ sends the sector map (278 B). WA4XAB marks it up with a circle, a note with a leader and a new waypoint, and sends **141 bytes**: the REF chunk (15 B, with a callsign origin) and the new `D` chunk, which inherits the parent's map frame. Re-sending the whole map with the additions would be 385 B, so the annotation is **63% smaller (2.7 times)**.
 
 | file | bytes |
 |---|---:|

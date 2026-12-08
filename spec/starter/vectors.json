@@ -2,10 +2,10 @@
  "slots": [
   {
    "slot": "call",
-   "value": "K4XYZ",
-   "encoded_hex": "0106054b3458595a",
+   "value": "K2XYZ",
+   "encoded_hex": "0106054b3258595a",
    "bytes": 8,
-   "decoded": "K4XYZ"
+   "decoded": "K2XYZ"
   },
   {
    "slot": "grid",
@@ -135,40 +135,40 @@
   {
    "format": "{call}",
    "slots": {
-    "call": "K4XYZ",
-    "qth": "Riverbend, TN"
+    "call": "K2XYZ",
+    "qth": "Newington, CT"
    },
-   "expands_to": "K4XYZ"
+   "expands_to": "K2XYZ"
   },
   {
    "format": "{call} {name}",
    "slots": {
-    "call": "K4XYZ",
-    "qth": "Riverbend, TN"
+    "call": "K2XYZ",
+    "qth": "Newington, CT"
    },
    "expands_to": ""
   },
   {
    "format": "{name|OM}",
    "slots": {
-    "call": "K4XYZ",
-    "qth": "Riverbend, TN"
+    "call": "K2XYZ",
+    "qth": "Newington, CT"
    },
    "expands_to": "OM"
   },
   {
    "format": "{call}{? - {qth}?}{? - {grid}?}",
    "slots": {
-    "call": "K4XYZ",
-    "qth": "Riverbend, TN"
+    "call": "K2XYZ",
+    "qth": "Newington, CT"
    },
-   "expands_to": "K4XYZ - Riverbend, TN"
+   "expands_to": "K2XYZ - Newington, CT"
   },
   {
    "format": "{grid}",
    "slots": {
-    "call": "K4XYZ",
-    "qth": "Riverbend, TN"
+    "call": "K2XYZ",
+    "qth": "Newington, CT"
    },
    "expands_to": ""
   }
@@ -180,9 +180,9 @@
    "theme": null,
    "overrides": {},
    "slots": {
-    "call": "K4XYZ"
+    "call": "K2XYZ"
    },
-   "payload_hex": "08050106054b3458595a",
+   "payload_hex": "08050106054b3258595a",
    "bytes": 10
   },
   {
@@ -193,10 +193,10 @@
     "accent": "#e63946"
    },
    "slots": {
-    "call": "K4XYZ",
+    "call": "K2XYZ",
     "grid": "FN42cd"
    },
-   "payload_hex": "0b01070104e639460206054b3458595a10c3c8ed02",
+   "payload_hex": "0b01070104e639460206054b3258595a10c3c8ed02",
    "bytes": 21
   },
   {
@@ -205,7 +205,7 @@
    "theme": null,
    "overrides": {},
    "slots": {
-    "call": "K4XYZ",
+    "call": "K2XYZ",
     "their_call": "W1AW",
     "park_ref": "K-4571",
     "band": "40 m",
@@ -215,7 +215,7 @@
     "rst_s": "59",
     "rst_r": "57"
    },
-   "payload_hex": "08090206054b3458595a0218f09701df13e8060501a308a1080768db100c4b2d34353731",
+   "payload_hex": "08090206054b3258595a0218f09701df13e8060501a308a1080768db100c4b2d34353731",
    "bytes": 36
   }
  ]

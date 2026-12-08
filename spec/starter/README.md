@@ -17,8 +17,8 @@ Ids (slots, themes, templates, blocks) are append-only: add new ones at the end,
 ```python
 from scribe import templates, blocks
 templates.list()                      # what is in the pack
-doc = templates.fill("classic-l", theme="dark", accent="#e63946", call="N0SIM", grid="FN42ab", their_call="W1AW")
-ref = templates.fill_ref("classic-l", theme="dark", call="N0SIM", their_call="W1AW")   # by reference
+doc = templates.fill("classic-l", theme="dark", accent="#e63946", call="K2XYZ", grid="FN42ab", their_call="W1AW")
+ref = templates.fill_ref("classic-l", theme="dark", call="K2XYZ", their_call="W1AW")   # by reference
 ```
 
 Alpha apps load the manifest and `.sbtp` from the installed release and verify the compiled file’s SHA-256. Only an app update can replace the library. The alpha must refuse separately downloaded, imported or cached starter packs and OTA library objects.

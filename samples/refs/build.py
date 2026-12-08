@@ -33,7 +33,7 @@ from scribe.transport import wire  # noqa: E402
 tiles.configure(online=os.environ.get("SCRIBE_TILES", "").lower() != "offline", source="usgs-topo")
 import build as GB  # noqa: E402  (samples/gallery/build.py: the SAR map factory)
 
-K4, KN = "N0SIM", "KN4ABC"
+K4, KN = "K2XYZ", "WA4XAB"
 BYTES: dict = {}
 
 
@@ -95,7 +95,7 @@ def sar_markup():
     cache = m.waypoint(36.1992, -82.6563, "cache", sym="x_mark", wid=4)
     m.draw_waypoints(wid=cache, name=True, size=14)
     ann_doc = RF.with_refs(b.build(), [RF.make_ref(parent, "annotate", origin=K4)])
-    ann = save(out, "annotation", ann_doc, "KN4ABC's mark-up: a circle, a note with a leader, a new waypoint")
+    ann = save(out, "annotation", ann_doc, "WA4XAB's mark-up: a circle, a note with a leader, a new waypoint")
     # what the team would have to send without references: the whole map again, plus the marks
     full = GB.map_sar()
     full.style(stroke="#d00000", width=2.5, fill=None)
@@ -123,8 +123,8 @@ def sar_markup():
     v2 = TV.render_message(st2, am2)
     v2.image.save(out / "annotation_orphan.png")
     s = BYTES["sar_markup/summary"]
-    a = caption(parent_img, [f"1. N0SIM sends the map: {s['parent']} bytes"])
-    c = caption(v.image, [f"2. KN4ABC marks it up and sends {s['annotation']} bytes",
+    a = caption(parent_img, [f"1. K2XYZ sends the map: {s['parent']} bytes"])
+    c = caption(v.image, [f"2. WA4XAB marks it up and sends {s['annotation']} bytes",
                           f"    (REF chunk {s['ref_chunk']} B; resending the whole map: {s['resend']} B, {s['saving']} less)"], (13, 110, 130))
     side_by_side([a, c]).save(out / "sar_markup.png")
     return ann, parent
@@ -142,11 +142,11 @@ def card(title, lines, color="#1d3557"):
 
 def thread3():
     out = HERE / "thread3"
-    m1 = save(out, "msg1", card("N0SIM NET", ["Redford shelter needs a 2 m portable", "radio by 1800Z. Who can bring one?"]), "root")
-    d2 = RF.with_refs(card("KN4ABC", ["I can bring an HT and a mag-mount", "antenna. ETA 1730Z."], "#0d6e82"),
+    m1 = save(out, "msg1", card("K2XYZ NET", ["Newington shelter needs a 2 m portable", "radio by 1800Z. Who can bring one?"]), "root")
+    d2 = RF.with_refs(card("WA4XAB", ["I can bring an HT and a mag-mount", "antenna. ETA 1730Z."], "#0d6e82"),
                       [RF.make_ref(m1, "reply", 4, origin=K4)])
     m2 = save(out, "msg2", d2, "reply to msg1 (4-byte id, callsign origin)")
-    d3 = RF.with_refs(card("N0SIM NET", ["Copy KN4ABC. Park at the north door", "and ask for Dana. Thanks!"]),
+    d3 = RF.with_refs(card("K2XYZ NET", ["Copy WA4XAB. Park at the north door", "and ask for Dana. Thanks!"]),
                       [RF.make_ref(m2, "reply", 4, origin=RF.callsign_hash(KN)), RF.make_ref(m1, "root", 4)])
     m3 = save(out, "msg3", d3, "reply to msg2 (16-bit origin hash) with the thread root named")
     plain = [len(stream(card("x", ["a"] * 2)))]
@@ -185,13 +185,13 @@ def correction():
     tchunk = next(c for c in tmpl if c.type == "T")
     templates = {tchunk.tid: tchunk}
     save(out, "template", tmpl, "the cached form; sent once, or built into the receiver")
-    vals = ["Redford 2 m net", "N0SIM", "2026-12-02", "71", "2 relays", "Closed 2100Z. 73"]      # 71: should be 17
+    vals = ["Newington 2 m net", "K2XYZ", "2026-12-02", "71", "2 relays", "Closed 2100Z. 73"]      # 71: should be 17
     rep_doc = Doc(); rep_doc.append(b.fields_chunk(5, vals))
     report = save(out, "report", rep_doc, "net report with a typo: 71 check-ins")
     fix = Doc(); fix.append(b.fields_chunk(5, ["17"]))
     fix_doc = RF.with_refs(fix, [RF.make_ref(report, "supersede", 4, target=RF.sel_fields(3, 1))])
     corr = save(out, "correction", fix_doc, "replaces field 3 only")
-    full = Doc(); full.append(b.fields_chunk(5, ["Redford 2 m net", "N0SIM", "2026-12-02", "17", "2 relays", "Closed 2100Z. 73"]))
+    full = Doc(); full.append(b.fields_chunk(5, ["Newington 2 m net", "K2XYZ", "2026-12-02", "17", "2 relays", "Closed 2100Z. 73"]))
     resend = save(out, "resend_whole_report", full, "the report sent again, corrected, with no reference")
     BYTES["correction/summary"] = dict(report=len(report), correction=len(corr), resend=len(resend),
                                        ref_chunk=ref_chunk_bytes(fix_doc), saving=f"{1 - len(corr) / len(resend):.0%}")
@@ -243,7 +243,7 @@ def orphans(ann, m3, corr):
     fetch = wire.encode_fetch(wire.Fetch(tuple(r.id for r in v.missing), origin=K4))
     fetch2 = wire.encode_fetch(wire.Fetch(tuple(r.id for r in v3.missing[:2]), src=7))
     (out / "fetch_request.hex").write_text(
-        "FETCH for the SAR map (4-byte id, origin N0SIM): %s  (%d bytes)\n"
+        "FETCH for the SAR map (4-byte id, origin K2XYZ): %s  (%d bytes)\n"
         "FETCH for msg3's parent (4-byte id, src byte 7): %s  (%d bytes)\n" % (fetch.hex(), len(fetch), fetch2.hex(), len(fetch2)))
     BYTES["orphan/summary"] = dict(fetch_one=len(fetch), fetch_with_src=len(fetch2), fetch_hex=fetch.hex(),
                                    missing=[str(r) for r in v.missing])

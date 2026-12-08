@@ -7,7 +7,7 @@ Run from anywhere:
 
     python samples/gallery/build.py
 
-QSL cards in this gallery use N0SIM, Cameron, Redford TN, FN42. This script
+QSL cards in this gallery use K2XYZ, Michael, Newington CT, FN42. This script
 does not modify the historical sample generators.
 """
 from __future__ import annotations
@@ -64,7 +64,7 @@ MAP_SOURCE = {
 }
 tiles.configure(online=os.environ.get("SCRIBE_TILES", "").lower() != "offline")
 HOME = (42.0625, -71.9583)  # fictional sample station, grid FN42ab
-CALL = "N0SIM"
+CALL = "K2XYZ"
 RAW = "https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery"
 
 
@@ -78,7 +78,7 @@ def _meta(b, title, desc=""):
 
 
 def _footer(b, w, h):
-    b.text(w - 8, h - 8, f"{CALL}  Redford TN  FN42", size=8, align="r", tcolor="#5c6b7a", width=1)
+    b.text(w - 8, h - 8, f"{CALL}  Newington CT  FN42", size=8, align="r", tcolor="#5c6b7a", width=1)
 
 
 def _paper(w, h, title, sub=""):
@@ -117,7 +117,7 @@ def _draw_qsl(c, b, vals, fields=False, hue=("#0b1d51", "#5b2a86", "#ffd23f", "#
     c.use(SYM["tower"], 46, 200, 0.7)
     c.text(322, 128, CALL, size=72, align="c", font=1, tcolor="#00000066", width=10)
     c.text(318, 124, CALL, size=72, align="c", font=1, tcolor=callg, width=8)
-    c.text(320, 168, "Cameron  *  Redford, TN  *  FN42", size=16, align="c", tcolor="white", width=2)
+    c.text(320, 168, "Michael  *  Newington, CT  *  FN42", size=16, align="c", tcolor="white", width=2)
     hdr = ["TO RADIO", "DATE", "UTC", "MHz", "MODE", "RST"]
     row = [("F", i) for i in range(6)] if fields else vals
     c.table(36, 268, [100, 120, 60, 80, 70, 50], 28, [hdr, row], header=True,
@@ -129,9 +129,9 @@ def _draw_qsl(c, b, vals, fields=False, hue=("#0b1d51", "#5b2a86", "#ffd23f", "#
 def qsl_card():
     b = Builder(640, 400)
     _draw_qsl(b, b, ["W1AW", "2026-12-02", "1432", "14.074", "FT8", "-06"])
-    _meta(b, "QSL N0SIM", "Confirming QSO. Redford, Tennessee, grid FN42.")
+    _meta(b, "QSL K2XYZ", "Confirming QSO. Newington, Connecticut, grid FN42.")
     b.record("GRID", *RC.grid_pack("FN42ab"))
-    b.record("VCARD", RC.kv(RC.VCARD, FN="Cameron", CALL=CALL, ADR="Redford, TN",
+    b.record("VCARD", RC.kv(RC.VCARD, FN="Michael", CALL=CALL, ADR="Newington, CT",
                             GRID=RC.grid_int("FN42ab"), NOTE="QRZ"))
     return b
 
@@ -142,7 +142,7 @@ def qsl_plain():
     b.rect(8, 8, 624, 344, stroke="#1d3557", width=2, fill="white")
     b.rect(8, 8, 624, 64, fill="#1d3557", stroke=None)
     b.text(320, 50, CALL, size=40, align="c", font=1, tcolor="white", width=4)
-    b.text(320, 110, "Cameron   Redford, Tennessee   FN42ab", size=16, align="c", tcolor="#1d3557", width=2)
+    b.text(320, 110, "Michael   Newington, Connecticut   FN42ab", size=16, align="c", tcolor="#1d3557", width=2)
     b.table(40, 150, [110, 130, 70, 90, 80, 60], 32,
             [["TO", "DATE", "UTC", "MHz", "MODE", "RST"],
              ["K2QRP", "2026-11-18", "0214", "7.074", "FT8", "-11"]],
@@ -166,10 +166,10 @@ def qsl_template_and_fields():
 def ics213():
     b = _paper(640, 520, "ICS-213  GENERAL MESSAGE", CALL)
     labels = ["1. Incident", "2. To", "3. From", "4. Subject", "5. Date", "6. Time", "7. Message", "8. Approved by", "9. Reply", "10. Replied by"]
-    vals = ["Greene Co. ARES exercise", "Net Control", "Shelter 3 / Cameron", "Generator fuel",
+    vals = ["Greene Co. ARES exercise", "Net Control", "Shelter 3 / Michael", "Generator fuel",
             "2026-12-02", "1515L",
-            "Shelter 3 at the Redford site is on generator. Fuel remaining about 6 hours. Request 50 gal diesel before 2100. Census 40.",
-            "Cameron, N0SIM, FN42", "Logistics copies. ETA 1900.", "Net Control"]
+            "Shelter 3 at the Newington site is on generator. Fuel remaining about 6 hours. Request 50 gal diesel before 2100. Census 40.",
+            "Michael, K2XYZ, FN42", "Logistics copies. ETA 1900.", "Net Control"]
     y = 46
     for i, (lab, val) in enumerate(zip(labels, vals)):
         h = 56 if i == 6 else 32
@@ -188,30 +188,30 @@ def ics213():
 
 def ics205():
     b = _paper(720, 420, "ICS-205  INCIDENT RADIO COMMUNICATIONS PLAN", "FN42")
-    b.text(16, 48, "Incident: Greene Co. ARES    Prepared by N0SIM    2026-12-02 1600", size=11, tcolor="#1d3557", width=1)
+    b.text(16, 48, "Incident: Greene Co. ARES    Prepared by K2XYZ    2026-12-02 1600", size=11, tcolor="#1d3557", width=1)
     rows = [["Ch", "Function", "Rx", "Tx", "Mode", "Remarks"],
             ["1", "Command", "146.520", "146.520", "FM", "Simplex NCS"],
-            ["2", "Tactical", "146.940", "146.340", "FM", "W4ABC -0.6 100.0"],
+            ["2", "Tactical", "146.940", "146.340", "FM", "W1QTH -0.6 100.0"],
             ["3", "Logistics", "147.300", "147.900", "FM", "County machine"],
             ["4", "Digital", "145.070", "145.070", "VARA", "Winlink RMS"],
             ["5", "HF", "3.925", "3.925", "LSB", "ARES net 1930 local"],
             ["6", "Air", "123.100", "123.100", "AM", "SAR coordination"]]
     b.table(16, 64, [40, 110, 90, 90, 70, 270], 28, rows, header=True,
             fill="#e7eef6", stroke="#1d3557", tcolor="#1d3557", size=11)
-    b.text(16, 390, "Special instructions: ID with tactical call and N0SIM. Keep transmissions under 30 seconds.", size=11, tcolor="#333", width=1)
+    b.text(16, 390, "Special instructions: ID with tactical call and K2XYZ. Keep transmissions under 30 seconds.", size=11, tcolor="#333", width=1)
     return b
 
 
 def ics214():
-    b = _paper(680, 440, "ICS-214  ACTIVITY LOG", "N0SIM")
-    b.text(16, 50, "Name: Cameron N0SIM    Station: Redford    ICS position: net control    Date: 2026-12-02", size=11, width=1)
+    b = _paper(680, 440, "ICS-214  ACTIVITY LOG", "K2XYZ")
+    b.text(16, 50, "Name: Michael K2XYZ    Station: Newington    ICS position: net control    Date: 2026-12-02", size=11, width=1)
     rows = [["Time", "Notable activities"],
             ["1500", "Net opened on 146.520. 12 stations checked in."],
             ["1530", "Shelter 3 reports generator online. ICS-213 sent."],
-            ["1600", "Repeater W4ABC linked. Tactical moved to ch 2."],
+            ["1600", "Repeater W1QTH linked. Tactical moved to ch 2."],
             ["1710", "SKYWARN spot: pea-size hail FN42. Relayed to NWS."],
             ["1830", "Logistics diesel delivered. Shelter 3 fuel 18 hours."],
-            ["2000", "Net closed. Log filed. Operator N0SIM."]]
+            ["2000", "Net closed. Log filed. Operator K2XYZ."]]
     b.table(16, 68, [70, 570], 36, rows, header=True, zebra=True,
             fill="#f4f1ea", stroke="#1d3557", tcolor="#1a1a1a", size=12)
     return b
@@ -236,7 +236,7 @@ def winlink_forms():
     t.field(90, 300, 7, size=12, width=1)
     tmpl = b.build(include=("H", "T"))
     vals = ["EOC Logistics", f"{CALL} / Shelter 3", "Diesel request", "2026-12-02", "1515L",
-            "Need 50 gal diesel at the Redford shelter before 2100.",
+            "Need 50 gal diesel at the Newington shelter before 2100.",
             "Census 40. All volunteers OK. Reply on 146.520.", CALL]
     fields = Doc()
     fields.append(b.fields_chunk(1, vals))
@@ -265,7 +265,7 @@ def weather_map():
     b.text(470, 128, "points, not a model.", size=9, width=1)
     b.record("APRS", RC.e5(HOME[0]), RC.e5(HOME[1]), ord("/"), ord("_"),
              RC.kv(RC.APRSX, TEMP=46, WIND_DIR=310, WIND=12, GUST=20, BARO=10092, HUM=78,
-                   COMMENT="Redford", SRC=CALL))
+                   COMMENT="Newington", SRC=CALL))
     return b
 
 
@@ -273,7 +273,7 @@ def skywarn():
     b = _paper(560, 300, "SKYWARN SPOTTER REPORT", CALL)
     rows = [["Field", "Report"],
             ["Call", CALL],
-            ["Spotter", "Cameron, Redford TN"],
+            ["Spotter", "Michael, Newington CT"],
             ["Grid", "FN42ab"],
             ["Time", "2026-12-02 1710 local"],
             ["Event", "Hail, pea size (about 6 mm)"],
@@ -288,12 +288,12 @@ def skywarn():
 def net_roster():
     b = _paper(640, 380, "ARES NET CHECK-IN", "146.520")
     rows = [["#", "Call", "Name", "Grid", "Traffic", "Status"],
-            ["1", CALL, "Cameron", "FN42", "1", "NCS"],
-            ["2", "W4ABC", "Ann", "EM85", "0", "in"],
-            ["3", "N4XYZ", "Luis", "FN42", "2", "relay"],
+            ["1", CALL, "Michael", "FN42", "1", "NCS"],
+            ["2", "W1QTH", "Ann", "EM85", "0", "in"],
+            ["3", "KA0XTT", "Luis", "FN42", "2", "relay"],
             ["4", "K4QRP", "Sam", "EM75", "0", "mobile"],
-            ["5", "KN4EM", "Priya", "EM96", "1", "in"],
-            ["6", "W4EOC", "EOC", "FN42", "0", "monitoring"]]
+            ["5", "WA4XAB", "Priya", "EM96", "1", "in"],
+            ["6", "W1AW", "EOC", "FN42", "0", "monitoring"]]
     b.table(16, 48, [36, 90, 100, 70, 80, 200], 32, rows, header=True, zebra=True,
             fill="#e7eef6", stroke="#1d3557", tcolor="#1a1a1a", size=12)
     b.text(16, 350, "Net opened 1500 local. Directed net. Close with your call.", size=12, width=1)
@@ -322,7 +322,7 @@ def contest_log():
 def aprs_card():
     b = _paper(520, 280, "APRS POSITION", CALL)
     b.text(24, 70, CALL, size=36, font=1, tcolor="#1d3557", width=3)
-    b.text(24, 110, "Cameron    Redford, TN", size=16, width=1)
+    b.text(24, 110, "Michael    Newington, CT", size=16, width=1)
     b.text(24, 150, "36.1917 N    82.7000 W", size=16, font=1, width=2)
     b.text(24, 180, "Grid FN42ab     symbol /_", size=14, width=1)
     b.text(24, 214, "Course 45 deg   0 mph   comment: at the shack", size=13, width=1)
@@ -636,7 +636,7 @@ def _local_map(title, bounds, draw):
 
 def map_sar():
     def draw(b, m):
-        # search box ~ 4 km around Redford
+        # search box ~ 4 km around Newington
         ring = [(36.22, -82.75), (36.22, -82.65), (36.16, -82.65), (36.16, -82.75)]
         aid = m.area(ring, "sector")
         b.style(fill="#f59e0b33", stroke="#b45309", width=1.5)
@@ -646,7 +646,7 @@ def map_sar():
         m.waypoint(36.205, -82.66, "clue", sym="flag")
         m.draw_waypoints(name=True, size=14)
         m.rings(*HOME, 2, 2, unit="km", labels=True)
-    return _local_map("SAR sector  Redford", (36.24, -82.78, 36.14, -82.62), draw)
+    return _local_map("SAR sector  Newington", (36.24, -82.78, 36.14, -82.62), draw)
 
 
 def map_ares():
@@ -663,7 +663,7 @@ def map_ares():
 
 def map_repeater():
     def draw(b, m):
-        m.waypoint(36.35, -82.55, "W4ABC", sym="repeater")
+        m.waypoint(36.35, -82.55, "W1QTH", sym="repeater")
         m.draw_waypoints(name=True, size=16)
         m.rings(36.35, -82.55, 10, 3, unit="km", labels=True)
         m.ray(36.35, -82.55, 220, length=25, unit="km", label="favored", arrow=True)
@@ -951,11 +951,11 @@ def chart_spark():
 
 def vcard_card():
     b = _paper(480, 240, "CONTACT", "vCard")
-    b.text(24, 80, "Cameron", size=28, font=1, tcolor="#1d3557", width=2)
+    b.text(24, 80, "Michael", size=28, font=1, tcolor="#1d3557", width=2)
     b.text(24, 116, CALL, size=20, tcolor="#b45309", width=2)
-    b.text(24, 150, "Redford, Tennessee", size=14, width=1)
+    b.text(24, 150, "Newington, Connecticut", size=14, width=1)
     b.text(24, 176, "Grid FN42ab", size=14, width=1)
-    b.record("VCARD", RC.kv(RC.VCARD, FN="Cameron", N="Cameron", CALL=CALL, ADR="Redford, TN",
+    b.record("VCARD", RC.kv(RC.VCARD, FN="Michael", N="Michael", CALL=CALL, ADR="Newington, CT",
                             GRID=RC.grid_int("FN42ab"), NOTE="ham radio"))
     b.record("GRID", *RC.grid_pack("FN42ab"))
     return b
@@ -980,9 +980,9 @@ def schedule_card():
 def links_page():
     b = _paper(520, 280, "LINKS", "")
     b.text(24, 70, "QRZ page for this station", size=16, width=1)
-    b.qr(24, 90, 4, "https://www.qrz.com/db/N0SIM", ecc="M", fill="#1d3557")
-    b.link(24, 90, 140, 140, "https://www.qrz.com/db/N0SIM")
-    b.link(180, 70, 300, 24, "https://www.qrz.com/db/N0SIM")
+    b.qr(24, 90, 4, "https://www.qrz.com/db/K2XYZ", ecc="M", fill="#1d3557")
+    b.link(24, 90, 140, 140, "https://www.qrz.com/db/K2XYZ")
+    b.link(180, 70, 300, 24, "https://www.qrz.com/db/K2XYZ")
     b.text(180, 120, "The QR opcode asks the receiver", size=12, width=1)
     b.text(180, 140, "to draw the symbol. The LINK", size=12, width=1)
     b.text(180, 160, "opcode is a hot region.", size=12, width=1)
@@ -1016,7 +1016,7 @@ def astro_log():
             fill="#0f172a", stroke="#334155", tcolor="#e2e8f0", size=12)
     # the header row uses the fill paint; force a readable page by painting the title band already done
     b.record("DATASET", 1, RC.kv(RC.DATA, TITLE="seeing 1-5", YEXP=0, X0=2, DX=1), [("see", [3, 4, 3])])
-    _meta(b, "Observing log", "Visual notes from Redford.")
+    _meta(b, "Observing log", "Visual notes from Newington.")
     return b
 
 
@@ -1082,7 +1082,7 @@ def hero_scene():
     b.text(22, 76, CALL, size=48, font=1, tcolor="#00000066", width=8)
     b.text(19, 73, CALL, size=48, font=1, tcolor=callg, width=6)
     b.text(256, 36, "SCRIBE", size=14, font=1, tcolor="white", width=2)
-    b.text(256, 58, "Cameron  *  Redford, TN  *  FN42", size=14, tcolor="white", width=2)
+    b.text(256, 58, "Michael  *  Newington, CT  *  FN42", size=14, tcolor="white", width=2)
     b.text(256, 78, "FT8  14.074 MHz  2026-12-02 1432 UTC", size=11, tcolor="#ffd23f", width=1)
 
     # --- map: receiver-side imagery + contours under a route, rings and symbols
@@ -1149,7 +1149,7 @@ def hero_scene():
             header=True, fill="#1d3557cc", stroke="white", width=1, tcolor="white", size=8)
     b.text(W / 2, 458, "TNX FER QSO  -  73", size=18, align="c", font=9, tcolor="#ffd23f", width=2)
     b.text(W - 10, H - 8, "SCRIBE", size=8, align="r", tcolor="#ffffffaa", width=1)
-    _meta(b, "SCRIBE hero: QSL card N0SIM", "Schematic, contour map, splines, chart and table in one stream.")
+    _meta(b, "SCRIBE hero: QSL card K2XYZ", "Schematic, contour map, splines, chart and table in one stream.")
     return b
 
 
@@ -1185,7 +1185,7 @@ def hexdump(data, width=16):
 # ---------------------------------------------------------------- catalogue
 # name, factory, kind (still|anim|audio|both), blurb
 CATALOG = [
-    ("qsl_card", qsl_card, "still", "QSL card, N0SIM, Cameron, Redford, FN42"),
+    ("qsl_card", qsl_card, "still", "QSL card, K2XYZ, Michael, Newington, FN42"),
     ("qsl_plain", qsl_plain, "still", "Print-friendly QSL variant"),
     ("ics213", ics213, "still", "ICS-213 general message"),
     ("ics205", ics205, "still", "ICS-205 radio plan"),
@@ -1565,7 +1565,7 @@ def write_readme(rows, blurbs):
         "`.wav`, an `.mp3`, a piano-roll or waveform `_roll.png`, and a `.mid` when the clip has notes.",
         "GIFs need nothing beyond the renderer. MP3s need `ffmpeg` with libmp3lame.",
         "",
-        "QSL cards use callsign **N0SIM**, name **Cameron**, Redford, Tennessee, grid **FN42**.",
+        "QSL cards use callsign **K2XYZ**, name **Michael**, Newington, Connecticut, grid **FN42**.",
         "Charts and the weather front are illustrations. The pie is drawn with `PIE` because",
         "the `CHART` opcode is line, bar or scatter. `winlink_fields` and `qsl_fields` are",
         "field-only messages; the PNG is what a receiver renders once it has cached the matching template.",

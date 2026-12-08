@@ -6,7 +6,7 @@
 **Related:** ADR 0004 (immutable signed dictionaries), ADR 0008 (publishing vs distribution), ADR 0009 (decoder limits), ADR 0010 (alpha compatibility freeze: historical alpha bytes still decode; shipped encoder output is rebuilt under this ADR)
 **Decisions:** Matthew, 3 December 2026 (America/New_York), recorded in §13
 
-All example data in this ADR is fictional: K4XYZ, N0CALL, W1AW/9 (portable form only), Alex Rivera, Riverbend VA, FM18ab, US-0000, W4X/XX-001.
+All example data in this ADR is fictional: K2XYZ, N0CALL, W1AW/9 (portable form only), Alex Rivera, Riverbend VA, FM18ab, US-0000, W4X/XX-001.
 
 ---
 
@@ -107,7 +107,7 @@ A keyed enum with a standard value uses class 0 and exactly one unsigned index. 
 
 | type id | name | wc | encoding | value cost | example (fictional) |
 |---:|---|:-:|---|---|---|
-| 1 | `str` | 2 | `u byte_count` + UTF-8 bytes | len+1 | `K4XYZ` → 6 B |
+| 1 | `str` | 2 | `u byte_count` + UTF-8 bytes | len+1 | `K2XYZ` → 6 B |
 | 2 | `grid` | 0 | 4-char: g (0..32399). 6-char: 32400 + g·576 + sub. **8-char (new, same type):** 18,694,800 + g6·100 + d (d 0..99) | 3 / 4 / 5 B | `FM18` 3 B, `FM18ab` 4 B, `FM18ab42` 5 B |
 | 3 | `date` | 0 | days since 2020-01-01 | 2 B | 2026-11-28 → 2523 |
 | 4 | `utc` | 0 | minutes since 00:00 UTC | 1–2 B | 14:32 → 872 |
@@ -165,7 +165,7 @@ All of these are defined now, including types no v1 template uses yet.
 | 49 | `course` | 0 | degrees 0–359 | 1–2 B | 270 |
 | 50 | `speed` | 0 | km/h | 1 B | 72 |
 | 51 | `alt` | 1 | metres | 1–2 B | 1234 m |
-| 52 | `url` | 2 | u prefix (0 none, 1 `https://`, 2 `http://`, 3 `https://www.qrz.com/db/`, 4 `https://pota.app/#/park/`, 5 `https://sotl.as/summits/`, 6 project site, …), str rest | rest + 2 | `https://www.qrz.com/db/K4XYZ` → 8 B |
+| 52 | `url` | 2 | u prefix (0 none, 1 `https://`, 2 `http://`, 3 `https://www.qrz.com/db/`, 4 `https://pota.app/#/park/`, 5 `https://sotl.as/summits/`, 6 project site, …), str rest | rest + 2 | `https://www.qrz.com/db/K2XYZ` → 8 B |
 | 53 | `qr` | 2 | QR payload source. u kind (0 = encode the slot named next, 1 = literal str). Receiver-generated region, ~0 extra B | 2 B + | QR of the url slot |
 | 54 | `image` | 2 | u kind, then u id/index for kinds 1–3 (library symbol, SYMDEF, IMAGE). Kind 4 carries b alg and a digest prefix (alg 1: first 8 SHA-256 bytes). Unknown alg: skip the bounded value, keep its bytes and render a placeholder. Wrong size for alg 1 is malformed | 2–10 B | logo = IMAGE chunk 0 |
 | 55 | `bool` | 0 | 0 / 1 | 1 B | QRP yes |
@@ -221,7 +221,7 @@ Example values are fictional.
 | id | name | type | example | id | name | type | example |
 |---:|---|---|---|---:|---|---|---|
 | 49 | grid8 / my_loc_fine | grid | FM18ab42 | 125 | net_name | str | Riverbend Evening Net |
-| 50 | latlon | latlon | 37.12345, −80.40000 | 126 | net_control | call | K4XYZ |
+| 50 | latlon | latlon | 37.12345, −80.40000 | 126 | net_control | call | K2XYZ |
 | 51 | their_latlon | latlon | | 127 | net_checkin | netci | N0CALL 1 T |
 | 52 | state | place | VA | 128 | net_roster | qsos2 | rows: call, utc, traffic |
 | 53 | county | place | VA-Riverbend | 129 | qni | count | 17 |
@@ -266,7 +266,7 @@ Example values are fictional.
 | 98 | rig | equip | (code) | 171 | logo | image | IMAGE 0 |
 | 99 | antenna | equip | (code) | 172 | photo | image | |
 | 100 | antenna_height_m | uint | 10 | 173 | qr | qr | url |
-| 101 | qrp | bool | | 174 | url2 | url | qrz.com/db/K4XYZ |
+| 101 | qrp | bool | | 174 | url2 | url | qrz.com/db/K2XYZ |
 | 102 | snr_s | snr | −12 | 175 | note | text | free text |
 | 103 | snr_r | snr | −15 | 176 | message2 | text | lexicon-coded message |
 | 104 | utc_s / ft_slot | utc_s | 14:32:15 | 177 | greeting2 | text | |

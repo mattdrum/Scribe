@@ -10,7 +10,7 @@ Bytes on air. *UTF-8* is the raw text; *SPEC 30* the ext-66 lexicon payload with
 | ARL with a slot | `Am in Johnson City Medical Center hospital. Receiving exc...` | 89 | 42 | 20 | 52% | 56 → 35 |
 | ARL, radiogram caps | `AM IN JOHNSON CITY MEDICAL CENTER HOSPITAL. RECEIVING EXC...` | 89 | 44 | 19 | 56% | 59 → 34 |
 | Safe and Well | `I am safe and well.` | 19 | 14 | 5 | 64% | 28 → 20 |
-| welfare radiogram text | `I am safe and well. I am at a shelter: Redford Elementary...` | 181 | 80 | 29 | 63% | 94 → 44 |
+| welfare radiogram text | `I am safe and well. I am at a shelter: Newington Elementa...` | 183 | 79 | 28 | 64% | 93 → 43 |
 | logistics | `Shelter 3 at the Redford site is on generator. Fuel remai...` | 122 | 62 | 53 | 14% | 76 → 68 |
 | logistics | `Need 20 cots and 40 blankets at Redford Elementary School.` | 58 | 35 | 34 | 2% | 49 → 49 |
 | status | `Net opened on 146.520. 12 stations checked in.` | 46 | 25 | 21 | 16% | 39 → 36 |
@@ -28,10 +28,10 @@ Whole `.sbrd` files. The drawn sample sends every rule, label and cell as drawin
 
 | form | drawn sample | form record sample | payload | saved |
 |---|---:|---:|---:|---:|
-| ics213 → ics213_form | 702 | 257 | 160 | 63% |
+| ics213 → ics213_form | 700 | 255 | 158 | 63% |
 | ics205 → ics205_form | 535 | 294 | 263 | 45% |
-| ics214 → ics214_form | 533 | 237 | 206 | 55% |
-| skywarn → skywarn_report | 384 | 439 | 137 | -15% |
+| ics214 → ics214_form | 533 | 235 | 204 | 55% |
+| skywarn → skywarn_report | 386 | 439 | 137 | -14% |
 
 `skywarn_report` is larger than the old `skywarn` card on purpose: it adds a map, the NWS zone outline (28 points) and three markers, and its form carries 17 fields against the card's 7 rows. Its form payload alone is the column to compare.
 

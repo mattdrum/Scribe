@@ -18,7 +18,7 @@ WIDTH 4
 FONT 1
 TSIZE 13
 TCOLOR 2
-TEXT (10, 20), 'SAR sector  Redford'
+TEXT (10, 20), 'SAR sector  Newington'
 WIDTH 2
 TSIZE 9
 TALIGN 2

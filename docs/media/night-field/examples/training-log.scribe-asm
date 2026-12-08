@@ -28,8 +28,8 @@ TCOLOR 20
 FILL 21
 STROKE 18
 TSIZE 12
-TABLE (16, 48), (1, [70, 100, 90, 80, 80, 80], 30, [['UTC', 'Call', 'MHz', 'Sent', 'Rcvd', 'Grid'], ['1432', 'N0SIM', '14.074', '-10', '-08', 'AA00'], ['1435', 'N1SIM', '14.074', '-10', '-08', 'AA00'], ['1438', 'N2SIM', '7.074', '-10', '-08', 'AA00'], ['1441', 'N3SIM', '21.074', '-10', '-08', 'AA00']])
+TABLE (16, 48), (1, [70, 100, 90, 80, 80, 80], 30, [['UTC', 'Call', 'MHz', 'Sent', 'Rcvd', 'Grid'], ['1432', 'K2XYZ', '14.074', '-10', '-08', 'AA00'], ['1435', 'W1QTH', '14.074', '-10', '-08', 'AA00'], ['1438', 'W1AW', '7.074', '-10', '-08', 'AA00'], ['1441', 'KA0XTT', '21.074', '-10', '-08', 'AA00']])
 .chunk r {}
-QSO [('CALL', 'N1SIM'), ('QSO_DATE', 20789), ('TIME_ON', 872), ('FREQ', 14074000), ('MODE', 8), ('RST_SENT', '+00'), ('RST_RCVD', '-08'), ('STATION_CALLSIGN', 'N0SIM'), ('OPERATOR', 'N0SIM'), ('TX_PWR', 5)]
-QSO [('CALL', 'N2SIM'), ('QSO_DATE', 20789), ('TIME_ON', 876), ('FREQ', 14074000), ('MODE', 8), ('RST_SENT', '+00'), ('RST_RCVD', '-12'), ('STATION_CALLSIGN', 'N0SIM'), ('OPERATOR', 'N0SIM'), ('TX_PWR', 5)]
-QSO [('CALL', 'N3SIM'), ('QSO_DATE', 20789), ('TIME_ON', 881), ('FREQ', 7074000), ('MODE', 8), ('RST_SENT', '+00'), ('RST_RCVD', '-04'), ('STATION_CALLSIGN', 'N0SIM'), ('OPERATOR', 'N0SIM'), ('TX_PWR', 5)]
+QSO [('CALL', 'W1QTH'), ('QSO_DATE', 20789), ('TIME_ON', 872), ('FREQ', 14074000), ('MODE', 8), ('RST_SENT', '+00'), ('RST_RCVD', '-08'), ('STATION_CALLSIGN', 'K2XYZ'), ('OPERATOR', 'K2XYZ'), ('TX_PWR', 5)]
+QSO [('CALL', 'W1AW'), ('QSO_DATE', 20789), ('TIME_ON', 876), ('FREQ', 14074000), ('MODE', 8), ('RST_SENT', '+00'), ('RST_RCVD', '-12'), ('STATION_CALLSIGN', 'K2XYZ'), ('OPERATOR', 'K2XYZ'), ('TX_PWR', 5)]
+QSO [('CALL', 'KA0XTT'), ('QSO_DATE', 20789), ('TIME_ON', 881), ('FREQ', 7074000), ('MODE', 8), ('RST_SENT', '+00'), ('RST_RCVD', '-04'), ('STATION_CALLSIGN', 'K2XYZ'), ('OPERATOR', 'K2XYZ'), ('TX_PWR', 5)]

@@ -34,4 +34,4 @@ TCOLOR 23
 TABLE (16, 48), (3, [70, 90, 80, 270], 32, [['UTC', 'Object', 'Inst.', 'Notes'], ['02:10', 'M42', '80 mm', 'trapezium resolved'], ['03:40', 'Jupiter', '80 mm', 'two bands, one moon'], ['05:05', 'Saturn', '80 mm', 'ring open, steady']])
 .chunk r {}
 DATASET 1, [('TITLE', 'seeing 1-5'), ('YEXP', 0), ('X0', 2), ('DX', 1)], [('see', [3, 4, 3])]
-META [('TITLE', 'Observing log'), ('AUTHOR', 'N0SIM'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'Visual notes from Redford.')]
+META [('TITLE', 'Observing log'), ('AUTHOR', 'K2XYZ'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'Visual notes from Newington.')]

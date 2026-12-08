@@ -281,6 +281,23 @@ function wireContent(doc) {
   return JSON.stringify(content);
 }
 
+function syncPaperColour() {
+  const select = $("paper-colour"), h = state.doc?.chunks.find(c => c.type === "H");
+  if (!select || !h) return;
+  const value = String(h.bg || 0);
+  select.value = [...select.options].some(o => o.value === value) ? value : "";
+  select.disabled = !state.editing || !admitted;
+}
+function bindPaperColour() {
+  $("paper-colour").addEventListener("change", () => {
+    const h = state.doc?.chunks.find(c => c.type === "H"), bg = Number($("paper-colour").value);
+    if (!h || !admitted || !Number.isInteger(bg) || $("paper-colour").value === "" || bg === (h.bg || 0)) return;
+    snapshot();
+    h.bg = bg;
+    state.dirty = true;
+    refresh("Paper colour changed.");
+  });
+}
 function refresh(message, { updateProperties = true, confirmed=false } = {}) {
   if (!state.doc || !state.session) return;
   try {
@@ -314,6 +331,7 @@ function refresh(message, { updateProperties = true, confirmed=false } = {}) {
     state.displayBytes=state.nudges.size || drag ? state.session.preview(previewDoc()) : state.bytes;
     $("save-original").disabled=!state.received;
     showBytes(state.displayBytes);
+    syncPaperColour();
   } catch (err) {
     restoreEntry(state.pending);state.pending=null;
     state.bytes=state.displayBytes=state.session.encode();
@@ -1093,12 +1111,20 @@ function bindLabelEdit() {
     const saved = state.selected;
     state.selected = [job.id];
     try {
-      editSelectedGroup(() => true, (list, a, b) => {
-        const held = labelHolder(list.slice(a, b));
-        if (!held || held[0][held[1]] === job.text) return false;
-        held[0][held[1]] = job.text;
-        return true;
-      }, "Text updated.");
+      // Bare (ungrouped) text commands are edited too, not only grouped objects.
+      const find = () => {
+        const hit = resolve(state.doc, job.id);
+        if (!hit?.op) return null;
+        const [a, b] = hit.op[0] === "PUSH" ? span(hit.list, hit.index) : [hit.index, hit.index + 1];
+        return labelHolder(hit.list.slice(a, b));
+      };
+      const now = find();
+      if (now && now[0][now[1]] !== job.text) {
+        snapshot();
+        editAndRemap(() => { const held = find(); held[0][held[1]] = job.text; return true; });
+        state.dirty = true;
+        refresh("Text updated.");
+      }
     } finally {
       // Text edits keep command positions, so the earlier selection ids stay valid.
       if (!(saved.length === 1 && saved[0] === job.id)) { state.selected = saved; renderProps(); drawOverlay(); }
@@ -5061,6 +5087,7 @@ function setEditMode(editing) {
   $("popover").hidden = true;
   document.body.classList.toggle("card-edit", editing);
   $("mode").textContent = editing ? "Done" : "Edit";
+  syncPaperColour();
   $("mode").title = editing ? "Keep changes and return to view mode" : "Edit this card";
   $("editing-banner").hidden = !editing;
   for (const node of document.querySelectorAll("#draw-panel, #libraries-panel, .tree-panel, #props-panel")) node.hidden = !editing;
@@ -5348,6 +5375,7 @@ async function newDrawing() {
   state.received = null;
   admitted = true;
   state.libTabPicked = false;
+  state.points = []; state.draft = state.rubber = null;
   setEditMode(true);
   $("save-original").disabled = true;
   state.originalContent = null;
@@ -5837,8 +5865,15 @@ async function main() {
   cardForm = qsoCards(state.api, {
     availability(ok) { fieldsValid = ok; updateFileActions(); }, blank: newDrawing, async unlock(bytes, name) { await openBytes(bytes, name); showTools(true); }, openSession, currentSession:()=>state.session,
     display(bytes,session) {
+      const typing = document.activeElement;
       clearView();
       setEditMode(true);
+      // Keep focus and the cursor in the form field being typed in.
+      if (typing && typing !== document.activeElement && $("qso-form").contains(typing)) {
+        const [from, to] = [typing.selectionStart, typing.selectionEnd];
+        typing.focus({ preventScroll: true });
+        try { typing.setSelectionRange(from, to); } catch { /* not a text field */ }
+      }
       if(state.session!==session){state.received=state.receipt=null;}
       state.pending=null;state.selected=[];state.hidden.clear();
       state.bytes = state.displayBytes = bytes;
@@ -6018,6 +6053,7 @@ async function main() {
   bindNewToolOptions();
   bindDrawSettings();
   bindLabelEdit();
+  bindPaperColour();
   // A click on the picture or a list can change the selection before a field blurs on its own,
   // so commit the field being typed in first.
   document.addEventListener("pointerdown", ev => {

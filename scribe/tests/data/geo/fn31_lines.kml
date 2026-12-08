@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+<Document><name>FN31pr lines</name>
+  <Folder><name>Routes</name>
+    <Placemark><name>WA4XAB to W1AW</name><LineString><coordinates>
+      -72.735,41.713 -72.726,41.719 -72.715,41.7255 -72.708,41.729
+    </coordinates></LineString></Placemark>
+  </Folder>
+  <Folder><name>Tracks</name>
+    <Placemark><name>Hill climb</name><LineString><altitudeMode>absolute</altitudeMode><coordinates>
+      -72.7,41.73,90 -72.6975,41.731249999999996,95 -72.69500000000001,41.732499999999995,100 -72.69250000000001,41.73374999999999,105 -72.69,41.735,110 -72.6875,41.73625,115 -72.685,41.7375,120 -72.6825,41.738749999999996,125
+    </coordinates></LineString></Placemark>
+  </Folder>
+  <Placemark><name>Practice field</name><Polygon>
+    <outerBoundaryIs><LinearRing><coordinates>
+      -72.706,41.718 -72.694,41.718 -72.694,41.724 -72.700,41.725 -72.706,41.724
+    </coordinates></LinearRing></outerBoundaryIs>
+    <innerBoundaryIs><LinearRing><coordinates>
+      -72.702,41.720 -72.698,41.720 -72.698,41.722 -72.702,41.722
+    </coordinates></LinearRing></innerBoundaryIs>
+  </Polygon></Placemark>
+</Document>
+</kml>

@@ -20,7 +20,7 @@
 | Item | Value | Status |
 |---|---|---|
 | Encoding | `XOP` (`0x0E`), extension id **71** | Decided. 64–69 are assigned; 70 is the provisional LBOX id. Every v1 decoder already skips unknown `XOP`s by length (§19, step 13) |
-| Flag library | **13**, `flags` v1, not in libset 1 | Decided. 1–10 are on main. Drafts already claim 11 (stickers, ADR 0017) and 12 (outline fonts, #161, after retargeting 11). If those drafts land on 13 first, this ADR must be revised before merge so two libraries do not share a number |
+| Flag library | **13**, `flags` v1, not in libset 1 | Decided. 1–10 are on main. Library numbering settled by the PM on 7 Dec 2026: **11** outline fonts (#161), **12** stickers (ADR 0017), 13 flags (this ADR), 14 tunes, 15 3D object library, **16** math (ADR 0017). No two libraries share a number |
 | `size` | The hoist (height when the flag hangs to the right). Width follows the table aspect | Decided |
 | Anchor | Geometric centre, like `USE` | Decided |
 | Kind 4 | Held for other countries' ISO 3166-2 subdivisions; not assigned in v1 | Decided |

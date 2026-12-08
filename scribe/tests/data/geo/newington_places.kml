@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+<Document><name>Newington CT places</name>
+  <Placemark><name>K2XYZ</name><Point><coordinates>-72.695,41.738,101</coordinates></Point></Placemark>
+  <Folder><name>Newington CT</name>
+    <Placemark><name>W1QTH</name><Point><coordinates>-72.675,41.716,93</coordinates></Point></Placemark>
+    <Placemark><name>KA0XTT</name><Point><coordinates>-72.685,41.745,105</coordinates></Point></Placemark>
+    <Placemark><Point><coordinates>-72.708,41.729,93</coordinates></Point></Placemark>
+  </Folder>
+</Document>
+</kml>

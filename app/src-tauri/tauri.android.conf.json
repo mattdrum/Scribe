@@ -1,3 +1,7 @@
 {
-  "identifier": "org.scribe.viewer"
+  "identifier": "org.scribe.viewer",
+  "build": {
+    "beforeBuildCommand": "node ../tools/tauri-frontend.mjs",
+    "frontendDist": "../../web/dist"
+  }
 }

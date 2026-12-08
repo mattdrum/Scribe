@@ -8,9 +8,14 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Under review
 
+- Proposed outline fonts (library 11, advisory bit 2^21): 48 pinned OFL/Apache families with real bold and italic, all bundled with every receiver that draws outlines (FONT 20–211; about 4.3 MiB of subsets). The ten families with Reserved Font Names ship under SCRIBE-only names that contain no RFN: SCRIBE Hand (based on Dancing Script), SCRIBE Serif (Lora), SCRIBE Book (Merriweather), SCRIBE Sans (Source Sans 3), SCRIBE Code (Source Code Pro), SCRIBE Round (Comfortaa), SCRIBE Script (Lobster), SCRIBE Stencil (Allerta Stencil), SCRIBE Pixel (Press Start 2P) and SCRIBE Tech (Orbitron). The original names and author credits stay in the licence notes and the ADR. Hershey ids 0–19 and the decoder default are unchanged; unknown ids, pin failures and Lite receivers fall back visibly to Hershey. [ADR draft](docs/adr/proposed-outline-fonts.md).
+- Docs only: library numbers settled — 11 outline fonts, 12 stickers (ADR 0017, was 11), 13 flags, 14 tunes, 15 3D objects, 16 math (ADR 0017, was 12). ADR 0017 text updated on `docs/adr0017-library-renumber`; the FLAG ADR note updated to match.
+
 - Lexicon subs 7+, reserved dimension kinds and PARAM keys, and equipment form 3 carry skippable lengths. Receivers can resume at the next segment, dimension or item.
 
 - A [draft geographic marker object](docs/adr/proposed-map-marker-objects.md) prices scattered points, native track/area bindings, and both attributed and source-linked summaries using the Exchanges REF proposal. The four receiver styles have offline review sheets. Wire adoption awaits an approved ADR.
+
+- Label boxes are implemented (`XOP` 70 in alpha; native `0xD1` in 0.2; advisory bit 2^20, unset by default): one skippable style that draws rounded, pill, circle, tag and callout labels sized to their text, on the canvas and on map labels. A callsign pill drops from 23.1 B to 9.0 B. Older receivers skip it and draw the same text without the box. Approved package: `docs/adr/proposed-label-box.md` (PR 160).
 
 ## Proposed for review
 
@@ -20,6 +25,7 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## What you get
 
+- The desktop, Android, iOS, and browser apps use the Night Field SCRIBE mark, and show its startup artwork only while the window loads.
 - A card that nests REPEATs into more steps than the render budget allows is now refused up front, with the usual safety-limit notice, instead of spinning until the budget runs out (PR #149). A REPEAT that still fits the step budget can draw up to the 100,000-command cap, which takes about 3 s in the Python renderer; a REPEAT also stops turning once that drawing limit is reached. This is a reader change only; no card or wire format changes, and existing cards render the same.
 
 - Form revision 2 uses a dictionary binding and length-delimited keyed fields and columns. The same bytes fit ext 68 and type 41. Existing core forms retain their exact hash-free bytes. Later core dictionaries require their version and full SHA-256. A mismatched dictionary is rejected before its labels are used.
@@ -30,10 +36,12 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 - The app-bundled art library includes the official Night Field SCRIBE and QUILL logos. The editor can insert either mark into a card (633 B and 849 B of drawing ops). They are ordinary drawings, not V1 symbol IDs, and can be revised in a later app update without a format change.
 - A [real-world conversions gallery](samples/conversions/) collects independent redraws of publicly sourced images as SCRIBE cards. The first two are the AMSAT SO-131 status chart (600 B vs a 52,576 B JPEG) and the WA7JHZ QRP 75 m SSB transceiver schematic (1,785 B vs a 69 KB JPEG). Original images are not in the repo.
 - The Python builder and `scribe encode`/`asm`/`info` warn when a looping timeline would jump: a cycling track whose period does not divide the loop length (within one 10 ms tick), or a non-cycling track whose last key value does not match the first. This is authoring-only; decode and render are unchanged.
+- New `scribe geo2sbrd` command imports GPX 1.1, KML 2.2 or GeoJSON into an auto-fitted map card using only existing V1 primitives: waypoints become labeled markers, tracks/routes become Douglas-Peucker-simplified polylines (default tolerance 8 m), polygons become area outlines; unrepresentable features are skipped and reported. No wire-format changes (`scribe/geo_import.py`).
 - Interactive maps use online detail when available. The apps include Natural Earth and labeled U.S. state and county boundaries and cities for offline use. Operators can save the current USGS map area for additional offline detail.
 - The Pages editor and standalone browser receiver can play a card as FM audio and listen through the microphone. Desktop and Android provide native FM controls. Embedded music and Morse playback are separate from sending a bulletin.
 - V1 reserves animation track 9 for color and 10 for progressive stroke reveal. Alpha readers show the original colors and full stroke while other animation tracks continue. [ADR 0053](docs/adr/0053-animation-color-and-path-reveal.md)
 - Key-timed audio and repeated musical patterns play in both frontends. Animated WebM exports include the embedded score.
+- `scribe spice2sbrd in.cir out.sbrd [--png out.png]` imports a SPICE netlist (`.cir`/`.net`/`.sp`) as a library-9 schematic that the receiver autoroutes. No format change.
 - A format that renders the same on the Python reference and the Rust core. 57 conformance vectors
   (valid, invalid, truncated) check both; their SHA-256 sums are in `conformance/SHA256SUMS`.
 - FM bulletins over a VHF/UHF radio with the phone's speaker and microphone (SPEC §33): the

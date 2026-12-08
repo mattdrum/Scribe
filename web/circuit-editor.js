@@ -244,7 +244,7 @@ export function circuitEditor(state, { snapshot, refresh, inspectDetail, markToo
           Math.round((p.x - scene.origin[0]) / scene.step),
           Math.round((p.y - scene.origin[1]) / scene.step),
         ]);
-        tool("select");
+        // The part tool stays on until Escape, like the other placement tools.
       } else {
         const pins = pinTargets()
           .map((pin) => ({ ...pin, distance: Math.hypot(pin.x - pt[0], pin.y - pt[1]) }))

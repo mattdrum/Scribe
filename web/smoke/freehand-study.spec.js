@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { pickTool, pickMarker, openFreehandStudy } from "./tool-helper.mjs";
 import { readFileSync } from "node:fs";
 import { decode } from "./shared-editor-fixtures.js";
 
@@ -32,10 +33,14 @@ for (const packaged of [false, true]) {
         return readFileSync(await (await pending).path());
       }
       const ops = (bytes) => decode(bytes).chunks.flatMap((c) => c.ops || []);
-      await tools.locator('[data-tool="circle"]').click();
+      if (packaged) await tools.locator('[data-tool="circle"]').click(); else await pickTool(page, "circle");
       await drag();
-      await tools.locator('[data-tool="arrow"]').click();
-      await page.locator("#arrow-head").selectOption("double");
+      if (packaged) await tools.locator('[data-tool="arrow"]').click(); else await pickTool(page, "arrow");
+      if (packaged) await page.locator("#arrow-head").selectOption("double");
+      else {
+        await pickMarker(page, "start", "Arrow");
+        await pickMarker(page, "end", "Arrow");
+      }
       await page.locator("#arrow-curved").check();
       const at = await drag();
       await page.mouse.click(...at(0.45, 0.2));
@@ -63,7 +68,7 @@ for (const packaged of [false, true]) {
         );
 
       const field = (key) => page.locator('[data-k="' + key + '"]');
-      await page.locator("#freehand-study").click();
+      await openFreehandStudy(page);
       await expect(field("snap")).not.toBeChecked();
       await field("example").selectOption("2");
       await expect(field("metrics")).toContainText("max error");
@@ -76,7 +81,7 @@ for (const packaged of [false, true]) {
       await field("close").click();
       expect(await saved()).toEqual(before);
 
-      await page.locator("#freehand-study").click();
+      await openFreehandStudy(page);
       await field("example").selectOption("4");
       await field("keep").click();
       await expect(field("metrics")).toContainText("Accepted");
@@ -112,7 +117,7 @@ test("the benchmark can save its offline result through the Android document pic
     const page = await context.newPage();
     await page.goto("http://127.0.0.1:4187/");
     await page.locator("#newdoc").click();
-    await page.locator("#freehand-study").click();
+    await openFreehandStudy(page);
     await page.getByText("Phone benchmark", { exact: true }).click();
     await page.getByRole("button", { name: "Run benchmark" }).click();
     await expect(page.locator('[data-k="progress"]')).toContainText(

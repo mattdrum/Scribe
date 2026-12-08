@@ -26,13 +26,25 @@ test("Listen decodes a native FM bulletin from a microphone stream and stops its
   }, recording);
   await page.locator("#listen").click();
   await expect(page.locator("#rx-status")).toContainText(
-    "Listening for SCRIBE",
+    "Listening on the microphone",
   );
+  const details = page.locator(".listen-details");
+  await expect(details).not.toHaveAttribute("open", "");
+  const bar = page.locator(".listen-progress");
+  await expect(bar).toHaveAttribute("role", "progressbar");
+  await expect(bar).toHaveAttribute("data-state", "listening");
+  await details.locator("summary").click();
+  const activity = page.locator(".listen-activity-log li");
+  await expect(activity.first()).toContainText("Listening on the microphone");
   await page.evaluate(() => window.transmitFixture());
   await expect(page.locator("#rx-status")).toContainText(
-    "Received a bulletin from TEST",
+    /Received a bulletin from TEST|Card received from TEST/,
     { timeout: 15000 },
   );
+  await expect(activity.filter({ hasText: "Synced to a frame from TEST" }).first()).toBeVisible();
+  await expect(activity.filter({ hasText: "Card received from TEST" }).first()).toBeVisible();
+  await expect(bar).toHaveAttribute("data-state", "complete");
+  await expect(bar).toHaveAttribute("aria-valuenow", (await bar.getAttribute("aria-valuemax")) || "");
   await expect(page.locator("#name")).toHaveText("QSL card");
   await page.locator("#rx-open").click();
   await expect(page.locator("#tree")).toContainText("73");
@@ -87,9 +99,9 @@ test("the web transmitter sends the current file to the receiver app microphone"
   }, samples);
   await rx.getByRole("link", {name: "Radio", exact: true}).click();
   await rx.locator("#listen").click();
-  await expect(rx.locator("#rx-status")).toContainText("Listening for SCRIBE");
+  await expect(rx.locator("#rx-status")).toContainText(/^Listening (on|for SCRIBE)/);
   await rx.evaluate(() => window.testTransmission());
-  await expect(rx.locator("#rx-status")).toContainText("Received a bulletin from TEST/P", {timeout: 30000});
+  await expect(rx.locator("#rx-status")).toContainText(/Received a bulletin from TEST\/P|Card received from TEST\/P/, {timeout: 30000});
   await rx.locator("#rx-open").click();
   await expect(rx.locator("#viewport svg")).toBeVisible();
   const saved = rx.waitForEvent("download");

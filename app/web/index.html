@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#173d33">
+<meta name="theme-color" content="#19262B">
 <title>SCRIBE · Workspace</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="shell.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="desktop.css">
@@ -17,8 +19,13 @@
   <script src="appearance.js"></script>
   <script type="module" src="button-help.mjs"></script>
 <link rel="stylesheet" href="freehand/study.css">
+<script>if (/Android|iPhone|iPad/i.test(navigator.userAgent)) document.documentElement.classList.add("startup-phone");</script>
 </head>
 <body>
+<div id="startup" role="status">
+  <img class="startup-desktop" src="startup/scribe-startup-desktop.png" alt="SCRIBE. Compact documents for low-bandwidth links.">
+  <img class="startup-phone" src="startup/scribe-startup-phone.png" alt="SCRIBE. Compact documents for low-bandwidth links.">
+</div>
 <header class="masthead">
   <div class="mast-inner">
     <a class="brand" href="#workspace"><img src="icon.svg" alt="">SCRIBE</a>
@@ -127,6 +134,7 @@
           <label class="tool-picker">Tool<select id="tool-choice" aria-label="Drawing tool"></select></label>
           <div id="tool-row" aria-label="Drawing tools"></div>
           <div id="arrow-options" hidden><label>Arrowheads <select id="arrow-head"><option value="single">Single</option><option value="double">Double</option><option value="none">None</option></select></label> <label><input type="checkbox" id="arrow-curved"> Curved shaft</label> <span id="arrow-guide" role="status"></span></div>
+          <div id="label-options" hidden><label>Shape <select id="label-shape"><option value="3">Pill</option><option value="1">Rectangle</option><option value="2">Rounded</option><option value="4">Ellipse</option><option value="5">Circle</option><option value="6">Tag</option></select></label> <label><input type="checkbox" id="label-ink" checked> Auto ink</label></div>
           <div id="symbol-options" hidden><label>Symbol <select id="symbol-pick"></select></label> <label>Size (sixteenths) <input id="symbol-size" type="number" value="16" min="1" max="1024"></label> <label>Rotation (degrees) <input id="symbol-angle" type="number" value="0" min="-360" max="360"></label></div>
           <button id="freehand-study" type="button">Freehand study</button>
           <div class="edit-actions"><button type="button" id="undo">Undo</button><button type="button" id="redo">Redo</button><button type="button" id="del">Delete</button><button type="button" id="style-open">Style &amp; grid</button></div>
@@ -251,6 +259,7 @@
       </section>
       <section class="paper radio-card" id="fm-listen-panel"><h2>Receiver</h2>
         <div id="native-signal" hidden><div id="fm-meter" aria-label="Input level"><span></span></div><canvas id="fm-waterfall" width="288" height="96" aria-label="Signal waterfall"></canvas><p id="fm-frames">frames —</p></div>
+        <div id="listen-activity-slot"></div>
         <h3>Received bulletins</h3><ul id="fm-rx-log"></ul><button id="rx-open" type="button" disabled>Open received bulletin</button>
       </section>
       <section class="paper radio-card" id="chat-history" hidden><h2>Session messages</h2><ul id="fm-text-log" aria-live="polite"></ul></section>
@@ -278,5 +287,27 @@
 </div>
 <script src="vendor/jsQR.js"></script>
 <script src="app.js" type="module"></script>
+<script>
+(function () {
+  var hidden = false;
+  function hide() {
+    if (hidden) return;
+    hidden = true;
+    var el = document.getElementById("startup");
+    if (el) el.hidden = true;
+  }
+  function whenReady(promise) {
+    return Promise.resolve(promise).then(function (value) { hide(); return value; });
+  }
+  var instantiate = WebAssembly.instantiate;
+  WebAssembly.instantiate = function () { return whenReady(instantiate.apply(WebAssembly, arguments)); };
+  if (WebAssembly.instantiateStreaming) {
+    var streaming = WebAssembly.instantiateStreaming;
+    WebAssembly.instantiateStreaming = function () { return whenReady(streaming.apply(WebAssembly, arguments)); };
+  }
+  var empty = document.getElementById("empty");
+  if (empty) new MutationObserver(hide).observe(empty, {childList: true, characterData: true, subtree: true});
+})();
+</script>
 </body>
 </html>

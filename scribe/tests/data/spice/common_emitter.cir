@@ -1,0 +1,11 @@
+* Common-emitter amplifier (CC0)
+V1 +12V 0 12
+R1 +12V B 47k
+R2 B 0 10k
+C1 IN B 1u
+Q1 CL B E Q2N3904
+R3 +12V CL 4k7
+R4 E 0 1k
+C2 E 0 100u
+C3 CL OUT 1u
+.end

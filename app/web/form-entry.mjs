@@ -27,7 +27,9 @@ function action(name, click) {
 
 // Both shells call this from their data-entry control. The caller commits the
 // resulting x chunk as one signed-aware, undoable document transaction.
-export function bindFormEntry(host, { model, info, commit, onClose }) {
+// `intro(doc, close)` may return a node shown under the heading, for example to
+// point a templated QSL card at its own field form.
+export function bindFormEntry(host, { model, info, commit, onClose, intro }) {
   const codec = formRecordCodec(info);
   let dictionary;
   let records = [];
@@ -46,7 +48,10 @@ export function bindFormEntry(host, { model, info, commit, onClose }) {
       );
       const header = elem("header");
       const pickerLabel = elem("label", "Form record");
-      header.append(elem("h2", "Form data entry"), pickerLabel);
+      header.append(elem("h2", "Form data entry"));
+      const lead = intro?.(doc, () => dialog.close());
+      if (lead) header.append(lead);
+      header.append(pickerLabel);
       const picker = elem("select");
       picker.setAttribute("aria-label", "Form record");
       records.forEach((i, j) =>

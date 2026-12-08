@@ -1,0 +1,9 @@
+* Zener shunt regulator (CC0)
+* uses the GND alias for node 0 to exercise ground merging
+V1 +15V 0 15
+R1 +15V ZK 1k
+D1 ZK GND DZ1N4743
+RLOAD ZK 0 470
+C1 ZK GND 100u
+C2 +15V 0 10u
+.end

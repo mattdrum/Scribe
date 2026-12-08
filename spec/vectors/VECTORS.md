@@ -589,3 +589,82 @@ Hex (96 bytes):
 be27069a390704230027be0101000435300100155df5d0297632cd481f921852
 ```
 
+## lbox_pill
+
+LBOX label box (XOP 70, advisory bit 2^20; 0.2 native 0xD1): modal pill with auto ink, payload `13`. W1AW is drawn in white inside a navy pill. A receiver without LBOX skips the XOP and draws plain text.
+
+Chunks after decode: H, D.
+
+```
+; SCRIBE assembly (44 bytes)
+.scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text
+.chunk H {'w': 200, 'h': 80, 'bg': 2}
+.chunk D {'pass_': 0}
+FILL 14
+STROKE 0
+TSIZE 24
+XOP 70, hex'13'
+TALIGN 5
+TEXT (100, 40), 'W1AW'
+```
+
+Hex (44 bytes):
+
+```
+89534352420d0a1a0101014804c8015002cfee441500100e110014180e460113
+150560c801500768db10995e
+```
+
+## lbox_callout
+
+LBOX one-shot group of 2 label ops (payload `62 07 02 77 50`) with an elbow leader to (-60, 40) from the first text point: one rounded box around W1AW / Newington CT.
+
+Chunks after decode: H, D.
+
+```
+; SCRIBE assembly (58 bytes)
+.scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text
+.chunk H {'w': 240, 'h': 120, 'bg': 2}
+.chunk D {'pass_': 0}
+FILL 7
+TSIZE 16
+XOP 70, hex'6207027750'
+TALIGN 1
+TEXT (140, 40), 'W1AW'
+TEXT (140, 62), 'Newington CT'
+```
+
+Hex (58 bytes):
+
+```
+89534352420d0a1a0101014804f0017802e98b442300100714100e4605620702
+77501501609802500768db1060002c115307e99867b4b396b6bf
+```
+
+## lbox_malformed
+
+LBOX malformed payloads: `42 18` is truncated and ignored whole (K2XYZ plain); `13 ff` has a trailing unknown byte that is ignored (WA4XAB in a navy pill). Neither makes the stream invalid.
+
+Chunks after decode: H, D.
+
+```
+; SCRIBE assembly (60 bytes)
+.scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text
+.chunk H {'w': 200, 'h': 80, 'bg': 2}
+.chunk D {'pass_': 0}
+FILL 14
+STROKE 0
+TSIZE 24
+XOP 70, hex'4218'
+TEXT (40, 40), 'K2XYZ'
+XOP 70, hex'13ff'
+TEXT (140, 40), 'WA4XAB'
+```
+
+Hex (60 bytes):
+
+```
+89534352420d0a1a0101014804c8015002cfee442500100e110014180e460242
+186050500a4b3258595a0e460213ff60c801000c5741345841424621
+```
+

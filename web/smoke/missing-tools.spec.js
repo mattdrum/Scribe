@@ -1,0 +1,56 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { pickTool } from "./tool-helper.mjs";
+
+// Step 4: missing mouse tools (coverage matrix: ops reachable only through Add any command).
+test.use({ serviceWorkers: "block" });
+
+async function blank(page) {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
+  await page.locator("#new").click();
+  await expect(page.locator("#status")).toContainText("New drawing");
+}
+async function mapper(page) {
+  const pic = await page.locator("#picture svg").boundingBox();
+  const k = pic.width / 800;
+  return (x, y) => [pic.x + x * k, pic.y + y * k];
+}
+async function savedOps(page) {
+  const pending = page.waitForEvent("download");
+  await page.locator("#save").click();
+  const bytes = [...readFileSync(await (await pending).path())];
+  const doc = await page.evaluate(async b => { const core = await import("./pkg/scribe_preview.js"); await core.default(); return JSON.parse(core.decode_json(new Uint8Array(b))); }, bytes);
+  const flat = [];
+  const walk = ops => { for (const o of ops) { flat.push(o); for (const a of o.slice(1)) if (Array.isArray(a) && Array.isArray(a[0])) walk(a); } };
+  for (const c of doc.chunks) if (Array.isArray(c.ops)) walk(c.ops);
+  return flat;
+}
+
+test("Pie tool: three taps (centre, start, end) place a filled PIE wedge", async ({ page }) => {
+  await blank(page);
+  await pickTool(page, "pie");
+  await expect(page.locator("#tool-hint")).toContainText("Pie · Tap the centre");
+  const m = await mapper(page);
+  await page.mouse.click(...m(300, 250));
+  await expect(page.locator("#tool-hint")).toContainText("start");
+  await page.mouse.click(...m(380, 250));
+  await page.mouse.click(...m(300, 170));
+  await expect(page.locator("#status")).toContainText("Edited");
+  const ops = await savedOps(page);
+  const pie = ops.find(o => o[0] === "PIE");
+  expect(pie, JSON.stringify(ops)).toBeTruthy();
+  // Radius 80; start pointing right (0); sweep of three quarters of a turn (768/1024), as the Arc tool computes it.
+  expect(pie.slice(2)).toEqual([80, 0, 768]);
+  const fill = ops.find(o => o[0] === "FILL");
+  expect(fill[1]).not.toBe(0);
+});
+
+test("Pie tool sits in the Lines and curves flyout next to Arc", async ({ page }) => {
+  await blank(page);
+  const toggle = page.locator('#tools .tool-group:has([data-tool="arc"]) .flyout-toggle');
+  if (!(await page.locator('#tools [data-tool="pie"]').isVisible())) await toggle.click();
+  const order = await page.locator('#tools .tool-group:has([data-tool="arc"]) [data-tool]').evaluateAll(els => els.map(e => e.dataset.tool));
+  expect(order.indexOf("pie")).toBe(order.indexOf("arc") + 1);
+});

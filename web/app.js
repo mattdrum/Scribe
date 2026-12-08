@@ -47,6 +47,7 @@ const TOOLS = [
   ["polyline", "Polyline", "draw", "P", "Polyline", "M3 18l5-9 6 6 7-11"],
   ["arrow", "Arrow", "draw", "A", "Arrow", "M4 20L19 5M11 5h8v8"],
   ["arc", "Arc", "draw", "U", "Arc", "M4 18a10 10 0 0116-8"],
+  ["pie", "Pie", "draw", "", "Pie slice", "M12 12V3a9 9 0 11-7.8 13.5zM12 12l-7.8 4.5"],
   ["pencil", "Pencil", "draw", "Y", "Pencil (freehand)", "M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"],
   ["curve", "Curve", "draw", "W", "Curve", "M3 17c3-9 6-9 9 0s6 9 9 0"],
   ["dim", "Dim", "draw", "D", "Dimension", "M3 8v8M21 8v8M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3"],
@@ -72,7 +73,7 @@ const TOOLS = [
 const TOOL_GROUPS = [
   ["pick", "Select", ["select"]],
   ["fill", "Colour", ["fill", "eyedrop"]],
-  ["lines", "Lines and curves", ["line", "polyline", "arrow", "curve", "arc", "pencil", "dim"]],
+  ["lines", "Lines and curves", ["line", "polyline", "arrow", "curve", "arc", "pie", "pencil", "dim"]],
   ["shapes", "Shapes", ["rect", "ellipse", "circle", "polygon"]],
   ["text", "Text and tables", ["text", "table", "textpath", "field"]],
   ["symbols", "Symbols and parts", ["icon", "part"]],
@@ -81,7 +82,7 @@ const TOOL_GROUPS = [
 ];
 // Creation tools make one object and return to Select unless the user keeps them
 // (Shift while placing, or "Keep tool after placing"). Select and the fill bucket stay.
-const PLACE_TOOLS = new Set(["table", "textpath", "field", "link", "polygon", "curve", "text", "icon", "pin", "chart", "qr", "image", "line", "polyline", "arrow", "arc", "dim", "rect", "ellipse", "circle", "path"]);
+const PLACE_TOOLS = new Set(["table", "textpath", "field", "link", "polygon", "curve", "text", "icon", "pin", "chart", "qr", "image", "line", "polyline", "arrow", "arc", "pie", "dim", "rect", "ellipse", "circle", "path"]);
 const PALETTE = ["#000", "#fff", "#808080", "#c0c0c0", "#f00", "#800", "#ff0", "#880", "#0f0", "#080", "#0ff", "#088", "#00f", "#008", "#f0f", "#808"];
 const PALETTE_NAMES = ["Black", "White", "Grey", "Silver", "Red", "Maroon", "Yellow", "Olive", "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Magenta", "Purple"];
 
@@ -105,6 +106,7 @@ const toolHints = {
   part: "Schematic part · Tap to place the selected component.",
   pin: "Pin · Enter a waypoint label, then tap the map.",
   arc: "Arc · Tap the centre, start, then end.",
+  pie: "Pie · Tap the centre, start, then end.",
   polyline: "Polyline · Tap each corner, then choose Finish.",
   path: "Path · Tap each waypoint, then choose Finish.",
   table: "Table · Drag to size the table. Click a cell of a selected table to type.",
@@ -120,7 +122,7 @@ function updateGuide() {
   const count = state.points.length;
   const multi = ["polyline", "path", "curve", "textpath"].includes(state.tool);
   const arcSteps = ["Tap the centre.","Tap the start of the arc.","Tap the end of the arc."];
-  $("tool-hint").textContent = state.tool === "arc" ? "Arc · " + arcSteps[count] :
+  $("tool-hint").textContent = state.tool === "arc" || state.tool === "pie" ? (state.tool === "pie" ? "Pie" : "Arc") + " · " + arcSteps[count] :
     toolHints[state.tool] + (multi && count ? " Points placed: " + count : "");
   $("finish-points").hidden = false;
   $("finish-points").disabled = !multi || count < 2;
@@ -2275,10 +2277,10 @@ function onDown(ev) {
     setStatus(state.points.length + " points. Choose Finish, press Enter or double-click.");
     return;
   }
-  if (state.tool === "arc") {
+  if (state.tool === "arc" || state.tool === "pie") {
     state.points.push(p);
     updateGuide();
-    if (state.points.length === 3) placeArc(state.points);
+    if (state.points.length === 3) placeArc(state.points, state.tool === "pie");
     else setStatus(state.points.length === 1 ? "Click the start of the arc." : "Click the end of the arc.");
     return;
   }
@@ -3289,7 +3291,7 @@ async function placeImage(p) {
   finishDraw(objectOps(p[0], p[1], 0, [["IMAGE", [Math.trunc(-dw / 2), Math.trunc(-dh / 2)], dw, dh, codec, { $hex: toHex(bytes) }]]));
 }
 
-function placeArc(pts) {
+function placeArc(pts, pie = false) {
   const [c, s, e] = pts;
   const r = Math.max(1, Math.hypot(s[0] - c[0], s[1] - c[1]));
   const ang = (q) => Math.atan2(q[1] - c[1], q[0] - c[0]);
@@ -3297,8 +3299,9 @@ function placeArc(pts) {
   if (sweep < 0) sweep += Math.PI * 2;
   const u = (a) => Math.round(a / (Math.PI * 2) * 1024);
   finishDraw(objectOps(c[0], c[1], 0, [
-    ["STROKE", state.stroke], ["FILL", 0], ["WIDTH", state.width], ...strokeStyleOps(),
-    ["ARC", [0, 0], Math.round(r), u(ang(s)), Math.max(1, u(sweep))],
+    // A pie is a filled wedge: use the fill colour, or the stroke colour when there is no fill.
+    ["STROKE", state.stroke], ["FILL", pie ? (state.fill || state.stroke || 1) : 0], ["WIDTH", state.width], ...strokeStyleOps({ markers: !pie }),
+    [pie ? "PIE" : "ARC", [0, 0], Math.round(r), u(ang(s)), Math.max(1, u(sweep))],
   ]));
 }
 

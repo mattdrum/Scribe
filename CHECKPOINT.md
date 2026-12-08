@@ -5,7 +5,7 @@ recorded, not emitted), advisory bit 2^20. No clash with FLAG (0xD0 / XOP 71 / 2
 
 - [x] (1) encoder: scribe/scribe/lbox.py (payload encode/decode), Builder.lbox(), format.py constants
 - [x] (2) Python decoder and renderer: XOP 70 hook, modal + one-shot groups (canvas TEXT/FIELD), MTEXT, MWPT, GEOMARK labels, anchors, nosym, ink. Open: shape-0 halo, icon in ink paint (drawn with symbol's own paint), tail base not cut from outline.
-- [ ] (3) vectors
+- [x] (3) vectors: lbox_pill, lbox_callout, lbox_malformed in spec/vectors
 - [ ] (4) JS/Rust decoders (+ reproducible WASM)
 - [ ] (5) editor Label Box tool
 - [ ] (6) release-notes line

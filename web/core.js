@@ -100,6 +100,7 @@ function androidTauriHost() {
 }
 
 export function downloadBytes(name, bytes, type = "application/vnd.scribe") {
+  window.dispatchEvent(new CustomEvent("scribe:save", { detail: { name, bytes } }));
   const host = /\.(sbrd|json)$/i.test(name) ? androidTauriHost() : null;
   if (host) {
     let binary = "";

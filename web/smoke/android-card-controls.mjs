@@ -4,31 +4,20 @@ import {exerciseYagi} from "./animation-mode.mjs";
 import {checkFormPaper} from "./form-readability.mjs";
 import {exercisePackagedCards, openSiteExample} from "./card-controls.mjs";
 
-// Save through the editor's Save button: on Android the Tauri shell receives the
-// bytes through save_android_document; otherwise the browser downloads the file.
+// Save through the editor's Save button and capture the bytes from the
+// editor's "scribe:save" event (on Android the Tauri invoke cannot be patched).
 async function savedBytes(page) {
-  const native = await page.evaluate(() => Boolean(window.__TAURI_INTERNALS__?.invoke || window.__TAURI__?.core?.invoke));
-  if (native) {
-    await page.evaluate(() => {
-      if (window.__scribeSaveHooked) return;
-      window.__scribeSaveHooked = true;
-      for (const host of [window.__TAURI_INTERNALS__, window.__TAURI__?.core]) {
-        if (!host?.invoke) continue;
-        const orig = host.invoke.bind(host);
-        host.invoke = (cmd, args) => {
-          if (cmd === "save_android_document" && /\.sbrd$/i.test(args?.name || "")) window.__scribeSaved = args.bytes;
-          return orig(cmd, args);
-        };
-      }
+  await page.evaluate(() => {
+    window.__scribeSaved = null;
+    if (window.__scribeSaveHooked) return;
+    window.__scribeSaveHooked = true;
+    window.addEventListener("scribe:save", e => {
+      if (/\.sbrd$/i.test(e.detail?.name || "")) window.__scribeSaved = Array.from(e.detail.bytes);
     });
-    await page.evaluate(() => { window.__scribeSaved = null; });
-    await page.locator("#save").click();
-    await expect.poll(() => page.evaluate(() => window.__scribeSaved)).not.toBeNull();
-    return Buffer.from(await page.evaluate(() => window.__scribeSaved), "base64");
-  }
-  const pending = page.waitForEvent("download");
+  });
   await page.locator("#save").click();
-  return readFileSync(await (await pending).path());
+  await expect.poll(() => page.evaluate(() => window.__scribeSaved !== null)).toBe(true);
+  return Buffer.from(await page.evaluate(() => window.__scribeSaved));
 }
 
 const [device] = await _android.devices({omitDriverInstall:true});

@@ -15,6 +15,11 @@
                                                     no out.png = print the version needed at each ECC level. Past version 40 it warns and
                                                     writes a multi-QR sequence out-1of3.png ... built from the stream's chunks
   scribe qr-decode scan.png|dir|'glob*' [out.sbrd]    read a QR code (or a whole sequence) back into a .sbrd; zxing-cpp, OpenCV or pyzbar
+  scribe adif2qso in.adi out.sbrd [--my-grid G] [--call CALL] [--title T] [--subtitle S] [--legend band|mode]
+                                  [--labels plain|box] [--size N | --w N --h N] [--png out.png]
+                                                    ADIF log (Ham2K PoLo, other loggers) -> "QSO report" map card:
+                                                    V1 QSO records + packed station GRID, a line from the station to each
+                                                    contact's grid-square centre, legend counts, activation header
   scribe sbrd2gpx in.sbrd out.gpx                   map records -> GPX (also: kml2sbrd, sbrd2kml; old names gpx2vr etc. still work)
 """
 import argparse
@@ -62,6 +67,15 @@ def main():
     ap.add_argument("--svg", action="store_true", help="qr: write SVG instead of PNG")
     ap.add_argument("--stream", action="store_true",
                     help="write the on-air stream form (no 8-byte file magic) instead of the file form")
+    ap.add_argument("--my-grid", default=None, help="adif2qso: station Maidenhead locator (default: MY_GRIDSQUARE in the log)")
+    ap.add_argument("--call", default=None, help="adif2qso: station callsign for the header (default: STATION_CALLSIGN)")
+    ap.add_argument("--title", default=None, help="adif2qso: header title (default: CALL at park/summit reference)")
+    ap.add_argument("--subtitle", default=None, help="adif2qso: second header line, e.g. the park name")
+    ap.add_argument("--legend", choices=["band", "mode"], default="band", help="adif2qso: legend and line colours")
+    ap.add_argument("--labels", choices=["plain", "box"], default="plain",
+                    help="adif2qso: plain callsign labels, or coloured boxes drawn with ordinary ops (until LBOX lands)")
+    ap.add_argument("--png", default=None, help="adif2qso: also render a PNG preview")
+    ap.add_argument("--size", type=int, default=None, help="adif2qso: square card side in card units (default 1024)")
     ap.add_argument("--simplify", type=float, default=None, help="gpx2sbrd: Douglas-Peucker tolerance in metres")
     ap.add_argument("--robust", action="store_true",
                     help="per-chunk min(raw, plain zstd); survives a dictionary mismatch")
@@ -234,6 +248,31 @@ def main():
         if a.out:
             Path(a.out).write_bytes(data if not a.stream else as_stream(data))
         print(f"{len(files)} image(s): {'; '.join(notes)} -> {len(data)} bytes (file form)" + (f" -> {a.out}" if a.out else ""))
+    elif a.cmd == "adif2qso":
+        from scribe import adif as AD
+        if not a.out:
+            ap.error("adif2qso needs an output file")
+        try:
+            text = Path(a.inp).read_bytes().decode("utf-8-sig", errors="replace")
+            log = AD.read_log(text, my_grid=a.my_grid, station=a.call)
+        except AD.AdifError as e:
+            sys.exit(f"adif2qso: {e}")
+        side = a.size or 1024
+        size = (a.w or side, a.h or side)
+        doc = AD.build_card(log, legend=a.legend, labels=a.labels, title=a.title, subtitle=a.subtitle,
+                            size=size).build()
+        b = encode(doc, compress=_compress())
+        out = _out(b)
+        Path(a.out).write_bytes(out)
+        n_grid = sum(1 for c in log.contacts if c.grid)
+        print(f"{len(out)} bytes ({'stream' if a.stream else 'file'} form): {len(log.contacts)} QSO records, "
+              f"{n_grid} with GRIDSQUARE; station {log.station or '-'} {log.my_grid or '(no grid)'}"
+              + (f"; refs {', '.join(log.refs)}" if log.refs else ""))
+        for note in log.notes:
+            print("note:", note, file=sys.stderr)
+        if a.png:
+            render_png(decode(b), a.png)
+            print(f"png={a.png}")
     else:
         ap.error("unknown command")
 

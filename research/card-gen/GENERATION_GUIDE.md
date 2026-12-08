@@ -15,8 +15,8 @@ relations, or fields.
 2. **Every number you report comes from a command you ran in this session** (size, score, count).
    Quote the command; never transcribe from memory or notes.
 3. Sample data: fictional X-suffix calls only (W1AW, K2XYZ, WA4XAB, KA0XTT, W1QTH); Newington CT /
-   FN31pr for location references. Never real Tennessee locations, EM86 coordinates, or the banned
-   sample names in GAPS/REPORT.
+   FN31pr for location references. Never any other real place, grid or
+   coordinates.
 4. "Send parameters, not pictures": prefer draw commands over embedded bitmaps; basemaps are never
    sent — the receiver draws them from local cache/online.
 
@@ -233,7 +233,7 @@ v2 exactly. Hard rules:
    paints are resolved slots (b.color(...)); font= is an int id; dims offsets are 3-tuples and need a
    preceding draw3d; forms/equip need box=.
 6. Sample data: fictional X-suffix calls only (W1AW, K2XYZ, WA4XAB, KA0XTT, W1QTH); Newington CT /
-   FN31pr for locations. No real Tennessee places, no EM86 coordinates.
+   FN31pr for locations. No other real places, grids or coordinates.
 7. Report only numbers from commands you ran, with the command quoted. A card is done when machine
    checks + full-res rubric pass — not when it decodes.
 ```

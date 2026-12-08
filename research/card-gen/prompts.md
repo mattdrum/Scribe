@@ -4,7 +4,7 @@ Classes: **A** graphically rich (8), **B** automation/templates/forms (8), **C**
 Adversarial: A8, B7, C7 (dense / tiny budget) and B8, C8 (ambiguous wording) — 5 total.
 
 Data rules (hard): callsigns only K2XYZ, WA4XAB, KA0XTT, W1QTH; names Alex/Jordan/Riley/Sam;
-no N0SIM–N3SIM, N4SOS, KN4ABC, N1VEC, Cameron, Redford, Chuckey, EM86 or coordinates inside EM86.
+no other callsigns, real towns or grids.
 Map areas: Pacific Northwest (≈47.5°N 122.3°W) and Great Lakes (≈44.0°N 87.5°W).
 
 Scoring per card (each round): valid = `scribe info` prints OK; bytes = file form; visual 0–5 vs the

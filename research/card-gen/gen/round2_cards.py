@@ -1,7 +1,7 @@
 """Round 2 — 12 completely new SCRIBE cards (fresh subjects/layouts/motifs).
 
 Rules: fictional X-suffix calls only (W1AW, K2XYZ, WA4XAB, KA0XTT, W1QTH);
-location Newington CT / FN31pr; no Tennessee places or grids; no bitmaps —
+location Newington CT / FN31pr; no other real places or grids; no bitmaps —
 every motif is draw commands. No tidal/station/tide-chart themes.
 
 Run: .venv-scribe/bin/python research/card-gen/gen/round2_cards.py

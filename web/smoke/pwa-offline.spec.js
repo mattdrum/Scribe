@@ -88,7 +88,7 @@ test("the installed editor reloads and reads its samples offline", async ({ page
 });
 
 test.describe("workspace app served in a browser", () => {
-  test.use({ baseURL: "http://127.0.0.1:4187/" });
+  test.use({ baseURL: process.env.SCRIBE_WORKSPACE_URL || "http://127.0.0.1:4187/" });
 
   test("the workspace is installable and reloads offline with its core and examples", async ({ page, context }) => {
     await page.goto("./");

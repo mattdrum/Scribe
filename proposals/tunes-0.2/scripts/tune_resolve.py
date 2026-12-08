@@ -16,7 +16,8 @@ ALPHA_AUDIO = {"TEMPO", "TPQ", "PROGRAM", "NOTES", "PATDEF", "PLAY", "WAIT", "CW
 
 
 def load_library(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'library', 'tunes-starter-v1.stlb')):
-    return libfile.parse(open(path, 'rb').read())
+    with open(path, 'rb') as f:
+        return libfile.parse(f.read())
 
 
 def decode_ops_bytes(b):

@@ -39,3 +39,14 @@ Licences: the melodies are public domain (published before 1930, or traditional)
 | `scripts/libfile.py` | container reader/writer |
 | `scripts/tune_ref.py` | reference TUNE/TUNEX encoder and decoder |
 | `scripts/tune_resolve.py` | resolves a reference against the library into ordinary audio ops |
+
+## Editor convert-on-edit prototype
+
+`scripts/editor_hybrid.py` models the editor rule:
+
+* A tune placed from the library and left unchanged is written as `95 <id>` (2 bytes for ids 1-16).
+* Tempo, transpose, instrument, volume and bar-range choices are not note edits: the placement stays an id and is written as TUNEX.
+* Any note edit (pitch, length, move, delete, insert) converts the placement to plain audio ops at that moment. The card then carries those ops instead of the id. Overrides already chosen are baked into the plain ops. Nothing is shown to the user.
+* The conversion is one-way.
+
+`scripts/test_editor_hybrid.py` checks these cases (5 tests).

@@ -3,6 +3,7 @@
 #![deny(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_possible_wrap)]
 
 mod casts;
+pub mod lbox;
 pub mod contour;
 pub mod dimdraw;
 pub mod dims;

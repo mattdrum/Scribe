@@ -1,0 +1,13 @@
+* QRP 40m XTAL osc - W1AW (CC0)
+* original CC0 - Steward test corpus; Y1 (crystal) exercises the unknown-element box
+V1 +12V 0 12
+L1 +12V CL 4.7u
+R1 +12V B 47k
+R2 B 0 10k
+C1 IN B 100p
+Y1 B 0 8.123meg
+Q1 CL B E 2N2222
+R4 E 0 470
+C2 CL RF 100p
+RLOAD RF 0 50
+.end

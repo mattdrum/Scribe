@@ -309,6 +309,15 @@ def build():
         "Date and time are typed (`2026-12-02`, `1515L`); the message is two phrase-book entries (ARL ONE and "
         "`Request {} gal diesel at {} by {}.`) with slots. Expected values: To `Net Control`, From `Shelter 3`, Subject "
         "`Generator fuel`, Message `Everyone safe here. Please don't worry. Request 50 gal diesel at Shelter 3 by 2100.`")
+    add("lbox_pill", _file(_lbox_pill()),
+        "LBOX label box (XOP 70, advisory bit 2^20; 0.2 native 0xD1): modal pill with auto ink, payload `13`. "
+        "W1AW is drawn in white inside a navy pill. A receiver without LBOX skips the XOP and draws plain text.")
+    add("lbox_callout", _file(_lbox_callout()),
+        "LBOX one-shot group of 2 label ops (payload `62 07 02 77 50`) with an elbow leader to (-60, 40) "
+        "from the first text point: one rounded box around W1AW / Newington CT.")
+    add("lbox_malformed", _file(_lbox_malformed()),
+        "LBOX malformed payloads: `42 18` is truncated and ignored whole (K2XYZ plain); `13 ff` has a trailing unknown "
+        "byte that is ignored (WA4XAB in a navy pill). Neither makes the stream invalid.")
     return CASES
 
 
@@ -346,6 +355,34 @@ def render_md(cases):
         lines.append("```")
         lines.append("")
     return "\n".join(lines) + "\n"
+
+
+def _lbox_pill():
+    b = Builder(200, 80, bg="white")
+    b.style(fill="navy", stroke=None, tcolor="black", size=24)
+    b.lbox(ink=True)
+    b.text(100, 40, "W1AW", align="c-mid")
+    return b.build()
+
+
+def _lbox_callout():
+    b = Builder(240, 120, bg="white")
+    b.style(fill="yellow", stroke="black", width=1, tcolor="black", size=16)
+    b.lbox("rounded", once=2, pointer="elbow", target=(-60, 40))
+    b.text(140, 40, "W1AW", align="c")
+    b.text(140, 62, "Newington CT", align="c")
+    return b.build()
+
+
+def _lbox_malformed():
+    b = Builder(200, 80, bg="white")
+    b.style(fill="navy", stroke=None, tcolor="black", size=24)
+    b.cur.add("XOP", 70, bytes.fromhex("4218"))          # truncated: radius announced, missing
+    b.text(40, 40, "K2XYZ")
+    b.cur.add("XOP", 70, bytes.fromhex("13ff"))          # trailing unknown byte: ignored
+    b.text(140, 40, "WA4XAB")
+    return b.build()
+
 
 
 def main():

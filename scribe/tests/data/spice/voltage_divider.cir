@@ -1,0 +1,6 @@
+* Voltage divider (CC0)
+V1 IN 0 12
+R1 IN MID 10k
+R2 MID 0 4k7
+* Vout = 12 * 4.7k / 14.7k ~ 3.84 V
+.end

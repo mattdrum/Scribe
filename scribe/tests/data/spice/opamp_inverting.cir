@@ -1,0 +1,13 @@
+* Op-amp inverting amp (CC0)
+* X1 is the op-amp as a subcircuit box; +/-12 V rails exercise rail_up/rail_down
+.subckt OPAMP INP INM VPP VMM OUT
+R INTERNAL 100k
+.ends
+V1 +12V 0 12
+V2 0 -12V 12
+V3 IN 0 SINE(0 0.5 1k)
+R1 IN INV 10k
+R2 INV OUT 100k
+X1 GND INV +12V -12V OUT OPAMP
+RLOAD OUT 0 10k
+.end

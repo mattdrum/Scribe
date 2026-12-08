@@ -15,6 +15,8 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 - A [draft geographic marker object](docs/adr/proposed-map-marker-objects.md) prices scattered points, native track/area bindings, and both attributed and source-linked summaries using the Exchanges REF proposal. The four receiver styles have offline review sheets. Wire adoption awaits an approved ADR.
 
+- Label boxes are implemented (`XOP` 70 in alpha; native `0xD1` in 0.2; advisory bit 2^20, unset by default): one skippable style that draws rounded, pill, circle, tag and callout labels sized to their text, on the canvas and on map labels. A callsign pill drops from 23.1 B to 9.0 B. Older receivers skip it and draw the same text without the box. Approved package: `docs/adr/proposed-label-box.md` (PR 160).
+
 ## Proposed for review
 
 - A parametric `FLAG` command (`XOP` extension 71, decided) would place a national, state, maritime, status, weather or symbolic flag by namespace and code in 9 bytes, with a text-in-a-box fallback when the receiver does not know the code. Artwork would be frozen per (kind, code, revision) so a later change of a country's flag does not rewrite old cards. Draft ADR: `docs/adr/proposed-flag-command.md`. Not allocated and not implemented until the ADR is accepted.
@@ -37,6 +39,7 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 - The Pages editor and standalone browser receiver can play a card as FM audio and listen through the microphone. Desktop and Android provide native FM controls. Embedded music and Morse playback are separate from sending a bulletin.
 - V1 reserves animation track 9 for color and 10 for progressive stroke reveal. Alpha readers show the original colors and full stroke while other animation tracks continue. [ADR 0053](docs/adr/0053-animation-color-and-path-reveal.md)
 - Key-timed audio and repeated musical patterns play in both frontends. Animated WebM exports include the embedded score.
+- `scribe spice2sbrd in.cir out.sbrd [--png out.png]` imports a SPICE netlist (`.cir`/`.net`/`.sp`) as a library-9 schematic that the receiver autoroutes. No format change.
 - A format that renders the same on the Python reference and the Rust core. 57 conformance vectors
   (valid, invalid, truncated) check both; their SHA-256 sums are in `conformance/SHA256SUMS`.
 - FM bulletins over a VHF/UHF radio with the phone's speaker and microphone (SPEC §33): the

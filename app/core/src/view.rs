@@ -217,6 +217,7 @@ pub(crate) struct St {
     pub rot3: (f64, f64, f64),
     pub dim_view: Option<crate::r3d::AnnotationView>,
     pub mapopt: MapOpt,
+    pub lbox: Option<crate::lbox::LBox>,
 }
 
 impl St {
@@ -226,6 +227,7 @@ impl St {
             capjoin: 0, dash: Arc::from([]), alpha: 255.0, local_alpha: 255.0, object_opacity: 1.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
             clips: None, map: None, map_outer: None, hidden: false, rot3: (0.0, 0.0, 0.0), dim_view: None,
             mapopt: MapOpt::default(),
+            lbox: None,
         }
     }
 }
@@ -370,6 +372,12 @@ struct ObjectCheckpoint {
     undo: usize,
 }
 
+pub(crate) struct LBoxGroup {
+    pub body: usize,
+    pub suppress: Vec<usize>,
+    pub box_: crate::lbox::LBox,
+}
+
 pub(crate) struct Interp {
     dimension_cache: Rc<RefCell<DimCache>>,
     object_depth: usize,
@@ -403,6 +411,7 @@ pub(crate) struct Interp {
     reference_text: Vec<([f64; 4], std::ops::Range<usize>)>,
     pub(crate) datasets: HashMap<u64, Arc<Value>>,
     pub(crate) orbits: HashMap<u64, Arc<Value>>,
+    pub(crate) lbox_group: Option<LBoxGroup>,
     pub(crate) tile_plans: Vec<Value>,
     pub(crate) attributions: Vec<(Mat, Mv, String, ClipStack)>,
     rasters: Vec<Raster>,
@@ -476,6 +485,7 @@ impl Interp {
             reference_cities: vec![], reference_text: vec![], labels: vec![],
             datasets: HashMap::new(),
             orbits: HashMap::new(),
+            lbox_group: None,
             tile_plans: vec![],
             attributions: vec![],
             rasters: vec![],
@@ -1189,7 +1199,10 @@ impl Interp {
         let mut path: Option<PathState> = None;
         let mut cp = Pt(0.0, 0.0);
         let mut stack: Vec<(St, Pt)> = vec![];
-        for op in ops {
+        let lb_saved = self.lbox_group.take();
+        let lb_saved_state = self.st.lbox.take();   // SYMDEF/PATTERN/REPEAT bodies and new chunks start with LBOX off
+        let lb_body = ops.as_ptr() as usize;
+        for (lb_i, op) in ops.iter().enumerate() {
             // Nested REPEATs and symbol calls can multiply into billions of steps without
             // drawing anything. A fixed step budget keeps the viewer responsive.
             if !self.admit_op() {
@@ -1217,6 +1230,7 @@ impl Interp {
             let previous_failure = std::mem::replace(&mut self.object_failed, false);
             let previous_pen = cp;
             let mut render_object = || -> ObjectResult {
+            self.lbox_before_op(ops, lb_i, lb_body);
             match name {
                 "OBJ_END" => self.st.dim_view = None,
                 "NOP" | "END" | "TIMELINE" | "TRACK" => {
@@ -1326,7 +1340,8 @@ impl Interp {
                 "TEXT" => {
                     let p = npt(a.get(1).unwrap_or(&Value::Null));
                     let s = a.get(2).unwrap_or(&Value::Null).as_str().unwrap_or("");
-                    self.text_at(p.0, p.1, s, None, 1.0);
+                    let lb = self.lbox_for(lb_body, lb_i);
+                    self.lbox_text(p.0, p.1, s, lb.as_ref().map(|x| x.0.clone()), lb.as_ref().is_some_and(|x| x.1));
                     cp = p;
                 }
                 "FIELD" => {
@@ -1334,7 +1349,8 @@ impl Interp {
                     if self.fields.is_none() {
                         self.note_once("Form field outside a matched template; field not drawn.");
                     } else if let Some(text) = self.field_text(nu(a.get(2).unwrap_or(&Value::Null))) {
-                        self.text_at(p.0, p.1, &text, None, 1.0);
+                        let lb = self.lbox_for(lb_body, lb_i);
+                        self.lbox_text(p.0, p.1, &text, lb.as_ref().map(|x| x.0.clone()), lb.as_ref().is_some_and(|x| x.1));
                     }
                     cp = p;
                 }
@@ -1567,6 +1583,8 @@ impl Interp {
                 }
             }
         }
+        self.lbox_group = lb_saved;
+        self.st.lbox = lb_saved_state;
     }
 
     fn path_op(&mut self, path: &mut PathState, name: &str, a: &[Value]) -> ObjectResult {
@@ -2264,7 +2282,9 @@ impl Interp {
     pub(crate) fn geomark(&mut self, lat: f64, lon: f64, sym: u64, label: &str) {
         let Some(mv) = self.st.map.clone() else { return };
         let p = self.project(&mv, lat / 1e5, lon / 1e5);
-        if sym != 0 && self.syms.contains_key(&sym) {
+        if self.st.lbox.as_ref().is_some_and(|b| b.nosym) {
+            // the label box replaces the marker symbol
+        } else if sym != 0 && self.syms.contains_key(&sym) {
             let body = self.syms.get(&sym).cloned().unwrap();
             let saved = self.st.clone();
             self.st.m = mul(self.st.m, [0.25, 0.0, 0.0, 0.25, p.0, p.1]);
@@ -2279,7 +2299,9 @@ impl Interp {
         self.reserve_map_box(p.0 - 4.0, p.1 - 4.0, 8.0, 8.0);
         if !label.is_empty() {
             let py = p.1 + self.st.tsize / 2.0 - 1.0;
-            self.map_label(p.0, p.1, label, p.0 + 5.0, py);
+            if !self.map_label_lb(p.0, p.1, label, self.st.tsize, Some(Pt(p.0 + 5.0, py))) {
+                self.map_label(p.0, p.1, label, p.0 + 5.0, py);
+            }
         }
     }
 
@@ -3819,5 +3841,323 @@ impl Interp {
             }
         }
         Ok(())
+    }
+}
+
+// ------------------------------------------------------------------ LBOX label boxes
+impl Interp {
+    fn lbox_payload(a: &[Value]) -> Option<Vec<u8>> {
+        let v = a.get(2)?;
+        let s = v.get("$hex").and_then(Value::as_str).or_else(|| v.as_str())?;
+        Some(hex_of(s))
+    }
+
+    fn lbox_is(op: &Value) -> bool {
+        op.as_array().is_some_and(|a| a.first().and_then(Value::as_str) == Some("XOP")
+            && a.get(1).and_then(Value::as_u64) == Some(crate::lbox::EXT_ID))
+    }
+
+    fn lbox_label_op(name: &str) -> bool {
+        matches!(name, "TEXT" | "FIELD" | "MTEXT" | "GEOMARK" | "MWPT")
+    }
+
+    fn lbox_state_op(name: &str) -> bool {
+        matches!(name, "FILL" | "STROKE" | "WIDTH" | "FONT" | "TSIZE" | "TALIGN" | "TCOLOR" | "CAPJOIN" | "DASH"
+            | "SHIFT" | "ALPHA" | "MARKERS" | "DASHOFF" | "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH"
+            | "PUSH" | "POP" | "TRANSLATE" | "SCALE" | "ROTATE" | "MATRIX" | "NOP")
+    }
+
+    pub(crate) fn lbox_before_op(&mut self, ops: &[Value], i: usize, body: usize) {
+        let Some(op) = ops.get(i) else { return };
+        let name = op.as_array().and_then(|a| a.first()).and_then(Value::as_str).unwrap_or("");
+        if let Some(g) = &self.lbox_group {
+            if g.body == body && !g.suppress.contains(&i)
+                && (Self::lbox_is(op) || (!Self::lbox_label_op(name) && !Self::lbox_state_op(name)))
+            {
+                self.lbox_group = None;
+            }
+        }
+        if !Self::lbox_is(op) {
+            return;
+        }
+        let a = op.as_array().unwrap();
+        let Some(bytes) = Self::lbox_payload(a) else { return };
+        let Some(b) = crate::lbox::decode(&bytes) else { return };
+        self.lbox_group = None;
+        if b.once.is_some() {
+            self.lbox_start_group(ops, i, body, b);
+        } else {
+            self.st.lbox = if b.active() { Some(b) } else { None };
+        }
+    }
+
+    fn lbox_start_group(&mut self, ops: &[Value], i: usize, body: usize, b: crate::lbox::LBox) {
+        let mut runs: Vec<(f64, f64, f64, f64, f64, u8)> = vec![];
+        let mut members = vec![];
+        let mut first: Option<(St, Pt)> = None;
+        let mut cur = self.st.clone();
+        let mut stack: Vec<St> = vec![];
+        let mut left = b.once.unwrap_or(0);
+        let mut j = i.saturating_add(1);
+        while j < ops.len() && left > 0 {
+            let Some(op) = ops.get(j) else { break };
+            j = j.saturating_add(1);
+            let Some(a) = op.as_array() else { break };
+            let name = a.first().and_then(Value::as_str).unwrap_or("");
+            if Self::lbox_is(op) {
+                break;
+            }
+            if name == "TEXT" || name == "FIELD" {
+                left = left.saturating_sub(1);
+                members.push(j.saturating_sub(1));
+                let p = npt(a.get(1).unwrap_or(&Value::Null));
+                let text: String = if name == "TEXT" {
+                    a.get(2).unwrap_or(&Value::Null).as_str().unwrap_or("").to_string()
+                } else {
+                    match self.field_text(nu(a.get(2).unwrap_or(&Value::Null))) {
+                        Some(t) if self.fields.is_some() => t.to_string(),
+                        _ => String::new(),
+                    }
+                };
+                if text.is_empty() {
+                    continue;
+                }
+                if first.is_none() {
+                    first = Some((cur.clone(), Pt(p.0, p.1)));
+                }
+                // transform into the first label's user space
+                let base = first.as_ref().unwrap().0.m;
+                let mut q = apply(cur.m, Pt(p.0, p.1));
+                if let Some(inv) = invert(base) {
+                    q = apply(inv, q);
+                }
+                let w = hershey::advance_width(cur.font, &text, cur.tsize);
+                let e = crate::lbox::text_extent(q.0, q.1, w, cur.tsize, cur.talign);
+                runs.push((e.0, e.1, e.2, e.3, cur.tsize, cur.talign));
+                continue;
+            }
+            if matches!(name, "MTEXT" | "GEOMARK" | "MWPT") {
+                left = left.saturating_sub(1);
+                members.push(j.saturating_sub(1));
+                continue;
+            }
+            if Self::lbox_state_op(name) {
+                lbox_apply_state(&mut cur, &mut stack, name, a);
+                continue;
+            }
+            break;
+        }
+        self.lbox_group = Some(LBoxGroup { body, suppress: members, box_: b.clone() });
+        if runs.is_empty() {
+            return;
+        }
+        let (fst, fpt) = first.unwrap();
+        let saved = std::mem::replace(&mut self.st, fst);
+        self.lbox_draw_box(&b, &runs, (fpt.0, fpt.1), None);
+        self.st = saved;
+    }
+
+    pub(crate) fn lbox_for(&self, body: usize, i: usize) -> Option<(crate::lbox::LBox, bool)> {
+        if let Some(g) = &self.lbox_group {
+            if g.body == body && g.suppress.contains(&i) {
+                return Some((g.box_.clone(), true));
+            }
+        }
+        self.st.lbox.clone().map(|b| (b, false))
+    }
+
+    fn lbox_text(&mut self, x: f64, y: f64, s: &str, b: Option<crate::lbox::LBox>, grouped: bool) {
+        if let Some(b) = b {
+            if !s.is_empty() && !self.st.hidden && !grouped {
+                let w = hershey::advance_width(self.st.font, s, self.st.tsize);
+                let e = crate::lbox::text_extent(x, y, w, self.st.tsize, self.st.talign);
+                self.lbox_draw_box(&b, &[(e.0, e.1, e.2, e.3, self.st.tsize, self.st.talign)], (x, y), None);
+            }
+            let ink = self.lbox_ink(&b);
+            let saved = self.st.tcolor;
+            if let Some(k) = ink {
+                self.st.tcolor = k;
+            }
+            self.text_at(x, y, s, None, 1.0);
+            self.st.tcolor = saved;
+            return;
+        }
+        self.text_at(x, y, s, None, 1.0);
+    }
+
+    pub(crate) fn lbox_ink(&self, b: &crate::lbox::LBox) -> Option<u64> {
+        if let Some(p) = b.inkpaint {
+            return Some(p);
+        }
+        if !b.ink || self.st.fill == 0 {
+            return None;
+        }
+        let Some(slot_ix) = self.st.fill.checked_sub(1) else { return None };
+        match self.slots.get(&slot_ix) {
+            Some(Slot::C(r, g, bl, a)) => {
+                let alpha = f64::from(*a) * self.st.alpha / 255.0;
+                let k = crate::lbox::ink_colour((*r, *g, *bl, crate::casts::f64_u8(alpha.round())))?;
+                if k == (0, 0, 0) {
+                    return Some(1);
+                }
+                if k == (255, 255, 255) {
+                    return Some(2);
+                }
+                for (idx, slot) in &self.slots {
+                    if let Slot::C(r2, g2, b2, 255) = slot {
+                        if (*r2, *g2, *b2) == k {
+                            return Some(idx.saturating_add(1));
+                        }
+                    }
+                }
+                None
+            }
+            _ => None,
+        }
+    }
+
+    pub(crate) fn lbox_draw_box(&mut self, b: &crate::lbox::LBox, runs: &[(f64, f64, f64, f64, f64, u8)], anchor: (f64, f64), target_abs: Option<(f64, f64)>) {
+        let target = target_abs.or_else(|| b.target.map(|t| (anchor.0 + t.0 as f64, anchor.1 + t.1 as f64)));
+        let mut g = crate::lbox::layout(runs, b, 1.0);
+        if g.shape == 6 {
+            if let Some(t) = target {
+                let cx = (g.box_.0 + g.box_.2) / 2.0;
+                let d = if t.0 >= cx { 1.0 } else { -1.0 };
+                g = crate::lbox::layout(runs, b, d);
+            }
+        }
+        if g.shape == 0 {
+            return;
+        }
+        if let Some(path) = crate::lbox::outline(&g, b) {
+            self.shape(path, true, true, false, false);
+        }
+        if b.shape != 6 {
+            match crate::lbox::pointer(&g, b, target) {
+                Some(crate::lbox::Pointer::Tail(t)) => {
+                    let tri: Vec<Seg> = t.first().map(|a| Seg::M(*a)).into_iter().chain(t.iter().skip(1).map(|q| Seg::L(*q))).chain([Seg::Z]).collect();
+                    self.shape(tri, true, true, false, false);
+                }
+                Some(crate::lbox::Pointer::Line(p)) => {
+                    let s: Vec<Seg> = p.first().map(|a| Seg::M(*a)).into_iter().chain(p.iter().skip(1).map(|q| Seg::L(*q))).collect();
+                    self.shape(s, false, true, false, true);
+                }
+                None => {}
+            }
+        }
+        if let Some((icx, icy, isz, sid)) = g.icon {
+            if let Some(body) = self.syms.get(&sid).cloned() {
+                let saved = self.st.clone();
+                let sc = isz / 32.0;
+                self.st.m = mul(self.st.m, [sc, 0.0, 0.0, sc, icx, icy]);
+                let ink = self.lbox_ink(b);
+                if let Some(k) = ink {
+                    self.st.stroke = k;
+                }
+                self.st.lbox = None;
+                self.exec(&body);
+                self.st = saved;
+            }
+        }
+    }
+}
+
+fn invert(m: Mat) -> Option<Mat> {
+    let [a, b, c, d, e, f] = m;
+    let det = a * d - b * c;
+    if det == 0.0 || !det.is_finite() {
+        return None;
+    }
+    Some([d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det])
+}
+
+fn lbox_apply_state(st: &mut St, stack: &mut Vec<St>, name: &str, a: &[Value]) {
+    let v = |k: usize| a.get(k).unwrap_or(&Value::Null);
+    match name {
+        "FILL" => st.fill = nu(v(1)),
+        "STROKE" => st.stroke = nu(v(1)),
+        "WIDTH" => st.width = nf(v(1)),
+        "FONT" => st.font = usize::try_from(nu(v(1))).unwrap_or(usize::MAX),
+        "TSIZE" => st.tsize = nf(v(1)),
+        "TALIGN" => st.talign = nbyte(v(1)),
+        "TCOLOR" => st.tcolor = nu(v(1)),
+        "PUSH" => stack.push(st.clone()),
+        "POP" => {
+            if let Some(s) = stack.pop() {
+                *st = s;
+            }
+        }
+        "TRANSLATE" => st.m = mul(st.m, [1.0, 0.0, 0.0, 1.0, nf(v(1)), nf(v(2))]),
+        "SCALE" => st.m = mul(st.m, [nf(v(1)) / 256.0, 0.0, 0.0, nf(v(2)) / 256.0, 0.0, 0.0]),
+        "ROTATE" => {
+            let t = nf(v(1)) / 1024.0 * 2.0 * std::f64::consts::PI;
+            st.m = mul(st.m, [t.cos(), t.sin(), -t.sin(), t.cos(), 0.0, 0.0]);
+        }
+        "MATRIX" => st.m = mul(st.m, [nf(v(1)) / 1024.0, nf(v(2)) / 1024.0, nf(v(3)) / 1024.0, nf(v(4)) / 1024.0, nf(v(5)), nf(v(6))]),
+        _ => {}
+    }
+}
+
+impl Interp {
+    /// Boxed map label (ADR 6, map anchoring). True when a label box is active and the label was drawn.
+    /// `fixed`: the text sits at that point when the anchor is 0 (GEOMARK); otherwise the box is the extent
+    /// for the fixed candidate search (MTEXT, MWPT).
+    pub(crate) fn map_label_lb(&mut self, ax: f64, ay: f64, text: &str, size: f64, fixed: Option<Pt>) -> bool {
+        let Some(b) = self.st.lbox.clone().filter(|b| b.active()) else { return false };
+        if text.is_empty() || self.st.hidden {
+            return true;
+        }
+        if !self.spend(text.len().saturating_mul(8)) { return true; }
+        let size = size.max(6.0);
+        let tw = hershey::advance_width(self.st.font, text, size);
+        let probe = crate::lbox::layout(&[(0.0, 0.0, tw, size, size, 0)], &b, 1.0);
+        let (m_l, m_t) = (-probe.box_.0, -probe.box_.1);
+        let (bw, bh) = (probe.box_.2 - probe.box_.0, probe.box_.3 - probe.box_.1);
+        let off = if b.anchor != 0 { 5.0_f64.max(0.4 * size) } else { 5.0 };
+        const DIRS: [(f64, f64); 9] = [(0.0, 0.0), (1.0, 0.0), (1.0, -1.0), (0.0, -1.0), (-1.0, -1.0), (-1.0, 0.0), (-1.0, 1.0), (0.0, 1.0), (1.0, 1.0)];
+        let frame = self.st.map.clone();
+        let mut best: Option<((f64, f64, f64, f64), f64)> = None;
+        if let (Some(f), 0) = (fixed, b.anchor) {
+            let mut r = (f.0 - m_l, f.1 - size - m_t, bw, bh);
+            if let Some(o) = b.offset { r.0 += o.0 as f64; r.1 += o.1 as f64; }
+            best = Some((r, 0.0));
+        } else {
+            let order: Vec<usize> = if b.anchor != 0 { vec![usize::from(b.anchor).saturating_sub(1)] } else { vec![1, 2, 8, 3, 7, 5, 4, 6] };
+            for i in order {
+                let (dx, dy) = DIRS.get(i).copied().unwrap_or((0.0, 0.0));
+                if !self.spend(self.labels.len().saturating_add(1)) { return true; }
+                let mut bx = ax + if dx > 0.0 { off } else if dx < 0.0 { -off - bw } else { -bw / 2.0 };
+                let mut by = ay + if dy > 0.0 { off / 2.0 } else if dy < 0.0 { -bh - off / 2.0 } else { -bh / 2.0 };
+                if let Some(o) = b.offset {
+                    bx += o.0 as f64;
+                    by += o.1 as f64;
+                }
+                let rect = (bx, by, bw, bh);
+                let inside = frame.as_ref().is_none_or(|mv| rect.0 >= mv.x && rect.1 >= mv.y && rect.0 + rect.2 <= mv.x + mv.w && rect.1 + rect.3 <= mv.y + mv.h);
+                let overlap = if self.st.mapopt.collide { self.label_overlap(rect) } else { 0.0 };
+                if (inside && overlap <= 0.0) || b.anchor != 0 || !self.st.mapopt.collide {
+                    best = Some((rect, 0.0));
+                    break;
+                }
+                let score = overlap + if inside { 0.0 } else { 1.0e6 };
+                if best.is_none_or(|(_, s)| score < s) {
+                    best = Some((rect, score));
+                }
+            }
+        }
+        let Some(((bx, by, bw, bh), _)) = best else { return true };
+        let (tx, ty) = (bx + m_l, by + m_t + size);
+        let moved = b.offset.is_some() || (bx + bw / 2.0 - ax).hypot(by + bh / 2.0 - ay) > bh * 1.5;
+        let saved_size = self.st.tsize;
+        self.st.tsize = size;
+        self.lbox_draw_box(&b, &[(tx, ty - size, tx + tw, ty, size, 0)], (ax, ay), if moved && b.pointer != 0 { Some((ax, ay)) } else { None });
+        let ink = self.lbox_ink(&b);
+        let saved_c = self.st.tcolor;
+        if let Some(k) = ink { self.st.tcolor = k; }
+        self.text_at(tx, ty, text, Some(0), 1.0);
+        self.st.tcolor = saved_c;
+        self.st.tsize = saved_size;
+        self.reserve_map_box(bx - 1.0, by - 1.0, bw + 2.0, bh + 2.0);
+        true
     }
 }

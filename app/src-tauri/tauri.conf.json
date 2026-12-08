@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "identifier": "org.scribe.viewer",
   "build": {
-    "frontendDist": "../web",
+    "frontendDist": "../../web/dist",
+    "beforeBuildCommand": "node ../tools/tauri-frontend.mjs",
     "devUrl": "http://127.0.0.1:4173"
   },
   "app": {

@@ -130,7 +130,9 @@ export function qsoCards(api, { display, unlock, blank, openSession, currentSess
     } catch (error) {
       pending = null;
       valid(false);
-      message.textContent = String(error.message || error);
+      const text = String(error.message || error), bad = /"qsos": invalid (\w+) value/.exec(text);
+      const names = { rst: "Sent and Received reports", utc: "UTC", band: "Band", mode: "Mode", call: "Callsign" };
+      message.textContent = bad ? "Check the contact's " + (names[bad[1]] || bad[1]) + "." : text;
       return false;
     }
   }

@@ -198,8 +198,7 @@ def catalogue():
                 b.text(14, 88, sample, font=fid, size=32, tcolor=1)
             pic = render_card(cb, cw, ch, scale=1)
             pd = ImageDraw.Draw(pic)
-            pack = "core" if f["pack"] == "core" else f"{f['pack']} pack"
-            pd.text((8, 4), f"{f['regular']}  {f['label']}  ·  {pack}", fill=(90, 90, 90), font=lab)
+            pd.text((8, 4), f"{f['regular']}  {f['display_name']}", fill=(90, 90, 90), font=lab)
             sheet.paste(pic, (cx, cy))
         y += nrows * (ch + gap) + gap
     sheet.save(CATALOGUE_OUT, "PNG", optimize=True)

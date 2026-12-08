@@ -184,7 +184,6 @@ def test_apply_type_style_rewrites_nested_font():
 @pytest.fixture
 def reset_font_env():
     yield
-    outline.set_installed_packs(None)
     outline.set_receiver_profile(None)
 
 
@@ -217,7 +216,7 @@ def test_core_ids_20_39_are_unchanged():
 def test_every_pack_file_matches_its_pin_and_records_a_license():
     import hashlib
     for pack, man in outline._pack_manifests().items():
-        base = outline.PACKS_ROOT / pack
+        base = outline.ROOT if pack == "core" else outline.PACKS_ROOT / pack
         assert man["faces"], pack
         for rec in man["faces"]:
             data = (base / rec["file"]).read_bytes()
@@ -231,8 +230,7 @@ def test_every_pack_file_matches_its_pin_and_records_a_license():
             assert src["copyright"]
 
 
-def test_every_allocated_id_resolves_when_all_packs_are_installed(reset_font_env):
-    outline.set_installed_packs("all")
+def test_every_allocated_id_of_the_bundled_library_resolves(reset_font_env):
     for fid in range(20, outline.next_free_id()):
         assert outline.resolve(fid) is not None, fid
         assert outline.fallback_notice(fid) is None, fid
@@ -240,15 +238,26 @@ def test_every_allocated_id_resolves_when_all_packs_are_installed(reset_font_env
             assert outline.resolve(fid).has(ch), (fid, ch)
 
 
-def test_missing_pack_falls_back_visibly_and_names_the_pack(reset_font_env):
-    outline.set_installed_packs("none")
-    assert outline.resolve(20) is not None          # core stays
-    assert outline.resolve(40) is None              # Inter, text pack
-    note = outline.fallback_notice(40)
-    assert "Inter" in note and "'text'" in note and "stroke font" in note
-    outline.set_installed_packs(["script"])
-    assert outline.resolve(144) is not None         # Pacifico
+def test_no_optional_pack_switch_exists():
+    # Matthew: "No optional packs. Include it all." The whole library is bundled.
+    assert not hasattr(outline, "set_installed_packs")
+    assert not hasattr(outline, "installed_packs")
+    assert outline.resolve(40) is not None and outline.resolve(208) is not None
+
+
+def test_missing_font_file_falls_back_visibly(monkeypatch, reset_font_env):
+    real = outline._load
+
+    def missing(fid):
+        entry = outline._index().get(fid)
+        if entry is not None:
+            outline._failed[entry[1]["id"]] = "missing"
+        return None
+
+    monkeypatch.setattr(outline, "_load", missing)
     assert outline.resolve(40) is None
+    note = outline.fallback_notice(40)
+    assert "Inter" in note and "missing" in note and "stroke font" in note
 
 
 def test_lite_receiver_uses_hershey_only(reset_font_env):

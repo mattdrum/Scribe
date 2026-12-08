@@ -1,4 +1,10 @@
 {
+  "library": {
+    "id": 11,
+    "name": "outline-fonts",
+    "version": 1,
+    "bundled": "all 48 families ship with every full receiver; Lite receivers ship Hershey only"
+  },
   "id_scheme": {
     "block": 4,
     "style_offsets": {
@@ -14,19 +20,21 @@
     "two_byte_from": 128,
     "next_free": 212
   },
-  "core": {
-    "pack": "core",
-    "bundled": true,
-    "dir": "../outline-v1",
-    "ids": [
-      20,
-      39
-    ]
-  },
-  "packs": [
+  "style_groups": [
+    {
+      "id": "core",
+      "description": "Original five families (ids 20-39).",
+      "dir": "../outline-v1",
+      "families": 5,
+      "files": 16,
+      "ids": [
+        20,
+        39
+      ],
+      "bundled": true
+    },
     {
       "id": "text",
-      "bundled": false,
       "description": "Extra reading faces: sans, serif and monospace.",
       "dir": "text",
       "families": 13,
@@ -35,11 +43,11 @@
         40,
         91
       ],
-      "font_bytes": 1977180
+      "font_bytes": 1977180,
+      "bundled": true
     },
     {
       "id": "display",
-      "bundled": false,
       "description": "Condensed, slab, rounded and display faces for titles and banners.",
       "dir": "display",
       "families": 13,
@@ -48,11 +56,11 @@
         92,
         143
       ],
-      "font_bytes": 1018744
+      "font_bytes": 1018744,
+      "bundled": true
     },
     {
       "id": "script",
-      "bundled": false,
       "description": "Script and handwriting faces.",
       "dir": "script",
       "families": 6,
@@ -61,11 +69,11 @@
         144,
         167
       ],
-      "font_bytes": 318068
+      "font_bytes": 318068,
+      "bundled": true
     },
     {
       "id": "specialty",
-      "bundled": false,
       "description": "Stencil, typewriter, retro/pixel and technical/label faces.",
       "dir": "specialty",
       "families": 11,
@@ -74,15 +82,189 @@
         168,
         211
       ],
-      "font_bytes": 729656
+      "font_bytes": 729656,
+      "bundled": true
     }
   ],
   "families": [
     {
+      "label": "Noto Sans",
+      "key": "sans",
+      "group": "sans",
+      "set": "core",
+      "base": 20,
+      "ids": {
+        "regular": 20,
+        "bold": 21,
+        "italic": 22,
+        "bolditalic": 23
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      },
+      "bundled": true,
+      "display_name": "Noto Sans",
+      "missing_glyphs": [
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2202 ∂",
+        "U+2206 ∆",
+        "U+2248 ≈",
+        "U+2260 ≠",
+        "U+2264 ≤",
+        "U+2265 ≥",
+        "U+2300 ⌀"
+      ]
+    },
+    {
+      "label": "Noto Serif",
+      "key": "serif",
+      "group": "serif",
+      "set": "core",
+      "base": 24,
+      "ids": {
+        "regular": 24,
+        "bold": 25,
+        "italic": 26,
+        "bolditalic": 27
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 5,
+        "bold": 6,
+        "italic": 7,
+        "bolditalic": 8
+      },
+      "bundled": true,
+      "display_name": "Noto Serif",
+      "missing_glyphs": [
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2202 ∂",
+        "U+2206 ∆",
+        "U+2248 ≈",
+        "U+2260 ≠",
+        "U+2264 ≤",
+        "U+2265 ≥",
+        "U+2300 ⌀"
+      ]
+    },
+    {
+      "label": "Noto Sans Mono",
+      "key": "mono",
+      "group": "mono",
+      "set": "core",
+      "base": 28,
+      "ids": {
+        "regular": 28,
+        "bold": 29,
+        "italic": 30,
+        "bolditalic": 31
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      },
+      "bundled": true,
+      "display_name": "Noto Sans Mono",
+      "missing_glyphs": [
+        "U+00AD",
+        "U+2300 ⌀"
+      ]
+    },
+    {
+      "label": "Dancing Script",
+      "key": "script",
+      "group": "script",
+      "set": "core",
+      "base": 32,
+      "ids": {
+        "regular": 32,
+        "bold": 33,
+        "italic": 34,
+        "bolditalic": 35
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 9,
+        "bold": 10,
+        "italic": 9,
+        "bolditalic": 10
+      },
+      "bundled": true,
+      "display_name": "SCRIBE Dancing Script",
+      "reserved_font_name_renamed": true,
+      "missing_glyphs": [
+        "U+03A9 Ω",
+        "U+03BB λ",
+        "U+03C0 π",
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2032 ′",
+        "U+2033 ″",
+        "U+2126 Ω",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2202 ∂",
+        "U+2206 ∆",
+        "U+2300 ⌀"
+      ]
+    },
+    {
+      "label": "Noto Sans Condensed",
+      "key": "condensed",
+      "group": "condensed",
+      "set": "core",
+      "base": 36,
+      "ids": {
+        "regular": 36,
+        "bold": 37,
+        "italic": 38,
+        "bolditalic": 39
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      },
+      "bundled": true,
+      "display_name": "Noto Sans Condensed",
+      "missing_glyphs": [
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2202 ∂",
+        "U+2206 ∆",
+        "U+2248 ≈",
+        "U+2260 ≠",
+        "U+2264 ≤",
+        "U+2265 ≥",
+        "U+2300 ⌀"
+      ]
+    },
+    {
       "label": "Inter",
       "key": "inter",
       "group": "sans",
-      "pack": "text",
       "base": 40,
       "ids": {
         "regular": 40,
@@ -96,13 +278,19 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "text",
+      "bundled": true,
+      "display_name": "Inter",
+      "missing_glyphs": [
+        "U+00AD",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Roboto",
       "key": "roboto",
       "group": "sans",
-      "pack": "text",
       "base": 44,
       "ids": {
         "regular": 44,
@@ -116,13 +304,23 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "text",
+      "bundled": true,
+      "display_name": "Roboto",
+      "missing_glyphs": [
+        "U+2012 ‒",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Source Sans 3",
       "key": "source-sans-3",
       "group": "sans",
-      "pack": "text",
       "base": 48,
       "ids": {
         "regular": 48,
@@ -136,13 +334,19 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "text",
+      "bundled": true,
+      "display_name": "SCRIBE Source Sans 3",
+      "reserved_font_name_renamed": true,
+      "missing_glyphs": [
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "IBM Plex Sans",
       "key": "ibm-plex-sans",
       "group": "sans",
-      "pack": "text",
       "base": 52,
       "ids": {
         "regular": 52,
@@ -156,13 +360,19 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "text",
+      "bundled": true,
+      "display_name": "IBM Plex Sans",
+      "missing_glyphs": [
+        "U+201B ‛",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Atkinson Hyperlegible",
       "key": "atkinson-hyperlegible",
       "group": "sans",
-      "pack": "text",
       "base": 56,
       "ids": {
         "regular": 56,
@@ -176,13 +386,32 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "text",
+      "bundled": true,
+      "display_name": "Atkinson Hyperlegible",
+      "missing_glyphs": [
+        "U+03BB λ",
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2032 ′",
+        "U+2033 ″",
+        "U+2126 Ω",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2206 ∆",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Libre Baskerville",
       "key": "libre-baskerville",
       "group": "serif",
-      "pack": "text",
       "base": 60,
       "ids": {
         "regular": 60,
@@ -196,13 +425,39 @@
         "bold": 6,
         "italic": 7,
         "bolditalic": 8
-      }
+      },
+      "set": "text",
+      "bundled": true,
+      "display_name": "Libre Baskerville",
+      "missing_glyphs": [
+        "U+00AD",
+        "U+03A9 Ω",
+        "U+03BB λ",
+        "U+03C0 π",
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2032 ′",
+        "U+2033 ″",
+        "U+2126 Ω",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2202 ∂",
+        "U+2206 ∆",
+        "U+2248 ≈",
+        "U+2264 ≤",
+        "U+2265 ≥",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Lora",
       "key": "lora",
       "group": "serif",
-      "pack": "text",
       "base": 64,
       "ids": {
         "regular": 64,
@@ -216,13 +471,29 @@
         "bold": 6,
         "italic": 7,
         "bolditalic": 8
-      }
+      },
+      "set": "text",
+      "bundled": true,
+      "display_name": "SCRIBE Lora",
+      "reserved_font_name_renamed": true,
+      "missing_glyphs": [
+        "U+00AD",
+        "U+03BB λ",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Merriweather",
       "key": "merriweather",
       "group": "serif",
-      "pack": "text",
       "base": 68,
       "ids": {
         "regular": 68,
@@ -236,13 +507,20 @@
         "bold": 6,
         "italic": 7,
         "bolditalic": 8
-      }
+      },
+      "set": "text",
+      "bundled": true,
+      "display_name": "SCRIBE Merriweather",
+      "reserved_font_name_renamed": true,
+      "missing_glyphs": [
+        "U+00AD",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "EB Garamond",
       "key": "eb-garamond",
       "group": "serif",
-      "pack": "text",
       "base": 72,
       "ids": {
         "regular": 72,
@@ -256,13 +534,22 @@
         "bold": 6,
         "italic": 7,
         "bolditalic": 8
-      }
+      },
+      "set": "text",
+      "bundled": true,
+      "display_name": "EB Garamond",
+      "missing_glyphs": [
+        "U+00B2 ²",
+        "U+00B3 ³",
+        "U+00B9 ¹",
+        "U+201B ‛",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "JetBrains Mono",
       "key": "jetbrains-mono",
       "group": "mono",
-      "pack": "text",
       "base": 76,
       "ids": {
         "regular": 76,
@@ -276,13 +563,24 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "text",
+      "bundled": true,
+      "display_name": "JetBrains Mono",
+      "missing_glyphs": [
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2126 Ω",
+        "U+2206 ∆",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "IBM Plex Mono",
       "key": "ibm-plex-mono",
       "group": "mono",
-      "pack": "text",
       "base": 80,
       "ids": {
         "regular": 80,
@@ -296,13 +594,25 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "text",
+      "bundled": true,
+      "display_name": "IBM Plex Mono",
+      "missing_glyphs": [
+        "U+03A9 Ω",
+        "U+03BB λ",
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Source Code Pro",
       "key": "source-code-pro",
       "group": "mono",
-      "pack": "text",
       "base": 84,
       "ids": {
         "regular": 84,
@@ -316,13 +626,22 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "text",
+      "bundled": true,
+      "display_name": "SCRIBE Source Code Pro",
+      "reserved_font_name_renamed": true,
+      "missing_glyphs": [
+        "U+03A9 Ω",
+        "U+03BB λ",
+        "U+2011 ‑",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Roboto Mono",
       "key": "roboto-mono",
       "group": "mono",
-      "pack": "text",
       "base": 88,
       "ids": {
         "regular": 88,
@@ -336,13 +655,27 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "text",
+      "bundled": true,
+      "display_name": "Roboto Mono",
+      "missing_glyphs": [
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2126 Ω",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2206 ∆",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Roboto Condensed",
       "key": "roboto-condensed",
       "group": "condensed",
-      "pack": "display",
       "base": 92,
       "ids": {
         "regular": 92,
@@ -356,13 +689,23 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "display",
+      "bundled": true,
+      "display_name": "Roboto Condensed",
+      "missing_glyphs": [
+        "U+2012 ‒",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Barlow Condensed",
       "key": "barlow-condensed",
       "group": "condensed",
-      "pack": "display",
       "base": 96,
       "ids": {
         "regular": 96,
@@ -376,13 +719,27 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "display",
+      "bundled": true,
+      "display_name": "Barlow Condensed",
+      "missing_glyphs": [
+        "U+03BB λ",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Oswald",
       "key": "oswald",
       "group": "condensed",
-      "pack": "display",
       "base": 100,
       "ids": {
         "regular": 100,
@@ -396,13 +753,31 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "display",
+      "bundled": true,
+      "display_name": "Oswald",
+      "missing_glyphs": [
+        "U+00AD",
+        "U+03A9 Ω",
+        "U+03BB λ",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2126 Ω",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2206 ∆",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Roboto Slab",
       "key": "roboto-slab",
       "group": "slab",
-      "pack": "display",
       "base": 104,
       "ids": {
         "regular": 104,
@@ -416,13 +791,26 @@
         "bold": 6,
         "italic": 7,
         "bolditalic": 8
-      }
+      },
+      "set": "display",
+      "bundled": true,
+      "display_name": "Roboto Slab",
+      "missing_glyphs": [
+        "U+00AD",
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Zilla Slab",
       "key": "zilla-slab",
       "group": "slab",
-      "pack": "display",
       "base": 108,
       "ids": {
         "regular": 108,
@@ -436,13 +824,27 @@
         "bold": 6,
         "italic": 7,
         "bolditalic": 8
-      }
+      },
+      "set": "display",
+      "bundled": true,
+      "display_name": "Zilla Slab",
+      "missing_glyphs": [
+        "U+00AD",
+        "U+03A9 Ω",
+        "U+03BB λ",
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2032 ′",
+        "U+2033 ″",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Bitter",
       "key": "bitter",
       "group": "slab",
-      "pack": "display",
       "base": 112,
       "ids": {
         "regular": 112,
@@ -456,13 +858,21 @@
         "bold": 6,
         "italic": 7,
         "bolditalic": 8
-      }
+      },
+      "set": "display",
+      "bundled": true,
+      "display_name": "Bitter",
+      "missing_glyphs": [
+        "U+00AD",
+        "U+03BB λ",
+        "U+2011 ‑",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Nunito",
       "key": "nunito",
       "group": "rounded",
-      "pack": "display",
       "base": 116,
       "ids": {
         "regular": 116,
@@ -476,13 +886,25 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "display",
+      "bundled": true,
+      "display_name": "Nunito",
+      "missing_glyphs": [
+        "U+03BB λ",
+        "U+2011 ‑",
+        "U+201B ‛",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Comfortaa",
       "key": "comfortaa",
       "group": "rounded",
-      "pack": "display",
       "base": 120,
       "ids": {
         "regular": 120,
@@ -496,13 +918,21 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "display",
+      "bundled": true,
+      "display_name": "SCRIBE Comfortaa",
+      "reserved_font_name_renamed": true,
+      "missing_glyphs": [
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Fredoka",
       "key": "fredoka",
       "group": "rounded",
-      "pack": "display",
       "base": 124,
       "ids": {
         "regular": 124,
@@ -516,13 +946,40 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "display",
+      "bundled": true,
+      "display_name": "Fredoka",
+      "missing_glyphs": [
+        "U+00AD",
+        "U+03A9 Ω",
+        "U+03BB λ",
+        "U+03C0 π",
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2032 ′",
+        "U+2033 ″",
+        "U+2126 Ω",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2202 ∂",
+        "U+2206 ∆",
+        "U+2248 ≈",
+        "U+2260 ≠",
+        "U+2264 ≤",
+        "U+2265 ≥",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Bebas Neue",
       "key": "bebas-neue",
       "group": "display",
-      "pack": "display",
       "base": 128,
       "ids": {
         "regular": 128,
@@ -536,13 +993,29 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "display",
+      "bundled": true,
+      "display_name": "Bebas Neue",
+      "missing_glyphs": [
+        "U+03BB λ",
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2032 ′",
+        "U+2033 ″",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Anton",
       "key": "anton",
       "group": "display",
-      "pack": "display",
       "base": 132,
       "ids": {
         "regular": 132,
@@ -556,13 +1029,21 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "display",
+      "bundled": true,
+      "display_name": "Anton",
+      "missing_glyphs": [
+        "U+03BB λ",
+        "U+2011 ‑",
+        "U+201B ‛",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Cinzel",
       "key": "cinzel",
       "group": "display",
-      "pack": "display",
       "base": 136,
       "ids": {
         "regular": 136,
@@ -576,13 +1057,32 @@
         "bold": 6,
         "italic": 7,
         "bolditalic": 8
-      }
+      },
+      "set": "display",
+      "bundled": true,
+      "display_name": "Cinzel",
+      "missing_glyphs": [
+        "U+03BB λ",
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2032 ′",
+        "U+2033 ″",
+        "U+2126 Ω",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2206 ∆",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Staatliches",
       "key": "staatliches",
       "group": "display",
-      "pack": "display",
       "base": 140,
       "ids": {
         "regular": 140,
@@ -596,13 +1096,36 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "display",
+      "bundled": true,
+      "display_name": "Staatliches",
+      "missing_glyphs": [
+        "U+00A4 ¤",
+        "U+00B5 µ",
+        "U+03A9 Ω",
+        "U+03BB λ",
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2032 ′",
+        "U+2033 ″",
+        "U+2126 Ω",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2202 ∂",
+        "U+2206 ∆",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Pacifico",
       "key": "pacifico",
       "group": "script",
-      "pack": "script",
       "base": 144,
       "ids": {
         "regular": 144,
@@ -616,13 +1139,32 @@
         "bold": 10,
         "italic": 9,
         "bolditalic": 10
-      }
+      },
+      "set": "script",
+      "bundled": true,
+      "display_name": "Pacifico",
+      "missing_glyphs": [
+        "U+03BB λ",
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2032 ′",
+        "U+2033 ″",
+        "U+2126 Ω",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2206 ∆",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Great Vibes",
       "key": "great-vibes",
       "group": "script",
-      "pack": "script",
       "base": 148,
       "ids": {
         "regular": 148,
@@ -636,13 +1178,25 @@
         "bold": 10,
         "italic": 9,
         "bolditalic": 10
-      }
+      },
+      "set": "script",
+      "bundled": true,
+      "display_name": "Great Vibes",
+      "missing_glyphs": [
+        "U+00AD",
+        "U+2012 ‒",
+        "U+201B ‛",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Lobster",
       "key": "lobster",
       "group": "script",
-      "pack": "script",
       "base": 152,
       "ids": {
         "regular": 152,
@@ -656,13 +1210,28 @@
         "bold": 10,
         "italic": 9,
         "bolditalic": 10
-      }
+      },
+      "set": "script",
+      "bundled": true,
+      "display_name": "SCRIBE Lobster",
+      "reserved_font_name_renamed": true,
+      "missing_glyphs": [
+        "U+03BB λ",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Caveat",
       "key": "caveat",
       "group": "handwriting",
-      "pack": "script",
       "base": 156,
       "ids": {
         "regular": 156,
@@ -676,13 +1245,32 @@
         "bold": 10,
         "italic": 9,
         "bolditalic": 10
-      }
+      },
+      "set": "script",
+      "bundled": true,
+      "display_name": "Caveat",
+      "missing_glyphs": [
+        "U+03A9 Ω",
+        "U+03BB λ",
+        "U+03C0 π",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2126 Ω",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2202 ∂",
+        "U+2206 ∆",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Patrick Hand",
       "key": "patrick-hand",
       "group": "handwriting",
-      "pack": "script",
       "base": 160,
       "ids": {
         "regular": 160,
@@ -696,13 +1284,33 @@
         "bold": 10,
         "italic": 9,
         "bolditalic": 10
-      }
+      },
+      "set": "script",
+      "bundled": true,
+      "display_name": "Patrick Hand",
+      "missing_glyphs": [
+        "U+00B5 µ",
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2032 ′",
+        "U+2033 ″",
+        "U+2126 Ω",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2202 ∂",
+        "U+2206 ∆",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Kalam",
       "key": "kalam",
       "group": "handwriting",
-      "pack": "script",
       "base": 164,
       "ids": {
         "regular": 164,
@@ -716,13 +1324,31 @@
         "bold": 10,
         "italic": 9,
         "bolditalic": 10
-      }
+      },
+      "set": "script",
+      "bundled": true,
+      "display_name": "Kalam",
+      "missing_glyphs": [
+        "U+03A9 Ω",
+        "U+03BB λ",
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2032 ′",
+        "U+2033 ″",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Allerta Stencil",
       "key": "allerta-stencil",
       "group": "stencil",
-      "pack": "specialty",
       "base": 168,
       "ids": {
         "regular": 168,
@@ -736,13 +1362,82 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "specialty",
+      "bundled": true,
+      "display_name": "SCRIBE Allerta Stencil",
+      "reserved_font_name_renamed": true,
+      "missing_glyphs": [
+        "U+0023 #",
+        "U+005E ^",
+        "U+005F _",
+        "U+007B {",
+        "U+007D }",
+        "U+007E ~",
+        "U+00A6 ¦",
+        "U+00A7 §",
+        "U+00A9 ©",
+        "U+00AA ª",
+        "U+00AC ¬",
+        "U+00AD",
+        "U+00AE ®",
+        "U+00AF ¯",
+        "U+00B0 °",
+        "U+00B1 ±",
+        "U+00B2 ²",
+        "U+00B3 ³",
+        "U+00B5 µ",
+        "U+00B6 ¶",
+        "U+00B7 ·",
+        "U+00B9 ¹",
+        "U+00BA º",
+        "U+00BC ¼",
+        "U+00BD ½",
+        "U+00BE ¾",
+        "U+00C6 Æ",
+        "U+00D8 Ø",
+        "U+00E6 æ",
+        "U+00F8 ø",
+        "U+0152 Œ",
+        "U+0153 œ",
+        "U+03A9 Ω",
+        "U+03BB λ",
+        "U+03C0 π",
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201A ‚",
+        "U+201B ‛",
+        "U+201E „",
+        "U+2020 †",
+        "U+2021 ‡",
+        "U+2022 •",
+        "U+2026 …",
+        "U+2030 ‰",
+        "U+2032 ′",
+        "U+2033 ″",
+        "U+2044 ⁄",
+        "U+2122 ™",
+        "U+2126 Ω",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2202 ∂",
+        "U+2206 ∆",
+        "U+2212 −",
+        "U+2248 ≈",
+        "U+2260 ≠",
+        "U+2264 ≤",
+        "U+2265 ≥",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Black Ops One",
       "key": "black-ops-one",
       "group": "stencil",
-      "pack": "specialty",
       "base": 172,
       "ids": {
         "regular": 172,
@@ -756,13 +1451,29 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "specialty",
+      "bundled": true,
+      "display_name": "Black Ops One",
+      "missing_glyphs": [
+        "U+03BB λ",
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2206 ∆",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Courier Prime",
       "key": "courier-prime",
       "group": "typewriter",
-      "pack": "specialty",
       "base": 176,
       "ids": {
         "regular": 176,
@@ -776,13 +1487,29 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "specialty",
+      "bundled": true,
+      "display_name": "Courier Prime",
+      "missing_glyphs": [
+        "U+03BB λ",
+        "U+2010 ‐",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2126 Ω",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2206 ∆",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Special Elite",
       "key": "special-elite",
       "group": "typewriter",
-      "pack": "specialty",
       "base": 180,
       "ids": {
         "regular": 180,
@@ -796,13 +1523,36 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "specialty",
+      "bundled": true,
+      "display_name": "Special Elite",
+      "missing_glyphs": [
+        "U+03A9 Ω",
+        "U+03BB λ",
+        "U+03C0 π",
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2032 ′",
+        "U+2033 ″",
+        "U+2126 Ω",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2206 ∆",
+        "U+2264 ≤",
+        "U+2265 ≥",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Press Start 2P",
       "key": "press-start-2p",
       "group": "retro-pixel",
-      "pack": "specialty",
       "base": 184,
       "ids": {
         "regular": 184,
@@ -816,13 +1566,27 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "specialty",
+      "bundled": true,
+      "display_name": "SCRIBE Press Start 2P",
+      "reserved_font_name_renamed": true,
+      "missing_glyphs": [
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+201B ‛",
+        "U+2032 ′",
+        "U+2033 ″",
+        "U+2126 Ω",
+        "U+2212 −",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "VT323",
       "key": "vt323",
       "group": "retro-pixel",
-      "pack": "specialty",
       "base": 188,
       "ids": {
         "regular": 188,
@@ -836,13 +1600,32 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "specialty",
+      "bundled": true,
+      "display_name": "VT323",
+      "missing_glyphs": [
+        "U+03BB λ",
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2032 ′",
+        "U+2033 ″",
+        "U+2126 Ω",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2206 ∆",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Pixelify Sans",
       "key": "pixelify-sans",
       "group": "retro-pixel",
-      "pack": "specialty",
       "base": 192,
       "ids": {
         "regular": 192,
@@ -856,13 +1639,35 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "specialty",
+      "bundled": true,
+      "display_name": "Pixelify Sans",
+      "missing_glyphs": [
+        "U+00A6 ¦",
+        "U+00AD",
+        "U+03A9 Ω",
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2021 ‡",
+        "U+2032 ′",
+        "U+2033 ″",
+        "U+2044 ⁄",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2202 ∂",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "B612",
       "key": "b612",
       "group": "technical",
-      "pack": "specialty",
       "base": 196,
       "ids": {
         "regular": 196,
@@ -876,13 +1681,26 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "specialty",
+      "bundled": true,
+      "display_name": "B612",
+      "missing_glyphs": [
+        "U+0131 ı",
+        "U+017D Ž",
+        "U+017E ž",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+201B ‛",
+        "U+2044 ⁄",
+        "U+2206 ∆",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Orbitron",
       "key": "orbitron",
       "group": "technical",
-      "pack": "specialty",
       "base": 200,
       "ids": {
         "regular": 200,
@@ -896,13 +1714,75 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "specialty",
+      "bundled": true,
+      "display_name": "SCRIBE Orbitron",
+      "reserved_font_name_renamed": true,
+      "missing_glyphs": [
+        "U+005E ^",
+        "U+00A4 ¤",
+        "U+00A5 ¥",
+        "U+00A6 ¦",
+        "U+00A7 §",
+        "U+00A9 ©",
+        "U+00AA ª",
+        "U+00AB «",
+        "U+00AC ¬",
+        "U+00AD",
+        "U+00AE ®",
+        "U+00B1 ±",
+        "U+00B2 ²",
+        "U+00B3 ³",
+        "U+00B5 µ",
+        "U+00B7 ·",
+        "U+00B9 ¹",
+        "U+00BA º",
+        "U+00BB »",
+        "U+00BC ¼",
+        "U+00BD ½",
+        "U+00BE ¾",
+        "U+00D0 Ð",
+        "U+00D8 Ø",
+        "U+00DE Þ",
+        "U+00F0 ð",
+        "U+00F8 ø",
+        "U+00FE þ",
+        "U+03A9 Ω",
+        "U+03BB λ",
+        "U+03C0 π",
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201A ‚",
+        "U+201B ‛",
+        "U+201E „",
+        "U+2020 †",
+        "U+2021 ‡",
+        "U+2030 ‰",
+        "U+2032 ′",
+        "U+2033 ″",
+        "U+2044 ⁄",
+        "U+2122 ™",
+        "U+2126 Ω",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2202 ∂",
+        "U+2206 ∆",
+        "U+2248 ≈",
+        "U+2260 ≠",
+        "U+2264 ≤",
+        "U+2265 ≥",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Rajdhani",
       "key": "rajdhani",
       "group": "technical",
-      "pack": "specialty",
       "base": 204,
       "ids": {
         "regular": 204,
@@ -916,13 +1796,44 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "specialty",
+      "bundled": true,
+      "display_name": "Rajdhani",
+      "missing_glyphs": [
+        "U+00A4 ¤",
+        "U+00AA ª",
+        "U+00AC ¬",
+        "U+00AD",
+        "U+00B2 ²",
+        "U+00B3 ³",
+        "U+00B5 µ",
+        "U+00B9 ¹",
+        "U+00BA º",
+        "U+00BC ¼",
+        "U+00BD ½",
+        "U+00BE ¾",
+        "U+03A9 Ω",
+        "U+03BB λ",
+        "U+03C0 π",
+        "U+2010 ‐",
+        "U+2011 ‑",
+        "U+2012 ‒",
+        "U+2015 ―",
+        "U+201B ‛",
+        "U+2032 ′",
+        "U+2033 ″",
+        "U+2190 ←",
+        "U+2191 ↑",
+        "U+2192 →",
+        "U+2193 ↓",
+        "U+2300 ⌀"
+      ]
     },
     {
       "label": "Chakra Petch",
       "key": "chakra-petch",
       "group": "technical",
-      "pack": "specialty",
       "base": 208,
       "ids": {
         "regular": 208,
@@ -936,7 +1847,19 @@
         "bold": 1,
         "italic": 0,
         "bolditalic": 1
-      }
+      },
+      "set": "specialty",
+      "bundled": true,
+      "display_name": "Chakra Petch",
+      "missing_glyphs": [
+        "U+00B5 µ",
+        "U+03BB λ",
+        "U+2011 ‑",
+        "U+201B ‛",
+        "U+2126 Ω",
+        "U+2206 ∆",
+        "U+2300 ⌀"
+      ]
     }
   ]
 }

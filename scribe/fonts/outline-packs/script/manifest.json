@@ -298,7 +298,8 @@
       "license": "OFL-1.1",
       "license_file": "licenses/OFL-lobster.txt",
       "copyright": "Copyright 2010 The Lobster Project Authors (https://github.com/impallari/The-Lobster-Font), with Reserved Font Name \"Lobster\".",
-      "reserved_font_name": "\"Lobster\"."
+      "reserved_font_name": "\"Lobster\".",
+      "derived_name": "SCRIBE Lobster"
     },
     "Caveat-VariableFont_wght": {
       "distribution": "Version 2.000 (Caveat-VariableFont_wght.ttf)",
@@ -509,13 +510,14 @@
       "file": "Lobster-Regular.ttf",
       "source": "Lobster-Regular",
       "axes": {},
-      "sha256": "16dc00f71db7c4ed3f1163f27bc1fcd0d89bdf7d1864f3708ea940659e71b030",
-      "bytes": 31320,
+      "sha256": "7e8a60b5e267784ab89c808dd169ef6abeef24b7276bb169772549e7cfd3ae87",
+      "bytes": 31376,
       "units_per_em": 1000,
       "cap_height": 748,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 241,
-      "license": "OFL-1.1"
+      "license": "OFL-1.1",
+      "derived_name": "SCRIBE Lobster"
     },
     {
       "id": 156,

@@ -68,9 +68,8 @@ PIN_NOTICE = (
 LITE_NOTICE = (
     "Drawn with the built-in stroke font (Lite receivers use Hershey only)."
 )
-PACK_NOTICE = (
-    "Drawn with the built-in stroke font ({family} is in the optional '{pack}' font pack, "
-    "which is not installed on this receiver)."
+MISSING_NOTICE = (
+    "Drawn with the built-in stroke font (the {family} font file is missing from this receiver)."
 )
 UNKNOWN_NOTICE = (
     "Drawn with the built-in stroke font (FONT {fid} is not a known outline font)."
@@ -323,18 +322,19 @@ def _catalog() -> dict:
 @lru_cache(None)
 def _pack_manifests() -> dict[str, dict]:
     out = {}
-    for pack in _catalog().get("packs", []):
+    cat = _catalog()
+    for pack in cat.get("style_groups", cat.get("packs", [])):
         path = PACKS_ROOT / pack["dir"] / "manifest.json"
         if path.is_file():
             out[pack["id"]] = json.loads(path.read_text())
     return out
 
 
-# Receiver profile and installed packs. None means "read the environment".
+# Receiver profile. None means "read the environment".
 #   SCRIBE_RECEIVER_PROFILE = full (default) | lite
-#   SCRIBE_FONT_PACKS       = all (default: every pack present on disk) | none | text,script,...
+# The whole outline library (core plus the style groups, 48 families) is bundled with
+# every full receiver; there is no optional-pack install.
 _profile: str | None = None
-_installed_packs: tuple[str, ...] | None = None
 
 
 def set_receiver_profile(profile: str | None) -> None:
@@ -349,36 +349,6 @@ def receiver_profile() -> str:
     import os
     value = _profile if _profile is not None else os.environ.get("SCRIBE_RECEIVER_PROFILE", "full")
     return "lite" if value.strip().lower() == "lite" else "full"
-
-
-def set_installed_packs(packs) -> None:
-    """Choose which optional packs are installed: iterable of pack ids, 'all', 'none' or None (environment)."""
-    global _installed_packs
-    if packs is None or isinstance(packs, str):
-        _installed_packs = (packs,) if packs is not None else None
-    else:
-        _installed_packs = tuple(packs)
-    _faces.cache_clear()
-
-
-def installed_packs() -> tuple[str, ...]:
-    import os
-    known = [p["id"] for p in _catalog().get("packs", [])]
-    spec = _installed_packs
-    if spec is None:
-        env = os.environ.get("SCRIBE_FONT_PACKS")
-        spec = (env,) if env is not None else ("all",)
-    if len(spec) == 1 and spec[0].strip().lower() == "all":
-        return tuple(known)
-    if len(spec) == 1 and spec[0].strip().lower() in ("none", ""):
-        return ()
-    wanted = []
-    for item in spec:
-        for part in str(item).split(","):
-            part = part.strip()
-            if part and part in known and part not in wanted:
-                wanted.append(part)
-    return tuple(wanted)
 
 
 @lru_cache(None)
@@ -414,6 +384,8 @@ def _index() -> dict:
     idx: dict[int, tuple] = {}
     sources = [("core", ROOT, _manifest())]
     for pack_id, man in _pack_manifests().items():
+        if pack_id == "core":
+            continue  # the core is loaded from ROOT above
         sources.append((pack_id, PACKS_ROOT / pack_id, man))
     aliases_all = []
     for pack_id, base, man in sources:
@@ -457,10 +429,7 @@ def _load(fid: int) -> OutlineFace | None:
 def _faces() -> dict[int, OutlineFace]:
     """Every installed face, loaded. Used by callers that want the whole table."""
     out = {}
-    installed = set(installed_packs())
-    for fid, (_b, _r, _t, pack) in _index().items():
-        if pack != "core" and pack not in installed:
-            continue
+    for fid in _index():
         face = _load(fid)
         if face is not None:
             out[fid] = face
@@ -482,17 +451,20 @@ def _registry() -> dict[int, dict]:
     """Every allocated outline id -> {family, label, pack, style, hershey}."""
     reg: dict[int, dict] = {}
     styles = ("regular", "bold", "italic", "bolditalic")
-    # Core families, ids 20-39.
-    core_fb = {int(k): int(v) for k, v in _manifest().get("fallback_hershey", {}).items()}
-    for fam in _core_families():
-        for i, style in enumerate(styles):
-            fid = fam["regular"] + i
-            reg[fid] = {"family": fam["key"], "label": fam["label"], "pack": "core",
-                        "style": style, "hershey": core_fb.get(fid, 0)}
-    for fam in _catalog().get("families", []):
+    cat_fams = _catalog().get("families", [])
+    if not any(f.get("base", 99) < 40 for f in cat_fams):
+        # Older catalog without the core rows.
+        core_fb = {int(k): int(v) for k, v in _manifest().get("fallback_hershey", {}).items()}
+        for fam in _core_families():
+            for i, style in enumerate(styles):
+                fid = fam["regular"] + i
+                reg[fid] = {"family": fam["key"], "label": fam["label"], "pack": "core",
+                            "style": style, "hershey": core_fb.get(fid, 0)}
+    for fam in cat_fams:
         for style in styles:
             fid = fam["ids"][style]
-            reg[fid] = {"family": fam["key"], "label": fam["label"], "pack": fam["pack"],
+            reg[fid] = {"family": fam["key"], "label": fam.get("display_name", fam["label"]),
+                        "pack": fam.get("set", fam.get("pack", "core")),
                         "style": style, "hershey": fam["hershey_fallback"][style]}
     return reg
 
@@ -517,9 +489,6 @@ def resolve(fid) -> OutlineFace | None:
         return None
     entry = _index().get(fid)
     if entry is None:
-        return None
-    pack = entry[3]
-    if pack != "core" and pack not in installed_packs():
         return None
     return _load(fid)
 
@@ -546,12 +515,9 @@ def fallback_notice(fid: int) -> str | None:
     file_id = entry[1]["id"] if entry else fid
     if _failed.get(file_id) == "pin":
         return PIN_NOTICE
-    if rec["pack"] != "core" and rec["pack"] not in installed_packs():
-        return PACK_NOTICE.format(family=rec["label"], pack=rec["pack"])
-    if not available() and rec["pack"] == "core":
-        return FALLBACK_NOTICE
-    # Installed pack whose file is missing.
-    return PACK_NOTICE.format(family=rec["label"], pack=rec["pack"])
+    if _failed.get(file_id) == "missing":
+        return MISSING_NOTICE.format(family=rec["label"])
+    return FALLBACK_NOTICE
 
 
 def layout_run(face: OutlineFace, text: str, x: float, y: float, size: float, talign: int):
@@ -713,11 +679,17 @@ def _core_families() -> list[dict]:
 
 
 def families() -> list[dict]:
-    """Editor-facing list of every family (core and optional packs) and its four style ids."""
-    out = [dict(f, license="OFL-1.1") for f in _core_families()]
-    for fam in _catalog().get("families", []):
-        out.append({"key": fam["key"], "label": fam["label"], "group": fam["group"], "pack": fam["pack"],
-                    "license": fam["license"], **fam["ids"]})
+    """Editor-facing list of all 48 bundled families and the four style ids of each."""
+    cat_fams = _catalog().get("families", [])
+    out = []
+    if not any(f.get("base", 99) < 40 for f in cat_fams):
+        out = [dict(f, license="OFL-1.1", display_name=f["label"]) for f in _core_families()]
+    for fam in cat_fams:
+        out.append({"key": fam["key"], "label": fam["label"],
+                    "display_name": fam.get("display_name", fam["label"]),
+                    "group": fam["group"], "pack": fam.get("set", fam.get("pack", "core")),
+                    "license": fam["license"], "missing_glyphs": fam.get("missing_glyphs", []),
+                    **fam["ids"]})
     return out
 
 

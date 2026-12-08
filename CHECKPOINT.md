@@ -15,3 +15,12 @@ Branch `docs/adr-outline-fonts`. Do not merge, tag or force-push.
 - [done] One contact sheet: docs/adr/img/outline-fonts-contact-sheet.png
 - [done] Budgets 1281/1281 green; 24 outline tests pass
 - [done] Pushed normally; PR #161 draft, not merged
+
+## Session 2 (PM decisions + "No optional packs. Include it all.")
+- [done] Loader: optional-pack install switch and "pack not installed" notice removed; all 48 families bundled. Hershey fallback kept for unknown ids, pin failure, missing file, Lite.
+- [done] RFN rename: 10 families renamed "SCRIBE <Name>" in name tables (tools/rename_rfn_subsets.py), catalog display_name, licence notes. Ids unchanged; pins updated.
+- [done] Catalog: all families bundled, display names, missing_glyphs per family.
+- [done] Editor picker and contact sheet use display names, no pack tags.
+- [todo] ADR 0017 (stickers 12, maths 16) on its own branch; FLAG ADR note.
+- [todo] ADR §5a, size table (total bundled), release notes.
+- [todo] Budgets, CI, push.

@@ -14,22 +14,14 @@ ROOT = Path(__file__).resolve().parents[1]
 JS = ROOT / "web/outline-fonts.js"
 CATALOG = ROOT / "scribe/fonts/outline-packs/catalog.json"
 
-CORE = [
-    ("sans", "Noto Sans", "sans", 20),
-    ("serif", "Noto Serif", "serif", 24),
-    ("mono", "Noto Sans Mono", "mono", 28),
-    ("script", "Dancing Script", "script", 32),
-    ("condensed", "Noto Sans Condensed", "condensed", 36),
-]
 
 
 def rows() -> list[dict]:
-    out = [{"key": k, "label": l, "group": g, "pack": "core", "license": "OFL-1.1", "regular": b}
-           for k, l, g, b in CORE]
     cat = json.loads(CATALOG.read_text())
+    out = []
     for f in cat["families"]:
-        out.append({"key": f["key"], "label": f["label"], "group": f["group"], "pack": f["pack"],
-                    "license": f["license"], "regular": f["ids"]["regular"]})
+        out.append({"key": f["key"], "label": f.get("display_name", f["label"]), "group": f["group"],
+                    "set": f.get("set", "core"), "license": f["license"], "regular": f["ids"]["regular"]})
     return out
 
 
@@ -37,7 +29,7 @@ def main() -> int:
     lines = []
     for r in rows():
         b = r["regular"]
-        lines.append(f'  {{key: "{r["key"]}", label: "{r["label"]}", group: "{r["group"]}", pack: "{r["pack"]}", '
+        lines.append(f'  {{key: "{r["key"]}", label: "{r["label"]}", group: "{r["group"]}", set: "{r["set"]}", '
                      f'license: "{r["license"]}", regular: {b}, bold: {b + 1}, italic: {b + 2}, bolditalic: {b + 3}}},')
     src = JS.read_text()
     new = re.sub(r"(export const OUTLINE_FAMILIES = \[\n).*?(\n\];)",

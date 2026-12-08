@@ -268,7 +268,11 @@
       "version": "Version 2.015",
       "bytes": 2044548,
       "distribution": "Noto Sans Variable (wdth,wght) Version 2.015",
-      "origin": "Google Fonts package; SHA-256 is of the variable source used to instantiate this table"
+      "origin": "Google Fonts package; SHA-256 is of the variable source used to instantiate this table",
+      "license": "OFL-1.1",
+      "license_file": "licenses/OFL-Noto.txt",
+      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)",
+      "reserved_font_name": null
     },
     "NotoSans-Italic": {
       "sha256": "4bf7b366af79c434984d67eae3967e9cd7a2f51c196101c43f21a7e21e608844",
@@ -276,7 +280,11 @@
       "version": "Version 2.015",
       "bytes": 2300468,
       "distribution": "Noto Sans Italic Variable (wdth,wght) Version 2.015",
-      "origin": "Google Fonts package; SHA-256 is of the variable source used to instantiate this table"
+      "origin": "Google Fonts package; SHA-256 is of the variable source used to instantiate this table",
+      "license": "OFL-1.1",
+      "license_file": "licenses/OFL-Noto.txt",
+      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)",
+      "reserved_font_name": null
     },
     "NotoSerif": {
       "sha256": "26485cbd00507110de7a77cd63d0ec99d356f38e5d9c0c5d07ecea1c7827ea24",
@@ -284,7 +292,11 @@
       "version": "Version 2.015",
       "bytes": 1868872,
       "distribution": "Noto Serif Variable (wdth,wght) Version 2.015",
-      "origin": "Google Fonts package; SHA-256 is of the variable source used to instantiate this table"
+      "origin": "Google Fonts package; SHA-256 is of the variable source used to instantiate this table",
+      "license": "OFL-1.1",
+      "license_file": "licenses/OFL-Noto.txt",
+      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)",
+      "reserved_font_name": null
     },
     "NotoSerif-Italic": {
       "sha256": "061daf34bfdd0e0635ce3d4f701398772ce2944ee0b24f584e0273366bbea468",
@@ -292,7 +304,11 @@
       "version": "Version 2.013",
       "bytes": 2429468,
       "distribution": "Noto Serif Italic Variable (wdth,wght) Version 2.013",
-      "origin": "Google Fonts package; SHA-256 is of the variable source used to instantiate this table"
+      "origin": "Google Fonts package; SHA-256 is of the variable source used to instantiate this table",
+      "license": "OFL-1.1",
+      "license_file": "licenses/OFL-Noto.txt",
+      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)",
+      "reserved_font_name": null
     },
     "NotoSansMono": {
       "sha256": "47d856141683450ee297592b27be447eb5141c68516e5e0e748c66b6e0a54afe",
@@ -300,7 +316,11 @@
       "version": "Version 2.014",
       "bytes": 1707908,
       "distribution": "Noto Sans Mono Variable (wdth,wght) Version 2.014",
-      "origin": "Google Fonts package; SHA-256 is of the variable source used to instantiate this table"
+      "origin": "Google Fonts package; SHA-256 is of the variable source used to instantiate this table",
+      "license": "OFL-1.1",
+      "license_file": "licenses/OFL-Noto.txt",
+      "copyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)",
+      "reserved_font_name": null
     },
     "DancingScript": {
       "sha256": "826667118e0b3a83d0f9e1ae28f239cbd90166b81d30aaa9d4bd67f4dd247663",
@@ -308,7 +328,12 @@
       "version": "Version 2.001",
       "bytes": 130480,
       "distribution": "Dancing Script Variable (wght) Version 2.001",
-      "origin": "Google Fonts package; SHA-256 is of the variable source used to instantiate this table"
+      "origin": "Google Fonts package; SHA-256 is of the variable source used to instantiate this table",
+      "license": "OFL-1.1",
+      "license_file": "licenses/OFL-DancingScript.txt",
+      "copyright": "Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Name \"Dancing Script\".",
+      "reserved_font_name": "\"Dancing Script\".",
+      "derived_name": "SCRIBE Dancing Script"
     }
   },
   "faces": [
@@ -559,12 +584,13 @@
       "axes": {
         "wght": 400
       },
-      "sha256": "1939b4d3dea080f6c90180a97c32f6f4ec6a3f10fbf738064fac32bdd28e016a",
-      "bytes": 48656,
+      "sha256": "831371dfb423c88c2741de6a8884abc076802050ff2a79ec512635b5d9d4bcb2",
+      "bytes": 48724,
       "units_per_em": 1000,
       "cap_height": 720,
       "glyphs": 238,
-      "license": "OFL-1.1"
+      "license": "OFL-1.1",
+      "derived_name": "SCRIBE Dancing Script"
     },
     {
       "id": 33,
@@ -575,12 +601,13 @@
       "axes": {
         "wght": 700
       },
-      "sha256": "356a9341c044eb14c825bd9758c460bbd3ef03842b1c61183c83c888bd689a7c",
-      "bytes": 48888,
+      "sha256": "7af3e4f5be4f46b4119b4a31317cf4b002bf562f6f55652961b355dd1085e4b5",
+      "bytes": 48956,
       "units_per_em": 1000,
       "cap_height": 720,
       "glyphs": 238,
-      "license": "OFL-1.1"
+      "license": "OFL-1.1",
+      "derived_name": "SCRIBE Dancing Script"
     }
   ],
   "aliases": {

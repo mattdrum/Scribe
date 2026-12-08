@@ -113,3 +113,17 @@ Android test builds use a new signing key per workflow run.
 - Matthew adopted hand-raise Choice A on December 6, 2026. Version-0 byte 5 b0 is an advisory hint for short chat or recovery requests. The request still costs 8 B. [Decision and compatibility vectors](docs/adr/proposed-hand-raise-priority.md)
 
 **Draft for review.** A shared-board ADR and offline vectors demonstrate bundled marks, deterministic forks, reversible display-only hides and epoch repair. Board hide is allocated extension relation 10 (offset 3). The 14 B entry and 39 B erase-only turn retain their original prices. Matthew’s December 6 rules allow the item author or board host to hide it and log rejected hides. Operators join with their full callsign. The host assigns a short board number and a never-reused join sequence in a 28 B quote+TEXT object; later board turns use the short number, alongside regular station ID. After ten minutes unheard the board number is freed. When the host goes, the live member with the lowest join sequence takes over and designates the late-join snapshot sender. [Board proposal](docs/adr/proposed-shared-board.md)
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+**Status:** SCRIBE has not applied to SignPath Foundation yet. Until it is accepted and the signing secrets are configured, the Windows installers are unsigned.
+
+Team roles:
+
+- Authors (trusted to change the source without an additional review): Matthew Drummonds ([@mattdrum](https://github.com/mattdrum))
+- Reviewers (review every change proposed by anyone who is not an author): Matthew Drummonds ([@mattdrum](https://github.com/mattdrum))
+- Approvers (approve each signing request): Matthew Drummonds ([@mattdrum](https://github.com/mattdrum))
+
+Privacy policy: This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Optional online map detail and dictionary update checks contact the chosen map tile host or the project's GitHub repository only when the user asks for them.

@@ -137,6 +137,103 @@ jobs:
           path: packages/
           if-no-files-found: error
 
+      # Windows code signing through SignPath Foundation (free for open-source projects).
+      # The unsigned MSI/EXE are uploaded as a GitHub artifact first, because SignPath's
+      # trusted-build check requires the artifact to be stored by GitHub before signing.
+      # Signing runs only when the SignPath secret and variables exist; otherwise these
+      # steps are skipped and the job stays green. See docs/distribution/CODE_SIGNING.md.
+      - name: Stage unsigned Windows installers for SignPath
+        if: matrix.os == 'windows-latest'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p signpath-unsigned
+          cp packages/*.msi signpath-unsigned/
+          cp packages/*-setup.exe signpath-unsigned/ 2>/dev/null || true
+          ls -l signpath-unsigned
+
+      - name: Upload unsigned Windows installers for signing
+        if: matrix.os == 'windows-latest'
+        id: upload-unsigned-windows
+        uses: actions/upload-artifact@v4
+        with:
+          name: scribe-windows-unsigned-for-signing
+          path: signpath-unsigned/
+          if-no-files-found: error
+
+      - name: Check SignPath configuration
+        if: matrix.os == 'windows-latest'
+        id: signpath-config
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          SIGNPATH_SIGNING_POLICY_SLUG: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+        shell: bash
+        run: |
+          # Never print secret values. Only report whether each setting is present.
+          missing=()
+          for name in SIGNPATH_API_TOKEN SIGNPATH_ORGANIZATION_ID SIGNPATH_PROJECT_SLUG SIGNPATH_SIGNING_POLICY_SLUG; do
+            if [ -z "${!name:-}" ]; then missing+=("$name"); fi
+          done
+          # SignPath signs builds from the repository's own workflow; keep signing requests
+          # off pull requests so a PR cannot queue a release-signing approval.
+          if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ github.ref }}" != "refs/heads/main" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "SignPath signing is requested only from pushes to main or a manual run on main."
+          elif [ "${#missing[@]}" -eq 0 ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "SignPath is not configured (missing: ${missing[*]}). Skipping signing; the Windows installers stay unsigned."
+          fi
+
+      - name: Submit Windows installers to SignPath
+        if: matrix.os == 'windows-latest' && steps.signpath-config.outputs.configured == 'true'
+        id: signpath
+        uses: SignPath/github-action-submit-signing-request@v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.upload-unsigned-windows.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signpath-signed
+
+      - name: Upload signed Windows installers
+        if: matrix.os == 'windows-latest' && steps.signpath-config.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: scribe-windows-signed
+          path: signpath-signed/
+          if-no-files-found: error
+
+      # Microsoft Store route (secondary): unsigned MSIX as a build artifact only.
+      # The Store re-signs MSIX on publication. The standalone MSI stays primary.
+      - name: Package an unsigned MSIX for the Microsoft Store route
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        env:
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          $params = @{ OutputDir = "msix-out" }
+          if ($env:MSIX_IDENTITY_NAME) { $params.IdentityName = $env:MSIX_IDENTITY_NAME }
+          if ($env:MSIX_PUBLISHER) { $params.Publisher = $env:MSIX_PUBLISHER }
+          if ($env:MSIX_PUBLISHER_DISPLAY_NAME) { $params.PublisherDisplayName = $env:MSIX_PUBLISHER_DISPLAY_NAME }
+          ./packaging/msix/build-msix.ps1 @params
+
+      - name: Upload unsigned MSIX
+        if: matrix.os == 'windows-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: scribe-windows-msix-unsigned
+          path: msix-out/
+          if-no-files-found: error
+
   android:
     needs: core
     # Push and pull_request both run this workflow for an open PR, so the APK
@@ -257,6 +354,61 @@ jobs:
         with:
           name: scribe-prealpha-android-arm64
           path: packages/
+          if-no-files-found: error
+
+      # Release APK + AAB for the Google Play route and the GitHub direct download
+      # (offline EMCOM). Signed with the release upload key from secrets; skipped when
+      # the secrets are absent. See docs/distribution/MOBILE_DISTRIBUTION.md.
+      - name: Build the release APK and AAB
+        working-directory: app
+        run: |
+          set -euo pipefail
+          retry() {
+            local attempt=1
+            local max=4
+            local status=0
+            while true; do
+              if "$@"; then
+                return 0
+              fi
+              status=$?
+              if [ "$attempt" -ge "$max" ]; then
+                return "$status"
+              fi
+              sleep $((attempt * 30))
+              attempt=$((attempt + 1))
+            done
+          }
+          # With no format flag the CLI builds both the APK and the AAB.
+          retry cargo tauri android build --target aarch64
+          outputs=src-tauri/gen/android/app/build/outputs
+          mkdir -p "$RUNNER_TEMP/android-release-unsigned"
+          mapfile -t apks < <(find "$outputs/apk" -type f -iname '*release*.apk')
+          mapfile -t aabs < <(find "$outputs/bundle" -type f -iname '*release*.aab')
+          test "${#apks[@]}" -ge 1
+          test "${#aabs[@]}" -ge 1
+          cp "${apks[0]}" "$RUNNER_TEMP/android-release-unsigned/scribe-release-arm64-unsigned.apk"
+          cp "${aabs[0]}" "$RUNNER_TEMP/android-release-unsigned/scribe-release-unsigned.aab"
+      - name: Upload unsigned Android release APK and AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: scribe-android-release-unsigned
+          path: ${{ runner.temp }}/android-release-unsigned/
+          if-no-files-found: error
+      - name: Sign the Android release APK and AAB with the release key
+        id: android-release-sign
+        env:
+          ANDROID_RELEASE_KEYSTORE_B64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_B64 }}
+          ANDROID_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+          ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          ANDROID_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+        run: bash .github/scripts/android_release_sign.sh "$RUNNER_TEMP/android-release-unsigned/scribe-release-arm64-unsigned.apk" "$RUNNER_TEMP/android-release-unsigned/scribe-release-unsigned.aab" "$RUNNER_TEMP/android-release-signed"
+      - name: Upload signed Android release APK and AAB
+        if: steps.android-release-sign.outputs.signed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: scribe-android-release-signed
+          path: ${{ runner.temp }}/android-release-signed/
           if-no-files-found: error
       - name: Build the debug APK for the x86_64 emulator
         working-directory: app

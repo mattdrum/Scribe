@@ -2,7 +2,7 @@
 
 **Status:** proposed for Matthew's decision. **Revision 3 (7 Dec 2026):** Matthew approved real fonts and asked for many more options, then said: "No optional packs. Include it all." All 48 families are bundled in library 11 (§5a). Reserved-font-name subsets are renamed "SCRIBE <Name>". Library numbering is settled: 11 fonts, 12 stickers, 16 math. Matthew has already approved the direction ("go for it"): real outline fonts become the authoring default for text, and Hershey stays as the fallback for tiny viewers. **Nothing here is frozen on the wire until this ADR is accepted.** FONT ids 0–19, library 1, the decoder default (`FONT 0`) and the 1,281 template-payload budgets are unchanged. The ids, library 11 and capability bit named below are provisional. This PR ships a working prototype (Python renderer, pinned files, editor picker, tests and this contact sheet) so the decision can be judged on real output.
 
-**Origin.** Matthew, on the hollow "bold" K4MBD lettering: "why is every scribe font a pen path? Why not real fonts?" Then: fonts should be "just a code you transmit as a modifier" — "Why would we draw them when we could just send plain text data with a font modifier?"
+**Origin.** Matthew, on the hollow "bold" callsign lettering: "why is every scribe font a pen path? Why not real fonts?" Then: fonts should be "just a code you transmit as a modifier" — "Why would we draw them when we could just send plain text data with a font modifier?"
 
 **Relationship to what already exists.** This ADR does **not** invent a second typography system. SCRIBE already sends UTF-8 text plus a `FONT` id. Themes already carry "a font and weight per text style" (`title head body mono script`). [ADR 0013](0013-template-registry-v1.md) already reserved theme switch key 4, *type style*, with the values `0 default, 1 serif, 2 sans, 3 mono, 4 Hershey stroke, 5 condensed`. The ROADMAP already names Noto under the OFL. What was missing — and what this ADR fills in — is the pinned receiver-side outline table those IDs and that switch resolve to, plus a deterministic metric rule, a fallback, and an editor that can pick real bold and italic.
 
@@ -56,7 +56,7 @@ The frozen starter-pack artwork is **not** rebuilt in this PR, so the 1,281 TPLR
 
 | Problem | Where it shows | Source |
 |---|---|---|
-| "Bold" is hollow | Hershey futuram / timesrb / rowmand draw each letter two or three times. A thick pen does not merge the strokes. | Panel 1 of the contact sheet; Matthew's K4MBD card |
+| "Bold" is hollow | Hershey futuram / timesrb / rowmand draw each letter two or three times. A thick pen does not merge the strokes. | Panel 1 of the contact sheet; a real callsign card |
 | Curves are faceted | Hershey glyphs are ~21 units tall with straight segments. | SPEC §4, Hershey data |
 | The workaround is a heavy pen on a single-stroke face | Solid, but still faceted, and "Bold" in the editor is easy to get wrong. | Panel 3; the rebuilt CQ card used futural + a heavy pen |
 | Non-Hershey Unicode is not pinned | "any receiver font" — Cairo hard-codes `Noto Sans CJK JP` if the system has it. Widths are not normative. | SPEC §9; `render.py` `utext` |

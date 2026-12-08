@@ -52,7 +52,7 @@ MASKABLE_SAFE = 0.80
 MASTER = 1024
 # Media-pack commit whose design.svg, startup PNGs, lockup, and social card
 # these outputs are built from. check_night_field_icons.py pins the same hashes.
-MASTERS_COMMIT = "613a28e9d8b214a24d3efda7694671be6888eecc"
+MASTERS_COMMIT = "7213aa8851aa9a191af4d77bbe9fb6178f56f2dd"
 MASTER_PATHS = [
     "docs/media/night-field/identity/scribe-icon/design.svg",
     "docs/media/night-field/identity/scribe-icon/design-small.svg",

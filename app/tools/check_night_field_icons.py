@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Confirm Night Field icon files match the 613a28e masters.
+"""Confirm Night Field icon files match the 7213aa8 masters.
 
 Stdlib only. Checks sizes, color type, the adaptive safe zone, and that every
 output hash in crop-report.json still matches the file on disk. Master hashes
@@ -49,18 +49,18 @@ ANDROID = {
     "mipmap-xxxhdpi": (192, 432),
 }
 
-# SHA-256 of the artwork files at 613a28e9d8b214a24d3efda7694671be6888eecc.
-MASTERS_COMMIT = "613a28e9d8b214a24d3efda7694671be6888eecc"
+# SHA-256 of the artwork files at 7213aa8851aa9a191af4d77bbe9fb6178f56f2dd.
+MASTERS_COMMIT = "7213aa8851aa9a191af4d77bbe9fb6178f56f2dd"
 MASTERS = {
-    "docs/media/night-field/identity/scribe-icon/design.svg": "1730e4d01074493fb04ea7d62bf780d5a31debf3e8811c92e89fd4ed87c5214d",
-    "docs/media/night-field/identity/scribe-icon/design-small.svg": "471e1369e3c6a88b0b09d16da343ccbda687d3dc7c987747d04ba6ef2ad89c45",
-    "docs/media/night-field/identity/scribe-icon/icon-16.png": "90acd28d02795328e40be66be5c2ec253775b5b6309fce0af0132037fd9832f5",
-    "docs/media/night-field/identity/scribe-icon/icon-24.png": "bfed954b4677ecad4658894ebbbea244c623c6744fb8f4411c0109927d7c0a67",
-    "docs/media/night-field/splash/scribe-startup-desktop/scribe-startup-desktop.png": "bd2b6f2c6e68441f02201dd7eb2f14da13cac5d6dbf5531bf028da40a97b5672",
-    "docs/media/night-field/splash/scribe-startup-phone/scribe-startup-phone.png": "bbd8c04ffc8c9095cc7a3a0e09a7d33c325643753e327c641938571f3f81c431",
+    "docs/media/night-field/identity/scribe-icon/design.svg": "18782bd7ff547c2c21f7ee003fa636f180e6bc88e0629180ef112be67f9c7aa0",
+    "docs/media/night-field/identity/scribe-icon/design-small.svg": "b7e79f27b1f69170110e4ed13b03090374c8768eb38c41e7a0b319994db9ec64",
+    "docs/media/night-field/identity/scribe-icon/icon-16.png": "59b2143147fb9ff5c7a779686120e74fab73fa04e38e3ef70916524cc2c92604",
+    "docs/media/night-field/identity/scribe-icon/icon-24.png": "7ba0b347515b8e8ba162b8eabbcfee67eec0bd8c847c5aaf2101544c18470221",
+    "docs/media/night-field/splash/scribe-startup-desktop/scribe-startup-desktop.png": "2e36a250fb3b6fa6511a0c098c6d4fc0b8edfec1165674ef9727ad1465635a70",
+    "docs/media/night-field/splash/scribe-startup-phone/scribe-startup-phone.png": "4f759cddf520a89c85a6fdb9e3e47609adf5e17a199f6b3ff03f6e0bcf58614a",
     "docs/media/night-field/splash/quill-startup-desktop/quill-startup-desktop.png": "8984f053fdeb7ec9913a0d0bea6265c311e6a79951638d8f18434f7dfba0d252",
     "docs/media/night-field/splash/quill-startup-phone/quill-startup-phone.png": "0806b76bc433811d0a9e5c69eeca55897b5d78ef319f4c1ccafd9a6d7ba06ac9",
-    "docs/media/night-field/identity/scribe-quill-lockup/scribe-quill-lockup.png": "2a5d4b84d711d5b54c411237dd06cfe19e03d69b45856323de498f39fd7542c8",
+    "docs/media/night-field/identity/scribe-quill-lockup/scribe-quill-lockup.png": "783a6fc8a71f6a96140e2177d952eb3023a4a99670ef1c09f8593f20538f24e9",
     "docs/media/night-field/showcase/scribe-social-wide.png": "41aa69eab4be50986696ee66ac0564868d30c64259a2cc450b9d9db8d5077d61",
 }
 COPIES = {

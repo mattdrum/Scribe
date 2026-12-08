@@ -337,7 +337,7 @@
       },
       "set": "text",
       "bundled": true,
-      "display_name": "SCRIBE Source Sans 3",
+      "display_name": "SCRIBE Sans",
       "reserved_font_name_renamed": true,
       "missing_glyphs": [
         "U+2300 ⌀"
@@ -629,7 +629,7 @@
       },
       "set": "text",
       "bundled": true,
-      "display_name": "SCRIBE Source Code Pro",
+      "display_name": "SCRIBE Code",
       "reserved_font_name_renamed": true,
       "missing_glyphs": [
         "U+03A9 Ω",

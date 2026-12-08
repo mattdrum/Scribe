@@ -25,6 +25,9 @@ RFN = {
     "lobster": "Lobster", "allerta-stencil": "Allerta Stencil", "press-start-2p": "Press Start 2P",
     "orbitron": "Orbitron",
 }
+# Catalog display names where the "SCRIBE <Name>" form would still contain the RFN.
+# Adobe's OFL for Source Sans 3 and Source Code Pro reserves "Source".
+DERIVED_DISPLAY = {"source-sans-3": "SCRIBE Sans", "source-code-pro": "SCRIBE Code"}
 CORE_FAMS = [("sans", "Noto Sans", "sans", 20), ("serif", "Noto Serif", "serif", 24),
              ("mono", "Noto Sans Mono", "mono", 28), ("script", "Dancing Script", "script", 32),
              ("condensed", "Noto Sans Condensed", "condensed", 36)]
@@ -63,7 +66,7 @@ def main() -> int:
         f["set"] = f.pop("pack", f.get("set", "core"))
         f["bundled"] = True
         if f["key"] in RFN:
-            f["display_name"] = f"SCRIBE {RFN[f['key']]}"
+            f["display_name"] = DERIVED_DISPLAY.get(f["key"], f"SCRIBE {RFN[f['key']]}")
             f["reserved_font_name_renamed"] = True
         else:
             f["display_name"] = f["label"]

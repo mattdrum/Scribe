@@ -26,3 +26,7 @@ Branch `docs/adr-outline-fonts`. Do not merge, tag or force-push.
 - [done] 25 tests pass; budgets 1281/1281; pushed. CI: see report.
 - [done] (session 3) CI: pages smoke failed because web/build.mjs did not ship web/outline-fonts.js -> fixed in cab45828. tests: appendix-libraries.md drift (library 11 row missing) -> regenerated, library 11 range set to 20-211. Hash still covers original five (follow-up in ADR §14.10).
 - [open] tools/build_outline_font_packs.py still writes the old 'packs' catalog shape; a rebuild must be followed by tools/update_outline_catalog.py (the ADR rebuild line already says so).
+
+## Session 4 (RFN check)
+- [done] Source Sans 3 / Source Code Pro (OFL RFN 'Source') renamed to SCRIBE Sans / SCRIBE Code: name tables, catalog display_name, licence notes, ADR, release notes, editor table, contact sheet. Ids unchanged; pins updated (132/132 match). Tool: tools/rename_source_subsets.py.
+- [open] The other 8 RFN families still ship as 'SCRIBE <Name>', which contains their RFN. Needs new names from Matthew.

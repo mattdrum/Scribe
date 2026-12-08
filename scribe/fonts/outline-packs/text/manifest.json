@@ -323,7 +323,7 @@
       "license_file": "licenses/OFL-source-sans-3.txt",
       "copyright": "© 2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’",
       "reserved_font_name": "‘Source’",
-      "derived_name": "SCRIBE Source Code Pro"
+      "derived_name": "SCRIBE Sans"
     },
     "SourceSans3-Italic-VariableFont_wght": {
       "distribution": "Version 3.052;hotconv 1.1.0;makeotfexe 2.6.0 (SourceSans3-Italic-VariableFont_wght.ttf)",
@@ -336,7 +336,7 @@
       "license_file": "licenses/OFL-source-sans-3.txt",
       "copyright": "© 2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’",
       "reserved_font_name": "‘Source’",
-      "derived_name": "SCRIBE Source Code Pro"
+      "derived_name": "SCRIBE Sans"
     },
     "IBMPlexSans-VariableFont_wdth,wght": {
       "distribution": "Version 3.201 (IBMPlexSans-VariableFont_wdth,wght.ttf)",
@@ -593,7 +593,7 @@
       "license_file": "licenses/OFL-source-code-pro.txt",
       "copyright": "© 2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’",
       "reserved_font_name": "‘Source’",
-      "derived_name": "SCRIBE Source Code Pro"
+      "derived_name": "SCRIBE Code"
     },
     "SourceCodePro-Italic-VariableFont_wght": {
       "distribution": "Version 1.026;hotconv 1.1.0;makeotfexe 2.6.0 (SourceCodePro-Italic-VariableFont_wght.ttf)",
@@ -606,7 +606,7 @@
       "license_file": "licenses/OFL-source-code-pro.txt",
       "copyright": "© 2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’",
       "reserved_font_name": "‘Source’",
-      "derived_name": "SCRIBE Source Code Pro"
+      "derived_name": "SCRIBE Code"
     },
     "RobotoMono-VariableFont_wght": {
       "distribution": "Version 3.001 (RobotoMono-VariableFont_wght.ttf)",
@@ -1049,14 +1049,14 @@
       "axes": {
         "wght": 400
       },
-      "sha256": "a26d56b750b712dbb1f1d0d0500d6b5dbaf9e00b12c117afcfcb3e344f8ccdee",
-      "bytes": 29552,
+      "sha256": "df9701817f449413152e63cd015ac94e162e97897b1acfb67721b2467a0ba37a",
+      "bytes": 29448,
       "units_per_em": 1000,
       "cap_height": 660,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 269,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Source Sans 3"
+      "derived_name": "SCRIBE Sans"
     },
     {
       "id": 49,
@@ -1067,14 +1067,14 @@
       "axes": {
         "wght": 700
       },
-      "sha256": "016529bc441a4d0213bbd33b3c6e1cbad45eca65824672c9a9e0b7c62af4a911",
-      "bytes": 29520,
+      "sha256": "97221ea7a24822997c181be122583c44e542049d3c3100f7d8153b84a422f327",
+      "bytes": 29416,
       "units_per_em": 1000,
       "cap_height": 660,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 269,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Source Sans 3"
+      "derived_name": "SCRIBE Sans"
     },
     {
       "id": 50,
@@ -1085,14 +1085,14 @@
       "axes": {
         "wght": 400
       },
-      "sha256": "3d7f143053c897a55b61341cb3f0c11819e46568e6937a03dca5e3e5bd1d57a7",
-      "bytes": 29048,
+      "sha256": "e809c3dbcd38c3ca1f83d168ef2265e2b9c84103e0b9f524711ab7430674a639",
+      "bytes": 28972,
       "units_per_em": 1000,
       "cap_height": 660,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 270,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Source Sans 3"
+      "derived_name": "SCRIBE Sans"
     },
     {
       "id": 51,
@@ -1103,14 +1103,14 @@
       "axes": {
         "wght": 700
       },
-      "sha256": "051d905e7abbfb88c8db8d3120fb3c0dd16cbfb8592f82b9fd0275621099f921",
-      "bytes": 29060,
+      "sha256": "a149f69b629721d6fea8b42d78338a925d062a372820f0f9435f25a69bc05532",
+      "bytes": 28980,
       "units_per_em": 1000,
       "cap_height": 660,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 270,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Source Sans 3"
+      "derived_name": "SCRIBE Sans"
     },
     {
       "id": 52,
@@ -1669,14 +1669,14 @@
       "axes": {
         "wght": 400
       },
-      "sha256": "f3ea2101fbdd64d0b3eeeabd52fd821f6963370b18ca3cac99bb115f137fc51f",
-      "bytes": 20252,
+      "sha256": "f455e402245e165f34f65905bef095187ea35f29a6767a82a820dda8bf30f5ee",
+      "bytes": 20132,
       "units_per_em": 1000,
       "cap_height": 660,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 275,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Source Code Pro"
+      "derived_name": "SCRIBE Code"
     },
     {
       "id": 85,
@@ -1687,14 +1687,14 @@
       "axes": {
         "wght": 700
       },
-      "sha256": "7bc9e405d3bdc2ca6818d9e83278e2224d4a7c94ec34ba5f2e35f04e94da71f7",
-      "bytes": 20200,
+      "sha256": "89cd8b9ed70929a8bf2effae1141ce421654e6bb3309d552f3824ea73a129ff1",
+      "bytes": 20080,
       "units_per_em": 1000,
       "cap_height": 660,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 275,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Source Code Pro"
+      "derived_name": "SCRIBE Code"
     },
     {
       "id": 86,
@@ -1705,14 +1705,14 @@
       "axes": {
         "wght": 400
       },
-      "sha256": "1acb8fcd50a1a5ed3a6539425b909ef7a1837951b4da811871e866fae4a5d327",
-      "bytes": 20704,
+      "sha256": "a81ddc9fc6861145e432b9a5caf10104e66034b942b56ec9ec7b685bbcb34d8d",
+      "bytes": 20608,
       "units_per_em": 1000,
       "cap_height": 660,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 271,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Source Code Pro"
+      "derived_name": "SCRIBE Code"
     },
     {
       "id": 87,
@@ -1723,14 +1723,14 @@
       "axes": {
         "wght": 700
       },
-      "sha256": "04569c6de30fffc3d2557fb1f90af4adde8dcaf0cb8de91ebf684fdfd3358735",
-      "bytes": 20732,
+      "sha256": "8bdfa4f92223120628ff7b2bb5dd9c4e46b14c526013164d25053f1358c50e59",
+      "bytes": 20632,
       "units_per_em": 1000,
       "cap_height": 660,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 271,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Source Code Pro"
+      "derived_name": "SCRIBE Code"
     },
     {
       "id": 88,

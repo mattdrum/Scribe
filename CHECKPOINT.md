@@ -11,7 +11,7 @@ Branch `docs/adr-outline-fonts`. Do not merge, tag or force-push.
 - Catalogue sheet: `docs/adr/img/outline-fonts-catalogue.png`.
 
 ## Still to do
-- Revise the ADR (families by style, id scheme, core + packs and sizes, fallback / Lite, pins and licences, numbering).
+- [done] ADR revised (§5a)
 - [done] One contact sheet: docs/adr/img/outline-fonts-contact-sheet.png
 - Budget check 1,281.
 - Push normally.

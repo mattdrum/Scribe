@@ -92,7 +92,7 @@ The tune body is ordinary audio ops, so the existing synth, MIDI export and loop
 
 Each entry keeps a music flag (container flag bit 3) as library metadata. **The UI shows no warning about music.** Spec §22 carries at most a neutral one-line reference to 47 CFR 97.113(a)(4).
 
-## 3. Starter library (16 tunes, ids 1–16)
+## 3. Starter library (100 tunes, ids 1–100; ids 1–16 unchanged)
 
 Public-domain melodies only (pre-1930), plus CW signatures, short original ham jingles (CC0) and alert/notification chimes. The table with bytes per tune as a reference and as notes is in `proposals/tunes-0.2/README.md`.
 

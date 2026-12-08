@@ -1,5 +1,5 @@
 {
- "note": "0.2 codes: 0x95 TUNE, 0x96 TUNEX. Library 14, starter version 1 (ids 1-16). Resolved ops use the existing audio op names.",
+ "note": "0.2 codes: 0x95 TUNE, 0x96 TUNEX. Library 14, starter version 1 (ids 1-100). Resolved ops use the existing audio op names.",
  "vectors": [
   {
    "name": "tune_silent_night",
@@ -1073,12 +1073,12 @@
   {
    "name": "tunex_unknown_id_inline_fallback",
    "kind": "play",
-   "description": "unknown id 17 with inline notes: plays the fallback",
-   "wire_hex": "960f11200c930003004804044c04044f08",
-   "wire_bytes": 17,
+   "description": "unknown id 200 with inline notes: plays the fallback",
+   "wire_hex": "9610c801200c930003004804044c04044f08",
+   "wire_bytes": 18,
    "decoded": {
     "op": "TUNEX",
-    "id": 17,
+    "id": 200,
     "flags": 32,
     "fallback_ops": "930003004804044c04044f08",
     "unknown_flag_bits": 0
@@ -1138,12 +1138,12 @@
   {
    "name": "tune_unknown_id",
    "kind": "play",
-   "description": "unknown id, no fallback: silent, card valid",
-   "wire_hex": "9511",
-   "wire_bytes": 2,
+   "description": "unknown id 200, no fallback: silent, card valid",
+   "wire_hex": "95c801",
+   "wire_bytes": 3,
    "decoded": {
     "op": "TUNE",
-    "id": 17
+    "id": 200
    },
    "resolved_ops": [],
    "resolved_ops_hex": "",
@@ -1151,6 +1151,898 @@
    "result": "silent",
    "reason": "unknown id",
    "title": null
+  },
+  {
+   "name": "tune_joy_to_the_world",
+   "kind": "play",
+   "description": "new tune, id 17, bare reference",
+   "wire_hex": "9511",
+   "wire_bytes": 2,
+   "decoded": {
+    "op": "TUNE",
+    "id": 17
+   },
+   "resolved_ops": [
+    [
+     "TEMPO",
+     100
+    ],
+    [
+     "PROGRAM",
+     0,
+     0
+    ],
+    [
+     "NOTES",
+     0,
+     [
+      [
+       0,
+       74,
+       100,
+       4
+      ],
+      [
+       4,
+       73,
+       100,
+       3
+      ],
+      [
+       3,
+       71,
+       100,
+       1
+      ],
+      [
+       1,
+       69,
+       100,
+       6
+      ],
+      [
+       6,
+       67,
+       100,
+       2
+      ],
+      [
+       2,
+       66,
+       100,
+       4
+      ],
+      [
+       4,
+       64,
+       100,
+       4
+      ],
+      [
+       4,
+       62,
+       100,
+       6
+      ],
+      [
+       6,
+       69,
+       100,
+       2
+      ],
+      [
+       2,
+       71,
+       100,
+       8
+      ],
+      [
+       8,
+       73,
+       100,
+       8
+      ],
+      [
+       8,
+       74,
+       100,
+       8
+      ]
+     ]
+    ]
+   ],
+   "resolved_ops_hex": "906492000093000c004a04044903034701014506064302024204044004043e06064502024708084908084a08",
+   "resolved_ops_bytes": 44,
+   "result": "library tune",
+   "reason": null,
+   "title": "Joy to the World (Antioch)"
+  },
+  {
+   "name": "tune_star_spangled_banner_pickup",
+   "kind": "play",
+   "description": "new tune with pickup, id 30; pickup is bar 0",
+   "wire_hex": "96041e100002",
+   "wire_bytes": 6,
+   "decoded": {
+    "op": "TUNEX",
+    "id": 30,
+    "flags": 16,
+    "bars": [
+     0,
+     2
+    ],
+    "unknown_flag_bits": 0
+   },
+   "resolved_ops": [
+    [
+     "TEMPO",
+     96
+    ],
+    [
+     "PROGRAM",
+     0,
+     0
+    ],
+    [
+     "NOTES",
+     0,
+     [
+      [
+       0,
+       60,
+       100,
+       2
+      ],
+      [
+       2,
+       60,
+       100,
+       2
+      ],
+      [
+       2,
+       65,
+       100,
+       4
+      ],
+      [
+       4,
+       69,
+       100,
+       4
+      ],
+      [
+       4,
+       72,
+       100,
+       4
+      ],
+      [
+       4,
+       77,
+       100,
+       8
+      ],
+      [
+       8,
+       72,
+       100,
+       4
+      ]
+     ]
+    ]
+   ],
+   "resolved_ops_hex": "9060920000930007003c02023c02024104044504044804044d08084804",
+   "resolved_ops_bytes": 29,
+   "result": "library tune",
+   "reason": null,
+   "title": "The Star-Spangled Banner"
+  },
+  {
+   "name": "tune_cripple_creek",
+   "kind": "play",
+   "description": "new bluegrass fiddle tune from the Nottingham Music Database, id 72",
+   "wire_hex": "9548",
+   "wire_bytes": 2,
+   "decoded": {
+    "op": "TUNE",
+    "id": 72
+   },
+   "resolved_ops": [
+    [
+     "TEMPO",
+     132
+    ],
+    [
+     "PROGRAM",
+     0,
+     0
+    ],
+    [
+     "NOTES",
+     0,
+     [
+      [
+       0,
+       81,
+       100,
+       4
+      ],
+      [
+       4,
+       81,
+       100,
+       4
+      ],
+      [
+       4,
+       76,
+       100,
+       2
+      ],
+      [
+       2,
+       80,
+       100,
+       2
+      ],
+      [
+       2,
+       78,
+       100,
+       2
+      ],
+      [
+       2,
+       76,
+       100,
+       2
+      ],
+      [
+       2,
+       74,
+       100,
+       4
+      ],
+      [
+       4,
+       78,
+       100,
+       4
+      ],
+      [
+       4,
+       76,
+       100,
+       8
+      ],
+      [
+       8,
+       81,
+       100,
+       4
+      ],
+      [
+       4,
+       81,
+       100,
+       4
+      ],
+      [
+       4,
+       76,
+       100,
+       2
+      ],
+      [
+       2,
+       78,
+       100,
+       2
+      ],
+      [
+       2,
+       76,
+       100,
+       2
+      ],
+      [
+       2,
+       74,
+       100,
+       2
+      ],
+      [
+       2,
+       73,
+       100,
+       2
+      ],
+      [
+       2,
+       69,
+       100,
+       2
+      ],
+      [
+       2,
+       71,
+       100,
+       4
+      ],
+      [
+       4,
+       69,
+       100,
+       8
+      ],
+      [
+       8,
+       81,
+       100,
+       4
+      ],
+      [
+       4,
+       81,
+       100,
+       4
+      ],
+      [
+       4,
+       76,
+       100,
+       2
+      ],
+      [
+       2,
+       80,
+       100,
+       2
+      ],
+      [
+       2,
+       78,
+       100,
+       2
+      ],
+      [
+       2,
+       76,
+       100,
+       2
+      ],
+      [
+       2,
+       74,
+       100,
+       4
+      ],
+      [
+       4,
+       78,
+       100,
+       4
+      ],
+      [
+       4,
+       76,
+       100,
+       8
+      ],
+      [
+       8,
+       81,
+       100,
+       4
+      ],
+      [
+       4,
+       81,
+       100,
+       4
+      ],
+      [
+       4,
+       76,
+       100,
+       2
+      ],
+      [
+       2,
+       78,
+       100,
+       2
+      ],
+      [
+       2,
+       76,
+       100,
+       2
+      ],
+      [
+       2,
+       74,
+       100,
+       2
+      ],
+      [
+       2,
+       73,
+       100,
+       2
+      ],
+      [
+       2,
+       69,
+       100,
+       2
+      ],
+      [
+       2,
+       71,
+       100,
+       4
+      ],
+      [
+       4,
+       69,
+       100,
+       8
+      ]
+     ]
+    ]
+   ],
+   "resolved_ops_hex": "908401920000930026005104045104044c02025002024e02024c02024a04044e04044c08085104045104044c02024e02024c02024a02024902024502024704044508085104045104044c02025002024e02024c02024a04044e04044c08085104045104044c02024e02024c02024a02024902024502024704044508",
+   "resolved_ops_bytes": 123,
+   "result": "library tune",
+   "reason": null,
+   "title": "Cripple Creek"
+  },
+  {
+   "name": "tune_row_row_tpq12",
+   "kind": "play",
+   "description": "new tune with triplets, stored with tpq 12, id 51",
+   "wire_hex": "9533",
+   "wire_bytes": 2,
+   "decoded": {
+    "op": "TUNE",
+    "id": 51
+   },
+   "resolved_ops": [
+    [
+     "TEMPO",
+     112
+    ],
+    [
+     "TPQ",
+     12
+    ],
+    [
+     "PROGRAM",
+     0,
+     0
+    ],
+    [
+     "NOTES",
+     0,
+     [
+      [
+       0,
+       60,
+       100,
+       12
+      ],
+      [
+       12,
+       60,
+       100,
+       12
+      ],
+      [
+       12,
+       60,
+       100,
+       6
+      ],
+      [
+       6,
+       62,
+       100,
+       6
+      ],
+      [
+       6,
+       64,
+       100,
+       12
+      ],
+      [
+       12,
+       64,
+       100,
+       6
+      ],
+      [
+       6,
+       62,
+       100,
+       6
+      ],
+      [
+       6,
+       64,
+       100,
+       6
+      ],
+      [
+       6,
+       65,
+       100,
+       6
+      ],
+      [
+       6,
+       67,
+       100,
+       24
+      ],
+      [
+       24,
+       72,
+       100,
+       4
+      ],
+      [
+       4,
+       72,
+       100,
+       4
+      ],
+      [
+       4,
+       72,
+       100,
+       4
+      ],
+      [
+       4,
+       67,
+       100,
+       4
+      ],
+      [
+       4,
+       67,
+       100,
+       4
+      ],
+      [
+       4,
+       67,
+       100,
+       4
+      ],
+      [
+       4,
+       64,
+       100,
+       4
+      ],
+      [
+       4,
+       64,
+       100,
+       4
+      ],
+      [
+       4,
+       64,
+       100,
+       4
+      ],
+      [
+       4,
+       60,
+       100,
+       4
+      ],
+      [
+       4,
+       60,
+       100,
+       4
+      ],
+      [
+       4,
+       60,
+       100,
+       4
+      ],
+      [
+       4,
+       67,
+       100,
+       6
+      ],
+      [
+       6,
+       65,
+       100,
+       6
+      ],
+      [
+       6,
+       64,
+       100,
+       6
+      ],
+      [
+       6,
+       62,
+       100,
+       6
+      ],
+      [
+       6,
+       60,
+       100,
+       24
+      ]
+     ]
+    ]
+   ],
+   "resolved_ops_hex": "9070910c92000093001b003c0c0c3c0c0c3c06063e0606400c0c4006063e06064006064106064318184804044804044804044304044304044304044004044004044004043c04043c04043c04044306064106064006063e06063c18",
+   "resolved_ops_bytes": 91,
+   "result": "library tune",
+   "reason": null,
+   "title": "Row, Row, Row Your Boat"
+  },
+  {
+   "name": "tune_pomp_and_circumstance",
+   "kind": "play",
+   "description": "new graduation tune, id 66",
+   "wire_hex": "9542",
+   "wire_bytes": 2,
+   "decoded": {
+    "op": "TUNE",
+    "id": 66
+   },
+   "resolved_ops": [
+    [
+     "TEMPO",
+     96
+    ],
+    [
+     "PROGRAM",
+     0,
+     0
+    ],
+    [
+     "NOTES",
+     0,
+     [
+      [
+       0,
+       74,
+       100,
+       4
+      ],
+      [
+       4,
+       79,
+       100,
+       6
+      ],
+      [
+       6,
+       79,
+       100,
+       2
+      ],
+      [
+       2,
+       78,
+       100,
+       4
+      ],
+      [
+       4,
+       76,
+       100,
+       4
+      ],
+      [
+       4,
+       74,
+       100,
+       4
+      ],
+      [
+       4,
+       72,
+       100,
+       4
+      ],
+      [
+       4,
+       71,
+       100,
+       4
+      ],
+      [
+       4,
+       69,
+       100,
+       4
+      ],
+      [
+       4,
+       71,
+       100,
+       4
+      ],
+      [
+       4,
+       72,
+       100,
+       4
+      ],
+      [
+       4,
+       74,
+       100,
+       4
+      ],
+      [
+       4,
+       74,
+       100,
+       4
+      ],
+      [
+       4,
+       79,
+       100,
+       6
+      ],
+      [
+       6,
+       79,
+       100,
+       2
+      ],
+      [
+       2,
+       78,
+       100,
+       4
+      ],
+      [
+       4,
+       76,
+       100,
+       4
+      ],
+      [
+       4,
+       81,
+       100,
+       4
+      ],
+      [
+       4,
+       79,
+       100,
+       4
+      ],
+      [
+       4,
+       78,
+       100,
+       4
+      ],
+      [
+       4,
+       79,
+       100,
+       4
+      ],
+      [
+       4,
+       79,
+       100,
+       16
+      ]
+     ]
+    ]
+   ],
+   "resolved_ops_hex": "9060920000930016004a04044f06064f02024e04044c04044a04044804044704044504044704044804044a04044a04044f06064f02024e04044c04045104044f04044e04044f04044f10",
+   "resolved_ops_bytes": 74,
+   "result": "library tune",
+   "reason": null,
+   "title": "Pomp and Circumstance (Elgar)"
+  },
+  {
+   "name": "tune_net_open_jingle",
+   "kind": "play",
+   "description": "new original ham jingle, id 92",
+   "wire_hex": "955c",
+   "wire_bytes": 2,
+   "decoded": {
+    "op": "TUNE",
+    "id": 92
+   },
+   "resolved_ops": [
+    [
+     "TEMPO",
+     108
+    ],
+    [
+     "PROGRAM",
+     0,
+     56
+    ],
+    [
+     "NOTES",
+     0,
+     [
+      [
+       0,
+       84,
+       100,
+       2
+      ],
+      [
+       2,
+       79,
+       100,
+       2
+      ],
+      [
+       2,
+       76,
+       100,
+       4
+      ],
+      [
+       4,
+       79,
+       100,
+       4
+      ],
+      [
+       4,
+       76,
+       100,
+       2
+      ],
+      [
+       2,
+       72,
+       100,
+       2
+      ],
+      [
+       2,
+       76,
+       100,
+       2
+      ],
+      [
+       2,
+       72,
+       100,
+       6
+      ]
+     ]
+    ]
+   ],
+   "resolved_ops_hex": "906c920038930008005402024f02024c04044f04044c02024802024c02024806",
+   "resolved_ops_bytes": 32,
+   "result": "library tune",
+   "reason": null,
+   "title": "Net Close"
   },
   {
    "name": "tune_retired_id",
@@ -1257,7 +2149,7 @@
   {
    "name": "library_update_reuses_id_rejected",
    "kind": "library_update",
-   "description": "an update that gives id 9 a different tune is rejected; appending id 17 is accepted",
+   "description": "an update that gives id 9 a different tune is rejected; appending the next free id (max id + 1) is accepted",
    "reuse_case": {
     "changed_id": 9,
     "accepted": false,
@@ -1270,7 +2162,7 @@
     ]
    },
    "append_case": {
-    "new_id": 17,
+    "new_id": 101,
     "accepted": true
    }
   },

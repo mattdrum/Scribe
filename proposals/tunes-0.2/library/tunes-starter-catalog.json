@@ -6,8 +6,8 @@
   "reserved": [
    0
   ],
-  "starter": "1-16",
-  "reserved_for_later": "17 and up (append-only, never reused)"
+  "starter": "1-100",
+  "reserved_for_later": "101 and up (append-only, never reused)"
  },
  "entries": [
   {
@@ -22,7 +22,10 @@
    "bars": 12,
    "music": true,
    "source": "Mutopia Project, https://www.mutopiaproject.org/ftp/GruberFX/stille_nacht/stille_nacht.mid",
-   "license": "Public domain: Mutopia contributor dedicated the edition to the public domain; composition published before 1930 or traditional"
+   "license": "Public domain: Mutopia contributor dedicated the edition to the public domain; composition published before 1930 or traditional",
+   "occasions": [
+    "christmas"
+   ]
   },
   {
    "id": 2,
@@ -36,7 +39,10 @@
    "bars": 8,
    "music": true,
    "source": "SCRIBE gallery sample samples/gallery/audio_jingle (melody line), chorus",
-   "license": "Public domain: composition by J. Pierpont, published 1857"
+   "license": "Public domain: composition by J. Pierpont, published 1857",
+   "occasions": [
+    "christmas"
+   ]
   },
   {
    "id": 3,
@@ -50,7 +56,10 @@
    "bars": 20,
    "music": true,
    "source": "Mutopia Project, https://www.mutopiaproject.org/ftp/WadeJF/adeste_fideles/adeste_fideles.mid",
-   "license": "Public domain: Mutopia contributor dedicated the edition to the public domain; composition published before 1930 or traditional"
+   "license": "Public domain: Mutopia contributor dedicated the edition to the public domain; composition published before 1930 or traditional",
+   "occasions": [
+    "christmas"
+   ]
   },
   {
    "id": 4,
@@ -64,7 +73,10 @@
    "bars": 15,
    "music": true,
    "source": "Mutopia Project, https://www.mutopiaproject.org/ftp/Anonymous/new_britain/new_britain.mid",
-   "license": "Public domain: Mutopia contributor dedicated the edition to the public domain; composition published before 1930 or traditional"
+   "license": "Public domain: Mutopia contributor dedicated the edition to the public domain; composition published before 1930 or traditional",
+   "occasions": [
+    "funeral"
+   ]
   },
   {
    "id": 5,
@@ -78,7 +90,10 @@
    "bars": 16,
    "music": true,
    "source": "Mutopia Project, https://www.mutopiaproject.org/ftp/HoretzkyF/horetzky31/horetzky31.mid",
-   "license": "Public domain: Mutopia contributor dedicated the edition to the public domain; composition published before 1930 or traditional"
+   "license": "Public domain: Mutopia contributor dedicated the edition to the public domain; composition published before 1930 or traditional",
+   "occasions": [
+    "new-year"
+   ]
   },
   {
    "id": 6,
@@ -92,7 +107,10 @@
    "bars": 16,
    "music": true,
    "source": "Mutopia Project, https://www.mutopiaproject.org/ftp/BeethovenLv/ode/ode.mid",
-   "license": "Public domain: Mutopia contributor dedicated the edition to the public domain; composition published before 1930 or traditional"
+   "license": "Public domain: Mutopia contributor dedicated the edition to the public domain; composition published before 1930 or traditional",
+   "occasions": [
+    "celebration"
+   ]
   },
   {
    "id": 7,
@@ -106,7 +124,12 @@
    "bars": 8,
    "music": true,
    "source": "Wikimedia Commons, File:Bugle Calls Taps.svg; transcribed by hand for SCRIBE",
-   "license": "Public domain (Wikimedia Commons, author Jazzmanian, own work); composition 1862"
+   "license": "Public domain (Wikimedia Commons, author Jazzmanian, own work); composition 1862",
+   "occasions": [
+    "memorial",
+    "veterans",
+    "funeral"
+   ]
   },
   {
    "id": 8,
@@ -120,7 +143,10 @@
    "bars": 9,
    "music": true,
    "source": "Traditional melody; transcribed by hand for SCRIBE",
-   "license": "Public domain in the US: melody published 1893 (as 'Good Morning to All'); the 2016 settlement in Good Morning to You Productions Corp. v. Warner/Chappell Music ended the copyright claim"
+   "license": "Public domain in the US: melody published 1893 (as 'Good Morning to All'); the 2016 settlement in Good Morning to You Productions Corp. v. Warner/Chappell Music ended the copyright claim",
+   "occasions": [
+    "birthday"
+   ]
   },
   {
    "id": 9,
@@ -134,7 +160,10 @@
    "bars": 2,
    "music": true,
    "source": "SCRIBE project (original)",
-   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project"
+   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project",
+   "occasions": [
+    "contest"
+   ]
   },
   {
    "id": 10,
@@ -148,7 +177,11 @@
    "bars": 2,
    "music": true,
    "source": "SCRIBE project (original)",
-   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project"
+   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project",
+   "occasions": [
+    "new-qso",
+    "celebration"
+   ]
   },
   {
    "id": 11,
@@ -162,7 +195,10 @@
    "bars": 2,
    "music": true,
    "source": "SCRIBE project (original)",
-   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project"
+   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project",
+   "occasions": [
+    "new-qso"
+   ]
   },
   {
    "id": 12,
@@ -176,7 +212,10 @@
    "bars": 1,
    "music": false,
    "source": "SCRIBE project (original)",
-   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project"
+   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project",
+   "occasions": [
+    "contest"
+   ]
   },
   {
    "id": 13,
@@ -190,7 +229,10 @@
    "bars": 1,
    "music": false,
    "source": "SCRIBE project (original)",
-   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project"
+   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project",
+   "occasions": [
+    "new-qso"
+   ]
   },
   {
    "id": 14,
@@ -204,7 +246,11 @@
    "bars": 1,
    "music": false,
    "source": "SCRIBE project (original)",
-   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project"
+   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project",
+   "occasions": [
+    "emcom",
+    "skywarn"
+   ]
   },
   {
    "id": 15,
@@ -218,7 +264,10 @@
    "bars": 1,
    "music": false,
    "source": "SCRIBE project (original)",
-   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project"
+   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project",
+   "occasions": [
+    "net"
+   ]
   },
   {
    "id": 16,
@@ -231,6 +280,1388 @@
    "program": 10,
    "bars": 1,
    "music": false,
+   "source": "SCRIBE project (original)",
+   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project",
+   "occasions": [
+    "celebration"
+   ]
+  },
+  {
+   "id": 17,
+   "title": "Joy to the World (Antioch)",
+   "category": "Holiday",
+   "occasions": [
+    "christmas"
+   ],
+   "text_fallback": "Joy to the World (Antioch)",
+   "tempo": 100,
+   "tpq": 4,
+   "program": 0,
+   "bars": 7,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: melody arranged by Lowell Mason 1836 from Handel; words by Isaac Watts 1719"
+  },
+  {
+   "id": 18,
+   "title": "Hark! The Herald Angels Sing (Mendelssohn)",
+   "category": "Holiday",
+   "occasions": [
+    "christmas"
+   ],
+   "text_fallback": "Hark! The Herald Angels Sing (Mendelssohn)",
+   "tempo": 104,
+   "tpq": 4,
+   "program": 0,
+   "bars": 8,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Felix Mendelssohn, 1840; words by Charles Wesley 1739"
+  },
+  {
+   "id": 19,
+   "title": "Deck the Halls",
+   "category": "Holiday",
+   "occasions": [
+    "christmas"
+   ],
+   "text_fallback": "Deck the Halls",
+   "tempo": 120,
+   "tpq": 4,
+   "program": 0,
+   "bars": 8,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Welsh tune 'Nos Galan', published with the English words 1862"
+  },
+  {
+   "id": 20,
+   "title": "O Christmas Tree (O Tannenbaum)",
+   "category": "Holiday",
+   "occasions": [
+    "christmas"
+   ],
+   "text_fallback": "O Christmas Tree (O Tannenbaum)",
+   "tempo": 100,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: German folk melody, words by Ernst Anschutz 1824"
+  },
+  {
+   "id": 21,
+   "title": "We Wish You a Merry Christmas",
+   "category": "Holiday",
+   "occasions": [
+    "christmas"
+   ],
+   "text_fallback": "We Wish You a Merry Christmas",
+   "tempo": 132,
+   "tpq": 4,
+   "program": 0,
+   "bars": 9,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional English carol, 16th century"
+  },
+  {
+   "id": 22,
+   "title": "Good King Wenceslas",
+   "category": "Holiday",
+   "occasions": [
+    "christmas"
+   ],
+   "text_fallback": "Good King Wenceslas",
+   "tempo": 108,
+   "tpq": 4,
+   "program": 0,
+   "bars": 8,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: melody from 'Tempus adest floridum', Piae Cantiones 1582; words by J. M. Neale 1853"
+  },
+  {
+   "id": 23,
+   "title": "God Rest Ye Merry, Gentlemen",
+   "category": "Holiday",
+   "occasions": [
+    "christmas"
+   ],
+   "text_fallback": "God Rest Ye Merry, Gentlemen",
+   "tempo": 100,
+   "tpq": 4,
+   "program": 0,
+   "bars": 9,
+   "music": true,
+   "source": "Nottingham Music Database (ABC edition, J. Allwright), xmas.abc #4",
+   "license": "Public domain: traditional English carol, 18th century"
+  },
+  {
+   "id": 24,
+   "title": "The First Noel",
+   "category": "Holiday",
+   "occasions": [
+    "christmas"
+   ],
+   "text_fallback": "The First Noel",
+   "tempo": 100,
+   "tpq": 4,
+   "program": 0,
+   "bars": 8,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional English carol, published 1823"
+  },
+  {
+   "id": 25,
+   "title": "Away in a Manger (Mueller)",
+   "category": "Holiday",
+   "occasions": [
+    "christmas"
+   ],
+   "text_fallback": "Away in a Manger (Mueller)",
+   "tempo": 92,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: James R. Murray, 1887"
+  },
+  {
+   "id": 26,
+   "title": "O Little Town of Bethlehem (St. Louis)",
+   "category": "Holiday",
+   "occasions": [
+    "christmas"
+   ],
+   "text_fallback": "O Little Town of Bethlehem (St. Louis)",
+   "tempo": 96,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Lewis H. Redner, 1868; words by Phillips Brooks"
+  },
+  {
+   "id": 27,
+   "title": "Angels We Have Heard on High",
+   "category": "Holiday",
+   "occasions": [
+    "christmas"
+   ],
+   "text_fallback": "Angels We Have Heard on High",
+   "tempo": 104,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional French carol 'Les Anges dans nos campagnes', 18th century"
+  },
+  {
+   "id": 28,
+   "title": "Up on the Housetop",
+   "category": "Holiday",
+   "occasions": [
+    "christmas"
+   ],
+   "text_fallback": "Up on the Housetop",
+   "tempo": 132,
+   "tpq": 4,
+   "program": 0,
+   "bars": 4,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Benjamin Hanby, 1864"
+  },
+  {
+   "id": 29,
+   "title": "Jolly Old Saint Nicholas",
+   "category": "Holiday",
+   "occasions": [
+    "christmas"
+   ],
+   "text_fallback": "Jolly Old Saint Nicholas",
+   "tempo": 112,
+   "tpq": 4,
+   "program": 0,
+   "bars": 4,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional American, words 1865, printed with music in the Franklin Square Song Collection 1881"
+  },
+  {
+   "id": 30,
+   "title": "The Star-Spangled Banner",
+   "category": "Patriotic",
+   "occasions": [
+    "july4",
+    "memorial",
+    "veterans",
+    "sports"
+   ],
+   "text_fallback": "The Star-Spangled Banner",
+   "tempo": 96,
+   "tpq": 4,
+   "program": 0,
+   "bars": 7,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: melody of the English song 'To Anacreon in Heaven' (c. 1770s), words by Francis Scott Key 1814"
+  },
+  {
+   "id": 31,
+   "title": "America the Beautiful",
+   "category": "Patriotic",
+   "occasions": [
+    "july4",
+    "thanksgiving"
+   ],
+   "text_fallback": "America the Beautiful",
+   "tempo": 92,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: tune 'Materna' by Samuel A. Ward, 1882; words by Katharine Lee Bates 1895"
+  },
+  {
+   "id": 32,
+   "title": "My Country, 'Tis of Thee",
+   "category": "Patriotic",
+   "occasions": [
+    "july4",
+    "memorial",
+    "veterans"
+   ],
+   "text_fallback": "My Country, 'Tis of Thee",
+   "tempo": 100,
+   "tpq": 4,
+   "program": 0,
+   "bars": 6,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: melody of 'God Save the King' (published 1744); words by Samuel Francis Smith 1831"
+  },
+  {
+   "id": 33,
+   "title": "Battle Hymn of the Republic",
+   "category": "Patriotic",
+   "occasions": [
+    "july4",
+    "memorial",
+    "veterans"
+   ],
+   "text_fallback": "Battle Hymn of the Republic",
+   "tempo": 108,
+   "tpq": 4,
+   "program": 0,
+   "bars": 4,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: melody of the camp-meeting song 'Say, Brothers, Will You Meet Us' (1850s); words by Julia Ward Howe 1862"
+  },
+  {
+   "id": 34,
+   "title": "Yankee Doodle",
+   "category": "Patriotic",
+   "occasions": [
+    "july4"
+   ],
+   "text_fallback": "Yankee Doodle",
+   "tempo": 120,
+   "tpq": 4,
+   "program": 0,
+   "bars": 4,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional, mid-18th century"
+  },
+  {
+   "id": 35,
+   "title": "The Stars and Stripes Forever (trio)",
+   "category": "Patriotic",
+   "occasions": [
+    "july4",
+    "veterans",
+    "celebration"
+   ],
+   "text_fallback": "The Stars and Stripes Forever (trio)",
+   "tempo": 120,
+   "tpq": 4,
+   "program": 72,
+   "bars": 8,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: John S. Sousa, 1896"
+  },
+  {
+   "id": 36,
+   "title": "Hail to the Chief",
+   "category": "Patriotic",
+   "occasions": [
+    "celebration"
+   ],
+   "text_fallback": "Hail to the Chief",
+   "tempo": 112,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: melody by James Sanderson, from Walter Scott's 'The Lady of the Lake', 1812"
+  },
+  {
+   "id": 37,
+   "title": "Anchors Aweigh",
+   "category": "Patriotic",
+   "occasions": [
+    "navy",
+    "veterans"
+   ],
+   "text_fallback": "Anchors Aweigh",
+   "tempo": 120,
+   "tpq": 4,
+   "program": 56,
+   "bars": 6,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Charles A. Zimmermann, composed 1906, published 1907"
+  },
+  {
+   "id": 38,
+   "title": "The Marines' Hymn",
+   "category": "Patriotic",
+   "occasions": [
+    "marines",
+    "veterans"
+   ],
+   "text_fallback": "The Marines' Hymn",
+   "tempo": 108,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: melody from Jacques Offenbach's opera 'Genevieve de Brabant', 1859"
+  },
+  {
+   "id": 39,
+   "title": "Reveille (bugle call)",
+   "category": "Bugle call",
+   "occasions": [
+    "army",
+    "veterans"
+   ],
+   "text_fallback": "Reveille (bugle call)",
+   "tempo": 108,
+   "tpq": 4,
+   "program": 56,
+   "bars": 6,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: US Army bugle call, 19th century"
+  },
+  {
+   "id": 40,
+   "title": "Mess Call (bugle call)",
+   "category": "Bugle call",
+   "occasions": [
+    "army",
+    "navy",
+    "marines"
+   ],
+   "text_fallback": "Mess Call (bugle call)",
+   "tempo": 116,
+   "tpq": 4,
+   "program": 56,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: US Army bugle call ('Soupy, soupy, soupy'), 19th century"
+  },
+  {
+   "id": 41,
+   "title": "Oh! Susanna",
+   "category": "Folk and Traditional",
+   "occasions": [
+    "celebration",
+    "field-day"
+   ],
+   "text_fallback": "Oh! Susanna",
+   "tempo": 120,
+   "tpq": 4,
+   "program": 0,
+   "bars": 9,
+   "music": true,
+   "source": "Nottingham Music Database (ABC edition, J. Allwright), reelsR-T.abc #63",
+   "license": "Public domain: Stephen Foster, 1848"
+  },
+  {
+   "id": 42,
+   "title": "Camptown Races",
+   "category": "Folk and Traditional",
+   "occasions": [
+    "celebration"
+   ],
+   "text_fallback": "Camptown Races",
+   "tempo": 132,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Stephen Foster, 1850"
+  },
+  {
+   "id": 43,
+   "title": "Home on the Range",
+   "category": "Folk and Traditional",
+   "occasions": [
+    "field-day"
+   ],
+   "text_fallback": "Home on the Range",
+   "tempo": 96,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional American, words by Brewster Higley 1873"
+  },
+  {
+   "id": 44,
+   "title": "Red River Valley",
+   "category": "Folk and Traditional",
+   "occasions": [
+    "celebration"
+   ],
+   "text_fallback": "Red River Valley",
+   "tempo": 100,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional North American, 1890s"
+  },
+  {
+   "id": 45,
+   "title": "She'll Be Coming 'Round the Mountain",
+   "category": "Folk and Traditional",
+   "occasions": [
+    "celebration",
+    "field-day"
+   ],
+   "text_fallback": "She'll Be Coming 'Round the Mountain",
+   "tempo": 132,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional American, based on the spiritual 'When the Chariot Comes' (1890s)"
+  },
+  {
+   "id": 46,
+   "title": "Shenandoah",
+   "category": "Folk and Traditional",
+   "occasions": [
+    "navy"
+   ],
+   "text_fallback": "Shenandoah",
+   "tempo": 72,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional American river song, early 19th century"
+  },
+  {
+   "id": 47,
+   "title": "When the Saints Go Marching In",
+   "category": "Folk and Traditional",
+   "occasions": [
+    "celebration",
+    "funeral"
+   ],
+   "text_fallback": "When the Saints Go Marching In",
+   "tempo": 116,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional spiritual, published 1896"
+  },
+  {
+   "id": 48,
+   "title": "Turkey in the Straw",
+   "category": "Bluegrass and old-time",
+   "occasions": [
+    "celebration",
+    "field-day"
+   ],
+   "text_fallback": "Turkey in the Straw",
+   "tempo": 132,
+   "tpq": 4,
+   "program": 0,
+   "bars": 9,
+   "music": true,
+   "source": "Nottingham Music Database (ABC edition, J. Allwright), reelsR-T.abc #91",
+   "license": "Public domain: traditional American, published 1834"
+  },
+  {
+   "id": 49,
+   "title": "Twinkle, Twinkle, Little Star",
+   "category": "Children's",
+   "occasions": [
+    "jota-scouts"
+   ],
+   "text_fallback": "Twinkle, Twinkle, Little Star",
+   "tempo": 104,
+   "tpq": 4,
+   "program": 0,
+   "bars": 8,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: French melody 'Ah, vous dirai-je, maman', 1761; English words 1806"
+  },
+  {
+   "id": 50,
+   "title": "Mary Had a Little Lamb",
+   "category": "Children's",
+   "occasions": [
+    "jota-scouts"
+   ],
+   "text_fallback": "Mary Had a Little Lamb",
+   "tempo": 112,
+   "tpq": 4,
+   "program": 0,
+   "bars": 8,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Lowell Mason (music set to Sarah Josepha Hale's 1830 poem)"
+  },
+  {
+   "id": 51,
+   "title": "Row, Row, Row Your Boat",
+   "category": "Children's",
+   "occasions": [
+    "jota-scouts"
+   ],
+   "text_fallback": "Row, Row, Row Your Boat",
+   "tempo": 112,
+   "tpq": 12,
+   "program": 0,
+   "bars": 4,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional, published 1852"
+  },
+  {
+   "id": 52,
+   "title": "London Bridge Is Falling Down",
+   "category": "Children's",
+   "occasions": [
+    "jota-scouts"
+   ],
+   "text_fallback": "London Bridge Is Falling Down",
+   "tempo": 112,
+   "tpq": 4,
+   "program": 0,
+   "bars": 4,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional English, 18th century"
+  },
+  {
+   "id": 53,
+   "title": "Frere Jacques",
+   "category": "Children's",
+   "occasions": [
+    "jota-scouts"
+   ],
+   "text_fallback": "Frere Jacques",
+   "tempo": 112,
+   "tpq": 4,
+   "program": 0,
+   "bars": 4,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional French, 18th century"
+  },
+  {
+   "id": 54,
+   "title": "Old MacDonald Had a Farm",
+   "category": "Children's",
+   "occasions": [
+    "jota-scouts",
+    "field-day"
+   ],
+   "text_fallback": "Old MacDonald Had a Farm",
+   "tempo": 120,
+   "tpq": 4,
+   "program": 0,
+   "bars": 4,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional, published as 'Old Macdougal Had a Farm' in Tommy's Tunes 1917"
+  },
+  {
+   "id": 55,
+   "title": "Take Me Out to the Ball Game",
+   "category": "Folk and Traditional",
+   "occasions": [
+    "sports"
+   ],
+   "text_fallback": "Take Me Out to the Ball Game",
+   "tempo": 132,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Albert Von Tilzer (music), Jack Norworth (words), 1908"
+  },
+  {
+   "id": 56,
+   "title": "For He's a Jolly Good Fellow",
+   "category": "Folk and Traditional",
+   "occasions": [
+    "celebration",
+    "birthday"
+   ],
+   "text_fallback": "For He's a Jolly Good Fellow",
+   "tempo": 120,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: melody of the French song 'Marlbrough s'en va-t-en guerre', 18th century"
+  },
+  {
+   "id": 57,
+   "title": "Fur Elise (Beethoven)",
+   "category": "Classical themes",
+   "occasions": [
+    "celebration"
+   ],
+   "text_fallback": "Fur Elise (Beethoven)",
+   "tempo": 72,
+   "tpq": 4,
+   "program": 0,
+   "bars": 9,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Ludwig van Beethoven, Bagatelle in A minor WoO 59, 1810"
+  },
+  {
+   "id": 58,
+   "title": "Canon in D (Pachelbel)",
+   "category": "Classical themes",
+   "occasions": [
+    "wedding"
+   ],
+   "text_fallback": "Canon in D (Pachelbel)",
+   "tempo": 60,
+   "tpq": 4,
+   "program": 0,
+   "bars": 8,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Johann Pachelbel, Canon and Gigue in D, c. 1680"
+  },
+  {
+   "id": 59,
+   "title": "William Tell Overture (finale)",
+   "category": "Classical themes",
+   "occasions": [
+    "celebration",
+    "sports"
+   ],
+   "text_fallback": "William Tell Overture (finale)",
+   "tempo": 144,
+   "tpq": 4,
+   "program": 0,
+   "bars": 4,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Gioachino Rossini, 1829"
+  },
+  {
+   "id": 60,
+   "title": "In the Hall of the Mountain King (Grieg)",
+   "category": "Classical themes",
+   "occasions": [
+    "halloween"
+   ],
+   "text_fallback": "In the Hall of the Mountain King (Grieg)",
+   "tempo": 138,
+   "tpq": 4,
+   "program": 0,
+   "bars": 8,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Edvard Grieg, Peer Gynt Suite No. 1, 1875"
+  },
+  {
+   "id": 61,
+   "title": "Brahms' Lullaby",
+   "category": "Children's",
+   "occasions": [
+    "celebration"
+   ],
+   "text_fallback": "Brahms' Lullaby",
+   "tempo": 80,
+   "tpq": 4,
+   "program": 0,
+   "bars": 9,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Johannes Brahms, Wiegenlied Op. 49 No. 4, 1868"
+  },
+  {
+   "id": 62,
+   "title": "Wedding March (Mendelssohn)",
+   "category": "Classical themes",
+   "occasions": [
+    "wedding"
+   ],
+   "text_fallback": "Wedding March (Mendelssohn)",
+   "tempo": 116,
+   "tpq": 4,
+   "program": 0,
+   "bars": 6,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Felix Mendelssohn, incidental music to A Midsummer Night's Dream, 1842"
+  },
+  {
+   "id": 63,
+   "title": "Bridal Chorus (Wagner)",
+   "category": "Classical themes",
+   "occasions": [
+    "wedding"
+   ],
+   "text_fallback": "Bridal Chorus (Wagner)",
+   "tempo": 80,
+   "tpq": 4,
+   "program": 0,
+   "bars": 9,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Richard Wagner, Lohengrin, 1850"
+  },
+  {
+   "id": 64,
+   "title": "The Blue Danube (Strauss)",
+   "category": "Classical themes",
+   "occasions": [
+    "celebration"
+   ],
+   "text_fallback": "The Blue Danube (Strauss)",
+   "tempo": 150,
+   "tpq": 4,
+   "program": 0,
+   "bars": 7,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Johann Strauss II, 1866"
+  },
+  {
+   "id": 65,
+   "title": "Eine kleine Nachtmusik (Mozart)",
+   "category": "Classical themes",
+   "occasions": [
+    "celebration"
+   ],
+   "text_fallback": "Eine kleine Nachtmusik (Mozart)",
+   "tempo": 132,
+   "tpq": 4,
+   "program": 0,
+   "bars": 4,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Wolfgang Amadeus Mozart, Serenade No. 13 K. 525, 1787"
+  },
+  {
+   "id": 66,
+   "title": "Pomp and Circumstance (Elgar)",
+   "category": "Classical themes",
+   "occasions": [
+    "graduation"
+   ],
+   "text_fallback": "Pomp and Circumstance (Elgar)",
+   "tempo": 96,
+   "tpq": 4,
+   "program": 0,
+   "bars": 7,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Edward Elgar, Pomp and Circumstance March No. 1, 1901"
+  },
+  {
+   "id": 67,
+   "title": "Morning Mood (Grieg)",
+   "category": "Classical themes",
+   "occasions": [
+    "celebration"
+   ],
+   "text_fallback": "Morning Mood (Grieg)",
+   "tempo": 60,
+   "tpq": 4,
+   "program": 0,
+   "bars": 4,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Edvard Grieg, Peer Gynt Suite No. 1, 1875"
+  },
+  {
+   "id": 68,
+   "title": "Hallelujah Chorus (Handel)",
+   "category": "Classical themes",
+   "occasions": [
+    "christmas",
+    "easter",
+    "celebration"
+   ],
+   "text_fallback": "Hallelujah Chorus (Handel)",
+   "tempo": 72,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: George Frideric Handel, Messiah, 1741"
+  },
+  {
+   "id": 69,
+   "title": "Wildwood Flower (I'll Twine 'Mid the Ringlets)",
+   "category": "Bluegrass and old-time",
+   "occasions": [
+    "celebration"
+   ],
+   "text_fallback": "Wildwood Flower (I'll Twine 'Mid the Ringlets)",
+   "tempo": 112,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: melody of J. P. Webster and Maud Irving, 'I'll Twine 'Mid the Ringlets', 1860"
+  },
+  {
+   "id": 70,
+   "title": "Soldier's Joy",
+   "category": "Bluegrass and old-time",
+   "occasions": [
+    "veterans",
+    "celebration"
+   ],
+   "text_fallback": "Soldier's Joy",
+   "tempo": 132,
+   "tpq": 4,
+   "program": 0,
+   "bars": 9,
+   "music": true,
+   "source": "Nottingham Music Database (ABC edition, J. Allwright), reelsR-T.abc #49",
+   "license": "Public domain: traditional Scottish/American fiddle tune, 18th century"
+  },
+  {
+   "id": 71,
+   "title": "Arkansas Traveler",
+   "category": "Bluegrass and old-time",
+   "occasions": [
+    "field-day"
+   ],
+   "text_fallback": "Arkansas Traveler",
+   "tempo": 132,
+   "tpq": 4,
+   "program": 0,
+   "bars": 7,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional American fiddle tune, mid-19th century"
+  },
+  {
+   "id": 72,
+   "title": "Cripple Creek",
+   "category": "Bluegrass and old-time",
+   "occasions": [
+    "field-day"
+   ],
+   "text_fallback": "Cripple Creek",
+   "tempo": 132,
+   "tpq": 4,
+   "program": 0,
+   "bars": 8,
+   "music": true,
+   "source": "Nottingham Music Database (ABC edition, J. Allwright), reelsA-C.abc #76",
+   "license": "Public domain: traditional American fiddle tune, 19th century"
+  },
+  {
+   "id": 73,
+   "title": "Old Joe Clark",
+   "category": "Bluegrass and old-time",
+   "occasions": [
+    "field-day"
+   ],
+   "text_fallback": "Old Joe Clark",
+   "tempo": 132,
+   "tpq": 4,
+   "program": 0,
+   "bars": 9,
+   "music": true,
+   "source": "Nottingham Music Database (ABC edition, J. Allwright), reelsM-Q.abc #51",
+   "license": "Public domain: traditional American fiddle tune, 19th century"
+  },
+  {
+   "id": 74,
+   "title": "Sally Goodin",
+   "category": "Bluegrass and old-time",
+   "occasions": [
+    "field-day"
+   ],
+   "text_fallback": "Sally Goodin",
+   "tempo": 132,
+   "tpq": 4,
+   "program": 0,
+   "bars": 8,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional American fiddle tune, 19th century (recorded by Eck Robertson 1922)"
+  },
+  {
+   "id": 75,
+   "title": "Bile Them Cabbage Down",
+   "category": "Bluegrass and old-time",
+   "occasions": [
+    "field-day"
+   ],
+   "text_fallback": "Bile Them Cabbage Down",
+   "tempo": 132,
+   "tpq": 4,
+   "program": 0,
+   "bars": 8,
+   "music": true,
+   "source": "Nottingham Music Database (ABC edition, J. Allwright), reelsA-C.abc #36",
+   "license": "Public domain: traditional American fiddle tune, 19th century"
+  },
+  {
+   "id": 76,
+   "title": "Sourwood Mountain",
+   "category": "Bluegrass and old-time",
+   "occasions": [
+    "field-day"
+   ],
+   "text_fallback": "Sourwood Mountain",
+   "tempo": 132,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional Appalachian song and fiddle tune, 19th century"
+  },
+  {
+   "id": 77,
+   "title": "Salt Creek (Salt River)",
+   "category": "Bluegrass and old-time",
+   "occasions": [
+    "field-day"
+   ],
+   "text_fallback": "Salt Creek (Salt River)",
+   "tempo": 132,
+   "tpq": 4,
+   "program": 0,
+   "bars": 8,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional American reel 'Salt River', recorded by the Kessinger Brothers 1929"
+  },
+  {
+   "id": 78,
+   "title": "John Henry",
+   "category": "Bluegrass and old-time",
+   "occasions": [
+    "field-day"
+   ],
+   "text_fallback": "John Henry",
+   "tempo": 116,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional American ballad, late 19th century"
+  },
+  {
+   "id": 79,
+   "title": "Down in the Valley",
+   "category": "Bluegrass and old-time",
+   "occasions": [
+    "field-day"
+   ],
+   "text_fallback": "Down in the Valley",
+   "tempo": 88,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional American folk song, 19th century"
+  },
+  {
+   "id": 80,
+   "title": "Wabash Cannonball (The Great Rock Island Route)",
+   "category": "Bluegrass and old-time",
+   "occasions": [
+    "celebration"
+   ],
+   "text_fallback": "Wabash Cannonball (The Great Rock Island Route)",
+   "tempo": 120,
+   "tpq": 4,
+   "program": 0,
+   "bars": 9,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: melody of J. A. Roff, 'The Great Rock Island Route', 1882"
+  },
+  {
+   "id": 81,
+   "title": "Will the Circle Be Unbroken",
+   "category": "Bluegrass and old-time",
+   "occasions": [
+    "funeral",
+    "celebration"
+   ],
+   "text_fallback": "Will the Circle Be Unbroken",
+   "tempo": 104,
+   "tpq": 4,
+   "program": 0,
+   "bars": 9,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: hymn melody by Charles H. Gabriel, 1907 (not the 1935 Carter Family version)"
+  },
+  {
+   "id": 82,
+   "title": "Keep on the Sunny Side",
+   "category": "Bluegrass and old-time",
+   "occasions": [
+    "celebration"
+   ],
+   "text_fallback": "Keep on the Sunny Side",
+   "tempo": 120,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: J. Howard Entwisle (music), Ada Blenkhorn (words), 1899"
+  },
+  {
+   "id": 83,
+   "title": "Shall We Gather at the River",
+   "category": "Bluegrass and old-time",
+   "occasions": [
+    "funeral",
+    "celebration"
+   ],
+   "text_fallback": "Shall We Gather at the River",
+   "tempo": 92,
+   "tpq": 4,
+   "program": 0,
+   "bars": 8,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Robert Lowry, 1864"
+  },
+  {
+   "id": 84,
+   "title": "Simple Gifts",
+   "category": "Bluegrass and old-time",
+   "occasions": [
+    "thanksgiving",
+    "celebration"
+   ],
+   "text_fallback": "Simple Gifts",
+   "tempo": 100,
+   "tpq": 4,
+   "program": 0,
+   "bars": 9,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Joseph Brackett, Shaker song, 1848"
+  },
+  {
+   "id": 85,
+   "title": "Irish Washerwoman",
+   "category": "Folk and Traditional",
+   "occasions": [
+    "st-patricks"
+   ],
+   "text_fallback": "Irish Washerwoman",
+   "tempo": 132,
+   "tpq": 4,
+   "program": 0,
+   "bars": 9,
+   "music": true,
+   "source": "Nottingham Music Database (ABC edition, J. Allwright), jigs.abc #141",
+   "license": "Public domain: traditional Irish jig, 18th century"
+  },
+  {
+   "id": 86,
+   "title": "Londonderry Air (Danny Boy)",
+   "category": "Folk and Traditional",
+   "occasions": [
+    "st-patricks"
+   ],
+   "text_fallback": "Londonderry Air (Danny Boy)",
+   "tempo": 72,
+   "tpq": 4,
+   "program": 0,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional Irish air, published by George Petrie 1855 (melody only; 'Danny Boy' words 1910)"
+  },
+  {
+   "id": 87,
+   "title": "Scotland the Brave",
+   "category": "Patriotic",
+   "occasions": [
+    "celebration"
+   ],
+   "text_fallback": "Scotland the Brave",
+   "tempo": 112,
+   "tpq": 4,
+   "program": 0,
+   "bars": 11,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: traditional Scottish pipe march, printed 1878 (melody only; 1950 words not included)"
+  },
+  {
+   "id": 88,
+   "title": "We Gather Together",
+   "category": "Hymns and Sacred",
+   "occasions": [
+    "thanksgiving"
+   ],
+   "text_fallback": "We Gather Together",
+   "tempo": 96,
+   "tpq": 4,
+   "program": 0,
+   "bars": 8,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: Dutch melody 'Wilt heden nu treden', 1626; Kremser setting 1877"
+  },
+  {
+   "id": 89,
+   "title": "Eternal Father, Strong to Save (Navy Hymn)",
+   "category": "Hymns and Sacred",
+   "occasions": [
+    "navy",
+    "veterans",
+    "memorial"
+   ],
+   "text_fallback": "Eternal Father, Strong to Save (Navy Hymn)",
+   "tempo": 80,
+   "tpq": 4,
+   "program": 19,
+   "bars": 5,
+   "music": true,
+   "source": "Transcribed by hand from the basic melody",
+   "license": "Public domain: John B. Dykes, 1861; words by William Whiting 1860"
+  },
+  {
+   "id": 90,
+   "title": "Drunken Sailor",
+   "category": "Folk and Traditional",
+   "occasions": [
+    "navy"
+   ],
+   "text_fallback": "Drunken Sailor",
+   "tempo": 120,
+   "tpq": 4,
+   "program": 0,
+   "bars": 9,
+   "music": true,
+   "source": "Nottingham Music Database (ABC edition, J. Allwright), reelsD-G.abc #20",
+   "license": "Public domain: traditional sea shanty, 19th century"
+  },
+  {
+   "id": 91,
+   "title": "Net Open",
+   "category": "Ham jingle",
+   "occasions": [
+    "net"
+   ],
+   "text_fallback": "Net Open",
+   "tempo": 120,
+   "tpq": 4,
+   "program": 56,
+   "bars": 3,
+   "music": true,
+   "source": "SCRIBE project (original)",
+   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project"
+  },
+  {
+   "id": 92,
+   "title": "Net Close",
+   "category": "Ham jingle",
+   "occasions": [
+    "net"
+   ],
+   "text_fallback": "Net Close",
+   "tempo": 108,
+   "tpq": 4,
+   "program": 56,
+   "bars": 3,
+   "music": true,
+   "source": "SCRIBE project (original)",
+   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project"
+  },
+  {
+   "id": 93,
+   "title": "QSL Thanks",
+   "category": "Ham jingle",
+   "occasions": [
+    "new-qso"
+   ],
+   "text_fallback": "QSL Thanks",
+   "tempo": 120,
+   "tpq": 4,
+   "program": 11,
+   "bars": 4,
+   "music": true,
+   "source": "SCRIBE project (original)",
+   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project"
+  },
+  {
+   "id": 94,
+   "title": "Weather Alert",
+   "category": "Ham jingle",
+   "occasions": [
+    "skywarn"
+   ],
+   "text_fallback": "Weather Alert",
+   "tempo": 132,
+   "tpq": 4,
+   "program": 56,
+   "bars": 3,
+   "music": true,
+   "source": "SCRIBE project (original)",
+   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project"
+  },
+  {
+   "id": 95,
+   "title": "EMCOM Drill",
+   "category": "Ham jingle",
+   "occasions": [
+    "emcom"
+   ],
+   "text_fallback": "EMCOM Drill",
+   "tempo": 144,
+   "tpq": 4,
+   "program": 56,
+   "bars": 4,
+   "music": true,
+   "source": "SCRIBE project (original)",
+   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project"
+  },
+  {
+   "id": 96,
+   "title": "New QSO",
+   "category": "Ham jingle",
+   "occasions": [
+    "new-qso",
+    "contest"
+   ],
+   "text_fallback": "New QSO",
+   "tempo": 132,
+   "tpq": 4,
+   "program": 12,
+   "bars": 3,
+   "music": true,
+   "source": "SCRIBE project (original)",
+   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project"
+  },
+  {
+   "id": 97,
+   "title": "73 Cheers",
+   "category": "Ham jingle",
+   "occasions": [
+    "celebration",
+    "new-qso"
+   ],
+   "text_fallback": "73 Cheers",
+   "tempo": 120,
+   "tpq": 4,
+   "program": 11,
+   "bars": 3,
+   "music": true,
+   "source": "SCRIBE project (original)",
+   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project"
+  },
+  {
+   "id": 98,
+   "title": "Contest Start",
+   "category": "Ham jingle",
+   "occasions": [
+    "contest"
+   ],
+   "seed_id": 242,
+   "text_fallback": "Contest Start",
+   "tempo": 144,
+   "tpq": 4,
+   "program": 56,
+   "bars": 2,
+   "music": true,
+   "source": "SCRIBE project (original)",
+   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project"
+  },
+  {
+   "id": 99,
+   "title": "Field Day",
+   "category": "Ham jingle",
+   "occasions": [
+    "field-day"
+   ],
+   "seed_id": 46,
+   "text_fallback": "Field Day",
+   "tempo": 126,
+   "tpq": 4,
+   "program": 56,
+   "bars": 2,
+   "music": true,
+   "source": "SCRIBE project (original)",
+   "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project"
+  },
+  {
+   "id": 100,
+   "title": "Net Check-In",
+   "category": "Ham jingle",
+   "occasions": [
+    "net"
+   ],
+   "seed_id": 243,
+   "text_fallback": "Net Check-In",
+   "tempo": 100,
+   "tpq": 4,
+   "program": 71,
+   "bars": 2,
+   "music": true,
    "source": "SCRIBE project (original)",
    "license": "Original SCRIBE composition, dedicated to the public domain (CC0) with the project"
   }

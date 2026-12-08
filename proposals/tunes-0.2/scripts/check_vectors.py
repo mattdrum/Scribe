@@ -47,7 +47,7 @@ for v in vec:
             pass
     elif k == "library_update":
         bad_lib = copy.deepcopy(lib); bad_lib["entries"][9] = dict(bad_lib["entries"][10])
-        good = copy.deepcopy(lib); good["entries"][17] = dict(lib["entries"][9]); good["entries"][17]["title"] = "CQ Fanfare (alt)"
+        good = copy.deepcopy(lib); nxt_id = max(lib["entries"]) + 1; good["entries"][nxt_id] = dict(lib["entries"][9]); good["entries"][nxt_id]["title"] = "CQ Fanfare (alt)"
         if check_update(lib, bad_lib)[0] or not check_update(lib, good)[0]: err.append("update rule")
     elif k == "editor":
         p = E.TunePlacement.from_library(4)

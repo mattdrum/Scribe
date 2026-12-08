@@ -12,7 +12,7 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 - A [draft geographic marker object](docs/adr/proposed-map-marker-objects.md) prices scattered points, native track/area bindings, and both attributed and source-linked summaries using the Exchanges REF proposal. The four receiver styles have offline review sheets. Wire adoption awaits an approved ADR.
 
-- (Proposal, SCRIBE 0.2) Tunes library: a stock tune plays from a library id with **0x95 TUNE** (2 bytes for ids 1-16), or **0x96 TUNEX** with tempo, transpose, instrument, volume or bar-range overrides. 0xD2 is released. The starter library has 16 public-domain melodies, holiday tunes, CW signatures, ham jingles and chimes. Editing any note in the editor converts the tune to plain note events, silently. An unknown or retired id plays the inline fallback notes if the card carries them, otherwise nothing; the card stays valid. [ADR 0019](docs/adr/0019-tunes-and-music-library.md)
+- (Proposal, SCRIBE 0.2) Tunes library: a stock tune plays from a library id with **0x95 TUNE** (2 bytes for ids 1-127), or **0x96 TUNEX** with tempo, transpose, instrument, volume or bar-range overrides. 0xD2 is released. The starter library has 16 public-domain melodies, holiday tunes, CW signatures, ham jingles and chimes. Editing any note in the editor converts the tune to plain note events, silently. An unknown or retired id plays the inline fallback notes if the card carries them, otherwise nothing; the card stays valid. [ADR 0019](docs/adr/0019-tunes-and-music-library.md)
 
 ## Proposed for review
 

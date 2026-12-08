@@ -45,11 +45,21 @@ vec.append(play_case("tunex_tempo_transpose", "tempo 90 and transpose -3", T.enc
 vec.append(play_case("tunex_bars_1_to_2", "bars 1-2 only (inclusive)", T.encode_tunex(1, bars=(1, 2))))
 vec.append(play_case("tunex_taps_pickup_bar0", "pickup is bar 0", T.encode_tunex(7, bars=(0, 0))))
 vec.append(play_case("tunex_program_volume", "instrument and volume overrides", T.encode_tunex(5, program=19, volume=180)))
-vec.append(play_case("tunex_unknown_id_inline_fallback", "unknown id 17 with inline notes: plays the fallback",
-                     T.encode_tunex(17, fallback_ops=fallback_ops())))
+vec.append(play_case("tunex_unknown_id_inline_fallback", "unknown id 200 with inline notes: plays the fallback",
+                     T.encode_tunex(200, fallback_ops=fallback_ops())))
 vec.append(play_case("tunex_unknown_id_title_only", "unknown id with a title only: silent",
                      T.encode_tunex(300, title="Carol of the Bells")))
-vec.append(play_case("tune_unknown_id", "unknown id, no fallback: silent, card valid", T.encode_tune(17)))
+vec.append(play_case("tune_unknown_id", "unknown id 200, no fallback: silent, card valid", T.encode_tune(200)))
+
+# new starter tunes (ids 17+): Christmas, patriotic, bluegrass (NMD source), classical, original ham jingle
+vec.append(play_case("tune_joy_to_the_world", "new tune, id 17, bare reference", T.encode_tune(17)))
+vec.append(play_case("tune_star_spangled_banner_pickup", "new tune with pickup, id 30; pickup is bar 0",
+                     T.encode_tunex(30, bars=(0, 2))))
+vec.append(play_case("tune_cripple_creek", "new bluegrass fiddle tune from the Nottingham Music Database, id 72",
+                     T.encode_tune(72)))
+vec.append(play_case("tune_row_row_tpq12", "new tune with triplets, stored with tpq 12, id 51", T.encode_tune(51)))
+vec.append(play_case("tune_pomp_and_circumstance", "new graduation tune, id 66", T.encode_tune(66)))
+vec.append(play_case("tune_net_open_jingle", "new original ham jingle, id 92", T.encode_tune(92)))
 
 # retired id: same library with id 16 marked retired
 lib_ret = copy.deepcopy(lib)
@@ -89,13 +99,14 @@ bad["entries"][9] = dict(bad["entries"][10])  # id 9 now names another tune
 ok_bad, prob = check_update(old, bad)
 assert not ok_bad
 good = copy.deepcopy(lib)
-good["entries"][17] = dict(lib["entries"][9]); good["entries"][17]["title"] = "CQ Fanfare (alt)"
+NEXT = max(lib["entries"]) + 1
+good["entries"][NEXT] = dict(lib["entries"][9]); good["entries"][NEXT]["title"] = "CQ Fanfare (alt)"
 ok_good, _ = check_update(old, good)
 assert ok_good
 vec.append(dict(name="library_update_reuses_id_rejected", kind="library_update",
-                description="an update that gives id 9 a different tune is rejected; appending id 17 is accepted",
+                description="an update that gives id 9 a different tune is rejected; appending the next free id (max id + 1) is accepted",
                 reuse_case=dict(changed_id=9, accepted=ok_bad, problems=prob),
-                append_case=dict(new_id=17, accepted=ok_good)))
+                append_case=dict(new_id=NEXT, accepted=ok_good)))
 
 # hybrid editor: unchanged -> id, edited -> notes
 p = E.TunePlacement.from_library(4)
@@ -107,7 +118,7 @@ vec.append(dict(name="editor_hybrid_amazing_grace", kind="editor",
                 stock_wire_hex=w_stock.hex(), stock_bytes=len(w_stock),
                 edited_wire_hex=w_edit.hex(), edited_bytes=len(w_edit)))
 
-json.dump(dict(note="0.2 codes: 0x95 TUNE, 0x96 TUNEX. Library 14, starter version 1 (ids 1-16). "
+json.dump(dict(note="0.2 codes: 0x95 TUNE, 0x96 TUNEX. Library 14, starter version 1 (ids 1-" + str(max(lib["entries"])) + "). "
                     "Resolved ops use the existing audio op names.", vectors=vec),
           open(OUT, "w"), indent=1, ensure_ascii=False)
 for v in vec:

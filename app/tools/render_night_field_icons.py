@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Rasterize the Night Field SCRIBE mark into the app icon sets.
 
-The icon input is docs/media/night-field/identity/scribe-icon/design.svg from
-the Night Field pack at 36bf942. DESIGN-NOTES.txt does not name a separate
-crop, hinted small size, or startup-art variant, so every icon is that tile
-scaled. Startup screens, the lockup, and the social card are byte copies of
-the exported PNGs. Nothing in the mark is redrawn.
+The icon input is docs/media/night-field/identity/scribe-icon/design.svg.
+16 px and 24 px icons use the hinted PNG exports. Startup screens, the lockup,
+and the social card are byte copies of the exported PNGs. Nothing in the mark
+is redrawn.
 
 Requires rsvg-convert (librsvg) and Pillow:
 

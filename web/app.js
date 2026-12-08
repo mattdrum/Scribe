@@ -24,6 +24,7 @@ import {
   makeSymbol, nextUserId, nudge, objectOps, pageSize, pngSize, removeIds, reorder, repeatedKeys,
   resolve, scaleSelection, setRotate, setTranslate, summary, symbolsInUse, span, toHex, ungroup, userSymbolIds,
 } from "./model.js";
+import { mountFontPicker, DEFAULT_NEW_FONT } from "./outline-fonts.js";
 
 const showMapDetail = mapDetail();
 let exporting = false;
@@ -94,6 +95,7 @@ const state = {
   fill: 0,
   width: 1,
   textSize: 18,
+  font: DEFAULT_NEW_FONT,
   snap: true,
   grid: 8,
   icon: 128,
@@ -803,7 +805,7 @@ function placeClick(p) {
   if (state.tool === "text") {
     if (!label) { setStatus("Type the text first."); return; }
     finishDraw(objectOps(p[0], p[1], 0, [
-      ["TSIZE", state.textSize], ["TCOLOR", state.stroke || 1], ["TALIGN", 0], ["TEXT", [0, 4], label],
+      ["FONT", state.font ?? 20], ["TSIZE", state.textSize], ["TCOLOR", state.stroke || 1], ["TALIGN", 0], ["TEXT", [0, 4], label],
     ]));
     return;
   }
@@ -1140,6 +1142,14 @@ function renderProps() {
     for (const [n, label] of (propertyLabels[kind] || []).entries()) {
       if (!label) continue;
       const i = n + 1;
+      if (label === "Font") {
+        mountFontPicker(host, op[i], (next) => {
+          snapshot();
+          op[i] = next;
+          refresh("Edited.", { updateProperties: false });
+        }, { id: `prop-${kind}-${i}` });
+        continue;
+      }
       const signed = ["TRANSLATE", "ROTATE", "SCALE"].includes(kind) || /angle|latitude|longitude/i.test(label);
       const byte = (["COLOR", "COLORA"].includes(kind) && i > 1) || ["ALPHA", "TALIGN"].includes(kind) || ["Chart style", "Projection", "Basemap"].includes(label);
       const max = byte ? 255 : label === "Error correction" ? 3 : ["Start marker", "End marker"].includes(label) ? 5 : undefined;
@@ -1174,6 +1184,14 @@ function renderProps() {
     const paint = paintBefore(node.list, node.list.indexOf(shape));
     for (const key of styleKeys) {
       if (exposed.some(op => op[0] === key)) continue;
+      if (key === "FONT") {
+        mountFontPicker(host, paint[key], (next, previous) => {
+          snapshot();
+          editAndRemap(() => changePaint(node.list, node.list.indexOf(shape), key, next, previous));
+          refresh("Edited.", { updateProperties: false });
+        });
+        continue;
+      }
       field(propertyLabels[key][0], paint[key], (next, previous) => {
         editAndRemap(() => changePaint(node.list, node.list.indexOf(shape), key, next, previous));
       }, { min: 0, max: key === "TALIGN" ? 255 : undefined });
@@ -1371,6 +1389,10 @@ function buildTools() {
   markTool();
   swatches($("stroke"), () => state.stroke, (n) => { state.stroke = n || 1; }, false);
   swatches($("fill"), () => state.fill, (n) => { state.fill = n; }, true);
+  const fontHost = $("font-tool");
+  if (fontHost) {
+    mountFontPicker(fontHost, state.font, (next) => { state.font = next; });
+  }
 }
 
 function restoreHistory(action){

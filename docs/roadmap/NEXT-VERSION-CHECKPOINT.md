@@ -67,6 +67,7 @@ Source: draft [#158](https://github.com/mattdrum/Scribe/pull/158)
 - Align/distribute: not built (V1 has no align op; a UI convenience that writes TRANSLATE).
 - Library 5 circuit symbol gaps (SA602, LM386, BS170, 2N2222, multi-crystal filter, logic gates, FETs, measurement instruments): pending a V1 library revision.
 - Editor tester round 4 plus an Android touch pass: held for usage.
+- Desktop station layout (`desktop_workspace`) in the Tauri apps: deferred. The desktop, Android and iOS apps now embed the website editor (`web/dist`, #158); it has the OS open-file and Android save hooks, and the Examples gallery and custom forms, but not the desktop station layout.
 
 ## ADIF to QSO report
 

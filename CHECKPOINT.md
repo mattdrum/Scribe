@@ -30,3 +30,5 @@ Branch `docs/adr-outline-fonts`. Do not merge, tag or force-push.
 ## Session 4 (RFN check)
 - [done] Source Sans 3 / Source Code Pro (OFL RFN 'Source') renamed to SCRIBE Sans / SCRIBE Code: name tables, catalog display_name, licence notes, ADR, release notes, editor table, contact sheet. Ids unchanged; pins updated (132/132 match). Tool: tools/rename_source_subsets.py.
 - [open] The other 8 RFN families still ship as 'SCRIBE <Name>', which contains their RFN. Needs new names from Matthew.
+- [done] Draft PR #169 for docs/adr0017-library-renumber, base docs/adr0017-parametric (ADR 0017 branch; not main, since ADR 0017 is not on main).
+- [done] Budgets 1281/1281, 25 outline tests, appendix check ok.

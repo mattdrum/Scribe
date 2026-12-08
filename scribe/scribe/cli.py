@@ -64,13 +64,12 @@ def main():
     ap.add_argument("--border", type=int, default=4, help="qr: quiet zone in modules (the standard asks for 4)")
     ap.add_argument("--max-version", type=int, default=None, help="qr: never use a bigger symbol than this; longer data becomes a sequence")
     ap.add_argument("--svg", action="store_true", help="qr: write SVG instead of PNG")
-    ap.add_argument("--png", default=None, help="spice2sbrd: also render a PNG preview")
+    ap.add_argument("--png", default=None, help="spice2sbrd/geo2sbrd: also render a PNG preview")
     ap.add_argument("--stream", action="store_true",
                     help="write the on-air stream form (no 8-byte file magic) instead of the file form")
     ap.add_argument("--simplify", type=float, default=None, help="gpx2sbrd: Douglas-Peucker tolerance in metres")
     ap.add_argument("--tolerance-m", type=float, default=None, metavar="N",
                     help="geo2sbrd: Douglas-Peucker simplification tolerance in metres (default 8; 0 disables)")
-    ap.add_argument("--png", metavar="PATH", help="geo2sbrd: also render a PNG preview of the card")
     ap.add_argument("--robust", action="store_true",
                     help="per-chunk min(raw, plain zstd); survives a dictionary mismatch")
     ap.add_argument("--compress", choices=["none", "robust", "dict"], default=None,

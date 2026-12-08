@@ -105,3 +105,4 @@ Source: draft [#79](https://github.com/mattdrum/Scribe/pull/79)
 ## Sample forms
 
 - Distinct layouts for the three custom forms (Field Day log, Weather spotter, Net check-in) from closed #140.
+- Starter-pack ideas from closed #140: a time-capsule card, a Field Day handoff card, and a logo slot on starter templates.

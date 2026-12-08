@@ -60,3 +60,7 @@ These notes address the independent review before further manifest execution. Th
 [Marker objects and source-preserving summaries](proposed-map-marker-objects.md) is a draft for a format decision. The offline registry and vectors carry proposal values only.
 
 [Draft QUILL object-integrity options and current cumulative ACK semantics](proposed-quill-object-integrity.md)
+
+## 0.2 reorganization (draft)
+
+The [0.2 reorganization drafts](v02-reorganization/README.md) collect the 0.2 ADR draft with its decision list, numbering plan, size study, Lite profile and test vectors. Docs only; for review.

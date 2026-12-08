@@ -55,6 +55,7 @@ const TOOLS = [
   ["ellipse", "Ellipse", "shape", "E", "Ellipse", "M12 6c5 0 9 2.7 9 6s-4 6-9 6-9-2.7-9-6 4-6 9-6z"],
   ["circle", "Circle", "shape", "C", "Circle", "M12 4a8 8 0 110 16 8 8 0 010-16z"],
   ["polygon", "Polygon", "shape", "G", "Polygon or star", "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.5-4.2 6.1-.7z"],
+  ["clip", "Clip", "shape", "", "Clip rectangle: drag over objects to clip them", "M7 3v14h14M3 7h14v14"],
   ["text", "Text", "place", "T", "Text", "M5 5h14M12 5v15M9 20h6"],
   ["table", "Table", "place", "J", "Table", "M3 5h18v14H3zM3 10h18M3 15h18M9 5v14M15 5v14"],
   ["textpath", "Text path", "place", "Z", "Text on a path", "M3 19c4-7 14-7 18 0M8 10l1-4h6l1 4M12 6v7"],
@@ -74,7 +75,7 @@ const TOOL_GROUPS = [
   ["pick", "Select", ["select"]],
   ["fill", "Colour", ["fill", "eyedrop"]],
   ["lines", "Lines and curves", ["line", "polyline", "arrow", "curve", "arc", "pie", "pencil", "dim"]],
-  ["shapes", "Shapes", ["rect", "ellipse", "circle", "polygon"]],
+  ["shapes", "Shapes", ["rect", "ellipse", "circle", "polygon", "clip"]],
   ["text", "Text and tables", ["text", "table", "textpath", "field"]],
   ["symbols", "Symbols and parts", ["icon", "part"]],
   ["media", "Media and data", ["image", "qr", "chart", "link"]],
@@ -113,6 +114,7 @@ const toolHints = {
   mapview: "Map view · Drag out a frame. With a map selected, drag inside it to pan and scroll to zoom.",
   curve: "Curve · Click each point the curve passes through, then choose Finish.",
   polygon: "Polygon · Drag from the centre to a corner.",
+  clip: "Clip · Drag a rectangle; the objects inside it are clipped to it.",
   textpath: "Text on a path · Type the text, click points along the path, then choose Finish.",
   field: "Form field · Type the field name, then drag out the entry box.",
   link: "Link · Drag over the area a viewer clicks.",
@@ -706,7 +708,7 @@ function drawOverlay() {
     parts.push(`<polygon points="${pts.map(q => q.join(",")).join(" ")}" class="draft" fill="none"/>`);
   } else if (state.draft && state.draft.kind === "draw") {
     const a = state.draft.a, b = state.draft.b;
-    if (["rect", "ellipse", "table", "mapview", "link", "field", "chart"].includes(state.tool)) {
+    if (["rect", "ellipse", "table", "mapview", "link", "field", "chart", "clip"].includes(state.tool)) {
       const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w = Math.abs(b[0] - a[0]), h = Math.abs(b[1] - a[1]);
       parts.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" class="draft" fill="none"/>`);
       if (state.tool === "table") {
@@ -2507,6 +2509,32 @@ function commitDrawnShape(a, b, tool = state.tool) {
   else if (tool === "link") finishDraw(linkOps(a, b));
   else if (tool === "chart") placeChart(a, b);
   else if (tool === "field") finishDraw(fieldOps(a, b));
+  else if (tool === "clip") placeClipRect(a, b);
+}
+
+// Clip rectangle: the selected top-level objects (or, with no selection, the top-level objects
+// the rectangle touches) move into one PUSH … POP group that starts with CLIPRECT.
+function placeClipRect(a, b) {
+  const x = Math.round(Math.min(a[0], b[0])), y = Math.round(Math.min(a[1], b[1]));
+  const w = Math.max(1, Math.round(Math.abs(b[0] - a[0]))), h = Math.max(1, Math.round(Math.abs(b[1] - a[1])));
+  const clip = ["CLIPRECT", [x, y], w, h];
+  const topLevel = id => /^c\d+\.o\d+$/.test(id) && onPage(id);
+  let ids = state.selected.filter(topLevel);
+  if (!ids.length) {
+    const r = { x, y, w, h };
+    for (const [id, box] of boxes(state.doc)) {
+      if (!topLevel(id) || !box) continue;
+      if (box.x < r.x + r.w && box.x + box.w > r.x && box.y < r.y + r.h && box.y + box.h > r.y) ids.push(id);
+    }
+  }
+  if (!ids.length) { setStatus("Nothing to clip."); return; }
+  snapshot();
+  const gid = groupIds(state.doc, ids);
+  const g = gid && resolve(state.doc, gid);
+  if (!g || g.op[0] !== "PUSH") { setStatus("Nothing to clip."); return; }
+  g.list.splice(g.index + 1, 0, clip);
+  state.selected = [gid];
+  refresh("Edited.");
 }
 
 

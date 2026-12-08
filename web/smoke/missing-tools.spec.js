@@ -54,3 +54,22 @@ test("Pie tool sits in the Lines and curves flyout next to Arc", async ({ page }
   const order = await page.locator('#tools .tool-group:has([data-tool="arc"]) [data-tool]').evaluateAll(els => els.map(e => e.dataset.tool));
   expect(order.indexOf("pie")).toBe(order.indexOf("arc") + 1);
 });
+
+test("Clip rectangle tool: drag over an object wraps it in a PUSH … POP group starting with CLIPRECT", async ({ page }) => {
+  await blank(page);
+  const m = await mapper(page);
+  const drag = async (a, b) => { await page.mouse.move(...m(...a)); await page.mouse.down(); await page.mouse.move(...m(...b), { steps: 5 }); await page.mouse.up(); };
+  await pickTool(page, "ellipse");
+  await drag([250, 200], [550, 350]);
+  await pickTool(page, "select");
+  await page.keyboard.press("Escape");
+  await pickTool(page, "clip");
+  await drag([300, 150], [500, 400]);
+  await expect(page.locator("#status")).toContainText("Edited");
+  const ops = await savedOps(page);
+  const at = ops.findIndex(o => o[0] === "CLIPRECT");
+  expect(at, JSON.stringify(ops)).toBeGreaterThan(0);
+  expect(ops[at - 1][0]).toBe("PUSH");
+  expect(ops[at].slice(1)).toEqual([[304, 152], 200, 248]);
+  expect(ops.some(o => o[0] === "ELLIPSE")).toBe(true);
+});

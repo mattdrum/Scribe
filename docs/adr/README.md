@@ -23,7 +23,7 @@ consequences. Once merged, a record is never edited to change the decision; a la
 
 ## Typography under review
 
-[Outline fonts (48 families: core FONT 20–39 plus optional packs 40–211, library 11)](proposed-outline-fonts.md) proposes pinned, open-licensed receiver-side families so new text can use real bold and italic without shipping font data on the air. Hershey ids 0–19 stay as they are and remain the fallback for tiny viewers. Nothing is allocated on the wire until Matthew confirms the recommended IDs.
+[Outline fonts (48 bundled families, FONT 20–211, library 11)](proposed-outline-fonts.md) proposes pinned, open-licensed receiver-side families so new text can use real bold and italic without shipping font data on the air. Hershey ids 0–19 stay as they are and remain the fallback for tiny viewers. Nothing is allocated on the wire until Matthew confirms the recommended IDs.
 
 ## Shared board under review
 

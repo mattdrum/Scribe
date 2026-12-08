@@ -21,6 +21,6 @@ Branch `docs/adr-outline-fonts`. Do not merge, tag or force-push.
 - [done] RFN rename: 10 families renamed "SCRIBE <Name>" in name tables (tools/rename_rfn_subsets.py), catalog display_name, licence notes. Ids unchanged; pins updated.
 - [done] Catalog: all families bundled, display names, missing_glyphs per family.
 - [done] Editor picker and contact sheet use display names, no pack tags.
-- [todo] ADR 0017 (stickers 12, maths 16) on its own branch; FLAG ADR note.
-- [todo] ADR §5a, size table (total bundled), release notes.
+- [done] ADR 0017 renumbered on branch docs/adr0017-library-renumber (9862082d); FLAG ADR note fixed.
+- [done] ADR §5a (bundled, 4.3 MiB total), release notes, licences page.
 - [todo] Budgets, CI, push.

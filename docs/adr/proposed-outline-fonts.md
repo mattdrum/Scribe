@@ -1,6 +1,6 @@
 # Proposed ADR — Outline fonts: pinned receiver-side families selected by FONT id
 
-**Status:** proposed for Matthew's decision. **Revision 2 (7 Dec 2026):** Matthew approved real fonts but asked for many more options. The table now has 48 families: a 5-family bundled core plus 4 optional packs (§5a). Matthew has already approved the direction ("go for it"): real outline fonts become the authoring default for text, and Hershey stays as the fallback for tiny viewers. **Nothing here is frozen on the wire until this ADR is accepted.** FONT ids 0–19, library 1, the decoder default (`FONT 0`) and the 1,281 template-payload budgets are unchanged. The ids, library 11 and capability bit named below are provisional. This PR ships a working prototype (Python renderer, pinned files, editor picker, tests and this contact sheet) so the decision can be judged on real output.
+**Status:** proposed for Matthew's decision. **Revision 3 (7 Dec 2026):** Matthew approved real fonts and asked for many more options, then said: "No optional packs. Include it all." All 48 families are bundled in library 11 (§5a). Reserved-font-name subsets are renamed "SCRIBE <Name>". Library numbering is settled: 11 fonts, 12 stickers, 16 math. Matthew has already approved the direction ("go for it"): real outline fonts become the authoring default for text, and Hershey stays as the fallback for tiny viewers. **Nothing here is frozen on the wire until this ADR is accepted.** FONT ids 0–19, library 1, the decoder default (`FONT 0`) and the 1,281 template-payload budgets are unchanged. The ids, library 11 and capability bit named below are provisional. This PR ships a working prototype (Python renderer, pinned files, editor picker, tests and this contact sheet) so the decision can be judged on real output.
 
 **Origin.** Matthew, on the hollow "bold" K4MBD lettering: "why is every scribe font a pen path? Why not real fonts?" Then: fonts should be "just a code you transmit as a modifier" — "Why would we draw them when we could just send plain text data with a font modifier?"
 
@@ -94,7 +94,7 @@ FONT is already `u id` (one ULEB byte for any id 0–127).
 | 28–31 | Noto Sans Mono | 28 | 29 | 30 → 28 | 31 → 29 |
 | 32–35 | Dancing Script | 32 | 33 | 34 → 32 | 35 → 33 |
 | 36–39 | Noto Sans Condensed | 36 | 37 | 38 | 39 |
-| 40–211 | 43 optional-pack families (see §5a); 40–127 one byte, 128+ two bytes | | | | |
+| 40–211 | 43 more bundled families (see §5a); 40–127 one byte, 128+ two bytes | | | | |
 | 212+ | free, append-only (§5a) | | | | |
 
 Noto Sans Mono and Dancing Script have no italic source. IDs 30, 31, 34 and 35 are **aliases** of the upright of the same weight, so a Bold+Italic click in the editor is always a valid id. A later face with a true italic can break the alias in a new library version; the id stays allocated.
@@ -114,9 +114,9 @@ ADR 0013 switch 4, already on the wire, is the template-level family override:
 
 Theme "weight" (a stroke width) is **not** overloaded as typographic bold when a FONT id is already a Bold face. When inferring bold from a Hershey id, the bold Hershey faces are 1, 3, 6, 8 and 10; the italic faces are 7 and 8. The helper is `scribe.outline.remap_font_id` / `apply_type_style`. Python template expansion applies it when switch 4 is present and is a no-op otherwise.
 
-## 5a. Expansion: 48 families, bundled core plus optional packs (revision 2)
+## 5a. Expansion: 48 families, all bundled (revision 3)
 
-Matthew approved real fonts but asked for many more choices than five. This revision keeps the five core families and their ids 20–39 exactly as they were. Their files and SHA-256 pins do not change. It adds **43 families in four optional packs**, which makes **48 families** in all. Every family is SIL OFL 1.1 or Apache 2.0, and every one is subset, built and pinned in this PR. **None of the sizes below are estimates.** They are measured from the shipped subsets.
+Matthew approved real fonts but asked for many more choices than five. Then he said: **"No optional packs. Include it all."** The outline library (library 11) therefore has **48 families**. All of them ship with every receiver that draws outlines, the way the core did before. Nothing is fetched or installed separately. The original five families keep ids 20–39. Every family is SIL OFL 1.1 or Apache 2.0, and every one is subset, built and pinned in this PR. **All sizes below are measured from the shipped subsets, not estimated.**
 
 ### Families by style
 
@@ -146,48 +146,64 @@ Single-weight or no-italic faces alias the missing styles to the nearest real fa
 - **Next free id: 212.** The space up to 16,383 (two ULEB bytes) leaves room for about 4,040 more families. Suggested growth bands: **212–1023** for further curated Latin families and **1024–2047** for script coverage (Noto Cyrillic, Greek, CJK and others). Above 2047 is reserved.
 - `scribe/fonts/outline-packs/catalog.json` is the id registry. `next_free` records the next free id.
 
-### Bundled core and optional packs
+### Bundled size
 
-| Set | Ids | Families / files | Subset TTFs | Download (tar.xz) | Bundled? |
-|---|---|---|---:|---:|---|
-| **core** (`outline-v1`) | 20–39 | 5 / 16 | 441 KB | 178 KB | **yes, in every full receiver** |
-| text (sans, serif, mono) | 40–91 | 13 / 52 | 1,977 KB | 736 KB | optional |
-| display (condensed, slab, rounded, display) | 92–143 | 13 / 33 | 1,019 KB | 413 KB | optional |
-| script (script, handwriting) | 144–167 | 6 / 8 | 318 KB | 152 KB | optional |
-| specialty (stencil, typewriter, pixel, technical) | 168–211 | 11 / 23 | 730 KB | 294 KB | optional |
-| all four packs | 40–211 | 43 / 116 | 4,044 KB | 1,564 KB | |
+The directories are style groups inside the one library. They are a convenience for building, not separately installable packs.
 
-All files use the same Latin-plus-symbols subset as the core. Each pack directory also carries a manifest of 15–53 KB and full licence texts. Merriweather, at 496 KB for four files because of its opsz/wdth outlines, is the largest family. Dropping it would cut the text pack by a quarter.
+| Style group (directory) | Ids | Families / files | Subset TTFs | tar.xz |
+|---|---|---|---:|---:|
+| original five (`outline-v1/`) | 20–39 | 5 / 16 | 442 KB | 172 KB |
+| reading faces: sans, serif, mono (`outline-packs/text/`) | 40–91 | 13 / 52 | 1,978 KB | 720 KB |
+| condensed, slab, rounded, display (`outline-packs/display/`) | 92–143 | 13 / 33 | 1,019 KB | 398 KB |
+| script, handwriting (`outline-packs/script/`) | 144–167 | 6 / 8 | 318 KB | 147 KB |
+| stencil, typewriter, pixel, technical (`outline-packs/specialty/`) | 168–211 | 11 / 23 | 730 KB | 282 KB |
+| **total bundled with every full receiver** | **20–211** | **48 / 132** | **4,487 KB (4.3 MiB)** | **1,698 KB** |
 
-Receivers fetch or install packs. Nothing about a pack is on the air: a card names only the id. A receiver that has the core but not the pack draws Hershey and shows a notice naming the family and the pack. The editor labels pack families "(text pack)" and so on, so the author knows the face may not be on every receiver.
+Every file uses the same Latin-plus-symbols subset. Manifests and full licence texts add about 0.4 MB uncompressed. Merriweather is the largest family, at 496 KB for four files. By Matthew's decision it stays.
+
+The directory name `outline-packs/` is historical. Every file in it is bundled and pinned like the original five.
 
 ### Fallback and Lite
 
 1. Ids 0–19: Hershey, as today.
-2. Id 20 or more, with the face installed and its pin matching: draw the outline.
+2. Id 20 or more, with the bundled face present and its pin matching: draw the outline.
 3. **Every other id of 20 or more falls back visibly to Hershey.** The notice is shown once per picture and depends on the case:
-   - pack not installed: *"Drawn with the built-in stroke font (Inter is in the optional 'text' font pack, which is not installed on this receiver)."*
+   - bundled file missing, for example from a damaged install: *"Drawn with the built-in stroke font (the Inter font file is missing from this receiver)."*
    - unallocated id, for example 212 or 5000: *"(FONT 212 is not a known outline font)"*
    - pin mismatch: the existing pin notice
    - **Lite receiver:** *"(Lite receivers use Hershey only)"*
    
    The nearest Hershey face is recorded per family in the catalog: serif and slab use 5–8, script and handwriting use 9–10, and everything else uses 0–1.
-4. **Lite receivers use Hershey only.** This applies to the profile in `scribe-02/lite/08-lite-profile.md`. They never load the core or any pack, so the outline cost on a Lite receiver is 0 bytes. In the prototype, `SCRIBE_RECEIVER_PROFILE=lite` or `outline.set_receiver_profile("lite")` selects this. `SCRIBE_FONT_PACKS=none|all|text,script` simulates which packs are installed.
+4. **Lite receivers use Hershey only.** This applies to the profile in `scribe-02/lite/08-lite-profile.md`. They never load library 11, so its cost on a Lite receiver is 0 bytes. In the prototype, `SCRIBE_RECEIVER_PROFILE=lite` or `outline.set_receiver_profile("lite")` selects this.
 
 Before this revision, unknown ids of 40 or more fell silently to font 0. Now they produce a notice, as the brief asks. Hershey's own behaviour, mapping unknown ids to font 0, is unchanged.
 
 ### Pins and licences
 
-- Each pack manifest pins every shipped file by SHA-256 and byte count. It also pins each source file (the Google Fonts variable or static font) by SHA-256, unique name and version, and records the axes used. The loader refuses a file that does not match its pin.
-- Each source records its licence (`OFL-1.1` or `Apache-2.0`), its copyright line and any **Reserved Font Name**. Full licence texts are in `scribe/fonts/outline-packs/<pack>/licenses/`. Credits appear in `web/licenses.html`, not on the card.
-- **RFN note.** Lora, Merriweather, Source Sans 3 and Source Code Pro (RFN "Source"), Comfortaa, Lobster, Allerta, Press Start 2P, Orbitron and Dancing Script declare Reserved Font Names. Subsetting is a modification under OFL. The subsets keep their original names, as Google Fonts' own subsets do. If Matthew wants zero RFN risk, the fix is to rename those subsets, for example "SCRIBE Lora". Their pins would change, but their ids would not. This is listed in §14.
-- Rebuild: `python tools/build_outline_font_packs.py`. It does not touch the core. Regenerate the editor table with `python tools/gen_outline_fonts_js.py`.
+- Each group manifest pins every shipped file by SHA-256 and byte count. It also pins each source file (the Google Fonts variable or static font) by SHA-256, unique name and version, and records the axes used. The loader refuses a file that does not match its pin.
+- Each source records its licence (`OFL-1.1` or `Apache-2.0`), its copyright line and any **Reserved Font Name**. Full licence texts are in `scribe/fonts/outline-v1/licenses/` and `scribe/fonts/outline-packs/<group>/licenses/`. Credits appear in `web/licenses.html`, not on the card.
+- **Reserved Font Names, renamed (Matthew's decision).** Ten families declare an OFL Reserved Font Name: Dancing Script, Lora, Merriweather, Source Sans 3 and Source Code Pro (RFN "Source"), Comfortaa, Lobster, Allerta Stencil, Press Start 2P and Orbitron. Because subsetting is a modification under OFL, these subsets are renamed **"SCRIBE <Name>"**, for example "SCRIBE Lora". The rename covers the font name table (family, full, PostScript, unique-id and typographic names), the catalog `display_name`, the editor picker and a note in each family's licence file. Ids are unchanged. The pins in the manifests are updated to the renamed files. Script: `tools/rename_rfn_subsets.py`, which is idempotent.
+- **Missing glyphs.** Each catalog family lists the subset characters it lacks (`missing_glyphs`). Those characters are drawn with Hershey font 0 at the same cap height. Most families lack only a few arrows or maths symbols. Allerta Stencil (64 missing, including `# ^ _ { } ~`), Orbitron (57, including `^`) and Rajdhani (27) have the largest gaps.
+- Rebuild: `python tools/build_outline_font_packs.py`, then `python tools/rename_rfn_subsets.py` and `python tools/update_outline_catalog.py`. These do not touch the original five. Regenerate the editor table with `python tools/gen_outline_fonts_js.py`.
 
 ### Numbering (0.2 plan)
 
-The library and capability bit follow `/workspace/scribe-02/01-numbering-plan.md`: **library 11** `outline-fonts` covers the core and all packs, with one library and packs as sub-sets of it. The capability bit is **advisory 2^21**, unset by default, and is not in libset 1. The library hash covers the core only, so installing a pack does not change a stream's `REQLIB`. A per-pack hash is available from its manifest if a later revision wants `REQLIB` per pack.
+The library and capability bit follow `/workspace/scribe-02/01-numbering-plan.md`: **library 11** `outline-fonts` holds all 48 families, and **advisory capability bit 2^21** is unset by default. Library 11 is not in libset 1.
 
-**Open: library number collision.** The 0.2 plan says "library 11/12 outline fonts". However, the ADR 0017 draft also claims library 11 (stickers) and 12 (math), and the FLAG ADR notes that outline fonts were expected to move to 12. 13 is decided for flags. This PR uses 11, as instructed. Matthew must choose which draft keeps 11 before either merges.
+Library numbering is settled by the PM (7 Dec 2026):
+
+| Library | Owner |
+|---|---|
+| 11 | outline fonts (this ADR) |
+| 12 | stickers (ADR 0017, moved from 11) |
+| 13 | flags |
+| 14 | tunes |
+| 15 | 3D objects |
+| 16 | math (ADR 0017, moved from 12) |
+
+The ADR 0017 text is updated on branch `docs/adr0017-library-renumber`, and the FLAG ADR note is updated in this PR. Both are docs-only.
+
+The library 11 hash in the prototype still covers only the original five (`outline-v1`). Folding the other 43 families into the hash is a follow-up, listed in §14.
 
 ## 6. Core family set, licences and pinning
 
@@ -200,7 +216,7 @@ Recommended set (all SIL Open Font License 1.1; no Apache face is required for t
 | Mono | Noto Sans Mono | 2.014 | Matches switch 4 "mono" and the theme `mono` style. No italic; ids 30–31 alias (JetBrains Mono, also OFL, is the alternative if a true italic is wanted later). |
 | Script | Dancing Script | 2.001 | A handwriting face for the theme `script` style. No italic; ids 34–35 alias. |
 | Condensed | Noto Sans, width 75 | 2.015 | Matches switch 4 "condensed". |
-| Slab, display and more | optional packs | — | See §5a: 43 more families in ids 40–211. |
+| Slab, display and more | bundled | — | See §5a: 43 more families in ids 40–211. |
 
 Each shipped file is a **static Latin+symbols subset** (Basic Latin, Latin-1, typographic punctuation, and the SPEC symbols `° ± ⌀ Ω λ`, plus a short currency/math set). Ligatures are dropped so a string's width is glyph advances plus pair kerning only. Hinting is stripped. The sixteen files plus the manifest total about **468 KB**. A full unsubset Noto Sans variable font is ~2 MB per face; we do not ship those.
 
@@ -247,7 +263,7 @@ viewer-minimal: no change. It may ignore ids 20–39 the way it already ignores 
 | Python reference | Implemented in this PR (`scribe/scribe/outline.py`). Filled paths via fontTools, no fontconfig. | 468 KB of files; fontTools is already a dependency. |
 | Desktop / web / Android apps (Rust) | Port after acceptance. Until then, the Pages WASM preview still strokes Hershey for ids 20–39 (it already clamps unknown ids to 0). The editor picker still *writes* the right id, so a card opened in the Python renderer or a later Rust build looks as designed. | Same 468 KB in the app bundle. A `ttf-parser` (or equivalent) plus a fill path is the work. |
 | viewer-minimal / microcontroller / **Lite** | Hershey only; never loads the core or packs. Visible fallback notice. | 0 bytes. |
-| Full receiver with packs | Core bundled; packs fetched or installed on demand. | +152 KB to +736 KB per pack (tar.xz), 1.56 MB for all four. |
+| Full receiver (all 48 families bundled) | Ships library 11 in full. | 4.3 MiB subset TTFs (1.7 MB tar.xz). |
 | Plotter / stroke-only output | May keep Hershey even when the table is present, but only if it still reports the outline capability as unsupported and shows the notice. Widths will differ. | 0 bytes. |
 
 ## 11. Editor UX
@@ -282,13 +298,14 @@ The direction is already approved. These are the concrete choices this draft rec
 
 1. **Authoring default FONT 20, decoder default stays FONT 0 (recommended).** Existing cards do not move. The alternative — remapping 0–19 or changing the decoder default — would break V1.
 2. **Ids 20–39 in blocks of four (Regular / Bold / Italic / Bold Italic), no new style opcode (recommended).** This is how Hershey already encodes style, and it costs 0 extra bytes.
-3. **The five-family core (approved) plus the 43-family pack catalogue in §5a (recommended).** Core stays bundled; packs are optional installs. Open choices: drop Merriweather to shrink the text pack; rename RFN subsets (Lora, Merriweather, Source Sans 3, Source Code Pro, Comfortaa, Lobster, Allerta Stencil, Press Start 2P, Orbitron, Dancing Script) to remove any OFL Reserved Font Name question.
-4. **Library 11, not library 1 v2, and not in libset 1 (recommended).** Pin by SHA-256. A later pack version, not this PR, can point themes at the new ids.
+3. **48 families, all bundled (decided by Matthew).** There are no optional packs. Merriweather stays. The ten RFN families are renamed "SCRIBE <Name>". Missing glyphs fall back to Hershey and are listed in the catalog.
+4. **Library 11, not library 1 v2, and not in libset 1 (decided; stickers move to 12, math to 16).** Pin by SHA-256. A later pack version, not this PR, can point themes at the new ids.
 5. **Advisory capability bit 2^21, unset by default (recommended).** Same pattern as the other recent additions. 2^20 is left for LBOX.
 6. **Implement ADR 0013 switch 4 against this table (recommended, and done in the Python prototype).** That is the existing mechanism, not a parallel one.
 7. **Visible Hershey fallback, never a rejection (recommended).** Missing characters fall back to Hershey, then to the existing "any receiver font" rule.
-8. **Port the Rust / WASM / desktop renderer in a follow-up PR (recommended).** This PR is the Python reference, the pins, the editor picker and the ADR. The Pages preview will still show Hershey until that port lands.
+8. **Port the Rust / WASM / desktop renderer in a follow-up PR (decided: follow-up, not now).** Rust and web still draw Hershey for outline ids. Python draws all 48 families. This PR is the Python reference, the pins, the editor picker and the ADR. The Pages preview will still show Hershey until that port lands.
 9. **Do not rebuild the starter pack or touch the 1,281 budgets in this PR (recommended).** Rebuild themes to outline IDs in a later pack version after acceptance.
+10. **Library 11 hash over all 48 families (follow-up).** The prototype hash still covers the original five.
 
 ## 15. Reproducing the numbers
 

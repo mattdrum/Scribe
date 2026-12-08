@@ -8,7 +8,8 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Under review
 
-- Proposed outline fonts (library 11, advisory bit 2^21): 48 pinned OFL/Apache families with real bold and italic — a bundled 5-family core (FONT 20–39: Noto Sans / Serif / Mono, Dancing Script, Noto Sans Condensed) plus optional text, display, script and specialty packs (FONT 40–211); missing packs and Lite receivers fall back visibly to Hershey; as the authoring default for new text. Hershey ids 0–19 and the decoder default are unchanged. Tiny viewers fall back to the nearest Hershey face. [ADR draft](docs/adr/proposed-outline-fonts.md).
+- Proposed outline fonts (library 11, advisory bit 2^21): 48 pinned OFL/Apache families with real bold and italic, all bundled with every receiver that draws outlines (FONT 20–211; about 4.3 MiB of subsets). Ten families with Reserved Font Names ship as "SCRIBE <Name>". Hershey ids 0–19 and the decoder default are unchanged; unknown ids, pin failures and Lite receivers fall back visibly to Hershey. [ADR draft](docs/adr/proposed-outline-fonts.md).
+- Docs only: library numbers settled — 11 outline fonts, 12 stickers (ADR 0017, was 11), 13 flags, 14 tunes, 15 3D objects, 16 math (ADR 0017, was 12). ADR 0017 text updated on `docs/adr0017-library-renumber`; the FLAG ADR note updated to match.
 
 - Lexicon subs 7+, reserved dimension kinds and PARAM keys, and equipment form 3 carry skippable lengths. Receivers can resume at the next segment, dimension or item.
 

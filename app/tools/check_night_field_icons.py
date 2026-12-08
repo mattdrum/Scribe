@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Confirm Night Field icon files match the 613a28e masters.
+"""Confirm Night Field icon files match the 7213aa8 masters.
 
 Stdlib only. Checks sizes, color type, the adaptive safe zone, and that every
 output hash in crop-report.json still matches the file on disk. Master hashes
@@ -49,11 +49,13 @@ ANDROID = {
     "mipmap-xxxhdpi": (192, 432),
 }
 
-# SHA-256 of the artwork files at 613a28e9d8b214a24d3efda7694671be6888eecc.
-MASTERS_COMMIT = "613a28e9d8b214a24d3efda7694671be6888eecc"
+# SHA-256 of the artwork files at 7213aa88.
+# That commit gives the SCRIBE pen the same pen art as QUILL, on top of the
+# spine-in-front weave. PNG exports that commit did not redraw keep their bytes.
+MASTERS_COMMIT = "7213aa8851aa9a191af4d77bbe9fb6178f56f2dd"
 MASTERS = {
-    "docs/media/night-field/identity/scribe-icon/design.svg": "1730e4d01074493fb04ea7d62bf780d5a31debf3e8811c92e89fd4ed87c5214d",
-    "docs/media/night-field/identity/scribe-icon/design-small.svg": "471e1369e3c6a88b0b09d16da343ccbda687d3dc7c987747d04ba6ef2ad89c45",
+    "docs/media/night-field/identity/scribe-icon/design.svg": "18782bd7ff547c2c21f7ee003fa636f180e6bc88e0629180ef112be67f9c7aa0",
+    "docs/media/night-field/identity/scribe-icon/design-small.svg": "b7e79f27b1f69170110e4ed13b03090374c8768eb38c41e7a0b319994db9ec64",
     "docs/media/night-field/identity/scribe-icon/icon-16.png": "90acd28d02795328e40be66be5c2ec253775b5b6309fce0af0132037fd9832f5",
     "docs/media/night-field/identity/scribe-icon/icon-24.png": "bfed954b4677ecad4658894ebbbea244c623c6744fb8f4411c0109927d7c0a67",
     "docs/media/night-field/splash/scribe-startup-desktop/scribe-startup-desktop.png": "bd2b6f2c6e68441f02201dd7eb2f14da13cac5d6dbf5531bf028da40a97b5672",

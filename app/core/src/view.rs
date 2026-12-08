@@ -3346,9 +3346,14 @@ impl Interp {
                 self.palette(op);
             }
         }
+        // Paint 0 is "none", so the paper stays the default white; a missing slot reads as white too.
         self.bg = {
-            let (r, g, b, _) = self.color_of(bg);
-            (r, g, b)
+            let slot = bg.checked_sub(1);
+            match slot.and_then(|slot| self.slots.get(&slot)) {
+                Some(Slot::C(r, g, b, _)) => (*r, *g, *b),
+                Some(_) => { let (r, g, b, _) = self.color_of(bg); (r, g, b) }
+                None => (255, 255, 255),
+            }
         };
         self.st = St::fresh();
         // Probe the slot map without materializing a second gradient. shape()

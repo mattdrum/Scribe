@@ -36,7 +36,7 @@ export const LIB10 = [
   [560, "atv"],
 ];
 
-const DRAW = new Set(["MOVE", "LINE", "RECT", "RRECT", "CIRCLE", "ELLIPSE", "ARC", "TEXT", "POLYLINE", "POLYGON", "USE", "QR", "CHART", "IMAGE", "GEOMARK", "GEOPATH", "XOP", "M3_DRAW"]);
+const DRAW = new Set(["MOVE", "LINE", "RECT", "RRECT", "CIRCLE", "ELLIPSE", "ARC", "TEXT", "POLYLINE", "POLYGON", "USE", "QR", "CHART", "IMAGE", "GEOMARK", "GEOPATH", "XOP", "M3_DRAW", "TABLE", "MAPVIEW", "SCHEM"]);
 
 export function blankDoc(w = 800, h = 500) {
   return {
@@ -244,7 +244,9 @@ export function summary(op) {
   if (n === "ELLIPSE") return `${op[2]}×${op[3]}`;
   if (n === "TRANSLATE") return `${op[1]}, ${op[2]}`;
   if (n === "ROTATE") return `${((op[1] || 0) / 1024 * 360).toFixed(0)}°`;
-  if (n === "STROKE" || n === "FILL" || n === "WIDTH" || n === "TSIZE" || n === "TCOLOR") return String(op[1]);
+  if (n === "STROKE" || n === "FILL" || n === "WIDTH" || n === "TSIZE" || n === "TCOLOR" || n === "FONT" || n === "TALIGN" || n === "COLOR" || n === "COLORA" || n === "CAPJOIN" || n === "DASHOFF") return String(op[1]);
+  if (n === "DASH") return (op[1] || []).join(" ") || "solid";
+  if (n === "MARKERS") return `${op[1]} ${op[2]} ${op[3]}`;
   if (n === "QR") return String(op[4] || "").slice(0, 18);
   if (n === "GEOMARK") return String(op[4] || "pin");
   if (n === "CHART") return `${op[2]}×${op[3]}`;
@@ -333,7 +335,7 @@ export function measureProjections(doc,receiver,seconds=0){
   }
   for(const [op,box] of measured)projectionBoxes.set(op,box);
 }
-function cornersOf(op, m) {
+function cornersOf(op, m, text = { size: 14, align: 0 }) {
   const n = op[0];
   const pts = [];
   const put = (x, y) => pts.push(apply(m, x, y));
@@ -351,10 +353,34 @@ function cornersOf(op, m) {
     const [x, y] = op[1];
     const r = op[2] || 8;
     put(x - r, y - r); put(x + r, y + r);
-  } else if (n === "LINE" || n === "MOVE" || n === "TEXT") {
+  } else if (n === "TEXT" || n === "FIELD") {
+    // Text sits on its baseline: cover the glyphs above it so a click on the
+    // letters selects the run.
+    // Size and alignment come from the TSIZE and TALIGN in force, so large text is as easy to pick as small.
     const [x, y] = op[1];
-    const pad = n === "TEXT" ? Math.max(12, (op[2] || "").length * 8) : 6;
-    put(x, y); put(x + (n === "TEXT" ? pad : 0), y + (n === "TEXT" ? 4 : 0));
+    const size = Math.max(8, text.size || 14), align = text.align || 0;
+    const w = n === "TEXT" ? Math.max(12, String(op[2] || "").length * Math.max(8, size * 0.6)) : 48;
+    const left = (align & 3) === 1 ? x - w / 2 : (align & 3) === 2 ? x - w : x;
+    const above = align >> 2 ? size / 2 : Math.max(14, size * 0.8), below = align >> 2 ? size / 2 : Math.max(4, size * 0.25);
+    put(left, y - above); put(left + w, y + below);
+  } else if (n === "LINE" || n === "MOVE") {
+    const [x, y] = op[1];
+    put(x, y);
+  } else if (n.startsWith("P_")) {
+    // Path segments: the control points bound the curve.
+    const walk = v => {
+      if (!Array.isArray(v)) return;
+      if (v.length === 2 && typeof v[0] === "number" && typeof v[1] === "number") put(v[0], v[1]);
+      else v.forEach(walk);
+    };
+    op.slice(1).forEach(walk);
+  } else if (n === "PIE") {
+    const [x, y] = op[1];
+    const r = op[2] || 8;
+    put(x - r, y - r); put(x + r, y + r);
+  } else if (n === "LINK") {
+    const [x, y] = op[1];
+    put(x, y); put(x + (op[2] || 8), y + (op[3] || 8));
   } else if (n === "POLYLINE" || n === "POLYGON") {
     for (const p of op[1] || []) put(p[0], p[1]);
   } else if (n === "USE") {
@@ -368,6 +394,10 @@ function cornersOf(op, m) {
   } else if (n === "MAPVIEW") {
     const [x, y] = op[1];
     put(x, y); put(x + op[2], y + op[3]);
+  } else if (n === "TABLE") {
+    const [x, y] = op[1], t = op[2] || [];
+    const w = (t[1] || []).reduce((a, b) => a + (Number(b) || 0), 0), h = (Number(t[2]) || 0) * ((t[3] || []).length || 1);
+    put(x, y); put(x + w, y + h);
   } else if (n === "XOP") {
     const lin = linPoints(op[2] && op[2].$hex);
     for (const p of lin) put(p[0], p[1]);
@@ -429,8 +459,9 @@ export function boxes(doc) {
   return map;
 }
 
-function measure(ops, m, idBase, map, poses) {
+function measure(ops, m, idBase, map, poses, text = { size: 14, align: 0 }) {
   const stack = [];
+  text = { ...text };
   for (let i = 0; i < ops.length; i++) {
     const op = ops[i];
     const id = `${idBase}${i}`;
@@ -439,7 +470,7 @@ function measure(ops, m, idBase, map, poses) {
       stack.push(m.slice());
       const [a, b] = span(ops, i);
       const child = new Map();
-      measure(ops.slice(a + 1, b - 1), m.slice(), `${id}.b`, child, poses);
+      measure(ops.slice(a + 1, b - 1), m.slice(), `${id}.b`, child, poses, text);
       let box = null;
       for (const value of child.values()) box = union(box, value);
       if (box) map.set(id, box);
@@ -449,6 +480,8 @@ function measure(ops, m, idBase, map, poses) {
       continue;
     }
     if (n === "POP") continue;
+    if (n === "TSIZE") { text.size = op[1]; continue; }
+    if (n === "TALIGN") { text.align = op[1]; continue; }
     if (n === "OBJ" && poses?.has(op[1])) {
       const [tx=0, ty=0, turn=0, scale=256, opacity=255, visible=1] = poses.get(op[1]);
       // PUSH/POP scopes the object's transform and visibility in the receiver.
@@ -464,9 +497,9 @@ function measure(ops, m, idBase, map, poses) {
     } else if (n === "SCALE") m = mul(m, [(op[1] || 256) / 256, 0, 0, (op[2] || 256) / 256, 0, 0]);
     else if (n === "SYMDEF" || n === "REPEAT") {
       const body = bodyOf(op);
-      if (body) measure(body, m.slice(), `${id}.b`, map, poses);
+      if (body) measure(body, m.slice(), `${id}.b`, map, poses, text);
     } else {
-      const box = cornersOf(op, m);
+      const box = cornersOf(op, m, text);
       if (box) map.set(id, box);
     }
   }
@@ -480,12 +513,15 @@ function union(a, b) {
   return { x, y, w: r - x, h: bo - y };
 }
 
-export function hitStack(doc, x, y, hidden) {
+// `pad` is the hit tolerance in drawing units (the editor passes about six
+// screen pixels at the current zoom), so thin lines and small marks stay easy
+// to pick.
+export function hitStack(doc, x, y, hidden, pad = 4) {
   return [...boxes(doc)].reverse().filter(([id, box]) => {
     const hit=resolve(doc,id);
     if(!hit || hit.chunk.type!=="D" || hidden.has(id))return false;
     if(id.includes(".b") && (hit.op[0]!=="M3_DRAW" || [...hidden].some(parent=>id.startsWith(parent+"."))))return false;
-    return x >= box.x - 4 && y >= box.y - 4 && x <= box.x + box.w + 4 && y <= box.y + box.h + 4;
+    return x >= box.x - pad && y >= box.y - pad && x <= box.x + box.w + pad && y <= box.y + box.h + pad;
   }).map(([id]) => id);
 }
 
@@ -564,7 +600,7 @@ function shiftOps(ops, dx, dy) {
   for (const op of ops) {
     const n = op[0];
     if (n === "TRANSLATE") { op[1] += dx; op[2] += dy; }
-    else if (["MOVE", "LINE", "TEXT", "RECT", "RRECT", "CIRCLE", "ELLIPSE", "ARC", "QR", "CHART", "IMAGE", "MAPVIEW"].includes(n)) {
+    else if (["MOVE", "LINE", "TEXT", "RECT", "RRECT", "CIRCLE", "ELLIPSE", "ARC", "QR", "CHART", "IMAGE", "MAPVIEW", "TABLE"].includes(n)) {
       op[1][0] += dx; op[1][1] += dy;
     } else if (n === "USE" || n==="M3_DRAW") { op[2][0] += dx; op[2][1] += dy; }
     else if (n === "POLYLINE" || n === "POLYGON") op[1].forEach((p) => { p[0] += dx; p[1] += dy; });
@@ -769,6 +805,21 @@ function scaleOp(op, sx, sy) {
     op[1].forEach((p) => { p[0] = Math.round(p[0] * sx); p[1] = Math.round(p[1] * sy); });
   } else if (n === "QR") {
     op[2] = Math.max(1, Math.round(op[2] * (sx + sy) / 2));
+  } else if (n === "TABLE" && Array.isArray(op[2])) {
+    op[1][0] = Math.round(op[1][0] * sx);
+    op[1][1] = Math.round(op[1][1] * sy);
+    op[2][1] = op[2][1].map((w) => Math.max(8, Math.round(w * sx)));
+    op[2][2] = Math.max(6, Math.round(op[2][2] * sy));
+  } else if (n.startsWith("P_")) {
+    // Path points stay on the even quantum the path coder expects.
+    const walk = (v) => {
+      if (!Array.isArray(v)) return;
+      if (v.length === 2 && typeof v[0] === "number" && typeof v[1] === "number") {
+        v[0] = Math.round((v[0] * sx) / 2) * 2;
+        v[1] = Math.round((v[1] * sy) / 2) * 2;
+      } else v.forEach(walk);
+    };
+    op.slice(1).forEach(walk);
   }
 }
 
@@ -803,17 +854,22 @@ export function nudge(doc, ids, dx, dy) {
     const slice = hit.list.slice(a, b);
     const tr = slice.find((op) => op[0] === "TRANSLATE");
     if (tr && slice[0][0] === "PUSH") { tr[1] += dx; tr[2] += dy; }
+    else if (slice[0][0] === "PUSH" && slice.some((op) => op[0].startsWith("P_"))) {
+      // Freehand and other path groups move by gaining a group offset, so
+      // every curve segment moves together without rewriting its points.
+      hit.list.splice(a + 1, 0, ["TRANSLATE", dx, dy]);
+    }
     else shiftOps(slice, dx, dy);
   }
 }
 
 export function reorder(doc, id, dir) {
   const hit = resolve(doc, id);
-  if (!hit || hit.list !== hit.chunk.ops) return;
+  if (!hit || hit.list !== hit.chunk.ops) return false;
   const [a, b] = span(hit.list, hit.index);
   const ops = hit.list;
   if (dir < 0) {
-    if (a === 0) return;
+    if (a === 0) return false;
     let prev = a - 1;
     if (ops[prev][0] === "POP") {
       for (let i = prev; i >= 0; i--) if (ops[i][0] === "PUSH" && span(ops, i)[1] - 1 === prev) { prev = i; break; }
@@ -821,12 +877,13 @@ export function reorder(doc, id, dir) {
     const block = ops.splice(a, b - a);
     ops.splice(prev, 0, ...block);
   } else {
-    if (b >= ops.length) return;
+    if (b >= ops.length) return false;
     const after = span(ops, b);
     const dest = after[1] - (b - a);
     const block = ops.splice(a, b - a);
     ops.splice(dest, 0, ...block);
   }
+  return true;
 }
 
 export function filterHidden(doc, hidden) {
@@ -876,7 +933,7 @@ export function lonLat(map, x, y) {
 }
 
 export function defaultMap(at) {
-  return ["MAPVIEW", [at[0], at[1]], 640, 400, Math.round(36.6e5), Math.round(-83.2e5), Math.round(35.9e5), Math.round(-82.2e5), 0, 0];
+  return ["MAPVIEW", [at[0], at[1]], 640, 400, 4175000, -7286000, 4163000, -7260000, 0, 0];
 }
 
 const SYMBOL = 0.18;

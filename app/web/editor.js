@@ -565,7 +565,7 @@ function ensureMap(at) {
   for (const { c } of drawChunks()) {
     for (const op of c.ops || []) if (op[0] === "MAPVIEW") return op;
   }
-  const op = ["MAPVIEW", [at[0], at[1]], 640, 400, Math.round(36.6e5), Math.round(-83.2e5), Math.round(35.9e5), Math.round(-82.2e5), 0, 1];
+  const op = ["MAPVIEW", [at[0], at[1]], 640, 400, 4175000, -7286000, 4163000, -7260000, 0, 1];
   ops().push(op);
   return op;
 }

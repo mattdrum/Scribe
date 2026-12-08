@@ -1,4 +1,5 @@
 import {test, expect} from "@playwright/test";
+import { openAdvanced } from "./tool-helper.mjs";
 import {readFileSync} from "node:fs";
 
 const hero = readFileSync(new URL("../samples/landing-qsl.sbrd", import.meta.url));
@@ -27,7 +28,7 @@ test("first phone screen shows the entire QSL and its byte count before either l
     const panel = page.locator("#" + id);
     await expect(panel).toHaveJSProperty("open", false);
     expect((await panel.boundingBox()).y).toBeGreaterThan(y + height);
-    await panel.locator("summary").click();
+    await panel.locator(":scope > summary").click();
     await expect(panel).toHaveJSProperty("open", true);
   }
 });
@@ -129,10 +130,10 @@ for (const mobile of [false,true]) {
     await page.getByLabel("Card design").selectOption("5");
     const compact = await saved(page);
     await page.locator("#fill-form").click();
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
-    await expect(page.locator("#view")).toBeFocused();
-    await expect(page.locator('#tools [data-tool="select"]')).toBeInViewport();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator("#qso-form")).toBeVisible();
+    await expect(page.locator("#qso-form :focus")).toHaveCount(1);
+    await expect(page.locator("#qso-form")).toContainText(/callsign|RST|QTH|grid/i);
     expect(await saved(page)).toEqual(compact);
   });
 }
@@ -145,6 +146,7 @@ test("selection, history and reset share their command and shortcut state", asyn
   await expect(group).toHaveAttribute("title", /two or more.*Ctrl\/Cmd\+G/);
   await expect(reset).toBeHidden();
   // Two independent drawing rows in the same chunk of the received QSL.
+  await openAdvanced(page);
   const rows = page.locator("#tree button.node-line").filter({hasText:/TEXT/});
   await rows.nth(0).click();
   await expect(group).toBeDisabled();

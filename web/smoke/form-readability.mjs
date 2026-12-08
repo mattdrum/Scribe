@@ -3,6 +3,9 @@ import {expect} from "@playwright/test";
 // The same writing surface runs in Pages, Tauri desktop and Android System WebView.
 export async function checkFormPaper(page) {
   const dialog = page.getByRole("dialog", {name:"Form data entry"});
+  // On a phone the Template library holding Fill form data starts collapsed.
+  const templates = page.locator("#qso-library > summary");
+  if (!await page.locator("#fill-form").isVisible() && await templates.count()) await templates.click();
   await page.locator("#fill-form").click();
   await dialog.getByLabel("Form record").selectOption("new-1");
   const apply = dialog.getByRole("button", {name:"Apply form data"});

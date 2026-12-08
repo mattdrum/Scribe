@@ -8,6 +8,12 @@ const commands = {
   duplicate: ["Duplicate the selected objects", "Select an object", "Ctrl/Cmd+D"],
   delete: ["Delete the selected objects", "Select an object", "Delete or Backspace"],
   del: ["Delete the selected object", "Select an object", "Delete or Backspace"],
+  cut: ["Cut the selection to this page's clipboard", "Choose Edit and select an object", "Ctrl/Cmd+X"],
+  copy: ["Copy the selection to this page's clipboard", "Choose Edit and select an object", "Ctrl/Cmd+C"],
+  paste: ["Paste a copy of the clipboard", "Copy or cut an object first", "Ctrl/Cmd+V"],
+  share: ["Share the .sbrd file by email, chat or another app", "Open a valid card"],
+  "select-all": ["Select every object on this page", "Choose Edit first", "Ctrl/Cmd+A"],
+  "swap-colors": ["Swap stroke and fill colours", "", "X"],
   back: ["Move the selection backward", "Select an object with an earlier neighbour", "["],
   forward: ["Move the selection forward", "Select an object with a later neighbour", "]"],
   symbol: ["Make a symbol from the selection", "Select objects in one drawing chunk with a free symbol ID"],
@@ -53,7 +59,7 @@ const drawing = {select:"Select and move an object", pan:"Pan the card", line:"D
   path:"Place path points", polyline:"Place line segments", arc:"Place the arc centre, start and end",
   text:"Place text on the card", icon:"Place a library symbol", image:"Place the selected image",
   chart:"Place a chart", qr:"Place a QR code", pin:"Place a map pin", dim:"Measure between two points",
-  part:"Place a schematic component"};
+  part:"Place a schematic component", fill:"Fill the tapped shape with the fill colour"};
 const previous = new WeakMap();
 function describe(button) {
   const last = previous.get(button);
@@ -64,7 +70,8 @@ function describe(button) {
     (button.closest(".quill-compose") ? "Start replay, choose a station and write a message" :
       button.hasAttribute("data-open-file") ? "Wait for the reader to load" : "Open a valid card and complete the required fields") :
     original || drawing[button.dataset.tool] || action || label;
-  const title = (button.disabled ? label + " — " : "") + explanation + " (" + (shortcut || "Enter or Space when focused") + ")";
+  const keys = shortcut || button.dataset.shortcut;
+  const title = (button.disabled ? label + " — " : "") + explanation + (keys ? " (" + keys + ")" : "");
   previous.set(button, {original, title});
   if (button.title !== title) button.title = title;
   button.setAttribute("aria-disabled", String(button.disabled));

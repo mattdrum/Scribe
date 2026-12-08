@@ -28,6 +28,8 @@ self.addEventListener("activate", event => {
 self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (event.request.mode === "navigate") url.search = "";
+  // Asset URLs carry ?v=<build hash>; the cache keys on the bare path.
+  else if (url.searchParams.has("v")) { url.searchParams.delete("v"); }
   if (event.request.method !== "GET" || !allowed.has(url.href)) return;
   event.respondWith(caches.open(name).then(async cache => (await cache.match(url.href)) || fetch(event.request)));
 });

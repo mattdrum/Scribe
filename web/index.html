@@ -43,6 +43,7 @@
       <button id="open" type="button">Open</button>
       <input id="file" type="file" accept=".sbrd,application/octet-stream" hidden>
       <button id="save" type="button">Save</button>
+      <button id="share" type="button" title="Share the .sbrd file by email, chat or another app">Share</button>
       <button class="primary" id="export" type="button">Export .sbrd</button>
     </div>
     <p class="airtime" id="airtime">—</p>
@@ -61,71 +62,354 @@
     </details>
   </header>
   <main class="app-shell">
-    <aside class="side pane editor-side" aria-label="Editor tools" tabindex="0">
-      <div class="row tool-shortcuts">
-        <button type="button" id="try-quill" aria-controls="quill-chat-panel"><img src="icons/quill-24.png" width="24" height="24" alt="">Try QUILL</button>
-        <button type="button" id="jump-draw" aria-controls="draw-panel">Draw tools ↓</button>
+    <nav id="menubar" class="menubar" aria-label="Menu bar">
+      <details class="mb-menu"><summary>File</summary><div class="mb-list">
+        <button type="button" data-cmd="new" data-key="">New drawing</button>
+        <button type="button" data-cmd="open">Open file…</button>
+        <button type="button" data-cmd="save" data-key="Ctrl+S">Save .sbrd</button>
+        <button type="button" data-cmd="save-new">Save as new .sbrd</button>
+        <button type="button" data-cmd="share">Share…</button>
+        <hr><button type="button" data-cmd="export-png">Export page PNG</button>
+        <button type="button" data-cmd="export-svg">Export page SVG</button>
+        <button type="button" data-cmd="export-jpeg">Export page JPEG</button>
+        <button type="button" data-cmd="export-pdf">Export page PDF</button>
+        <hr><button type="button" data-panel="card-details">Card details and export…</button>
+      </div></details>
+      <details class="mb-menu"><summary>Edit</summary><div class="mb-list">
+        <button type="button" data-cmd="undo" data-key="Ctrl+Z">Undo</button>
+        <button type="button" data-cmd="redo" data-key="Ctrl+Shift+Z">Redo</button>
+        <hr><button type="button" data-cmd="cut" data-key="Ctrl+X">Cut</button>
+        <button type="button" data-cmd="copy" data-key="Ctrl+C">Copy</button>
+        <button type="button" data-cmd="paste" data-key="Ctrl+V">Paste</button>
+        <button type="button" data-cmd="duplicate" data-key="Ctrl+D">Duplicate</button>
+        <button type="button" data-cmd="delete" data-key="Del">Delete</button>
+        <button type="button" data-cmd="select-all" data-key="Ctrl+A">Select all</button>
+        <hr><button type="button" data-cmd="group" data-key="Ctrl+G">Group</button>
+        <button type="button" data-cmd="ungroup" data-key="Ctrl+Shift+G">Ungroup</button>
+        <button type="button" data-cmd="symbol">Make symbol</button>
+        <button type="button" data-cmd="forward" data-key="]">Bring forward</button>
+        <button type="button" data-cmd="back" data-key="[">Send back</button>
+        <hr><button type="button" data-cmd="edit-properties">Edit properties</button>
+        <button type="button" data-cmd="mode">Enter or leave edit mode</button>
+      </div></details>
+      <details class="mb-menu"><summary>View</summary><div class="mb-list">
+        <button type="button" data-toggle="snap">Snap to grid</button>
+        <button type="button" data-toggle="viewonly">Move on this screen only</button>
+        <button type="button" data-cmd="clear-adjustments">Reset view adjustments</button>
+        <button type="button" id="freehand-study">Freehand study…</button>
+        <hr><button type="button" data-panel="library-browser">Library panel</button>
+        <button type="button" data-panel="props-panel">Properties panel</button>
+        <button type="button" data-panel="tree-panel">Layers panel</button>
+        <button type="button" data-panel="quill-chat-panel">QUILL chat and monitor</button>
+        <button type="button" data-panel="browser-radio">FM / Rattlegram radio</button>
+        <button type="button" data-panel="help">How to edit</button>
+      </div></details>
+      <details class="mb-menu"><summary>Insert</summary><div class="mb-list" id="insert-menu">
+        <button type="button" data-use-tool="text">Text</button>
+        <button type="button" data-use-tool="table">Table</button>
+        <button type="button" data-use-tool="chart">Chart or graph</button>
+        <button type="button" data-use-tool="rect" data-flyout="shapes">Shape</button>
+        <button type="button" data-use-tool="line" data-flyout="lines">Line or arrow</button>
+        <button type="button" data-use-tool="curve">Path or curve</button>
+        <button type="button" data-use-tool="textpath">Text on a path</button>
+        <button type="button" data-use-tool="image">Image</button>
+        <button type="button" data-use-tool="qr">QR code</button>
+        <hr><button type="button" data-use-tool="mapview">Map view</button>
+        <button type="button" data-use-tool="path">Map path</button>
+        <button type="button" data-use-tool="pin">Map pin</button>
+        <button type="button" data-insert="schematic">Schematic (new circuit)</button>
+        <hr><button type="button" data-use-tool="link">Link or hot region</button>
+        <button type="button" data-use-tool="field">Form field</button>
+        <button type="button" data-insert="cw">Audio or CW clip…</button>
+        <button type="button" data-insert="animate">Animation</button>
+        <button type="button" data-insert="page">New page</button>
+        <hr><button type="button" data-lib-jump="symbols">Symbol from the library…</button>
+        <button type="button" data-lib-jump="map">Map symbol…</button>
+        <button type="button" data-lib-jump="parts">Schematic part…</button>
+        <button type="button" data-lib-jump="art">Art (logos)…</button>
+        <button type="button" data-lib-jump="templates">Template…</button>
+        <button type="button" data-lib-jump="samples">Sample card…</button>
+        <button type="button" data-lib-jump="examples">Examples…</button>
+        <a class="mb-link" href="custom-forms.html">Custom forms</a>
+        <hr><p class="mb-label">Advanced</p>
+        <button type="button" data-cmd="freehand-study">Freehand study…</button>
+        <button type="button" data-op-inserter>Any command…</button>
+      </div></details>
+    </nav>
+    <nav id="tool-palette" class="tool-palette" aria-label="Tool palette" hidden>
+      <button type="button" id="palette-edit" aria-label="Start editing" title="Edit this card to use the tools">✎ Edit</button>
+      <div class="tools" id="tools" role="toolbar" aria-label="Drawing tools" aria-orientation="vertical"></div>
+      <div class="color-chips" role="group" aria-label="Colours">
+        <button type="button" id="stroke-chip" class="chip stroke-chip" aria-label="Stroke colour" title="Stroke colour (outline and text). Click to choose."><span></span></button>
+        <button type="button" id="fill-chip" class="chip fill-chip" aria-label="Fill colour" title="Fill colour (inside closed shapes). Click to choose."><span></span></button>
+        <button type="button" id="swap-colors" class="chip-swap" aria-label="Swap stroke and fill" title="Swap stroke and fill (X)">⇄</button>
       </div>
-      <details class="panel" id="qso-library">
-        <summary>Template library</summary>
-        <label for="template-search">Find a template</label>
-        <input id="template-search" type="search" placeholder="POTA, contest, portrait…">
-        <label for="qso-layout">Card design</label>
-        <select id="qso-layout"><option value="">Choose a design…</option></select>
-        <p id="form-version" role="status" hidden></p><button id="fill-form" type="button">Fill form data</button>
-          <div id="qso-form"></div>
-      </details>
-      <details class="panel" id="sample-library">
-        <summary>Samples</summary>
-        <div class="samples" id="samples"></div>
-        <p class="note">Drop a .sbrd file on the picture. Maps include offline boundaries and place names. With a connection, local and regional maps load online detail.</p>
-      </details>
-      <details class="panel" id="quill-chat-panel"><summary><img src="icons/quill-24.png" width="24" height="24" alt=""> QUILL chat and monitor</summary></details>
-      <section class="panel" id="browser-radio">
-        <h2>FM / Rattlegram radio</h2>
-        <p>On the receiving device, choose Listen and allow microphone access. On the sending device, enter your callsign, hold the radio’s push-to-talk button, then play the bulletin. Release PTT when playback finishes.</p>
-        <label for="radio-call">Transmitting callsign</label>
-        <input id="radio-call" placeholder="Your callsign" autocomplete="off">
-        <button id="radio-send" type="button">Play bulletin</button>
-        <button id="listen" type="button" aria-pressed="false">Listen</button>
-        <p id="rx-status" role="status"></p>
-        <button id="rx-open" type="button" disabled>Open received bulletin</button>
-      </section>
-      <details class="panel" id="draw-panel">
-        <summary>Draw</summary>
-        <div class="tools" id="tools"></div>
-        <div id="arrow-options" hidden><label>Arrowheads <select id="arrow-head"><option value="single">Single</option><option value="double">Double</option><option value="none">None</option></select></label> <label><input type="checkbox" id="arrow-curved"> Curved shaft</label> <span id="arrow-guide" role="status"></span></div>
-        <button type="button" id="freehand-study">Freehand study</button>
+      <button type="button" id="palette-commands" class="palette-commands" title="Add any V1 command (maps, 3D, audio, records…)" aria-label="Add any command">{ }</button>
+    </nav>
+    <section class="stage-wrap">
+      <section id="draw-panel" class="tool-options" aria-label="Tool options">
         <p id="tool-hint" class="muted" aria-live="polite"></p>
-        <div class="row">
+        <div class="opt-section" data-for="text qr pin textpath field"><label for="label">Label</label>
+        <input id="label" type="text" value="73" maxlength="80"></div>
+        <div class="opt-section" data-for="curve" id="curve-section"><label class="check" title="Closed loop"><input type="checkbox" id="curve-closed"> Closed</label></div>
+        <div class="opt-section" data-for="polygon" id="poly-section">
+          <label for="poly-sides">Sides</label><input id="poly-sides" type="number" min="3" max="12" value="5" step="1">
+          <label class="check"><input type="checkbox" id="poly-star"> Star</label>
+          <label for="poly-inner">Inner</label><input id="poly-inner" type="number" min="10" max="90" value="45" step="5" title="Inner radius, percent">
+        </div>
+        <div class="opt-section" data-for="rect" id="rect-section"><label for="rect-corner">Corner</label><input id="rect-corner" type="number" min="0" max="80" value="0" step="2" title="Corner radius"></div>
+        <div class="opt-section" data-for="line polyline rect ellipse circle arc pie arrow icon polygon text image chart qr table path curve pen textpath pencil" id="opacity-section"><label for="obj-opacity">Opacity</label><input id="obj-opacity" type="number" min="5" max="100" value="100" step="5" title="Opacity, percent"></div>
+        <div class="opt-section" data-for="link" id="link-section">
+          <label for="link-action">Action</label>
+          <select id="link-action"><option value="0">Open web address</option><option value="1">Go to page</option><option value="2">Play audio clip</option><option value="3">Toggle layer</option></select>
+          <label for="link-target">Target</label><input id="link-target" type="text" placeholder="https://… or page number" spellcheck="false">
+        </div>
+        <div class="opt-section" data-for="chart" id="chart-section">
+          <span class="opt-heading">Chart</span>
+          <span class="seg" role="group" aria-label="Chart type">
+            <button type="button" data-chart-style="0" title="Line chart">Line</button><button type="button" data-chart-style="1" title="Bar chart">Bar</button><button type="button" data-chart-style="2" title="Scatter plot">Scatter</button>
+          </span>
+          <label class="check"><input type="checkbox" id="chart-grid" checked> Grid</label>
+          <span class="chart-edit"><label for="chart-title">Title</label><input id="chart-title" type="text" maxlength="40">
+          <span class="grid-pick"><button type="button" id="chart-data-btn" title="Edit the numbers">Data ▾</button>
+          <span id="chart-data" class="grid-pop chart-data" hidden>
+            <table id="chart-grid-table" class="chart-grid-table"></table>
+            <span class="row"><button type="button" id="chart-add-row">+ Point</button><button type="button" id="chart-del-row">− Point</button><button type="button" id="chart-add-series">+ Series</button><button type="button" id="chart-del-series">− Series</button><button type="button" id="chart-data-close">Done</button></span>
+          </span></span></span>
+        </div>
+        <div class="opt-section" data-for="table" id="table-section">
+          <span class="opt-heading">Table</span>
+          <span class="grid-pick"><button type="button" id="table-size-btn" title="Rows and columns" aria-haspopup="true"><span id="table-size">3 × 3</span> ▾</button>
+          <span id="table-grid-wrap" class="grid-pop" hidden><span id="table-grid"></span><span id="table-grid-label" class="muted">3 × 3</span></span></span>
+          <label class="check" title="Header row"><input type="checkbox" id="table-header" checked> Header</label>
+          <label class="check" title="Striped rows"><input type="checkbox" id="table-zebra"> Stripes</label>
+          <span class="table-edit"><button type="button" id="table-add-row" title="Insert row below">+ Row</button><button type="button" id="table-del-row" title="Delete row">− Row</button><button type="button" id="table-add-col" title="Insert column right">+ Col</button><button type="button" id="table-del-col" title="Delete column">− Col</button></span>
+        </div>
+        <div class="opt-section" data-for="mapview" id="map-section">
+          <span class="opt-heading">Map</span>
+          <span class="place-search"><input id="map-search" type="search" placeholder="Find a place" aria-label="Find a place" autocomplete="off"><span id="map-results" class="place-results" hidden></span></span>
+          <label for="map-grid">Grid</label><input id="map-grid" type="text" size="7" maxlength="8" spellcheck="false" title="Maidenhead grid square">
+          <span id="map-centre" class="muted map-centre" title="Centre"></span>
+          <button type="button" id="map-zoom-in" title="Zoom map in" aria-label="Zoom map in">+</button><button type="button" id="map-zoom-out" title="Zoom map out" aria-label="Zoom map out">−</button>
+          <span class="pin-size" title="Coming in 0.2"><label for="map-pin-size">Pin size</label><select id="map-pin-size" disabled title="Coming in 0.2"><option>Small</option><option selected>Medium</option><option>Large</option></select><input id="map-pin-size-n" type="number" value="100" min="25" max="400" step="25" disabled title="Coming in 0.2" aria-label="Pin size (%)"></span>
+        </div>
+        <div class="opt-section" data-for="pin" id="pin-section">
+          <span class="opt-heading">Pin</span>
+          <span class="pin-size" title="Coming in 0.2"><label for="pin-size">Size</label><select id="pin-size" disabled title="Coming in 0.2"><option selected>Map default</option><option>Small</option><option>Medium</option><option>Large</option></select><input id="pin-size-n" type="number" value="100" min="25" max="400" step="25" disabled title="Coming in 0.2" aria-label="Pin size override (%)"></span>
+        </div>
+        <div class="opt-section" data-for="text" id="text-section">
+          <span class="opt-heading">Text</span>
+          <label for="text-style">Style</label>
+          <select id="text-style" aria-label="Text style">
+            <option value="body">Body</option>
+            <option value="title">Title</option>
+          </select>
+          <div id="font-tool" class="font-picker"></div>
+          <label for="text-size">Size</label>
+          <input id="text-size" type="number" min="4" max="200" value="18">
+          <label for="text-width">Pen</label>
+          <input id="text-width" type="number" min="1" max="24" value="1">
+          <span class="opt-set" role="group" aria-label="Align">
+            <button type="button" class="icon-btn" data-halign="0" title="Align left"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2v12M5 4h9M5 8h6M5 12h8"/></svg></button>
+            <button type="button" class="icon-btn" data-halign="1" title="Align centre"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M3.5 4h9M5 8h6M4 12h8"/></svg></button>
+            <button type="button" class="icon-btn" data-halign="2" title="Align right"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 2v12M2 4h9M5 8h6M3 12h8"/></svg></button>
+          </span>
+          <span class="opt-set" role="group" aria-label="Vertical align">
+            <button type="button" class="icon-btn" data-valign="2" title="Align top"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12M4 5v9M8 5v6M12 5v8"/></svg></button>
+            <button type="button" class="icon-btn" data-valign="1" title="Align middle"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M4 3v10M8 5v6M12 4v8"/></svg></button>
+            <button type="button" class="icon-btn" data-valign="0" title="Align baseline"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13h10M5 11V5h2.2c1.6 0 2.6.8 2.6 2.2S8.8 9.4 7.2 9.4H5"/></svg></button>
+          </span>
+          <button type="button" id="text-chars" class="opt-button" title="Insert a character">Chars</button>
+        </div>
+        <div class="opt-section" data-for="line polyline rect ellipse circle arc pie arrow icon dim pencil path pen" id="stroke-section">
+          <span class="opt-heading">Stroke</span>
+          <label for="width">Width</label>
+          <input id="width" type="number" min="1" max="24" value="1">
+          <button type="button" id="dash-style" class="style-chip style-chip-wide" aria-haspopup="true" aria-expanded="false" title="Dash"></button>
+          <span id="ends-pair" class="ends-pair">
+            <button type="button" id="marker-start" class="style-chip style-chip-wide style-chip-end-wide" aria-haspopup="true" aria-expanded="false" title="Start"></button>
+            <button type="button" id="marker-end" class="style-chip style-chip-wide style-chip-end-wide" aria-haspopup="true" aria-expanded="false" title="End"></button>
+          </span>
+          <span id="stroke-cost" class="byte-cost" hidden></span>
+          <details id="stroke-advanced" class="stroke-advanced">
+            <summary title="Caps, joins, dash offset, marker size">Advanced</summary>
+            <label for="line-cap">Cap</label>
+            <select id="line-cap" title="Cap">
+              <option value="0">Butt</option>
+              <option value="1">Round</option>
+              <option value="2">Square</option>
+            </select>
+            <label for="line-join">Join</label>
+            <select id="line-join" title="Join">
+              <option value="0">Miter</option>
+              <option value="1">Round</option>
+              <option value="2">Bevel</option>
+            </select>
+            <label for="dash-off">Offset</label>
+            <input id="dash-off" type="number" min="0" max="255" value="0" title="Dash offset">
+            <label for="marker-size">Marker</label>
+            <input id="marker-size" type="number" min="1" max="64" value="14" title="Marker size">
+          </details>
+        </div>
+        <div class="opt-section" data-for="pencil"><label for="smooth" title="Higher smooths more and makes a smaller file">Smoothing</label>
+        <input id="smooth" type="range" min="1" max="10" step="0.5" value="2"><output id="smooth-out" for="smooth">2</output>
+        <label for="simplify">Simplify</label><select id="simplify"><option value="RDP">RDP</option><option value="VW">VW</option></select></div>
+        <div class="opt-section" data-for="icon">
+          <span class="opt-heading">Symbol</span>
+          <label for="icon-scale">Scale</label>
+          <input id="icon-scale" type="number" min="1" max="256" value="16" step="1" title="Scale in 1/16 steps (16 = 100%)">
+          <label for="icon-angle">Rotate</label>
+          <input id="icon-angle" type="number" min="-360" max="360" value="0" step="1" title="Rotation in degrees">
+        </div>
+        <div class="opt-section" data-for="image"><label for="image-file">Image</label>
+        <input id="image-file" type="file" accept="image/png,image/jpeg"></div>
+        <div class="opt-section" data-for="arrow"><div id="arrow-options" hidden><label class="check"><input type="checkbox" id="arrow-curved"> Curved shaft</label> <span id="arrow-guide" role="status"></span></div></div>
+        <div class="opt-section" data-for="polyline pen path arc"><div class="row">
           <button id="finish-points" type="button" hidden>Finish</button>
           <button id="cancel-points" type="button" hidden>Cancel</button>
+        </div></div>
+        <div class="opt-section" id="arrange-section" hidden>
+          <span class="opt-heading">Arrange</span>
+          <span class="opt-set" id="align-set" role="group" aria-label="Align">
+            <button type="button" class="icon-btn" data-align="left" title="Align left"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2v12M5 4h9M5 8h6M5 12h8"/></svg></button>
+            <button type="button" class="icon-btn" data-align="center" title="Align centre"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M3.5 4h9M5 8h6M4 12h8"/></svg></button>
+            <button type="button" class="icon-btn" data-align="right" title="Align right"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 2v12M2 4h9M5 8h6M3 12h8"/></svg></button>
+            <button type="button" class="icon-btn" data-align="top" title="Align top"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12M4 5v9M8 5v6M12 5v8"/></svg></button>
+            <button type="button" class="icon-btn" data-align="middle" title="Align middle"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M4 3v10M8 5v6M12 4v8"/></svg></button>
+            <button type="button" class="icon-btn" data-align="bottom" title="Align bottom"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14h12M4 3v8M8 5v6M12 4v7"/></svg></button>
+          </span>
+          <span class="opt-set" id="dist-set" role="group" aria-label="Distribute">
+            <button type="button" class="icon-btn" data-dist="x" title="Distribute horizontally"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3v10M14 3v10M5 6h2v4H5zM9 6h2v4H9z"/></svg></button>
+            <button type="button" class="icon-btn" data-dist="y" title="Distribute vertically"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h10M3 14h10M6 5h4v2H6zM6 9h4v2H6z"/></svg></button>
+          </span>
+          <button type="button" class="icon-btn" id="opt-back" data-shortcut="[" title="Send back"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="2" width="8" height="8"/><rect x="2" y="6" width="8" height="8"/></svg></button>
+          <button type="button" class="icon-btn" id="opt-forward" data-shortcut="]" title="Bring forward"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="6" width="8" height="8"/><rect x="6" y="2" width="8" height="8"/></svg></button>
         </div>
-        <label for="label">Text, QR, or pin label</label>
-        <input id="label" type="text" value="73" maxlength="80">
-        <div id="font-tool" class="font-picker"></div>
-        <label for="width">Stroke width</label>
-        <input id="width" type="number" min="1" max="24" value="1">
-        <label for="image-file">Image</label>
-        <input id="image-file" type="file" accept="image/png,image/jpeg">
-        <label class="check"><input id="snap" type="checkbox" checked> Snap to grid</label>
-        <label class="check"><input id="viewonly" type="checkbox"> Move on this screen only</label>
-        <label>Stroke</label>
-        <div class="swatches" id="stroke"></div>
-        <label>Fill</label>
-        <div class="swatches" id="fill"></div>
-        <details id="help">
-          <summary>How to edit</summary>
+        <div class="opt-section" id="edit-section" hidden>
+          <span class="opt-heading">Edit</span>
+          <button type="button" class="icon-btn" id="opt-dup" data-shortcut="Ctrl+D" title="Duplicate"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="5" width="8" height="8"/><rect x="6" y="3" width="8" height="8"/></svg></button>
+          <button type="button" class="icon-btn" id="opt-delete" data-shortcut="Del" title="Delete"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M6.5 5V3.5h3V5M5 5l.7 8h4.6L11 5"/></svg></button>
+          <button type="button" class="icon-btn" id="opt-group" data-shortcut="Ctrl+G" title="Group"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12"/><rect x="4" y="5" width="4" height="4"/><rect x="8" y="7" width="4" height="4"/></svg></button>
+          <button type="button" class="icon-btn" id="opt-ungroup" data-shortcut="Ctrl+Shift+G" title="Ungroup"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="6" height="6"/><rect x="8" y="7" width="6" height="6"/></svg></button>
+        </div>
+        
+        <div class="opt-section opt-always"><label class="check"><input id="viewonly" type="checkbox"> Move on this screen only</label></div>
+        <details id="help" class="help-pop">
+          <summary aria-label="How to edit" title="How to edit">?</summary>
           <p>Click a shape to select it. Click again in the same spot to select the layer beneath it. Shift-click adds to the selection. Drag on empty paper to box-select. Handles resize and rotate. Select a command in the tree and choose Edit properties to change its dimensions, colours, or text. Press Enter or Tab to apply a value. On a schematic, select a part or its label to edit its value or placement in Properties. Select a net in the command tree to see its connected pins. Tap Finish or press Enter to complete a polyline or path.</p>
         </details>
-      </details>
-      <section class="panel" id="libraries-panel">
-        <h2>Libraries</h2>
-        <label for="symbol-search">Find a symbol or part</label>
-        <input id="symbol-search" type="search" placeholder="Name, category, or symbol ID">
-        <div id="libraries"></div>
+          </section>
+      <div class="stage" id="view" tabindex="-1" aria-label="Card preview">
+        <p id="verify" class="verify" hidden></p>
+        <div id="orbit" hidden>
+          <button id="yaw-left" type="button">Orbit left</button>
+          <button id="yaw-right" type="button">Orbit right</button>
+          <button id="pitch-up" type="button">Tilt</button>
+          <button id="zoom-in" type="button">Zoom</button>
+          <button id="orbit-reset" type="button">Reset view</button>
+        </div>
+        <div id="picture"></div>
+        <svg id="overlay" aria-hidden="true"></svg>
+        <div id="popover" hidden></div>
+        <div id="context-menu" class="context-menu" role="menu" hidden></div>
+        <dialog id="replace-dialog" class="mini-dialog" aria-label="Unsaved changes">
+          <h3>Save your changes?</h3>
+          <div class="row"><button type="button" id="replace-save">Save</button><button type="button" id="replace-discard">Don’t save</button><span class="spacer"></span><button type="button" id="replace-cancel">Cancel</button></div>
+        </dialog>
+        <dialog id="cw-dialog" class="mini-dialog" aria-label="Audio or CW clip">
+          <form method="dialog">
+            <h3>CW clip</h3>
+            <label>Text <input id="cw-text" type="text" value="CQ DE W1AW" maxlength="120" spellcheck="false"></label>
+            <label>Speed (WPM) <input id="cw-wpm" type="number" min="5" max="60" value="18"></label>
+            <label>Tone (Hz) <input id="cw-tone" type="number" min="300" max="1500" value="700" step="10"></label>
+            <label class="check"><input type="checkbox" id="cw-button" checked> Play button on the card</label>
+            <div class="row"><button type="button" id="cw-preview">Listen</button><span class="spacer"></span><button value="cancel" type="submit">Cancel</button><button value="ok" type="submit" id="cw-insert" class="primary">Insert</button></div>
+          </form>
+        </dialog>
+      </div>
+      <section id="timeline" class="timeline" aria-label="Keyframes" hidden>
+        <div class="tl-bar">
+          <button type="button" id="tl-start" title="Go to start" aria-label="Go to start">⏮</button>
+          <button type="button" id="tl-play" title="Play" aria-label="Play">▶</button>
+          <span id="tl-time" class="tl-time">0.00 s</span>
+          <button type="button" id="tl-record" class="tl-record" aria-pressed="false" title="Record: drags at the playhead add keys">● Rec</button>
+          <button type="button" id="tl-key" title="Key the current pose at the playhead">◆ Key</button>
+          <button type="button" id="tl-delete" title="Delete the key at the playhead">Delete key</button>
+          <label title="Easing">Ease <select id="tl-ease"><option value="0">Linear</option><option value="2">Smooth</option><option value="1">Hold</option></select></label>
+          <label class="check" title="Repeat this object's keys"><input type="checkbox" id="tl-cycle"> Repeat</label>
+          <label title="Opacity at the playhead">Opacity <input id="tl-opacity" type="number" min="0" max="100" step="5" value="100"></label>
+          <label class="check" title="Visible from the playhead"><input type="checkbox" id="tl-visible" checked> Visible</label>
+          <span class="spacer"></span>
+          <label title="Length in seconds">Length <input id="tl-duration" type="number" min="0.1" max="600" step="0.5" value="3"> s</label>
+          <label class="check"><input type="checkbox" id="tl-loop"> Loop</label>
+          <button type="button" id="tl-close" title="Hide timeline" aria-label="Hide timeline">×</button>
+        </div>
+        <div class="tl-body">
+          <div class="tl-ruler-row"><span class="tl-name-pad"></span><div id="tl-ruler" class="tl-ruler" title="Drag to scrub"><span id="tl-head" class="tl-head"></span></div></div>
+          <div id="tl-rows" class="tl-rows"></div>
+        </div>
+      </section>
+      <footer id="statusbar" class="statusbar">
+        <div class="canvas-actions" role="group" aria-label="Edit">
+          <button type="button" class="icon-btn" id="bar-undo" title="Undo" aria-label="Undo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3L2 6l3 3M2 6h7a4 4 0 010 8H6"/></svg></button>
+          <button type="button" class="icon-btn" id="bar-redo" title="Redo" aria-label="Redo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3l3 3-3 3M14 6H7a4 4 0 000 8h3"/></svg></button>
+          <button type="button" class="icon-btn" id="bar-duplicate" title="Duplicate" aria-label="Duplicate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 5h9v9H5zM2 11V2h9"/></svg></button>
+          <button type="button" class="icon-btn" id="bar-delete" title="Delete" aria-label="Delete"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V2h4v2M4 4l1 10h6l1-10"/></svg></button>
+        </div>
+        <p class="status" id="status" role="status"></p>
+        <div class="coord-readout" id="coord-readout" role="group" aria-label="Coordinates" title="Cursor position">
+          <button type="button" id="coord-text" class="coord-text">X 0 · Y 0</button>
+          <span id="coord-fields" class="coord-fields" hidden></span>
+        </div>
+        <div class="snap-strip" id="snap-strip" role="group" aria-label="Snap"></div>
+        <div class="zoom-ctl" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out (Ctrl+−)">−</button>
+          <select id="zoom-level" aria-label="Zoom level" title="Zoom level"><option value="fit">Fit</option><option value="0.5">50%</option><option value="1">100%</option><option value="2">200%</option><option value="4">400%</option><option value="8">800%</option></select>
+          <button type="button" id="zoom-in-btn" aria-label="Zoom in" title="Zoom in (Ctrl+=)">+</button>
+          <button type="button" id="zoom-fit" title="Fit page to window (Ctrl+0)">Fit</button>
+          <button type="button" id="zoom-100" title="Actual size (Ctrl+1)">1:1</button>
+        </div>
+      </footer>
+      <div id="mobile-actions"></div>
+      <div class="receipt-action"><button class="primary" id="reset-view" hidden type="button">Reset to as-received</button></div>
+      <div id="document-text" class="text-copy" hidden><details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
+      <nav id="page-nav" aria-label="Document pages" hidden>
+        <button id="page-prev" type="button" disabled>Previous page</button>
+        <span id="page-count" role="status"></span>
+        <button id="page-next" type="button" disabled>Next page</button>
+        <div id="page-links" aria-label="Links from this page"></div>
+      </nav>
+    </section>
+    <aside class="side pane dock" aria-label="Panels" tabindex="0">
+      <div class="dock-tabs" role="tablist" aria-label="Side panels">
+        <button type="button" role="tab" data-dock="library-browser" aria-selected="true">Library</button>
+        <button type="button" role="tab" data-dock="tree-panel">Layers</button>
+        <button type="button" role="tab" data-dock="props-panel">Properties</button>
+        <button type="button" role="tab" data-dock="dock-more">More</button>
+      </div>
+      <div class="row tool-shortcuts">
+        <button type="button" id="try-quill" aria-controls="quill-chat-panel"><img src="icons/quill-24.png" width="24" height="24" alt="">Try QUILL</button>
+      </div>
+      <section class="panel" id="library-browser" data-lib="symbols" aria-labelledby="library-title">
+        <h2 id="library-title">Library</h2>
+        <div class="lib-tabs" role="group" aria-label="Library sections">
+          <button type="button" data-lib-jump="symbols" aria-label="Library section: symbols"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.5-4.2 6.1-.7z"/></svg><span>Symbols</span></button>
+          <button type="button" data-lib-jump="map" aria-label="Library section: map"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4l2 6.5L12 12 10 10.5zM12 20l-2-6.5L12 12l2 1.5zM4 12l6.5-2L12 12l-1.5 2zM20 12l-6.5 2L12 12l1.5-2z"/></svg><span>Map</span></button>
+          <button type="button" data-lib-jump="parts" aria-label="Library section: schematic parts"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M2 12h4l2-4 3 8 3-8 3 8 2-4h3"/></svg><span>Parts</span></button>
+          <button type="button" data-lib-jump="art" aria-label="Library section: art"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 20c3 0 5-2 5-5l9-11 2 2-11 9c0 3-2 5-5 5z"/></svg><span>Art</span></button>
+          <button type="button" data-lib-jump="templates" aria-label="Library section: templates"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 5h18v14H3zM6 9h8M6 12h12M6 15h6"/></svg><span>Templates</span></button>
+          <button type="button" data-lib-jump="samples" aria-label="Library section: samples"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3z"/></svg><span>Samples</span></button>
+        </div>
+        <section id="libraries-panel" data-lib="symbols">
+          <label for="symbol-search">Find a symbol or part</label>
+          <input id="symbol-search" type="search" placeholder="Name, category, or symbol ID">
+          <div class="lib-cats" id="lib-cats" role="group" aria-label="Symbol categories" hidden></div>
+          <p class="lib-cat-name" id="lib-cat-name" aria-live="polite" hidden></p>
+          <div id="libraries"></div>
+          <div data-lib="parts">
+        <div id="parts-tree" class="lib-tree"></div>
         <details id="circuit-tools">
-          <summary>Library 9 · Circuit builder</summary>
+          <summary title="Library 9">Circuit builder</summary>
           <p>Choose New for a blank drawing. Add a schematic, choose a component, then tap the picture or enter its grid position. Connect pins to route the wires. Drag a component to move it. With a component selected, arrow keys move one grid step, R rotates, and M mirrors.</p>
           <label>Circuit title (optional)<input id="circuit-title"></label>
           <details><summary>New circuit settings</summary>
@@ -151,33 +435,89 @@
           <button id="circuit-wire">Pick two pins on canvas</button>
           <p id="circuit-message" role="status"></p>
         </details>
+          </div>
+          <details id="art-panel" data-lib="art" open><summary>Art</summary>
+            <div class="lib-grid" id="art-library"></div>
+          </details>
         <p class="muted" id="inventory">No symbols in this message yet.</p>
+        </section>
+      <details class="panel" id="qso-library" data-lib="templates">
+        <summary>Template library</summary>
+        <label for="template-search">Find a template</label>
+        <input id="template-search" type="search" placeholder="POTA, contest, portrait…">
+        <label for="qso-layout">Card design</label>
+        <select id="qso-layout"><option value="">Choose a design…</option></select>
+        <p id="form-version" role="status" hidden></p><button id="fill-form" type="button">Fill form data</button>
+          <div id="qso-form"></div>
+      </details>
+      <details class="panel" id="sample-library" data-lib="samples">
+        <summary>Samples</summary>
+        <div class="samples" id="samples"></div>
+        <details id="examples-library" data-lib="examples">
+          <summary>Examples</summary>
+          <label class="examples-find">Find an example<input id="examples-search" type="search"></label>
+          <div class="samples" id="examples-list"></div>
+        </details>
+        <p class="note">Drop a .sbrd file on the picture. Maps include offline boundaries and place names. With a connection, local and regional maps load online detail.</p>
+      </details>
       </section>
-    </aside>
-    <section class="stage-wrap">
-      <div class="stage" id="view" tabindex="-1" aria-label="Card preview">
-        <p id="verify" class="verify" hidden></p>
-        <div id="orbit" hidden>
-          <button id="yaw-left" type="button">Orbit left</button>
-          <button id="yaw-right" type="button">Orbit right</button>
-          <button id="pitch-up" type="button">Tilt</button>
-          <button id="zoom-in" type="button">Zoom</button>
-          <button id="orbit-reset" type="button">Reset view</button>
+      <section id="animation-pane" hidden></section>
+<section class="panel tree-panel" id="tree-panel">
+        <h2>Layers</h2>
+        <div class="row">
+          <button id="undo" type="button">Undo</button>
+          <button id="redo" type="button">Redo</button>
+          <button id="duplicate" type="button">Duplicate</button>
+          <button id="delete" type="button">Delete</button>
         </div>
-        <div id="picture"></div>
-        <svg id="overlay" aria-hidden="true"></svg>
-        <div id="popover" hidden></div>
-      </div>
-      <div id="mobile-actions"></div>
-      <div class="receipt-action"><button class="primary" id="reset-view" hidden type="button">Reset to as-received</button></div>
-      <div id="document-text" class="text-copy" hidden><details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
-      <nav id="page-nav" aria-label="Document pages" hidden>
-        <button id="page-prev" type="button" disabled>Previous page</button>
-        <span id="page-count" role="status"></span>
-        <button id="page-next" type="button" disabled>Next page</button>
-        <div id="page-links" aria-label="Links from this page"></div>
-      </nav>
-      <details class="meta panel" id="card-details"><summary>Card details and export</summary>
+        <div class="row">
+          <button id="cut" type="button">Cut</button>
+          <button id="copy" type="button">Copy</button>
+          <button id="paste" type="button">Paste</button>
+          <button id="select-all" type="button">Select all</button>
+        </div>
+        <div class="row">
+          <button id="group" type="button">Group</button>
+          <button id="ungroup" type="button">Ungroup</button>
+          <button id="symbol" type="button">Make symbol</button>
+        </div>
+        <div class="row">
+          <button id="back" type="button">Send back</button>
+          <button id="forward" type="button">Bring forward</button>
+        </div>
+        <div id="layers" class="layers" role="tree" aria-label="Layers"></div>
+        <details id="advanced-tree" class="advanced-tree">
+        <summary>Advanced</summary>
+        <details id="op-inserter">
+          <summary>Add any command</summary>
+          <p class="muted">Every V1 command — drawing, maps, 3D, animation, audio and data records — with a working example. Drawing commands go inside the selected group, or become a new object in the middle of the page; the others go into the card’s animation, audio or record list. Edit values in Properties or here before inserting.</p>
+          <label for="op-choice">Command</label>
+          <select id="op-choice"></select>
+          <label for="op-args">Commands to insert (editable)</label>
+          <textarea id="op-args" rows="4" spellcheck="false"></textarea>
+          <p id="op-where" class="note"></p>
+          <button id="op-insert" type="button">Insert command</button>
+        </details>
+        <button id="edit-properties" type="button" disabled>Edit properties</button>
+        <div id="tree"></div>
+        </details>
+      </section>
+      <section class="panel" id="props-panel">
+        <h2>Properties</h2>
+        <div id="props" tabindex="-1"><p class="muted">Nothing selected.</p></div>
+      </section>
+      <details class="panel" id="quill-chat-panel"><summary><img src="icons/quill-24.png" width="24" height="24" alt=""> QUILL chat and monitor</summary></details>
+      <section class="panel" id="browser-radio">
+        <h2>FM / Rattlegram radio</h2>
+        <p>On the receiving device, choose Listen and allow microphone access. On the sending device, enter your callsign, hold the radio’s push-to-talk button, then play the bulletin. Release PTT when playback finishes.</p>
+        <label for="radio-call">Transmitting callsign</label>
+        <input id="radio-call" placeholder="Your callsign" autocomplete="off">
+        <button id="radio-send" type="button">Play bulletin</button>
+        <button id="listen" type="button" aria-pressed="false">Listen</button>
+        <p id="rx-status" role="status"></p>
+        <button id="rx-open" type="button" disabled>Open received bulletin</button>
+      </section>
+      <details class="meta panel dock-card" id="card-details"><summary>Card details and export</summary>
         <div id="map-detail" hidden>
           <label>Basemap <select id="basemap">
             <option value="usgs-topo">USGS Topo (online first)</option>
@@ -192,7 +532,6 @@
         <p id="name">—</p>
         <label for="filename">Drawing filename</label>
         <input id="filename" type="text" placeholder="message" maxlength="100">
-        <p class="status" id="status"></p>
         <div class="row">
           <button id="save-original" disabled>Save received original</button><button id="save-new" type="button">Save as new .sbrd</button>
           <button id="clear-adjustments" type="button" disabled>Reset view adjustments</button>
@@ -219,33 +558,6 @@
           <tbody id="chunks"></tbody>
         </table>
       </details>
-    </section>
-    <aside class="side pane">
-      <section id="animation-pane" hidden></section>
-      <section class="panel tree-panel">
-        <h2>Commands</h2>
-        <div class="row">
-          <button id="undo" type="button">Undo</button>
-          <button id="redo" type="button">Redo</button>
-          <button id="duplicate" type="button">Duplicate</button>
-          <button id="delete" type="button">Delete</button>
-        </div>
-        <div class="row">
-          <button id="group" type="button">Group</button>
-          <button id="ungroup" type="button">Ungroup</button>
-          <button id="symbol" type="button">Make symbol</button>
-        </div>
-        <div class="row">
-          <button id="back" type="button">Send back</button>
-          <button id="forward" type="button">Bring forward</button>
-        </div>
-        <button id="edit-properties" type="button" disabled>Edit properties</button>
-        <div id="tree"></div>
-      </section>
-      <section class="panel" id="props-panel">
-        <h2>Properties</h2>
-        <div id="props" tabindex="-1"><p class="muted">Nothing selected.</p></div>
-      </section>
     </aside>
   </main>
   <section id="send-review" aria-labelledby="send-review-title" hidden>

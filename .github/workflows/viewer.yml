@@ -91,6 +91,8 @@ jobs:
           n = len(list((root / "examples").rglob("*.sbrd")))
           assert n >= 59, n
           PY
+      - name: Tauri frontend is the site editor
+        run: python3 tools/check_tauri_frontend.py
       - uses: actions/upload-artifact@v4
         with:
           name: scribe-viewer-web
@@ -151,7 +153,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android,wasm32-unknown-unknown
       - uses: actions/download-artifact@v4
         with:
           name: scribe-viewer-web

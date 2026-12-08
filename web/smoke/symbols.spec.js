@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { pickTool, openAdvanced } from "./tool-helper.mjs";
 import { readFileSync } from "node:fs";
 
 async function download(page, selector) {
@@ -11,7 +12,7 @@ test("Make symbol preserves the live picture, the PNG export and the reopened fi
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes");
   await page.locator("#new").click();
-  await page.locator('[data-tool="ellipse"]').click();
+  await pickTool(page, "ellipse");
   const canvas = page.locator("#view");
   await canvas.dragTo(canvas, {
     sourcePosition: { x: 160, y: 165 },
@@ -110,11 +111,12 @@ test("making the first symbol preserves hidden objects through undo and redo", a
   await expect(page.locator("#bytes")).toContainText("bytes");
   await page.locator("#new").click();
   const canvas = page.locator("#view");
-  await page.locator('[data-tool="rect"]').click();
+  await pickTool(page, "rect");
   await canvas.dragTo(canvas, { sourcePosition: { x: 80, y: 120 }, targetPosition: { x: 180, y: 190 } });
+  await openAdvanced(page);
   const firstObject = chunk => page.locator(`[data-id="c${chunk}.o0"]`).locator("..").locator(".eye");
   await firstObject(1).click();
-  await page.locator('[data-tool="ellipse"]').click();
+  await pickTool(page, "ellipse");
   await canvas.dragTo(canvas, { sourcePosition: { x: 260, y: 165 }, targetPosition: { x: 420, y: 260 } });
   const picture = page.locator("#picture svg");
   const before = await picture.innerHTML();

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openAdvanced } from "./tool-helper.mjs";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -201,7 +202,9 @@ test("temporary and stored drags round-trip through the correct downloads", asyn
   await opened(page);
   await load(page, "text", input);
   await page.getByRole("button", {name:"Edit",exact:true}).click();
-  await page.locator("#snap").uncheck();
+  // Snap is now a master toggle in the bottom status strip.
+  const snapMaster = page.locator("#snap-strip .snap-master");
+  if (await snapMaster.getAttribute("aria-pressed") === "true") await snapMaster.click();
   const image = page.locator("#picture svg");
   async function drag(x, y, dx, dy) {
     // The export controls can scroll the page between drags.
@@ -355,6 +358,7 @@ test("click, shift and box selection agree with the command tree", async ({page}
   await load(page,"selection",encode(doc));
   await page.getByRole("button", {name:"Edit",exact:true}).click();
   const picture = page.locator("#picture svg");
+  await openAdvanced(page);
   const first = page.locator('[data-id="c1.o0"]');
   const second = page.locator('[data-id="c1.o1"]');
   await picture.click({position:{x:80,y:70}});

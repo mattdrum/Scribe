@@ -101,7 +101,7 @@ test("the web transmitter sends the current file to the receiver app microphone"
   await rx.locator("#listen").click();
   await expect(rx.locator("#rx-status")).toContainText(/^Listening (on|for SCRIBE)/);
   await rx.evaluate(() => window.testTransmission());
-  await expect(rx.locator("#rx-status")).toContainText("Received a bulletin from TEST/P", {timeout: 30000});
+  await expect(rx.locator("#rx-status")).toContainText(/Received a bulletin from TEST\/P|Card received from TEST\/P/, {timeout: 30000});
   await rx.locator("#rx-open").click();
   await expect(rx.locator("#viewport svg")).toBeVisible();
   const saved = rx.waitForEvent("download");

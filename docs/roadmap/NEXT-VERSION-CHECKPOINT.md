@@ -106,3 +106,7 @@ Source: draft [#79](https://github.com/mattdrum/Scribe/pull/79)
 
 - Distinct layouts for the three custom forms (Field Day log, Weather spotter, Net check-in) from closed #140.
 - Starter-pack ideas from closed #140: a time-capsule card, a Field Day handoff card, and a logo slot on starter templates.
+
+## Wiki publish
+
+- Preserve old wiki section links when the wiki is next published: alias unchanged headings, add pointer pages for moved sections, and CI-check the legacy link set. Redo against current pages; the method and the 201-link map from closed #122 are on branch docs/live-wiki-publish-readiness (see LIVE_WIKI_PUBLISH_READINESS.md).

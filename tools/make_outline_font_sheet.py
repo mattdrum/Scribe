@@ -150,7 +150,7 @@ def main():
     print(f"wrote {OUT} {OUT.stat().st_size} bytes {final.size}")
 
 
-CATALOGUE_OUT = ROOT / "docs/adr/img/outline-fonts-catalogue.png"
+CATALOGUE_OUT = Path("/tmp/outline-fonts-catalogue.png")
 GROUP_ORDER = [
     ("sans", "Sans"), ("serif", "Serif"), ("mono", "Monospace"), ("condensed", "Condensed"),
     ("slab", "Slab"), ("rounded", "Rounded"), ("display", "Display"), ("script", "Script"),
@@ -209,3 +209,12 @@ def catalogue():
 if __name__ == "__main__":
     main()
     catalogue()
+    # One sheet: comparison panels on top, the full family catalogue below.
+    a = Image.open(OUT).convert("RGB")
+    b = Image.open(CATALOGUE_OUT).convert("RGB")
+    w = max(a.width, b.width)
+    out = Image.new("RGB", (w, a.height + b.height), (240, 240, 240))
+    out.paste(a, ((w - a.width) // 2, 0))
+    out.paste(b, ((w - b.width) // 2, a.height))
+    out.save(OUT, "PNG", optimize=True)
+    print(f"wrote {OUT} {out.size}")

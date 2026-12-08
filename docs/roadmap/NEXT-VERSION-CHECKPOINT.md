@@ -63,6 +63,9 @@ Source: draft [#158](https://github.com/mattdrum/Scribe/pull/158)
 - Editing an existing Bézier pen path's anchors and handles: not built.
 - Clipping to an arbitrary path (CLIP): only the rectangle clip is built.
 - SPICE export: not built.
+- Template definition editor for new T/F chunks from scratch: not built (FIELD placement and the bundled templates work today).
+- Align/distribute: not built (V1 has no align op; a UI convenience that writes TRANSLATE).
+- Library 5 circuit symbol gaps (SA602, LM386, BS170, 2N2222, multi-crystal filter, logic gates, FETs, measurement instruments): pending a V1 library revision.
 - Editor tester round 4 plus an Android touch pass: held for usage.
 
 ## ADIF to QSO report
@@ -77,6 +80,11 @@ Source: draft [#167](https://github.com/mattdrum/Scribe/pull/167), [CHECKPOINT](
 Source: [CHECKPOINT](https://github.com/mattdrum/Scribe/blob/draft/import3d-library/research/import3d-draft/CHECKPOINT.md) (branch `draft/import3d-library`)
 
 - 3D import and object library: waits on Steward.
+- Library paint plans with named groups: TODO.
+- Compound costs and explode: TODO.
+- Contact sheets (library, primitives, glass/glow): TODO.
+- Design record: TODO (a draft exists).
+- Draft branch push: TODO.
 
 ## Branding (Night Field)
 

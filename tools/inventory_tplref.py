@@ -13,9 +13,10 @@ from scribe.format import R, decode
 
 INVENTORY = ROOT / "spec/library/tplref-inventory.json"
 # Shipped messages can also be stored as raw streams in the transport examples.
+# research/ holds experiments, not shipped messages, so it is not scanned.
 MESSAGE_PATHS = (
     "samples/**/*.sbrd", "app/web/**/*.sbrd", "scribe/**/*.sbrd",
-    "research/**/*.sbrd", "conformance/valid/*.sbrd", "scribe/scribe/transport/data/*.bin",
+    "conformance/valid/*.sbrd", "scribe/scribe/transport/data/*.bin",
 )
 DERIVED = {
     "spec/starter/costs.json": "Per-template sizes and aggregate theme sizes",

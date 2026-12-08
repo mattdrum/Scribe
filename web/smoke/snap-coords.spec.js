@@ -25,9 +25,10 @@ test("snap strip: icons bottom-right, defaults, toggles persist, top Snap checkb
   const buttons = page.locator("#snap-strip button:not(.snap-more)");
   await expect(buttons).toHaveCount(15);
   const pressed = await buttons.evaluateAll(els => els.map(e => e.getAttribute("aria-pressed")));
-  // master, grid, endpoint, midpoint, centre, intersection on; the rest off.
+  // master, grid, endpoint, midpoint, centre, intersection on; Pins (last) on; the rest off.
   expect(pressed.slice(0, 6)).toEqual(["true", "true", "true", "true", "true", "true"]);
-  expect(pressed.slice(6)).toEqual(Array(8).fill("false"));
+  expect(pressed.slice(6, -1)).toEqual(Array(8).fill("false"));
+  expect(pressed.at(-1)).toBe("true");
   const strip = await page.locator("#snap-strip").boundingBox();
   const zoom = await page.locator(".zoom-ctl").boundingBox();
   const readout = await page.locator("#coord-readout").boundingBox();

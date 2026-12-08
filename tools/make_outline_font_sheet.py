@@ -18,13 +18,13 @@ SCALE = 2
 PW, PH = 520, 150
 
 
-def render_card(ops_cb, w=PW, h=PH) -> Image.Image:
+def render_card(ops_cb, w=PW, h=PH, scale=SCALE) -> Image.Image:
     b = Builder(w, h)
     b.rect(0, 0, w, h, fill=2, stroke=0)  # white paper
     ops_cb(b)
     doc = b.build()
     path = Path("/tmp/outline-sheet-panel.png")
-    render_png(doc, str(path), scale=SCALE)
+    render_png(doc, str(path), scale=scale)
     return Image.open(path).convert("RGB")
 
 
@@ -150,5 +150,62 @@ def main():
     print(f"wrote {OUT} {OUT.stat().st_size} bytes {final.size}")
 
 
+CATALOGUE_OUT = ROOT / "docs/adr/img/outline-fonts-catalogue.png"
+GROUP_ORDER = [
+    ("sans", "Sans"), ("serif", "Serif"), ("mono", "Monospace"), ("condensed", "Condensed"),
+    ("slab", "Slab"), ("rounded", "Rounded"), ("display", "Display"), ("script", "Script"),
+    ("handwriting", "Handwriting"), ("stencil", "Stencil"), ("typewriter", "Typewriter"),
+    ("retro-pixel", "Retro / pixel"), ("technical", "Technical / label"),
+]
+SAMPLES_BY_COL = ["W1AW", "K2XYZ", "WA4XAB", "W1QTH"]
+
+
+def catalogue():
+    from scribe import outline
+    fams = outline.families()
+    cols = 4
+    cw, ch = 300, 104
+    head = 34
+    gap = 10
+    rows_total = 0
+    layout = []
+    for gkey, glabel in GROUP_ORDER:
+        members = [f for f in fams if f["group"] == gkey]
+        if not members:
+            continue
+        nrows = (len(members) + cols - 1) // cols
+        layout.append((glabel, members, nrows))
+        rows_total += nrows
+    width = gap + cols * (cw + gap)
+    height = gap + sum(head + nrows * (ch + gap) + gap for _, _, nrows in layout)
+    sheet = Image.new("RGB", (width, height), (240, 240, 240))
+    try:
+        lab = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 15)
+        labb = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 20)
+    except OSError:
+        lab = labb = ImageFont.load_default()
+    y = gap
+    for glabel, members, nrows in layout:
+        d = ImageDraw.Draw(sheet)
+        d.text((gap + 4, y + 4), glabel, fill=(20, 20, 20), font=labb)
+        y += head
+        for i, f in enumerate(members):
+            cx = gap + (i % cols) * (cw + gap)
+            cy = y + (i // cols) * (ch + gap)
+            sample = SAMPLES_BY_COL[i % cols]
+
+            def cb(b, fid=f["regular"], sample=sample):
+                b.text(14, 88, sample, font=fid, size=32, tcolor=1)
+            pic = render_card(cb, cw, ch, scale=1)
+            pd = ImageDraw.Draw(pic)
+            pack = "core" if f["pack"] == "core" else f"{f['pack']} pack"
+            pd.text((8, 4), f"{f['regular']}  {f['label']}  ·  {pack}", fill=(90, 90, 90), font=lab)
+            sheet.paste(pic, (cx, cy))
+        y += nrows * (ch + gap) + gap
+    sheet.save(CATALOGUE_OUT, "PNG", optimize=True)
+    print(f"wrote {CATALOGUE_OUT} {CATALOGUE_OUT.stat().st_size} bytes {sheet.size}")
+
+
 if __name__ == "__main__":
     main()
+    catalogue()

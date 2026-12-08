@@ -1,0 +1,942 @@
+{
+  "id_scheme": {
+    "block": 4,
+    "style_offsets": {
+      "regular": 0,
+      "bold": 1,
+      "italic": 2,
+      "bolditalic": 3
+    },
+    "hershey": "0-19 (library 1)",
+    "outline": "20 and up, blocks of four, append-only",
+    "bundled_core": "20-39 (5 families, scribe/fonts/outline-v1/)",
+    "one_byte_font_ids": "0-127 (FONT is a ULEB; one byte covers 0-127)",
+    "two_byte_from": 128,
+    "next_free": 212
+  },
+  "core": {
+    "pack": "core",
+    "bundled": true,
+    "dir": "../outline-v1",
+    "ids": [
+      20,
+      39
+    ]
+  },
+  "packs": [
+    {
+      "id": "text",
+      "bundled": false,
+      "description": "Extra reading faces: sans, serif and monospace.",
+      "dir": "text",
+      "families": 13,
+      "files": 52,
+      "ids": [
+        40,
+        91
+      ],
+      "font_bytes": 1977180
+    },
+    {
+      "id": "display",
+      "bundled": false,
+      "description": "Condensed, slab, rounded and display faces for titles and banners.",
+      "dir": "display",
+      "families": 13,
+      "files": 33,
+      "ids": [
+        92,
+        143
+      ],
+      "font_bytes": 1018744
+    },
+    {
+      "id": "script",
+      "bundled": false,
+      "description": "Script and handwriting faces.",
+      "dir": "script",
+      "families": 6,
+      "files": 8,
+      "ids": [
+        144,
+        167
+      ],
+      "font_bytes": 318068
+    },
+    {
+      "id": "specialty",
+      "bundled": false,
+      "description": "Stencil, typewriter, retro/pixel and technical/label faces.",
+      "dir": "specialty",
+      "families": 11,
+      "files": 23,
+      "ids": [
+        168,
+        211
+      ],
+      "font_bytes": 729656
+    }
+  ],
+  "families": [
+    {
+      "label": "Inter",
+      "key": "inter",
+      "group": "sans",
+      "pack": "text",
+      "base": 40,
+      "ids": {
+        "regular": 40,
+        "bold": 41,
+        "italic": 42,
+        "bolditalic": 43
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Roboto",
+      "key": "roboto",
+      "group": "sans",
+      "pack": "text",
+      "base": 44,
+      "ids": {
+        "regular": 44,
+        "bold": 45,
+        "italic": 46,
+        "bolditalic": 47
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Source Sans 3",
+      "key": "source-sans-3",
+      "group": "sans",
+      "pack": "text",
+      "base": 48,
+      "ids": {
+        "regular": 48,
+        "bold": 49,
+        "italic": 50,
+        "bolditalic": 51
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "IBM Plex Sans",
+      "key": "ibm-plex-sans",
+      "group": "sans",
+      "pack": "text",
+      "base": 52,
+      "ids": {
+        "regular": 52,
+        "bold": 53,
+        "italic": 54,
+        "bolditalic": 55
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Atkinson Hyperlegible",
+      "key": "atkinson-hyperlegible",
+      "group": "sans",
+      "pack": "text",
+      "base": 56,
+      "ids": {
+        "regular": 56,
+        "bold": 57,
+        "italic": 58,
+        "bolditalic": 59
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Libre Baskerville",
+      "key": "libre-baskerville",
+      "group": "serif",
+      "pack": "text",
+      "base": 60,
+      "ids": {
+        "regular": 60,
+        "bold": 61,
+        "italic": 62,
+        "bolditalic": 63
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 5,
+        "bold": 6,
+        "italic": 7,
+        "bolditalic": 8
+      }
+    },
+    {
+      "label": "Lora",
+      "key": "lora",
+      "group": "serif",
+      "pack": "text",
+      "base": 64,
+      "ids": {
+        "regular": 64,
+        "bold": 65,
+        "italic": 66,
+        "bolditalic": 67
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 5,
+        "bold": 6,
+        "italic": 7,
+        "bolditalic": 8
+      }
+    },
+    {
+      "label": "Merriweather",
+      "key": "merriweather",
+      "group": "serif",
+      "pack": "text",
+      "base": 68,
+      "ids": {
+        "regular": 68,
+        "bold": 69,
+        "italic": 70,
+        "bolditalic": 71
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 5,
+        "bold": 6,
+        "italic": 7,
+        "bolditalic": 8
+      }
+    },
+    {
+      "label": "EB Garamond",
+      "key": "eb-garamond",
+      "group": "serif",
+      "pack": "text",
+      "base": 72,
+      "ids": {
+        "regular": 72,
+        "bold": 73,
+        "italic": 74,
+        "bolditalic": 75
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 5,
+        "bold": 6,
+        "italic": 7,
+        "bolditalic": 8
+      }
+    },
+    {
+      "label": "JetBrains Mono",
+      "key": "jetbrains-mono",
+      "group": "mono",
+      "pack": "text",
+      "base": 76,
+      "ids": {
+        "regular": 76,
+        "bold": 77,
+        "italic": 78,
+        "bolditalic": 79
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "IBM Plex Mono",
+      "key": "ibm-plex-mono",
+      "group": "mono",
+      "pack": "text",
+      "base": 80,
+      "ids": {
+        "regular": 80,
+        "bold": 81,
+        "italic": 82,
+        "bolditalic": 83
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Source Code Pro",
+      "key": "source-code-pro",
+      "group": "mono",
+      "pack": "text",
+      "base": 84,
+      "ids": {
+        "regular": 84,
+        "bold": 85,
+        "italic": 86,
+        "bolditalic": 87
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Roboto Mono",
+      "key": "roboto-mono",
+      "group": "mono",
+      "pack": "text",
+      "base": 88,
+      "ids": {
+        "regular": 88,
+        "bold": 89,
+        "italic": 90,
+        "bolditalic": 91
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Roboto Condensed",
+      "key": "roboto-condensed",
+      "group": "condensed",
+      "pack": "display",
+      "base": 92,
+      "ids": {
+        "regular": 92,
+        "bold": 93,
+        "italic": 94,
+        "bolditalic": 95
+      },
+      "license": "Apache-2.0",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Barlow Condensed",
+      "key": "barlow-condensed",
+      "group": "condensed",
+      "pack": "display",
+      "base": 96,
+      "ids": {
+        "regular": 96,
+        "bold": 97,
+        "italic": 98,
+        "bolditalic": 99
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Oswald",
+      "key": "oswald",
+      "group": "condensed",
+      "pack": "display",
+      "base": 100,
+      "ids": {
+        "regular": 100,
+        "bold": 101,
+        "italic": 102,
+        "bolditalic": 103
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Roboto Slab",
+      "key": "roboto-slab",
+      "group": "slab",
+      "pack": "display",
+      "base": 104,
+      "ids": {
+        "regular": 104,
+        "bold": 105,
+        "italic": 106,
+        "bolditalic": 107
+      },
+      "license": "Apache-2.0",
+      "hershey_fallback": {
+        "regular": 5,
+        "bold": 6,
+        "italic": 7,
+        "bolditalic": 8
+      }
+    },
+    {
+      "label": "Zilla Slab",
+      "key": "zilla-slab",
+      "group": "slab",
+      "pack": "display",
+      "base": 108,
+      "ids": {
+        "regular": 108,
+        "bold": 109,
+        "italic": 110,
+        "bolditalic": 111
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 5,
+        "bold": 6,
+        "italic": 7,
+        "bolditalic": 8
+      }
+    },
+    {
+      "label": "Bitter",
+      "key": "bitter",
+      "group": "slab",
+      "pack": "display",
+      "base": 112,
+      "ids": {
+        "regular": 112,
+        "bold": 113,
+        "italic": 114,
+        "bolditalic": 115
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 5,
+        "bold": 6,
+        "italic": 7,
+        "bolditalic": 8
+      }
+    },
+    {
+      "label": "Nunito",
+      "key": "nunito",
+      "group": "rounded",
+      "pack": "display",
+      "base": 116,
+      "ids": {
+        "regular": 116,
+        "bold": 117,
+        "italic": 118,
+        "bolditalic": 119
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Comfortaa",
+      "key": "comfortaa",
+      "group": "rounded",
+      "pack": "display",
+      "base": 120,
+      "ids": {
+        "regular": 120,
+        "bold": 121,
+        "italic": 122,
+        "bolditalic": 123
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Fredoka",
+      "key": "fredoka",
+      "group": "rounded",
+      "pack": "display",
+      "base": 124,
+      "ids": {
+        "regular": 124,
+        "bold": 125,
+        "italic": 126,
+        "bolditalic": 127
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Bebas Neue",
+      "key": "bebas-neue",
+      "group": "display",
+      "pack": "display",
+      "base": 128,
+      "ids": {
+        "regular": 128,
+        "bold": 129,
+        "italic": 130,
+        "bolditalic": 131
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Anton",
+      "key": "anton",
+      "group": "display",
+      "pack": "display",
+      "base": 132,
+      "ids": {
+        "regular": 132,
+        "bold": 133,
+        "italic": 134,
+        "bolditalic": 135
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Cinzel",
+      "key": "cinzel",
+      "group": "display",
+      "pack": "display",
+      "base": 136,
+      "ids": {
+        "regular": 136,
+        "bold": 137,
+        "italic": 138,
+        "bolditalic": 139
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 5,
+        "bold": 6,
+        "italic": 7,
+        "bolditalic": 8
+      }
+    },
+    {
+      "label": "Staatliches",
+      "key": "staatliches",
+      "group": "display",
+      "pack": "display",
+      "base": 140,
+      "ids": {
+        "regular": 140,
+        "bold": 141,
+        "italic": 142,
+        "bolditalic": 143
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Pacifico",
+      "key": "pacifico",
+      "group": "script",
+      "pack": "script",
+      "base": 144,
+      "ids": {
+        "regular": 144,
+        "bold": 145,
+        "italic": 146,
+        "bolditalic": 147
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 9,
+        "bold": 10,
+        "italic": 9,
+        "bolditalic": 10
+      }
+    },
+    {
+      "label": "Great Vibes",
+      "key": "great-vibes",
+      "group": "script",
+      "pack": "script",
+      "base": 148,
+      "ids": {
+        "regular": 148,
+        "bold": 149,
+        "italic": 150,
+        "bolditalic": 151
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 9,
+        "bold": 10,
+        "italic": 9,
+        "bolditalic": 10
+      }
+    },
+    {
+      "label": "Lobster",
+      "key": "lobster",
+      "group": "script",
+      "pack": "script",
+      "base": 152,
+      "ids": {
+        "regular": 152,
+        "bold": 153,
+        "italic": 154,
+        "bolditalic": 155
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 9,
+        "bold": 10,
+        "italic": 9,
+        "bolditalic": 10
+      }
+    },
+    {
+      "label": "Caveat",
+      "key": "caveat",
+      "group": "handwriting",
+      "pack": "script",
+      "base": 156,
+      "ids": {
+        "regular": 156,
+        "bold": 157,
+        "italic": 158,
+        "bolditalic": 159
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 9,
+        "bold": 10,
+        "italic": 9,
+        "bolditalic": 10
+      }
+    },
+    {
+      "label": "Patrick Hand",
+      "key": "patrick-hand",
+      "group": "handwriting",
+      "pack": "script",
+      "base": 160,
+      "ids": {
+        "regular": 160,
+        "bold": 161,
+        "italic": 162,
+        "bolditalic": 163
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 9,
+        "bold": 10,
+        "italic": 9,
+        "bolditalic": 10
+      }
+    },
+    {
+      "label": "Kalam",
+      "key": "kalam",
+      "group": "handwriting",
+      "pack": "script",
+      "base": 164,
+      "ids": {
+        "regular": 164,
+        "bold": 165,
+        "italic": 166,
+        "bolditalic": 167
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 9,
+        "bold": 10,
+        "italic": 9,
+        "bolditalic": 10
+      }
+    },
+    {
+      "label": "Allerta Stencil",
+      "key": "allerta-stencil",
+      "group": "stencil",
+      "pack": "specialty",
+      "base": 168,
+      "ids": {
+        "regular": 168,
+        "bold": 169,
+        "italic": 170,
+        "bolditalic": 171
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Black Ops One",
+      "key": "black-ops-one",
+      "group": "stencil",
+      "pack": "specialty",
+      "base": 172,
+      "ids": {
+        "regular": 172,
+        "bold": 173,
+        "italic": 174,
+        "bolditalic": 175
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Courier Prime",
+      "key": "courier-prime",
+      "group": "typewriter",
+      "pack": "specialty",
+      "base": 176,
+      "ids": {
+        "regular": 176,
+        "bold": 177,
+        "italic": 178,
+        "bolditalic": 179
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Special Elite",
+      "key": "special-elite",
+      "group": "typewriter",
+      "pack": "specialty",
+      "base": 180,
+      "ids": {
+        "regular": 180,
+        "bold": 181,
+        "italic": 182,
+        "bolditalic": 183
+      },
+      "license": "Apache-2.0",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Press Start 2P",
+      "key": "press-start-2p",
+      "group": "retro-pixel",
+      "pack": "specialty",
+      "base": 184,
+      "ids": {
+        "regular": 184,
+        "bold": 185,
+        "italic": 186,
+        "bolditalic": 187
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "VT323",
+      "key": "vt323",
+      "group": "retro-pixel",
+      "pack": "specialty",
+      "base": 188,
+      "ids": {
+        "regular": 188,
+        "bold": 189,
+        "italic": 190,
+        "bolditalic": 191
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Pixelify Sans",
+      "key": "pixelify-sans",
+      "group": "retro-pixel",
+      "pack": "specialty",
+      "base": 192,
+      "ids": {
+        "regular": 192,
+        "bold": 193,
+        "italic": 194,
+        "bolditalic": 195
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "B612",
+      "key": "b612",
+      "group": "technical",
+      "pack": "specialty",
+      "base": 196,
+      "ids": {
+        "regular": 196,
+        "bold": 197,
+        "italic": 198,
+        "bolditalic": 199
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Orbitron",
+      "key": "orbitron",
+      "group": "technical",
+      "pack": "specialty",
+      "base": 200,
+      "ids": {
+        "regular": 200,
+        "bold": 201,
+        "italic": 202,
+        "bolditalic": 203
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Rajdhani",
+      "key": "rajdhani",
+      "group": "technical",
+      "pack": "specialty",
+      "base": 204,
+      "ids": {
+        "regular": 204,
+        "bold": 205,
+        "italic": 206,
+        "bolditalic": 207
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    },
+    {
+      "label": "Chakra Petch",
+      "key": "chakra-petch",
+      "group": "technical",
+      "pack": "specialty",
+      "base": 208,
+      "ids": {
+        "regular": 208,
+        "bold": 209,
+        "italic": 210,
+        "bolditalic": 211
+      },
+      "license": "OFL-1.1",
+      "hershey_fallback": {
+        "regular": 0,
+        "bold": 1,
+        "italic": 0,
+        "bolditalic": 1
+      }
+    }
+  ]
+}

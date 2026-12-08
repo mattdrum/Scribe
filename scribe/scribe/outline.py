@@ -1,8 +1,16 @@
-"""Pinned outline fonts (library 11, FONT ids 20-39).
+"""Pinned outline fonts: bundled core (FONT ids 20-39) plus optional font packs (40+).
 
 Text on the wire is still UTF-8 plus a FONT id. These ids name receiver-side
-TrueType files pinned by SHA-256 in scribe/fonts/outline-v1/manifest.json.
-Ids 0-19 remain the Hershey stroke table (library 1) and are not handled here.
+TrueType files pinned by SHA-256 in scribe/fonts/outline-v1/manifest.json (the
+bundled core) and in scribe/fonts/outline-packs/<pack>/manifest.json (optional
+packs that a receiver fetches or installs). Ids 0-19 remain the Hershey stroke
+table (library 1) and are not handled here.
+
+Outline ids are allocated in blocks of four (Regular, Bold, Italic, Bold Italic)
+from 20 upward, append-only. Every id of 20 or more that this receiver cannot
+draw (pack not installed, Lite receiver, pin mismatch, or an id nobody has
+allocated yet) is drawn with the nearest Hershey face and reported with a
+visible notice.
 
 A receiver without this table falls back to the nearest Hershey face. See
 docs/adr/proposed-outline-fonts.md.
@@ -20,23 +28,33 @@ from fontTools.ttLib import TTFont
 
 from .resources import RESOURCE_ROOT
 
-ROOT = Path(__file__).resolve().parents[1] / "fonts" / "outline-v1"
-if not ROOT.is_dir():
+def _find_root(name: str) -> Path:
+    here = Path(__file__).resolve().parents[1] / "fonts" / name
+    if here.is_dir():
+        return here
     # Installed wheel: data may live under the package _data tree or the checkout root.
     for cand in (
-        RESOURCE_ROOT / "scribe" / "fonts" / "outline-v1",
-        RESOURCE_ROOT / "fonts" / "outline-v1",
+        RESOURCE_ROOT / "scribe" / "fonts" / name,
+        RESOURCE_ROOT / "fonts" / name,
     ):
         if cand.is_dir():
-            ROOT = cand
-            break
+            return cand
+    return here
+
+
+ROOT = _find_root("outline-v1")
+PACKS_ROOT = _find_root("outline-packs")
 
 # Provisional capability bit (ignorable, advisory, unset by default). 2^20 is
 # reserved by the proposed LBOX ADR, so this table uses the next position.
 CAP_BIT = 1 << 21
 
 FIRST_ID = 20
+# Last id of the bundled core. Kept for callers that still name it; outline ids
+# continue past it in the optional packs.
 LAST_ID = 39
+CORE_LAST_ID = 39
+BLOCK = 4
 
 # Visible once when a picture asks for an outline id and this table is missing
 # or a file fails its SHA-256 pin.
@@ -46,6 +64,16 @@ FALLBACK_NOTICE = (
 PIN_NOTICE = (
     "An outline font file did not match its pinned SHA-256; that face was drawn "
     "with the built-in stroke font."
+)
+LITE_NOTICE = (
+    "Drawn with the built-in stroke font (Lite receivers use Hershey only)."
+)
+PACK_NOTICE = (
+    "Drawn with the built-in stroke font ({family} is in the optional '{pack}' font pack, "
+    "which is not installed on this receiver)."
+)
+UNKNOWN_NOTICE = (
+    "Drawn with the built-in stroke font (FONT {fid} is not a known outline font)."
 )
 
 
@@ -277,6 +305,7 @@ class OutlineFace:
 
 @lru_cache(None)
 def _manifest() -> dict:
+    """The bundled core manifest (scribe/fonts/outline-v1/manifest.json)."""
     path = ROOT / "manifest.json"
     if not path.is_file():
         return {}
@@ -284,7 +313,77 @@ def _manifest() -> dict:
 
 
 @lru_cache(None)
+def _catalog() -> dict:
+    path = PACKS_ROOT / "catalog.json"
+    if not path.is_file():
+        return {}
+    return json.loads(path.read_text())
+
+
+@lru_cache(None)
+def _pack_manifests() -> dict[str, dict]:
+    out = {}
+    for pack in _catalog().get("packs", []):
+        path = PACKS_ROOT / pack["dir"] / "manifest.json"
+        if path.is_file():
+            out[pack["id"]] = json.loads(path.read_text())
+    return out
+
+
+# Receiver profile and installed packs. None means "read the environment".
+#   SCRIBE_RECEIVER_PROFILE = full (default) | lite
+#   SCRIBE_FONT_PACKS       = all (default: every pack present on disk) | none | text,script,...
+_profile: str | None = None
+_installed_packs: tuple[str, ...] | None = None
+
+
+def set_receiver_profile(profile: str | None) -> None:
+    """'lite' makes this receiver Hershey-only; 'full' or None uses the outline tables."""
+    global _profile
+    if profile not in (None, "full", "lite"):
+        raise ValueError(f"unknown receiver profile {profile!r}")
+    _profile = profile
+
+
+def receiver_profile() -> str:
+    import os
+    value = _profile if _profile is not None else os.environ.get("SCRIBE_RECEIVER_PROFILE", "full")
+    return "lite" if value.strip().lower() == "lite" else "full"
+
+
+def set_installed_packs(packs) -> None:
+    """Choose which optional packs are installed: iterable of pack ids, 'all', 'none' or None (environment)."""
+    global _installed_packs
+    if packs is None or isinstance(packs, str):
+        _installed_packs = (packs,) if packs is not None else None
+    else:
+        _installed_packs = tuple(packs)
+    _faces.cache_clear()
+
+
+def installed_packs() -> tuple[str, ...]:
+    import os
+    known = [p["id"] for p in _catalog().get("packs", [])]
+    spec = _installed_packs
+    if spec is None:
+        env = os.environ.get("SCRIBE_FONT_PACKS")
+        spec = (env,) if env is not None else ("all",)
+    if len(spec) == 1 and spec[0].strip().lower() == "all":
+        return tuple(known)
+    if len(spec) == 1 and spec[0].strip().lower() in ("none", ""):
+        return ()
+    wanted = []
+    for item in spec:
+        for part in str(item).split(","):
+            part = part.strip()
+            if part and part in known and part not in wanted:
+                wanted.append(part)
+    return tuple(wanted)
+
+
+@lru_cache(None)
 def available() -> bool:
+    """True when the bundled core is present (every core face file exists)."""
     man = _manifest()
     if not man or not (ROOT / "manifest.json").is_file():
         return False
@@ -301,56 +400,158 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-@lru_cache(None)
+# Loaded faces keyed by the id of the file that was loaded (alias ids map onto these).
+_loaded: dict[int, OutlineFace] = {}
+_failed: dict[int, str] = {}   # id -> "pin" | "missing"
+_index_cache: dict | None = None
+
+
+def _index() -> dict:
+    """id -> (base dir, face record, alias target or None, pack) from manifests. Cheap: no font is opened."""
+    global _index_cache
+    if _index_cache is not None:
+        return _index_cache
+    idx: dict[int, tuple] = {}
+    sources = [("core", ROOT, _manifest())]
+    for pack_id, man in _pack_manifests().items():
+        sources.append((pack_id, PACKS_ROOT / pack_id, man))
+    aliases_all = []
+    for pack_id, base, man in sources:
+        if not man:
+            continue
+        for rec in man.get("faces", []):
+            idx[rec["id"]] = (base, rec, None, pack_id)
+        for a, b in man.get("aliases", {}).items():
+            aliases_all.append((int(a), int(b), pack_id))
+    for a, b, pack_id in aliases_all:
+        if b in idx and a not in idx:
+            base, rec, _, _ = idx[b]
+            idx[a] = (base, rec, b, pack_id)
+    _index_cache = idx
+    return idx
+
+
+def _load(fid: int) -> OutlineFace | None:
+    idx = _index()
+    entry = idx.get(fid)
+    if entry is None:
+        return None
+    base, rec, target, pack_id = entry
+    file_id = rec["id"]
+    if file_id in _loaded:
+        return _loaded[file_id]
+    if file_id in _failed:
+        return None
+    path = base / rec["file"]
+    if not path.is_file():
+        _failed[file_id] = "missing"
+        return None
+    if _sha256(path) != rec["sha256"]:
+        _failed[file_id] = "pin"
+        return None
+    face = OutlineFace(rec, path)
+    _loaded[file_id] = face
+    return face
+
+
 def _faces() -> dict[int, OutlineFace]:
-    man = _manifest()
-    out: dict[int, OutlineFace] = {}
-    if not man:
-        return out
-    aliases = {int(k): int(v) for k, v in man.get("aliases", {}).items()}
-    by_id = {rec["id"]: rec for rec in man.get("faces", [])}
-    pin_ok = True
-    for rec in man.get("faces", []):
-        path = ROOT / rec["file"]
-        if not path.is_file():
+    """Every installed face, loaded. Used by callers that want the whole table."""
+    out = {}
+    installed = set(installed_packs())
+    for fid, (_b, _r, _t, pack) in _index().items():
+        if pack != "core" and pack not in installed:
             continue
-        if _sha256(path) != rec["sha256"]:
-            pin_ok = False
-            continue
-        out[rec["id"]] = OutlineFace(rec, path)
-    # Resolve aliases onto loaded faces.
-    for src, dst in aliases.items():
-        if dst in out:
-            out[src] = out[dst]
-    # Stash pin status on the function for notice generation.
-    _faces.pin_ok = pin_ok  # type: ignore[attr-defined]
+        face = _load(fid)
+        if face is not None:
+            out[fid] = face
     return out
 
 
+def _clear_faces() -> None:
+    global _index_cache
+    _loaded.clear()
+    _failed.clear()
+    _index_cache = None
+
+
+_faces.cache_clear = _clear_faces  # type: ignore[attr-defined]
+
+
+@lru_cache(None)
+def _registry() -> dict[int, dict]:
+    """Every allocated outline id -> {family, label, pack, style, hershey}."""
+    reg: dict[int, dict] = {}
+    styles = ("regular", "bold", "italic", "bolditalic")
+    # Core families, ids 20-39.
+    core_fb = {int(k): int(v) for k, v in _manifest().get("fallback_hershey", {}).items()}
+    for fam in _core_families():
+        for i, style in enumerate(styles):
+            fid = fam["regular"] + i
+            reg[fid] = {"family": fam["key"], "label": fam["label"], "pack": "core",
+                        "style": style, "hershey": core_fb.get(fid, 0)}
+    for fam in _catalog().get("families", []):
+        for style in styles:
+            fid = fam["ids"][style]
+            reg[fid] = {"family": fam["key"], "label": fam["label"], "pack": fam["pack"],
+                        "style": style, "hershey": fam["hershey_fallback"][style]}
+    return reg
+
+
+def next_free_id() -> int:
+    return int(_catalog().get("id_scheme", {}).get("next_free", CORE_LAST_ID + 1))
+
+
 def is_outline_id(fid) -> bool:
-    return isinstance(fid, int) and FIRST_ID <= fid <= LAST_ID
+    """Any FONT id of 20 or more: an allocated outline face, or an unallocated id that falls back to Hershey."""
+    return isinstance(fid, int) and not isinstance(fid, bool) and fid >= FIRST_ID
+
+
+def is_allocated_outline_id(fid) -> bool:
+    return is_outline_id(fid) and fid in _registry()
 
 
 def resolve(fid) -> OutlineFace | None:
     if not is_outline_id(fid):
         return None
-    return _faces().get(fid)
+    if receiver_profile() == "lite":
+        return None
+    entry = _index().get(fid)
+    if entry is None:
+        return None
+    pack = entry[3]
+    if pack != "core" and pack not in installed_packs():
+        return None
+    return _load(fid)
 
 
 def hershey_fallback_id(fid: int) -> int:
-    man = _manifest()
-    table = {int(k): int(v) for k, v in man.get("fallback_hershey", {}).items()}
-    return table.get(fid, 0)
+    rec = _registry().get(fid)
+    if rec is None:
+        return 0
+    return rec["hershey"]
 
 
 def fallback_notice(fid: int) -> str | None:
+    """Visible notice when an outline id is drawn with Hershey; None when it is drawn as an outline."""
     if not is_outline_id(fid):
         return None
     if resolve(fid) is not None:
         return None
-    if available() and getattr(_faces, "pin_ok", True) is False:
+    if receiver_profile() == "lite":
+        return LITE_NOTICE
+    rec = _registry().get(fid)
+    if rec is None:
+        return UNKNOWN_NOTICE.format(fid=fid)
+    entry = _index().get(fid)
+    file_id = entry[1]["id"] if entry else fid
+    if _failed.get(file_id) == "pin":
         return PIN_NOTICE
-    return FALLBACK_NOTICE
+    if rec["pack"] != "core" and rec["pack"] not in installed_packs():
+        return PACK_NOTICE.format(family=rec["label"], pack=rec["pack"])
+    if not available() and rec["pack"] == "core":
+        return FALLBACK_NOTICE
+    # Installed pack whose file is missing.
+    return PACK_NOTICE.format(family=rec["label"], pack=rec["pack"])
 
 
 def layout_run(face: OutlineFace, text: str, x: float, y: float, size: float, talign: int):
@@ -501,15 +702,23 @@ def apply_type_style(ops, type_style: int):
     return walk(ops)
 
 
-def families() -> list[dict]:
-    """Editor-facing list of families and the four style ids of each."""
+def _core_families() -> list[dict]:
     return [
-        {"key": "sans", "label": "Noto Sans", "regular": 20, "bold": 21, "italic": 22, "bolditalic": 23},
-        {"key": "serif", "label": "Noto Serif", "regular": 24, "bold": 25, "italic": 26, "bolditalic": 27},
-        {"key": "mono", "label": "Noto Sans Mono", "regular": 28, "bold": 29, "italic": 30, "bolditalic": 31},
-        {"key": "script", "label": "Dancing Script", "regular": 32, "bold": 33, "italic": 34, "bolditalic": 35},
-        {"key": "condensed", "label": "Noto Sans Condensed", "regular": 36, "bold": 37, "italic": 38, "bolditalic": 39},
+        {"key": "sans", "label": "Noto Sans", "group": "sans", "pack": "core", "regular": 20, "bold": 21, "italic": 22, "bolditalic": 23},
+        {"key": "serif", "label": "Noto Serif", "group": "serif", "pack": "core", "regular": 24, "bold": 25, "italic": 26, "bolditalic": 27},
+        {"key": "mono", "label": "Noto Sans Mono", "group": "mono", "pack": "core", "regular": 28, "bold": 29, "italic": 30, "bolditalic": 31},
+        {"key": "script", "label": "Dancing Script", "group": "script", "pack": "core", "regular": 32, "bold": 33, "italic": 34, "bolditalic": 35},
+        {"key": "condensed", "label": "Noto Sans Condensed", "group": "condensed", "pack": "core", "regular": 36, "bold": 37, "italic": 38, "bolditalic": 39},
     ]
+
+
+def families() -> list[dict]:
+    """Editor-facing list of every family (core and optional packs) and its four style ids."""
+    out = [dict(f, license="OFL-1.1") for f in _core_families()]
+    for fam in _catalog().get("families", []):
+        out.append({"key": fam["key"], "label": fam["label"], "group": fam["group"], "pack": fam["pack"],
+                    "license": fam["license"], **fam["ids"]})
+    return out
 
 
 def library_hash() -> bytes:

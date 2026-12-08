@@ -45,11 +45,12 @@ def test_ids_0_19_are_not_outline():
         assert outline.resolve(fid) is None
 
 
-def test_unknown_font_id_still_falls_back_to_hershey_zero():
-    # Existing decoder behaviour, unchanged.
-    assert hershey.font(40) is hershey.font(0)
-    assert outline.resolve(40) is None
-    assert outline.fallback_notice(40) is None
+def test_unallocated_font_id_falls_back_to_hershey_zero_visibly():
+    # Hershey itself still maps an unknown id to font 0 (unchanged decoder behaviour),
+    # but every id of 20 or more now reports a visible notice.
+    assert hershey.font(5000) is hershey.font(0)
+    assert outline.resolve(5000) is None
+    assert "not a known outline font" in outline.fallback_notice(5000)
 
 
 def test_kerning_is_applied():
@@ -178,3 +179,90 @@ def test_apply_type_style_rewrites_nested_font():
     assert out[1][5][0] == ("FONT", 21)
     # Original list is not mutated.
     assert ops[0] == ("FONT", 5)
+
+
+@pytest.fixture
+def reset_font_env():
+    yield
+    outline.set_installed_packs(None)
+    outline.set_receiver_profile(None)
+
+
+def test_catalog_has_dozens_of_families_in_blocks_of_four():
+    fams = outline.families()
+    assert len(fams) >= 40
+    bases = [f["regular"] for f in fams]
+    assert bases == sorted(bases)
+    assert bases[0] == 20
+    for f in fams:
+        b = f["regular"]
+        assert (b - 20) % 4 == 0
+        assert (f["bold"], f["italic"], f["bolditalic"]) == (b + 1, b + 2, b + 3)
+    # Blocks never overlap and the next free id is after the last block.
+    assert outline.next_free_id() == bases[-1] + 4
+    groups = {f["group"] for f in fams}
+    assert {"sans", "serif", "mono", "condensed", "slab", "rounded", "display", "script",
+            "handwriting", "stencil", "typewriter", "retro-pixel", "technical"} <= groups
+
+
+def test_core_ids_20_39_are_unchanged():
+    fams = {f["key"]: f for f in outline.families() if f["pack"] == "core"}
+    assert fams["sans"]["regular"] == 20
+    assert fams["serif"]["regular"] == 24
+    assert fams["mono"]["regular"] == 28
+    assert fams["script"]["regular"] == 32
+    assert fams["condensed"]["regular"] == 36
+
+
+def test_every_pack_file_matches_its_pin_and_records_a_license():
+    import hashlib
+    for pack, man in outline._pack_manifests().items():
+        base = outline.PACKS_ROOT / pack
+        assert man["faces"], pack
+        for rec in man["faces"]:
+            data = (base / rec["file"]).read_bytes()
+            assert hashlib.sha256(data).hexdigest() == rec["sha256"], rec["file"]
+            assert rec["bytes"] == len(data)
+            assert rec["license"] in ("OFL-1.1", "Apache-2.0")
+        for key, src in man["sources"].items():
+            assert len(src["sha256"]) == 64
+            assert src["license"] in ("OFL-1.1", "Apache-2.0")
+            assert (base / src["license_file"]).is_file(), src["license_file"]
+            assert src["copyright"]
+
+
+def test_every_allocated_id_resolves_when_all_packs_are_installed(reset_font_env):
+    outline.set_installed_packs("all")
+    for fid in range(20, outline.next_free_id()):
+        assert outline.resolve(fid) is not None, fid
+        assert outline.fallback_notice(fid) is None, fid
+        for ch in "CQ W1AW":
+            assert outline.resolve(fid).has(ch), (fid, ch)
+
+
+def test_missing_pack_falls_back_visibly_and_names_the_pack(reset_font_env):
+    outline.set_installed_packs("none")
+    assert outline.resolve(20) is not None          # core stays
+    assert outline.resolve(40) is None              # Inter, text pack
+    note = outline.fallback_notice(40)
+    assert "Inter" in note and "'text'" in note and "stroke font" in note
+    outline.set_installed_packs(["script"])
+    assert outline.resolve(144) is not None         # Pacifico
+    assert outline.resolve(40) is None
+
+
+def test_lite_receiver_uses_hershey_only(reset_font_env):
+    outline.set_receiver_profile("lite")
+    for fid in (20, 21, 40, 128, 184):
+        assert outline.resolve(fid) is None
+        assert "Lite receivers use Hershey only" in outline.fallback_notice(fid)
+
+
+def test_lite_render_warns(reset_font_env, tmp_path):
+    outline.set_receiver_profile("lite")
+    b = Builder(320, 120)
+    b.rect(0, 0, 320, 120, fill=2, stroke=0)
+    b.text(16, 80, "CQ W1AW", font=21, size=36, tcolor=1)
+    info = {}
+    render_png(b.build(), str(tmp_path / "lite.png"), scale=1, info=info)
+    assert any("Lite" in n for n in info.get("warnings") or [])

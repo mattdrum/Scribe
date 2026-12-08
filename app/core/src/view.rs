@@ -3898,18 +3898,18 @@ impl Interp {
         let mut cur = self.st.clone();
         let mut stack: Vec<St> = vec![];
         let mut left = b.once.unwrap_or(0);
-        let mut j = i + 1;
+        let mut j = i.saturating_add(1);
         while j < ops.len() && left > 0 {
-            let op = &ops[j];
-            j += 1;
+            let Some(op) = ops.get(j) else { break };
+            j = j.saturating_add(1);
             let Some(a) = op.as_array() else { break };
             let name = a.first().and_then(Value::as_str).unwrap_or("");
             if Self::lbox_is(op) {
                 break;
             }
             if name == "TEXT" || name == "FIELD" {
-                left -= 1;
-                members.push(j - 1);
+                left = left.saturating_sub(1);
+                members.push(j.saturating_sub(1));
                 let p = npt(a.get(1).unwrap_or(&Value::Null));
                 let text: String = if name == "TEXT" {
                     a.get(2).unwrap_or(&Value::Null).as_str().unwrap_or("").to_string()
@@ -3937,8 +3937,8 @@ impl Interp {
                 continue;
             }
             if matches!(name, "MTEXT" | "GEOMARK" | "MWPT") {
-                left -= 1;
-                members.push(j - 1);
+                left = left.saturating_sub(1);
+                members.push(j.saturating_sub(1));
                 continue;
             }
             if Self::lbox_state_op(name) {
@@ -3992,10 +3992,11 @@ impl Interp {
         if !b.ink || self.st.fill == 0 {
             return None;
         }
-        match self.slots.get(&(self.st.fill - 1)) {
+        let Some(slot_ix) = self.st.fill.checked_sub(1) else { return None };
+        match self.slots.get(&slot_ix) {
             Some(Slot::C(r, g, bl, a)) => {
                 let alpha = f64::from(*a) * self.st.alpha / 255.0;
-                let k = crate::lbox::ink_colour((*r, *g, *bl, alpha.round().clamp(0.0, 255.0) as u8))?;
+                let k = crate::lbox::ink_colour((*r, *g, *bl, crate::casts::f64_u8(alpha.round())))?;
                 if k == (0, 0, 0) {
                     return Some(1);
                 }
@@ -4005,7 +4006,7 @@ impl Interp {
                 for (idx, slot) in &self.slots {
                     if let Slot::C(r2, g2, b2, 255) = slot {
                         if (*r2, *g2, *b2) == k {
-                            return Some(idx + 1);
+                            return Some(idx.saturating_add(1));
                         }
                     }
                 }
@@ -4034,13 +4035,11 @@ impl Interp {
         if b.shape != 6 {
             match crate::lbox::pointer(&g, b, target) {
                 Some(crate::lbox::Pointer::Tail(t)) => {
-                    self.shape(vec![Seg::M(t[0]), Seg::L(t[1]), Seg::L(t[2]), Seg::Z], true, true, false, false);
+                    let tri: Vec<Seg> = t.first().map(|a| Seg::M(*a)).into_iter().chain(t.iter().skip(1).map(|q| Seg::L(*q))).chain([Seg::Z]).collect();
+                    self.shape(tri, true, true, false, false);
                 }
                 Some(crate::lbox::Pointer::Line(p)) => {
-                    let mut s = vec![Seg::M(p[0])];
-                    for q in &p[1..] {
-                        s.push(Seg::L(*q));
-                    }
+                    let s: Vec<Seg> = p.first().map(|a| Seg::M(*a)).into_iter().chain(p.iter().skip(1).map(|q| Seg::L(*q))).collect();
                     self.shape(s, false, true, false, true);
                 }
                 None => {}
@@ -4123,9 +4122,9 @@ impl Interp {
             if let Some(o) = b.offset { r.0 += o.0 as f64; r.1 += o.1 as f64; }
             best = Some((r, 0.0));
         } else {
-            let order: Vec<usize> = if b.anchor != 0 { vec![usize::from(b.anchor) - 1] } else { vec![1, 2, 8, 3, 7, 5, 4, 6] };
+            let order: Vec<usize> = if b.anchor != 0 { vec![usize::from(b.anchor).saturating_sub(1)] } else { vec![1, 2, 8, 3, 7, 5, 4, 6] };
             for i in order {
-                let (dx, dy) = DIRS[i];
+                let (dx, dy) = DIRS.get(i).copied().unwrap_or((0.0, 0.0));
                 if !self.spend(self.labels.len().saturating_add(1)) { return true; }
                 let mut bx = ax + if dx > 0.0 { off } else if dx < 0.0 { -off - bw } else { -bw / 2.0 };
                 let mut by = ay + if dy > 0.0 { off / 2.0 } else if dy < 0.0 { -bh - off / 2.0 } else { -bh / 2.0 };

@@ -35,7 +35,7 @@ struct R<'a> {
 impl R<'_> {
     fn u8(&mut self) -> Option<u8> {
         let v = *self.b.get(self.p)?;
-        self.p += 1;
+        self.p = self.p.saturating_add(1);
         Some(v)
     }
     fn u(&mut self) -> Option<u64> {
@@ -55,7 +55,7 @@ impl R<'_> {
     fn s(&mut self) -> Option<i64> {
         let u = self.u()?;
         let m = i64::try_from(u >> 1).ok()?;
-        Some(if u & 1 != 0 { -m - 1 } else { m })
+        Some(if u & 1 != 0 { m.wrapping_neg().wrapping_sub(1) } else { m })
     }
 }
 
@@ -143,8 +143,9 @@ pub fn text_extent(x: f64, y: f64, width: f64, size: f64, talign: u8) -> (f64, f
 
 /// runs: (x0, top, x1, bottom, size, talign); the first gives s and alignment.
 pub fn layout(runs: &[(f64, f64, f64, f64, f64, u8)], box_: &LBox, tag_dir: f64) -> Geo {
-    let s = runs[0].4;
-    let ha = runs[0].5 & 3;
+    let Some(first) = runs.first() else { return Geo { shape: 0, layout: (0.0, 0.0, 0.0, 0.0), tip: 0.0, tipdir: 1.0, ell: (0.0, 0.0, 0.0, 0.0), icon: None, box_: (0.0, 0.0, 0.0, 0.0) } };
+    let s = first.4;
+    let ha = first.5 & 3;
     let ax = if ha == 0 { 0.0 } else if ha == 1 { 0.5 } else { 1.0 };
     let mut tx0 = f64::INFINITY;
     let mut ty0 = f64::INFINITY;
@@ -322,7 +323,7 @@ pub fn ink_colour(c: (u8, u8, u8, u8)) -> Option<(u8, u8, u8)> {
     if c.3 < 128 {
         return None;
     }
-    let lum = (299 * u32::from(c.0) + 587 * u32::from(c.1) + 114 * u32::from(c.2)) / 1000;
+    let lum = (299 * u32::from(c.0)).saturating_add(587 * u32::from(c.1)).saturating_add(114 * u32::from(c.2)) / 1000;
     Some(if lum >= 150 { (0, 0, 0) } else { (255, 255, 255) })
 }
 

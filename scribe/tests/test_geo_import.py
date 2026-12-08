@@ -378,7 +378,7 @@ def test_all_skipped_fails_cleanly():
 def test_cli_reports_size_and_counts(tmp_path):
     out = tmp_path / "w.sbrd"
     png = tmp_path / "w.png"
-    r = subprocess.run([sys.executable, "-m", "scribe", "geo2sbrd", str(DATA / "newington_waypoints.gpx"),
+    r = subprocess.run([sys.executable, str(Path(__file__).parent.parent / "scribe.py"), "geo2sbrd", str(DATA / "newington_waypoints.gpx"),
                         str(out), "--png", str(png)], capture_output=True, text=True, cwd=REPO_ROOT)
     assert r.returncode == 0, r.stderr
     m = re.search(r"(\d+) bytes \(file form\): (\d+) waypoints", r.stdout)

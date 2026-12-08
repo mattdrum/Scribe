@@ -28,7 +28,7 @@ test("first phone screen shows the entire QSL and its byte count before either l
     const panel = page.locator("#" + id);
     await expect(panel).toHaveJSProperty("open", false);
     expect((await panel.boundingBox()).y).toBeGreaterThan(y + height);
-    await panel.locator("summary").click();
+    await panel.locator(":scope > summary").click();
     await expect(panel).toHaveJSProperty("open", true);
   }
 });

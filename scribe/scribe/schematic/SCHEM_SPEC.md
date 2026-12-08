@@ -13,6 +13,7 @@ Normative text: spec/scribe-1.0.md section 16 (assembled from SPEC.md). This fil
 | `router.py` | reference orthogonal autorouter (grid A*, informative) |
 | `expand.py` | payload -> SCRIBE drawing ops (bodies, labels, wires, dots, hops) |
 | `svgout.py`, `spice.py` | SVG export (for the size comparison) and SPICE netlist export |
+| `spice_import.py` | SPICE netlist import: `.cir`/`.net`/`.sp` -> netlist-only `Schematic` (`scribe spice2sbrd in.cir out.sbrd [--png out.png]`) |
 | `examples.py` | the four demo circuits |
 
 ## Sender API

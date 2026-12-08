@@ -1,0 +1,9 @@
+* Coupled inductors (CC0)
+* K1 exercises the coupling note box
+V1 IN 0 5
+R1 IN 0 100
+L1 IN 0 10m
+L2 OUT 0 10m
+K1 L1 L2 0.99
+R2 OUT 0 1k
+.end

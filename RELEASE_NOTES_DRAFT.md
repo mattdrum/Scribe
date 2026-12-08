@@ -34,6 +34,7 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 - The Pages editor and standalone browser receiver can play a card as FM audio and listen through the microphone. Desktop and Android provide native FM controls. Embedded music and Morse playback are separate from sending a bulletin.
 - V1 reserves animation track 9 for color and 10 for progressive stroke reveal. Alpha readers show the original colors and full stroke while other animation tracks continue. [ADR 0053](docs/adr/0053-animation-color-and-path-reveal.md)
 - Key-timed audio and repeated musical patterns play in both frontends. Animated WebM exports include the embedded score.
+- `scribe spice2sbrd in.cir out.sbrd [--png out.png]` imports a SPICE netlist (`.cir`/`.net`/`.sp`) as a library-9 schematic that the receiver autoroutes. No format change.
 - A format that renders the same on the Python reference and the Rust core. 57 conformance vectors
   (valid, invalid, truncated) check both; their SHA-256 sums are in `conformance/SHA256SUMS`.
 - FM bulletins over a VHF/UHF radio with the phone's speaker and microphone (SPEC §33): the

@@ -24,3 +24,4 @@ Branch `docs/adr-outline-fonts`. Do not merge, tag or force-push.
 - [done] ADR 0017 renumbered on branch docs/adr0017-library-renumber (9862082d); FLAG ADR note fixed.
 - [done] ADR §5a (bundled, 4.3 MiB total), release notes, licences page.
 - [done] 25 tests pass; budgets 1281/1281; pushed. CI: see report.
+- [done] (session 3) CI: pages smoke failed because web/build.mjs did not ship web/outline-fonts.js -> fixed in cab45828. tests: appendix-libraries.md drift (library 11 row missing) -> regenerated, library 11 range set to 20-211. Hash still covers original five (follow-up in ADR §14.10).

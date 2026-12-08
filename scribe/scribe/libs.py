@@ -18,7 +18,7 @@ REGISTRY = {
     6: ("stx", 1, "-", "STX1 short-text model - part of core grammar v1 (frozen, not in library sets)"),
     7: ("gm-synth", 1, "programs 0-127, drums 35-81", "General MIDI program/drum map + Morse table"),
     8: ("ne110-land", 1, "basemap 2", "Natural Earth 1:110m land (public domain)"),
-    11: ("outline-fonts", 1, "font ids 20-39", "pinned OFL outline fonts (provisional, proposed ADR)"),
+    11: ("outline-fonts", 1, "font ids 20-211", "pinned OFL outline fonts (provisional, proposed ADR)"),
 }
 # id ranges
 SYMBOL_RANGES = {"user": (0, 127), "lib2": (128, 255), "lib5": (256, 511), "registered-ext-libs": (512, 4095),

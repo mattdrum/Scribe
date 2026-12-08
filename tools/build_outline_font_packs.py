@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Build the optional outline-font packs (FONT ids 40-211, blocks of four).
+"""Build the 43 further bundled outline families (FONT ids 40-211, blocks of four).
+
+All of them are bundled with every full receiver (Matthew: "No optional packs. Include it all.").
+The style-group directories are a build convenience only.
 
 The bundled core (scribe/fonts/outline-v1/, ids 20-39) is built by
 tools/build_outline_fonts.py and is NOT touched here, so its pins stay put.
@@ -395,7 +398,7 @@ def main() -> int:
     for pack, pk in packs.items():
         ids = [f["base"] for f in pk["families"]]
         man = {
-            "pack": {"id": pack, "bundled": False, "description": PACK_INFO[pack],
+            "pack": {"id": pack, "bundled": True, "description": PACK_INFO[pack],
                      "ids": [min(ids), max(ids) + 3]},
             "subset": CORE_MANIFEST["subset"],
             "sources": pk["sources"],
@@ -406,7 +409,7 @@ def main() -> int:
         }
         (OUT / pack / "manifest.json").write_text(json.dumps(man, indent=2, ensure_ascii=False) + "\n")
         total = sum(r["bytes"] for r in pk["faces"])
-        catalog["packs"].append({"id": pack, "bundled": False, "description": PACK_INFO[pack],
+        catalog["packs"].append({"id": pack, "bundled": True, "description": PACK_INFO[pack],
                                  "dir": pack, "families": len(pk["families"]), "files": len(pk["faces"]),
                                  "ids": [min(ids), max(ids) + 3], "font_bytes": total})
     (OUT / "catalog.json").write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n")

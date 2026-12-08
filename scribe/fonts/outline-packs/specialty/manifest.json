@@ -1,7 +1,7 @@
 {
   "pack": {
     "id": "specialty",
-    "bundled": false,
+    "bundled": true,
     "description": "Stencil, typewriter, retro/pixel and technical/label faces.",
     "ids": [
       168,

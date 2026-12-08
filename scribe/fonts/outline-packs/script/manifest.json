@@ -1,7 +1,7 @@
 {
   "pack": {
     "id": "script",
-    "bundled": false,
+    "bundled": true,
     "description": "Script and handwriting faces.",
     "ids": [
       144,

@@ -23,4 +23,4 @@ Branch `docs/adr-outline-fonts`. Do not merge, tag or force-push.
 - [done] Editor picker and contact sheet use display names, no pack tags.
 - [done] ADR 0017 renumbered on branch docs/adr0017-library-renumber (9862082d); FLAG ADR note fixed.
 - [done] ADR §5a (bundled, 4.3 MiB total), release notes, licences page.
-- [todo] Budgets, CI, push.
+- [done] 25 tests pass; budgets 1281/1281; pushed. CI: see report.

@@ -1,14 +1,15 @@
-"""Pinned outline fonts: bundled core (FONT ids 20-39) plus optional font packs (40+).
+"""Pinned outline fonts: all 48 families (FONT ids 20-211), bundled in library 11.
 
 Text on the wire is still UTF-8 plus a FONT id. These ids name receiver-side
 TrueType files pinned by SHA-256 in scribe/fonts/outline-v1/manifest.json (the
-bundled core) and in scribe/fonts/outline-packs/<pack>/manifest.json (optional
-packs that a receiver fetches or installs). Ids 0-19 remain the Hershey stroke
+original five families) and in scribe/fonts/outline-packs/<group>/manifest.json
+(the other 43 families). All are bundled with every full receiver; there are no
+optional packs. Ids 0-19 remain the Hershey stroke
 table (library 1) and are not handled here.
 
 Outline ids are allocated in blocks of four (Regular, Bold, Italic, Bold Italic)
 from 20 upward, append-only. Every id of 20 or more that this receiver cannot
-draw (pack not installed, Lite receiver, pin mismatch, or an id nobody has
+draw (missing file, Lite receiver, pin mismatch, or an id nobody has
 allocated yet) is drawn with the nearest Hershey face and reported with a
 visible notice.
 
@@ -51,7 +52,7 @@ CAP_BIT = 1 << 21
 
 FIRST_ID = 20
 # Last id of the bundled core. Kept for callers that still name it; outline ids
-# continue past it in the optional packs.
+# continue past it in the other bundled style groups.
 LAST_ID = 39
 CORE_LAST_ID = 39
 BLOCK = 4

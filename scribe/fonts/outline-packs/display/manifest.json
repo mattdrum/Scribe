@@ -1,7 +1,7 @@
 {
   "pack": {
     "id": "display",
-    "bundled": false,
+    "bundled": true,
     "description": "Condensed, slab, rounded and display faces for titles and banners.",
     "ids": [
       92,

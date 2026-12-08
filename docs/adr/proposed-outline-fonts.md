@@ -309,4 +309,4 @@ The direction is already approved. These are the concrete choices this draft rec
 
 ## 15. Reproducing the numbers
 
-Pinned files, manifest and licences: `scribe/fonts/outline-v1/` (core) and `scribe/fonts/outline-packs/` (packs, `catalog.json`; rebuild `python tools/build_outline_font_packs.py`). Rebuild: `python tools/build_outline_fonts.py`. Contact sheet: `python tools/make_outline_font_sheet.py`. Runtime: `scribe/scribe/outline.py`. Tests: `scribe/tests/test_outline_fonts.py`. Sample data only: W1AW, K2XYZ, WA4XAB, KA0XTT, W1QTH, Newington CT and FN31pr.
+Pinned files, manifest and licences: `scribe/fonts/outline-v1/` (core) and `scribe/fonts/outline-packs/` (style groups, `catalog.json`; rebuild `python tools/build_outline_font_packs.py`). Rebuild: `python tools/build_outline_fonts.py`. Contact sheet: `python tools/make_outline_font_sheet.py`. Runtime: `scribe/scribe/outline.py`. Tests: `scribe/tests/test_outline_fonts.py`. Sample data only: W1AW, K2XYZ, WA4XAB, KA0XTT, W1QTH, Newington CT and FN31pr.

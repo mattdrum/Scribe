@@ -1,7 +1,7 @@
 {
   "pack": {
     "id": "text",
-    "bundled": false,
+    "bundled": true,
     "description": "Extra reading faces: sans, serif and monospace.",
     "ids": [
       40,

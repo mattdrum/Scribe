@@ -1,5 +1,9 @@
 {
   "messages": [
+    "research/card-gen/gallery/c1.sbrd",
+    "research/card-gen/gallery/c6.sbrd",
+    "research/card-gen/gen/out/c1.sbrd",
+    "research/card-gen/gen/out/c6.sbrd",
     "samples/starter/templates/classic-l-multi/classic-l-multi.ref.sbrd",
     "samples/starter/templates/classic-l-nomap/classic-l-nomap.ref.sbrd",
     "samples/starter/templates/classic-l/classic-l.ref.sbrd",

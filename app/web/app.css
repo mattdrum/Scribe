@@ -185,3 +185,5 @@
 .listen-progress[data-state="listening"] { background: linear-gradient(90deg, var(--tint) 0%, #9bb8a2 50%, var(--tint) 100%); background-size: 200% 100%; animation: listen-progress-sweep 2.4s linear infinite; }
 @keyframes listen-progress-sweep { from { background-position: 200% 0; } to { background-position: 0% 0; } }
 @media (prefers-reduced-motion: reduce) { .listen-progress[data-state="listening"] { animation: none; } }
+.listen-details summary { cursor: pointer; font-weight: 600; }
+.listen-details .listen-activity-log { margin-top: .35rem; }

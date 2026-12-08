@@ -6,26 +6,28 @@ export const MAX_LINES = 50;
 const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 
 export function createListenActivity(anchor, { status } = {}) {
-  const box = document.createElement("details");
+  const box = document.createElement("div");
   box.className = "listen-activity";
-  box.open = true;
   box.hidden = true;
-  const summary = document.createElement("summary");
-  summary.textContent = "Activity";
-  summary.title = "What the receiver is doing, newest first";
   const statusLine = document.createElement("p");
   statusLine.className = "listen-activity-status";
   statusLine.setAttribute("role", "status");
-  const list = document.createElement("ol");
-  list.className = "listen-activity-log";
-  list.setAttribute("aria-label", "Listen activity");
   const bar = document.createElement("div");
   bar.className = "listen-progress";
   bar.setAttribute("role", "progressbar");
   bar.setAttribute("aria-label", "Bulletin progress");
   bar.setAttribute("aria-valuemin", "0");
   bar.dataset.state = "idle";
-  box.append(summary, statusLine, bar, list);
+  const details = document.createElement("details");
+  details.className = "listen-details";
+  const summary = document.createElement("summary");
+  summary.textContent = "Details";
+  summary.title = "Listen activity, newest first";
+  const list = document.createElement("ol");
+  list.className = "listen-activity-log";
+  list.setAttribute("aria-label", "Listen activity");
+  details.append(summary, list);
+  box.append(statusLine, bar, details);
   anchor.after(box);
   let progress = null;
 

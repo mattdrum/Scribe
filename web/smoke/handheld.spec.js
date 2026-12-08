@@ -28,9 +28,12 @@ test("Listen decodes a native FM bulletin from a microphone stream and stops its
   await expect(page.locator("#rx-status")).toContainText(
     "Listening on the microphone",
   );
+  const details = page.locator(".listen-details");
+  await expect(details).not.toHaveAttribute("open", "");
   const bar = page.locator(".listen-progress");
   await expect(bar).toHaveAttribute("role", "progressbar");
   await expect(bar).toHaveAttribute("data-state", "listening");
+  await details.locator("summary").click();
   const activity = page.locator(".listen-activity-log li");
   await expect(activity.first()).toContainText("Listening on the microphone");
   await page.evaluate(() => window.transmitFixture());

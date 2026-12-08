@@ -13,5 +13,5 @@ Branch `docs/adr-outline-fonts`. Do not merge, tag or force-push.
 ## Still to do
 - [done] ADR revised (§5a)
 - [done] One contact sheet: docs/adr/img/outline-fonts-contact-sheet.png
-- Budget check 1,281.
-- Push normally.
+- [done] Budgets 1281/1281 green; 24 outline tests pass
+- [done] Pushed normally; PR #161 draft, not merged

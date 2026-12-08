@@ -201,16 +201,15 @@ def place_label(it, st, mv, ax, ay, lines, size=None, prefer=("E", "NE", "SE", "
         y0 = ay + (off / 2 if dy > 0 else -Hd - off / 2 if dy < 0 else -Hd / 2)
         r = (x0, y0, x0 + Wd, y0 + Hd)
         if lb is not None:
-            # shift the placed text so the box (not the bare text) sits `off` from the anchor
-            sx = dx * mL if dx > 0 else dx * mR
-            sy = dy * mT if dy > 0 else dy * mB
-            if pos == "C":
-                sx = (mL - mR) / 2
-                sy = (mT - mB) / 2
-            r = (r[0] + sx, r[1] + sy, r[2] + sx, r[3] + sy)
+            # place the box (not the bare text): its near edge or corner sits `off` from the anchor
+            bw, bh = Wd + mL + mR, th + mT + mB
+            bx = ax + (off if dx > 0 else -off - bw if dx < 0 else -bw / 2)
+            by = ay + (off / 2 if dy > 0 else -bh - off / 2 if dy < 0 else -bh / 2)
             if lb.offset:
-                r = (r[0] + lb.offset[0], r[1] + lb.offset[1], r[2] + lb.offset[0], r[3] + lb.offset[1])
-            box_r = (r[0] - mL, r[1] - mT, r[2] + mR, r[3] - mT + th + mB)
+                bx += lb.offset[0]
+                by += lb.offset[1]
+            r = (bx + mL, by + mT, bx + mL + Wd, by + mT + Hd)
+            box_r = (bx, by, bx + bw, by + bh)
         else:
             box_r = r
         score = sum(_overlap(box_r, q) for q in rects)

@@ -410,6 +410,16 @@
   "template": null
  },
  {
+  "id": "qso_report",
+  "name": "QSO report",
+  "category": "QSL and templates",
+  "bytes": 2951,
+  "description": "QSO report map from an ADIF log: station to each contact's grid square, band legend",
+  "file": "qso_report/qso_report.sbrd",
+  "thumb": "qso_report/thumb.png",
+  "template": null
+ },
+ {
   "id": "sat_pass",
   "name": "sat pass",
   "category": "Stations and records",

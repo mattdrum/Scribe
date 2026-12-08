@@ -311,7 +311,7 @@ def fit_bounds(points, aspect, pad=0.10, top_extra=0.0, bottom_extra=0.0):
     else:
         dy = dx / aspect
     # shift the centre so the extra top/bottom padding lands where asked
-    cy += dy * (bottom_extra - top_extra) / 2
+    cy += dy * (top_extra - bottom_extra) / 2   # more room at the top for the header
     la0 = inv_merc(min(cy + dy / 2, merc(85.0)))
     la1 = inv_merc(max(cy - dy / 2, merc(-85.0)))
     lo0 = math.degrees(cx - dx / 2)

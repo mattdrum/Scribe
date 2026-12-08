@@ -161,28 +161,30 @@ test("the table cell editor has dark text on a light background", async ({ page 
 });
 
 // ---- Minor: fixed toolbar height ----
-test("the options bar keeps one height for every tool, including Pin and Map path", async ({ page }) => {
-  await blank(page);
-  const heights = {};
-  for (const tool of ["select", "rect", "pin", "path", "polyline", "text", "line"]) {
-    await pickTool(page, tool);
-    if (tool !== "select") await clickAt(page, 150, 120);
-    heights[tool] = await page.evaluate(() => [Math.round(document.querySelector("#draw-panel").getBoundingClientRect().height), Math.round(document.querySelector("#picture svg").getBoundingClientRect().y)].join("/"));
-    await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
-  }
-  expect(new Set(Object.values(heights)).size, JSON.stringify(heights)).toBe(1);
-  // Pin and Map path controls are not clipped by the bar.
-  for (const tool of ["pin", "path"]) {
-    await pickTool(page, tool);
-    await clickAt(page, 150, 120);
-    const clipped = await page.evaluate(() => {
-      const bar = document.querySelector("#draw-panel"), br = bar.getBoundingClientRect();
-      const items = [...bar.querySelectorAll("input, select, button")].filter(e => e.checkVisibility({ checkVisibilityCSS: true }) && !e.closest("#help") && !e.closest("details:not([open])"));
-      return items.filter(e => { const r = e.getBoundingClientRect(); return r.bottom > br.bottom + 1 || r.top < br.top - 1; }).map(e => e.id || e.className);
-    });
-    expect(clipped, tool).toEqual([]);
-  }
-});
+for (const width of [1280, 1024]) {
+  test(`the options bar keeps one height for every tool, including Pin and Map path, at ${width}`, async ({ page }) => {
+    await blank(page, width, 800);
+    const heights = {};
+    for (const tool of ["select", "rect", "pin", "path", "polyline", "text", "line"]) {
+      await pickTool(page, tool);
+      if (tool !== "select") await clickAt(page, 150, 120);
+      heights[tool] = await page.evaluate(() => [Math.round(document.querySelector("#draw-panel").getBoundingClientRect().height), Math.round(document.querySelector("#picture svg").getBoundingClientRect().y)].join("/"));
+      await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
+    }
+    expect(new Set(Object.values(heights)).size, JSON.stringify(heights)).toBe(1);
+    // Pin and Map path controls, and the tool hint, are not clipped by the bar.
+    for (const tool of ["pin", "path"]) {
+      await pickTool(page, tool);
+      await clickAt(page, 150, 120);
+      const clipped = await page.evaluate(() => {
+        const bar = document.querySelector("#draw-panel"), br = bar.getBoundingClientRect();
+        const items = [...bar.querySelectorAll("input, select, button, #tool-hint")].filter(e => e.checkVisibility({ checkVisibilityCSS: true }) && !e.closest("#help") && !e.closest("details:not([open])") && !(e.id === "tool-hint" && !e.textContent.trim()));
+        return items.filter(e => { const r = e.getBoundingClientRect(); return r.bottom > br.bottom + 1 || r.top < br.top - 1; }).map(e => e.id || e.className);
+      });
+      expect(clipped, `${tool} at ${width}`).toEqual([]);
+    }
+  });
+}
 
 // ---- Minor: double-click finishes Polyline and Map path ----
 for (const tool of ["polyline", "path"]) {

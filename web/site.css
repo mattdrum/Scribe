@@ -920,3 +920,12 @@ input.cell-editor { position: fixed; z-index: 60; box-sizing: border-box; paddin
 .tool-options input, .tool-options select, .tool-options button { padding-top: 0; padding-bottom: 0; min-height: 0; }
 .tool-options .icon-btn { height: 1.3rem; }
 .tool-options input[type="number"], .tool-options input[type="text"], .tool-options select { height: 1.35rem; }
+/* Up to 1200px the tool hint shares the row of the map's Pin size controls (which leaves that
+   row half empty) instead of starting a row of its own, so Map path no longer overflows the
+   fixed-height options bar at 1024. Controls keep their order. */
+@media (max-width: 1200px) {
+  .tool-options > * { order: 0; }
+  .tool-options > #tool-hint { order: 1; flex: 1 1 6rem; }
+  .tool-options > #stroke-section, .tool-options > #stroke-section ~ * { order: 2; }
+  .tool-options #help { order: 3; }
+}

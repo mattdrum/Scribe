@@ -81,6 +81,8 @@ impl Radio {
     pub fn take_listen(&mut self) -> Vec<ListenEvent> { self.log.take_events() }
     /// The plain-English listen status line.
     pub fn listen_status(&self) -> &str { self.log.status() }
+    /// Progress of the bulletin being received, for the progress bar.
+    pub fn listen_progress(&self) -> &crate::listen::ListenProgress { self.log.progress() }
 
     pub fn airtime(&self, document: &[u8], mode: u8, parity: u8, lead_s: f64) -> Result<Airtime, String> {
         let (_, suffix) = framing::split_callsign(if self.callsign.is_empty() { "N0CALL" } else { &self.callsign })?;

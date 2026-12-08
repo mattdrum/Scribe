@@ -213,7 +213,7 @@ async function poll() {
   if (Array.isArray(out.listen)) {
     const fresh = out.listen.filter(ev => ev.seq > listenSeq);
     if (fresh.length) listenSeq = fresh[fresh.length - 1].seq;
-    if (fresh.length || out.listenStatus) activity?.add(fresh, out.listenStatus);
+    if (fresh.length || out.listenStatus) activity?.add(fresh, out.listenStatus, out.listenProgress);
     if (fresh.length || out.listenStatus) activity?.show();
   }
   if (listening && out.listening === false) {

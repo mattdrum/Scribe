@@ -19,8 +19,48 @@ export function createListenActivity(anchor, { status } = {}) {
   const list = document.createElement("ol");
   list.className = "listen-activity-log";
   list.setAttribute("aria-label", "Listen activity");
-  box.append(summary, statusLine, list);
+  const bar = document.createElement("div");
+  bar.className = "listen-progress";
+  bar.setAttribute("role", "progressbar");
+  bar.setAttribute("aria-label", "Bulletin progress");
+  bar.setAttribute("aria-valuemin", "0");
+  bar.dataset.state = "idle";
+  box.append(summary, statusLine, bar, list);
   anchor.after(box);
+  let progress = null;
+
+  function renderBar() {
+    const p = progress || { state: "idle", needed: 0, received: 0, rebuilt: 0, have: 0, slots: [] };
+    bar.dataset.state = p.state;
+    const needed = Number(p.needed) || 0;
+    if ((p.state === "receiving" || p.state === "complete") && needed > 0) {
+      let slots = Array.isArray(p.slots) ? p.slots.slice(0, needed) : [];
+      while (slots.length < needed) slots.push("missing");
+      // Parity frames held before they rebuild anything extend the filled part.
+      let parityHeld = Math.max(0, Math.min(needed, Number(p.have) || 0) - slots.filter(x => x !== "missing").length);
+      slots = slots.map(x => {
+        if (x === "missing" && parityHeld > 0) { parityHeld--; return "parity"; }
+        return x;
+      });
+      bar.replaceChildren(...slots.map(kind => {
+        const seg = document.createElement("span");
+        seg.dataset.slot = kind;
+        return seg;
+      }));
+      const filled = slots.filter(x => x !== "missing").length;
+      bar.setAttribute("aria-valuemax", String(needed));
+      bar.setAttribute("aria-valuenow", String(p.state === "complete" ? needed : filled));
+      const rebuilt = slots.filter(x => x === "rebuilt").length;
+      bar.setAttribute("aria-valuetext", `${p.state === "complete" ? needed : filled} of ${needed} frames` +
+        (rebuilt ? `, ${rebuilt} rebuilt by parity` : ""));
+    } else {
+      bar.replaceChildren();
+      bar.removeAttribute("aria-valuenow");
+      bar.removeAttribute("aria-valuetext");
+      if (p.state === "listening") bar.removeAttribute("aria-valuemax");
+      else bar.setAttribute("aria-valuemax", "1");
+    }
+  }
   let lines = [];
 
   function render() {
@@ -40,8 +80,12 @@ export function createListenActivity(anchor, { status } = {}) {
   return {
     element: box,
     show() { box.hidden = false; },
-    /** Add events ({kind, text}) and/or set the status line. */
-    add(events, statusText) {
+    /** Add events ({kind, text}) and/or set the status line and progress bar. */
+    add(events, statusText, progressState) {
+      if (progressState && typeof progressState === "object") {
+        progress = progressState;
+        renderBar();
+      }
       const when = new Date();
       for (const ev of events || []) lines.push({ kind: ev.kind, text: ev.text, when });
       if (lines.length > MAX_LINES) lines = lines.slice(lines.length - MAX_LINES);
@@ -51,6 +95,6 @@ export function createListenActivity(anchor, { status } = {}) {
       }
       render();
     },
-    clear() { lines = []; statusLine.textContent = ""; render(); },
+    clear() { lines = []; statusLine.textContent = ""; progress = null; renderBar(); render(); },
   };
 }

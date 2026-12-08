@@ -18,6 +18,30 @@ pub struct ListenEvent {
     pub audio: bool,
 }
 
+/// Progress of the bulletin being received, for the progress bar under the status line.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ListenProgress {
+    /// "idle" (not listening), "listening" (no bulletin in progress),
+    /// "receiving" (a bulletin is partly received) or "complete" (card received).
+    pub state: &'static str,
+    /// Data frames needed (k). 0 when no bulletin is known.
+    pub needed: usize,
+    /// Data-frame slots (1..k) received directly.
+    pub received: usize,
+    /// Data-frame slots rebuilt from parity.
+    pub rebuilt: usize,
+    /// Distinct frames held for this bulletin, data and parity.
+    pub have: usize,
+    /// One entry per data-frame slot: "missing", "received" or "rebuilt".
+    pub slots: Vec<&'static str>,
+}
+
+impl Default for ListenProgress {
+    fn default() -> Self {
+        Self { state: "idle", needed: 0, received: 0, rebuilt: 0, have: 0, slots: Vec::new() }
+    }
+}
+
 /// Log lines kept for the activity list.
 pub const MAX_LOG: usize = 50;
 const MAX_TRACKED: usize = 8; // Same ceiling as open bulletins in the assembler.
@@ -89,6 +113,7 @@ pub struct ListenLog {
     // signal
     collecting: bool,
     card_shown: bool,
+    bar: ListenProgress,
     samples_seen: u64,
     last_sync_at: Option<u64>,
     no_signal_reported: bool,
@@ -123,6 +148,7 @@ impl ListenLog {
             no_signal_reported: false,
             collecting: false,
             card_shown: false,
+            bar: ListenProgress::default(),
             tracked: Vec::new(),
             done: VecDeque::new(),
         }
@@ -133,6 +159,7 @@ impl ListenLog {
         *self = Self::new();
         self.seq = keep_seq;
         self.listening = true;
+        self.bar = ListenProgress { state: "listening", ..ListenProgress::default() };
         self.input = input.trim().to_string();
         let text = if self.input.is_empty() {
             "Listening.".to_string()
@@ -160,6 +187,7 @@ impl ListenLog {
             return;
         }
         self.listening = false;
+        self.bar = ListenProgress { state: "idle", ..ListenProgress::default() };
         let text = if reason.trim().is_empty() { "Listening stopped.".to_string() } else { reason.trim().to_string() };
         self.push("stop", text.clone(), false);
         self.set_status(text);
@@ -372,6 +400,14 @@ impl ListenLog {
         if let FrameOutcome::Bulletin { call, document_bytes } = outcome {
             let t = self.tracked.remove(pos);
             let missing: Vec<usize> = (0..t.count).filter(|i| !t.seen.get(*i).copied().unwrap_or(false)).collect();
+            self.bar = ListenProgress {
+                state: "complete",
+                needed: t.count,
+                received: t.count - missing.len(),
+                rebuilt: missing.len(),
+                have: t.seen.iter().filter(|s| **s).count().max(t.count),
+                slots: (0..t.count).map(|i| if missing.contains(&i) { "rebuilt" } else { "received" }).collect(),
+            };
             let full = if call.trim().is_empty() { who.clone() } else { call.trim().to_string() };
             if !missing.is_empty() {
                 let list = missing.iter().map(|i| (i + 1).to_string()).collect::<Vec<_>>().join(", ");
@@ -432,6 +468,15 @@ impl ListenLog {
         } else {
             format!("Collecting from {who}: {progress}, need {need} more of {total}.")
         };
+        let data_seen = (0..t.count).filter(|i| t.seen[*i]).count();
+        self.bar = ListenProgress {
+            state: "receiving",
+            needed: t.count,
+            received: data_seen,
+            rebuilt: 0,
+            have: t.seen.iter().filter(|s| **s).count(),
+            slots: (0..t.count).map(|i| if t.seen[i] { "received" } else { "missing" }).collect(),
+        };
         self.push("progress", text, false);
         self.collecting = true;
         self.card_shown = false;
@@ -462,6 +507,10 @@ impl ListenLog {
 
     pub fn status(&self) -> &str {
         &self.status
+    }
+
+    pub fn progress(&self) -> &ListenProgress {
+        &self.bar
     }
 
     fn set_status(&mut self, text: String) {
@@ -587,5 +636,42 @@ mod tests {
             log.preamble_failed();
         }
         assert_eq!(log.take_events().len(), MAX_LOG);
+    }
+}
+
+#[cfg(test)]
+mod progress_tests {
+    use super::*;
+    use crate::framing::{build_bulletin, Assembler, MODE_85};
+
+    fn feed(log: &mut ListenLog, asm: &mut Assembler, call: &str, frame: &[u8]) {
+        match asm.push(call, MODE_85, frame) {
+            Ok(Some(msg)) => log.frame(call, MODE_85, frame, FrameOutcome::Bulletin { call: &msg.callsign, document_bytes: msg.document.len() }),
+            Ok(None) => log.frame(call, MODE_85, frame, FrameOutcome::Collecting),
+            Err(e) => log.frame(call, MODE_85, frame, FrameOutcome::Rejected { reason: &e }),
+        }
+    }
+
+    #[test]
+    fn progress_follows_frames_and_marks_parity_rebuilds() {
+        let b = build_bulletin(&vec![7u8; 300], "W1AW/P", MODE_85, 2, 9).unwrap();
+        assert_eq!(b.data_frames, 4);
+        let mut log = ListenLog::new();
+        let mut asm = Assembler::new();
+        assert_eq!(log.progress().state, "idle");
+        log.start("Test input");
+        assert_eq!(log.progress().state, "listening");
+        feed(&mut log, &mut asm, "W1AW", &b.frames[0]);
+        feed(&mut log, &mut asm, "W1AW", &b.frames[2]);
+        let p = log.progress().clone();
+        assert_eq!((p.state, p.needed, p.received, p.have), ("receiving", 4, 2, 2));
+        assert_eq!(p.slots, vec!["received", "missing", "received", "missing"]);
+        feed(&mut log, &mut asm, "W1AW", &b.frames[3]);
+        feed(&mut log, &mut asm, "W1AW", &b.frames[4]);
+        let p = log.progress().clone();
+        assert_eq!((p.state, p.needed, p.received, p.rebuilt), ("complete", 4, 3, 1));
+        assert_eq!(p.slots, vec!["received", "rebuilt", "received", "received"]);
+        log.stop("");
+        assert_eq!(log.progress().state, "idle");
     }
 }

@@ -200,6 +200,27 @@ fn end_session<R: Runtime>(app: tauri::AppHandle<R>) -> Result<String, String> {
 }
 
 #[derive(Serialize)]
+struct ProgressOut {
+    state: String,
+    needed: usize,
+    received: usize,
+    rebuilt: usize,
+    have: usize,
+    slots: Vec<String>,
+}
+
+fn progress_out(p: &scribe_fm::ListenProgress) -> ProgressOut {
+    ProgressOut {
+        state: p.state.into(),
+        needed: p.needed,
+        received: p.received,
+        rebuilt: p.rebuilt,
+        have: p.have,
+        slots: p.slots.iter().map(|s| s.to_string()).collect(),
+    }
+}
+
+#[derive(Serialize)]
 struct ListenOut {
     seq: u64,
     kind: String,
@@ -228,6 +249,8 @@ struct PollOut {
     listen: Vec<ListenOut>,
     #[serde(rename = "listenStatus")]
     listen_status: String,
+    #[serde(rename = "listenProgress")]
+    listen_progress: ProgressOut,
 }
 
 #[tauri::command]
@@ -256,6 +279,7 @@ fn poll() -> PollOut {
     PollOut {
         listen,
         listen_status: g.listen_status().to_string(),
+        listen_progress: progress_out(g.listen_progress()),
         listening: g.listening(),
         level: g.level(),
         waterfall: g.waterfall().to_vec(),

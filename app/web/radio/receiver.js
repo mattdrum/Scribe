@@ -42,7 +42,7 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
     if (!tracker) return;
     try {
       const out = JSON.parse(tracker[method](...args));
-      activity.add(out.events, out.status);
+      activity.add(out.events, out.status, out.progress);
     } catch { /* the activity log is optional; receiving continues */ }
   }
   function availability() {

@@ -38,8 +38,14 @@ const rx = api.scribe_fm_modem_new();
 const pcmPtr = api.malloc(1440 * 2), msg = api.malloc(200), listenPtr = api.malloc(64 * 24);
 const log = new ListenActivity();
 const lines = [];
+const progress = [];
 function collect(json) {
   const out = JSON.parse(json);
+  if (out.progress) {
+    const p = out.progress;
+    const line = `${p.state} ${p.received}+${p.rebuilt}/${p.needed} have ${p.have} [${p.slots.join(",")}]`;
+    if (progress[progress.length - 1] !== line) progress.push(line);
+  }
   for (const e of out.events) lines.push(e.text);
   return out.status;
 }
@@ -86,4 +92,11 @@ assert.deepEqual(lines, [
   "Audio input is silent.",
   "No signal yet.",
 ]);
-console.log("Listen activity: browser modem observations and activity lines passed.");
+console.log(progress.map(l => "  progress: " + l).join("\n"));
+assert.deepEqual(progress, [
+  "listening 0+0/0 have 0 []",
+  "receiving 1+0/4 have 1 [received,missing,missing,missing]",
+  "receiving 2+0/4 have 2 [received,missing,received,missing]",
+  "receiving 3+0/4 have 3 [received,missing,received,received]",
+]);
+console.log("Listen activity: browser modem observations, activity lines and progress passed.");

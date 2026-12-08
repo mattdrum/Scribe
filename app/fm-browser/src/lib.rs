@@ -41,6 +41,10 @@ fn event_json(events: Vec<ListenEvent>) -> String {
     serde_json::Value::Array(list).to_string()
 }
 
+fn progress_json(p: &listen::ListenProgress) -> serde_json::Value {
+    serde_json::json!({"state": p.state, "needed": p.needed, "received": p.received, "rebuilt": p.rebuilt, "have": p.have, "slots": p.slots})
+}
+
 /// Listen activity for the browser Listen panel. Fed from the receive worker's
 /// audio blocks, decoder observations and decoded frames.
 #[wasm_bindgen]
@@ -114,7 +118,7 @@ impl ListenActivity {
     }
 
     fn snapshot(&mut self) -> String {
-        serde_json::json!({"events": serde_json::from_str::<serde_json::Value>(&event_json(self.log.take_events())).unwrap_or_default(), "status": self.log.status()}).to_string()
+        serde_json::json!({"events": serde_json::from_str::<serde_json::Value>(&event_json(self.log.take_events())).unwrap_or_default(), "status": self.log.status(), "progress": progress_json(self.log.progress())}).to_string()
     }
 }
 

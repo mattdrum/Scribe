@@ -177,3 +177,11 @@
 .listen-activity-log li { display: grid; grid-template-columns: auto 1fr; gap: .6rem; padding: .12rem 0; overflow-wrap: anywhere; }
 .listen-activity-log time { font-family: ui-monospace, monospace; font-size: .76rem; color: var(--muted); }
 .listen-activity-log li[data-kind="card"] span { font-weight: 600; }
+.listen-progress { display: flex; gap: 2px; height: 8px; margin: .2rem 0 .45rem; border-radius: 1rem; overflow: hidden; background: var(--tint); }
+.listen-progress span { flex: 1 1 0; background: transparent; }
+.listen-progress span[data-slot="received"] { background: #53855e; }
+.listen-progress span[data-slot="parity"] { background: repeating-linear-gradient(135deg, #8fb497 0 3px, #cfe0d3 3px 6px); }
+.listen-progress span[data-slot="rebuilt"] { background: repeating-linear-gradient(135deg, #c98a2b 0 3px, #f0d3a3 3px 6px); }
+.listen-progress[data-state="listening"] { background: linear-gradient(90deg, var(--tint) 0%, #9bb8a2 50%, var(--tint) 100%); background-size: 200% 100%; animation: listen-progress-sweep 2.4s linear infinite; }
+@keyframes listen-progress-sweep { from { background-position: 200% 0; } to { background-position: 0% 0; } }
+@media (prefers-reduced-motion: reduce) { .listen-progress[data-state="listening"] { animation: none; } }

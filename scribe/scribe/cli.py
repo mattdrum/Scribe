@@ -10,6 +10,8 @@
   scribe info in.sbrd                             header: version, caps, libraries, decoder verdict
   scribe render in.sbrd out.png [--page N] [--best-effort]
   scribe gpx2sbrd in.gpx out.sbrd [--simplify M] [--robust]   waypoints/routes/tracks -> records-only SCRIBE
+  scribe geo2sbrd in.(gpx|kml|geojson) out.sbrd [--tolerance-m N] [--png out.png]
+      GPX/KML/GeoJSON -> auto-fitted map card (markers, polylines, area outlines; existing primitives only)
   scribe qr in.sbrd [out.png] [--ecc L|M|Q|H] [--scale 8] [--border 4] [--max-version V] [--svg]
                                                     QR code of the file (byte mode, smallest version for the ECC level, default M);
                                                     no out.png = print the version needed at each ECC level. Past version 40 it warns and
@@ -66,6 +68,9 @@ def main():
     ap.add_argument("--stream", action="store_true",
                     help="write the on-air stream form (no 8-byte file magic) instead of the file form")
     ap.add_argument("--simplify", type=float, default=None, help="gpx2sbrd: Douglas-Peucker tolerance in metres")
+    ap.add_argument("--tolerance-m", type=float, default=None, metavar="N",
+                    help="geo2sbrd: Douglas-Peucker simplification tolerance in metres (default 8; 0 disables)")
+    ap.add_argument("--png", metavar="PATH", help="geo2sbrd: also render a PNG preview of the card")
     ap.add_argument("--robust", action="store_true",
                     help="per-chunk min(raw, plain zstd); survives a dictionary mismatch")
     ap.add_argument("--compress", choices=["none", "robust", "dict"], default=None,
@@ -172,6 +177,27 @@ def main():
         b = encode(bl.build(include=("H", "r")), compress=_compress())
         Path(a.out).write_bytes(_out(b))
         print(f"{len(b)} bytes: " + ", ".join(f"{sum(1 for r in recs if r[0] == k)} {k}" for k in ("WPT", "ROUTE", "GTRACK", "AREA")))
+    elif a.cmd == "geo2sbrd":
+        from scribe import geo_import as GI
+        if not a.out:
+            ap.error("geo2sbrd needs an output file")
+        tol = a.tolerance_m if a.tolerance_m is not None else GI.DEFAULT_TOL_M
+        try:
+            imp = GI.parse(Path(a.inp))
+        except ValueError as e:
+            sys.exit(f"geo2sbrd: {e}")
+        for note in imp.skipped:
+            print("skipped:", note, file=sys.stderr)
+        doc = GI.to_doc(imp, tolerance_m=tol).build()
+        raw = _out(encode(doc, compress=_compress()))
+        Path(a.out).write_bytes(raw)
+        n = {k: sum(1 for f in imp.features if f.kind == k) for k in ("wpt", "route", "track", "area")}
+        print(f"{len(raw)} bytes ({'stream' if a.stream else 'file'} form): "
+              f"{n['wpt']} waypoints, {n['route']} routes, {n['track']} tracks, {n['area']} areas"
+              + (f", {len(imp.skipped)} skipped" if imp.skipped else ""))
+        if a.png:
+            GI.render_preview(raw, a.png)
+            print(f"png={a.png}")
     elif a.cmd in ("sbrd2gpx", "sbrd2kml"):
         from scribe import maps
         doc = decode(read_file(a.inp), policy="best-effort")

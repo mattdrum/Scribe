@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="scribe-geo-import fixtures (synthetic)">
+  <wpt lat="41.729000" lon="-72.708000"><ele>93</ele><time>2026-09-01T12:40:00Z</time><name>W1AW</name></wpt>
+  <wpt lat="41.738000" lon="-72.695000"><name>K2XYZ</name></wpt>
+  <wpt lat="41.713000" lon="-72.735000"><ele>78</ele><sym>house</sym><name>WA4XAB</name></wpt>
+  <wpt lat="41.745000" lon="-72.685000"><time>2026-09-01T10:25:00Z</time><name>KA0XTT</name></wpt>
+  <wpt lat="41.716000" lon="-72.675000"><name>W1QTH</name></wpt>
+</gpx>

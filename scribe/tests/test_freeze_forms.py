@@ -13,11 +13,11 @@ def test_form_slot_ics213_published_body():
     root = Path(__file__).resolve().parents[2]
     original = decode((root / "samples/gallery/ics213_form/ics213_form.sbrd").read_bytes())
     chunk, = (c for c in original if c.type == "x" and c.ext_id == 68)
-    assert len(chunk.data) == 160
-    assert hashlib.sha256(chunk.data).hexdigest() == "e02f3891ac0d791c34655b1ef27d6c0c76cfab1d44f33db9387ec940a23bcb83"
+    assert len(chunk.data) == 158
+    assert hashlib.sha256(chunk.data).hexdigest() == "92bc1b03da81ec44f768d66a1c75bce078ea3917c273b56e402d2503147a1177"
     embedded = keyed_slots.encode([keyed_slots.Field(141, 2, chunk.data)])
-    assert len(embedded) == 165
-    assert hashlib.sha256(embedded).hexdigest() == "dd919e1143b901396c16675ebb66dccec5b89916c930944ba88d3d5c5bf9018e"
+    assert len(embedded) == 163
+    assert hashlib.sha256(embedded).hexdigest() == "daf975fee6bece38a95a9dc321b10d56acb6658c0406323fd7d88aed07326d79"
     field, = keyed_slots.decode(R(embedded))
     assert field.value == chunk.data
 

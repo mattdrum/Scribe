@@ -46,7 +46,7 @@ TCOLOR 18
 TEXT (574, 589), '3-ELEMENT 2 m YAGI, 50 Ω'
 TSIZE 7
 TEXT (574, 609), 'DK7ZB design, 6 mm elements, plan view, mm'
-TEXT (574, 620), 'N0SIM  elements insulated above the boom'
+TEXT (574, 620), 'K2XYZ  elements insulated above the boom'
 TSIZE 6
 TALIGN 2
 TCOLOR 19

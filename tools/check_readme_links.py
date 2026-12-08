@@ -219,7 +219,7 @@ SLUG = re.compile(r"[\w-]+\Z")
 OID = re.compile(r"[0-9a-f]{7,40}\Z", re.I)
 CALLSIGN = re.compile(r"(?<![A-Za-z0-9])(?:[AKNW][A-Z]?|[A-Z][A-Z0-9])\d[A-Z]{2,3}(?![A-Za-z0-9])")
 ABOUT_CREDITS = {"K4" + "MBD", "DK7ZB"}
-ALLOWED_CALLS = set("W1AW K2XYZ WA4XAB KA0XTT W1QTH K4XYZ N4XYZ".split())
+ALLOWED_CALLS = set("W1AW K2XYZ WA4XAB KA0XTT W1QTH K2XYZ KA0XTT".split())
 SIZE_LABEL = re.compile(r"\[([^\]\n]+?)\]\(([^\s)]+\.sbrd(?:\?[^\s)]*)?)\)")
 SIZE = re.compile(r"\b(\d[\d,]*)\s*(?:B|bytes?)\b", re.I)
 GALLERY_ASSET = re.compile(r'(src="|\]\()(docs/media/readme-v2/[^)"\s]+|docs/review/README_COSTS\.md)')

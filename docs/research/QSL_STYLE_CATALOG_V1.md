@@ -2,7 +2,7 @@
 
 **Status:** research brief for Matthew. Not an ADR and not frozen. It is the coverage checklist the style generator and the curation gallery should be built against.
 **Written:** 2026-12-05 (America/New_York). **Inputs:** ADR 0013 at `origin/main` (§3 types/slots, §5 templates, §6 catalog, §7 styles/themes/switches), plus the web sources in §6 (convention and rule claims carry an `[S#]` tag that points to that list).
-**Fictional data only.** Example calls are placeholders in the style of the ADR (K4XYZ, N0CALL, 595#007); no real station or operator is used.
+**Fictional data only.** Example calls are placeholders in the style of the ADR (K2XYZ, N0CALL, 595#007); no real station or operator is used.
 
 **Ratification (2026-12-05).** Matthew ratified QSL decisions 1–6 as recommended: (1) the P0 gaps (G1–G5, G13, G16, G17, G19) and the G23 alias fix go into an ADR 0013 addendum before any ids are assigned; (2) RSV/RST as its **own type** (type 60); (3) address by reference, on-air only as an opt-in; (4) QSL ids appended from 26; (5) all 8 Tier C styles kept; (6) SSTV audio is parked as a later non-core idea, and v1 SSTV styles are picture layouts only. Note: G16 reserves slots 223–230 for `art1`–`art8`; the template catalog's slots start at 231.
 

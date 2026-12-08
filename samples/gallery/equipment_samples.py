@@ -1,6 +1,6 @@
 """Gallery samples for the equipment dictionary (SPEC section 29).
 
-The equipment in these cards is illustrative (the gallery's usual N0SIM stand-in), not a record of a real station.
+The equipment in these cards is illustrative (the gallery's usual K2XYZ stand-in), not a record of a real station.
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "scribe"))
 from scribe import equip as E  # noqa: E402
 from scribe.builder import Builder  # noqa: E402
 
-CALL = "N0SIM"
+CALL = "K2XYZ"
 D = E.load()
 
 
@@ -58,7 +58,7 @@ def station_card():
     b.rect(8, 8, 624, 70, fill="#1d3557", stroke=None)
     b.text(24, 58, CALL, size=44, font=1, tcolor="white", width=4)
     b.text(616, 40, "STATION CARD", size=14, align="r", font=1, tcolor="#ffd23f", width=2)
-    b.text(616, 62, "Redford, Tennessee  FN42ab", size=11, align="r", tcolor="white", width=1)
+    b.text(616, 62, "Newington, Connecticut  FN42ab", size=11, align="r", tcolor="white", width=1)
     b.text(24, 104, "EQUIPMENT", size=11, align="l", font=1, tcolor="#7a2e0e", width=2)
     b.text(344, 104, "RECENT QSOs", size=11, align="l", font=1, tcolor="#7a2e0e", width=2)
     b.table(344, 116, [74, 84, 60, 54], 24,

@@ -35,7 +35,7 @@ WIDTH 4
 TSIZE 12
 TALIGN 1
 TCOLOR 25
-TEXT (160, 24), 'N0SIM  tree'
+TEXT (160, 24), 'K2XYZ  tree'
 .chunk A {}
 TRACK 1, 7, 128, [(0, 0), (300, 1024)]
 TIMELINE 300, 8, 1

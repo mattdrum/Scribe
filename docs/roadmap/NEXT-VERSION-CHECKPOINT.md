@@ -101,3 +101,7 @@ Source: draft [#79](https://github.com/mattdrum/Scribe/pull/79)
   - Shipped `-light` mark and lockup files are stale (light mode is dropped; remove or regenerate).
   - README "Project media" showcase section from #79 was not carried over.
   - iOS splash wiring not checked (icon set only).
+
+## Sample forms
+
+- Distinct layouts for the three custom forms (Field Day log, Weather spotter, Net check-in) from closed #140.

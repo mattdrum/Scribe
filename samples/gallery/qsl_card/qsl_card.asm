@@ -34,14 +34,14 @@ FONT 1
 TSIZE 72
 TALIGN 1
 TCOLOR 27
-TEXT (322, 128), 'N0SIM'
+TEXT (322, 128), 'K2XYZ'
 WIDTH 16
 TCOLOR 25
-TEXT (318, 124), 'N0SIM'
+TEXT (318, 124), 'K2XYZ'
 WIDTH 4
 TSIZE 16
 TCOLOR 2
-TEXT (320, 168), 'Cameron  *  Redford, TN  *  FN42'
+TEXT (320, 168), 'Michael  *  Newington, CT  *  FN42'
 FILL 28
 STROKE 2
 WIDTH 2
@@ -58,6 +58,6 @@ TALIGN 2
 TCOLOR 29
 TEXT (620, 386), 'SCRIBE'
 .chunk r {}
-META [('TITLE', 'QSL N0SIM'), ('AUTHOR', 'N0SIM'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'Confirming QSO. Redford, Tennessee, grid FN42.')]
+META [('TITLE', 'QSL K2XYZ'), ('AUTHOR', 'K2XYZ'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'Confirming QSO. Newington, Connecticut, grid FN42.')]
 GRID 5956993, 6
-VCARD [('FN', 'Cameron'), ('CALL', 'N0SIM'), ('ADR', 'Redford, TN'), ('GRID', 47655950), ('NOTE', 'QRZ')]
+VCARD [('FN', 'Michael'), ('CALL', 'K2XYZ'), ('ADR', 'Newington, CT'), ('GRID', 47655950), ('NOTE', 'QRZ')]

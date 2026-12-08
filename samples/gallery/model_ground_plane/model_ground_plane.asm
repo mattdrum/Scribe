@@ -1,4 +1,4 @@
-; SCRIBE assembly (455 bytes)
+; SCRIBE assembly (454 bytes)
 .scribe {'version': 1, 'caps': 21, 'libset': 1, 'form': 'file'}  ; caps: text anim 3d
 .chunk H {'w': 520, 'h': 460, 'bg': 17}
 COLOR 16, 248, 250, 252  ; #f8fafc
@@ -34,7 +34,7 @@ OBJ_END
 POP
 TSIZE 9
 TCOLOR 22
-TEXT (12, 446), 'N0SIM  2 m ground plane, 145 MHz'
+TEXT (12, 446), 'K2XYZ  2 m ground plane, 145 MHz'
 .chunk A {}
 TRACK 1, 7, 128, [(0, -57), (400, 967)]
 TIMELINE 400, 8, 1

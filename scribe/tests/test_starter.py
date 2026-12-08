@@ -36,7 +36,7 @@ def pixels(doc, scale=1.0):
 
 # ------------------------------------------------------------------ slots
 @pytest.mark.parametrize("name,val", [
-    ("call", "N0SIM"), ("call", "VE3/N0SIM/P"), ("grid", "FN42ab"), ("grid", "FN31"), ("grid", "AA00aa"), ("grid", "RR99xx"),
+    ("call", "K2XYZ"), ("call", "VE3/K2XYZ/P"), ("grid", "FN42ab"), ("grid", "FN31"), ("grid", "AA00aa"), ("grid", "RR99xx"),
     ("date", "2026-12-02"), ("date", "2020-01-01"), ("utc", "0000"), ("utc", "2359"), ("band", "20 m"), ("band", "70 cm"),
     ("band", "other"), ("mode", "FT8"), ("mode", "SSB"), ("mode", "Weird-Mode"), ("rst_s", "599"), ("rst_s", "59"),
     ("rst_s", "-06"), ("rst_s", "+05"), ("freq", "14.074"), ("freq", "7.0745"), ("freq", "144.39"), ("snr", -12),
@@ -65,9 +65,9 @@ def test_slot_registry_ids_unique_and_below_128():
 
 
 def test_unknown_slot_id_stops_list_without_error():
-    raw = bytes([2, 1, 0x0a]) + b"N0SIM" + bytes([99, 1, 2])          # slot 1 (call) then an id this registry lacks
+    raw = bytes([2, 1, 0x0a]) + b"K2XYZ" + bytes([99, 1, 2])          # slot 1 (call) then an id this registry lacks
     got, unknown = SL.decode_alpha_slots(R(raw))
-    assert got == {"call": "N0SIM"} and unknown == [99]
+    assert got == {"call": "K2XYZ"} and unknown == [99]
 
 
 def test_bad_slot_values_raise():
@@ -79,12 +79,12 @@ def test_bad_slot_values_raise():
 
 
 def test_field_language():
-    flat = SL.flat({"call": "N0SIM", "qth": "Redford, TN"})
+    flat = SL.flat({"call": "K2XYZ", "qth": "Newington, CT"})
     f = SL.expand_field
-    assert f("{call}", flat) == "N0SIM"
+    assert f("{call}", flat) == "K2XYZ"
     assert f("{call} {name}", flat) == ""                       # an absent slot empties the field
     assert f("{name|OM}", flat) == "OM"                         # ... unless it has a default
-    assert f("{call}{? - {qth}?}{? - {grid}?}", flat) == "N0SIM - Redford, TN"
+    assert f("{call}{? - {qth}?}{? - {grid}?}", flat) == "K2XYZ - Newington, CT"
     assert f("73", flat) == "73"
 
 
@@ -154,7 +154,7 @@ def test_every_block_with_every_kind_of_theme(name, theme):
 
 def test_block_place_accepts_slots_as_keywords_and_rejects_typos():
     b = Builder(300, 60, bg="#ffffff")
-    BL.place(b, "header", 4, 4, 292, 52, theme="modern", call="N0SIM", name="Cameron")
+    BL.place(b, "header", 4, 4, 292, 52, theme="modern", call="K2XYZ", name="Michael")
     with pytest.raises(TypeError):
         BL.place(b, "header", 4, 4, 292, 52, nope=1)
 
@@ -217,9 +217,9 @@ def test_fill_slot_validation():
 
 
 def test_missing_slots_draw_nothing_rather_than_placeholders():
-    doc = T.fill("classic-l", call="N0SIM")
+    doc = T.fill("classic-l", call="K2XYZ")
     text = " ".join(op[2] for c in doc if c.type == "D" for op in c.ops if op[0] == "TEXT")
-    assert "N0SIM" in text and "{" not in text and "None" not in text
+    assert "K2XYZ" in text and "{" not in text and "None" not in text
 
 
 # ------------------------------------------------------------------ by reference
@@ -249,17 +249,17 @@ def test_reference_chunk_is_tiny_and_roundtrips():
     ref = TR.TplRef(1, None, {}, ex)
     back = TR.decode(TR.encode(ref))
     assert back.template == 1 and back.theme is None and back.slots == ex
-    assert len(TR.encode(TR.TplRef(5, None, {}, {"call": "N0SIM"}))) <= 12
-    r2 = TR.decode(TR.encode(TR.TplRef(1, 7, {"accent": "#e63946", "head": "#001122"}, {"call": "N0SIM"})))
+    assert len(TR.encode(TR.TplRef(5, None, {}, {"call": "K2XYZ"}))) <= 12
+    r2 = TR.decode(TR.encode(TR.TplRef(1, 7, {"accent": "#e63946", "head": "#001122"}, {"call": "K2XYZ"})))
     assert r2.theme == 7 and r2.overrides == {"accent": "#e63946", "head": "#001122"}
     with pytest.raises(ValueError):
         TR.decode(bytes([0x80, 1, 0]))                           # reserved flag bits
 
 
 def test_theme_by_reference_costs_one_byte(pack):
-    base = len(TR.encode(TR.TplRef(1, None, {}, {"call": "N0SIM"})))
-    assert len(TR.encode(TR.TplRef(1, 7, {}, {"call": "N0SIM"}))) == base + 1
-    assert len(TR.encode(TR.TplRef(1, 7, {"accent": "#e63946"}, {"call": "N0SIM"}))) == base + 1 + 1 + 4
+    base = len(TR.encode(TR.TplRef(1, None, {}, {"call": "K2XYZ"})))
+    assert len(TR.encode(TR.TplRef(1, 7, {}, {"call": "K2XYZ"}))) == base + 1
+    assert len(TR.encode(TR.TplRef(1, 7, {"accent": "#e63946"}, {"call": "K2XYZ"}))) == base + 1 + 1 + 4
 
 
 def test_accent_override_matches_filled(pack):
@@ -315,7 +315,7 @@ def test_ids_do_not_collide_with_other_extensions():
 
 
 def test_stale_pack_template_missing_falls_back(pack):
-    r = TR.TplRef(250, None, {}, {"call": "N0SIM"})
+    r = TR.TplRef(250, None, {}, {"call": "K2XYZ"})
     assert pack.templates.get(250) is None
     from scribe.format import Chunk, Doc
     d = Doc()
@@ -412,12 +412,12 @@ def test_committed_costs_are_consistent():
 
 
 def test_suggest_greeting_uses_the_lexicon_holiday_table():
-    assert BL.suggest_greeting("2026-12-24", call="N0SIM") == "Merry Christmas de N0SIM"
+    assert BL.suggest_greeting("2026-12-24", call="K2XYZ") == "Merry Christmas de K2XYZ"
     assert BL.suggest_greeting("2026-01-01").startswith("Happy New Year 2026")
     assert BL.suggest_greeting("2026-04-05") == "Happy Easter"
     assert BL.suggest_greeting("2026-12-02") is None
     ex = T.example("holiday-l")
-    ex["greeting"] = BL.suggest_greeting("2026-12-24", call="N0SIM")
+    ex["greeting"] = BL.suggest_greeting("2026-12-24", call="K2XYZ")
     assert not T.fill("holiday-l", theme="christmas", **ex).starter_warnings
 
 

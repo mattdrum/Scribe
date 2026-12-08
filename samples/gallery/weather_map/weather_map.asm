@@ -45,4 +45,4 @@ TEXT (470, 112), 'marker are authored'
 TEXT (470, 128), 'points, not a model.'
 .chunk r {}
 WPT 1, 3619000, -8270000, None, None, 31, 'FN42', ''
-APRS 4206250, -7195830, 47, 95, [('TEMP', 46), ('WIND_DIR', 310), ('WIND', 12), ('GUST', 20), ('BARO', 10092), ('HUM', 78), ('COMMENT', 'Redford'), ('SRC', 'N0SIM')]
+APRS 4206250, -7195830, 47, 95, [('TEMP', 46), ('WIND_DIR', 310), ('WIND', 12), ('GUST', 20), ('BARO', 10092), ('HUM', 78), ('COMMENT', 'Newington'), ('SRC', 'K2XYZ')]

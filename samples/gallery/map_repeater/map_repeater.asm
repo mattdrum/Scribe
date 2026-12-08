@@ -33,4 +33,4 @@ MSCALE 0, 0
 MNORTH 3, 26
 MGRID 1, 2, 5
 .chunk r {}
-WPT 1, 3635000, -8255000, None, None, 29, 'W4ABC', ''
+WPT 1, 3635000, -8255000, None, None, 29, 'W1QTH', ''

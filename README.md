@@ -413,6 +413,20 @@ The same route goes to net control, which sends an acknowledgment.
 
 Operational details and compatibility notes are in the [wiki](docs/wiki/Home.md). Start there for app workflows, maps, offline operation, and the file format. [Gallery generation and comparison instructions](docs/review/README_COSTS.md) document the exact reproducible artifacts above.
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+**Status:** SCRIBE has not applied to SignPath Foundation yet. Until it is accepted and the signing secrets are configured, the Windows installers are unsigned.
+
+Team roles:
+
+- Authors (trusted to change the source without an additional review): Matthew Drummonds (K4MBD, [@mattdrum](https://github.com/mattdrum))
+- Reviewers (review every change proposed by anyone who is not an author): Matthew Drummonds (K4MBD, [@mattdrum](https://github.com/mattdrum))
+- Approvers (approve each signing request): Matthew Drummonds (K4MBD, [@mattdrum](https://github.com/mattdrum))
+
+Privacy policy: This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. Optional online map detail and dictionary update checks contact the chosen map tile host or the project's GitHub repository only when the user asks for them.
+
 ## Contributing
 
 Work forward from `main` in a draft PR. Call out what is measured, what is simulated, and what is still a design decision. Wire changes require an ADR, conformance vectors, and a release-notes entry. The unchanged 1,281-case template and input gate protects the alpha byte budget. [Contributing guide](docs/wiki/Contributing.md) · [Roadmap and checkpoints](ROADMAP.md).

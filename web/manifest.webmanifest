@@ -1,7 +1,9 @@
 {
   "name": "SCRIBE editor",
   "short_name": "SCRIBE",
+  "id": "./",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#19262B",
   "theme_color": "#19262B",

@@ -1854,6 +1854,60 @@ function layerMenu(ev) {
   menu.style.top = `${Math.max(6, Math.min(ev.clientY, innerHeight - m.height - 6))}px`;
 }
 
+// Double-click a plain Text object to edit its text in place (#174).
+let textEdit = null;
+function closeTextEditor(commit) {
+  const box = textEdit;
+  if (!box) return;
+  textEdit = null;
+  box.input.remove();
+  const text = box.input.value;
+  const find = () => {
+    const hit = resolve(state.doc, box.id);
+    if (!hit?.op) return null;
+    const [a, b] = hit.op[0] === "PUSH" ? span(hit.list, hit.index) : [hit.index, hit.index + 1];
+    return labelHolder(hit.list.slice(a, b));
+  };
+  const now = find();
+  if (commit && now && text.trim() && now[0][now[1]] !== text) {
+    snapshot();
+    editAndRemap(() => { const held = find(); held[0][held[1]] = text; return true; });
+    state.dirty = true;
+    refresh("Text updated.");
+  }
+}
+function openTextEditor(id) {
+  const hit = resolve(state.doc, id);
+  if (!hit?.op) return false;
+  const [a, b] = hit.op[0] === "PUSH" ? span(hit.list, hit.index) : [hit.index, hit.index + 1];
+  const slice = hit.list.slice(a, b);
+  const held = labelHolder(slice);
+  const draws = drawingOpsOf(slice);
+  if (!held || held[0][0] !== "TEXT" || !draws.length || !draws.every(op => op[0] === "TEXT")) return false;
+  closeTextEditor(true);
+  const box = boxes(state.doc).get(id);
+  if (!box) return false;
+  const [x, y, k] = pageToClient(box.x, box.y);
+  const input = document.createElement("input");
+  input.type = "text";
+  input.id = "text-editor";
+  input.className = "cell-editor";
+  input.maxLength = 80;
+  input.setAttribute("aria-label", "Text");
+  input.value = held[0][held[1]];
+  Object.assign(input.style, { left: `${x}px`, top: `${y}px`, width: `${Math.max(80, box.w * k + 16)}px`, height: `${Math.max(22, box.h * k)}px` });
+  document.body.append(input);
+  textEdit = { input, id };
+  input.addEventListener("keydown", ev => {
+    ev.stopPropagation();
+    if (ev.key === "Escape") { ev.preventDefault(); closeTextEditor(false); }
+    else if (ev.key === "Enter") { ev.preventDefault(); closeTextEditor(true); }
+  });
+  input.addEventListener("blur", () => setTimeout(() => { if (textEdit?.input === input) closeTextEditor(true); }, 0));
+  input.focus();
+  input.select();
+  return true;
+}
 // ---- Right-click menu and the canvas edit strip ----------------------------
 function closeContextMenu() { const m = $("context-menu"); if (m) m.hidden = true; }
 function openContextMenu(ev) {
@@ -4306,6 +4360,8 @@ function chooseTool(id) {
   if (id === "arrow" && !(state.markers[0] || state.markers[1])) state.markers = [0, 1, state.markers[2] || 14];
   state.tool = id;
   state.points = [];
+  state.penOut = [];
+  state.rubber = null;
   state.draft = null;
   markTool();
   if (state.savedDefaults) { const keep = state.savedDefaults; state.savedDefaults = null; applyStyleState(keep); state.savedDefaults = keep; }
@@ -5079,6 +5135,8 @@ function setEditMode(editing) {
   $("qso-form").inert = !editing;
   state.drag = state.draft = null;
   state.points = [];
+  state.penOut = [];
+  state.rubber = null;
   state.selected = [];
   state.inspected = null;
   state.tool = "select";
@@ -5781,7 +5839,7 @@ function bindMenus() {
       else if (item.dataset.panel) {
         const panel = $(item.dataset.panel) || document.querySelector("." + item.dataset.panel);
         if (panel.closest("aside.dock")) {
-          const tab = panel.id === "props-panel" ? "props-panel" : panel.classList.contains("tree-panel") || panel.id === "op-inserter" ? "tree-panel" : "library-browser";
+          const tab = panel.id === "props-panel" ? "props-panel" : panel.classList.contains("tree-panel") || panel.id === "op-inserter" ? "tree-panel" : panel.id === "card-details" ? "dock-more" : "library-browser";
           showDock(tab);
         }
         if (panel.tagName === "DETAILS") panel.open = true;
@@ -6104,6 +6162,7 @@ async function main() {
       state.rubber = null;
       return;
     }
+    if (state.editing && state.tool === "select" && state.selected.length === 1 && openTextEditor(state.selected[0])) return;
     // Double-click a group to step inside it and pick the part under the pointer.
     if (!state.editing || state.tool !== "select" || state.selected.length !== 1) return;
     const group = state.selected[0];

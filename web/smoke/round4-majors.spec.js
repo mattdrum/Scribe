@@ -40,3 +40,64 @@ test("a blank contact field shows a short message, not a raw error (#187)", asyn
     await expect(page.locator("#qso-form p[role=status]")).toHaveText(/^Check the contact's .+\.$/);
     await expect(page.locator("#qso-form p[role=status]")).not.toContainText("invalid");
 });
+
+test("double-clicking a placed Text object edits its text in place (#174)", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
+  await page.locator("#new").click();
+  const box = await page.locator("#view").boundingBox();
+  const at = [box.x + box.width * 0.4, box.y + box.height * 0.4];
+  await page.locator("#view").hover();
+  await page.keyboard.press("t");
+  await page.mouse.click(at[0], at[1]);
+  await page.keyboard.press("Escape");
+  await page.mouse.dblclick(at[0], at[1]);
+  const editor = page.locator("#text-editor");
+  await expect(editor).toBeFocused();
+  await editor.fill("K2XYZ");
+  await editor.press("Enter");
+  await expect(page.locator("#layers")).toContainText("Text: K2XYZ");
+  await expect(page.locator("#tree")).toContainText("TEXTK2XYZ");
+});
+
+test("New drawing and template open return to Select and drop an unfinished polyline (#178 #200 #201)", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
+  const box = await page.locator("#view").boundingBox();
+  const tool = () => page.locator('#tools [data-tool][aria-pressed="true"]').first().getAttribute("data-tool");
+  await page.locator("#new").click();
+  await page.locator("#view").hover();
+  await page.keyboard.press("p");
+  await page.mouse.click(box.x + 100, box.y + 100);
+  await page.locator("#new").click();
+  await expect.poll(tool).toBe("select");
+  await page.keyboard.press("p");
+  await page.mouse.click(box.x + 300, box.y + 200);
+  await page.mouse.click(box.x + 400, box.y + 260);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#tree")).toContainText("POLYLINE2 pts");
+  await page.keyboard.press("p");
+  await page.locator(".lib-tabs [data-lib-jump=templates]").click();
+  await page.getByLabel("Card design").selectOption("1");
+  await expect.poll(tool).toBe("select");
+});
+
+test("an invalid Signal report sent on the starter form shows a friendly message (#187)", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
+  await page.locator("#new").click();
+  await page.locator(".lib-tabs [data-lib-jump=templates]").click();
+  await page.getByLabel("Card design").selectOption("3");
+  await page.getByLabel("Signal report sent").fill("abc");
+  await expect(page.locator("#qso-form p[role=status]")).toHaveText("Check the contact's Signal report sent.");
+});
+
+test("File → Card details and export shows Paper colour on a narrow screen (#175)", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
+  await page.locator("#new").click();
+  await page.locator("#menubar .mb-menu > summary", { hasText: /^File$/ }).click();
+  await page.getByRole("button", { name: "Card details and export…" }).click();
+  await expect(page.locator("#paper-colour")).toBeVisible();
+});

@@ -316,5 +316,41 @@
       "H",
       "x"
     ]
+  },
+  {
+    "name": "lbox_pill",
+    "note": "LBOX label box (XOP 70, advisory bit 2^20; 0.2 native 0xD1): modal pill with auto ink, payload `13`. W1AW is drawn in white inside a navy pill. A receiver without LBOX skips the XOP and draws plain text.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a0101014804c8015002cfee441500100e110014180e460113150560c801500768db10995e",
+    "asm": "; SCRIBE assembly (44 bytes)\n.scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text\n.chunk H {'w': 200, 'h': 80, 'bg': 2}\n.chunk D {'pass_': 0}\nFILL 14\nSTROKE 0\nTSIZE 24\nXOP 70, hex'13'\nTALIGN 5\nTEXT (100, 40), 'W1AW'\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "D"
+    ]
+  },
+  {
+    "name": "lbox_callout",
+    "note": "LBOX one-shot group of 2 label ops (payload `62 07 02 77 50`) with an elbow leader to (-60, 40) from the first text point: one rounded box around W1AW / Newington CT.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a0101014804f0017802e98b442300100714100e460562070277501501609802500768db1060002c115307e99867b4b396b6bf",
+    "asm": "; SCRIBE assembly (58 bytes)\n.scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text\n.chunk H {'w': 240, 'h': 120, 'bg': 2}\n.chunk D {'pass_': 0}\nFILL 7\nTSIZE 16\nXOP 70, hex'6207027750'\nTALIGN 1\nTEXT (140, 40), 'W1AW'\nTEXT (140, 62), 'Newington CT'\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "D"
+    ]
+  },
+  {
+    "name": "lbox_malformed",
+    "note": "LBOX malformed payloads: `42 18` is truncated and ignored whole (K2XYZ plain); `13 ff` has a trailing unknown byte that is ignored (WA4XAB in a navy pill). Neither makes the stream invalid.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a0101014804c8015002cfee442500100e110014180e460242186050500a4b3258595a0e460213ff60c801000c5741345841424621",
+    "asm": "; SCRIBE assembly (60 bytes)\n.scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text\n.chunk H {'w': 200, 'h': 80, 'bg': 2}\n.chunk D {'pass_': 0}\nFILL 14\nSTROKE 0\nTSIZE 24\nXOP 70, hex'4218'\nTEXT (40, 40), 'K2XYZ'\nXOP 70, hex'13ff'\nTEXT (140, 40), 'WA4XAB'\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "D"
+    ]
   }
 ]

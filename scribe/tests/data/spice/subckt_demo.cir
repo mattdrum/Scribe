@@ -1,0 +1,13 @@
+* Two-stage RC ladder, subckt (CC0)
+* exercises .subckt pin names, X instances and .param substitution
+.subckt RC_STAGE IN OUT
+R IN OUT 4k7
+C OUT 0 10n
+.ends
+.param RT = 2200
+V1 IN 0 5
+X1 RC_STAGE IN MID
+X2 RC_STAGE MID OUT
+R3 OUT 0 {RT}
+R4 IN 0 100k
+.end

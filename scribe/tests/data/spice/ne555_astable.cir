@@ -1,0 +1,14 @@
+* 555 astable (CC0)
+* X1 is the 555 itself: subcircuit box, pin names from the .subckt header
+.subckt NE555 VCC TRIG RST OUT DIS THR CTRL GND
+R INTERNAL 1k
+.ends
+V1 VCC 0 5
+R1 VCC DIS 4k7
+R2 DIS THR 47k
+C1 THR 0 10n
+C2 VCC 0 100n
+R3 OUT LEDA 330
+D1 LEDA 0 DRED
+X1 VCC THR VCC OUT DIS THR CTRL 0 NE555
+.end

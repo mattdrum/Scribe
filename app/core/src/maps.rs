@@ -140,7 +140,10 @@ pub fn map_op(it: &mut Interp, name: &str, a: &[Value]) {
             let p = it.project(&mv, ll(&Value::Array(a.to_vec()), 1), ll(&Value::Array(a.to_vec()), 2));
             let label = a.last().and_then(|v| v.as_str()).unwrap_or("");
             if !label.is_empty() {
-                it.map_label(p.0, p.1, label, p.0 + 4.0, p.1);
+                let sz = it.st.tsize.clamp(6.0, 12.0);
+                if !(name == "MTEXT" && it.map_label_lb(p.0, p.1, label, sz, None)) {
+                    it.map_label(p.0, p.1, label, p.0 + 4.0, p.1);
+                }
             }
         }
         "MDECL" => h_decl(it, a),
@@ -179,7 +182,9 @@ fn h_wpt(it: &mut Interp, wid: u64, flags: u64, size: f64) {
         let sym = w.get(6).and_then(|v| v.as_u64()).unwrap_or(0);
         // map symbols live at 512 + index
         let sid = if sym < 512 { sym.checked_add(512).unwrap_or(sym) } else { sym };
-        if it.syms.contains_key(&sid) {
+        if it.st.lbox.as_ref().is_some_and(|b| b.nosym) {
+            // the label box replaces the marker symbol
+        } else if it.syms.contains_key(&sid) {
             let body = it.syms.get(&sid).cloned().unwrap_or_default();
             let saved = it.st.clone();
             let sc = size / 32.0 * 16.0;
@@ -203,7 +208,10 @@ fn h_wpt(it: &mut Interp, wid: u64, flags: u64, size: f64) {
         }
         if !lines.is_empty() {
             let text = lines.join(" ");
-            it.map_label(p.0, p.1, &text, p.0 + size * 0.45, p.1 - 2.0);
+            let (lax, lay) = (p.0 + size / 2.0 - 5.0, p.1 - if sym == 0 { size * 0.6 } else { 0.0 });
+            if !it.map_label_lb(lax, lay, &text, it.st.tsize.clamp(6.0, 14.0), None) {
+                it.map_label(p.0, p.1, &text, p.0 + size * 0.45, p.1 - 2.0);
+            }
         }
     }
 }

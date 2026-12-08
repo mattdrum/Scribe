@@ -20,7 +20,7 @@ const PALETTE = ["#000000", "#ffffff", "#808080", "#c0c0c0", "#ff0000", "#800000
 const TOOLS = [
   ["select", "Select"], ["pan", "Pan"], ["line", "Line"], ["polyline", "Polyline"],
   ["rect", "Rect"], ["ellipse", "Ellipse"], ["circle","Circle"], ["arc", "Arc"], ["text", "Text"],
-  ["arrow", "Arrow"], ["icon", "Icon"], ["pin", "Pin"], ["path", "Path"],
+  ["arrow", "Arrow"], ["label", "Label"], ["icon", "Icon"], ["pin", "Pin"], ["path", "Path"],
   ["chart", "Chart"], ["qr", "QR"], ["image", "Image"], ["dim", "Dim"],
 ];
 
@@ -219,6 +219,7 @@ export function pointerDown(e) {
     return true;
   }
   if (editor.tool === "text") { placeText(p); return true; }
+  if (editor.tool === "label") { placeLabelBox(p); return true; }
   if (editor.tool === "pin") { placePin(p); return true; }
   if (editor.tool === "icon") { placeIcon(p); return true; }
   if (editor.tool === "qr") { placeQr(p); return true; }
@@ -332,6 +333,7 @@ function markTool() {
   $("arrow-options").hidden=editor.tool!=="arrow";
   $("arrow-guide").textContent=$("arrow-curved").checked?"Drag tail to head, then tap the control point.":"Drag tail to head.";
   $("symbol-options").hidden=editor.tool!=="icon";
+  $("label-options").hidden=editor.tool!=="label";
   if(editor.tool==="icon"){
     const pick=$("symbol-pick"), previous=pick.value;
     pick.replaceChildren();
@@ -487,6 +489,18 @@ function placeText(p) {
   if (!t) return;
   touch();
   ops().push(["TSIZE", 18], ["TCOLOR", editor.stroke || 1], ["TEXT", [p[0], p[1]], t]);
+  refresh();
+}
+
+function placeLabelBox(p) {
+  const t = prompt("Label", "W1AW");
+  if (!t) return;
+  const shape = Number($("label-shape").value);
+  const ink = $("label-ink").checked;
+  const head = shape | (ink ? 16 : 0);
+  touch();
+  ops().push(["PUSH"], ["TSIZE", 18], ["FILL", editor.fill], ["STROKE", 0], ["TCOLOR", editor.stroke || 1],
+    ["TALIGN", 5], ["XOP", 70, { $hex: head.toString(16).padStart(2, "0") }], ["TEXT", [p[0], p[1]], t], ["POP"]);
   refresh();
 }
 

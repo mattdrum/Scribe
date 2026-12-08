@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="scribe-geo-import fixtures (synthetic)">
+  <rte><name>K2XYZ to WA4XAB</name>
+    <rtept lat="41.738000" lon="-72.695000"><name>K2XYZ</name></rtept>
+    <rtept lat="41.725500" lon="-72.715000"/>
+    <rtept lat="41.719000" lon="-72.726000"><ele>85</ele></rtept>
+    <rtept lat="41.713000" lon="-72.735000"><name>WA4XAB</name></rtept>
+  </rte>
+</gpx>

@@ -50,6 +50,7 @@ const TOOLS = [
   ["pie", "Pie", "draw", "", "Pie slice", "M12 12V3a9 9 0 11-7.8 13.5zM12 12l-7.8 4.5"],
   ["pencil", "Pencil", "draw", "Y", "Pencil (freehand)", "M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"],
   ["curve", "Curve", "draw", "W", "Curve", "M3 17c3-9 6-9 9 0s6 9 9 0"],
+  ["pen", "Pen", "draw", "", "Bézier pen: tap for corners, drag for curves", "M4 20c4-12 12-12 16 0M4 20l3-6M20 20l-3-6M7 14h0M17 14h0"],
   ["dim", "Dim", "draw", "D", "Dimension", "M3 8v8M21 8v8M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3"],
   ["rect", "Rect", "shape", "R", "Rectangle", "M4 6h16v12H4z"],
   ["ellipse", "Ellipse", "shape", "E", "Ellipse", "M12 6c5 0 9 2.7 9 6s-4 6-9 6-9-2.7-9-6 4-6 9-6z"],
@@ -74,7 +75,7 @@ const TOOLS = [
 const TOOL_GROUPS = [
   ["pick", "Select", ["select"]],
   ["fill", "Colour", ["fill", "eyedrop"]],
-  ["lines", "Lines and curves", ["line", "polyline", "arrow", "curve", "arc", "pie", "pencil", "dim"]],
+  ["lines", "Lines and curves", ["line", "polyline", "arrow", "curve", "pen", "arc", "pie", "pencil", "dim"]],
   ["shapes", "Shapes", ["rect", "ellipse", "circle", "polygon", "clip"]],
   ["text", "Text and tables", ["text", "table", "textpath", "field"]],
   ["symbols", "Symbols and parts", ["icon", "part"]],
@@ -112,6 +113,7 @@ const toolHints = {
   path: "Path · Tap each waypoint, then choose Finish.",
   table: "Table · Drag to size the table. Click a cell of a selected table to type.",
   mapview: "Map view · Drag out a frame. With a map selected, drag inside it to pan and scroll to zoom.",
+  pen: "Pen · Tap for corner points, drag to pull curve handles. Finish or Enter ends it.",
   curve: "Curve · Click each point the curve passes through, then choose Finish.",
   polygon: "Polygon · Drag from the centre to a corner.",
   clip: "Clip · Drag a rectangle; the objects inside it are clipped to it.",
@@ -122,7 +124,7 @@ const toolHints = {
 
 function updateGuide() {
   const count = state.points.length;
-  const multi = ["polyline", "path", "curve", "textpath"].includes(state.tool);
+  const multi = ["polyline", "pen", "path", "curve", "textpath"].includes(state.tool);
   const arcSteps = ["Tap the centre.","Tap the start of the arc.","Tap the end of the arc."];
   $("tool-hint").textContent = state.tool === "arc" || state.tool === "pie" ? (state.tool === "pie" ? "Pie" : "Arc") + " · " + arcSteps[count] :
     toolHints[state.tool] + (multi && count ? " Points placed: " + count : "");
@@ -177,6 +179,8 @@ const state = {
 
   draft: null,
   points: [],
+  penOut: [],
+  penDrag: null,
   drag: null,
   clipboard: null,
   editing: false,
@@ -692,6 +696,30 @@ function drawOverlay() {
     parts.push(`<rect x="${x}" y="${y}" width="${Math.abs(b[0] - a[0])}" height="${Math.abs(b[1] - a[1])}" class="marquee"/>`);
   }
   if(state.draft?.kind==="bend"){const {a,b,control}=state.draft;parts.push(`<path d="M${a.join(" ")} Q${control.join(" ")} ${b.join(" ")}" fill="none" class="draft"/>`);}
+  if (state.tool === "pen" && state.points.length) {
+    const k = 1 / overlayScale();
+    const pts = state.points, out = state.penOut || [];
+    const inn = i => out[i] ? [2 * pts[i][0] - out[i][0], 2 * pts[i][1] - out[i][1]] : null;
+    let d = `M${pts[0].join(" ")}`;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = pts[i], b = pts[i + 1], c1 = out[i], c2 = inn(i + 1);
+      d += !c1 && !c2 ? ` L${b.join(" ")}` : ` C${(c1 || a).join(" ")} ${(c2 || b).join(" ")} ${b.join(" ")}`;
+    }
+    const last = pts.at(-1);
+    if (state.rubber && !state.penDrag && (state.rubber[0] !== last[0] || state.rubber[1] !== last[1])) {
+      const c1 = out[pts.length - 1];
+      d += c1 ? ` C${c1.join(" ")} ${state.rubber.join(" ")} ${state.rubber.join(" ")}` : ` L${state.rubber.join(" ")}`;
+    }
+    parts.push(`<path d="${d}" class="draft rubber-path" fill="none" stroke-width="${2 * k}"/>`);
+    pts.forEach((q, i) => {
+      parts.push(`<rect x="${q[0] - 3.5 * k}" y="${q[1] - 3.5 * k}" width="${7 * k}" height="${7 * k}" class="handle" stroke-width="${k}"/>`);
+      if (out[i]) {
+        const m = inn(i);
+        parts.push(`<line x1="${m[0]}" y1="${m[1]}" x2="${out[i][0]}" y2="${out[i][1]}" class="draft rubber-seg" stroke-width="${k}"/>`);
+        for (const h of [m, out[i]]) parts.push(`<circle cx="${h[0]}" cy="${h[1]}" r="${2.5 * k}" class="handle" stroke-width="${k}"/>`);
+      }
+    });
+  }
   if (state.points.length && ["polyline", "path", "curve", "textpath"].includes(state.tool)) {
     const k = 1 / overlayScale();
     parts.push(`<polyline points="${state.points.map(q => q.join(",")).join(" ")}" class="draft rubber-path" fill="none" stroke-width="${2 * k}"/>`);
@@ -2264,6 +2292,17 @@ function onDown(ev) {
     $("view").setPointerCapture?.(ev.pointerId);
     return;
   }
+  if (state.tool === "pen") {
+    state.points.push(p);
+    state.penOut.push(null);
+    state.penDrag = { index: state.points.length - 1, start: p };
+    state.rubber = p;
+    $("view").setPointerCapture?.(ev.pointerId);
+    updateGuide();
+    drawOverlay();
+    setStatus(state.points.length + " points. Choose Finish, press Enter or double-click.");
+    return;
+  }
   if (["polyline", "path", "curve", "textpath"].includes(state.tool)) {
     // Coincident endpoint: clicking exactly on the first point closes the path.
     if (state.tool === "polyline" && state.points.length >= 3 && p[0] === state.points[0][0] && p[1] === state.points[0][1]) {
@@ -2332,7 +2371,14 @@ function onMove(ev) {
     return;
   }
   if(state.draft?.kind==="bend"){state.draft.control=point(ev);drawOverlay();return;}
-  if (state.points.length && ["polyline", "path", "curve", "textpath"].includes(state.tool)) { state.rubber = p; drawOverlay(); return; }
+  if (state.tool === "pen" && state.penDrag) {
+    const d = state.penDrag, a = state.points[d.index];
+    state.penOut[d.index] = Math.hypot(p[0] - a[0], p[1] - a[1]) >= 3 / overlayScale() ? p : null;
+    state.rubber = p;
+    drawOverlay();
+    return;
+  }
+  if (state.points.length && ["polyline", "pen", "path", "curve", "textpath"].includes(state.tool)) { state.rubber = p; drawOverlay(); return; }
   if (state.draft?.kind === "freehand") {
     const q = point(ev, false), last = state.draft.pts.at(-1);
     if (Math.hypot(q[0] - last[0], q[1] - last[1]) >= 0.5) { state.draft.pts.push(q); drawOverlay(); }
@@ -2428,6 +2474,7 @@ function applyDrag(p) {
 }
 
 function onUp(ev) {
+  if (state.penDrag) { state.penDrag = null; drawOverlay(); return; }
   if (state.drag?.kind === "component") {
     const gesture=state.drag;state.drag=null;
     circuit.move(gesture,point(ev,false),true);
@@ -3334,7 +3381,7 @@ function placeArc(pts, pie = false) {
 }
 
 function finishPoly() {
-  if (!["polyline", "path", "curve", "textpath"].includes(state.tool)) return;
+  if (!["polyline", "pen", "path", "curve", "textpath"].includes(state.tool)) return;
   if (state.points.length < 2) { setStatus("Add at least two points."); return; }
   const pts = state.points;
   let sx = 0, sy = 0;
@@ -3353,6 +3400,30 @@ function finishPoly() {
       finishDraw(objectOps(cx, cy, 0, [["STROKE", state.stroke], ["FILL", closed ? state.fill : 0], ["WIDTH", state.width], ...strokeStyleOps(),
         ...path, ["P_END", closed ? 3 : 2]]));
     }
+    return;
+  }
+  if (state.tool === "pen") {
+    // Cubic Bézier through the anchors. A dragged handle is the outgoing control; the matching
+    // incoming control is its mirror. Anchors without handles get controls on the segment.
+    const out = state.penOut || [];
+    const inn = i => {
+      const o = out[i];
+      if (!o) return null;
+      return [2 * pts[i][0] - o[0], 2 * pts[i][1] - o[1]];
+    };
+    const L = q => [Math.round(q[0] - cx), Math.round(q[1] - cy)];
+    const path = [["P_MOVE", L(pts[0])]];
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = pts[i], b = pts[i + 1];
+      let c1 = out[i], c2 = inn(i + 1);
+      if (!c1 && !c2) { path.push(["P_LINE", L(b)]); continue; }
+      c1 = c1 || [a[0] + (b[0] - a[0]) / 3, a[1] + (b[1] - a[1]) / 3];
+      c2 = c2 || [b[0] - (b[0] - a[0]) / 3, b[1] - (b[1] - a[1]) / 3];
+      path.push(["P_CUBIC", [L(c1), L(c2), L(b)]]);
+    }
+    state.penOut = [];
+    finishDraw(objectOps(cx, cy, 0, [["STROKE", state.stroke], ["FILL", 0], ["WIDTH", state.width], ...strokeStyleOps(),
+      ...path, ["P_END", 2]]));
     return;
   }
   if (state.tool === "path") {
@@ -4376,6 +4447,8 @@ function swatches(host, get, set, allowNone) {
 
 function cancelPoints() {
   state.points = [];
+  state.penOut = [];
+  state.penDrag = null;
   state.rubber = null;
   state.draft = null;
   updateGuide();
@@ -5903,9 +5976,9 @@ async function main() {
   view.addEventListener("dblclick", ev => {
     // Double-click finishes a multi-point shape. The second click of the pair added a point
     // on top of the first, so drop it when the last two points coincide.
-    if (state.editing && ["polyline", "path", "curve", "textpath"].includes(state.tool) && state.points.length) {
+    if (state.editing && ["polyline", "pen", "path", "curve", "textpath"].includes(state.tool) && state.points.length) {
       const pts = state.points, tol = 4 / overlayScale();
-      if (pts.length >= 2 && Math.hypot(pts.at(-1)[0] - pts.at(-2)[0], pts.at(-1)[1] - pts.at(-2)[1]) <= tol) pts.pop();
+      if (pts.length >= 2 && Math.hypot(pts.at(-1)[0] - pts.at(-2)[0], pts.at(-1)[1] - pts.at(-2)[1]) <= tol) { pts.pop(); if (state.tool === "pen") state.penOut.pop(); }
       finishPoly();
       state.rubber = null;
       return;

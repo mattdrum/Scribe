@@ -73,3 +73,21 @@ test("Clip rectangle tool: drag over an object wraps it in a PUSH … POP group 
   expect(ops[at].slice(1)).toEqual([[304, 152], 200, 248]);
   expect(ops.some(o => o[0] === "ELLIPSE")).toBe(true);
 });
+
+test("Bézier pen: tap for corners, drag for curve handles, Enter finishes with P_CUBIC segments", async ({ page }) => {
+  await blank(page);
+  const m = await mapper(page);
+  await pickTool(page, "pen");
+  await page.mouse.click(...m(150, 300));
+  await page.mouse.move(...m(300, 200)); await page.mouse.down(); await page.mouse.move(...m(360, 160), { steps: 5 }); await page.mouse.up();
+  await page.mouse.click(...m(450, 300));
+  await expect(page.locator("#overlay .rubber-path")).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#status")).toContainText("Edited");
+  const ops = await savedOps(page);
+  const names = ops.map(o => o[0]);
+  expect(names, JSON.stringify(ops)).toContain("P_MOVE");
+  expect(names.filter(n => n === "P_CUBIC")).toHaveLength(2);
+  expect(names).toContain("P_END");
+  await expect(page.locator("#overlay .rubber-path")).toHaveCount(0);
+});

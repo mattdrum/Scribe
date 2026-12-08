@@ -12,7 +12,10 @@ async function savedBytes(page) {
     if (window.__scribeSaveHooked) return;
     window.__scribeSaveHooked = true;
     window.addEventListener("scribe:save", e => {
-      if (/\.sbrd$/i.test(e.detail?.name || "")) window.__scribeSaved = Array.from(e.detail.bytes);
+      if (!/\.sbrd$/i.test(e.detail?.name || "")) return;
+      // Keep the bytes and skip the native document picker, which would cover the WebView.
+      e.preventDefault();
+      window.__scribeSaved = Array.from(e.detail.bytes);
     });
   });
   await page.locator("#save").click();

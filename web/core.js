@@ -100,7 +100,8 @@ function androidTauriHost() {
 }
 
 export function downloadBytes(name, bytes, type = "application/vnd.scribe") {
-  window.dispatchEvent(new CustomEvent("scribe:save", { detail: { name, bytes } }));
+  // A listener may take the file itself (preventDefault), e.g. the Android smoke test.
+  if (!window.dispatchEvent(new CustomEvent("scribe:save", { cancelable: true, detail: { name, bytes } }))) return;
   const host = /\.(sbrd|json)$/i.test(name) ? androidTauriHost() : null;
   if (host) {
     let binary = "";

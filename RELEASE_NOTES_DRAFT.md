@@ -16,6 +16,8 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Proposed for review
 
+- A parametric `FLAG` command (`XOP` extension 71, decided) would place a national, state, maritime, status, weather or symbolic flag by namespace and code in 9 bytes, with a text-in-a-box fallback when the receiver does not know the code. Artwork would be frozen per (kind, code, revision) so a later change of a country's flag does not rewrite old cards. Draft ADR: `docs/adr/proposed-flag-command.md`. Not allocated and not implemented until the ADR is accepted.
+
 - HF station draft adds a versioned local rig library and an operator-armed Python console for conducted qualification.
 
 ## What you get
@@ -29,6 +31,7 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 - The web editor can fill, theme, save, and reopen QSO cards from the deployed starter pack. Operators can place library symbols over the locked layout or open the artwork in the editor.
 - The app-bundled art library includes the official Night Field SCRIBE and QUILL logos. The editor can insert either mark into a card (633 B and 849 B of drawing ops). They are ordinary drawings, not V1 symbol IDs, and can be revised in a later app update without a format change.
 - A [real-world conversions gallery](samples/conversions/) collects independent redraws of publicly sourced images as SCRIBE cards. The first two are the AMSAT SO-131 status chart (600 B vs a 52,576 B JPEG) and the WA7JHZ QRP 75 m SSB transceiver schematic (1,785 B vs a 69 KB JPEG). Original images are not in the repo.
+- The Python builder and `scribe encode`/`asm`/`info` warn when a looping timeline would jump: a cycling track whose period does not divide the loop length (within one 10 ms tick), or a non-cycling track whose last key value does not match the first. This is authoring-only; decode and render are unchanged.
 - Interactive maps use online detail when available. The apps include Natural Earth and labeled U.S. state and county boundaries and cities for offline use. Operators can save the current USGS map area for additional offline detail.
 - The Pages editor and standalone browser receiver can play a card as FM audio and listen through the microphone. Desktop and Android provide native FM controls. Embedded music and Morse playback are separate from sending a bulletin.
 - V1 reserves animation track 9 for color and 10 for progressive stroke reveal. Alpha readers show the original colors and full stroke while other animation tracks continue. [ADR 0053](docs/adr/0053-animation-color-and-path-reveal.md)
@@ -99,7 +102,8 @@ Experimental sections may change between alphas (see `ROADMAP.md`). The FM bulle
 simulated FM and acoustic channels, not yet on a real radio. QUILL and dictionary/regional-pack
 expansion are not in this release. Decoder-parity tests (PR #142), the sample-identity refresh
 (PR #140) and WP2 (PR #93) are also not in this alpha. Reference-map place labels on zoomed-in
-template maps can be oversized (they are sized in map units); fix after the alpha. The SCRIBE viewer
+template maps can be oversized (they are sized in map units). The v0.1.0-alpha binaries still
+have this limit; it is fixed on main in PR #152 and will ship in the next build. The SCRIBE viewer
 workflow produces checksummed test installers for Windows, Linux, Apple silicon and arm64 Android.
 Android test builds use a new signing key per workflow run.
 

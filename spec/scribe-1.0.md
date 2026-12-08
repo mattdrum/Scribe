@@ -183,6 +183,7 @@ list costs 4 bytes per library (all 9 libraries of set 2026.1: 40 bytes of heade
 | 131072 | starter-pack template reference (`x` chunk, ext 67, §31) | ignorable, **advisory** (the card is not drawn from the pack; the sender's map, QR and equipment chunks are, and the slot values are listed) |
 | 262144 | form record (`x` chunk, ext 68, §32.6) | ignorable, **advisory** (the form is not drawn; the picture is drawn as before) |
 | 524288 | library object (ancillary `x` chunk, ext 69) | ignorable, advisory by default. [Wire grammar](library/ota-v1.md) |
+| 2^22 | flags (`XOP` 71) | ignorable, advisory by default. Decided 7 Dec 2026; not implemented yet. [ADR](../docs/adr/proposed-flag-command.md) |
 | 2^14 … 2^29 | unassigned positions other than the advisory assignments above | ignorable by position (§3.1.1) |
 | 2^30 and up | not defined in core v1 | must-understand (§3.1.1) |
 

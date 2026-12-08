@@ -120,7 +120,11 @@ def draw(it, st, mv):
                 it.be.draw(tf_segs(st["m"], ellipse_segs(x, y, 2.2, 2.2)),
                            ("solid", (40, 40, 40, 255)), None, 0, st, False)
                 if span < 4 and name:
-                    it.text(st, x + 5, y + st.get("tsize", 9) / 2 - 1, name, talign=0)
+                    # Card/page units, independent of the map's geographic zoom,
+                    # matching the Rust reader (PR #152). Natural Earth only
+                    # labels places (cities) here; those read at 6.5 page pixels.
+                    size = 6.5
+                    it.text(st, x + 5, y + size / 2 - 1, name, talign=0, size=size)
             continue
         closed, fill, stroke, width = STYLE[kind]
         paint = (("solid", fill) if fill else None, ("solid", stroke) if stroke else None)

@@ -385,6 +385,12 @@ OPTIONAL_CAP_MASK = ((1 << 30) - 1) & ~((1 << 14) - 1)
 # v1 decoder (XOP, ancillary chunks), so a sender leaves them out unless asked (SPEC 3.1.1). A
 # receiver that understands the content renders it whether or not the bit is set.
 ADVISORY_CAPS = 8192 | 16384 | 32768 | 65536 | 131072 | 262144
+# Decided assignments for the parametric FLAG command (docs/adr/proposed-flag-command.md, 7 Dec 2026):
+# ignorable XOP extension 71, flag library 13, advisory capability bit 2^22 (unset by default).
+# Recorded here only; no encoder or decoder implements FLAG yet, so these are not in CAPS.
+FLAG_XOP_EXT = 71
+FLAG_LIBRARY_ID = 13
+FLAG_CAPABILITY_BIT = 1 << 22
 DEFAULT_LIBSET = 1
 
 

@@ -45,7 +45,8 @@ viewer/editor app (Android APK, desktop, web). See `ROADMAP.md` for what is stab
   100,000-command cap, which takes about 3 s in the Python renderer. Embedded raster images are
   bounded only by Pillow or the webview.
 - Reference-map place labels (town, county and state names) are sized in map units, so they grow
-  with the map's zoom and can be oversized on zoomed-in template maps. Fix after the alpha.
+  with the map's zoom and can be oversized on zoomed-in template maps. The v0.1.0-alpha binaries
+  still have this limit. It is fixed on main in PR #152 and will ship in the next build.
 - Unknown lower-case chunks are kept by the Rust editor so a file saves back byte for byte; the
   conformance summary leaves them out because the specification says a viewer skips them.
 

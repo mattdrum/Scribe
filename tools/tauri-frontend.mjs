@@ -39,7 +39,9 @@ if (probe.status !== 0) {
   const sha = createHash("sha256").update(readFileSync(tgz)).digest("hex");
   if (sha !== asset[1]) { console.error(`wasm-bindgen download checksum mismatch: ${sha}`); process.exit(1); }
   run("tar", ["-xzf", tgz, "-C", dir, "--strip-components=1"]);
-  env.PATH = dir + delimiter + (env.PATH || "");
+  // Windows names it "Path"; reuse whatever key exists so PATH is not replaced.
+  const pathKey = Object.keys(env).find(k => k.toUpperCase() === "PATH") || "PATH";
+  env[pathKey] = dir + delimiter + (env[pathKey] || "");
 } else if (!probe.stdout.includes(VER)) {
   console.warn(`wasm-bindgen ${probe.stdout.trim()} found; the site build pins ${VER}`);
 }

@@ -262,7 +262,7 @@ viewer-minimal: no change. It may ignore ids 20–39 the way it already ignores 
 |---|---|---|
 | Python reference | Implemented in this PR (`scribe/scribe/outline.py`). Filled paths via fontTools, no fontconfig. | 468 KB of files; fontTools is already a dependency. |
 | Desktop / web / Android apps (Rust) | Port after acceptance. Until then, the Pages WASM preview still strokes Hershey for ids 20–39 (it already clamps unknown ids to 0). The editor picker still *writes* the right id, so a card opened in the Python renderer or a later Rust build looks as designed. | Same 468 KB in the app bundle. A `ttf-parser` (or equivalent) plus a fill path is the work. |
-| viewer-minimal / microcontroller / **Lite** | Hershey only; never loads the core or packs. Visible fallback notice. | 0 bytes. |
+| viewer-minimal / microcontroller / **Lite** | Hershey only; never loads the bundled outline library. Visible fallback notice. | 0 bytes. |
 | Full receiver (all 48 families bundled) | Ships library 11 in full. | 4.3 MiB subset TTFs (1.7 MB tar.xz). |
 | Plotter / stroke-only output | May keep Hershey even when the table is present, but only if it still reports the outline capability as unsupported and shows the notice. Widths will differ. | 0 bytes. |
 

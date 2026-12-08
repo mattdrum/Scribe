@@ -27,8 +27,13 @@
   <script src="appearance.js"></script>
   <script type="module" src="button-help.mjs"></script>
   <link rel="stylesheet" href="freehand/study.css">
+  <script>if (/Android|iPhone|iPad/i.test(navigator.userAgent)) document.documentElement.classList.add("startup-phone");</script>
 </head>
 <body class="app">
+  <div id="startup" role="status">
+    <img class="startup-desktop" src="startup/scribe-startup-desktop.png" alt="SCRIBE. Compact documents for low-bandwidth links.">
+    <img class="startup-phone" src="startup/scribe-startup-phone.png" alt="SCRIBE. Compact documents for low-bandwidth links.">
+  </div>
   <header class="top">
     <a class="brand" href="./"><img src="icon.svg" width="32" height="32" alt="">SCRIBE<small>pre-alpha</small></a>
     <div id="document-actions">
@@ -252,5 +257,32 @@
   <div class="actions"><button type="button" id="review-back">Back</button><button class="primary" type="button" id="review-confirm">Confirm send</button></div>
 </section>
   <script type="module" src="app.js"></script>
+  <script>
+  (function () {
+    var hidden = false;
+    function hide() {
+      if (hidden) return;
+      hidden = true;
+      var el = document.getElementById("startup");
+      if (el) el.hidden = true;
+    }
+    function whenReady(promise) {
+      return Promise.resolve(promise).then(function (value) { hide(); return value; });
+    }
+    var instantiate = WebAssembly.instantiate;
+    WebAssembly.instantiate = function () { return whenReady(instantiate.apply(WebAssembly, arguments)); };
+    if (WebAssembly.instantiateStreaming) {
+      var streaming = WebAssembly.instantiateStreaming;
+      WebAssembly.instantiateStreaming = function () { return whenReady(streaming.apply(WebAssembly, arguments)); };
+    }
+    var status = document.getElementById("status");
+    if (status) {
+      new MutationObserver(function () {
+        var text = status.textContent || "";
+        if (text && text.indexOf("Loading the preview engine") !== 0) hide();
+      }).observe(status, {childList: true, characterData: true, subtree: true});
+    }
+  })();
+  </script>
 </body>
 </html>

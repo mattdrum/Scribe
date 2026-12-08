@@ -1,0 +1,39 @@
+; SCRIBE assembly (192 bytes)
+.scribe {'version': 1, 'caps': 1, 'libset': 1}  ; caps: text
+.chunk H {'w': 250, 'h': 112, 'bg': 0}
+COLOR 16, 23, 43, 48  ; #172b30
+COLOR 17, 162, 202, 191  ; #a2cabf
+COLOR 18, 69, 103, 100  ; #456764
+COLOR 19, 177, 240, 209  ; #b1f0d1
+COLOR 20, 190, 213, 201  ; #bed5c9
+.chunk D {'pass_': 0}
+FILL 17
+STROKE 0
+RECT (0, 0), 250, 112
+FONT 1
+TSIZE 8
+TCOLOR 18
+TEXT (15, 23), 'SIGNAL STUDY'
+FILL 0
+STROKE 19
+CAPJOIN 5
+P_MOVE (16, 44)
+P_LINE (231, 44)
+P_MOVE (16, 57)
+P_LINE (231, 57)
+P_MOVE (16, 70)
+P_LINE (231, 70)
+P_END 2
+STROKE 20
+WIDTH 6
+P_MOVE (16, 64)
+P_CUBIC ((24, 59), (34, 59), (43, 64))
+P_SCUBIC ((59, 68), (66, 63))
+P_CUBICS [((75, 56), (82, 59), (90, 61)), ((100, 66), (103, 71), (110, 65)), ((121, 57), (123, 39), (132, 43)), ((140, 47), (141, 73), (150, 72)), ((161, 69), (165, 36), (177, 37)), ((186, 40), (188, 73), (198, 70)), ((207, 69), (213, 48), (220, 54))]
+P_LINE (234, 64)
+P_END 2
+WIDTH 1
+FONT 0
+TALIGN 2
+TCOLOR 21
+TEXT (232, 97), '192 B / SCRIBE'

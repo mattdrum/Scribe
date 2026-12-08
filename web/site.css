@@ -905,3 +905,15 @@ input.cell-editor { position: fixed; z-index: 60; box-sizing: border-box; paddin
 .tool-options #map-section:not([hidden]), .tool-options #pin-section:not([hidden]) { display: contents; }
 .tool-options #map-section .place-search input { width: 8rem; }
 .tool-options #map-centre { max-width: 7.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Map controls in the options bar stay compact so Pin and Map path fit the bar's two rows. */
+.tool-options #map-section .place-search input { width: 6.5rem; }
+.tool-options #map-centre { display: none; }
+.tool-options #map-grid { width: 4.6rem; }
+/* The tool hint and "Move on this screen only" live in the bottom status bar, so the options
+   bar's two rows hold only controls for every tool and the canvas never shifts. */
+.statusbar .status-viewonly { margin: 0; flex: none; }
+.statusbar #tool-hint { flex: 0 1 auto; order: 0; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Arrange and Edit are icon groups with tooltips; their text headings are dropped so the Path and
+   Pin options stay inside the bar's two rows. */
+.tool-options #arrange-section > .opt-heading, .tool-options #edit-section > .opt-heading { display: none; }

@@ -177,7 +177,7 @@ test("the options bar keeps one height for every tool, including Pin and Map pat
     await clickAt(page, 150, 120);
     const clipped = await page.evaluate(() => {
       const bar = document.querySelector("#draw-panel"), br = bar.getBoundingClientRect();
-      const items = [...bar.querySelectorAll("input, select, button")].filter(e => e.getClientRects().length && !e.closest("#help"));
+      const items = [...bar.querySelectorAll("input, select, button")].filter(e => e.checkVisibility({ checkVisibilityCSS: true }) && !e.closest("#help") && !e.closest("details:not([open])"));
       return items.filter(e => { const r = e.getBoundingClientRect(); return r.bottom > br.bottom + 1 || r.top < br.top - 1; }).map(e => e.id || e.className);
     });
     expect(clipped, tool).toEqual([]);
@@ -195,7 +195,20 @@ for (const tool of ["polyline", "path"]) {
     await page.mouse.dblclick(...m(260, 80));
     await expect(page.locator("#status")).toContainText("Edited");
     await expect(page.locator("#tree")).toContainText(tool === "path" ? "GEOPATH" : "POLYLINE");
-    await expect(page.locator("#tree")).toContainText("3 pts");
+    if (tool === "polyline") await expect(page.locator("#tree")).toContainText("3 pts");
+    else {
+      // GEOPATH rows show no point count: read the saved file.
+      const pending = page.waitForEvent("download");
+      await page.locator("#save").click();
+      const bytes = [...readFileSync(await (await pending).path())];
+      const doc = await page.evaluate(async b => { const core = await import("./pkg/scribe_preview.js"); await core.default(); return JSON.parse(core.decode_json(new Uint8Array(b))); }, bytes);
+      const flat = [];
+      const collect = ops => { for (const o of ops) { flat.push(o); for (const a of o.slice(1)) if (Array.isArray(a) && a.length && Array.isArray(a[0]) === false && typeof a[0] === "string") collect([a]); } };
+      collect(doc.chunks.find(c => c.type === "D").ops);
+      const geo = flat.find(o => o[0] === "GEOPATH");
+      expect(geo[2][1]).toHaveLength(3);
+    }
+    await expect(page.locator("#overlay .rubber-path")).toHaveCount(0);
   });
 }
 

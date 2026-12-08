@@ -96,3 +96,8 @@ Source: draft [#79](https://github.com/mattdrum/Scribe/pull/79)
 - Pen fix (middle stroke of the S passes in front of the pen barrel): in progress; Matthew to approve previews first.
 - Regenerate every platform's icons and splash after the pen fix lands: waiting on the fix and approval.
 - Merge main into #79 (no force push), get green, then merge: waiting on the regenerated assets.
+- Deferred from the #79 main merge (Dec 8, 2026):
+  - `.sbrd` / `.scribe-asm` exports of the SCRIBE icon, mark, lockup and startups still use the old art (the SVG importer drops the weave's clip paths).
+  - Shipped `-light` mark and lockup files are stale (light mode is dropped; remove or regenerate).
+  - README "Project media" showcase section from #79 was not carried over.
+  - iOS splash wiring not checked (icon set only).

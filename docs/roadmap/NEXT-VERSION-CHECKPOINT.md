@@ -106,3 +106,11 @@ Source: draft [#79](https://github.com/mattdrum/Scribe/pull/79)
 
 - Distinct layouts for the three custom forms (Field Day log, Weather spotter, Net check-in) from closed #140.
 - Starter-pack ideas from closed #140: a time-capsule card, a Field Day handoff card, and a logo slot on starter templates.
+
+## Wiki publish
+
+- Preserve old wiki section links when the wiki is next published: alias unchanged headings, add pointer pages for moved sections, and CI-check the legacy link set. Redo against current pages; the method and the 201-link map from closed #122 are on branch docs/live-wiki-publish-readiness (see LIVE_WIKI_PUBLISH_READINESS.md).
+
+## Map page
+
+- Offline Map page for web and Android from closed #105: plot received waypoints, routes, tracks, areas and form locations with receipt history; forward originals byte for byte or send a summary card linking to sources. Proposal and its five open questions: docs/editor/MAP_PAGE_PROPOSAL.md on branch of #105. A per-entry source link in summary cards, if needed, is an additive ADR. Starting to retain received cards verbatim earlier keeps history available.

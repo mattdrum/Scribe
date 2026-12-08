@@ -123,18 +123,18 @@ Matthew approved real fonts but asked for many more choices than five. Then he s
 | Style | Families (Regular id, where shipped) |
 |---|---|
 | Sans | Noto Sans 20 (core), Inter 40, Roboto 44, Source Sans 3 48 (shipped as "SCRIBE Sans"), IBM Plex Sans 52, Atkinson Hyperlegible 56 |
-| Serif | Noto Serif 24 (core), Libre Baskerville 60, Lora 64, Merriweather 68, EB Garamond 72 |
+| Serif | Noto Serif 24 (core), Libre Baskerville 60, Lora 64 (shipped as "SCRIBE Serif"), Merriweather 68 (shipped as "SCRIBE Book"), EB Garamond 72 |
 | Mono | Noto Sans Mono 28 (core), JetBrains Mono 76, IBM Plex Mono 80, Source Code Pro 84 (shipped as "SCRIBE Code"), Roboto Mono 88 |
 | Condensed | Noto Sans Condensed 36 (core), Roboto Condensed 92 (Apache), Barlow Condensed 96, Oswald 100 |
 | Slab | Roboto Slab 104 (Apache), Zilla Slab 108, Bitter 112 |
-| Rounded | Nunito 116, Comfortaa 120, Fredoka 124 |
+| Rounded | Nunito 116, Comfortaa 120 (shipped as "SCRIBE Round"), Fredoka 124 |
 | Display | Bebas Neue 128, Anton 132, Cinzel 136, Staatliches 140 |
-| Script | Dancing Script 32 (core), Pacifico 144, Great Vibes 148, Lobster 152 |
+| Script | Dancing Script 32 (core; shipped as "SCRIBE Hand"), Pacifico 144, Great Vibes 148, Lobster 152 (shipped as "SCRIBE Script") |
 | Handwriting | Caveat 156, Patrick Hand 160, Kalam 164 |
-| Stencil | Allerta Stencil 168, Black Ops One 172 |
+| Stencil | Allerta Stencil 168 (shipped as "SCRIBE Stencil"), Black Ops One 172 |
 | Typewriter | Courier Prime 176, Special Elite 180 (Apache) |
-| Retro / pixel | Press Start 2P 184, VT323 188, Pixelify Sans 192 |
-| Technical / label | B612 196, Orbitron 200, Rajdhani 204, Chakra Petch 208 |
+| Retro / pixel | Press Start 2P 184 (shipped as "SCRIBE Pixel"), VT323 188, Pixelify Sans 192 |
+| Technical / label | B612 196, Orbitron 200 (shipped as "SCRIBE Tech"), Rajdhani 204, Chakra Petch 208 |
 
 Single-weight or no-italic faces alias the missing styles to the nearest real face. Bold Italic tries Bold, then Italic, then Regular. As a result, a Bold or Italic click always yields a valid id. Aliases are listed in each manifest.
 
@@ -182,24 +182,24 @@ Before this revision, unknown ids of 40 or more fell silently to font 0. Now the
 
 - Each group manifest pins every shipped file by SHA-256 and byte count. It also pins each source file (the Google Fonts variable or static font) by SHA-256, unique name and version, and records the axes used. The loader refuses a file that does not match its pin.
 - Each source records its licence (`OFL-1.1` or `Apache-2.0`), its copyright line and any **Reserved Font Name**. Full licence texts are in `scribe/fonts/outline-v1/licenses/` and `scribe/fonts/outline-packs/<group>/licenses/`. Credits appear in `web/licenses.html`, not on the card.
-- **Reserved Font Names, renamed (Matthew's decision).** Ten families declare an OFL Reserved Font Name: Dancing Script, Lora, Merriweather, Source Sans 3 and Source Code Pro (RFN "Source"), Comfortaa, Lobster, Allerta Stencil, Press Start 2P and Orbitron. Because subsetting is a modification under OFL, these subsets are renamed **"SCRIBE <Name>"**, for example "SCRIBE Lora". The rename covers the font name table (family, full, PostScript, unique-id and typographic names), the catalog `display_name`, the editor picker and a note in each family's licence file. Ids are unchanged. The pins in the manifests are updated to the renamed files. Script: `tools/rename_rfn_subsets.py`, which is idempotent.
+- **Reserved Font Names, renamed (Matthew's decision).** Ten families declare an OFL Reserved Font Name: Dancing Script, Lora, Merriweather, Source Sans 3 and Source Code Pro (RFN "Source"), Comfortaa, Lobster, Allerta Stencil, Press Start 2P and Orbitron. Because subsetting is a modification under OFL, these subsets were first renamed "SCRIBE <Name>". That form still contained the RFN, so Matthew chose SCRIBE-only names for all ten (table below). The rename covers the font name table (family, full, PostScript, unique-id and typographic names), the catalog `display_name`, the editor picker and a note in each family's licence file. Ids are unchanged. The pins in the manifests are updated to the renamed files. Script: `tools/rename_rfn_subsets.py`, which is idempotent.
 
-  **RFN check (7 Dec 2026), from each family's own OFL.txt in the repo.** Each copyright line was read for its Reserved Font Name:
+  **RFN names (Matthew's naming call, 7 Dec 2026).** Each RFN below is the one written in the family's own OFL.txt in the repo. The earlier "SCRIBE <Name>" form kept the RFN inside the shipped name, so every RFN family now gets a SCRIBE-only name:
 
-  | Family | RFN in its OFL.txt | Shipped name | Shipped name contains the RFN? |
+  | Original family (credit) | RFN in its OFL.txt | Shipped name | Shipped name contains the RFN? |
   |---|---|---|---|
-  | Dancing Script | 'Dancing Script' | SCRIBE Dancing Script | yes |
-  | Lora | "Lora" | SCRIBE Lora | yes |
-  | Merriweather | "Merriweather" | SCRIBE Merriweather | yes |
-  | Source Sans 3 | ‘Source’ (Adobe) | **SCRIBE Sans** (was SCRIBE Source Sans 3) | no |
-  | Source Code Pro | ‘Source’ (Adobe) | **SCRIBE Code** (was SCRIBE Source Code Pro) | no |
-  | Comfortaa | "Comfortaa" | SCRIBE Comfortaa | yes |
-  | Lobster | "Lobster" | SCRIBE Lobster | yes |
-  | Allerta Stencil | Allerta | SCRIBE Allerta Stencil | yes |
-  | Press Start 2P | "Press Start 2P" | SCRIBE Press Start 2P | yes |
-  | Orbitron | "Orbitron" | SCRIBE Orbitron | yes |
+  | Dancing Script (The Dancing Script Project Authors; Pablo Impallari) | 'Dancing Script' | **SCRIBE Hand** (32) | no |
+  | Lora (The Lora Project Authors; Cyreal) | "Lora" | **SCRIBE Serif** (64) | no |
+  | Merriweather (The Merriweather Project Authors; Eben Sorkin) | "Merriweather" | **SCRIBE Book** (68) | no |
+  | Source Sans 3 (Adobe) | ‘Source’ | **SCRIBE Sans** (48) | no |
+  | Source Code Pro (Adobe; Paul D. Hunt, Teo Tuominen) | ‘Source’ | **SCRIBE Code** (84) | no |
+  | Comfortaa (The Comfortaa Project Authors; Johan Aakerlund) | "Comfortaa" | **SCRIBE Round** (120) | no |
+  | Lobster (The Lobster Project Authors; Impallari Type) | "Lobster" | **SCRIBE Script** (152) | no |
+  | Allerta Stencil (Matt McInerney) | Allerta | **SCRIBE Stencil** (168) | no |
+  | Press Start 2P (The Press Start 2P Project Authors; CodeMan38) | "Press Start 2P" | **SCRIBE Pixel** (184) | no |
+  | Orbitron (The Orbitron Project Authors; Matt McInerney, The League of Moveable Type) | "Orbitron" | **SCRIBE Tech** (200) | no |
 
-  The two Adobe families are renamed to "SCRIBE Sans" and "SCRIBE Code" in the font name tables, the catalog `display_name`, the licence notes and this ADR. Their ids (48–51 and 84–87) are unchanged, and their pins are updated (`tools/rename_source_subsets.py`). The other eight shipped names still contain their RFN, because "SCRIBE <Name>" keeps the original name. OFL clause 3 bars a Modified Version from using a Reserved Font Name. **These eight need new names from Matthew** (for example a SCRIBE-only name with no part of the RFN) before release. They are not renamed in this revision.
+  None of the new names clashes with another catalog family name. Ids are unchanged and the pins are updated (`tools/rename_source_subsets.py`). The rename covers the font name tables, the catalog `display_name`, the editor picker and the contact sheet. The original family name and author credit stay in each family's licence note ("<Shipped name> is based on <original> by <authors>") and in this table. Keeping them there is allowed under the OFL and required for attribution.
 - **Missing glyphs.** Each catalog family lists the subset characters it lacks (`missing_glyphs`). Those characters are drawn with Hershey font 0 at the same cap height. Most families lack only a few arrows or maths symbols. Allerta Stencil (64 missing, including `# ^ _ { } ~`), Orbitron (57, including `^`) and Rajdhani (27) have the largest gaps.
 - Rebuild: `python tools/build_outline_font_packs.py`, then `python tools/rename_rfn_subsets.py` and `python tools/update_outline_catalog.py`. These do not touch the original five. Regenerate the editor table with `python tools/gen_outline_fonts_js.py`.
 

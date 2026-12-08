@@ -445,7 +445,7 @@
       "license_file": "licenses/OFL-lora.txt",
       "copyright": "Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name \"Lora\".",
       "reserved_font_name": "\"Lora\".",
-      "derived_name": "SCRIBE Lora"
+      "derived_name": "SCRIBE Serif"
     },
     "Lora-Italic-VariableFont_wght": {
       "distribution": "Version 3.008 (Lora-Italic-VariableFont_wght.ttf)",
@@ -458,7 +458,7 @@
       "license_file": "licenses/OFL-lora.txt",
       "copyright": "Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name \"Lora\".",
       "reserved_font_name": "\"Lora\".",
-      "derived_name": "SCRIBE Lora"
+      "derived_name": "SCRIBE Serif"
     },
     "Merriweather-VariableFont_opsz,wdth,wght": {
       "distribution": "Version 2.100 (Merriweather-VariableFont_opsz,wdth,wght.ttf)",
@@ -471,7 +471,7 @@
       "license_file": "licenses/OFL-merriweather.txt",
       "copyright": "Copyright 2024 The Merriweather Project Authors (https://github.com/EbenSorkin/Merriweather4) with Reserved Font Name \"Merriweather\".",
       "reserved_font_name": "\"Merriweather\".",
-      "derived_name": "SCRIBE Merriweather"
+      "derived_name": "SCRIBE Book"
     },
     "Merriweather-Italic-VariableFont_opsz,wdth,wght": {
       "distribution": "Version 2.101 (Merriweather-Italic-VariableFont_opsz,wdth,wght.ttf)",
@@ -484,7 +484,7 @@
       "license_file": "licenses/OFL-merriweather.txt",
       "copyright": "Copyright 2024 The Merriweather Project Authors (https://github.com/EbenSorkin/Merriweather4) with Reserved Font Name \"Merriweather\".",
       "reserved_font_name": "\"Merriweather\".",
-      "derived_name": "SCRIBE Merriweather"
+      "derived_name": "SCRIBE Book"
     },
     "EBGaramond-VariableFont_wght": {
       "distribution": "Version 1.003 (EBGaramond-VariableFont_wght.ttf)",
@@ -1321,14 +1321,14 @@
       "axes": {
         "wght": 400
       },
-      "sha256": "f2989b176c29d1abea900bb0ae38154f1fd3e918e5284c2c095d61324bc0fc70",
-      "bytes": 43312,
+      "sha256": "afffff96aab580fd7671bfc00ff855529117a64a7b2c9aac4d2e555e2226409f",
+      "bytes": 43320,
       "units_per_em": 1000,
       "cap_height": 700,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 256,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Lora"
+      "derived_name": "SCRIBE Serif"
     },
     {
       "id": 65,
@@ -1339,14 +1339,14 @@
       "axes": {
         "wght": 700
       },
-      "sha256": "5aefbc1edb8c2ac1ed9f3eef4f5312263ac3b7a527da1f23af4c9ea7caef3143",
-      "bytes": 43188,
+      "sha256": "01174714c193f5e5567b1e1ccceedf142252bee6cf6949bc570495d64df0b03c",
+      "bytes": 43196,
       "units_per_em": 1000,
       "cap_height": 700,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 256,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Lora"
+      "derived_name": "SCRIBE Serif"
     },
     {
       "id": 66,
@@ -1357,14 +1357,14 @@
       "axes": {
         "wght": 400
       },
-      "sha256": "3b8fdd55b6bc6f301f4ca6c474fa47f4d93c76e485af044412d1b27c82da006b",
-      "bytes": 45364,
+      "sha256": "161b5adeae6cae4b05738780729180b201b51d51121774de6b5cf313fc4e94ea",
+      "bytes": 45372,
       "units_per_em": 1000,
       "cap_height": 700,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 257,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Lora"
+      "derived_name": "SCRIBE Serif"
     },
     {
       "id": 67,
@@ -1375,14 +1375,14 @@
       "axes": {
         "wght": 700
       },
-      "sha256": "4d0b3565bade6f9ad3f4d3438ea78fdb71fc443984907704987510ad5816e630",
-      "bytes": 45900,
+      "sha256": "73d1131e331c7316a749ea1b64ce02acbacbe1de4a711f3f1a4d67292f0c7e91",
+      "bytes": 45912,
       "units_per_em": 1000,
       "cap_height": 700,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 257,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Lora"
+      "derived_name": "SCRIBE Serif"
     },
     {
       "id": 68,
@@ -1395,14 +1395,14 @@
         "wdth": 100,
         "opsz": 18
       },
-      "sha256": "015ae6089a839a20b76fddf29b69dd90c23db245a5379486f37102396d666b7d",
-      "bytes": 122736,
+      "sha256": "e625c6c8001deb563effc64f37b58ade37c92e6a8131e71a78cc527848866075",
+      "bytes": 122672,
       "units_per_em": 2000,
       "cap_height": 1486,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 275,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Merriweather"
+      "derived_name": "SCRIBE Book"
     },
     {
       "id": 69,
@@ -1415,14 +1415,14 @@
         "wdth": 100,
         "opsz": 18
       },
-      "sha256": "85e4f177c4c0e4d282f8f5f235d81706c8c66681da545e2e7a66234172314bf9",
-      "bytes": 122836,
+      "sha256": "9baacffe7c46b22eb92db908d85bd10bdfc8dae68ec89bfeff96c45204060578",
+      "bytes": 122756,
       "units_per_em": 2000,
       "cap_height": 1486,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 275,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Merriweather"
+      "derived_name": "SCRIBE Book"
     },
     {
       "id": 70,
@@ -1435,14 +1435,14 @@
         "wdth": 100,
         "opsz": 18
       },
-      "sha256": "fc19962be96a0544405c14287771277cdf6c067598a0b40f7e4d8bbcf7564284",
-      "bytes": 125092,
+      "sha256": "8a8921b2c563e25304553628de498e900c58ea15ba7c5e363eb35dc3e18347bd",
+      "bytes": 124996,
       "units_per_em": 2000,
       "cap_height": 1486,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 278,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Merriweather"
+      "derived_name": "SCRIBE Book"
     },
     {
       "id": 71,
@@ -1455,14 +1455,14 @@
         "wdth": 100,
         "opsz": 18
       },
-      "sha256": "861aa68ca3eb6b2a79975031f2e2547c98dee6deb419016c9cd7f49e65579e53",
-      "bytes": 125696,
+      "sha256": "82e2d38846d5ad9b0037c1c96807507b8876bf3f814cca12e6310b9a2486a1dd",
+      "bytes": 125600,
       "units_per_em": 2000,
       "cap_height": 1486,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 278,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Merriweather"
+      "derived_name": "SCRIBE Book"
     },
     {
       "id": 72,

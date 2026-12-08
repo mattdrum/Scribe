@@ -92,4 +92,4 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
-Subset note: this subset is a modified version of Dancing Script and is distributed under the name "SCRIBE Dancing Script" (name table and catalog), because the original declares a Reserved Font Name.
+Subset note: SCRIBE Hand is based on Dancing Script by The Dancing Script Project Authors (Pablo Impallari). This subset is a modified version of Dancing Script and is distributed under the name "SCRIBE Hand" (name table and catalog), because the original declares the Reserved Font Name 'Dancing Script'.

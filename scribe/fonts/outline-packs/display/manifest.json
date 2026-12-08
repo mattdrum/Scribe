@@ -467,7 +467,7 @@
       "license_file": "licenses/OFL-comfortaa.txt",
       "copyright": "Copyright 2011 The Comfortaa Project Authors (https://github.com/alexeiva/comfortaa), with Reserved Font Name \"Comfortaa\".",
       "reserved_font_name": "\"Comfortaa\".",
-      "derived_name": "SCRIBE Comfortaa"
+      "derived_name": "SCRIBE Round"
     },
     "Fredoka-VariableFont_wdth,wght": {
       "distribution": "Version 2.001 (Fredoka-VariableFont_wdth,wght.ttf)",
@@ -1194,14 +1194,14 @@
       "axes": {
         "wght": 400
       },
-      "sha256": "5c2c3db173736f13a08800df6426ff6f7cfbfda821f5dd415f58e2070a8a4742",
-      "bytes": 32136,
+      "sha256": "085d2d811bcee1609b5a20daa41a80fbc7a5256872718344118f985f00ef2ee0",
+      "bytes": 32104,
       "units_per_em": 1000,
       "cap_height": 781,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 257,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Comfortaa"
+      "derived_name": "SCRIBE Round"
     },
     {
       "id": 121,
@@ -1212,14 +1212,14 @@
       "axes": {
         "wght": 700
       },
-      "sha256": "0260745865abd60cb100c28db1868113923bf521ca492eafb2a333cb67087cb1",
-      "bytes": 32080,
+      "sha256": "481a6c6f7802a9ad767d528a85ba94e274e884defbf7d9d554e31b1d556d4a8d",
+      "bytes": 32048,
       "units_per_em": 1000,
       "cap_height": 781,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 257,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Comfortaa"
+      "derived_name": "SCRIBE Round"
     },
     {
       "id": 124,

@@ -92,4 +92,4 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
-Subset note: this subset is a modified version of Press Start 2P and is distributed under the name "SCRIBE Press Start 2P" (name table and catalog), because the original declares a Reserved Font Name.
+Subset note: SCRIBE Pixel is based on Press Start 2P by The Press Start 2P Project Authors (CodeMan38). This subset is a modified version of Press Start 2P and is distributed under the name "SCRIBE Pixel" (name table and catalog), because the original declares the Reserved Font Name 'Press Start 2P'.

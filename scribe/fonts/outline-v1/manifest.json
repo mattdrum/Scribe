@@ -333,7 +333,7 @@
       "license_file": "licenses/OFL-DancingScript.txt",
       "copyright": "Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Name \"Dancing Script\".",
       "reserved_font_name": "\"Dancing Script\".",
-      "derived_name": "SCRIBE Dancing Script"
+      "derived_name": "SCRIBE Hand"
     }
   },
   "faces": [
@@ -584,13 +584,13 @@
       "axes": {
         "wght": 400
       },
-      "sha256": "831371dfb423c88c2741de6a8884abc076802050ff2a79ec512635b5d9d4bcb2",
-      "bytes": 48724,
+      "sha256": "79aeb2b81abe7dad004fd56798c78e59c403599ae9fef8c4f16fdce2a275cddb",
+      "bytes": 48608,
       "units_per_em": 1000,
       "cap_height": 720,
       "glyphs": 238,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Dancing Script"
+      "derived_name": "SCRIBE Hand"
     },
     {
       "id": 33,
@@ -601,13 +601,13 @@
       "axes": {
         "wght": 700
       },
-      "sha256": "7af3e4f5be4f46b4119b4a31317cf4b002bf562f6f55652961b355dd1085e4b5",
-      "bytes": 48956,
+      "sha256": "9e91d558fd5f1f45bc27e0f89bb2398a1845ed4384c9e37423e2e688b17d4104",
+      "bytes": 48840,
       "units_per_em": 1000,
       "cap_height": 720,
       "glyphs": 238,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Dancing Script"
+      "derived_name": "SCRIBE Hand"
     }
   ],
   "aliases": {

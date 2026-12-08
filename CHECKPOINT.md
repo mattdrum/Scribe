@@ -32,3 +32,8 @@ Branch `docs/adr-outline-fonts`. Do not merge, tag or force-push.
 - [open] The other 8 RFN families still ship as 'SCRIBE <Name>', which contains their RFN. Needs new names from Matthew.
 - [done] Draft PR #169 for docs/adr0017-library-renumber, base docs/adr0017-parametric (ADR 0017 branch; not main, since ADR 0017 is not on main).
 - [done] Budgets 1281/1281, 25 outline tests, appendix check ok.
+
+## Session 5 (Matthew's naming call)
+- [done] Other 8 RFN families renamed: Lora -> SCRIBE Serif, Merriweather -> SCRIBE Book, Comfortaa -> SCRIBE Round, Lobster -> SCRIBE Script, Dancing Script -> SCRIBE Hand, Allerta Stencil -> SCRIBE Stencil, Press Start 2P -> SCRIBE Pixel, Orbitron -> SCRIBE Tech. No clashes with catalog names. Ids unchanged; 132/132 pins match. Name tables, catalog, editor picker, contact sheet, ADR RFN table, release notes, licences page. Licence notes and ADR keep original name + credit ('based on ...').
+- [done] Appendix library 11 hash fb65f0a8 -> 57bab599 (Dancing Script is in the core hash).
+- [done] Budgets 1281/1281, 25 outline tests, appendix check ok.

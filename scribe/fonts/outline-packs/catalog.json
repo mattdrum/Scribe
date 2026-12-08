@@ -203,7 +203,7 @@
         "bolditalic": 10
       },
       "bundled": true,
-      "display_name": "SCRIBE Dancing Script",
+      "display_name": "SCRIBE Hand",
       "reserved_font_name_renamed": true,
       "missing_glyphs": [
         "U+03A9 Ω",
@@ -474,7 +474,7 @@
       },
       "set": "text",
       "bundled": true,
-      "display_name": "SCRIBE Lora",
+      "display_name": "SCRIBE Serif",
       "reserved_font_name_renamed": true,
       "missing_glyphs": [
         "U+00AD",
@@ -510,7 +510,7 @@
       },
       "set": "text",
       "bundled": true,
-      "display_name": "SCRIBE Merriweather",
+      "display_name": "SCRIBE Book",
       "reserved_font_name_renamed": true,
       "missing_glyphs": [
         "U+00AD",
@@ -921,7 +921,7 @@
       },
       "set": "display",
       "bundled": true,
-      "display_name": "SCRIBE Comfortaa",
+      "display_name": "SCRIBE Round",
       "reserved_font_name_renamed": true,
       "missing_glyphs": [
         "U+2011 ‑",
@@ -1213,7 +1213,7 @@
       },
       "set": "script",
       "bundled": true,
-      "display_name": "SCRIBE Lobster",
+      "display_name": "SCRIBE Script",
       "reserved_font_name_renamed": true,
       "missing_glyphs": [
         "U+03BB λ",
@@ -1365,7 +1365,7 @@
       },
       "set": "specialty",
       "bundled": true,
-      "display_name": "SCRIBE Allerta Stencil",
+      "display_name": "SCRIBE Stencil",
       "reserved_font_name_renamed": true,
       "missing_glyphs": [
         "U+0023 #",
@@ -1569,7 +1569,7 @@
       },
       "set": "specialty",
       "bundled": true,
-      "display_name": "SCRIBE Press Start 2P",
+      "display_name": "SCRIBE Pixel",
       "reserved_font_name_renamed": true,
       "missing_glyphs": [
         "U+2010 ‐",
@@ -1717,7 +1717,7 @@
       },
       "set": "specialty",
       "bundled": true,
-      "display_name": "SCRIBE Orbitron",
+      "display_name": "SCRIBE Tech",
       "reserved_font_name_renamed": true,
       "missing_glyphs": [
         "U+005E ^",

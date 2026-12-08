@@ -92,4 +92,4 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
-Subset note: this subset is a modified version of Orbitron and is distributed under the name "SCRIBE Orbitron" (name table and catalog), because the original declares a Reserved Font Name.
+Subset note: SCRIBE Tech is based on Orbitron by The Orbitron Project Authors (Matt McInerney, The League of Moveable Type). This subset is a modified version of Orbitron and is distributed under the name "SCRIBE Tech" (name table and catalog), because the original declares the Reserved Font Name 'Orbitron'.

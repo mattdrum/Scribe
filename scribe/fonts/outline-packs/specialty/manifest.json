@@ -275,7 +275,7 @@
       "license_file": "licenses/OFL-allerta-stencil.txt",
       "copyright": "Copyright (c) 2009, Matt McInerney <matt@pixelspread.com> with Reserved Font Name Allerta.",
       "reserved_font_name": "Allerta.",
-      "derived_name": "SCRIBE Allerta Stencil"
+      "derived_name": "SCRIBE Stencil"
     },
     "BlackOpsOne-Regular": {
       "distribution": "Version 1.004; ttfautohint (v1.8.4.7-5d5b) (BlackOpsOne-Regular.ttf)",
@@ -360,7 +360,7 @@
       "license_file": "licenses/OFL-press-start-2p.txt",
       "copyright": "Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name \"Press Start 2P\"",
       "reserved_font_name": "\"Press Start 2P\"",
-      "derived_name": "SCRIBE Press Start 2P"
+      "derived_name": "SCRIBE Pixel"
     },
     "VT323-Regular": {
       "distribution": "Version 2.000 (VT323-Regular.ttf)",
@@ -445,7 +445,7 @@
       "license_file": "licenses/OFL-orbitron.txt",
       "copyright": "Copyright 2018 The Orbitron Project Authors (https://github.com/theleagueof/orbitron), with Reserved Font Name: \"Orbitron\".",
       "reserved_font_name": ": \"Orbitron\".",
-      "derived_name": "SCRIBE Orbitron"
+      "derived_name": "SCRIBE Tech"
     },
     "Rajdhani-Regular": {
       "distribution": "Version 1.201;PS 1.0;hotconv 1.0.78;makeotf.lib2.5.61930; ttfautohint (v1.1) -l 7 -r 28 -G 50 -x 13 -D latn -f deva -w G (Rajdhani-Regular.ttf)",
@@ -750,14 +750,14 @@
       "file": "AllertaStencil-Regular.ttf",
       "source": "AllertaStencil-Regular",
       "axes": {},
-      "sha256": "64861efa15f33ad6be41fba1a16d051515d2c658eb39d40876d8b40441a40648",
-      "bytes": 15260,
+      "sha256": "7a86f2539e0f011caf598864cc8634b663eee1e39b282b3740336dc7727cb144",
+      "bytes": 15196,
       "units_per_em": 1024,
       "cap_height": 737,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 180,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Allerta Stencil"
+      "derived_name": "SCRIBE Stencil"
     },
     {
       "id": 172,
@@ -856,14 +856,14 @@
       "file": "PressStart2P-Regular.ttf",
       "source": "PressStart2P-Regular",
       "axes": {},
-      "sha256": "f9d2ddbcd8df67cc3dad7f89c7b63cb9c6955381c1fa48afb88d3de4023f3477",
-      "bytes": 18704,
+      "sha256": "7e1a092877ce100ac3d80b02870b16888a94a50f3fb11f31c727c142c1d140fe",
+      "bytes": 18640,
       "units_per_em": 1000,
       "cap_height": 1000,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 237,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Press Start 2P"
+      "derived_name": "SCRIBE Pixel"
     },
     {
       "id": 188,
@@ -983,14 +983,14 @@
       "axes": {
         "wght": 400
       },
-      "sha256": "80300b371bd9e5cf71e94ece35b2c83758e545aa71efabe5f357addfb9569248",
-      "bytes": 16072,
+      "sha256": "3f2fb29341af8a798f17dcbb0e5b9a77fc851ceefea53fbae3f985e870f82a3a",
+      "bytes": 16040,
       "units_per_em": 1000,
       "cap_height": 720,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 193,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Orbitron"
+      "derived_name": "SCRIBE Tech"
     },
     {
       "id": 201,
@@ -1001,14 +1001,14 @@
       "axes": {
         "wght": 700
       },
-      "sha256": "4020d143a35371ed496ab534226b16e38c6783ec7ddf19a57f6cf763a1256b76",
-      "bytes": 16048,
+      "sha256": "65d0380c06ff7fdfc5f82ab13dcb263d6303535af4a6f762929206cf73164ae7",
+      "bytes": 16016,
       "units_per_em": 1000,
       "cap_height": 720,
       "cap_height_source": "OS/2 sCapHeight",
       "glyphs": 193,
       "license": "OFL-1.1",
-      "derived_name": "SCRIBE Orbitron"
+      "derived_name": "SCRIBE Tech"
     },
     {
       "id": 204,

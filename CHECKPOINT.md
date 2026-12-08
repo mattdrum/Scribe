@@ -4,7 +4,7 @@ Numbering: XOP ext 70 (alpha carrier), native 0xD1 (0.2 skippable block; alpha 0
 recorded, not emitted), advisory bit 2^20. No clash with FLAG (0xD0 / XOP 71 / 2^22) or TUNE (0x95/0x96).
 
 - [x] (1) encoder: scribe/scribe/lbox.py (payload encode/decode), Builder.lbox(), format.py constants
-- [ ] (2) Python decoder and renderer
+- [x] (2) Python decoder and renderer: XOP 70 hook, modal + one-shot groups (canvas TEXT/FIELD), MTEXT, MWPT, GEOMARK labels, anchors, nosym, ink. Open: shape-0 halo, icon in ink paint (drawn with symbol's own paint), tail base not cut from outline.
 - [ ] (3) vectors
 - [ ] (4) JS/Rust decoders (+ reproducible WASM)
 - [ ] (5) editor Label Box tool

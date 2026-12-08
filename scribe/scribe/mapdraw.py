@@ -165,7 +165,7 @@ def _overlap(a, b):
 
 
 def place_label(it, st, mv, ax, ay, lines, size=None, prefer=("E", "NE", "SE", "N", "S", "W", "NW", "SW"),
-                color=None, off=5, align_center=False, skip_if_blocked=False):
+                color=None, off=5, align_center=False, skip_if_blocked=False, boxed=False):
     """Draw a (multi-line) label near the anchor; with MOPT collision avoidance pick the free spot.
     skip_if_blocked: with collision avoidance on, draw nothing (return None) when no candidate is free."""
     if not lines:
@@ -177,6 +177,19 @@ def place_label(it, st, mv, ax, ay, lines, size=None, prefer=("E", "NE", "SE", "
         return None
     Wd = max(text_width(s, size) for s in lines)
     Hd = len(lines) * lh
+    lb = st.get("lbox") if boxed else None
+    if lb is not None and not lb.active:
+        lb = None
+    if lb is not None:
+        from . import lbox as LB
+        # the box is the extent for placement; the text sits inside it (ADR 6, map anchoring)
+        th = (len(lines) - 1) * lh + size
+        g0 = LB.layout([(0.0, 0.0, Wd, th, size, 0)], lb)
+        bx0, by0, bx1, by1 = g0["box"]
+        mL, mT, mR, mB = -bx0, -by0, bx1 - Wd, by1 - th
+        if lb.anchor:
+            prefer = (("C", "E", "NE", "N", "NW", "W", "SW", "S", "SE")[lb.anchor - 1],)
+        off = max(off, 0.4 * size) if lb.anchor else off
     rects = _labels(st, mv)
     fx, fy, fw, fh = mv[:4]
     best = None
@@ -187,25 +200,60 @@ def place_label(it, st, mv, ax, ay, lines, size=None, prefer=("E", "NE", "SE", "
         x0 = ax + (off if dx > 0 else -off - Wd if dx < 0 else -Wd / 2)
         y0 = ay + (off / 2 if dy > 0 else -Hd - off / 2 if dy < 0 else -Hd / 2)
         r = (x0, y0, x0 + Wd, y0 + Hd)
-        score = sum(_overlap(r, q) for q in rects)
+        if lb is not None:
+            # shift the placed text so the box (not the bare text) sits `off` from the anchor
+            sx = dx * mL if dx > 0 else dx * mR
+            sy = dy * mT if dy > 0 else dy * mB
+            if pos == "C":
+                sx = (mL - mR) / 2
+                sy = (mT - mB) / 2
+            r = (r[0] + sx, r[1] + sy, r[2] + sx, r[3] + sy)
+            if lb.offset:
+                r = (r[0] + lb.offset[0], r[1] + lb.offset[1], r[2] + lb.offset[0], r[3] + lb.offset[1])
+            box_r = (r[0] - mL, r[1] - mT, r[2] + mR, r[3] - mT + th + mB)
+        else:
+            box_r = r
+        score = sum(_overlap(box_r, q) for q in rects)
         if mv[8] == 2:            # circular frame: all four corners must be inside the circle
             rr = min(fw, fh) / 2 - 1
             ok = all(math.hypot(qx - (fx + fw / 2), qy - (fy + fh / 2)) <= rr for qx in (r[0], r[2]) for qy in (r[1], r[3]))
         else:
             ok = fx <= r[0] and r[2] <= fx + fw and fy <= r[1] and r[3] <= fy + fh
+        if lb is not None:
+            rr = box_r
+            if mv[8] == 2:
+                rad = min(fw, fh) / 2 - 1
+                ok = all(math.hypot(qx - (fx + fw / 2), qy - (fy + fh / 2)) <= rad for qx in (rr[0], rr[2]) for qy in (rr[1], rr[3]))
+            else:
+                ok = fx <= rr[0] and rr[2] <= fx + fw and fy <= rr[1] and rr[3] <= fy + fh
         if not ok:
             score += 1e6 + 1
         if best is None or score < best[0]:
-            best = (score, r)
+            best = (score, r, box_r if lb is not None else None)
         if not _opt(st)["collide"] or score == 0:
             break
     if skip_if_blocked and _opt(st)["collide"] and best[0] > 0:
         return None
     r = best[1]
+    halo = True
+    if lb is not None:
+        halo = False                              # a boxed label has no map halo (ADR 6.7)
+        run = (r[0], r[1], r[0] + Wd, r[1] + th, size, 0)
+        moved = bool(lb.offset) or math.hypot(best[2][0] + (best[2][2] - best[2][0]) / 2 - ax,
+                                              best[2][1] + (best[2][3] - best[2][1]) / 2 - ay) > (best[2][3] - best[2][1]) * 1.5
+        from . import lbox as LB
+        g = LB.draw_box(it, st, lb, [run], (ax, ay), target_abs=(ax, ay) if moved and lb.pointer else None)
+        ink = LB.ink_paint(it, st, lb)
+        if ink is not None:
+            color = it.color_of(ink)
+        r_box = best[2]
     for i, s in enumerate(lines):
         xx = r[0] + (Wd / 2 if align_center else 0)
-        put_text(it, st, xx, r[1] + i * lh + size, s, size, color, 1 if align_center else 0)
-    rects.append((r[0] - 1, r[1] - 1, r[2] + 1, r[3] + 1))
+        put_text(it, st, xx, r[1] + i * lh + size, s, size, color, 1 if align_center else 0, halo=halo)
+    if lb is not None:
+        rects.append((r_box[0] - 1, r_box[1] - 1, r_box[2] + 1, r_box[3] + 1))
+    else:
+        rects.append((r[0] - 1, r[1] - 1, r[2] + 1, r[3] + 1))
     return r
 
 
@@ -332,7 +380,9 @@ def h_mwpt(it, st, wid, flags, size):
         p = _px(mv, la / 1e5, lo / 1e5)
         if not _inside(mv, p, 2):
             continue
-        draw_symbol(it, st, sym, p[0], p[1], size)
+        lbx = st.get("lbox")
+        if lbx is None or not lbx.nosym:
+            draw_symbol(it, st, sym, p[0], p[1], size)
         top = p[1] - (size * 1.15 if sym == 0 else size / 2)
         reserve(st, mv, (p[0] - size / 2, top, p[0] + size / 2, p[1] + (0 if sym == 0 else size / 2)))
         placed.append((w, p))
@@ -350,7 +400,7 @@ def h_mwpt(it, st, wid, flags, size):
         if flags & 16:
             lines.append(M.fmt_coord(la / 1e5, lo / 1e5, o["fmt"], getattr(it, "geo_prec", {}).get(("WPT", w[1]), M.PREC_STANDARD).coord))
         ay = p[1] - (size * 0.6 if sym == 0 else 0)
-        place_label(it, st, mv, p[0] + size / 2 - 5, ay, lines)
+        place_label(it, st, mv, p[0] + size / 2 - 5, ay, lines, boxed=True)
 
 
 def _route_points(it, rt):
@@ -939,7 +989,7 @@ def h_mtext(it, st, la, lo, flags, text, prec=None):
         return
     if flags & 1:
         _draw(it, st, ellipse_segs(p[0], p[1], 2.2, 2.2), _stroke_paint(it, st), None, 0)
-    place_label(it, st, mv, p[0], p[1], [text], size=max(6, min(st["tsize"], 12)))
+    place_label(it, st, mv, p[0], p[1], [text], size=max(6, min(st["tsize"], 12)), boxed=True)
 
 
 def _star(cx, cy, r):

@@ -8,7 +8,8 @@ const [device] = await _android.devices({omitDriverInstall:true});
 try {
   const webview = await device.webView({pkg:"org.scribe.viewer"}, {timeout:60000});
   const page = await webview.page();
-  await expect(page.locator("#newdoc")).toBeEnabled({timeout:60000});
+  // The redesigned editor's New control is #new (the old Workspace app used #newdoc).
+  await expect(page.locator("#new, #newdoc").first()).toBeEnabled({timeout:60000});
   const base = new URL("./", page.url()).href;
   // A cold WebView can settle on the Workspace home before the example opens.
   // Retry the deep link until the card view (with its Edit button) is shown.

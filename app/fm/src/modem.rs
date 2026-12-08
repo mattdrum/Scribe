@@ -38,6 +38,31 @@ extern "C" {
         out: *mut ScribeFmMsg,
         max_out: c_int,
     ) -> c_int;
+    fn scribe_fm_listen_events(p: *mut c_void, out: *mut ScribeFmListen, max_out: c_int) -> c_int;
+}
+
+/// Matches `ScribeFmListen` in cpp/modem_api.cc.
+#[repr(C)]
+#[derive(Copy, Clone)]
+struct ScribeFmListen {
+    kind: i32,
+    mode: i32,
+    call: [u8; 16],
+}
+
+/// What the Rattlegram decoder reported while processing audio, besides decoded frames.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ModemListen {
+    /// The preamble decoded and its check passed: the decoder is synced to a frame.
+    Synced { call: String, mode: u8 },
+    /// A sync candidate whose preamble did not decode or failed its check.
+    PreambleFailed,
+    /// A preamble decoded, but its mode or callsign is not usable.
+    PreambleUnsupported,
+    /// A Rattlegram ping (preamble mode 0).
+    Ping,
+    /// A synced frame ended, but its payload did not decode.
+    PayloadFailed { call: String },
 }
 
 pub struct Modem {
@@ -90,6 +115,27 @@ impl Modem {
 
     pub fn push(&mut self, samples: &[i16]) -> Vec<RxFrame> {
         self.drain(samples, false)
+    }
+
+    /// Drain the decoder observations queued since the last call.
+    pub fn take_listen(&mut self) -> Vec<ModemListen> {
+        let mut out = [ScribeFmListen { kind: 0, mode: 0, call: [0; 16] }; 64];
+        let n = unsafe { scribe_fm_listen_events(self.ptr, out.as_mut_ptr(), out.len() as c_int) };
+        out.iter()
+            .take(n.max(0) as usize)
+            .filter_map(|e| {
+                let end = e.call.iter().position(|c| *c == 0).unwrap_or(e.call.len());
+                let call = String::from_utf8_lossy(&e.call[..end]).trim().to_string();
+                Some(match e.kind {
+                    1 => ModemListen::Synced { call, mode: e.mode as u8 },
+                    2 => ModemListen::PreambleFailed,
+                    3 => ModemListen::PreambleUnsupported,
+                    4 => ModemListen::Ping,
+                    5 => ModemListen::PayloadFailed { call },
+                    _ => return None,
+                })
+            })
+            .collect()
     }
 
     pub fn finish(&mut self) -> Vec<RxFrame> {

@@ -30,6 +30,7 @@ import {
   makeSymbol, nextUserId, nudge, objectOps, pageSize, pngSize, removeIds, reorder, repeatedKeys,
   resolve, scaleSelection, setRotate, setTranslate, summary, symbolsInUse, span, toHex, ungroup, userSymbolIds,
 } from "./model.js";
+import { mountFontPicker, DEFAULT_NEW_FONT } from "./outline-fonts.js";
 
 const showMapDetail = mapDetail();
 let exporting = false;
@@ -173,6 +174,7 @@ const state = {
   textWidth: 1,
   textBold: false,
   textStyle: "body",
+  font: DEFAULT_NEW_FONT,
   snap: true,
   grid: 8,
   icon: 128,
@@ -3767,6 +3769,14 @@ function renderProps() {
     for (const [n, label] of (propertyLabels[kind] || []).entries()) {
       if (!label) continue;
       const i = n + 1;
+      if (label === "Font") {
+        mountFontPicker(host, op[i], (next) => {
+          snapshot();
+          op[i] = next;
+          refresh("Edited.", { updateProperties: false });
+        }, { id: `prop-${kind}-${i}` });
+        continue;
+      }
       const signed = ["TRANSLATE", "ROTATE", "SCALE"].includes(kind) || /angle|latitude|longitude/i.test(label);
       const byte = (["COLOR", "COLORA"].includes(kind) && i > 1) || ["ALPHA", "TALIGN"].includes(kind) || ["Chart style", "Projection", "Basemap"].includes(label);
       const max = byte ? 255 : label === "Error correction" ? 3 : ["Start marker", "End marker"].includes(label) ? 5 : undefined;
@@ -3801,6 +3811,14 @@ function renderProps() {
     const paint = paintBefore(node.list, node.list.indexOf(shape));
     for (const key of styleKeys) {
       if (exposed.some(op => op[0] === key)) continue;
+      if (key === "FONT") {
+        mountFontPicker(host, paint[key], (next, previous) => {
+          snapshot();
+          editAndRemap(() => changePaint(node.list, node.list.indexOf(shape), key, next, previous));
+          refresh("Edited.", { updateProperties: false });
+        });
+        continue;
+      }
       field(propertyLabels[key][0], paint[key], (next, previous) => {
         editAndRemap(() => changePaint(node.list, node.list.indexOf(shape), key, next, previous));
       }, { min: 0, max: key === "TALIGN" ? 255 : undefined });
@@ -4530,6 +4548,18 @@ function buildTools() {
   $("stroke-chip").onclick = () => { state.colorTarget = "stroke"; $("stroke-chip").classList.add("active-chip"); $("fill-chip").classList.remove("active-chip"); togglePalette("stroke"); };
   $("fill-chip").onclick = () => { state.colorTarget = "fill"; $("fill-chip").classList.add("active-chip"); $("stroke-chip").classList.remove("active-chip"); togglePalette("fill"); };
   $("swap-colors").onclick = swapColors;
+  const fontHost = $("font-tool");
+  if (fontHost) {
+    // The picker sets the same typeface the Text options use for new text.
+    mountFontPicker(fontHost, state.textFont ?? 0, (next) => {
+      state.textFont = next;
+      const face = $("text-face");
+      if (face) {
+        if (![...face.options].some(o => o.value === String(next))) face.append(new Option(String(next), String(next)));
+        face.value = String(next);
+      }
+    });
+  }
 }
 
 // Colour: the 16 V1 palette indices. Choosing a colour sets the next shapes'
@@ -4878,6 +4908,7 @@ function doSelectAll() {
   syncPopover();
   setStatus(`${state.selected.length} selected.`);
 }
+
 
 function restoreHistory(action){
   if(!state.session)return;

@@ -2,6 +2,7 @@
 // Airtime here matches app/fm/src/airtime.rs (SPEC §33).
 
 import { MAX_INPUT_BYTES, checkBase64Size, readBase64Bytes } from "./receive-input.mjs";
+import { createListenActivity } from "./listen-activity.mjs";
 
 const $ = (id) => document.getElementById(id);
 const SYMBOL = 0.18;
@@ -16,6 +17,8 @@ let shotView = "tx";
 
 
 let reviewSend, getDocumentBytes, canSend;
+let activity = null;
+let listenSeq = 0;
 export function bind(open, review, getBytes, validCard) {
   canSend = validCard;
   getDocumentBytes = getBytes;
@@ -29,6 +32,7 @@ export function bind(open, review, getBytes, validCard) {
   $("fm-text-send").onclick = () => sendText();
   $("fm-tone").onclick = () => tone();
   $("fm-listen").onclick = () => toggleListen();
+  activity = createListenActivity($("listen-activity-slot"), { status: $("fm-status") });
   $("fm-end").onclick = () => endSession();
   const q = new URLSearchParams(location.search);
   $("fm-text").addEventListener("input", refresh);
@@ -173,6 +177,7 @@ async function toggleListen() {
   try {
     status(await invoke("start_listen", { callsign: callsign(), cw: opts().cw }));
     listening = true;
+    activity?.show();
     $("fm-listen").textContent = "Stop listening";
     startPoll();
   } catch (e) { status(e.message || String(e)); }
@@ -205,6 +210,12 @@ async function poll() {
   bar.style.width = Math.round((out.level || 0) * 100) + "%";
   $("fm-frames").textContent = out.frames || "frames —";
   if (out.waterfall) drawRow(out.waterfall);
+  if (Array.isArray(out.listen)) {
+    const fresh = out.listen.filter(ev => ev.seq > listenSeq);
+    if (fresh.length) listenSeq = fresh[fresh.length - 1].seq;
+    if (fresh.length || out.listenStatus) activity?.add(fresh, out.listenStatus, out.listenProgress);
+    if (fresh.length || out.listenStatus) activity?.show();
+  }
   if (listening && out.listening === false) {
     listening = false;
     $("fm-listen").textContent = "Listen";

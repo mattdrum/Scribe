@@ -939,3 +939,6 @@ input.cell-editor { position: fixed; z-index: 60; box-sizing: border-box; paddin
   .tool-options > #stroke-section, .tool-options > #stroke-section ~ * { order: 2; }
   .tool-options #help { order: 3; }
 }
+.font-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.7rem; margin: 0.4rem 0; }
+.font-picker label { margin: 0; }
+.font-picker select { max-width: 14rem; }

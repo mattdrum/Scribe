@@ -20,7 +20,7 @@ execFileSync(
     ...[
       "scribe_fm_modem_new",
       "scribe_fm_modem_free",
-      "scribe_fm_rx", "scribe_fm_tx", "scribe_fm_free_samples",
+      "scribe_fm_rx", "scribe_fm_tx", "scribe_fm_free_samples", "scribe_fm_listen_events",
       "malloc",
       "free",
     ].map((n) => "-Wl,--export=" + n),

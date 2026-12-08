@@ -79,6 +79,8 @@ jobs:
         run: node conformance/security/check_receive_admission_wasm.mjs app/web/scribe_core.wasm
       - name: Verify the bounded browser ingress paths
         run: node conformance/security/check_host_ingress.mjs
+      - name: Listen activity lines from the browser modem
+        run: node conformance/security/check_listen_activity.mjs
       - name: Assemble the web app
         run: |
           python3 - << 'PY'

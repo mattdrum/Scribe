@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { pickTool, openAdvanced } from "./tool-helper.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -23,7 +24,8 @@ test("edits a card and exports the file", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
   const before = await page.locator("#bytes").innerText();
-  await page.locator("#tools button", { hasText: "Text" }).click();
+  await page.getByRole("button", {name:"Edit",exact:true}).click();
+  await pickTool(page, "text");
   await page.locator("#label").fill("ALPHA");
   await page.locator("#view").click({ position: { x: 120, y: 48 } });
   await expect(page.locator("#status")).toContainText("Edited");
@@ -61,8 +63,13 @@ test("the bundled basemap opens without a basemap server", async ({ page }) => {
 
 test("viewer and editor addresses open the same page", async ({ page }) => {
   await page.goto("/viewer.html");
-  await expect(page.locator("#tools")).toBeVisible();
+  await expect(page.getByRole("button", {name:"Edit",exact:true})).toBeEnabled();
+  // View mode keeps the palette on screen, greyed out, with an Edit button.
+  await expect(page.locator('#tools [data-group="shapes"] .tool-face')).toBeDisabled();
+  await expect(page.locator("#palette-edit")).toBeVisible();
   await page.goto("/editor.html");
+  await page.getByRole("button", {name:"Edit",exact:true}).click();
+  await openAdvanced(page);
   await expect(page.locator("#tree")).toBeVisible();
   await page.locator("summary", { hasText: "Menu" }).click();
   await expect(page.locator("a", { hasText: "Specification" })).toBeVisible();

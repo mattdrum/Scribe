@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import sys
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scribe"))
@@ -14,14 +15,29 @@ from PIL import Image, ImageChops, ImageStat
 from scribe import hershey, templates, tplref
 from scribe.builder import Builder
 from scribe.format import Doc, FILE_MAGIC, decode, encode
-from scribe.render import render_png, surface_to_pil
+from scribe.render import Interpreter, render_png, surface_to_pil
 from scribe.tiles import configure
 
 ASSETS = Path("docs/media/readme-templates")
 START, END = ("<!-- readme-templates:start -->", "<!-- readme-templates:end -->")
-QSL = dict(call="K2XYZ", their_call="W1AW",
-           date="2026-12-06", utc="1500", band="20 m", mode="FT8", rst_s="-06",
-           greeting="Thanks for the contact!")
+CARDS = (
+    ("holiday-l", "Holiday", "Seasonal artwork and a personal greeting."),
+    ("classic-l", "Classic QSL", "Parchment, a station profile and the contact details."),
+    ("pota-l", "Parks on the Air", "A park reference and badge frame the contact."),
+    ("dx-l", "DX contact", "Entity, grid and QSL route alongside the signal report."),
+    ("sat-l", "Satellite", "Uplink, downlink and the pass details in one card."),
+    ("contest-l", "Contest", "An exchange and a compact contact table."),
+    ("eyeball-l", "Eyeball QSO", "A convention keepsake from Newington, CT."),
+    ("ft8-l", "FT8", "A digital contact log with frequency and reports."),
+)
+THEMES = (
+    ("parchment", "Parchment", None, 0),
+    ("nautical", "Nautical", None, 1),
+    ("christmas", "Christmas", None, 1),
+    ("park", "Park", None, 1),
+    ("dark", "Dark", None, 1),
+    ("parchment", "Parchment + accent", "#ad4527", 5),
+)
 STYLES = (
     ("field-day-log", "Field Day contact log", "01 / CONTACTS", "#173950", "#8cdaeb",
      ("Operator", "Station heard", "UTC", "Band / mode", "Exchange"),
@@ -46,7 +62,13 @@ def checked_decode(blob):
 
 def artwork(blob, cache=None, *, allow_notices=False):
     info = {}
-    surface = render_png(checked_decode(blob), templates=cache, info=info)
+    doc = checked_decode(blob)
+    # Same offline Natural Earth policy as the README front art. This is not
+    # a receiver setting and must never suppress an OSM/OTM tile attribution.
+    assert all((op[-1] & 15) in (0, 2)
+               for chunk in doc for op in chunk.ops if op[0] == "MAPVIEW")
+    with patch.object(Interpreter, "paint_attributions", lambda self: None, create=True):
+        surface = render_png(doc, templates=cache, info=info)
     if not allow_notices:
         assert not any(info[k] for k in ("incomplete", "warnings", "notices")), info
     return surface, info
@@ -80,22 +102,33 @@ def png_bytes(surface):
 
 def build():
     configure(online=False)
-    built = encode(templates.fill_ref("minimal-l", **QSL), file=True)
-    doc = checked_decode(built)
-    assert [c.type for c in doc] == ["H", "x"] and doc[1].ext_id == tplref.EXT_ID
-    ref = tplref.decode(doc[1].data)
-    assert ref.template == templates.get("minimal-l")["id"]
-    assert ref.slots == templates._prep_slots(QSL)
-    surface, _ = artwork(built)
-    jpg = BytesIO()
-    surface_to_pil(surface).save(jpg, "JPEG", quality=82, subsampling=0, optimize=False)
-    files = {
-        ASSETS / "qsl.sbrd": built, ASSETS / "qsl.png": png_bytes(surface),
-        ASSETS / "qsl.jpg": jpg.getvalue(), ASSETS / "qsl.txt": (
-            "QSL from K2XYZ to W1AW. "
-            "2026-12-06 1500 UTC, 20 m FT8, RST -06. Thanks for the contact!\n"
-        ).encode("ascii"),
-    }
+    files = {}
+    cards = []
+    for key, label, caption in CARDS:
+        slots = starter_slots(key)
+        stream, filled, view = starter_card(key, slots)
+        files[ASSETS / f"{key}.sbrd"] = filled
+        files[ASSETS / f"{key}.ref.sbrd"] = FILE_MAGIC + stream
+        files[ASSETS / f"{key}.png"] = png_bytes(view)
+        cards.append(dict(key=key, label=label, caption=caption,
+                          stream_bytes=len(stream), filled_file_bytes=len(filled)))
+
+    slots = starter_slots("classic-l")
+    default_bytes = cards[1]["stream_bytes"]
+    themes = []
+    for theme, label, accent, expected_delta in THEMES:
+        key = "classic-l" if theme == "parchment" and not accent else (
+            f"classic-l-{theme}" if not accent else "classic-l-accent")
+        stream, filled, view = starter_card("classic-l", slots, theme=theme, accent=accent)
+        delta = len(stream) - default_bytes
+        assert delta == expected_delta, (theme, accent, delta)
+        files[ASSETS / f"{key}.png"] = png_bytes(view)
+        files[ASSETS / f"{key}.ref.sbrd"] = FILE_MAGIC + stream
+        files[ASSETS / f"{key}.sbrd"] = filled
+        themes.append(dict(key=key, label=label, stream_bytes=len(stream), delta=delta))
+    files[ASSETS / "starter-measurements.json"] = (
+        json.dumps(dict(cards=cards, themes=themes), indent=2) + "\n").encode()
+
     vectors = []
     for index, style in enumerate(STYLES, 1):
         name, title, *_unused, labels, values = style
@@ -122,36 +155,116 @@ def build():
     return files
 
 
+def starter_slots(key):
+    # Spell out the authored example values instead of inheriting sample identities.
+    family = key.split("-")[0]
+    slots = dict(call="K2XYZ", qth="Newington, CT", grid="FN31pr",
+                 their_call="W1AW", their_grid="FN31pr", date="2026-12-06",
+                 utc="1500", band="20 m", mode="FT8", rst_s="-06", rst_r="-11",
+                 power_w=40, greeting="73 and thanks",
+                 rig_text="HF field rig", ant_text="Portable dipole")
+    slots.update({
+        "holiday": dict(greeting="Merry Christmas and 73", year=2026,
+                        message="Wishing you clear skies and good signals"),
+        "pota": dict(park_ref="K-0000", venue="Training Park, CT", band="40 m", mode="SSB", rst_s="59", rst_r="57"),
+        "dx": dict(dxcc="United States", qsl_req="TNX QSL", qsl_via="LoTW", mode="CW", rst_s="599", rst_r="579"),
+        "sat": dict(satellite="AO-91", sat_mode="V/U FM", uplink="145.960", downlink="435.250",
+                    max_el=62, pass_utc="1844", band="70 cm", mode="FM", rst_s="59", rst_r="59"),
+        "contest": dict(contest="Training Contest CW", exch_s="001 A 72 CT", score=8400,
+                        mode="CW", rst_s="599", rst_r="579"),
+        "eyeball": dict(event="Radio Convention Drill", venue="Convention Hall, CT", qth="Newington, CT",
+                        tagline="Good signals, better company", message="Great to meet in person!"),
+        "ft8": dict(freq="14.074"),
+    }.get(family, {}))
+    contacts = {
+        "contest": (
+            ("W1AW", "1501", "20 m", "599", "579"),
+            ("WA4XAB", "1502", "20 m", "599", "559"),
+            ("KA0XTT", "1503", "40 m", "579", "559"),
+            ("W1QTH", "1504", "40 m", "589", "579"),
+            ("W1AW", "1511", "80 m", "599", "589"),
+            ("WA4XAB", "1522", "15 m", "579", "559"),
+        ),
+        "ft8": (
+            ("W1AW", "1501", "20 m", "-06", "-11"),
+            ("WA4XAB", "1502", "20 m", "+02", "-03"),
+            ("KA0XTT", "1503", "20 m", "-15", "-10"),
+            ("W1QTH", "1504", "20 m", "-09", "-07"),
+            ("W1AW", "1506", "20 m", "-03", "+01"),
+        ),
+    }
+    if family in contacts:
+        slots["qsos"] = [dict(call=call, utc=utc, band=band, mode=slots["mode"],
+                             rst_s=sent, rst_r=received)
+                         for call, utc, band, sent, received in contacts[family]]
+    return slots
+
+
+def starter_card(key, slots, **theme):
+    ref_doc = templates.fill_ref(key, **theme, **slots)
+    filled_doc = templates.fill(key, **theme, **slots)
+    assert not ref_doc.starter_warnings and not filled_doc.starter_warnings, (
+        key, theme, ref_doc.starter_warnings, filled_doc.starter_warnings)
+    stream = encode(ref_doc, file=False)
+    filled = encode(filled_doc, file=True)
+    doc = checked_decode(stream)
+    assert doc[1].type == "x" and doc[1].ext_id == tplref.EXT_ID
+    ref = tplref.decode(doc[1].data)
+    assert ref.template == templates.get(key)["id"]
+    # Exercise the native reference and filled paths; show what the by-reference
+    # recipient actually sees, not a copied image from the starter sample tree.
+    view, _ = artwork(stream)
+    artwork(filled)
+    return stream, filled, view
+
+
 def readme_section(files):
-    ref, png, jpg, txt = (len(files[ASSETS / name]) for name in
-                          ["qsl.sbrd", "qsl.png", "qsl.jpg", "qsl.txt"])
     vectors = json.loads(files[ASSETS / "vectors.json"])
+    starter = json.loads(files[ASSETS / "starter-measurements.json"])
     at = ASSETS.as_posix()
+
+    def image(key, label, width):
+        return f'<img src="{at}/{key}.png" width="{width}" alt="{label}">'
+
+    def card(row):
+        key, label = row["key"], row["label"]
+        return (f'{image(key, label, 420)}<br><strong>{label}</strong> · {row["caption"]}<br>'
+                f'[**{row["stream_bytes"]:,} B stream**]({at}/{key}.ref.sbrd?raw=1) · '
+                f'[{row["filled_file_bytes"]:,} B filled file]({at}/{key}.sbrd?raw=1)')
+
+    def style(row):
+        key, label = row["key"], row["label"]
+        return (f'{image(key, label, 280)}<br><strong>{label}</strong><br>'
+                f'[{row["stream_bytes"]:,} B stream]({at}/{key}.ref.sbrd?raw=1) ({row["delta"]:+d} B)<br>'
+                f'[Filled .sbrd]({at}/{key}.sbrd?raw=1)')
+
     lines = [
         START, "## Templates", "",
-        "A template is a reusable blank card: it holds the layout, labels and artwork. "
-        "When both stations already have the matching layout, you send its reference and "
-        "the filled-in values, not the layout or its pixels. If they don’t share that layout, "
-        "send a filled card that includes it instead. Anyone can make a template.",
-        "", "### Built-in example: Minimal QSL", "",
-        f'<img src="{at}/qsl.png" width="520" alt="Filled Minimal QSL from K2XYZ to W1AW">', "",
-        "| Same contact, four representations | Measured bytes |", "|---|---:|",
-        f"| [SCRIBE by reference]({at}/qsl.sbrd?raw=1), same installed Starter Pack "
-        f"| **{ref - len(FILE_MAGIC):,} B stream** ({ref:,} B file) |",
-        f"| [PNG]({at}/qsl.png), lossless, same 640×408 render | {png:,} B |",
-        f"| [JPEG]({at}/qsl.jpg), quality 82, 4:4:4, same 640×408 render | {jpg:,} B |",
-        f"| [Plain ASCII]({at}/qsl.txt), same contact fields and note, no layout | {txt:,} B |",
-        "",
-        "The stream size is the exact SCRIBE payload handed to a radio transport. It includes "
-        "SCRIBE framing and checksums but excludes the eight-byte file signature, radio "
-        "framing, error correction and retries. Plain text is a good alternative when "
-        "the recipient doesn’t need the layout.", "", "### Make your own", "",
-        "Draw the static labels and shapes, place numbered fields where answers should go, "
-        "and give both stations the exact same layout. Fill the fields in order and check "
-        f"the recipient’s preview. The [step-by-step guide]({at}/README.md) shows how to "
-        "build, share and fill a custom layout using the current reference tools.",
-        "", "| Custom template | Filled file | Stream with shared layout |", "|---|---:|---:|",
+        "A template is a reusable card layout with its own artwork, labels and space for your details. "
+        "If both stations have the matching Starter Pack, you send a reference and the filled-in values, "
+        "not the drawing or its pixels. Send the filled file when the other station doesn’t have the layout.",
+        "", "| | |", "|---|---|",
     ]
+    for i in range(0, len(starter["cards"]), 2):
+        lines.append("| " + " | ".join(map(card, starter["cards"][i:i + 2])) + " |")
+    lines.extend([
+        "", "Stream sizes are measured SCRIBE payloads, excluding the eight-byte file signature and "
+        "radio overhead. The reference downloads include the file signature so they open as .sbrd files.",
+        "", "### Same template, your style", "",
+        "All six cards below use the same Classic QSL layout and contact. Only the theme or accent changes.",
+        "", "| | | |", "|---|---|---|",
+    ])
+    for i in range(0, len(starter["themes"]), 3):
+        lines.append("| " + " | ".join(map(style, starter["themes"][i:i + 3])) + " |")
+    lines.extend([
+        "", "A whole theme is +1 B today (+0 B for the default). Independent border, font and logo "
+        "switches and the logo slot (ADR 0013 style ID, switch block and slot 171) aren’t on the wire yet. "
+        "Night Field is the app’s look, not a card theme.",
+        "", "### Make your own", "",
+        "Draw a layout, add numbered fields and share the exact layout with the other station. "
+        f"The [step-by-step guide]({at}/README.md) shows how to build, share and fill it with the current tools.",
+        "", "| Custom template | Filled file | Stream with shared layout |", "|---|---:|---:|",
+    ])
     for row in vectors:
         name = row["name"]
         lines.append(f'| <img src="{at}/{name}.png" width="288" alt="{row["label"]}"><br>'

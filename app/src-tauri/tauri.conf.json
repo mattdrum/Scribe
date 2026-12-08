@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "identifier": "org.scribe.viewer",
   "build": {
-    "frontendDist": "../web",
+    "frontendDist": "../../web/dist",
+    "beforeBuildCommand": "node ../tools/tauri-frontend.mjs",
     "devUrl": "http://127.0.0.1:4173"
   },
   "app": {
@@ -14,7 +15,8 @@
         "title": "SCRIBE",
         "width": 1180,
         "height": 800,
-        "resizable": true
+        "resizable": true,
+        "backgroundColor": "#19262B"
       }
     ],
     "security": { "csp": null }

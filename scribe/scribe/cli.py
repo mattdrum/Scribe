@@ -10,17 +10,22 @@
   scribe info in.sbrd                             header: version, caps, libraries, decoder verdict
   scribe render in.sbrd out.png [--page N] [--best-effort]
   scribe gpx2sbrd in.gpx out.sbrd [--simplify M] [--robust]   waypoints/routes/tracks -> records-only SCRIBE
+  scribe geo2sbrd in.(gpx|kml|geojson) out.sbrd [--tolerance-m N] [--png out.png]
+      GPX/KML/GeoJSON -> auto-fitted map card (markers, polylines, area outlines; existing primitives only)
   scribe qr in.sbrd [out.png] [--ecc L|M|Q|H] [--scale 8] [--border 4] [--max-version V] [--svg]
                                                     QR code of the file (byte mode, smallest version for the ECC level, default M);
                                                     no out.png = print the version needed at each ECC level. Past version 40 it warns and
                                                     writes a multi-QR sequence out-1of3.png ... built from the stream's chunks
   scribe qr-decode scan.png|dir|'glob*' [out.sbrd]    read a QR code (or a whole sequence) back into a .sbrd; zxing-cpp, OpenCV or pyzbar
   scribe sbrd2gpx in.sbrd out.gpx                   map records -> GPX (also: kml2sbrd, sbrd2kml; old names gpx2vr etc. still work)
+  scribe spice2sbrd in.cir out.sbrd [--png out.png]  SPICE netlist (.cir/.net/.sp) -> library-9 schematic (netlist-only;
+                                                    the receiver autoroutes the wires)
 """
 import argparse
 import io
 import sys
 from pathlib import Path
+from scribe.animlint import ScribeLintWarning, lint_loop_seams, print_authoring_warnings
 from scribe.format import encode, decode, frame_chunk, crc16, as_file, as_stream
 from scribe.receive_io import InputLimit, read_file
 from scribe.svgio import compile_svg, to_svg
@@ -59,9 +64,12 @@ def main():
     ap.add_argument("--border", type=int, default=4, help="qr: quiet zone in modules (the standard asks for 4)")
     ap.add_argument("--max-version", type=int, default=None, help="qr: never use a bigger symbol than this; longer data becomes a sequence")
     ap.add_argument("--svg", action="store_true", help="qr: write SVG instead of PNG")
+    ap.add_argument("--png", default=None, help="spice2sbrd/geo2sbrd: also render a PNG preview")
     ap.add_argument("--stream", action="store_true",
                     help="write the on-air stream form (no 8-byte file magic) instead of the file form")
     ap.add_argument("--simplify", type=float, default=None, help="gpx2sbrd: Douglas-Peucker tolerance in metres")
+    ap.add_argument("--tolerance-m", type=float, default=None, metavar="N",
+                    help="geo2sbrd: Douglas-Peucker simplification tolerance in metres (default 8; 0 disables)")
     ap.add_argument("--robust", action="store_true",
                     help="per-chunk min(raw, plain zstd); survives a dictionary mismatch")
     ap.add_argument("--compress", choices=["none", "robust", "dict"], default=None,
@@ -79,7 +87,11 @@ def main():
             return "robust"
         return a.compress
     if a.cmd == "encode":
-        doc = compile_svg(Path(a.inp).read_text(), max_chunk=a.chunk)
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", ScribeLintWarning)
+            doc = compile_svg(Path(a.inp).read_text(), max_chunk=a.chunk)
+        print_authoring_warnings(doc)
         b = encode(doc, compress=_compress())
         Path(a.out).write_bytes(_out(b))
         print(f"{len(b)} bytes (stream form; file form {len(b) + 8})" + (f"  compress={_compress()}" if _compress() else ""))
@@ -103,6 +115,7 @@ def main():
     elif a.cmd == "asm":
         from scribe.asm import assemble
         b = assemble(Path(a.inp).read_text())
+        print_authoring_warnings(decode(b, policy="best-effort"))
         Path(a.out).write_bytes(b if a.stream else as_file(b))
         print(f"{len(b)} bytes (stream form)")
     elif a.cmd == "id":
@@ -140,6 +153,8 @@ def main():
               f"  libset {d.libset} {list(d.libs)}  -> {verdict}")
         for w in d.warnings:
             print("  notice:", w)
+        for w in lint_loop_seams(d):
+            print("  authoring:", w)
         for t, reason in d.undecodable:
             print(f"  undecodable [{t}]:", reason)
         modes = [c.cmode for c in d if getattr(c, "cmode", 0)]
@@ -161,6 +176,27 @@ def main():
         b = encode(bl.build(include=("H", "r")), compress=_compress())
         Path(a.out).write_bytes(_out(b))
         print(f"{len(b)} bytes: " + ", ".join(f"{sum(1 for r in recs if r[0] == k)} {k}" for k in ("WPT", "ROUTE", "GTRACK", "AREA")))
+    elif a.cmd == "geo2sbrd":
+        from scribe import geo_import as GI
+        if not a.out:
+            ap.error("geo2sbrd needs an output file")
+        tol = a.tolerance_m if a.tolerance_m is not None else GI.DEFAULT_TOL_M
+        try:
+            imp = GI.parse(Path(a.inp))
+        except ValueError as e:
+            sys.exit(f"geo2sbrd: {e}")
+        for note in imp.skipped:
+            print("skipped:", note, file=sys.stderr)
+        doc = GI.to_doc(imp, tolerance_m=tol).build()
+        raw = _out(encode(doc, compress=_compress()))
+        Path(a.out).write_bytes(raw)
+        n = {k: sum(1 for f in imp.features if f.kind == k) for k in ("wpt", "route", "track", "area")}
+        print(f"{len(raw)} bytes ({'stream' if a.stream else 'file'} form): "
+              f"{n['wpt']} waypoints, {n['route']} routes, {n['track']} tracks, {n['area']} areas"
+              + (f", {len(imp.skipped)} skipped" if imp.skipped else ""))
+        if a.png:
+            GI.render_preview(raw, a.png)
+            print(f"png={a.png}")
     elif a.cmd in ("sbrd2gpx", "sbrd2kml"):
         from scribe import maps
         doc = decode(read_file(a.inp), policy="best-effort")
@@ -226,6 +262,22 @@ def main():
         if a.out:
             Path(a.out).write_bytes(data if not a.stream else as_stream(data))
         print(f"{len(files)} image(s): {'; '.join(notes)} -> {len(data)} bytes (file form)" + (f" -> {a.out}" if a.out else ""))
+    elif a.cmd == "spice2sbrd":
+        from scribe.schematic import spice_import as SI
+        if not a.out:
+            ap.error("spice2sbrd needs an output file")
+        s = SI.parse(Path(a.inp).read_text(encoding="utf-8", errors="replace"))
+        for wmsg in s.warnings:
+            print("warning:", wmsg, file=sys.stderr)
+        raw = _out(encode(SI.schematic_stream(s), compress=_compress()))
+        Path(a.out).write_bytes(raw)
+        print(f"parts: {len(s.parts)}  nets: {len(s.nets)}  {len(raw)} bytes "
+              f"({'stream' if a.stream else 'file'} form) -> {a.out}")
+        if a.png:
+            e = SI.render_png_file(s, a.png)
+            for wmsg in getattr(e, "warn", None) or []:
+                print("router warning:", wmsg, file=sys.stderr)
+            print(f"png={a.png}")
     else:
         ap.error("unknown command")
 

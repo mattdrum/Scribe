@@ -1,0 +1,6 @@
+* LED + series resistor (CC0)
+V1 +5V 0 5
+R1 +5V LEDA 470
+D1 LEDA 0 DRED
+* 5 V - 2 V forward / 470 R ~ 6.4 mA
+.end

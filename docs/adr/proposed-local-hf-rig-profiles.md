@@ -1,0 +1,11 @@
+# Proposed ADR — Versioned local HF rig profiles
+
+**Status: draft.** The library describes local hardware. It has no transmitted representation. The proposal reserves no SCRIBE or QUILL fields.
+
+Store UTF-8 JSON separately from executable drivers. A stable profile key identifies the hardware family. Firmware, Hamlib model, CAT settings, supported/default keying, audio route and data mode, passband, independent timeout coverage, stability class and quirks describe a particular configuration. Each non-empty hardware default points to a source. An unknown scalar is null and an unverified list is empty. Local firmware, ALSA devices, callsign, gain, actual timeout and station configuration remain outside version control. [Library](../../quill/onair/profiles/library-v1.json) · [JSON Schema](../../quill/onair/profiles/schema-v1.json)
+
+The reader checks the library and local version. Reject an unknown version or required field at arm time. Add a version for an incompatible field, unit, meaning or validation change. A new model or source correction with existing semantics can update library v1. Overrides apply to one session’s resolved profile and never write the shipped library. A custom profile uses the same field set. A changed setting returns to unqualified status.
+
+All 23 shipped entries start as **defaults, unqualified**. An unqualified rig uses manually initiated, conservative, non-echo operation. Timing-sensitive features require a measured hardware/firmware, keyer, filter, audio path and gain combination with ALPHA_MODEM timing and clipping evidence and SHA-256 capture identifiers. Regional operating eligibility and a locally confirmed callsign are independent. The first candidate for measured status is the IC-7300 after the conducted bench. A source link or an operator's confirmation alone cannot promote a profile. [Qualification protocol](../../quill/ALPHA_MODEM.md) · [Field procedure](../../quill/onair/ONAIR.md)
+
+The digital and uncompensated IC-718 classes select the corresponding G oscillator curves. An uncharacterized standard rig needs its own paired measurements. Run `python -m quill.onair.console drift-model PRIVATE_CONFIG --path` to obtain the simulator’s profile argument. [G channel models](../../tools/sim/quill/cascade/profiles.py)

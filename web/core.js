@@ -91,7 +91,24 @@ export function noticesOf(frame) {
   }
 }
 
+// Tauri on Android: the WebView has no download, so hand the file to the native
+// document provider (save_android_document), as app/web does. Browsers are unchanged.
+function androidTauriHost() {
+  const host = window.__TAURI_INTERNALS__?.invoke ? window.__TAURI_INTERNALS__
+    : window.__TAURI__?.core?.invoke ? window.__TAURI__.core : null;
+  return host && /Android/i.test(navigator.userAgent) ? host : null;
+}
+
 export function downloadBytes(name, bytes, type = "application/vnd.scribe") {
+  // A listener may take the file itself (preventDefault), e.g. the Android smoke test.
+  if (!window.dispatchEvent(new CustomEvent("scribe:save", { cancelable: true, detail: { name, bytes } }))) return;
+  const host = /\.(sbrd|json)$/i.test(name) ? androidTauriHost() : null;
+  if (host) {
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    host.invoke("save_android_document", { name, bytes: btoa(binary) }).catch(() => {});
+    return;
+  }
   const blob = new Blob([bytes], { type });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);

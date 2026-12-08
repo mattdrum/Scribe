@@ -94,9 +94,6 @@ EXTRA = {
 }
 LEGEND_GLYPHS = {
     "hospital": "M1 10l11-8 11 8M4 9v13h16V9M12 10v9m-4-5h8",
-    "yagi": "M1 14l22-5M5 4l4 18M12 5l3 13m4-14 2 10",
-    "repeater": "M12 6v15m-5 0h10M6 4q-8 6 0 12m12-12q8 6 0 12",
-
     "grid": "M12 2v20M2 12h20",
     "ambulance": "M2 16V5h12v5h5l3 6h-3m-4 0H8m-5 0H2M8 7v6m-3-3h6"
     + fieldicons.ring(6, 17, 2)
@@ -104,6 +101,14 @@ LEGEND_GLYPHS = {
     "fire_truck": "M1 16V9h13l3-4h3l3 6v5h-3m-5 0H8M2 6l12-4m-10 6 10-4"
     + fieldicons.ring(5, 17, 2)
     + fieldicons.ring(18, 17, 2),
+}
+# Reduced centreline cues for the authoring legend, not the registered USE
+# bodies. Give the Yagi a horizontal boom and three successively shorter
+# elements. The repeater instead has a detached pair of outward radio arcs
+# above a vertical mast. Keep both sets of gaps open at native key size.
+COMPACT_RADIO = {
+    "yagi": "M3 12H22M5 3V21M12 6V18M19 9V15",
+    "repeater": "M5 3Q-1 8 5 12M19 3Q25 8 19 12M12 8V22M8 22H16",
 }
 # On-face ink alternatives for a boxed legend. The resolver tests these named
 # neutral roles against both the semantic face and the local map.
@@ -210,7 +215,7 @@ def _frame(shape, size):
     return path_ops(SHAPES[shape], size, 3)
 
 
-def define(builder, marker, size, colors, *, boxed=False):
+def define(builder, marker, size, colors, *, boxed=False, compact=False):
     """Bind the two casing paints; face and glyph still inherit the USE state."""
     if size <= 0:
         raise ValueError("positive marker size required")
@@ -221,14 +226,19 @@ def define(builder, marker, size, colors, *, boxed=False):
         "pin": 0.55,
         "round": 0.69,
     }.get(marker.frame, 0.76)
-    glyph_path = marker.glyph
-    if boxed:
+    radio = COMPACT_RADIO.get(marker.name) if boxed or compact else None
+    glyph_path = radio or marker.glyph
+    if radio:
+        # The two radio shapes spend a little more of the available face on
+        # their primary cue; keep their strokes inherited just like other glyphs.
+        inset = 0.79
+    elif boxed:
         # At legend size the semantic frame supplies the perimeter. Keep the two
         # wheel centres, cab and medical cross or ladder on the emergency vehicles.
         glyph_path = LEGEND_GLYPHS.get(marker.name, glyph_path)
     # A digipeater uses a solid five-point APRS star inside the radio frame.
     # Bind the glyph fill to the caller's glyph paint in its own scope.
-    glyph = path_ops(glyph_path, size * inset * (0.89 if boxed else 1))
+    glyph = path_ops(glyph_path, size * inset * (0.89 if boxed and not radio else 1))
     if marker.name == "digipeater":
         glyph = [("PUSH",), ("FILL", builder.color(colors["glyph"])), *glyph[:-1], ("P_END", 1), ("POP",)]
     # Reserve both slots before modifying the builder if the document is full.
@@ -322,13 +332,26 @@ def place(
     width=None,
     underlay=None,
     boxed=False,
+    compact=False,
 ):
     """Place a known waypoint or a Marker carrying a site glyph. Width in output grid units."""
     marker = sid if isinstance(sid, Marker) else MARKERS[sid]
     theme = themes.get(theme) if isinstance(theme, str) else theme
     colors = paints(theme, role or marker.role, overrides, underlay, boxed=boxed)
+    compact = compact or (geographic and size <= 13)
+    if (boxed or compact) and marker.name in COMPACT_RADIO and "glyph" not in (overrides or {}):
+        # The surrounding keyline still balances both sides of the edge.
+        # Give the radio centreline its own paint when that compromise is too dim.
+        if themes.contrast(colors["glyph"], colors["face"]) < 4.5:
+            colors["glyph"] = max(
+                (theme["colors"]["paper"], theme["colors"]["ink"]),
+                key=lambda color: themes.contrast(color, colors["face"]),
+            )
     scale = 4 if geographic else 1  # GEOMARK's registered physical scale is 1/4.
-    sym = define(builder, marker, size * scale, colors, boxed=boxed)
+    sym = define(
+        builder, marker, size * scale, colors,
+        boxed=boxed, compact=compact,
+    )
     with builder.group():
         # Raw ops preserve the builder's cached caller state across PUSH/POP.
         builder.cur.add("FILL", builder.color(colors["face"]))

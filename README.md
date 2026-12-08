@@ -10,11 +10,15 @@ SCRIBE is an open, compact document format for links where bytes matter. Instead
 
 **Pre-alpha.** The apps and file modem are for local use, replay, and interoperability testing. The V1 format is not frozen; the QUILL PHY, real-time behavior, and deployment are not qualified. See the [roadmap](ROADMAP.md) and [current protocol draft](https://github.com/mattdrum/Scribe/pull/64).
 
+[QUILL HF250 receiver and station guide](docs/wiki/QUILL.md) covers the signal, worked frame, interoperability vectors and conducted bench procedure.
+
 ### One card, many kinds of data
 
 ![SCRIBE hero QSL card with an exercise route, crystal-radio schematic, chart, and contact table](samples/hero/hero.png)
 
 **1,014 bytes** for the [editable hero card (.sbrd)](samples/hero/hero.sbrd?raw=1), including **155 B for the map overlay** (framed drawing and waypoint/route records). The map isn’t transmitted. Only the overlay (markers, routes, labels and the map view) goes over the air; the receiving editor draws the basemap from its local cache, or online if available. This example uses offline Natural Earth data and the gallery’s fictional exercise route. [Assembly source](samples/hero/hero.asm) · [Map credits](docs/wiki/About.md).
+
+Real-world images redrawn as SCRIBE cards are in the [conversions gallery](samples/conversions/).
 
 ## How much data?
 
@@ -65,24 +69,31 @@ The [format reference](docs/wiki/Format-Reference.md) points to the [baseline wi
 <!-- readme-templates:start -->
 ## Templates
 
-A template is a reusable blank card: it holds the layout, labels and artwork. When both stations already have the matching layout, you send its reference and the filled-in values, not the layout or its pixels. If they don’t share that layout, send a filled card that includes it instead. Anyone can make a template.
+A template is a reusable card layout with its own artwork, labels and space for your details. If both stations have the matching Starter Pack, you send a reference and the filled-in values, not the drawing or its pixels. Send the filled file when the other station doesn’t have the layout.
 
-### Built-in example: Minimal QSL
+| | |
+|---|---|
+| <img src="docs/media/readme-templates/holiday-l.png" width="420" alt="Holiday"><br><strong>Holiday</strong> · Seasonal artwork and a personal greeting.<br>[**118 B stream**](docs/media/readme-templates/holiday-l.ref.sbrd?raw=1) · [984 B filled file](docs/media/readme-templates/holiday-l.sbrd?raw=1) | <img src="docs/media/readme-templates/classic-l.png" width="420" alt="Classic QSL"><br><strong>Classic QSL</strong> · Parchment, a station profile and the contact details.<br>[**243 B stream**](docs/media/readme-templates/classic-l.ref.sbrd?raw=1) · [838 B filled file](docs/media/readme-templates/classic-l.sbrd?raw=1) |
+| <img src="docs/media/readme-templates/pota-l.png" width="420" alt="Parks on the Air"><br><strong>Parks on the Air</strong> · A park reference and badge frame the contact.<br>[**262 B stream**](docs/media/readme-templates/pota-l.ref.sbrd?raw=1) · [1,322 B filled file](docs/media/readme-templates/pota-l.sbrd?raw=1) | <img src="docs/media/readme-templates/dx-l.png" width="420" alt="DX contact"><br><strong>DX contact</strong> · Entity, grid and QSL route alongside the signal report.<br>[**258 B stream**](docs/media/readme-templates/dx-l.ref.sbrd?raw=1) · [1,359 B filled file](docs/media/readme-templates/dx-l.sbrd?raw=1) |
+| <img src="docs/media/readme-templates/sat-l.png" width="420" alt="Satellite"><br><strong>Satellite</strong> · Uplink, downlink and the pass details in one card.<br>[**160 B stream**](docs/media/readme-templates/sat-l.ref.sbrd?raw=1) · [964 B filled file](docs/media/readme-templates/sat-l.sbrd?raw=1) | <img src="docs/media/readme-templates/contest-l.png" width="420" alt="Contest"><br><strong>Contest</strong> · An exchange and a compact contact table.<br>[**250 B stream**](docs/media/readme-templates/contest-l.ref.sbrd?raw=1) · [843 B filled file](docs/media/readme-templates/contest-l.sbrd?raw=1) |
+| <img src="docs/media/readme-templates/eyeball-l.png" width="420" alt="Eyeball QSO"><br><strong>Eyeball QSO</strong> · A convention keepsake from Newington, CT.<br>[**185 B stream**](docs/media/readme-templates/eyeball-l.ref.sbrd?raw=1) · [831 B filled file](docs/media/readme-templates/eyeball-l.sbrd?raw=1) | <img src="docs/media/readme-templates/ft8-l.png" width="420" alt="FT8"><br><strong>FT8</strong> · A digital contact log with frequency and reports.<br>[**212 B stream**](docs/media/readme-templates/ft8-l.ref.sbrd?raw=1) · [851 B filled file](docs/media/readme-templates/ft8-l.sbrd?raw=1) |
 
-<img src="docs/media/readme-templates/qsl.png" width="520" alt="Filled Minimal QSL from K2XYZ to W1AW">
+Stream sizes are measured SCRIBE payloads, excluding the eight-byte file signature and radio overhead. The reference downloads include the file signature so they open as .sbrd files.
 
-| Same contact, four representations | Measured bytes |
-|---|---:|
-| [SCRIBE by reference](docs/media/readme-templates/qsl.sbrd?raw=1), same installed Starter Pack | **56 B stream** (64 B file) |
-| [PNG](docs/media/readme-templates/qsl.png), lossless, same 640×408 render | 24,934 B |
-| [JPEG](docs/media/readme-templates/qsl.jpg), quality 82, 4:4:4, same 640×408 render | 36,181 B |
-| [Plain ASCII](docs/media/readme-templates/qsl.txt), same contact fields and note, no layout | 88 B |
+### Same template, your style
 
-The stream size is the exact SCRIBE payload handed to a radio transport. It includes SCRIBE framing and checksums but excludes the eight-byte file signature, radio framing, error correction and retries. Plain text is a good alternative when the recipient doesn’t need the layout.
+All six cards below use the same Classic QSL layout and contact. Only the theme or accent changes.
+
+| | | |
+|---|---|---|
+| <img src="docs/media/readme-templates/classic-l.png" width="280" alt="Parchment"><br><strong>Parchment</strong><br>[243 B stream](docs/media/readme-templates/classic-l.ref.sbrd?raw=1) (+0 B)<br>[Filled .sbrd](docs/media/readme-templates/classic-l.sbrd?raw=1) | <img src="docs/media/readme-templates/classic-l-nautical.png" width="280" alt="Nautical"><br><strong>Nautical</strong><br>[244 B stream](docs/media/readme-templates/classic-l-nautical.ref.sbrd?raw=1) (+1 B)<br>[Filled .sbrd](docs/media/readme-templates/classic-l-nautical.sbrd?raw=1) | <img src="docs/media/readme-templates/classic-l-christmas.png" width="280" alt="Christmas"><br><strong>Christmas</strong><br>[244 B stream](docs/media/readme-templates/classic-l-christmas.ref.sbrd?raw=1) (+1 B)<br>[Filled .sbrd](docs/media/readme-templates/classic-l-christmas.sbrd?raw=1) |
+| <img src="docs/media/readme-templates/classic-l-park.png" width="280" alt="Park"><br><strong>Park</strong><br>[244 B stream](docs/media/readme-templates/classic-l-park.ref.sbrd?raw=1) (+1 B)<br>[Filled .sbrd](docs/media/readme-templates/classic-l-park.sbrd?raw=1) | <img src="docs/media/readme-templates/classic-l-dark.png" width="280" alt="Dark"><br><strong>Dark</strong><br>[244 B stream](docs/media/readme-templates/classic-l-dark.ref.sbrd?raw=1) (+1 B)<br>[Filled .sbrd](docs/media/readme-templates/classic-l-dark.sbrd?raw=1) | <img src="docs/media/readme-templates/classic-l-accent.png" width="280" alt="Parchment + accent"><br><strong>Parchment + accent</strong><br>[248 B stream](docs/media/readme-templates/classic-l-accent.ref.sbrd?raw=1) (+5 B)<br>[Filled .sbrd](docs/media/readme-templates/classic-l-accent.sbrd?raw=1) |
+
+A whole theme is +1 B today (+0 B for the default). Independent border, font and logo switches and the logo slot (ADR 0013 style ID, switch block and slot 171) aren’t on the wire yet. Night Field is the app’s look, not a card theme.
 
 ### Make your own
 
-Draw the static labels and shapes, place numbered fields where answers should go, and give both stations the exact same layout. Fill the fields in order and check the recipient’s preview. The [step-by-step guide](docs/media/readme-templates/README.md) shows how to build, share and fill a custom layout using the current reference tools.
+Draw a layout, add numbered fields and share the exact layout with the other station. The [step-by-step guide](docs/media/readme-templates/README.md) shows how to build, share and fill it with the current tools.
 
 | Custom template | Filled file | Stream with shared layout |
 |---|---:|---:|
@@ -393,6 +404,8 @@ The same route goes to net control, which sends an acknowledgment.
 <!-- readme-v2:gallery:end -->
 
 ## Try it
+
+- [Build or check an interoperable HF250 receiver](docs/wiki/QUILL.md).
 
 - [Open the browser viewer](https://mattdrum.github.io/Scribe/) and open one of the gallery downloads. The receiver does not need a radio to render the file.
 - [Install a pre-alpha Android or desktop test build](app/README.md#installing-the-pre-alpha-test-builds). These are not releases. Check the signer before upgrading an install that holds saved work.

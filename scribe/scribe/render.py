@@ -8,7 +8,7 @@ from itertools import chain, pairwise
 from . import format as F
 from .format import DEFAULT_STATE, STD_PALETTE
 from .geom import PathState
-from . import hershey, notice, raster, textlayout
+from . import hershey, notice, outline, raster, textlayout
 from .r3d import Scene
 
 K = 0.5522847498  # circle cubic constant
@@ -165,6 +165,24 @@ MAX_REPEAT = 100_000        # turns of one REPEAT
 MAX_TRACK_POINTS = 50_000   # satellite ground-track points per render (20 000 per track)
 FORM_FIELD_SCOPE_NOTE = "Form field outside a matched template; field not drawn."
 LIMIT_NOTE = "this picture is larger than the viewer's safety limit; the rest is not drawn"
+
+
+def _repeat_cost(ops, cap, depth=0):
+    """Upper bound on the steps `ops` will spend: one per op, and for each REPEAT its turns times
+    (one step per turn plus its body's steps). Saturating at `cap`, so pricing a hostile card costs
+    no more than reading it. USE bodies count as one op here; the runtime step budget covers them."""
+    total = 0
+    for op in ops:
+        total += 1
+        if (depth < MAX_CALL_DEPTH and isinstance(op, (list, tuple)) and len(op) > 5
+                and op[0] == "REPEAT" and isinstance(op[5], (list, tuple))):
+            turns = min(int(op[1]), MAX_REPEAT)
+            total += turns * (_repeat_cost(op[5], cap, depth + 1) + 1)
+        if total > cap:
+            return total
+    return total
+
+
 OFFSCREEN_PIXEL_LIMIT = 4 * 1024 * 1024
 _STATE_OPS = frozenset({
     "MARKERS", "DASHOFF", "FILL", "STROKE", "WIDTH", "FONT", "TSIZE", "TALIGN",
@@ -214,6 +232,7 @@ class Interpreter:
         if hasattr(self.be, "set_object_failure"):
             self.be.set_object_failure(self._object_failure)
         self.warnings = []
+        self.extra_fields = []
         self.geo = {"WPT": {}, "ROUTE": {}, "GTRACK": {}, "AREA": {}}   # map records (maps.py)
         self.notices = []
         self.attributions = []     # raster basemap credits, painted last so no overlay hides them
@@ -224,6 +243,8 @@ class Interpreter:
         self._received_templates = {}
         self._form_template_mismatch = False
         self.symbols = {}
+        self._lbox_on = False
+        self._lbox_group = None
         if stdlib:
             from .stdlib import STDLIB
             self.symbols.update(STDLIB)
@@ -337,7 +358,7 @@ class Interpreter:
         begin = getattr(be, "begin_object", None)
         changes = {}
         self._journals.append(changes)
-        marks = (len(self.links), len(self.attributions), getattr(self, "_d3", None),
+        marks = (len(self.links), len(self.attributions),
                  self.scene.camera, self.scene.light)
         from . import maps
         earth = maps.current_earth()
@@ -362,7 +383,7 @@ class Interpreter:
                     if length is not None:
                         del value[length:]
                     mapping[key] = value
-            nl, na, self._d3, self.scene.camera, self.scene.light = marks
+            nl, na, self.scene.camera, self.scene.light = marks
             del self.links[nl:]
             del self.attributions[na:]
             maps._EARTH[0] = earth
@@ -417,6 +438,9 @@ class Interpreter:
     def _run_document(self, doc):
         self._render_template_crcs = {}
         self._track3d_cache.clear()
+        from .lbox import EXT_ID as _lb_ext
+        self._lbox_on = any(op and op[0] == "XOP" and len(op) > 1 and op[1] == _lb_ext
+                            for c in doc for op in (getattr(c, "ops", None) or ()) if isinstance(op, (tuple, list)))
         # A separate preview/frame starts from the same decode remainder.
         self.budget.fuel.remaining = min(self.budget.fuel.remaining,
                                          getattr(doc, "receive_work_left", F.MAX_RECEIVE_WORK))
@@ -611,13 +635,25 @@ class Interpreter:
         if ref is None:
             return
         pack = TR.get_pack(ref.pack_id)
+        resolved = pack.resolve(ref) if pack else None
+        alias = resolved[0] if resolved else None
+        places = pack.templates.get(alias, {}).get("slots", ()) if pack else ()
+        rows = TR.extra_fields(ref, places, fuel=self.budget.fuel)
+        self.extra_fields.extend(rows)
+        if resolved and resolved[3]:
+            self.warnings.append(resolved[3])
         try:
-            if pack is None:
+            if alias is None:
                 raise KeyError(ref.template)
-            t, f = pack.expand(ref)
+            t, f = pack.expand(ref, resolved)
         except KeyError:
             title, lines, notice = TR.fallback_lines(ref, pack)
-            self.warnings.append(notice)
+            if resolved:
+                title = resolved[2]
+            else:
+                self.warnings.append(notice)
+            if rows:
+                lines = [f"{row['label']}: {row['value']}" for row in rows]
             if not self.w:
                 self.w, self.h = 640, 400
                 self.be.begin(self.w, self.h)
@@ -930,7 +966,20 @@ class Interpreter:
         self.budget.cmds += 1
         size = size or st["tsize"]
         ta = st["talign"] if talign is None else talign
-        glyphs = hershey.font(st["font"] if st["font"] < len(F.FONTS) else 0).all_glyphs
+        fid = st["font"]
+        if outline.is_outline_id(fid):
+            face = outline.resolve(fid)
+            if face is None:
+                note = outline.fallback_notice(fid)
+                if note and note not in self.warnings:
+                    self.warnings.append(note)
+                fid = outline.hershey_fallback_id(fid)
+                st = dict(st)
+                st["font"] = fid
+            else:
+                self._outline_text(st, face, x, y, s, ta, size)
+                return
+        glyphs = hershey.font(fid if isinstance(fid, int) and fid < len(F.FONTS) else 0).all_glyphs
         if any(ch not in glyphs for ch in s) and hasattr(self.be, "utext"):
             # Unicode fallback: characters outside the Hershey set use any receiver font
             sp = self.paint(st["tcolor"], st["m"], st["alpha"])
@@ -959,6 +1008,45 @@ class Interpreter:
         self.be.text(tf_segs(m, segs), sp, wpx, tstate,
                      info=(s, x, y, size, ta, st["font"], w) if m == IDENT else None,
                      m=m)
+
+    def _outline_text(self, st, face, x, y, s, ta, size):
+        outline.charge_work(face.fid, s, self.budget.fuel.charge)
+        segs, _w, hershey_chars, utext_chars = outline.layout_run(face, s, x, y, size, ta)
+        m = st["m"]
+        sp = self.paint(st["tcolor"], m, st["alpha"])
+        self.be.clips = st["clips"]
+        if segs:
+            # Filled outlines; WIDTH does not fake bold (the Bold face does).
+            self.be.draw(tf_segs(m, segs), sp, None, 0, st, False)
+        for ch, gx, gy in hershey_chars:
+            self._hershey_char(st, ch, gx, gy, size)
+        if utext_chars and hasattr(self.be, "utext"):
+            # Last resort for a code point in neither table: any receiver font,
+            # same cap height, as already specified for Hershey-missing Unicode.
+            for ch, gx, gy in utext_chars:
+                if self.be.utext(ch, gx, gy, size, 0, sp, m) is False:
+                    note = "Text with an invalid drawing transform is not drawn."
+                    if note not in self.incomplete:
+                        self.incomplete.append(note)
+                    break
+
+    def _hershey_char(self, st, ch, x, y, size):
+        textlayout.charge_strokes(0, ch, self.budget.fuel.charge)
+        lines, _w = hershey.place(0, ch, x, y, size, 0)
+        m = st["m"]
+        sp = self.paint(st["tcolor"], m, st["alpha"])
+        segs = []
+        for ln in lines:
+            segs.append(("M", ln[0]))
+            if len(ln) == 1:
+                segs.append(("L", ln[0]))
+            for p in ln[1:]:
+                segs.append(("L", p))
+        tstate = dict(st)
+        tstate["capjoin"] = 1 | (1 << 2)
+        tstate["dash"] = ()
+        wpx = max(st["width"] / 2, 0.5) * mscale(m)
+        self.be.text(tf_segs(m, segs), sp, wpx, tstate, info=None, m=m)
 
     def over_budget(self):
         """True once the render has drawn MAX_CMDS shapes; the caller stops drawing (SPEC 21)."""
@@ -992,7 +1080,12 @@ class Interpreter:
         cp = (0, 0)
         stack = []
         b = self.budget
-        for op in ops:
+        _lb_saved = getattr(self, "_lbox_group", None)
+        self._lbox_group = None          # a SYMDEF/PATTERN/REPEAT body or a new chunk starts with LBOX off
+        if st.get("lbox") is not None:
+            st = dict(st)
+            st["lbox"] = None
+        for _lb_i, op in enumerate(ops):
             b.steps += 1
             if b.steps > MAX_STEPS or not self.spend():
                 self._limit()
@@ -1031,6 +1124,9 @@ class Interpreter:
                 paint = n not in _STATE_OPS and not (n.startswith("P_") and n != "P_END")
                 b.fuel.charge(len(st) + 1)
                 st = dict(st)
+                if self._lbox_on:
+                    from . import lbox as _lb
+                    st = _lb.before_op(self, ops, _lb_i, st, fields)
                 if "mapopt" in st and st["mapopt"] is not None:
                     b.fuel.charge(len(st["mapopt"]))
                     st["mapopt"] = dict(st["mapopt"])
@@ -1131,8 +1227,16 @@ class Interpreter:
                             getattr(self, n.lower())(st, *a)
                     elif n == "REPEAT":
                         cnt, dx, dy, dr, body = a
-                        for i in range(min(cnt, MAX_REPEAT)):
-                            if b.steps > MAX_STEPS or not self.spend():
+                        cnt = min(cnt, MAX_REPEAT)
+                        # Price the whole expansion first; one that cannot fit in what is left of
+                        # the step budget is refused now instead of being run until it gives out.
+                        left = MAX_STEPS - b.steps
+                        if cnt * (_repeat_cost(body, left, b.depth + 1) + 1) > left:
+                            self._limit()
+                            cnt = 0
+                        for i in range(cnt):
+                            # Once MAX_CMDS shapes are drawn nothing more is drawn, so stop turning.
+                            if self.over_budget() or b.steps > MAX_STEPS or not self.spend():
                                 break
                             sub = dict(st)
                             t_ = dr * i / 1024 * 2 * math.pi
@@ -1175,6 +1279,12 @@ class Interpreter:
                         from .schematic import render_op as _schem_op
                         _schem_op(self, st, a[0])
                     elif n == "TEXT":
+                        if self._lbox_on:
+                            from . import lbox as _lb
+                            _b, _g = _lb.active_box(self, ops, _lb_i, st)
+                            if _b is not None:
+                                _lb.draw_for_text(self, st, *a[0], a[1], _b, _g)
+                                st = _lb.text_state(self, st, _b)
                         self.text(st, *a[0], a[1])
                         cp = a[0]
                     elif n == "FIELD":
@@ -1182,6 +1292,12 @@ class Interpreter:
                             if FORM_FIELD_SCOPE_NOTE not in self.incomplete:
                                 self.incomplete.append(FORM_FIELD_SCOPE_NOTE)
                         elif a[1] < len(fields):
+                            if self._lbox_on:
+                                from . import lbox as _lb
+                                _b, _g = _lb.active_box(self, ops, _lb_i, st)
+                                if _b is not None:
+                                    _lb.draw_for_text(self, st, *a[0], fields[a[1]], _b, _g)
+                                    st = _lb.text_state(self, st, _b)
                             self.text(st, *a[0], fields[a[1]])
                         cp = a[0]
                     elif n == "TABLE":
@@ -1214,6 +1330,7 @@ class Interpreter:
                             self.missing_symbol(st, x, y, sc, sid)
                         cp = (x, y)
                     elif n == "OBJ":
+                        st.pop("dim_view", None)
                         oid, (px, py) = a
                         tr = self.tracks.get(oid, {})
                         tick = self.t * 100
@@ -1240,7 +1357,9 @@ class Interpreter:
                         if vis < 0.5:
                             st["hidden"] = True
                         cp = (px, py)
-                    elif n in ("OBJ_END", "NOP", "END", "SYMDEF", "TIMELINE", "TRACK"):
+                    elif n == "OBJ_END":
+                        st.pop("dim_view", None)
+                    elif n in ("NOP", "END", "SYMDEF", "TIMELINE", "TRACK"):
                         if n == "SYMDEF":
                             self._record_change(self.symbols, a[0])
                             self.symbols[a[0]] = a[1]
@@ -1256,6 +1375,7 @@ class Interpreter:
             except Exception as error:
                 st, cp, path = restore()
                 self._handle_object_error(n, error)
+        self._lbox_group = _lb_saved
         return st
 
     # ------------------------------------------------------------ text on path
@@ -1269,10 +1389,21 @@ class Interpreter:
         for p, q in zip(pts, pts[1:]):
             cum.append(cum[-1] + math.hypot(q[0] - p[0], q[1] - p[1]))
         Ltot = cum[-1]
-        k = st["tsize"] / hershey.CAP
         fid = st["font"]
-        textlayout.charge_strokes(fid, s, self.budget.fuel.charge)
-        widths = [hershey.advance_width(fid, ch, st["tsize"]) for ch in s]
+        face = outline.resolve(fid) if outline.is_outline_id(fid) else None
+        if outline.is_outline_id(fid) and face is None:
+            note = outline.fallback_notice(fid)
+            if note and note not in self.warnings:
+                self.warnings.append(note)
+            fid = outline.hershey_fallback_id(fid)
+        if face is not None:
+            outline.charge_work(face.fid, s, self.budget.fuel.charge)
+            widths = [face.advance_width(ch, st["tsize"]) for ch in s]
+            k = face.scale(st["tsize"])
+        else:
+            k = st["tsize"] / hershey.CAP
+            textlayout.charge_strokes(fid, s, self.budget.fuel.charge)
+            widths = [hershey.advance_width(fid, ch, st["tsize"]) for ch in s]
         W = sum(widths)
         s0 = offset + (0 if align == 0 else (Ltot - W) / 2 if align == 1 else Ltot - W)
 
@@ -1291,23 +1422,32 @@ class Interpreter:
             return pts[-1], 0.0
         out = []
         pos = s0
+        fill_segs = []
         for ch, wch in zip(s, widths):
             (cx, cy), ang = at(pos + wch / 2)
-            ca, sa = math.cos(ang), math.sin(ang)
-            _, strokes = hershey.text_layout(fid, ch)
-            for stroke in strokes:
-                seg = []
-                for px, py in stroke:
-                    lx, ly = px * k - wch / 2, py * k
-                    seg.append((cx + lx * ca - ly * sa, cy + lx * sa + ly * ca))
-                out.append(("M", seg[0]))
-                out += [("L", p) for p in seg[1:]] or [("L", seg[0])]
+            if face is not None and face.has(ch):
+                fill_segs.extend(outline.glyph_at(face, ch, cx, cy, st["tsize"], ang))
+            else:
+                ca, sa = math.cos(ang), math.sin(ang)
+                use_fid = fid if face is None else 0
+                hk = st["tsize"] / hershey.CAP
+                _, strokes = hershey.text_layout(use_fid, ch)
+                for stroke in strokes:
+                    seg = []
+                    for px, py in stroke:
+                        lx, ly = px * hk - wch / 2, py * hk
+                        seg.append((cx + lx * ca - ly * sa, cy + lx * sa + ly * ca))
+                    out.append(("M", seg[0]))
+                    out += [("L", p) for p in seg[1:]] or [("L", seg[0])]
             pos += wch
         m = st["m"]
-        ts = dict(st); ts["capjoin"] = 5; ts["dash"] = ()
         self.be.clips = st["clips"]
-        self.be.text(tf_segs(m, out), self.paint(st["tcolor"], m, st["alpha"]),
-                     max(st["width"] / 2, 0.5) * mscale(m), ts)
+        paint = self.paint(st["tcolor"], m, st["alpha"])
+        if fill_segs:
+            self.be.draw(tf_segs(m, fill_segs), paint, None, 0, st, False)
+        if out:
+            ts = dict(st); ts["capjoin"] = 5; ts["dash"] = ()
+            self.be.text(tf_segs(m, out), paint, max(st["width"] / 2, 0.5) * mscale(m), ts)
 
     # ------------------------------------------------------------ QR
     def qr(self, st, pos, mod, ecc, data):
@@ -1629,14 +1769,40 @@ class Interpreter:
 
     def geomark(self, st, lat, lon, sym, label):
         x, y = self.proj(st["map"], lat / 1e5, lon / 1e5)
-        if sym and sym in self.symbols:
+        lbx = st.get("lbox")
+        if lbx is not None and lbx.nosym:
+            pass
+        elif sym and sym in self.symbols:
             sub = dict(st)
             sub["m"] = mul(st["m"], (0.25, 0, 0, 0.25, x, y))
             self.exec_ops(self.symbols[sym], sub)
         else:
             ds = dict(st); ds["fill"] = st["stroke"] or 1
             self.shape(ds, ellipse_segs(x, y, 2.5, 2.5))
-        if label:
+        if label and lbx is not None and lbx.active:
+            from . import lbox as _lb
+            size = st["tsize"]
+            w = _lb._measure(self, st, label)
+            tx, ty = x + 5, y + size / 2 - 1
+            ext = _lb.text_extent(tx, ty, w, size, 0)
+            g = _lb.layout([ext + (size, 0)], lbx)
+            bw, bh = g["box"][2] - g["box"][0], g["box"][3] - g["box"][1]
+            mL, mT = ext[0] - g["box"][0], ext[1] - g["box"][1]
+            if lbx.anchor:
+                dxy = {1: (0, 0), 2: (1, 0), 3: (1, -1), 4: (0, -1), 5: (-1, -1), 6: (-1, 0), 7: (-1, 1), 8: (0, 1), 9: (1, 1)}[lbx.anchor]
+                gap = 0.4 * size
+                bx = x + (gap if dxy[0] > 0 else -gap - bw if dxy[0] < 0 else -bw / 2)
+                by = y + (gap if dxy[1] > 0 else -gap - bh if dxy[1] < 0 else -bh / 2)
+            else:
+                bx, by = ext[0] - mL, ext[1] - mT
+            if lbx.offset:
+                bx += lbx.offset[0]; by += lbx.offset[1]
+            tx, ty = bx + mL, by + mT + size
+            ext = _lb.text_extent(tx, ty, w, size, 0)
+            moved = bool(lbx.offset) or math.hypot(bx + bw / 2 - x, by + bh / 2 - y) > bh * 1.5
+            _lb.draw_box(self, st, lbx, [ext + (size, 0)], (x, y), target_abs=(x, y) if moved and lbx.pointer else None)
+            self.text(_lb.text_state(self, st, lbx), tx, ty, label, talign=0)
+        elif label:
             self.text(st, x + 5, y + st["tsize"] / 2 - 1, label, talign=0)
 
     def groundtrack(self, st, oid, start, dur, step):
@@ -1703,12 +1869,12 @@ class Interpreter:
         return value
 
     def draw3d(self, st, gid, pos, sc16, mode):
-        self._d3 = None
+        st.pop("dim_view", None)
         if st["hidden"]:
             return
         prims = self.scene.project(gid, st["rot3"], self._animation_3d, pos[0], pos[1], sc16 / 16,
                                    charge=self.budget.fuel.charge)
-        self._d3 = {"gid": gid, "pos": pos, "sc16": sc16, "rot3": tuple(st["rot3"]), "mode": mode}
+        st["dim_view"] = (self.scene.view_matrix(st["rot3"]), self.scene.camera[2], pos, sc16 / 16)
         m = st["m"]
         a = st["alpha"] / 255
         self.be.clips = st["clips"]
@@ -2128,7 +2294,7 @@ def render_png(doc, path=None, scale=1.0, size=None, templates=None, t=0.0, page
         raise
     if info is not None:
         info.update(links=it.links, pages=it.pages, incomplete=it.incomplete,
-                    warnings=it.warnings, notices=getattr(it, "notices", []))
+                    warnings=it.warnings, notices=getattr(it, "notices", []), extra_fields=it.extra_fields)
     if path:
         if be.surface is None:
             raise ValueError("the document has no canvas (no H chunk): nothing to write")

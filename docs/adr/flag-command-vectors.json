@@ -1,0 +1,107 @@
+{
+  "note": "Worked encodings for docs/adr/proposed-flag-command.md, using the decided ids (XOP 71, library 13, advisory bit 2^22). Not official spec/vectors. Sample stations are W1AW and K2XYZ, Newington CT, FN31pr only.",
+  "extension_id": 71,
+  "encoding": "XOP 0x0E, uleb(71), uleb(len), P, size, kind, code_u16be, optional revision",
+  "vectors": [
+    {
+      "name": "flag_us_origin",
+      "kind": 0,
+      "code": "US",
+      "x": 0,
+      "y": 0,
+      "size": 16,
+      "hex": "0E4706000010005553",
+      "comment": "Kind 0 national US at origin"
+    },
+    {
+      "name": "flag_us_offset",
+      "kind": 0,
+      "code": "US",
+      "x": 20,
+      "y": 30,
+      "size": 16,
+      "hex": "0E4706283C10005553",
+      "comment": "Kind 0 national US at (20, 30)"
+    },
+    {
+      "name": "flag_us_ct",
+      "kind": 2,
+      "code": "CT",
+      "x": 0,
+      "y": 0,
+      "size": 16,
+      "hex": "0E4706000010024354",
+      "comment": "Kind 2 Connecticut, for a Newington CT QSL"
+    },
+    {
+      "name": "flag_dxcc_291",
+      "kind": 1,
+      "code_u16": 291,
+      "x": 0,
+      "y": 0,
+      "size": 16,
+      "hex": "0E4706000010010123",
+      "comment": "Kind 1 DXCC 291, United States"
+    },
+    {
+      "name": "flag_ics_a",
+      "kind": 6,
+      "code_u16": 0,
+      "x": 0,
+      "y": 0,
+      "size": 16,
+      "hex": "0E4706000010060000",
+      "comment": "Kind 6 ICS letter A"
+    },
+    {
+      "name": "flag_checkered",
+      "kind": 7,
+      "code_u16": 1,
+      "x": 0,
+      "y": 0,
+      "size": 16,
+      "hex": "0E4706000010070001",
+      "comment": "Kind 7 checkered status flag"
+    },
+    {
+      "name": "flag_gale",
+      "kind": 8,
+      "code_u16": 2,
+      "x": 0,
+      "y": 0,
+      "size": 16,
+      "hex": "0E4706000010080002",
+      "comment": "Kind 8 NWS gale warning"
+    },
+    {
+      "name": "flag_white",
+      "kind": 9,
+      "code_u16": 1,
+      "x": 0,
+      "y": 0,
+      "size": 16,
+      "hex": "0E4706000010090001",
+      "comment": "Kind 9 white flag"
+    },
+    {
+      "name": "flag_unknown_code",
+      "kind": 0,
+      "code": "ZZ",
+      "x": 0,
+      "y": 0,
+      "size": 16,
+      "hex": "0E4706000010005A5A",
+      "comment": "Unknown ISO code: text fallback ZZ, do not reject"
+    },
+    {
+      "name": "flag_unknown_kind",
+      "kind": 250,
+      "code_u16": 1,
+      "x": 0,
+      "y": 0,
+      "size": 16,
+      "hex": "0E4706000010FA0001",
+      "comment": "Unknown kind: text fallback, do not reject"
+    }
+  ]
+}

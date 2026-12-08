@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Local HF rig library v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "sources",
+    "profiles"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "sources": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "profiles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "firmware",
+          "data_mode",
+          "hamlib_mode",
+          "audio_route",
+          "rig",
+          "hamlib_model",
+          "cat_defaults",
+          "ptt_methods",
+          "default_ptt",
+          "filter_hz",
+          "timeout_min_s",
+          "timeout_available",
+          "timeout_methods",
+          "stability",
+          "quirks",
+          "status",
+          "capture_sha256",
+          "sources"
+        ],
+        "properties": {
+          "firmware": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data_mode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hamlib_mode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "audio_route": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rig": {
+            "type": "string",
+            "minLength": 1
+          },
+          "hamlib_model": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "cat_defaults": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "ptt_methods": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "cat",
+                "dtr",
+                "rts",
+                "vox"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "default_ptt": {
+            "enum": [
+              null,
+              "cat",
+              "rts",
+              "dtr",
+              "vox"
+            ]
+          },
+          "filter_hz": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 2800
+          },
+          "timeout_min_s": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "timeout_available": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "timeout_methods": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "cat",
+                "rts",
+                "dtr",
+                "vox"
+              ]
+            }
+          },
+          "stability": {
+            "enum": [
+              null,
+              "digital",
+              "standard",
+              "cold718"
+            ]
+          },
+          "quirks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "enum": [
+              "measured",
+              "defaults, unqualified"
+            ]
+          },
+          "capture_sha256": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "sources": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "measured"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "capture_sha256": {
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

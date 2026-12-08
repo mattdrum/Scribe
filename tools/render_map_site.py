@@ -163,7 +163,10 @@ def proof(sid, stage, theme, size, wire, underlay, boxed=False):
             -1, ("STROKE", b.color(fieldicons.paint_for(sid, themes.get(theme))))
         )
     else:
-        mm.place(b, sid, x, y, size * D, theme, underlay=underlay, boxed=boxed)
+        mm.place(
+            b, sid, x, y, size * D, theme, underlay=underlay, boxed=boxed,
+            compact=size <= 13,
+        )
     return pixels(b)
 
 

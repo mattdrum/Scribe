@@ -1,4 +1,5 @@
 // Each audio block is one modem symbol at 8 kHz. Only decoded frames leave the worker.
+const LISTEN_RECORD = 24; // sizeof ScribeFmListen in modem_api.cc
 import { fetchBytes } from "../receive-input.mjs";
 
 let rx;
@@ -37,17 +38,33 @@ self.onmessage = async ({ data }) => {
         return;
       }
       const pcm = api.malloc(1440 * 2),
-        msg = api.malloc(200);
+        msg = api.malloc(200),
+        listen = api.scribe_fm_listen_events ? api.malloc(64 * 24) : 0;
       if (!pcm || !msg)
         throw Error("Insufficient memory for the FM receiver.");
-      rx = { api, modem, pcm, msg };
+      rx = { api, modem, pcm, msg, listen };
       postMessage("ready");
       return;
     }
     const { api, modem, pcm, msg } = rx;
     new Int16Array(api.memory.buffer, pcm, 1440).set(data);
-    if (!api.scribe_fm_rx(modem, pcm, data.length, msg, 1)) return;
+    const decoded = api.scribe_fm_rx(modem, pcm, data.length, msg, 1);
     const memory = new DataView(api.memory.buffer);
+    // Decoder observations (sync, failed preamble, ping) for the listen activity log.
+    const heard = [];
+    if (rx.listen) {
+      const n = api.scribe_fm_listen_events(modem, rx.listen, 64);
+      const bytes = new Uint8Array(api.memory.buffer);
+      for (let i = 0; i < n; i++) {
+        const at = rx.listen + i * LISTEN_RECORD;
+        heard.push({
+          listen: memory.getInt32(at, true),
+          call: new TextDecoder().decode(bytes.slice(at + 8, at + 24)).split("\0")[0].trim(),
+        });
+      }
+    }
+    if (heard.length) postMessage({ heard });
+    if (!decoded) return;
     const size = memory.getInt32(msg + 196, true);
     if (size < 1 || size > 170) return;
     const bytes = new Uint8Array(api.memory.buffer);

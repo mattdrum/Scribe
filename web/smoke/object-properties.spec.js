@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pickTool, openAdvanced } from "./tool-helper.mjs";
 import { readFileSync } from "node:fs";
 
 const rows = (page, op) => page.locator("#tree .node-line").filter({
@@ -16,6 +17,8 @@ async function openDiagram(page) {
   await page.goto("/");
   await page.locator('#samples [data-id="diagram"]').click();
   await expect(rows(page, "RRECT")).toHaveCount(4);
+  await page.locator("#mode").click();
+  await openAdvanced(page);
 }
 
 test("edit a selected station box, change one text colour, export and reopen", async ({ page }) => {
@@ -48,6 +51,7 @@ test("edit a selected station box, change one text colour, export and reopen", a
   await page.locator("#save").click();
   const bytes = readFileSync(await (await event).path());
   await page.locator("#file").setInputFiles({ name: "edited.sbrd", mimeType: "application/octet-stream", buffer: bytes });
+  await page.getByRole("button", {name:"Edit",exact:true}).click();
   await boxes.first().click();
   await expect(property(page, "Shape width")).toHaveValue("112");
   await expect(property(page, "Corner radius")).toHaveValue("4");
@@ -77,13 +81,14 @@ test("four shipped arrow references render in both directions and can be edited 
 test("a new ellipse exposes dimensions and rejects invalid radii from either selection route", async ({ page }) => {
   await page.goto("/");
   await page.locator("#new").click();
-  await page.locator('[data-tool="ellipse"]').click();
+  await pickTool(page, "ellipse");
   const view = page.locator("#view");
   await view.dragTo(view, { sourcePosition: { x: 65, y: 65 }, targetPosition: { x: 145, y: 120 } });
   const radius = property(page, "Horizontal radius");
   const old = await radius.inputValue();
   await set(page, "Horizontal radius", -2);
   expect(await radius.evaluate(input => input.validity.rangeUnderflow)).toBe(true);
+  await openAdvanced(page);
   await rows(page, "ELLIPSE").click();
   await expect(radius).toHaveValue(old);
   await set(page, "Horizontal radius", 33);

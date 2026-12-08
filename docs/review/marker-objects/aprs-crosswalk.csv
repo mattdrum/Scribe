@@ -1,0 +1,189 @@
+table,code,ascii_hex,source_code,meaning,disposition,scribe_key,canonical_key
+P,!,21,/!,Sheriff,generic APRS,aprs.p.21,wp.pin
+P,"""",22,"/""",Unassigned / available,unassigned,,
+P,#,23,/#,Digipeater,issued equivalent,wp.digipeater,wp.digipeater
+P,$,24,/$,Telephone,generic APRS,aprs.p.24,wp.pin
+P,%,25,/%,DX cluster,generic APRS,aprs.p.25,wp.pin
+P,&,26,/&,HF gateway,generic APRS,aprs.p.26,wp.pin
+P,',27,/',Light aircraft,generic APRS,aprs.p.27,wp.pin
+P,(,28,/(,Mobile satellite ground station,generic APRS,aprs.p.28,wp.pin
+P,),29,/),Accessible location,generic APRS,aprs.p.29,wp.pin
+P,*,2A,/*,Snowmobile,generic APRS,aprs.p.2a,wp.pin
+P,+,2B,/+,Red Cross,issued equivalent,wp.red_cross,wp.red_cross
+P,",",2C,"/,",Scout group,generic APRS,aprs.p.2c,wp.pin
+P,-,2D,/-,House,issued equivalent,wp.house,wp.house
+P,.,2E,/.,X Mark,issued equivalent,wp.x_mark,wp.x_mark
+P,/,2F,//,Dot,issued equivalent,wp.dot,wp.dot
+P,0,30,/0,Obsolete numbered circle,generic APRS,aprs.p.30,wp.pin
+P,1,31,/1,Unassigned / available,unassigned,,
+P,2,32,/2,Unassigned / available,unassigned,,
+P,3,33,/3,Unassigned / available,unassigned,,
+P,4,34,/4,Unassigned / available,unassigned,,
+P,5,35,/5,Unassigned / available,unassigned,,
+P,6,36,/6,Unassigned / available,unassigned,,
+P,7,37,/7,Unassigned / available,unassigned,,
+P,8,38,/8,Unassigned / available,unassigned,,
+P,9,39,/9,Unassigned / available,unassigned,,
+P,:,3A,/:,Fire,issued equivalent,wp.fire,wp.fire
+P,;,3B,/;,Tent,issued equivalent,wp.tent,wp.tent
+P,<,3C,/<,Motorcycle,generic APRS,aprs.p.3c,wp.pin
+P,=,3D,/=,Locomotive,generic APRS,aprs.p.3d,wp.pin
+P,>,3E,/>,Car,issued equivalent,wp.car,wp.car
+P,?,3F,/?,File server,generic APRS,aprs.p.3f,wp.pin
+P,@,40,/@,Forecast storm position,generic APRS,aprs.p.40,wp.pin
+P,A,41,/A,Aid Station,issued equivalent,wp.aid_station,wp.aid_station
+P,B,42,/B,Packet BBS,generic APRS,aprs.p.42,wp.pin
+P,C,43,/C,Canoe,generic APRS,aprs.p.43,wp.pin
+P,D,44,/D,Unassigned / available,unassigned,,
+P,E,45,/E,Eyeball,issued equivalent,wp.eyeball,wp.eyeball
+P,F,46,/F,Tractor,generic APRS,aprs.p.46,wp.pin
+P,G,47,/G,Grid,issued equivalent,wp.grid,wp.grid
+P,H,48,/H,Hotel,issued equivalent,wp.hotel,wp.hotel
+P,I,49,/I,IP radio station,generic APRS,aprs.p.49,wp.pin
+P,J,4A,/J,Unassigned / available,unassigned,,
+P,K,4B,/K,School,issued equivalent,wp.school,wp.school
+P,L,4C,/L,Computer user,generic APRS,aprs.p.4c,wp.pin
+P,M,4D,/M,Mac APRS client,generic APRS,aprs.p.4d,wp.pin
+P,N,4E,/N,Traffic system station,generic APRS,aprs.p.4e,wp.pin
+P,O,4F,/O,Balloon,issued equivalent,wp.balloon,wp.balloon
+P,P,50,/P,Police,issued equivalent,wp.police,wp.police
+P,Q,51,/Q,Unassigned / available,unassigned,,
+P,R,52,/R,Recreational vehicle,generic APRS,aprs.p.52,wp.pin
+P,S,53,/S,Space shuttle,generic APRS,aprs.p.53,wp.pin
+P,T,54,/T,Slow-scan television,generic APRS,aprs.p.54,wp.pin
+P,U,55,/U,Bus,generic APRS,aprs.p.55,wp.pin
+P,V,56,/V,Atv,issued equivalent,wp.atv,wp.atv
+P,W,57,/W,Weather service office,generic APRS,aprs.p.57,wp.pin
+P,X,58,/X,Helicopter,issued equivalent,wp.helicopter,wp.helicopter
+P,Y,59,/Y,Sailing yacht,generic APRS,aprs.p.59,wp.pin
+P,Z,5A,/Z,Windows APRS client,generic APRS,aprs.p.5a,wp.pin
+P,[,5B,/[,Person,issued equivalent,wp.person,wp.person
+P,\,5C,/\,Direction-finding station,generic APRS,aprs.p.5c,wp.pin
+P,],5D,/],Post office,generic APRS,aprs.p.5d,wp.pin
+P,^,5E,/^,Large aircraft,generic APRS,aprs.p.5e,wp.pin
+P,_,5F,/_,Weather,issued equivalent,wp.weather,wp.weather
+P,`,60,/`,Dish,issued equivalent,wp.dish,wp.dish
+P,a,61,/a,Ambulance,issued equivalent,wp.ambulance,wp.ambulance
+P,b,62,/b,Bicycle,issued equivalent,wp.bicycle,wp.bicycle
+P,c,63,/c,Command Post,issued equivalent,wp.command_post,wp.command_post
+P,d,64,/d,Fire department,generic APRS,aprs.p.64,wp.pin
+P,e,65,/e,Horse,generic APRS,aprs.p.65,wp.pin
+P,f,66,/f,Fire Truck,issued equivalent,wp.fire_truck,wp.fire_truck
+P,g,67,/g,Glider,generic APRS,aprs.p.67,wp.pin
+P,h,68,/h,Hospital,issued equivalent,wp.hospital,wp.hospital
+P,i,69,/i,Island activation,generic APRS,aprs.p.69,wp.pin
+P,j,6A,/j,Off-road vehicle,generic APRS,aprs.p.6a,wp.pin
+P,k,6B,/k,Truck,issued equivalent,wp.truck,wp.truck
+P,l,6C,/l,Laptop,generic APRS,aprs.p.6c,wp.pin
+P,m,6D,/m,Mic-E repeater,generic APRS,aprs.p.6d,wp.pin
+P,n,6E,/n,Packet node,generic APRS,aprs.p.6e,wp.pin
+P,o,6F,/o,Eoc,issued equivalent,wp.eoc,wp.eoc
+P,p,70,/p,Rover dog,generic APRS,aprs.p.70,wp.pin
+P,q,71,/q,Large map grid,generic APRS,aprs.p.71,wp.pin
+P,r,72,/r,Repeater,issued equivalent,wp.repeater,wp.repeater
+P,s,73,/s,Motor vessel,generic APRS,aprs.p.73,wp.pin
+P,t,74,/t,Truck stop,generic APRS,aprs.p.74,wp.pin
+P,u,75,/u,Articulated lorry,generic APRS,aprs.p.75,wp.pin
+P,v,76,/v,Van,generic APRS,aprs.p.76,wp.pin
+P,w,77,/w,Water,issued equivalent,wp.water,wp.water
+P,x,78,/x,Unix APRS client,generic APRS,aprs.p.78,wp.pin
+P,y,79,/y,Yagi,issued equivalent,wp.yagi,wp.yagi
+P,z,7A,/z,Unassigned / available,unassigned,,
+P,{,7B,/{,Unassigned / available,unassigned,,
+P,|,7C,/|,Stream switch,nongeographic,,
+P,},7D,/},Unassigned / available,unassigned,,
+P,~,7E,/~,Stream switch,nongeographic,,
+A,!,21,\!,Emergency,generic APRS,aprs.a.21,wp.pin
+A,"""",22,"\""",Unassigned / available,unassigned,,
+A,#,23,\#,Overlay digipeater,generic APRS,aprs.a.23,wp.pin
+A,$,24,\$,Bank or ATM,generic APRS,aprs.a.24,wp.pin
+A,%,25,\%,Power plant,generic APRS,aprs.a.25,wp.pin
+A,&,26,\&,Internet gateway,generic APRS,aprs.a.26,wp.pin
+A,',27,\',Crash or incident,generic APRS,aprs.a.27,wp.pin
+A,(,28,\(,Cloud cover,generic APRS,aprs.a.28,wp.pin
+A,),29,\),Fire observation satellite,generic APRS,aprs.a.29,wp.pin
+A,*,2A,\*,Unassigned / available,unassigned,,
+A,+,2B,\+,Church,generic APRS,aprs.a.2b,wp.pin
+A,",",2C,"\,",Scout group (alternate),generic APRS,aprs.a.2c,wp.pin
+A,-,2D,\-,Home with overlay,generic APRS,aprs.a.2d,wp.pin
+A,.,2E,\.,Uncertain location,generic APRS,aprs.a.2e,wp.pin
+A,/,2F,\/,Destination,generic APRS,aprs.a.2f,wp.pin
+A,0,30,\0,Voice link node,generic APRS,aprs.a.30,wp.pin
+A,1,31,\1,Unassigned / available,unassigned,,
+A,2,32,\2,Unassigned / available,unassigned,,
+A,3,33,\3,Unassigned / available,unassigned,,
+A,4,34,\4,Unassigned / available,unassigned,,
+A,5,35,\5,Unassigned / available,unassigned,,
+A,6,36,\6,Unassigned / available,unassigned,,
+A,7,37,\7,Unassigned / available,unassigned,,
+A,8,38,\8,Wireless network node,generic APRS,aprs.a.38,wp.pin
+A,9,39,\9,Fuel,issued equivalent,wp.fuel,wp.fuel
+A,:,3A,\:,Unassigned / available,unassigned,,
+A,;,3B,\;,Park,generic APRS,aprs.a.3b,wp.pin
+A,<,3C,\<,Weather advisory,generic APRS,aprs.a.3c,wp.pin
+A,=,3D,\=,Unassigned / available,unassigned,,
+A,>,3E,\>,Overlay vehicle,generic APRS,aprs.a.3e,wp.pin
+A,?,3F,\?,Information kiosk,generic APRS,aprs.a.3f,wp.pin
+A,@,40,\@,Tropical cyclone,generic APRS,aprs.a.40,wp.pin
+A,A,41,\A,Overlay box,generic APRS,aprs.a.41,wp.pin
+A,B,42,\B,Unassigned / available,unassigned,,
+A,C,43,\C,Coast Guard,generic APRS,aprs.a.43,wp.pin
+A,D,44,\D,Supply depot,generic APRS,aprs.a.44,wp.pin
+A,E,45,\E,Smoke,generic APRS,aprs.a.45,wp.pin
+A,F,46,\F,Unassigned / available,unassigned,,
+A,G,47,\G,Unassigned / available,unassigned,,
+A,H,48,\H,Haze and hazards,generic APRS,aprs.a.48,wp.pin
+A,I,49,\I,Rain shower,generic APRS,aprs.a.49,wp.pin
+A,J,4A,\J,Unassigned / available,unassigned,,
+A,K,4B,\K,Handheld radio,generic APRS,aprs.a.4b,wp.pin
+A,L,4C,\L,Lighthouse,generic APRS,aprs.a.4c,wp.pin
+A,M,4D,\M,Military auxiliary radio,generic APRS,aprs.a.4d,wp.pin
+A,N,4E,\N,Navigation buoy,generic APRS,aprs.a.4e,wp.pin
+A,O,4F,\O,Overlay balloon,generic APRS,aprs.a.4f,wp.pin
+A,P,50,\P,Parking,issued equivalent,wp.parking,wp.parking
+A,Q,51,\Q,Earthquake,source alias,aprs.a.51,incident.iab
+A,R,52,\R,Food,issued equivalent,wp.food,wp.food
+A,S,53,\S,Satellite,generic APRS,aprs.a.53,wp.pin
+A,T,54,\T,Thunderstorm,generic APRS,aprs.a.54,wp.pin
+A,U,55,\U,Sunny,generic APRS,aprs.a.55,wp.pin
+A,V,56,\V,VORTAC navigation beacon,generic APRS,aprs.a.56,wp.pin
+A,W,57,\W,Weather service site with overlay,generic APRS,aprs.a.57,wp.pin
+A,X,58,\X,Pharmacy,generic APRS,aprs.a.58,wp.pin
+A,Y,59,\Y,Radio device,generic APRS,aprs.a.59,wp.pin
+A,Z,5A,\Z,Unassigned / available,unassigned,,
+A,[,5B,\[,Wall cloud,generic APRS,aprs.a.5b,wp.pin
+A,\,5C,\\,Overlay GPS,generic APRS,aprs.a.5c,wp.pin
+A,],5D,\],Unassigned / available,unassigned,,
+A,^,5E,\^,Overlay aircraft,generic APRS,aprs.a.5e,wp.pin
+A,_,5F,\_,Overlay weather station,generic APRS,aprs.a.5f,wp.pin
+A,`,60,\`,Rain,generic APRS,aprs.a.60,wp.pin
+A,a,61,\a,Radio organization,generic APRS,aprs.a.61,wp.pin
+A,b,62,\b,Unassigned / available,unassigned,,
+A,c,63,\c,Emergency communications group,generic APRS,aprs.a.63,wp.pin
+A,d,64,\d,DX spot,generic APRS,aprs.a.64,wp.pin
+A,e,65,\e,Sleet,generic APRS,aprs.a.65,wp.pin
+A,f,66,\f,Funnel cloud,generic APRS,aprs.a.66,wp.pin
+A,g,67,\g,Gale warning flags,generic APRS,aprs.a.67,wp.pin
+A,h,68,\h,Shop,generic APRS,aprs.a.68,wp.pin
+A,i,69,\i,Point of interest,generic APRS,aprs.a.69,wp.pin
+A,j,6A,\j,Work zone,generic APRS,aprs.a.6a,wp.pin
+A,k,6B,\k,Special vehicle,generic APRS,aprs.a.6b,wp.pin
+A,l,6C,\l,Area object,generic APRS,aprs.a.6c,wp.pin
+A,m,6D,\m,Value display,generic APRS,aprs.a.6d,wp.pin
+A,n,6E,\n,Overlay triangle,generic APRS,aprs.a.6e,wp.pin
+A,o,6F,\o,Small circle,generic APRS,aprs.a.6f,wp.pin
+A,p,70,\p,Unassigned / available,unassigned,,
+A,q,71,\q,Unassigned / available,unassigned,,
+A,r,72,\r,Restroom,issued equivalent,wp.restroom,wp.restroom
+A,s,73,\s,Overlay vessel,generic APRS,aprs.a.73,wp.pin
+A,t,74,\t,Tornado,generic APRS,aprs.a.74,wp.pin
+A,u,75,\u,Overlay truck,generic APRS,aprs.a.75,wp.pin
+A,v,76,\v,Overlay van,generic APRS,aprs.a.76,wp.pin
+A,w,77,\w,Flooding,generic APRS,aprs.a.77,wp.pin
+A,x,78,\x,Road obstruction,source alias,aprs.a.78,incident.aaq
+A,y,79,\y,Storm spotter,generic APRS,aprs.a.79,wp.pin
+A,z,7A,\z,Shelter,issued equivalent,wp.shelter,wp.shelter
+A,{,7B,\{,Unassigned / available,unassigned,,
+A,|,7C,\|,Stream switch,nongeographic,,
+A,},7D,\},Unassigned / available,unassigned,,
+A,~,7E,\~,Stream switch,nongeographic,,

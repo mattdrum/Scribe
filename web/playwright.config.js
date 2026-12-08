@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./smoke",
   timeout: 60000,
-  globalTimeout: 4 * 60 * 1000,
+  globalTimeout: 12 * 60 * 1000,
   workers: 1,
   reporter: "line",
   use: {
@@ -12,7 +12,7 @@ export default defineConfig({
     navigationTimeout: 30000,
     launchOptions: {
       timeout: 60000,
-      args: ["--no-sandbox", "--disable-dev-shm-usage"],
+      args: ["--no-sandbox", "--disable-dev-shm-usage", "--disable-features=FileSystemAccessAPI,FileSystemAccessLocal"],
     },
   },
   webServer: [{

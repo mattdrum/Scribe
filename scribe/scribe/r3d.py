@@ -124,10 +124,10 @@ class Scene:
         yaw, pitch, _dist = self.camera
         return mm(mm(rotm(pitch, 0, 0), rotm(0, -yaw, 0)), rotm(*root_rot))
 
-    def to_screen(self, M, p, cx, cy, scale):
+    def to_screen(self, M, p, cx, cy, scale, *, distance=None):
         """one model-space point -> (screen x, screen y, view depth) with the same projection as `project`"""
         q = mv(M, p)
-        dist = self.camera[2]
+        dist = self.camera[2] if distance is None else distance
         if dist:
             k = dist / max(dist + q[2], 1e-3)
             return (cx + scale * q[0] * k, cy - scale * q[1] * k, q[2])

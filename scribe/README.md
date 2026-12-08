@@ -58,7 +58,7 @@ From the repository root, activate a Python 3.12+ virtual environment and run `p
 * `spline_bench.py`: the same curves in every spline form
 * `measure.py`, `report.py`: regenerate all numbers, `results.md` and the chart
 * `scribe.py`: CLI (`encode in.svg out.sbrd [--robust|--compress dict]`, `pack in.sbrd out.sbrd --robust`,
-  `render [--page N] [--best-effort]`, `svg`, `dump`, `disasm`, `asm`, `info`, `gpx2sbrd`, `sbrd2gpx`, `kml2sbrd`, `sbrd2kml`, `qr`, `qr-decode`; `vr1.py` is a shim for the old name)
+  `render [--page N] [--best-effort]`, `svg`, `dump`, `disasm`, `asm`, `info`, `gpx2sbrd`, `sbrd2gpx`, `kml2sbrd`, `sbrd2kml`, `geo2sbrd`, `qr`, `qr-decode`; `vr1.py` is a shim for the old name)
 * `tests/`: round-trip and robustness tests (`python -m pytest -q tests`)
 
 ## Run

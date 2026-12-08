@@ -25,10 +25,27 @@ export function showDrawingText(section, text) {
   }
 }
 
+// A rendered SVG names its gradients, patterns and clips g0, g1 and so on. Two copies on one
+// page share those names, and a copy inside a hidden panel then wins the lookup and paints
+// nothing. Give each copy its own names.
+export function isolateSvgIds(svg, scope) {
+  const ids = [...String(svg).matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+  if (!ids.length) return svg;
+  const map = new Map(ids.map(id => [id, `${scope}-${id}`]));
+  const re = /\bid="([^"]+)"|url\(#([^)\s]+)\)|href="#([^"]+)"/g;
+  return String(svg).replace(re, (all, a, b, c) => {
+    const key = a ?? b ?? c;
+    const next = map.get(key);
+    if (!next) return all;
+    return a != null ? `id="${next}"` : b != null ? `url(#${next})` : `href="#${next}"`;
+  });
+}
+
 let activeReview = null;
 export function reviewTransmission({bytes, text, call, mode, action, sourceName, originalText = "", formReview = false}, viewOf) {
-  if (activeReview) return Promise.resolve(false);
   const section = $("send-review"), trigger = document.activeElement;
+  // A new request cancels the previous one. Confirmation belongs to this review alone.
+  activeReview?.(false);
   const chat = !bytes && trigger?.closest("[data-monitor=threads]");
   const pane = chat || document.querySelector(".desk-composer") || $("radio") || document.querySelector("main.app-shell");
   const render = page => viewOf(bytes, page);
@@ -43,10 +60,10 @@ export function reviewTransmission({bytes, text, call, mode, action, sourceName,
     : "Some characters may be missing from a reader’s display font. The document includes the original text.";
   textPanel.querySelector("details").open = formReview;
   const picture = $("review-picture"), pages = $("review-pages");
-  picture.innerHTML = view?.svg || "";
+  picture.innerHTML = isolateSvgIds(view?.svg || "", "review");
   pages.replaceChildren(...(view?.pages || []).map((p,i) => new Option("Page " + (i+1) + (p.title ? " · "+p.title : ""),p.page)));
   pages.hidden = pages.options.length < 2;
-  pages.onchange = () => { picture.innerHTML = render(Number(pages.value)).svg; };
+  pages.onchange = () => { picture.innerHTML = isolateSvgIds(render(Number(pages.value)).svg, "review"); };
   $("review-confirm").textContent = action === "Simulate send" ? "Confirm simulated send" :
     action === "Play bulletin" ? "Confirm playback" : "Confirm send";
   pane.append(section);

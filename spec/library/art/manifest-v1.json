@@ -1,0 +1,26 @@
+{
+  "format": "scribe-art-library",
+  "version": 1,
+  "title": "App-bundled art library",
+  "note": "Unsigned and app-bundled only. Update the app to change the artwork. These entries are not V1 symbol IDs and are not part of dictionary 7.",
+  "items": [
+    {
+      "name": "scribe_logo",
+      "label": "SCRIBE logo",
+      "size": [
+        128,
+        128
+      ],
+      "file": "starter/art/scribe_logo.sbrd"
+    },
+    {
+      "name": "quill_logo",
+      "label": "QUILL logo",
+      "size": [
+        128,
+        128
+      ],
+      "file": "starter/art/quill_logo.sbrd"
+    }
+  ]
+}

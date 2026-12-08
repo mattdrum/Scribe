@@ -1,0 +1,50 @@
+import {_android, expect} from "@playwright/test";
+import {readFileSync} from "node:fs";
+import {exerciseYagi} from "./animation-mode.mjs";
+import {checkFormPaper} from "./form-readability.mjs";
+import {exercisePackagedCards, openSiteExample} from "./card-controls.mjs";
+
+// Save through the editor's Save button and capture the bytes from the
+// editor's "scribe:save" event (on Android the Tauri invoke cannot be patched).
+async function savedBytes(page) {
+  await page.evaluate(() => {
+    window.__scribeSaved = null;
+    if (window.__scribeSaveHooked) return;
+    window.__scribeSaveHooked = true;
+    window.addEventListener("scribe:save", e => {
+      if (!/\.sbrd$/i.test(e.detail?.name || "")) return;
+      // Keep the bytes and skip the native document picker, which would cover the WebView.
+      e.preventDefault();
+      window.__scribeSaved = Array.from(e.detail.bytes);
+    });
+  });
+  await page.locator("#save").click();
+  await expect.poll(() => page.evaluate(() => window.__scribeSaved !== null)).toBe(true);
+  return Buffer.from(await page.evaluate(() => window.__scribeSaved));
+}
+
+const [device] = await _android.devices({omitDriverInstall:true});
+try {
+  const webview = await device.webView({pkg:"org.scribe.viewer"}, {timeout:60000});
+  const page = await webview.page();
+  // The redesigned editor's New control is #new (the old Workspace app used #newdoc).
+  await expect(page.locator("#new, #newdoc").first()).toBeEnabled({timeout:60000});
+  const base = new URL("./", page.url()).href;
+  // Open the Yagi from the editor's Examples list; a cold WebView may need a retry.
+  const edit = page.getByRole("button", {name:"Edit", exact:true});
+  for (let attempt = 1; ; attempt++) {
+    await openSiteExample(page, "model_yagi").catch(() => {});
+    if (await edit.isVisible({timeout:0}).catch(() => false)) break;
+    try { await expect(edit).toBeVisible({timeout:20000}); break; }
+    catch (err) { if (attempt >= 3) throw err; console.log(`Yagi example not shown yet (attempt ${attempt}); reopening.`); }
+  }
+  const original = readFileSync(new URL("../../app/web/examples/model_yagi/model_yagi.sbrd", import.meta.url));
+  const save = () => savedBytes(page);
+  const edited = await exerciseYagi(page, {surface:"#picture svg.recv", bytes:original, save});
+  expect(edited).not.toEqual(original);
+  await exercisePackagedCards(page, base, {site:true});
+  await checkFormPaper(page);
+  console.log("Android System WebView passed Yagi interpolation, editing, receipt identity, playback and form readability.");
+} finally {
+  await device.close();
+}

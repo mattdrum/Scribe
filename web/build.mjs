@@ -3,9 +3,10 @@
 
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { cpSync, copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { stampDist } from "./stamp-assets.mjs";
 
 const web = fileURLToPath(new URL(".", import.meta.url));
 const root = join(web, "..");
@@ -64,23 +65,37 @@ for (const name of readdirSync(join(dist, "pkg"))) {
   if (name.endsWith(".d.ts") || name === "package.json") rmSync(join(dist, "pkg", name));
 }
 
-for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "basemap.json", "site.css", "app.js", "qso-cards.js", "schematic-inspector.js", "circuit-editor.js", "animation.js", "core.js"]) {
+// Ship the app's Night Field exports with the same relative paths online and offline.
+cpSync(join(web, "icons"), join(dist, "icons"), {recursive:true});
+cpSync(join(web, "startup"), join(dist, "startup"), {recursive:true});
+mkdirSync(join(dist, "media"));
+copyFileSync(join(web, "media/scribe-social-wide.png"), join(dist, "media/scribe-social-wide.png"));
+copyFileSync(join(web, "media/scribe-quill-lockup.png"), join(dist, "media/scribe-quill-lockup.png"));
+
+for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "manifest.webmanifest", "favicon.ico", "icon.svg", "apple-touch-icon.png", "basemap.json", "site.css", "app.js", "qso-cards.js", "schematic-inspector.js", "circuit-editor.js", "op-inserter.js", "document-colors.js", "animation.js", "core.js", "outline-fonts.js", "map-tools.mjs", "table-tools.mjs", "map-places.json", "library-catalog.json", "snap-geometry.mjs", "snap-targets.mjs", "snap-engine.mjs", "editor-snap.mjs", "coord-units.mjs", "snap-ui.mjs"]) {
   copyFileSync(join(web, name), join(dist, name));
 }
+if (existsSync(join(web, "library-catalog"))) cpSync(join(web, "library-catalog"), join(dist, "library-catalog"), {recursive:true});
 
-for (const asset of ["appearance.css", "appearance.js", "quill-monitor.css", "quill-monitor.mjs", "quill-replay.mjs", "send-review.mjs", "station.mjs", "audio.js"]) {
+for (const asset of ["appearance.css", "form-entry.css", "animation-pane.css", "animation-pane.mjs", "appearance.js", "quill-monitor.css", "quill-monitor.mjs", "quill-replay.mjs", "send-review.mjs", "station.mjs", "audio.js", "card-playback.mjs", "button-help.mjs"]) {
   copyFileSync(join(root, "app/web", asset), join(dist, asset));
 }
-mkdirSync(join(dist, "examples/qsl_card"), {recursive:true});
-copyFileSync(join(root, "app/web/examples/qsl_card/qsl_card.sbrd"), join(dist, "examples/qsl_card/qsl_card.sbrd"));
+// Examples gallery and custom forms, shared with the app/web Workspace.
+cpSync(join(root, "app/web/examples"), join(dist, "examples"), {recursive:true});
+for (const name of ["custom-forms.html", "custom-forms.css", "custom-forms.mjs", "custom-form-model.mjs", "form-bulletin.mjs", "response-store.mjs", "saved-library.mjs", "shell.css"]) {
+  copyFileSync(join(root, "app/web", name), join(dist, name));
+}
 copyFileSync(join(root, "app/web/pages.mjs"), join(dist, "pages.mjs"));
-for (const name of ["editor-model.mjs","document-session.mjs","form-entry.mjs","form-record.mjs","signature-dialog.mjs","placement-properties.mjs"]) {
+for (const name of ["listen-activity.mjs","shape-tools.mjs","editor-model.mjs","document-session.mjs","form-entry.mjs","form-record.mjs","signature-dialog.mjs","placement-properties.mjs"]) {
   copyFileSync(join(root,"app/web",name),join(dist,name));
 }
 writeFileSync(join(dist,"model.js"),'export * from "./editor-model.mjs";\n');
 copyFileSync(join(root, "app/web/receive-input.mjs"), join(dist, "receive-input.mjs"));
 copyFileSync(join(root, "app/web/basemap.js"), join(dist, "basemap.js"));
 
+cpSync(join(root,"app/web/freehand"),join(dist,"freehand"),{recursive:true});
+// App-bundled art library (unsigned logos, not V1 symbols) for the Library browser.
+cpSync(join(root,"app/web/starter/art"),join(dist,"starter/art"),{recursive:true});
 cpSync(join(root, "app/web/radio"), join(dist, "radio"), {recursive: true});
 
 const catalog = JSON.parse(readFileSync(join(web, "samples.json"), "utf8"));
@@ -98,6 +113,9 @@ const published = catalog.map((item) => {
   };
 });
 writeFileSync(join(dist, "samples", "catalog.json"), JSON.stringify(published, null, 2));
+
+// Stamp every local script, stylesheet, import and data fetch with the build hash, then precache.
+console.log(`ASSET_VERSION=${stampDist(dist)}`);
 
 // Precache only shipped assets. Optional detail tiles are managed separately.
 const files = readdirSync(dist, { recursive: true }).filter(name =>

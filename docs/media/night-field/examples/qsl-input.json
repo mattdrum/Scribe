@@ -1,0 +1,17 @@
+{
+  "template": 4,
+  "theme": 1,
+  "by_ref": false,
+  "slots": {
+    "call": "N0SIM",
+    "their_call": "N1SIM",
+    "qth": "Lantern Ridge",
+    "date": "2026-12-05",
+    "utc": "1540Z",
+    "band": "40 m",
+    "mode": "USB",
+    "rst_s": "59",
+    "rst_r": "59",
+    "greeting": "EXERCISE CONTACT"
+  }
+}

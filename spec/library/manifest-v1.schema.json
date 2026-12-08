@@ -1,0 +1,314 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SCRIBE V1 template-library manifest",
+  "description": "Use the profile selected by the installed application. A JSON document alone cannot establish provenance or signature validity.",
+  "$defs": {
+    "appBundledAlpha": {
+      "$ref": "#",
+      "not": { "required": ["keys"] },
+      "description": "Unsigned inventory from the installed alpha bundle. The detached signature is absent."
+    },
+    "signedMaster": {
+      "$ref": "#",
+      "required": ["keys"],
+      "description": "Master update for a release with pinned keys. Verify the detached Ed25519 signature over the exact manifest bytes."
+    }
+  },
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "scribe-template-library"
+    },
+    "manifest_version": {
+      "const": 1
+    },
+    "pack_id": {
+      "const": 1
+    },
+    "lib_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "dictionary_id": {
+      "const": 7
+    },
+    "dictionary_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hash": {
+            "type": "object",
+            "properties": {
+              "alg": {
+                "const": 1
+              },
+              "digest": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "alg",
+              "digest"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "path",
+          "size",
+          "hash"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "objects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hash": {
+            "type": "object",
+            "properties": {
+              "alg": {
+                "const": 1
+              },
+              "digest": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "alg",
+              "digest"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "enum": [
+              "current",
+              "deprecated",
+              "withdrawn"
+            ]
+          },
+          "scope": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "family": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fallback": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "version",
+          "size",
+          "hash"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "keys": {
+      "type": "object",
+      "properties": {
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "primary": {
+          "type": "object",
+          "properties": {
+            "alg": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            },
+            "public_key": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "alg",
+            "id",
+            "public_key"
+          ],
+          "additionalProperties": false
+        },
+        "backup": {
+          "type": "object",
+          "properties": {
+            "alg": {
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            },
+            "public_key": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "alg",
+            "id",
+            "public_key"
+          ],
+          "additionalProperties": false
+        },
+        "rollovers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "enum": [
+                  "primary",
+                  "backup"
+                ]
+              },
+              "from": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{16}$"
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{16}$"
+              }
+            },
+            "required": [
+              "role",
+              "from",
+              "to"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "revocations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{16}$"
+              },
+              "date": {
+                "type": "string",
+                "format": "date"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "date",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "endorsements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pack_id": {
+                "type": "integer",
+                "minimum": 64,
+                "maximum": 4095
+              },
+              "key": {
+                "type": "object",
+                "properties": {
+                  "alg": {
+                    "const": 1
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{16}$"
+                  },
+                  "public_key": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "alg",
+                  "id",
+                  "public_key"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "pack_id",
+              "key"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "sequence",
+        "primary",
+        "backup",
+        "rollovers",
+        "revocations",
+        "endorsements"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "format",
+    "manifest_version",
+    "pack_id",
+    "lib_version",
+    "dictionary_id",
+    "dictionary_version",
+    "files",
+    "objects"
+  ],
+  "additionalProperties": false
+}

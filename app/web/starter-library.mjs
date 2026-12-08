@@ -101,7 +101,7 @@ export function bindStarterLibrary(manifest, coreApi) {
       ...rows.map(row => new Option((row.favorite ? "★ " : "") + row.name, row.id)));
     picker.value = id;
     picker.closest(".preset-bar").hidden = rows.length === 0;
-    $("remove-preset").hidden = !picker.value;
+    $("remove-preset").disabled = !picker.value;
     $("pin-preset").setAttribute("aria-pressed", Boolean(rows.find(row => row.id === id)?.favorite));
   }
   function filterTemplates(selected) {

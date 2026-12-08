@@ -280,7 +280,7 @@ test("web chat plays only after review and the packaged receiver decodes the ori
     };
   }, pcm);
   await rx.getByRole("button", {name:"Listen", exact:true}).tap();
-  await expect(rx.locator("#rx-status")).toContainText("Listening for SCRIBE");
+  await expect(rx.locator("#rx-status")).toContainText(/^Listening (on|for SCRIBE)/);
   await rx.evaluate(() => window.playFixture());
   await expect(rx.locator("#fm-text-log")).toContainText("Field team ready", {timeout:15000});
   await rx.getByRole("button", {name:"Stop listening"}).tap();

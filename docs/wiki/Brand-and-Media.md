@@ -1,6 +1,6 @@
 # Brand and media
 
-Night Field is the shared visual identity for SCRIBE and QUILL. Use the SCRIBE mark for the document format and viewer, the QUILL mark for the radio mode and modem, and the joint lockup only when both projects are represented. Use supplied size exports rather than alternate designs. Startup art is distinct from the demonstration showcase: one product name and a short description, without a gallery or forced wait.
+Night Field is the shared visual identity for SCRIBE and QUILL. Use the SCRIBE mark for the document format and viewer, the QUILL mark for the radio mode and modem, and the joint lockup only when both projects are represented. Use supplied size exports rather than alternate designs. The editor can also insert the official marks from the app-bundled [art library](https://github.com/mattdrum/Scribe/blob/main/spec/library/art/README.md). Startup art is distinct from the demonstration showcase: one product name and a short description, without a gallery or forced wait.
 
 The full showcase is a SCRIBE drawing. The map tile depicts the standalone route example, rendered with the receiver’s Natural Earth basemap. See [examples](Samples-Gallery) for practice files and [About and credits](About) for attribution.
 

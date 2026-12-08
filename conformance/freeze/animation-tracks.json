@@ -1,0 +1,115 @@
+{
+  "canvas": [48, 28],
+  "ticks": [0, 10, 30, 50, 90, 110, 120],
+  "notices": [],
+  "frames": {
+    "static": {
+      "translation": [0, 0],
+      "rgb_sha256": "5bdf805f584932be2acf53792a08584696d4ef78bdf83efd52f8da647335f851"
+    },
+    "quarter_translation": {
+      "translation": [2, 1],
+      "rgb_sha256": "e9fefb96c6621250d589f0a05170a556738205db0024d751b56abf4a02481381"
+    },
+    "half_translation": {
+      "translation": [4, 2],
+      "rgb_sha256": "2e731266e4f284e197d84c2a339d486c60cad0b4441247535f85f99c7e5836cf"
+    },
+    "full_translation": {
+      "translation": [8, 4],
+      "rgb_sha256": "80fdd9a80940cb3ab6a250b11f04f74f0660ebbfbd700fa69fe1404283766417"
+    }
+  },
+  "cards": [
+    {
+      "name": "color",
+      "stream_hex": "0104014809301c022110b42878a0fb1741108296010a0083010901030a2228172810cebf44240070800100001005110034060605031000110d1204170040020e41140041000c5002817143b0440a01100a110034462408053b6a",
+      "tracks": [
+        {
+          "property": 9,
+          "ease": 1,
+          "keys": [
+            [10, 17],
+            [50, 5],
+            [90, 13]
+          ]
+        }
+      ],
+      "expected_frames": ["static", "static", "static", "static", "static", "static", "static"]
+    },
+    {
+      "name": "reveal",
+      "stream_hex": "0104014809301c022110b42878a0fb1741158296010a0083010a82040a0028800228fe0114fd03ff9044240070800100001005110034060605031000110d1204170040020e41140041000c5002817143b0440a01100a110034462408053b6a",
+      "tracks": [
+        {
+          "property": 10,
+          "ease": 130,
+          "keys": [
+            [10, 0],
+            [50, 128],
+            [90, 255],
+            [110, 0]
+          ]
+        }
+      ],
+      "expected_frames": ["static", "static", "static", "static", "static", "static", "static"]
+    },
+    {
+      "name": "mixed",
+      "stream_hex": "0104014809301c022110b42878a0fb1741328296010a0083010000020a00501083010900030a222817281083010a01040a0028800228fe0114fd0383010100020a0050087e5244240070800100001005110034060605031000110d1204170040020e41140041000c5002817143b0440a01100a110034462408053b6a",
+      "tracks": [
+        {
+          "property": 0,
+          "ease": 0,
+          "keys": [
+            [10, 0],
+            [90, 8]
+          ]
+        },
+        {
+          "property": 9,
+          "ease": 0,
+          "keys": [
+            [10, 17],
+            [50, 5],
+            [90, 13]
+          ]
+        },
+        {
+          "property": 10,
+          "ease": 1,
+          "keys": [
+            [10, 0],
+            [50, 128],
+            [90, 255],
+            [110, 0]
+          ]
+        },
+        {
+          "property": 1,
+          "ease": 0,
+          "keys": [
+            [10, 0],
+            [90, 4]
+          ]
+        }
+      ],
+      "expected_frames": ["static", "static", "quarter_translation", "half_translation", "full_translation", "full_translation", "full_translation"]
+    },
+    {
+      "name": "unassigned",
+      "stream_hex": "0104014809301c022110b42878a0fb1741108296010a008301ff02020081015a8204893b44240070800100001005110034060605031000110d1204170040020e41140041000c5002817143b0440a01100a110034462408053b6a",
+      "tracks": [
+        {
+          "property": 255,
+          "ease": 2,
+          "keys": [
+            [0, -65],
+            [90, 192]
+          ]
+        }
+      ],
+      "expected_frames": ["static", "static", "static", "static", "static", "static", "static"]
+    }
+  ]
+}

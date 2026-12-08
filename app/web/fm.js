@@ -2,6 +2,7 @@
 // Airtime here matches app/fm/src/airtime.rs (SPEC §33).
 
 import { MAX_INPUT_BYTES, checkBase64Size, readBase64Bytes } from "./receive-input.mjs";
+import { createListenActivity } from "./listen-activity.mjs";
 
 const $ = (id) => document.getElementById(id);
 const SYMBOL = 0.18;
@@ -15,8 +16,11 @@ let shot = false;
 let shotView = "tx";
 
 
-let reviewSend, getDocumentBytes;
-export function bind(open, review, getBytes) {
+let reviewSend, getDocumentBytes, canSend;
+let activity = null;
+let listenSeq = 0;
+export function bind(open, review, getBytes, validCard) {
+  canSend = validCard;
   getDocumentBytes = getBytes;
   reviewSend = review;
   openBytes = open;
@@ -28,8 +32,10 @@ export function bind(open, review, getBytes) {
   $("fm-text-send").onclick = () => sendText();
   $("fm-tone").onclick = () => tone();
   $("fm-listen").onclick = () => toggleListen();
+  activity = createListenActivity($("listen-activity-slot"), { status: $("fm-status") });
   $("fm-end").onclick = () => endSession();
   const q = new URLSearchParams(location.search);
+  $("fm-text").addEventListener("input", refresh);
   shot = q.get("fmshot") === "1";
   shotView = q.get("fmview") || "tx";
   const saved = localStorage.getItem("scribe-fm-call");
@@ -89,6 +95,10 @@ function refresh() {
   localStorage.setItem("scribe-fm-call", callsign());
   let a = null;
   try { a = estimate(); } catch (e) { a = null; }
+  $("fm-send").disabled = !a || !canSend() || !callsign() || a.data > 64;
+  $("fm-send").dataset.reason = !a || !canSend() ? "Open a valid card" : !callsign() ? "Enter your callsign" : "The card exceeds 64 data frames";
+  $("fm-text-send").disabled = !callsign() || !$("fm-text").value.trim() || new TextEncoder().encode($("fm-text").value).length > 170;
+  $("fm-listen").disabled = !listening && !callsign();
   const path = $("fm-path").value === "cable"
     ? "Cable or Digirig: set that USB device as the system sound input and output. The radio still keys by VOX."
     : "Phone against the radio: speaker to mic, mic to speaker.";
@@ -146,6 +156,7 @@ async function sendText() {
     status(await invoke("transmit_text", {callsign: call, text, leadS, cw}));
     chatMessage(call + " (you)", text);
     if ($("fm-text").value === text) $("fm-text").value = "";
+    refresh();
   } catch (e) { status(e.message || String(e)); }
 }
 
@@ -166,6 +177,7 @@ async function toggleListen() {
   try {
     status(await invoke("start_listen", { callsign: callsign(), cw: opts().cw }));
     listening = true;
+    activity?.show();
     $("fm-listen").textContent = "Stop listening";
     startPoll();
   } catch (e) { status(e.message || String(e)); }
@@ -198,6 +210,12 @@ async function poll() {
   bar.style.width = Math.round((out.level || 0) * 100) + "%";
   $("fm-frames").textContent = out.frames || "frames —";
   if (out.waterfall) drawRow(out.waterfall);
+  if (Array.isArray(out.listen)) {
+    const fresh = out.listen.filter(ev => ev.seq > listenSeq);
+    if (fresh.length) listenSeq = fresh[fresh.length - 1].seq;
+    if (fresh.length || out.listenStatus) activity?.add(fresh, out.listenStatus, out.listenProgress);
+    if (fresh.length || out.listenStatus) activity?.show();
+  }
   if (listening && out.listening === false) {
     listening = false;
     $("fm-listen").textContent = "Listen";

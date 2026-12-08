@@ -55,7 +55,7 @@ def spectra(writer):
             )
 
 
-def exact_object(size, profile, channel, snr, seed):
+def exact_object(size, profile, channel, snr, seed, *, stress=False, receiver=receive):
     rng = np.random.default_rng([seed, size])
     original = rng.bytes(size)
     assembled = []
@@ -76,8 +76,8 @@ def exact_object(size, profile, channel, snr, seed):
             seeds = np.random.SeedSequence([seed, part, index, attempt]).spawn(2)
 
             def link(w, s):
-                c = medium(channel, 24 * FS, np.random.default_rng(s), False)
-                y, noise = propagate(w, c, False)
+                c = medium(channel, 24 * FS, np.random.default_rng(s), stress)
+                y, noise = propagate(w, c, stress)
                 return y + noise * np.sqrt(FS / (2500 * 10 ** (snr / 10)))
 
             y = link(wave, seeds[0])
@@ -85,7 +85,7 @@ def exact_object(size, profile, channel, snr, seed):
             receivers = ("4FSK", "OFDM") if profile == "adaptive" else (mode,)
             valid = []
             for demod in receivers:
-                raw, at = receive(demod, y, COMPACT_WIRE)
+                raw, at = receiver(demod, y, COMPACT_WIRE)
                 if raw is None:
                     continue
                 # Decode the compact header to find the padded packet's end.
@@ -117,7 +117,7 @@ def exact_object(size, profile, channel, snr, seed):
             elapsed += len(reverse) / FS + 1
             chosen = "4FSK"
             if ack is not None:
-                decoded, _ = receive(feedback, link(reverse, seeds[1]), len(ack))
+                decoded, _ = receiver(feedback, link(reverse, seeds[1]), len(ack))
                 if decoded is not None:
                     try:
                         body = checked(decoded)

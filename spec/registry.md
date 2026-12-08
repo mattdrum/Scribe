@@ -2,6 +2,10 @@
 
 Assignments live here until a separate registry exists. Local and experimental ranges need no entry; third-party ranges need a row (see "Authority and reserved namespaces"). See section 24 of the core specification.
 
+The unsigned alpha inventory in [manifest-v1.json](library/manifest-v1.json) has SHA-256 `de5d17ee38dcc91804d33ad26fc0a8abedae43a0fc85338b78c08c21ce55e63d`. It indexes the baseline bundled files and canonical object bodies. The alpha accepts this inventory only as part of the installed app release. An app update supplies any library changes.
+
+The ext 67 template namespace defaults to pack 1. Its registry is dictionary 7. A REQLIB for library 1 selects Hershey fonts.
+
 ## Libraries
 
 | id | name | version | set 1 |
@@ -16,6 +20,7 @@ Assignments live here until a separate registry exists. Local and experimental r
 | 8 | ne110-land | 1 | yes |
 | 9 | schematic-std (type indexes 0–144) | 1 | yes |
 | 10 | map-symbols (ids 512–639, 49 defined) | 1 | yes |
+| 13 | flags (parametric `FLAG`, `XOP` 71) | 1 | no. Decided 7 Dec 2026; library table not built yet. [ADR](../docs/adr/proposed-flag-command.md) |
 
 ## Capability bits
 
@@ -40,8 +45,11 @@ Assignments live here until a separate registry exists. Local and experimental r
 | 65536 | lexicon | no (advisory: not set by default) |
 | 131072 | starter-pack reference | no (advisory: not set by default) |
 | 262144 | forms | no (advisory: not set by default) |
+| 524288 | library object (ext 69) | no (advisory, omitted by default) |
+| 2^20 | label box (`LBOX`, `XOP` 70) | no (advisory, omitted by default) |
+| 2^22 | flags (`XOP` 71) | no (advisory, omitted by default). Decided 7 Dec 2026; not implemented yet |
 
-Class by position (SPEC §3.1.1): bits 0–13 as in this table; **bits 14–29 (16384 to 2^29) are ignorable** even when unassigned: a receiver that does not know one notes it and never rejects. Bits 30–62 are must-understand when unknown. Bit 63 and up are reserved. A feature that a v1 decoder can skip by length takes the next free bit from 14 upward; bits are never reused. *Advisory* bits (8192, 16384, 32768, 65536, 131072, 262144) name content that announces itself, and an encoder SHOULD leave them unset.
+Class by position (SPEC §3.1.1): bits 0–13 as in this table; **bits 14–29 (16384 to 2^29) are ignorable** even when unassigned: a receiver that does not know one notes it and never rejects. Bits 30–62 are must-understand when unknown. Bit 63 and up are reserved. A feature that a v1 decoder can skip by length takes the next free bit from 14 upward; bits are never reused. *Advisory* bits (8192, 16384, 32768, 65536, 131072, 262144, 524288) name content that announces itself, and an encoder SHOULD leave them unset.
 
 ## Chunk types
 
@@ -78,6 +86,19 @@ Class by position (SPEC §3.1.1): bits 0–13 as in this table; **bits 14–29 (
 | 0xE0–0xEF | reserved |
 | 0xF0–0xFF | private |
 
+## Animation TRACK properties
+
+These are property bytes of opcode 0x83. Every property uses the counted §5 key grammar.
+
+| ID | Property | Value |
+|---:|---|---|
+| 0–8 | tx, ty, rotation, scale, opacity, visible, rx, ry, rz | Existing §5 units |
+| 9 | Color | §2 paint reference |
+| 10 | Progressive path reveal | 0–255 inclusive, fraction of stroked path length in units of 1/255 |
+| 11–255 | Unassigned | Silently skip the counted keys |
+
+The alpha uses the static drawing for 9 and 10. [Decision and fallback](../docs/adr/0053-animation-color-and-path-reveal.md)
+
 ## Authority and reserved namespaces
 
 No decoder behaviour depends on these ranges; they say who may use an id without asking, so that
@@ -99,6 +120,8 @@ Capability bits are not reserved for third parties. A third-party extension is a
 that every decoder already skips by length (SPEC §3.1.1); it does not need a bit.
 
 ### Publishing authority vs distribution authority
+
+The alpha template library (including starter dictionary 7) uses the installed app bundle exclusively. Its unsigned inventory authorizes only the bundled objects. External installation and provisional caching require a later release with pinned update keys. This release policy takes precedence over the general distribution rules below.
 
 **This registry is the source of truth.** What an extension id, a dictionary id and version, a library,
 a template pack or a manifest *is* is decided only by the specification, this registry (with
@@ -132,6 +155,8 @@ checks of SPEC §32.3). RF retrieval and the quarantine store are ROADMAP step 4
 
 ## Extension ids
 
+Ext 68 has two record revisions. Revision 1 stays positional. Revision 2 frames each field and table cell by ID, type and byte length (§32.6.1).
+
 1–63 reserved for the core editors. 64 is assigned (below). 65–4095 are assigned by adding a row to the table below. 4096 and up follow the reserved namespaces above.
 
 | id | name | class | owner | semantics |
@@ -141,6 +166,9 @@ checks of SPEC §32.3). RF retrieval and the quarantine store are ROADMAP step 4
 | 66 | lexicon | ignorable (`x` chunk) | SCRIBE editors | Lexicon text: literal and token segments (ham terms, names, equipment names, park references) that decode to exactly the text sent; tables in `spec/lexicon/`. Payload, receiver rules and the suggest-or-replace guidance in SPEC §30. Capability bit 65536 (advisory). Vector: `lexicon_text`. |
 | 67 | starter-pack reference | ignorable (`x` chunk) | SCRIBE editors | Template-by-reference: a template id (and optional theme id, colour overrides) in the versioned starter pack (`spec/starter/`) plus typed slot values; the receiver expands it from its copy of the pack. Payload and receiver rules in SPEC §31. Capability bit 131072 (advisory). Vectors: `spec/starter/vectors.json`. |
 | 68 | forms | ignorable (`x` chunk) | SCRIBE editors | Form record: a filled form as (field id, value) pairs against the forms dictionary (dictionary 4: ICS 201/205/205A/206/211/213/214/309, ARRL Radiogram, SKYWARN report); typed values only when exact, otherwise lexicon text; the receiver draws the form. Payload and receiver rules in SPEC §32.6. Capability bit 262144 (advisory). Samples: `ics213_form`, `ics205_form`, `ics214_form`, `skywarn_report`, `welfare_message`. |
+| 69 | library object | ignorable (`x` chunk) | SCRIBE editors | REQUEST, REPLY, NOTHAVE, OFFER and CAPABILITY. Advisory bit 524288. [Wire grammar](library/ota-v1.md) · [Vectors](../conformance/freeze/ota.json) |
+| 70 | label box (`LBOX`) | ignorable (`XOP`) | SCRIBE editors | Parametric label box drawn around label text (TEXT, FIELD, MTEXT, GEOMARK and MWPT labels): rounded, pill, circle, tag and callout labels. Advisory bit 2^20. In 0.2 the native skippable code is 0xD1. [ADR](../docs/adr/proposed-label-box.md) · Vectors: `lbox_pill`, `lbox_callout`, `lbox_malformed`. |
+| 71 | flags | ignorable (`XOP`) | SCRIBE editors | Parametric flag command: a flag by namespace (kind) and code, with a text-in-a-box fallback. Advisory bit 2^22. Library 13. Decided 7 Dec 2026; encoder and decoder not implemented yet. [ADR](../docs/adr/proposed-flag-command.md) · [Vectors](../docs/adr/flag-command-vectors.json) |
 
 ## Dictionary ids (SPEC §32.1)
 
@@ -159,7 +187,7 @@ Independent dictionaries with an append-only version each. Files, sizes and hash
 | 7 | starter | `spec/starter/starter-pack-v1.json` (+ companion `.sbtp`) | ext 67 |
 
 Ext 66 lexicon extension subs: 0 equipment name, 1 equipment model, 2 park reference (§30.3); 3 place, 4 phrase,
-5 weather, 6 other dictionary (§32.4); 7 and up unassigned.
+5 weather, 6 other dictionary (§32.4); 7 and up unassigned, each framed by a ULEB128 byte count.
 
 ## REF relations and selector kinds (SPEC §28.3)
 

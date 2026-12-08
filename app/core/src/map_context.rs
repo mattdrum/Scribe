@@ -8,6 +8,15 @@ type XY = [i32; 2]; // longitude, latitude in 1e-4 degrees
 type Region = (String, [i32; 4], XY, Vec<Vec<XY>>);
 type Pack = (Vec<Region>, Vec<Region>, Vec<(String, i32, i32)>);
 
+// Label sizes and town spacing are in card/page units, independent of the
+// map's geographic zoom, so a zoomed template map and a statewide one stay
+// readable. Cities read at about 6–7 page pixels; counties and states keep
+// the existing size hierarchy (state > city > county).
+const STATE_SIZE: f64 = 7.5;
+const COUNTY_SIZE: f64 = 5.5;
+const CITY_SIZE: f64 = 6.5;
+const TOWN_SPACING: f64 = 17.;
+
 fn pack() -> &'static Pack {
     static PACK: OnceLock<Option<Pack>> = OnceLock::new();
     static EMPTY: Pack = (Vec::new(), Vec::new(), Vec::new());
@@ -124,9 +133,9 @@ enum Kind {
 
 fn label(it: &mut Interp, frame: [f64; 4], p: Pt, name: &str, kind: Kind) -> bool {
     let (size, ink) = match kind {
-        Kind::State => (11., 212),
-        Kind::County => (8., 214),
-        Kind::City => (9.5, 215),
+        Kind::State => (STATE_SIZE, 212),
+        Kind::County => (COUNTY_SIZE, 214),
+        Kind::City => (CITY_SIZE, 215),
     };
     if !it.spend(name.len()) { return false; }
     let tw = crate::hershey::advance_width(0, name, size);
@@ -283,7 +292,7 @@ pub(crate) fn draw(it: &mut Interp, mv: &Mv, bbox: [f64; 4]) {
         }
         if placed
             .iter()
-            .any(|q: &Pt| (q.0 - p.0).hypot(q.1 - p.1) < 25.)
+            .any(|q: &Pt| (q.0 - p.0).hypot(q.1 - p.1) < TOWN_SPACING)
         {
             continue;
         }

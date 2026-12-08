@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openAdvanced } from "./tool-helper.mjs";
 import { readFileSync } from "node:fs";
 import * as core from "../dist/pkg/scribe_preview.js";
 import { blankDoc } from "../model.js";
@@ -15,6 +16,8 @@ async function open(page, bytes = qrp) {
   await page.goto("/");
   await page.locator("#file").setInputFiles({name:"circuit.sbrd",mimeType:"application/octet-stream",buffer:bytes});
   await expect(page.locator("#name")).toHaveText("circuit.sbrd");
+  await page.getByRole("button", {name:"Edit",exact:true}).click();
+  await openAdvanced(page);
 }
 async function point(page, x, y) {
   const pos = await page.locator("#picture svg").evaluate((svg, [x,y]) => {
@@ -50,8 +53,8 @@ test("all 31 QRP components are individually inspectable from the canvas and tre
   await expect(page.locator("#props dd").last()).toContainText(".");
   await page.locator("#props").focus();
   await page.keyboard.press("ArrowRight");
-  await page.locator("#ungroup").click();
-  await expect(page.locator("#status")).toHaveText("Nothing to ungroup.");
+  await expect(page.locator("#ungroup")).toBeDisabled();
+  await expect(page.locator("#ungroup")).toHaveAttribute("aria-description", "Select one group");
   await page.locator("#tree .node-line").filter({has:page.locator(".op",{hasText:/^SCHEM$/})}).click();
   await expect(page.locator("#overlay .sel")).toHaveCount(1);
   await expect(page.locator("#tree [aria-selected=true] .cost")).toHaveText("211 B");
@@ -129,6 +132,7 @@ test("place and wire all 31 QRP parts from scratch and reopen the result", async
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes");
   await page.locator("#new").click();
+  await page.getByRole("button", { name: "Library section: schematic parts" }).click();
   await page.locator("#circuit-tools > summary").click();
   const menu = page.getByLabel("Library component");
   await expect(menu.locator("option")).toHaveCount(145);
@@ -172,6 +176,7 @@ test("tap a library symbol onto the canvas and connect two highlighted pins",asy
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes");
   await page.locator("#new").click();
+  await page.getByRole("button", { name: "Library section: schematic parts" }).click();
   await page.locator("#circuit-tools > summary").click();
   await page.getByLabel("Library component").selectOption({label:"resistor"});
   for (const x of [100,200]) {

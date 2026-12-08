@@ -25,15 +25,15 @@ Read the eight numbered keys before opening the answer. Each has the native 13-p
 <details><summary>Answer key and visual findings</summary>
 
 1. Hotel. Both uprights and the H crossbar survive.
-2. Yagi. At true 13 px, the elements merge into the radio disc. Use 26 px or a label to distinguish the Yagi from the repeater.
+2. Yagi. The compact key uses a horizontal boom and three shortening elements. At 26 px the five-element master returns.
 3. APRS digipeater. The solid five-point APRS star is visible inside its frame.
-4. Repeater. The nominal 13 px lobes and mast are too noisy for reliable identification. Use 26 px or a label.
+4. Repeater. The compact key uses an upright mast and two detached radio arcs. Larger placements retain the full lobes.
 5. Fire engine. The face is red on both papers. The cab and wheels read more readily than the ladder rungs.
 6. Aid station. The peaked tent is the strongest cue. Its small medical cross loses definition first.
 7. Hospital. The roof and central medical mark separate the building from the hotel's H.
 8. First aid / red cross. The isolated cross has neither tent nor roof.
 
-This is a visual inspection of the rendered keys. Independent operator identification remains a review question.
+Both compact radio keys use contrast-resolved on-face ink, separate from the casing. The registered bodies and default stroke width are unchanged. This is a visual inspection of the rendered keys; use a label if native-size identification matters. Independent operator identification remains a review question.
 
 </details>
 

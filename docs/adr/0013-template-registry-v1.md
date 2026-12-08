@@ -53,7 +53,7 @@ The alpha starter pack (dictionary 7, ext 67) has 26 "templates", 14 themes, 48 
    - v1 encoders MUST set bit 3. Receivers still accept historical alpha payloads (bits 3–7 = 0). Every shipped card, sample, gallery file, vector and cost table is rebuilt in the keyed form (§4.3).
 3. **Template ids are field schemas, grouped by family.**
    - 1–26 are **frozen legacy aliases**. Each one names a (template, style) pair. Receivers still map historical alias bytes to the same pair; v1 encoders send those aliases in the keyed form.
-   - 27–255 are the v1 schemas (1 B on air).
+   - 27–255 are append-only schema slots in the frozen §5.1 blocks (1–2 B in ULEB128).
    - 256–12287 are future schemas in **family blocks of 256**, so `family = id >> 8` and an old receiver knows the family without a table.
 4. **Styles** are numbered within the template's **style set**. Templates that share a field schema share a style set. Style 0 or absent is the template default (0 B); 1–127 cost 1 B; up to 16383 cost 2 B.
 5. **Themes** come from one **global registry**. Ids 1–14 are kept. Absent means the style's default theme (0 B). 1–127 cost 1 B and up to 16383 cost 2 B.
@@ -65,16 +65,16 @@ The alpha starter pack (dictionary 7, ext 67) has 26 "templates", 14 themes, 48 
    - In every case: an extra-fields panel, a compatibility warning, and a byte-exact round trip.
 8. **Versioning and hashing.**
    - A library version (u) and a per-object SHA-256 hash for every template, style and theme.
-   - **GitHub (`mattdrum/Scribe`) is the master reference.** The signed library manifest is published from that repo. Matthew holds the project signing key (ADR 0004, ADR 0008).
-9. **OTA request and reply ship in v1** (EmComm is a primary tester).
-   - **ext 69** (`library object`) is in v1 scope, not merely reserved. A receiver can fetch a template, style, theme or slot type **separately**.
-   - Required in v1: the ops, the vectors, and the UI (operator-confirmed request and reply, cache, re-render).
+   - **GitHub (`mattdrum/Scribe`) is the master reference.** The alpha distributes its unsigned library manifest inside the app. A later app release provisions the primary and backup public keys and publishes a signed master manifest (§14.2).
+9. **OTA request and reply bytes are assigned in v1** (EmComm is a primary tester).
+   - **ext 69** (`library object`) is in v1 scope, not merely reserved. A release with trusted update keys can fetch a template, style, theme or slot type **separately**.
+   - Required at the alpha freeze: the bytes and vectors. Later implementation includes the UI (operator-confirmed request and reply, cache, re-render).
    - Operator-confirmed only, never auto-transmitted. Hash-checked, with a project-key signature when the object comes from the master. Station ID and licensing rules apply (§9).
 10. **Library composition.**
     - The compiled library stores each style once and each theme once, and composes them at render time.
     - Size grows with styles + themes, not styles × themes.
     - The forms dictionary (ext 68) ships in full beside it.
-11. **Library updates without a software upgrade** (§8.1). Templates, styles and themes that verify against the project key can be hot-loaded: from GitHub when online (with a nag alert if the master is newer), or by OTA when off-grid. Pinning and rollback are defined. New slot types that need decoder code still require an app update.
+11. **Library updates** (§8.1). Alpha apps receive the template library only with an app update. A later release with pinned keys can verify a signed manifest and acquire objects online or by OTA. Pinning and rollback are defined. New slot types that need decoder code still require an app update.
 12. **Keyed-encoding migration** (§4.3). Rebuilding every shipped TPLREF artifact is a required v1 step. Acceptance: inventory, regenerate, verify.
 13. **Future-proofing, frozen in v1** (§14): algorithm ids on hashes and signatures; key rotation and revocation; third-party namespaces; deprecation and withdrawn states; locale switches and UTF-8; field-type semantic versions; a short capability summary so senders can avoid fallback on slow links.
 
@@ -154,7 +154,7 @@ All of these are defined now, including types no v1 template uses yet.
 | 38 | `prec` | 0 | radiogram precedence R / W / P / E, plus TEST variants (forms enum) | 1 B | `P` |
 | 39 | `hx` | 0 | HX handling bitmask A–G (forms enum) | 1 B | `HXG` |
 | 40 | `arl` | 0 | ARL numbered-message index (phrases dictionary) | 1 B | `ARL FIFTY` |
-| 41 | `form` | 2 | **an ext 68 form record body** (`u form_id`, `u nfields`, (field, value)…; §32.6), with no x chunk header | form size + 1 | an ICS 213 with 6 fields |
+| 41 | `form` | 2 | **the complete ext 68 record body**, beginning with its revision byte (1 or 2), with no chunk header, ext_id or CRC. §32.6.1 defines revision 2. The outer wc 2 byte length covers the revision and all record bytes | form size + 1 | an ICS 213 with 6 fields |
 | 42 | `temp` | 1 | °C × 10 | 1–2 B | −4.5 °C |
 | 43 | `wind` | 2 | u speed (kt), u dir (0–359, or 360 + 16-point), [u gust] | 3–4 B | 25 kt from 270, gust 40 |
 | 44 | `pressure` | 0 | hPa × 10 | 2 B | 1013.2 |
@@ -167,13 +167,15 @@ All of these are defined now, including types no v1 template uses yet.
 | 51 | `alt` | 1 | metres | 1–2 B | 1234 m |
 | 52 | `url` | 2 | u prefix (0 none, 1 `https://`, 2 `http://`, 3 `https://www.qrz.com/db/`, 4 `https://pota.app/#/park/`, 5 `https://sotl.as/summits/`, 6 project site, …), str rest | rest + 2 | `https://www.qrz.com/db/K4XYZ` → 8 B |
 | 53 | `qr` | 2 | QR payload source. u kind (0 = encode the slot named next, 1 = literal str). Receiver-generated region, ~0 extra B | 2 B + | QR of the url slot |
-| 54 | `image` | 2 | u kind (1 library symbol id, 2 SYMDEF id in this message, 3 IMAGE chunk index in this message, 4 cached-object hash, 8 B), u/bytes value | 2–9 B | logo = IMAGE chunk 0 |
+| 54 | `image` | 2 | u kind, then u id/index for kinds 1–3 (library symbol, SYMDEF, IMAGE). Kind 4 carries b alg and a digest prefix (alg 1: first 8 SHA-256 bytes). Unknown alg: skip the bounded value, keep its bytes and render a placeholder. Wrong size for alg 1 is malformed | 2–10 B | logo = IMAGE chunk 0 |
 | 55 | `bool` | 0 | 0 / 1 | 1 B | QRP yes |
 | 56 | `count` | 0 | non-negative count (QNI, traffic, persons) | 1–2 B | QNI 17 |
 | 57 | `percent` | 0 | 0–100 | 1 B | battery 80 |
 | 58 | `volt` | 0 | volts × 10 | 1–2 B | 13.8 V |
 | 59 | `bytes` | 2 | opaque bytes, shown as hex | len+1 | — |
 | 60–63 | reserved core | | | | |
+
+In §3.1, embedded `str` is the §2 tagged string except for calls and custom labels in keyed QSO rows, which use an unsigned byte count and raw UTF-8. In qsos2, mask bits follow the listed column order from bit 0. A call column is a byte-counted ASCII callsign. Unknown mask bits make the bounded slot opaque. NETCI carries a name only if bytes remain after flags. APRS overlays encode the ASCII overlay byte plus 2 as the table number. The six-character grid ordinal used in the eight-character formula excludes the offset 32400 (g6 = g·576 + sub).
 
 **Type id ranges:**
 
@@ -187,7 +189,7 @@ All of these are defined now, including types no v1 template uses yet.
 
 Ids 1–48 are **kept exactly**: same id, name and meaning. The keyed wire rules in §3.1 apply.
 
-A value written in the keyed form (§4) costs **1 B of key** for slot ids 1–31 and **2 B** for 32–8191.
+A value written in the keyed form (§4) costs **1 B of key** for slot ids 1–31 and **2 B** for 32–4095 and **3 B** for 4096–8191.
 
 #### Existing slots 1–48
 
@@ -300,7 +302,7 @@ Example values are fictional.
 | 4096–8191 | local and experimental, wc 3 only |
 | 8192 and up | reserved |
 
-**ICS, radiogram and SKYWARN fields** are not given slot ids. Slot 141 `form` embeds the ext 68 form body, so the field ids, enums and the 612-entry NIMS RTLT list stay in dictionary 4 alone. Templates in the EmComm and weather families bind **form fields** as well as slots, using the binding name `form:<form_id>.<field_id>`.
+**ICS, radiogram and SKYWARN fields** are not given slot ids. Slot 141 `form` embeds the ext 68 form body, so the field ids, enums and the 612-entry NIMS RTLT list stay in dictionary 4 alone. Templates in the EmComm and weather families bind **form fields** as well as slots, using the binding name `form:<form_id>.<field_id>`. The hash-free binding is frozen to the existing core forms dictionary (4 v1). A later core version explicitly binds the full dictionary-file SHA-256 in both carriers. Reject a mismatch before selecting any labels. [Form binding and field grammar](../../spec/scribe-1.0.md#3261-revision-2-and-embedded-forms)
 
 ---
 
@@ -310,8 +312,8 @@ This is a versioned successor in the **same** extension id 67. The flag bits sel
 
 ```
 TPLREF = b flags
-         [u pack_id]          bit2  library id (1 = master/bundled, default when omitted; ≥ 64 = namespace, §14.3)
-         [u lib_version]      bit6  library version the sender used (§8)
+         [u pack_id]          bit2  template pack namespace (1 = master/bundled, default when omitted; ≥ 64 = namespace, §14.3)
+         [u lib_version]      bit6  minimum required pack library version (§8), omitted for v1
          u template_id                (§5)
          [u style_id]         bit4  index in the template's style set; absent = default style
          [u theme_id]         bit0  global theme id; absent = the style's default theme
@@ -329,7 +331,7 @@ slots (bit3 = 1, keyed)  = keyed_count n, n × (u key, value)   or short_list (�
 **Encoder rules:**
 
 - Registry-v1 encoders MUST set bit 3 on every payload they write. They MUST NOT emit the alpha (bit 3 = 0) slot form for any new or shipped card.
-- They SHOULD omit style, theme, switches and lib_version when these are the defaults.
+- They SHOULD omit default presentation options. Bit 6 MUST be clear for a card using only library-v1 objects. Otherwise set it and send the least library version containing every selected object/version, including fields, style, theme, switches and enum values. This is independent of the sender’s installed version. A reader accepts redundant explicit 1, treats zero as damaged, and applies §5.2 for a newer version. Key 6, if present, must agree with that minimum. Capability key 7 describes the station independently.
 - Slot order is free. If a slot is duplicated, the last one wins (unchanged).
 - A slot that repeats a typed value (for example `park2`) uses its own id.
 
@@ -341,7 +343,7 @@ slots (bit3 = 1, keyed)  = keyed_count n, n × (u key, value)   or short_list (�
    - wc 2: skip `len`.
    - wc 3: skip `len`.
 
-   A known slot whose wc matches neither its registered class nor its §3.1 custom-enum escape is treated as an unknown slot (display only), not as damage.
+   A known slot whose wc matches neither its registered class nor an allowed §3.1/§14.6 typed escape is treated as an unknown slot (display only), not as damage.
 3. If bit 7 is set, unknown header keys are skipped by length.
 4. A bit-3 = 0 payload with any of bits 4–7 set is damaged. Today's MUST-be-0 rule stays in force for unkeyed slots.
 
@@ -356,9 +358,11 @@ slots (bit3 = 1, keyed)  = keyed_count n, n × (u key, value)   or short_list (�
   - `str` values: one byte-count prefix plus the UTF-8 bytes. The difference from alpha depends on its tagged length and STX1 savings.
   - `qsos`: +1–2 B for the length.
 
+For slot 141 (type 41), an unknown record revision is an opaque slot. A known revision consumes its bounded slot body exactly. Preserve subsequent slots. For a wc 3 escape, the type semantic version precedes the same revision-prefixed record.
+
 ### 4.1 Unknown-slot display
 
-The extra-fields panel shows:
+For the ordinary card view, ADR 0052 controls malformed values and silently skipped fields. Known values omitted by the layout still use the extra-fields panel. The “display only” handling of unknown slots is confined to an explicitly opened source inspector, which can show their preserved bytes as follows. [Malformed-field decision](0052-malformed-card-fields.md)
 
 - the label, if the slot is known;
 - otherwise `slot #<id>` with the value decoded by its type, if the type is known (wc 3 carries it);
@@ -374,7 +378,7 @@ The extra-fields panel shows:
 | 4 | 9 | style object hash (same form) |
 | 5 | 9 | theme object hash (same form) |
 | 6 | u | minimum library version needed to render as designed |
-| 7 | 2–4 | **capability summary:** `u lib_version`, `u lib_caps` (§14.7). Omit for 0 B |
+| 7 | 2–20 | **capability summary:** `u lib_version`, `u lib_caps` (§14.7). Omit for 0 B |
 | 8–63 | | reserved core |
 | 64–127 | | third party |
 | 128+ | | local |
@@ -451,7 +455,7 @@ Templates whose field sets are compatible share a style set. A style declares th
 |---|---|---|
 | 0 | invalid | |
 | **1–26** | **legacy aliases**, frozen. Each one = (template, style), shown in §5.3 | 1 B |
-| 27–255 | v1 schemas (the catalog in §6), grouped by family block below. Unassigned ids are closed: never assigned, so an unknown id below 256 never occurs | 1 B |
+| 27–255 | v1.x may append within the frozen family blocks below. Spare ids keep their block’s generic through every later assignment | 1 B to 127, then 2 B |
 | 256–3071 | future schemas, **family f = id >> 8**, f = 1..11 | 2 B |
 | 3072–12287 | future families 12–47 (reserved) | 2 B |
 | 12288–16383 | local and experimental (family 48–63; family id taken from the hint) | 2 B |
@@ -472,7 +476,7 @@ Templates whose field sets are compatible share a style set. A style declares th
 | 9 | APRS / status | 200–214 | 2304–2559 | 200 `status` |
 | 10 | Station | 215–229 | 2560–2815 | 215 `station` |
 | 11 | Satellite | 230–239 | 2816–3071 | 230 `sat-qso` |
-| — | reserved v1 spares | 240–255 | — | `minimal` |
+| — | global spares (open for append, frozen minimal fallback) | 240–255 | — | `minimal` |
 | 0 | global minimal | — | — | 27 `qsl` with style `minimal` (the alpha `minimal-l`). For non-QSL data: a generic label/value card (style `kv`) |
 
 ### 5.2 Fallback algorithm (receiver)
@@ -484,15 +488,17 @@ render(card):
   T = template_id
   if T unknown:
       T' = hdr hint(1) if present and known
-           else family_generic[T >> 8] if T >= 256 and family known
+           else generic of the frozen §5.1 block for 27 <= T <= 255
+           else family_generic[T >> 8] if 256 <= T < 12288 and family known
            else MINIMAL                                  # 27 + style kv for non-QSL slots
       warn("library vN or newer"); fallback = true
-  S = style_id in style_set(T)  (or T' default style if T was replaced)
+  S = style_id in style_set(T)
+  if T was replaced: use known hint style (key 2) only with the selected hint template, else its default style
   if S unknown or S does not fit T: S = default_style(T); warn
   H = theme_id; if H unknown: H = default_theme(S) or library default (2 modern); warn (quiet)
   unknown switch keys: ignore (quiet)
-  place every slot S knows; everything else (unknown slots, slots S does not place,
-  form fields with no binding) -> "Extra fields" panel, in received order
+  place known fields; known unplaced slots and form fields -> "Extra fields" in received order
+  skip bounded unknown fields silently; apply ADR 0052 at every malformed occurrence
   keep the original payload bytes; save/forward/reply re-emit them byte-for-byte
 ```
 
@@ -506,11 +512,11 @@ An unknown style or theme on its own gives a shorter note: "Shown with the defau
 
 - The stored message keeps the original ext 67 bytes.
 - Edits made in a reply create a **new** payload. Forwarding re-sends the original.
-- Once the library is updated (from the GitHub master when online, or by OTA when off-grid) or the app itself updates, the stored card re-renders as designed without being received again.
+- When an app update supplies the missing library object, the stored card can render as designed from its original bytes.
 
 ### 5.3 Mapping the 26 alpha "templates"
 
-The alpha ids become aliases. Encoders MAY keep sending alias ids, because they are the cheapest way to express those exact (template, style) pairs.
+The alpha ids are frozen aliases. The style index in each row belongs to the shared set in §7.1. Encoders MAY keep sending alias ids, because they are the cheapest way to express those exact (template, style) pairs.
 
 | alias | alpha name | → template | → style (in that template's set) |
 |---:|---|---|---|
@@ -524,9 +530,9 @@ The alpha ids become aliases. Encoders MAY keep sending alias ids, because they 
 | 8 | contest-p | 80 contest-qso | 2 contest-portrait |
 | 9 | pota-l | 61 pota-qso | 1 pota-landscape |
 | 10 | pota-p | 61 pota-qso | 2 pota-portrait |
-| 11 | pota-l-multi | 62 pota-log | 1 pota-log-landscape |
-| 12 | sota-l | 63 sota-qso | 1 sota-landscape |
-| 13 | sota-p | 63 sota-qso | 2 sota-portrait |
+| 11 | pota-l-multi | 62 pota-log | 3 pota-log-landscape |
+| 12 | sota-l | 63 sota-qso | 3 sota-landscape |
+| 13 | sota-p | 63 sota-qso | 4 sota-portrait |
 | 14 | dx-l | 27 qsl | 5 dx-landscape |
 | 15 | dx-p | 27 qsl | 6 dx-portrait |
 | 16 | dx-l-multi | 28 qsl-log | 2 dx-log-landscape |
@@ -534,10 +540,10 @@ The alpha ids become aliases. Encoders MAY keep sending alias ids, because they 
 | 18 | sat-p | 230 sat-qso | 2 sat-portrait |
 | 19 | holiday-l | 27 qsl | 7 holiday-landscape (default theme 8 christmas) |
 | 20 | holiday-p | 27 qsl | 8 holiday-portrait |
-| 21 | swl-l | 30 swl-report | 1 swl-landscape |
-| 22 | swl-p | 30 swl-report | 2 swl-portrait |
-| 23 | ft8-l | 29 qsl-digital (snr fields, FT slot time) | 1 ft8-landscape |
-| 24 | ft8-p | 29 qsl-digital | 2 ft8-portrait |
+| 21 | swl-l | 30 swl-report | 11 swl-landscape |
+| 22 | swl-p | 30 swl-report | 12 swl-portrait |
+| 23 | ft8-l | 29 qsl-digital (snr fields, FT slot time) | 9 ft8-landscape |
+| 24 | ft8-p | 29 qsl-digital | 10 ft8-portrait |
 | 25 | eyeball-l | 181 eyeball | 1 eyeball-landscape |
 | 26 | eyeball-p | 181 eyeball | 2 eyeball-portrait |
 
@@ -679,7 +685,7 @@ No cap: this is the floor, and more templates are appended in v1.x. "Styles" lis
 
 That is **about 105 v1 templates**, plus the 26 aliases.
 
-**TODO (Codex):** freeze the exact required and optional field list per template in `spec/library/templates-v1.json`.
+**Implementation TODO:** freeze the exact required and optional field list per template in `spec/library/templates-v1.json`.
 
 ---
 
@@ -703,7 +709,7 @@ Layouts paint only with **theme role slots** (palette 16–27) and template shad
 - 0 (or absent): the template's default style, 0 B.
 - 1–127: 1 B.
 - 128–16383: 2 B. This gives personal sets hundreds of styles.
-- 12288–16383: local and experimental.
+- 12288–16383: local and experimental, requiring hash key 4 (§14.3).
 
 **v1 style sets** (indices 1–n). L and P are separate styles.
 
@@ -740,7 +746,7 @@ Layouts paint only with **theme role slots** (palette 16–27) and template shad
 | 1–14 | alpha themes, kept: 1 parchment, 2 modern, 3 dark, 4 contrast, 5 retro, 6 tactical, 7 nautical, 8 christmas, 9 winter, 10 mono, 11 print, 12 blueprint, 13 sunset, 14 park |
 | 15–127 | v1 and v1.x themes (1 B). Proposed v1 additions: 15 forest, 16 desert, 17 ocean, 18 alpine, 19 night-ops (red-on-black, dark-adapted), 20 high-vis (EmComm), 21 grayscale-eink, 22 newsprint, 23 neon, 24 pastel, 25 halloween, 26 independence, 27 spring, 28 autumn, 29 field-day, 30 club-classic, 31 sat-space, 32 weather-alert |
 | 128–12287 | future core (2 B) |
-| 12288–16383 | local and experimental |
+| 12288–16383 | local and experimental, requiring hash key 5 (§14.3) |
 
 A theme defines:
 
@@ -776,7 +782,7 @@ The **palette override** keeps the alpha form (bit 1): the first override costs 
 
 ### 7.4 On-air cost: template + style + theme + switches + fields
 
-**Example card:** a fictional QSL from K4XYZ to N0CALL, 2026-11-28 1432Z, 20m SSB, 59/57, FM18.
+**Example card:** a QSL from W1QTH to WA4XAB, 2026-11-28 1432Z, 20m SSB, 59/57, FN31.
 
 | part | bytes |
 |---|---:|
@@ -807,28 +813,31 @@ All of these fit in a single Rattlegram FM frame group well under the 77 B / 1.6
 
 ## 8. Library versioning and hashing
 
+Every alpha app ships its complete library and unsigned inventory. References in this section to a signed master or hot-loading apply only to later app releases with pinned keys (§8.1).
+
 - **Library** = templates, styles, themes, slot and type registry, and enum tables. A complete copy is bundled with every app, and later versions can be hot-loaded without an app upgrade (§8.1).
-  - Library id 1. It carries `lib_version` (u, starting at 1 for registry v1) and is **append-only**.
+  - Template namespace `pack_id = 1` is the master. Stream library id 1 continues to select Hershey fonts. These registries are independent. The pack carries `lib_version` (u, starting at 1 for registry v1) and is **append-only**.
   - New ids get a new version. Nothing is ever renumbered or removed, and `tools/build_starter.py --check` is extended to cover templates, styles and themes.
   - A changed design of an existing style or theme is a **new object version**. Same id, new hash. The old version stays in the library so stored cards re-render the same way. Cards may pin it by sending hash key 4/5 (§4.2).
+- The v1 baseline manifest indexes the objects actually shipped on main. Legacy aliases refer to the compiled SBTP file as one distribution asset. Independent composed styles enter the next published distribution. For baseline JSON objects, canonical bytes are UTF-8, keys sorted by Unicode scalar, no whitespace, standard JSON string escapes (non-ASCII literal), finite decimal numbers in plain notation without insignificant fractional zeroes, and zero rendered as 0. The file digest covers exact repository bytes. Each baseline template alias records its frozen family and corresponding generic fallback. The inventory checker recomputes each object and file hash. The alpha inventory derives its provenance from the installed app release. It has no detached signature or `keys` member. For the bundled enum tables the object IDs are 1 bands, 2 modes, 3 qsl_req. Their canonical definitions include the numeric id, name and ordered values.
 - **Master reference.** The GitHub repository **`mattdrum/Scribe`** is the master (ADR 0008 publishing authority). The signed library manifest is published from that repo. **Matthew holds the project signing key.** Apps treat only a manifest signed by that key as master. A third-party or unsigned manifest is never master.
 - **Object hash:** digest of the canonical compiled object, prefixed by an **algorithm id** (§14.1). Algorithm 1 is SHA-256 (the same id as HASH op 0xA9 / ADR 0004). Canonical means sorted-key JSON (UTF-8, no whitespace) for definitions, plus the compiled `T` bytes for styles.
   - The manifest lists `alg` and the full digest per object.
-  - On air, and in OTA, algorithm 1 uses the first **8 B** of the SHA-256 digest after the `b alg` byte.
-- **Manifest:** `spec/library/manifest-v{n}.json`. It lists every object with id, version, hash, family/set and fallback. It is signed `manifest.json.sig` (Ed25519, ADR 0004), and the manifest hash is listed in `spec/registry.md`.
+  - In header pins and OTA REQUEST/OFFER, algorithm 1 uses the first **8 B** of the SHA-256 digest after the `b alg` byte.
+- **Manifest:** `spec/library/manifest-v{n}.json`. It lists every object with id, version, hash, family/set and fallback. The alpha omits the detached signature and the `keys` member. The registry records the inventory hash. A later signed master manifest requires `manifest-v{n}.json.sig` and the complete §14.2 key section.
 - **Compiled library:** `library-v{n}.sbtl`, containing one record per template, style and theme (composed at render time), together with dictionary 4 (forms).
-  - Size: alpha 364 baked chunks (about 17.8 KB) → roughly 26 styles + 14 themes. The estimate is under 8 KB for the alpha content; **TODO: Codex measures and reports**.
-  - **TODO:** decide whether the library keeps dictionary id 7 or gets a new one. The proposal is to keep 7, version 2.
+  - Size: alpha 364 baked chunks (about 17.8 KB) → roughly 26 styles + 14 themes. The estimate is under 8 KB for the alpha content; **TODO: measure and report during implementation**.
+  - Dictionary id 7 remains starter. Version 1 names the published JSON/SBTP pair. The first composed distribution takes dictionary version 2 when its bytes are published. Dictionary distribution version and the template library version on a card advance independently.
 
-### 8.1 Library updates without a software upgrade
+### 8.1 Library updates
 
-The library update path is separate from the app release path. Templates, styles and themes can be added or revised **without a full software upgrade**, as long as they come from the master and the signature verifies against the project public key shipped in the app (and listed in the last verified manifest).
+**Alpha policy — unsigned, app-bundled only.** The installed app release supplies the manifest and every template-library object, including starter dictionary 7 and its compiled companion. Check declared sizes and hashes against the bundled inventory. A new app release is the only way to update this library. An alpha reader MUST refuse independent manifests and objects from HTTPS, local imports, existing update caches and ext 69, even if the bytes match a bundled hash, a card pins the object, the operator confirms, or the input includes keys and a valid signature. Refusal creates no library or provisional cache entry and changes no trust or rendering state. Preserve the card, apply §5.2 for missing content and continue after the ancillary chunk.
 
-**Two fetch paths, one verification path.**
+**Later releases with pinned keys.** The following acquisition, hot-load and rollback rules apply once an app update has provisioned both trusted public keys and supports signed updates. The app selects this policy from its installed release. A received manifest or object cannot enable it.
 
 1. **Online:** the app checks the master on `mattdrum/Scribe` (the signed manifest published from the repo). If a newer library version, or newer hashes for templates, styles or themes, is on the master, it shows a non-blocking **nag alert** ("Template library v{n} is available. Update now?"). After the operator confirms, the app fetches the objects, verifies them, and hot-loads them.
 2. **Off-grid:** OTA request and reply (§9). Same verification, then the same hot-load.
-3. **Verification (both paths):** SHA-256(bytes) equals the hash in the manifest or reply, and the SIG verifies against the project key. Only then is the object marked *verified* and eligible to be used or forwarded as library content.
+3. **Verification (both paths):** For a master object, the full digest, size and scoped identity must match the trusted manifest. Apply the channel’s signature rules as well. An ext 69 reply needs the authorized signature over §9’s transcript to enter the master cache. Use the corresponding endorsed key and namespace binding for a delegated object.
 4. **Unsigned or unverified objects** are cached as *unverified, local only*. They are shown with a banner and are never forwarded as authoritative library content. A bad signature is discarded.
 
 **Hot-load.** A verified object is added to the local library immediately. It becomes available in the picker and is used to re-render stored cards that need it. The app binary does not change. Hot-load applies to templates, styles, themes, and enum tables the existing decoder already understands. New slot types or wire encodings that need decoder code still require an app update; a hot-load never changes the decoder.
@@ -847,53 +856,19 @@ The library update path is separate from the app release path. Templates, styles
 - Pinned cards still resolve to their pinned hashes, because older object versions are not deleted.
 - A later signed manifest may mark an object version as **deprecated** or **withdrawn** (§14.2, §14.4). The app then stops using a withdrawn object for new cards, warns (and nags if that version is current), and falls back for unpinned cards, but still uses a cached copy to render stored and pinned cards. Stored card bytes are never deleted.
 
-**Acceptance (library update path).** v1 is not accepted until these pass: the nag appears when the master is newer; a signed template, style or theme hot-loads without reinstalling the app and the stored card re-renders; an unsigned object is cached only as local and is never forwarded as authoritative; a card that pins hash key 4 still renders the old style after a newer version of that style id is hot-loaded; the operator can roll back to the bundled floor; an off-grid OTA fetch of a verified object re-renders the stored card.
+**Acceptance for shipping the update implementation.** Exercise the following before enabling acquisition: the nag appears when the master is newer; a signed template, style or theme hot-loads without reinstalling the app and the stored card re-renders; an unsigned object is cached only as local and is never forwarded as authoritative; a card that pins hash key 4 still renders the old style after a newer version of that style id is hot-loaded; the operator can roll back to the bundled floor; an off-grid OTA fetch of a verified object re-renders the stored card.
 
 ---
 
-## 9. OTA template request and reply (ships in v1)
+## 9. OTA template request and reply
 
-**v1 scope:** **ext id 69**, `library object` (ignorable `x` chunk), is assigned and implemented in v1, not merely reserved. EmComm is a primary tester of this path. Capability bit 524288 (bit index 19, advisory). Payload:
-
-```
-u8 version (1)   u8 kind   ...
-kind 0 REQUEST : u lib_have, u n, n × (u obj_type, u obj_id, [u scope], [b alg, 8B digest_have])
-kind 1 REPLY   : u lib_version, u obj_type, u obj_id, [u scope], u obj_version,
-                 b alg, 32B digest (alg 1 = SHA-256), u len, len bytes (compiled object),
-                 [SIG follows as op 0xAA: b alg (1 = Ed25519), …]
-kind 2 NOTHAVE : u n, n × (u obj_type, u obj_id, [u scope])          (polite negative)
-kind 3 OFFER   : u lib_version, u n, n × (u obj_type, u obj_id, b alg, 8B digest)
-kind 4 CAPABILITY : u lib_version, u lib_caps                        (§14.7, a few bytes)
-kind 5–15 reserved
-obj_type: 1 template, 2 style (scope = style set), 3 theme, 4 slot/type def, 5 enum table,
-          6 manifest delta (lib version range), 7–63 reserved
-```
-
-The receiver requests each layer **separately**. Typically it asks for the theme only (small), or the style only, and the field data is already complete.
-
-**Required in v1:** the four ops (REQUEST, REPLY, NOTHAVE, OFFER), the vectors in §10, and the UI: an operator-confirmed request, an operator-confirmed reply, a cache that distinguishes *verified* from *unverified, local only*, and a re-render of the stored card after a verified object is cached.
-
-**Rules:**
-
-- **Operator-confirmed only.** The app proposes "Request template X from K4XYZ?" and transmits only after the operator presses send. Replies are also confirmed by the replying operator. Nothing auto-transmits, including relays and digipeaters. A PARTS `FETCH` must not trigger a reply on its own.
-- **Hash check:** the receiver caches the object only if the digest of the bytes, under the named algorithm id, equals the digest in the reply, and that digest matches the manifest or the card's pinned hash when either is known. An unknown algorithm id is treated as not verified, not as success.
-- **Signature:**
-  - If the reply carries a SIG (op 0xAA) by the **project library key** (Matthew holds this key; the public key is in the signed manifest published from `mattdrum/Scribe`), the object is marked *verified*.
-  - An unsigned object is cached as *unverified, local only*. It is shown with a banner and is never forwarded as authoritative library content.
-  - A signed object with a bad signature is discarded.
-- **Safety:** objects are data (layout, colours, field bindings) and never executable. Decoders apply the ADR 0009 resource limits to OTA objects, with a proposed size cap of 4 KB per object.
-- **Station ID and licensing:**
-  - Requests and replies are ordinary transmissions. Station identification rules apply (the payload carries the call of the requester and the replier; the operator still IDs per the local rules).
-  - Under the FCC Part 97 no-obscured-meaning rules, the formats are published openly in the spec, and the signature is authentication, not encryption.
-  - When online, fetching from the GitHub master (§8.1) is the normal path, with a nag alert if the master is newer. OTA is the off-grid path. Both ship in v1.
-
-**Acceptance (OTA, v1).** These flows pass in both apps: operator-confirmed request and operator-confirmed reply; nothing is transmitted without that confirmation (including after a PARTS `FETCH`); a verified reply is cached and the stored card re-renders; an unsigned reply is cached only as local and is never forwarded as authoritative; a bad hash or a bad signature is rejected; NOTHAVE and OFFER decode as specified.
+The [normative ext 69 revision 1 grammar](../../spec/library/ota-v1.md) freezes all five kinds, per-selector presence flags, digest lengths, signed bytes and unknown handling. An ancillary reader can skip the entire chunk. The wire and known-answer vectors are alpha requirements. Alpha readers skip the ancillary message and refuse its objects. Acquisition, caching and operator-confirmed exchanges require a later release with pinned keys (§8.1).
 
 ---
 
 ## 10. Conformance vectors
 
-Vectors live in `spec/starter/vectors.json`, renamed to `spec/library/vectors.json`, with known-answer bytes from the reference encoder. Rust and Python must match.
+Historical vectors stay at their published paths. The freeze fixtures in `spec/library/freeze/` give literal bytes and expected interpretations for independent readers. Rust and Python must match.
 
 | vector | proves |
 |---|---|
@@ -902,8 +877,8 @@ Vectors live in `spec/starter/vectors.json`, renamed to `spec/library/vectors.js
 | `keyed_slots_basic` | bit 3 keyed form for the 37 B example (§7.4) |
 | `slot_type_<name>` × 59 (types 1–59) | encode and decode of every type. Edge cases: grid 4/6/8, rst dB, freq 4 B, snr negative, latlon at the dateline, potaref 5-digit, ss_exch, qsos2 mask, netci flags, wind gust, aprs_sym overlay, url prefix, image kinds, text literal and lexicon |
 | `slot_typed_twin` | `park_ref` str and `park` potaref show under one label |
-| `unknown_slot_skip_wc0/1/2/3` | a receiver skips unknown slots of each wire class, renders the rest, and lists them in extras (decoded by type for wc 3) |
-| `slot_wc_mismatch` | a known slot with the wrong wc is shown as extra, not treated as damage |
+| `unknown_slot_skip_wc0/1/2/3` | a receiver skips unknown slots of each wire class, renders the rest, and preserves the bytes for source inspection |
+| `slot_wc_mismatch` | an unsupported wire class for a known slot is skipped silently when bounded |
 | `future_template_family` (id 777 → family 3) | falls back to generic 60 `activation`, keeps all fields, shows the warning |
 | `future_template_hint` (id 777 + hint 61) | the hint is used in preference to the family generic |
 | `future_template_unknown_family` (id 5000) | falls back to `minimal` / `kv` |
@@ -916,8 +891,9 @@ Vectors live in `spec/starter/vectors.json`, renamed to `spec/library/vectors.js
 | `style_theme_compose` | template 27 + style 13 + theme 7 renders the same pixels as the reference raster (hash of the PNG) |
 | `form_slot_ics213` | slot 141 carries an ext 68 ICS 213 body. Byte-identical to the §32.6 `ics213_form` sample fields |
 | `ota_request_theme` / `ota_request_style` / `ota_request_template` | the v1 request formats |
-| `ota_reply_verified` / `ota_reply_unsigned` / `ota_reply_bad_hash` / `ota_reply_bad_sig` | the caching decisions: verified, unverified local only (never forwarded as authoritative), rejected, rejected |
+| `ota_reply_verified` / `ota_reply_unsigned` / `ota_reply_bad_hash` / `ota_reply_bad_sig` | later keyed releases: verified, unverified local only (never forwarded as authoritative), rejected, rejected |
 | `ota_nothave`, `ota_offer` | negative reply and announcement |
+| [`alpha_app_bundled_only`](../../conformance/freeze/alpha-library.json) | an unsigned app bundle supplies the library. Independent manifests, hot-loaded objects, cached packs and OTA replies are refused before installation, including provisional installation. |
 | `ota_ui_confirm_no_auto` | request and reply wait for the operator; a PARTS `FETCH` alone does not transmit |
 | `library_manifest_append_only` | `--check` fails on a renumber, a removal or a changed hash without a version bump |
 | `library_nag_when_master_newer` | when online, a newer signed manifest on `mattdrum/Scribe` produces the nag alert |
@@ -939,7 +915,7 @@ Vectors live in `spec/starter/vectors.json`, renamed to `spec/library/vectors.js
 | `utf8_cyrillic_roundtrip` | a Cyrillic name/text field stores and forwards valid UTF-8; missing glyphs use a fallback font, not a replacement in the stored bytes |
 | `callsign_charset` | type `call` uppercases A–Z and rejects characters outside A–Z 0–9 `/` |
 | `slot_semver_0_unchanged` | sem_ver 0 matches the v1 type encodings; wc 0/1/2 carry no extra byte |
-| `slot_semver_unknown_skip` | an unknown sem_ver on wc 3 is skipped, shown in extras, and kept for a byte-exact round trip |
+| `slot_semver_unknown_skip` | an unknown sem_ver on wc 3 is skipped silently and kept for a byte-exact round trip |
 | `capability_header` | header key 7 carries `lib_version` + `lib_caps` and is skipped by an older reader that does not know the key |
 | `capability_beacon` | ext 69 kind 4 encodes and decodes in a few bytes |
 
@@ -953,14 +929,14 @@ Vectors live in `spec/starter/vectors.json`, renamed to `spec/library/vectors.js
 - Hundreds of styles and themes are possible at 0–2 B each. The library grows additively instead of multiplicatively.
 - An unknown slot, template, style or switch always degrades gracefully. Round trips are byte-exact.
 - The v1 registry covers QSL, contest, portable, nets, EmComm, weather, APRS, station and satellite traffic up front. ICS and radiogram reuse ext 68 with no duplication.
-- An OTA path ships in v1 for off-grid and EmComm use, with operator confirmation and no auto-transmit.
-- Templates, styles and themes can be updated from the master without a software upgrade. Stored cards re-render after a verified hot-load.
+- The OTA wire grammar is part of v1 for off-grid and EmComm use, with operator confirmation and no auto-transmit.
+- Alpha templates, styles and themes update with the app. In a later keyed release, a verified hot-load can re-render stored cards.
 
 **Negative:**
 
 - Alpha decoders reject the new flag bits. That is acceptable before release, provided the §4.3 migration has rebuilt every shipped artifact. Only pre-migration builds would reject v1 cards, and those builds are not a release.
 - Slots 32–48 and all new slots cost +1 B of key. Future template ids cost +1 B.
-- The registry is large, so the editors need pickers for typed fields. Codex work includes the editor UI, the OTA UI, and the library-update nag.
+- The registry is large, so the editors need pickers for typed fields. Implementation includes the editor UI, the OTA UI, and the library-update nag.
 - There are two ways to *name* the alpha cards (alias or template + style). Encoders must prefer the cheaper one deterministically, so the vectors pin this. Both are sent in the keyed form.
 
 ## 12. Alternatives considered
@@ -970,19 +946,19 @@ Vectors live in `spec/starter/vectors.json`, renamed to `spec/library/vectors.js
 3. **Always send the type id with every slot (full TLV).** Rejected: it costs +1–2 B per slot on every card. Using the wire class plus a typed escape only for future slots gives the same skippability for almost nothing.
 4. **A global style id space** (styles not scoped to sets). Rejected: popular sets would need 2-byte ids sooner. Scoping keeps the hot styles at 1 B, and shared sets avoid duplicating layouts.
 5. **Optional template packs.** Rejected by Matthew (T.3.3): the library is always bundled.
-6. **Receiver fetches over the internet only.** Rejected for EmComm and field use. OTA ships in v1, opt-in and operator-confirmed, alongside the GitHub master path when online.
+6. **Receiver fetches over the internet only.** Rejected for EmComm and field use. The wire format is assigned in v1, opt-in and operator-confirmed, alongside the GitHub master path when online.
 7. **Duplicating ICS and radiogram fields as slots.** Rejected: the forms dictionary (ext 68) is already the source of truth.
 8. **New templates only in an app-store release.** Rejected: Matthew requires library updates without a full software upgrade, provided the objects come from the master and verify against the project key.
 9. **Keep sending alpha-form payloads until the first release.** Rejected: encoders break now, and every shipped artifact is rebuilt in the keyed form (§4.3, §13 decision 1).
 
 ## 13. Decisions (Matthew, Dec 3 2026)
 
-Recorded 3 December 2026, America/New_York. These close the open questions in the previous draft. Matthew also approved the v1 future-proofing freeze in §14.
+Recorded 3 December 2026, America/New_York. On December 6 Matthew assigned the acquisition behavior in decisions 3, 4 and 6 to a later release with pinned keys. Alpha admission follows §8.1. The V1 formats in §§9 and 14 are frozen.
 
 1. **Break alpha decoders now.** Yes. v1 encoders always set bit 3. This **must** trigger rebuilding every shipped card, sample, gallery file, vector and cost table in the keyed encoding. Required migration and acceptance (inventory, regenerate, verify) are in §4.3.
 2. **Multi-QSO cards stay separate templates.** Yes. `qsl-log`, `pota-log`, `contest-log` and the other log templates remain their own field schemas with a required table, not an optional `qsos` field on the single-QSO template.
 3. **Unsigned OTA objects, master, and key.** Yes: unsigned objects are kept as *unverified, local only* and are never forwarded as authoritative library content. GitHub (`mattdrum/Scribe`) is the **master reference**. The signed library manifest is published from that repo, and Matthew holds the project signing key. When online, apps check the master and show a nag alert if newer templates, styles or themes exist.
-4. **OTA ships in v1.** Yes, not merely reserved. EmComm will be a major tester. ext 69 is in v1 scope: required ops, vectors, UI (operator-confirmed request and reply, cache, re-render) and acceptance (§9). The no-auto-transmit rule and the station ID / licensing rules stay as drafted.
+4. **OTA ships in v1.** Original December 3 disposition, amended by §9 for the alpha implementation schedule. EmComm will be a major tester. ext 69 is in v1 scope: required ops, vectors, UI (operator-confirmed request and reply, cache, re-render) and acceptance (§9). The no-auto-transmit rule and the station ID / licensing rules stay as drafted.
 5. **Unknown-theme fallback is theme 2, `modern`.** There is no theme named "simple" in the v1 catalog (the nearest plain looks are 10 `mono` and 11 `print`). Those are not the fallback.
 6. **Library updates without a full software upgrade.** Yes, as long as the templates, styles or themes come from the master and the signature verifies against the project key. The library update path is separate from the app release path: fetch from GitHub when online, OTA when off-grid, verify, then hot-load. Version pinning and rollback are in §8.1.
 
@@ -1008,7 +984,11 @@ v1 writers MUST use alg 1. A verifier MUST treat an unknown alg as "not verified
 
 ### 14.2 Key rotation and revocation
 
-The project has a **primary** signing key and an **offline backup** key. Matthew holds both. The app and the master manifest ship the two public keys. The backup key is kept offline and signs only a rollover or a revocation when the primary cannot.
+The first app release that supports signed library updates ships Matthew’s primary and offline backup public keys. The backup signs only a rollover or revocation when the primary cannot.
+
+The [manifest schema](../../spec/library/manifest-v1.schema.json) supports the unsigned alpha inventory and the signed master manifest. Select `#/$defs/appBundledAlpha` only for resources delivered with the installed alpha app. It omits `keys` entirely. Select `#/$defs/signedMaster` for master updates in a later keyed release. It requires the complete `keys` object, including for the first signed update. Its initial trust anchors are the two distinct public keys provisioned by the app release. Their lowercase-hex IDs derive from §14.1. A received manifest cannot bootstrap either anchor. The detached `manifest-vN.json.sig` is base64 of 64 Ed25519 signature octets over the exact UTF-8 manifest file, including its final newline. Verify against the previous trusted keys before decoding trust changes. Reject duplicate JSON members and key-ID collisions.
+
+`keys.sequence` is a strictly increasing positive integer across published master manifests. Equal sequence is idempotent only for identical manifest bytes. Remember the greatest accepted sequence across app restarts and content rollback. A rollover lists each changed role exactly once with the previous and new key IDs. The previous primary authorizes ordinary updates and key changes. The previous backup may authorize a key-only recovery while the primary is lost or revoked. For recovery all non-key members and namespace endorsements must equal the last accepted manifest; new primary and backup must be distinct, unrevoked and previously unrevoked by history. Reject removals of historical revocations, reactivation of retired keys, and a changed key without its rollover. Persist keys, sequence, revocations and catalog atomically. The validated previous keys authenticate retirement; a retired key remains valid only for previously accepted historical signatures. Apply revocations before authorizing any new object. A missing `keys` section or detached signature disqualifies a manifest from master installation. The alpha inventory is valid inside its app bundle.
 
 - **Rollover.** A key-rollover manifest (or a `keys` section of the master manifest) lists the new primary public key and is **signed by the old primary**. After it verifies, the app trusts the new primary for new signatures. If the primary is lost or revoked, the backup key may sign the rollover instead. Historical signatures from a retired-but-not-revoked key remain valid.
 - **Revocation list.** The master manifest carries a list of revoked key ids (id, date, reason). Apps refresh this list when they check the master online. A signature from a revoked key is rejected. Already-cached objects that verified under that key still render stored and pinned cards, but they are not forwarded as authoritative until they are re-signed by a current key.
@@ -1016,10 +996,12 @@ The project has a **primary** signing key and an **offline backup** key. Matthew
 
 ### 14.3 Third-party namespace
 
-Clubs, ARES groups and contest sponsors can ship templates, styles and themes without colliding with the master library.
+Clubs, ARES groups and contest sponsors can ship templates, styles and themes without colliding with the master library. The caching and endorsement rules below apply only after a keyed app release enables independent library updates. Alpha readers use §8.1 for every namespace.
 
 - **Library / namespace id** (`pack_id`, flag bit 2). 1 is the master (omitted = 1, 0 B). 2–63 are reserved official. **64–4095** are registered namespaces, listed append-only in the master manifest (id, owner, optional call, optional endorsed key). **4096 and up** are unregistered local / experimental and SHOULD carry the owner's callsign.
 - Object ids are **scoped to the namespace**. Namespace 64, style 1 is not master style 1. Third-party writers MUST NOT use master id ranges as if they were global.
+- A template ID from 12288 through 16383 in any pack, or any template in pack 4096 and above, MUST carry header key 3. A style or theme ID in 12288–16383 requires key 4 or 5 respectively, in any pack. In a local pack every explicitly selected non-default style and theme MUST also carry its corresponding pin. Implicit defaults must be resolved through immutable dependencies of the pinned definition or fall back. A hash prefix resolves only when exactly one full digest matches. An absent, duplicate, unsupported, wrong-sized, ambiguous or unmatched required pin leaves the object unresolved. Preserve the card and apply §5.2 without looking up an unpinned local object by ID. This covers historical unpinned local references on receipt.
+- Key cached objects by (namespace, id, hash), where id includes the object kind and the style set for styles, and hash includes the algorithm and full verified content digest. Keep multiple hashes side by side. A local hit never satisfies a master lookup, even for identical bytes. A pin selects content and does not grant publishing authority.
 - **Local-only by default.** An unregistered or unsigned namespace object is cached as *unverified, local only*, like an unsigned OTA object, and is never forwarded as authoritative.
 - **Endorsed delegated key.** The master manifest may endorse a signing key for a registered namespace. An object signed by that key is *namespace-verified* (shown as signed by that club, ARES group or sponsor, endorsed by SCRIBE). It is not master library content. It may be forwarded as content of that namespace.
 - **Fallback.** An unknown namespace, or an unknown object in a known namespace, follows §5.2 (family generic, default style, theme 2 `modern`, extra fields, byte-exact keep).
@@ -1039,7 +1021,7 @@ Every template, style, theme, slot, type and namespace id is append-only.
 ### 14.5 Locale and scripts
 
 - **Unit system** (switch 11) and **date format** (switch 12) are render-time only. Omitting them costs **0 B**. Wire values stay as already encoded (SI units, days since 2020-01-01, UTC times). The receiver applies the switch, or its own default if the switch is absent or unknown (unknown switches are ignored, §7.3).
-- **UTF-8.** `str`, `text`, names, QTH, messages, addressee and other text fields are UTF-8. Invalid UTF-8 is shown as hex in extras; the bytes are kept. v1 theme fonts, Hershey stroke and the lexicon are Latin-script plus ham abbreviations: this is a known **Cyrillic (and other non-Latin script) glyph gap**. Receivers MUST still store and forward the UTF-8, and MUST draw missing glyphs with a system fallback font. They MUST NOT replace, drop or rewrite those characters in the stored bytes.
+- **UTF-8.** `str`, `text`, names, QTH, messages, addressee and other text fields are UTF-8. Malformed UTF-8 in a known string uses the ADR 0052 field indicator. Its original bytes remain available as hex in source inspection. v1 theme fonts, Hershey stroke and the lexicon are Latin-script plus ham abbreviations: this is a known **Cyrillic (and other non-Latin script) glyph gap**. Receivers MUST still store and forward the UTF-8, and MUST draw missing glyphs with a system fallback font. They MUST NOT replace, drop or rewrite those characters in the stored bytes.
 - **Callsign charset.** Type `call` (and slot 1 / `their_call` when used as a callsign) accepts only **A–Z, 0–9 and `/`**. Encoders uppercase ASCII letters. Spaces, punctuation and non-ASCII (including lookalikes) are invalid on the wire; the display name goes in `name`.
 
 ### 14.6 Field semantics versioning
@@ -1047,8 +1029,9 @@ Every template, style, theme, slot, type and namespace id is append-only.
 Each field type has a **semantic version** (`sem_ver`), starting at 0 for the encodings in §3.1. Meaning can evolve (for example a contest exchange layout) without burning a type id.
 
 - `sem_ver` 0 is implicit on wc 0, 1 and 2: **0 extra bytes**, encodings unchanged.
+- For types 13–59 a writer MUST use wc 3 until a reviewed conformance vector binds the exact semantic encoding and registered class for the variant being emitted. A typed-only fixture qualifies only that escape. In wc 3, use the registered value body without an enclosing wc 2 length. Unassigned semantics stay opaque. Types 15, 26 and 32 reserve wc 3 / version 0 for their existing custom UTF-8 label. Use the standard index in wc 0 only with its vector.
 - A non-zero `sem_ver` MUST use wc 3: `u type_id`, `u len`, bytes = `u sem_ver` + payload. wc 3 with `sem_ver` 0 is also valid and decodes as the v1 type.
-- An unknown `sem_ver` is **skippable**: the receiver skips `len`, lists the slot in extras as "newer variant of type T", and keeps the bytes for a byte-exact round trip. It MUST NOT parse the payload as version 0.
+- An unknown `sem_ver` is **skippable**: the receiver skips `len` silently and keeps the bytes for a byte-exact round trip. It MUST NOT parse the payload as version 0.
 
 ### 14.7 Capability summary
 
@@ -1059,18 +1042,18 @@ A few bytes tell a correspondent which library version and library features the 
 
 `lib_caps` bits (not the message capability bits of §3.1.1): bit 0 keyed slots; bit 1 style/theme layers; bit 2 ext 69 OTA; bit 3 forms ext 68; bit 4 endorsed namespaces; bit 5 slot semantic versions; bits 6–63 reserved, MUST be ignored when unknown.
 
-A sender that has a recent beacon or header from the peer SHOULD prefer a template, style and theme the peer's `lib_version` / `lib_caps` can render as designed, especially on slow paths. Encode and decode of key 7 and kind 4 are required in v1; using them in the picker is SHOULD.
+A sender that has a recent beacon or header from the peer SHOULD prefer a template, style and theme the peer's `lib_version` / `lib_caps` can render as designed, especially on slow paths. Key 7 and kind 4 bytes are frozen in v1; the kind 4 handler may follow the alpha; using them in the picker is SHOULD.
 
 **Acceptance (§14).** The vectors listed in §10 for algorithm ids, unknown alg, rollover, revocation, withdrawn and deprecated states, local and endorsed namespaces, locale switches (including the 0 B default), UTF-8 Cyrillic round-trip, callsign charset, `sem_ver` 0 and unknown, capability header and capability beacon all pass. A withdrawn object never causes stored cards to be deleted.
 
 ---
 
-**Release notes line (for the PR):** "Template library v1: templates (field schemas), styles and themes are now separate, so any style can be combined with any theme. The registry covers about 105 templates and 59 field types. Unknown templates, styles and fields fall back without losing data. All shipped cards are rebuilt in the keyed encoding. The template library can update from the GitHub master, or over the air, without a software upgrade. OTA template exchange ships in v1 (ext 69). v1 freezes crypto agility (alg ids, key rollover), third-party namespaces, deprecation, locale switches, field-type semantic versions, and a short library capability summary."
+**Release notes line (for the PR):** "Template library v1: templates (field schemas), styles and themes are now separate, so any style can be combined with any theme. The registry covers about 105 templates and 59 field types. Unknown templates, styles and fields fall back without losing data. All shipped cards are rebuilt in the keyed encoding. The alpha ships its library with app updates. Signed library updates require a later app release with pinned keys. OTA template exchange uses the v1 ext 69 grammar. v1 freezes crypto agility (alg ids, key rollover), third-party namespaces, deprecation, locale switches, field-type semantic versions, and a short library capability summary."
 
-**TODO (Codex, on implementation):**
+**Implementation TODO:**
 
 - `spec/library/templates-v1.json`, `styles-v1.json`, `themes-v1.json`, `slots-v1.json`, `types-v1.json`;
-- the SPEC §31.10–§31.16 text, and a registry row for ext 69;
+- the remaining SPEC §31.10–§31.16 text;
 - the vectors in §10, including OTA, hot-load, pin, rollback, nag, migration and the §14 future-proofing set;
 - the §4.3 migration: inventory, regenerate and verify every shipped TPLREF artifact and cost table;
 - OTA UI (operator-confirmed request and reply, cache, re-render) and the online library-update nag;

@@ -17,6 +17,8 @@ security: it finds what its mutations reach. The limits below are the guarantee,
 `app/core/src/decode.rs` and `view.rs`) enforce the same numbers. Each limit is exercised by a vector in
 `conformance/invalid/`.
 
+**Starter pack admission amendment (§31.4).** Set the SBTP entry ceiling to 4,096 and the decompressed body to 4 MiB. The 364-entry reference body measures 265,120 bytes. Adding 18 themes to 14 across 26 aliases needs 832 entries, about 606 KiB at that density. The new ceilings provide 4.9× the projected entry count and 6.9× the projected byte size. These are admission maxima; each entry and render still spends the applicable work budget.
+
 Decoding (per stream):
 
 | limit | enforced value | when exceeded | vector |
@@ -58,6 +60,9 @@ nothing is rejected.
   size; the PARTS reassembler already does (32 KiB of shard bytes).
 - **Wall-clock time.** Limits count operations, not seconds. At the 5 000 000-step limit the Rust
   viewer finishes in about a second (measured 0.5-1 s); the Python reference takes about 8 seconds.
+  **Note (6 December 2026, PR #149).** A REPEAT whose worst-case expansion would exceed the step
+  budget is refused up front. A REPEAT that still fits that budget can draw up to the
+  100,000-command cap, which takes about 3 s in the Python renderer.
 - **Embedded raster images (Phase 4 update).** The reference receive gate now caps and meters
   source pixels before passing a still `IMAGE` to Pillow or the webview. See the
   [ADR 0033 raster admission addendum](../phase4/adr-0033-raster-admission.md).

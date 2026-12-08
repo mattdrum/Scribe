@@ -113,7 +113,11 @@ export function circuitEditor(state, { snapshot, refresh, inspectDetail, markToo
       if (opts.some((o) => o[2] === before)) select.value = before;
       else if (id === "to" && opts.length > 1) select.selectedIndex = 1;
     }
-    el("connect").disabled = el("wire").disabled = opts.length < 2;
+    el("wire").disabled = opts.length < 2;
+    connectState();
+  }
+  function connectState() {
+    el("connect").disabled = !el("from").value || !el("to").value || el("from").value === el("to").value;
   }
   function target(id) {
     if (active !== id) {
@@ -240,7 +244,7 @@ export function circuitEditor(state, { snapshot, refresh, inspectDetail, markToo
           Math.round((p.x - scene.origin[0]) / scene.step),
           Math.round((p.y - scene.origin[1]) / scene.step),
         ]);
-        tool("select");
+        // The part tool stays on until Escape, like the other placement tools.
       } else {
         const pins = pinTargets()
           .map((pin) => ({ ...pin, distance: Math.hypot(pin.x - pt[0], pin.y - pt[1]) }))
@@ -322,6 +326,7 @@ export function circuitEditor(state, { snapshot, refresh, inspectDetail, markToo
     message("Tap the first highlighted pin.");
   };
   el("connect").onclick = run(() => connect(el("from").value, el("to").value));
+  el("from").onchange = el("to").onchange = connectState;
   el("search").oninput = listSymbols;
   el("target").onchange = () => {
     target(el("target").value);

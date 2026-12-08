@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { pickTool, openLibBranch } from "./tool-helper.mjs";
 import { readFileSync } from "node:fs";
 
 async function blank(page) {
@@ -18,7 +19,7 @@ test("find a deployed waypoint, replace it, save and reopen the named card", asy
   await page.getByLabel("Find a symbol or part").fill("parking");
   const parking = page.locator("#libraries button");
   await expect(parking).toHaveCount(1);
-  await expect(parking).toHaveAttribute("title", "parking · USE 552");
+  await expect(parking).toHaveAttribute("title", /^Parking · USE 552\b/);
   await parking.click();
   await page.locator("#view").click({ position: { x: 180, y: 140 } });
   await page.locator("#props select").selectOption("531");
@@ -40,7 +41,7 @@ test("find a deployed waypoint, replace it, save and reopen the named card", asy
 test("complete or cancel a multi-point tool with the on-screen controls", async ({ page }) => {
   await blank(page);
   const canvas = page.locator("#view");
-  await page.locator('[data-tool="polyline"]').click();
+  await pickTool(page, "polyline");
   const finish = page.getByRole("button", { name: "Finish", exact: true });
   await expect(finish).toBeDisabled();
   await canvas.click({ position: { x: 170, y: 120 } });
@@ -50,8 +51,14 @@ test("complete or cancel a multi-point tool with the on-screen controls", async 
   await canvas.click({ position: { x: 200, y: 170 } });
   await finish.click();
   await expect(page.locator("#tree")).toContainText("POLYLINE");
+  // The tool stays active for the next shape; Finish waits for new points.
+  await expect(page.locator('[data-tool="polyline"]')).toHaveAttribute("aria-pressed", "true");
   await expect(finish).toBeDisabled();
-  await page.locator('[data-tool="arc"]').click();
+  await canvas.click({ position: { x: 300, y: 120 } });
+  await canvas.click({ position: { x: 360, y: 170 } });
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#tree .node-line", { hasText: "POLYLINE" })).toHaveCount(2);
+  await pickTool(page, "arc");
   await canvas.click({ position: { x: 160, y: 140 } });
   await expect(page.locator("#tool-hint")).toContainText("start");
   await page.locator("#cancel-points").click();
@@ -62,11 +69,12 @@ test("successive taps select overlapping layers and a drag moves the chosen one"
   await blank(page);
   const canvas = page.locator("#view");
   const at = { x: 190, y: 160 };
-  for (const name of ["tower", "dipole"]) {
+  await openLibBranch(page, "Antennas");
+  for (const name of ["Tower", "Dipole antenna"]) {
     await page.locator("#libraries").getByRole("button", { name, exact: true }).click();
     await canvas.click({ position: at });
   }
-  await page.locator('[data-tool="select"]').click();
+  await pickTool(page, "select");
   await canvas.click({ position: at });
   await expect(page.locator("#props select")).toHaveValue("130");
   await canvas.click({ position: at });

@@ -39,8 +39,8 @@ test("creates a reusable version and reopens answers on a second phone session",
 
   const ready = page.getByRole("group", { name: "Ready to relay? (required)" });
   await expect(ready.getByRole("radio", { name: "Yes", exact: true })).not.toBeChecked();
-  await page.getByRole("button", { name: "Download response" }).tap();
-  await expect(page.getByRole("status")).toContainText("Check the answer for “Ready to relay?”");
+  await expect(page.getByRole("button", { name: "Download response" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Download response" })).toHaveAttribute("aria-description", /Ready to relay/);
   await ready.getByRole("radio", { name: "No", exact: true }).check(); // Explicit No.
   const resources = page.getByRole("group", { name: "Resources available" });
   await resources.getByLabel("Battery").check();
@@ -281,8 +281,8 @@ test("the phone shortcut fills directly and previews exact answers without mutat
   const preview = page.getByRole("region", { name: /Response preview:/ });
   await expect(preview.getByText("Required answer missing")).toHaveCount(2);
   await expect(preview.getByText("Not answered")).toHaveCount(3);
-  await preview.getByRole("button", { name: "Download response" }).tap();
-  await expect(page.locator("#preview-status")).toContainText("Check the answer");
+  await expect(preview.getByRole("button", { name: "Download response" })).toBeDisabled();
+  await expect(preview.getByRole("button", { name: "Download response" })).toHaveAttribute("aria-description", /Check the answer/);
   await preview.getByRole("button", { name: "Back to answers" }).tap();
   await expect(openPreview).toBeFocused();
 

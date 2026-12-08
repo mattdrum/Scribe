@@ -3,6 +3,7 @@
 #![deny(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_possible_wrap)]
 
 mod casts;
+pub mod lbox;
 pub mod contour;
 pub mod dimdraw;
 pub mod dims;
@@ -143,6 +144,7 @@ fn app_view(n: usize, t_sec: f64, page: u32, local_maps: bool) -> *const u8 {
         "width": view.width,
         "height": view.height,
         "notices": view.notices,
+        "extra_fields": view.extra_fields,
         "audio": view.audio,
         "gpx": view.gpx,
         "spice": view.spice,

@@ -289,6 +289,9 @@ def verify_stream(stream: bytes, pubkeys):
             for op in parse_payload(t, p).ops:
                 if op[0] == "SIG":
                     _, alg, signer, kid, sig = op
+                    if alg != 1:
+                        res.append((signer, False))
+                        continue
                     pub = kid if len(kid) == 32 else pubkeys.get(bytes(kid))
                     ok = False
                     if pub:

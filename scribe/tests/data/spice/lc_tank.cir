@@ -1,0 +1,7 @@
+* Parallel LC tank (CC0)
+I1 TANK 0 1m
+L1 TANK 0 10u
+C1 TANK 0 100p
+RP TANK 0 10k
+* f0 = 1 / (2*pi*sqrt(LC)) ~ 159 kHz
+.end

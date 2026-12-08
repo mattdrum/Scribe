@@ -78,8 +78,11 @@ if (existsSync(join(web, "library-catalog"))) cpSync(join(web, "library-catalog"
 for (const asset of ["appearance.css", "form-entry.css", "animation-pane.css", "animation-pane.mjs", "appearance.js", "quill-monitor.css", "quill-monitor.mjs", "quill-replay.mjs", "send-review.mjs", "station.mjs", "audio.js", "card-playback.mjs", "button-help.mjs"]) {
   copyFileSync(join(root, "app/web", asset), join(dist, asset));
 }
-mkdirSync(join(dist, "examples/qsl_card"), {recursive:true});
-copyFileSync(join(root, "app/web/examples/qsl_card/qsl_card.sbrd"), join(dist, "examples/qsl_card/qsl_card.sbrd"));
+// Examples gallery and custom forms, shared with the app/web Workspace.
+cpSync(join(root, "app/web/examples"), join(dist, "examples"), {recursive:true});
+for (const name of ["custom-forms.html", "custom-forms.css", "custom-forms.mjs", "custom-form-model.mjs", "form-bulletin.mjs", "response-store.mjs", "saved-library.mjs", "shell.css"]) {
+  copyFileSync(join(root, "app/web", name), join(dist, name));
+}
 copyFileSync(join(root, "app/web/pages.mjs"), join(dist, "pages.mjs"));
 for (const name of ["shape-tools.mjs","editor-model.mjs","document-session.mjs","form-entry.mjs","form-record.mjs","signature-dialog.mjs","placement-properties.mjs"]) {
   copyFileSync(join(root,"app/web",name),join(dist,name));

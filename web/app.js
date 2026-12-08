@@ -4220,6 +4220,8 @@ function showLibrary(section, { picked = true } = {}) {
   }
   const target = document.querySelector(`#library-browser [data-lib="${section}"]`) || $("libraries-panel");
   if (target?.tagName === "DETAILS") target.open = true;
+  const parentDetails = target?.parentElement?.closest("details");
+  if (parentDetails) parentDetails.open = true;
   root.scrollTop = 0;
   const dock = root.closest("aside.dock");
   if (dock) dock.scrollTop = 0;
@@ -5099,7 +5101,8 @@ function saveNewFile() {
   if(state.session.changed){const copy=state.session.model;markLocallyEdited(copy);bytes=state.session.preview(copy);}
   const name = drawingFilename(state.session.changed ? "-edited.sbrd" : "-copy.sbrd");
   const saved = state.session.changed ? "Saved the edited copy. The received file is unchanged." : "Saved the original bytes.";
-  if (typeof window.showSaveFilePicker === "function") {
+  const androidTauri = Boolean(window.__TAURI_INTERNALS__?.invoke || window.__TAURI__?.core?.invoke) && /Android/i.test(navigator.userAgent);
+  if (!androidTauri && typeof window.showSaveFilePicker === "function") {
     // The native save dialog can be cancelled: only a written file counts as saved.
     return window.showSaveFilePicker({ suggestedName: name, types: [{ description: "SCRIBE card", accept: { "application/vnd.scribe": [".sbrd"] } }] })
       .then(async handle => {
@@ -5539,6 +5542,42 @@ function onKey(ev) {
   else if (ev.key === "]") $("forward").click();
 }
 
+// Examples gallery from app/web (examples/catalog.json), listed in the Samples panel.
+let examplesCatalog = [];
+async function loadExamples() {
+  const list = $("examples-list");
+  if (!list) return;
+  try { examplesCatalog = await fetchJson("examples/catalog.json"); }
+  catch { return; }
+  const paint = () => {
+    const query = ($("examples-search")?.value || "").trim().toLowerCase();
+    const items = examplesCatalog.filter((item) =>
+      `${item.id} ${item.name} ${item.category} ${item.description}`.toLowerCase().includes(query));
+    list.replaceChildren(...items.map((item) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.id = item.id;
+      const about = document.createElement("small");
+      about.textContent = `${item.category} · ${item.description}`;
+      button.append(document.createTextNode(item.name), about);
+      button.addEventListener("click", () => openExample(item));
+      return button;
+    }));
+  };
+  if ($("examples-search")) $("examples-search").oninput = paint;
+  paint();
+}
+
+async function openExample(item) {
+  if (!await confirmReplace()) return;
+  try {
+    if (!/^[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+\.sbrd$/.test(item.file)) throw Error("Invalid example file path");
+    await openBytes(await fetchBytes("examples/" + item.file), item.name);
+  } catch (err) {
+    setStatus("Could not open " + item.name + ": " + String(err.message || err));
+  }
+}
+
 async function openSample(item, { onlyIfEmpty = false } = {}) {
   if (onlyIfEmpty && state.doc) return;
   if (!onlyIfEmpty && !await confirmReplace()) return;
@@ -5833,6 +5872,20 @@ async function main() {
   $("file").addEventListener("change", openSelectedFile);
   // A file selected while WASM was starting is already in the input.
   await openSelectedFile();
+  // Tauri: a file opened from the OS is handed over as base64 (opened_file).
+  const tauriHost = window.__TAURI_INTERNALS__?.invoke ? window.__TAURI_INTERNALS__
+    : window.__TAURI__?.core?.invoke ? window.__TAURI__.core : null;
+  if (tauriHost && !state.doc && !$("file").files[0]) {
+    try {
+      const b64 = await tauriHost.invoke("opened_file");
+      if (b64 && !state.doc) {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        await openBytes(bytes, "opened.sbrd");
+      }
+    } catch (err) { setStatus(String(err.message || err)); }
+  }
   $("save").addEventListener("click", exportFile);
   $("share").addEventListener("click", shareCard);
   $("export").addEventListener("click", exportFile);
@@ -6017,6 +6070,7 @@ async function main() {
     button.addEventListener("click", () => openSample(item));
     samples.append(button);
   }
+  await loadExamples();
   const first = catalog.find((item) => item.id === "qsl") || catalog[0];
   if (first) await openSample(first, { onlyIfEmpty: true });
   else if (!state.doc) newDrawing();

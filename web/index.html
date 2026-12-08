@@ -124,6 +124,8 @@
         <button type="button" data-lib-jump="art">Art (logos)…</button>
         <button type="button" data-lib-jump="templates">Template…</button>
         <button type="button" data-lib-jump="samples">Sample card…</button>
+        <button type="button" data-lib-jump="examples">Examples…</button>
+        <a class="mb-link" href="custom-forms.html">Custom forms</a>
         <hr><p class="mb-label">Advanced</p>
         <button type="button" data-cmd="freehand-study">Freehand study…</button>
         <button type="button" data-op-inserter>Any command…</button>
@@ -449,6 +451,11 @@
       <details class="panel" id="sample-library" data-lib="samples">
         <summary>Samples</summary>
         <div class="samples" id="samples"></div>
+        <details id="examples-library" data-lib="examples">
+          <summary>Examples</summary>
+          <label class="examples-find">Find an example<input id="examples-search" type="search"></label>
+          <div class="samples" id="examples-list"></div>
+        </details>
         <p class="note">Drop a .sbrd file on the picture. Maps include offline boundaries and place names. With a connection, local and regional maps load online detail.</p>
       </details>
       </section>

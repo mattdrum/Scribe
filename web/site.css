@@ -705,6 +705,16 @@ footer.statusbar { margin: 0; max-width: none; padding: .2rem .6rem; color: var(
 #library-browser[data-lib="samples"] #libraries-panel,
 #library-browser[data-lib="samples"] > #qso-library { display: none; }
 #library-browser:not([data-lib="parts"]):not([data-search]) [data-lib="parts"] { display: none; }
+#library-browser[data-lib="examples"] #libraries-panel,
+#library-browser[data-lib="examples"] > #qso-library,
+#library-browser[data-lib="examples"] #samples,
+#library-browser[data-lib="examples"] #sample-library > .note { display: none; }
+#library-browser:not([data-lib="examples"]) #examples-library { display: none; }
+#examples-library { margin-top: .4rem; }
+.examples-find { display: block; margin: .4rem 0; }
+.examples-find input { width: 100%; }
+.mb-list .mb-link { display: block; padding: .38rem .6rem; color: inherit; text-decoration: none; }
+.mb-list .mb-link:hover, .mb-list .mb-link:focus-visible { background: var(--brand-tint); }
 
 
 /* Paint Shop-style options bar: labelled sections, icon buttons, wrapping. */

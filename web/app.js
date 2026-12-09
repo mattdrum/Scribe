@@ -5861,6 +5861,10 @@ function syncMenu(menu) {
     if (target) item.disabled = target.disabled;
     if (item.dataset.toggle) item.setAttribute("aria-checked", String($(item.dataset.toggle).checked));
     if (item.dataset.useTool || item.dataset.insert) item.disabled = !admitted;
+    if (item.dataset.insert === "animate") {
+      item.disabled = !admitted || !state.selected.length;
+      item.title = state.selected.length ? "" : "Select an object first";
+    }
     if (item.dataset.key) item.dataset.hint = item.dataset.key;
   }
 }

@@ -231,6 +231,17 @@ export function circuitEditor(state, { snapshot, refresh, inspectDetail, markToo
     }
     return result;
   }
+  function visibleCentreGrid() {
+    const svg = document.querySelector("#picture svg"), view = document.getElementById("view").getBoundingClientRect();
+    if (!svg) return [8, 8];
+    const r = svg.getBoundingClientRect();
+    const cx = (Math.max(r.left, view.left) + Math.min(r.right, view.right)) / 2, cy = (Math.max(r.top, view.top) + Math.min(r.bottom, view.bottom)) / 2;
+    const w = Number(svg.getAttribute("width")) || r.width, h = Number(svg.getAttribute("height")) || r.height;
+    const pt = [((cx - r.left) / r.width) * w, ((cy - r.top) / r.height) * h];
+    const g = group(), scene = g?.scene || settings();
+    const p = matrix(g?.parts[0]?.placements[state.placement || 0]).inverse().transformPoint(new DOMPoint(...pt));
+    return [Math.round((p.x - scene.origin[0]) / scene.step), Math.round((p.y - scene.origin[1]) / scene.step)];
+  }
   function canvasClick(pt) {
     try {
       if (state.tool === "part") {
@@ -315,7 +326,8 @@ export function circuitEditor(state, { snapshot, refresh, inspectDetail, markToo
     refresh("Schematic added.");
     message("Choose a component to place.");
   });
-  el("at").onclick = run(() => add([el("x").valueAsNumber, el("y").valueAsNumber]));
+  // Blank grid fields mean the centre of the visible canvas.
+  el("at").onclick = run(() => add(el("x").value !== "" && el("y").value !== "" ? [el("x").valueAsNumber, el("y").valueAsNumber] : visibleCentreGrid()));
   el("place").onclick = () => {
     tool("part");
     message("Tap the picture to place the component.");

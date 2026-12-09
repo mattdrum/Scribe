@@ -4711,7 +4711,7 @@ function buildTools() {
   multi.setAttribute("aria-pressed", "false");
   multi.title = "Select: tap objects to add or remove them; drag to box-select";
   multi.setAttribute("aria-label", multi.title);
-  multi.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h7v7H4zM13 13h7v7h-7z" stroke-dasharray="2 2" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="tool-label">Select</span>';
+  multi.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h7v7H4zM13 13h7v7h-7z" stroke-dasharray="2 2" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="tool-label">Multi</span>';
   multi.addEventListener("click", () => setMultiPick(!state.multiPick));
   host.append(multi);
   document.addEventListener("pointerdown", ev => { if (!ev.target.closest(".tool-group")) closeFlyouts(); });

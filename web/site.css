@@ -182,6 +182,7 @@ h2 { font-size: 1.35rem; font-weight: 600; margin: 0 0 0.4rem; }
 .stage-wrap { min-width: 0; }
 .stage {
   position: relative;
+  touch-action: none;
   background: var(--paper);
   border-radius: 6px;
   padding: 0.7rem;

@@ -20,6 +20,7 @@ export function qsoCards(api, { display, unlock, blank, openSession, currentSess
   const form = document.getElementById("qso-form");
   const fields = new Map();
   let session, layout, spec, additions, libraryHeader, pending, message, unlockButton, placeButton, removeButton;
+  let carriedSlots = null;
 
   const search = document.getElementById("template-search");
   let cost;
@@ -102,7 +103,11 @@ export function qsoCards(api, { display, unlock, blank, openSession, currentSess
     valid(true);
   }
   function make(expanded,apply=false) {
-    const bytes = api.starter_card(JSON.stringify({...spec, by_ref: !expanded}));
+    // A blank DATE or UTC cell shows the current UTC date and time.
+    const now = new Date().toISOString(), slots = { ...spec.slots };
+    if (layout.slots.includes("date") && !slots.date) slots.date = now.slice(0, 10);
+    if (layout.slots.includes("utc") && !slots.utc) slots.utc = now.slice(11, 16).replace(":", "");
+    const bytes = api.starter_card(JSON.stringify({...spec, slots, by_ref: !expanded}));
     const doc = JSON.parse(api.decode_json(bytes));
     if (libraryHeader) Object.assign(doc, structuredClone(libraryHeader));
     for (const chunk of additions) {
@@ -143,7 +148,7 @@ export function qsoCards(api, { display, unlock, blank, openSession, currentSess
     session = restored ? currentSession() : null;
 
     document.body.classList.add("qso-mode");
-    spec = restored || { template: layout.id, slots: {}, overrides: {} };
+    spec = restored || { template: layout.id, slots: carriedSlots || {}, overrides: {} };
     options();
     additions = doc?.chunks.slice(2) || [];
     libraryHeader = doc && {libset: doc.libset, libs: doc.libs, caps: doc.caps};
@@ -214,7 +219,13 @@ export function qsoCards(api, { display, unlock, blank, openSession, currentSess
   }
   picker.onchange = () => {
     const layout = layouts.find(t => t.id === Number(picker.value));
-    if (layout) choose(layout);
+    // Carry the entered field values over to the next design where it has the same field.
+    const kept = spec && structuredClone(spec.slots);
+    if (layout) {
+      carriedSlots = kept ? Object.fromEntries(layout.slots.filter(name => name in kept).map(name => [name, kept[name]])) : null;
+      choose(layout);
+      carriedSlots = null;
+    }
     else blank();
   };
   return {

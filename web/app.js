@@ -137,6 +137,7 @@ function updateGuide() {
 
 const state = {
   cycle: null,
+  multiPick: false,
   api: null,
   doc: null,
   receipt: null,
@@ -2001,6 +2002,8 @@ function pageToClient(x, y) {
     rect.top + ((y * state.mapZoom + state.mapPan.y) / h) * rect.height, rect.width / w * state.mapZoom];
 }
 let cellInput = null;
+// r7: an object whose box covers the whole page (background rectangle) is treated as the backdrop.
+function isBackdrop(id) { const b = boxes(state.doc).get(id); const pg = pageSize(state.doc); return !!b && b.x <= 0 && b.y <= 0 && b.x + b.w >= pg.w && b.y + b.h >= pg.h; }
 function closeCellEditor(commit) {
   const box = cellInput;
   if (!box) return;
@@ -2249,7 +2252,8 @@ function onDown(ev) {
     const stacked = hitStack(state.nudges.size ? previewDoc(false) : state.doc, hitX, hitY, state.hidden, HIT_PX / overlayScale()).filter(onPage).filter(id => !isLocked(id));
     // Letters win over the shape they sit on; a repeat click walks down the rest of the stack.
     const isText = id => { try { return objectKinds(id).includes("text"); } catch { return false; } };
-    const ids = [...stacked.filter(isText), ...stacked.filter(id => !isText(id))];
+    let ids = stacked; // r7: topmost object first (drawing order), no text-first reorder
+    ids = [...ids.filter(id => !isBackdrop(id)), ...ids.filter(isBackdrop)]; // r7: page background last
     if (ev.altKey && ids.length) {
       // Alt-click picks the next object down the stack under the pointer.
       const at = ids.indexOf(state.selected[0]);
@@ -2260,22 +2264,43 @@ function onDown(ev) {
     const previous = state.cycle;
     const repeat = previous && Math.hypot(ev.clientX - previous.x, ev.clientY - previous.y) < 5 &&
       previous.ids === ids.join() && ids.includes(state.selected[0]);
+    // r7: a second tap within 300 ms at the same spot on a table edits the cell; a slower one cycles layers.
+    const quick = repeat && previous.t != null && ev.timeStamp - previous.t <= 300;
+    const additive = ev.shiftKey || ev.ctrlKey || ev.metaKey || state.multiPick;
     const table = !state.viewOnly && selectedTable();
-    if (table) {
+    if (quick && !additive) {
+      const t = table || (ids[0] && tableInfo(ids[0]));
+      const c = t && cellAt(t, hitX, hitY);
+      if (c) {
+        if (!table) selectOnly(t.id);
+        state.tableCell = c;
+        state.drag = { kind: "move", id: t.id, p, before: clone(state.doc), origin: p,
+          previous: state.nudges.get(t.id) || { dx: 0, dy: 0 }, next: t.id, cell: c, editCell: true, cycle: null };
+        return;
+      }
+    }
+    if (state.multiPick) {
+      // r7: Select toggle acts like Shift held; a drag anywhere draws an additive box, a tap toggles the object.
+      state.cycle = null;
+      state.draft = { kind: "marquee", a: p, b: p, add: true, full: true, tapId: ids[0] && !isBackdrop(ids[0]) ? ids[0] : null };
+      return;
+    }
+    if (table && !additive) {
       const tol = HIT_PX / overlayScale();
       const col = columnEdgeAt(table, hitX, hitY, tol);
       const row = col < 0 ? rowEdgeAt(table, hitX, hitY, tol) : 0;
-      if (col >= 0 || row) {
+      if ((col >= 0 || row) && !(repeat && ids.length > 1)) {
         closeCellEditor(true);
         state.drag = { kind: col >= 0 ? "tablecol" : "tablerow", id: table.id, col, row, p: [hitX, hitY],
           w0: col >= 0 ? table.op[2][1][col] : 0, h0: table.op[2][2], before: clone(state.doc) };
         return;
       }
       const cell = cellAt(table, hitX, hitY);
-      if (cell && ids.includes(table.id)) {
+      if (cell && ids.includes(table.id) && !(repeat && ids.length > 1)) {
         state.tableCell = cell;
         state.drag = { kind: "move", id: table.id, p, before: clone(state.doc), origin: p,
-          previous: state.nudges.get(table.id) || { dx: 0, dy: 0 }, next: table.id, cell, cycle: null };
+          previous: state.nudges.get(table.id) || { dx: 0, dy: 0 }, next: table.id, cell,
+          cycle: { x: ev.clientX, y: ev.clientY, ids: ids.join(), t: ev.timeStamp } };
         return;
       }
     }
@@ -2286,7 +2311,8 @@ function onDown(ev) {
       selectOnly(topTable.id);
       state.tableCell = topCell;
       state.drag = { kind: "move", id: topTable.id, p, before: clone(state.doc), origin: p,
-        previous: state.nudges.get(topTable.id) || { dx: 0, dy: 0 }, next: topTable.id, cell: topCell, cycle: null };
+        previous: state.nudges.get(topTable.id) || { dx: 0, dy: 0 }, next: topTable.id, cell: topCell,
+        cycle: { x: ev.clientX, y: ev.clientY, ids: ids.join(), t: ev.timeStamp } };
       return;
     }
     const handle = !state.viewOnly && !(repeat && ids.length > 1) && hitHandle([hitX, hitY]);
@@ -2322,16 +2348,31 @@ function onDown(ev) {
         hitX >= g.box[0] && hitY >= g.box[1] && hitX <= g.box[2] && hitY <= g.box[3]);
       if (group) { selectOnly(group[0]); return; }
     }
-    if ((ev.shiftKey || ev.ctrlKey || ev.metaKey) && id) {
+    if (additive && id && !isBackdrop(id)) {
       state.cycle = null;
-      toggleSelect(id);
+      state.drag = { kind: "move", id, p, before: clone(state.doc), origin: p,
+        previous: state.nudges.get(id) || { dx: 0, dy: 0 }, next: id, cycle: null, toggleOnUp: true, keep: state.selected.slice() };
+      return;
+    }
+    if (additive && !repeat) {
+      state.cycle = null;
+      state.draft = { kind: "marquee", a: p, b: p, add: true };
+      return;
+    }
+    if (id && isBackdrop(id) && !repeat && !state.selected.includes(id)) {
+      // r7: a drag on the unselected page background starts a selection box; a plain tap selects the background.
+      state.cycle = null;
+      state.draft = { kind: "marquee", a: p, b: p, backdrop: id };
+      return;
     } else if (id) {
-      selectOnly(id);
+      const group = !repeat && state.selected.length > 1 && state.selected.includes(id) ? state.selected.slice() : null;
+      if (!group) selectOnly(id);
       state.drag = {
         kind: "move", id, p, before: clone(state.doc), origin: p,
         previous: state.nudges.get(id) || { dx: 0, dy: 0 },
         next: repeat ? ids[(ids.indexOf(id) + 1) % ids.length] : id,
-        cycle: { x: ev.clientX, y: ev.clientY, ids: ids.join() },
+        cycle: { x: ev.clientX, y: ev.clientY, ids: ids.join(), t: ev.timeStamp },
+        group,
       };
     } else {
       state.cycle = null;
@@ -2510,7 +2551,7 @@ function applyDrag(p) {
       return;
     }
     state.doc = clone(drag.before);
-    nudge(state.doc, [drag.id], dx, dy);
+    nudge(state.doc, drag.group || [drag.id], dx, dy);
     state.dirty = true;
     refresh("Edited.");
     return;
@@ -2570,12 +2611,27 @@ function onUp(ev) {
   }
   if (state.drag) {
     if (state.drag.kind === "move" && !state.drag.moved && state.drag.cell) {
-      const { cell } = state.drag;
+      const { cell, cycle, editCell } = state.drag;
       state.drag = null;
-      openCellEditor(cell.r, cell.c);
-      return;
+      state.cycle = cycle || null; // r7: remember the tap so a tap-again can cycle layers
+      if (editCell) openCellEditor(cell.r, cell.c);
+      return; // r7: a single tap only selects the table; a quick double-tap/double-click edits the cell
     }
     if (state.drag.kind === "mappan" && !state.drag.moved) { state.drag = null; return; }
+    if (state.drag.kind === "move" && !state.drag.moved && state.drag.toggleOnUp) {
+      const { id, keep } = state.drag;
+      state.drag = null;
+      state.selected = keep;
+      toggleSelect(id);
+      return;
+    }
+    if (state.drag.kind === "move" && !state.drag.moved && state.drag.group) {
+      const { id } = state.drag;
+      state.drag = null;
+      selectOnly(id);
+      state.cycle = null;
+      return;
+    }
     if (state.drag.kind === "move" && !state.drag.moved) {
       const { next, cycle } = state.drag;
       state.drag = null;
@@ -2605,7 +2661,25 @@ function onUp(ev) {
     const a = state.draft.a, b = state.draft.b;
     const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
     const tiny = Math.abs(b[0] - a[0]) < 3 && Math.abs(b[1] - a[1]) < 3;
-    state.selected = tiny ? [] : hitsIn(state.doc, x, y, Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])).filter(onPage).filter(id => !isLocked(id));
+    const d_tap = state.draft.tapId;
+    if (state.draft.add) {
+      const w = Math.abs(b[0] - a[0]), h = Math.abs(b[1] - a[1]);
+      if (tiny) {
+        state.draft = null;
+        if (state.multiPick && d_tap) toggleSelect(d_tap);
+        return;
+      }
+      let found = hitsIn(state.doc, x, y, w, h).filter(onPage).filter(id => !isLocked(id)).filter(id => !isBackdrop(id));
+      if (state.draft.full) {
+        const all = boxes(state.doc);
+        found = found.filter(id => { const bx = all.get(id); return bx && bx.x >= x && bx.y >= y && bx.x + bx.w <= x + w && bx.y + bx.h <= y + h; });
+      }
+      state.selected = [...new Set([...state.selected, ...found])];
+      state.draft = null;
+      renderTree(); renderProps(); syncFromSelection(); markTool(); drawOverlay(); syncPopover();
+      return;
+    }
+    state.selected = tiny ? (state.draft.backdrop ? [state.draft.backdrop] : []) : hitsIn(state.doc, x, y, Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])).filter(onPage).filter(id => !isLocked(id)).filter(id => !isBackdrop(id));
     if (tiny) $("popover").hidden = true;
     state.draft = null;
     renderTree();
@@ -4560,6 +4634,11 @@ function cancelPoints() {
   drawOverlay();
 }
 
+function setMultiPick(on) {
+  state.multiPick = on;
+  const b = $("multi-select");
+  if (b) b.setAttribute("aria-pressed", String(on));
+}
 function buildTools() {
   $("freehand-study").onclick=async()=>{
     const session=state.session;
@@ -4626,6 +4705,15 @@ function buildTools() {
     box.append(face, toggle, fly);
     host.append(box);
   }
+  const multi = document.createElement("button");
+  multi.type = "button";
+  multi.id = "multi-select";
+  multi.setAttribute("aria-pressed", "false");
+  multi.title = "Select: tap objects to add or remove them; drag to box-select";
+  multi.setAttribute("aria-label", multi.title);
+  multi.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h7v7H4zM13 13h7v7h-7z" stroke-dasharray="2 2" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="tool-label">Multi</span>';
+  multi.addEventListener("click", () => setMultiPick(!state.multiPick));
+  host.append(multi);
   document.addEventListener("pointerdown", ev => { if (!ev.target.closest(".tool-group")) closeFlyouts(); });
   document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.querySelector(".flyout:not([hidden])")) { closeFlyouts(); ev.stopPropagation(); } }, true);
   markTool();
@@ -5643,6 +5731,9 @@ function onKey(ev) {
     selectOnly(next);
     showPopover(next);
   }
+  else if (ev.key === "Escape" && state.multiPick) {
+    setMultiPick(false);
+  }
   else if (ev.key === "Escape") {
     // Escape leaves any drawing or placement tool for Select; a second Escape clears the selection.
     if ($("dash-pop") || $("marker-pop") || $("char-pop")) { closeStylePops(); ev.preventDefault(); return; }
@@ -5861,6 +5952,10 @@ function syncMenu(menu) {
     if (target) item.disabled = target.disabled;
     if (item.dataset.toggle) item.setAttribute("aria-checked", String($(item.dataset.toggle).checked));
     if (item.dataset.useTool || item.dataset.insert) item.disabled = !admitted;
+    if (item.dataset.insert === "animate") {
+      item.disabled = !admitted || !state.selected.length;
+      item.title = state.selected.length ? "" : "Select an object first";
+    }
     if (item.dataset.key) item.dataset.hint = item.dataset.key;
   }
 }

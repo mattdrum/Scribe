@@ -2207,12 +2207,11 @@ function onDown(ev) {
   if (state.tool==="arrow" && state.draft?.kind==="bend") {
     finishDraw(lineOps(state.draft.a,state.draft.b,true,p));return;
   }
-  // With the Table tool still active, a click inside the selected table types into that cell.
+  // With the Table tool still active, a press inside the selected table can start a move.
   if (state.tool === "table" && !state.viewOnly) {
     const table = selectedTable(), q = point(ev, false);
     const cell = table && cellAt(table, q[0], q[1]);
     if (cell) {
-      // Open on pointer-up, after the browser has moved focus, so the editor keeps it.
       state.tableCell = cell;
       state.drag = { kind: "move", id: table.id, p, before: clone(state.doc), origin: p,
         previous: state.nudges.get(table.id) || { dx: 0, dy: 0 }, next: table.id, cell, cycle: null };
@@ -6249,6 +6248,16 @@ async function main() {
     }
   });
   view.addEventListener("dblclick", ev => {
+    if (state.editing && !state.viewOnly && (state.tool === "table" || state.tool === "select") &&
+        !state.multiPick && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+      const table = selectedTable();
+      const cell = table && cellAt(table, ...point(ev, false));
+      if (cell) {
+        state.tableCell = cell;
+        if (!cellInput) openCellEditor(cell.r, cell.c);
+        return;
+      }
+    }
     // Double-click finishes a multi-point shape. The second click of the pair added a point
     // on top of the first, so drop it when the last two points coincide.
     if (state.editing && ["polyline", "pen", "path", "curve", "textpath"].includes(state.tool) && state.points.length) {

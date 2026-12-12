@@ -825,6 +825,8 @@ input.cell-editor { position: fixed; z-index: 60; box-sizing: border-box; paddin
 .tl-row { min-height: 24px; }
 .tl-row.on .tl-name { color: var(--amber); font-weight: 600; }
 .tl-name { text-align: left; border: 0; background: transparent; padding: 0 .2rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Larger invisible hit area around each keyframe diamond. */
+.tl-key::before { content: ""; position: absolute; inset: -6px; }
 .tl-lane { position: relative; height: 20px; border-radius: 4px; background: var(--control); }
 .tl-key { position: absolute; top: 3px; width: 13px; height: 13px; min-width: 0; padding: 0; margin-left: -6px; transform: rotate(45deg); background: var(--amber); border: 1px solid #0006; border-radius: 2px; cursor: grab; }
 .tl-empty { margin: .2rem 0; }

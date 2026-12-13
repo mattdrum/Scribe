@@ -81,7 +81,11 @@ def reg(i, name, fam, fn): K[i] = (name, fam, fn)
 
 reg(1, "long dash", "basic", lambda c, p, mv: line(c, p, INK, 1.4, fit(p, (14, 6)), mv))
 reg(2, "short dash", "basic", lambda c, p, mv: line(c, p, INK, 1.4, fit(p, (7, 5)), mv))
-reg(3, "dot", "basic", lambda c, p, mv: line(c, p, INK, 2.0, fit(p, (1, 6)), mv))
+def _dots(c, p, mv, PS=2.0, PP=6.0):                       # kind 3: circles of diameter PS at spacing PP, independent of WIDTH
+    pos, _ = p.positions(PP, mv)
+    for s in pos:
+        x, y, *_ = p.at(s); c.circle(x, y, PS / 2, fill=INK, stroke=None)
+reg(3, "dot", "basic", _dots)
 reg(4, "dash-dot", "basic", lambda c, p, mv: line(c, p, INK, 1.4, fit(p, (14, 5, 1, 5)), mv))
 reg(5, "dash-dot-dot (boundary)", "basic", lambda c, p, mv: line(c, p, INK, 1.4, fit(p, (14, 5, 1, 5, 1, 5)), mv))
 def _ladder(c, p, mv):

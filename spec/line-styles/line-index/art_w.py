@@ -176,6 +176,12 @@ def barbed_wire(c, sp, mv=0, PS=5.0, PP=10.0):
             for dx in (-1, 1):
                 c.polygon([(0, 0), (dx * PS * .38, sg * PS * .5), (dx * PS * .3, sg * PS * .42)], fill=r[1], stroke=r[0], width=.3, capjoin=5)
 
-ART_W = {8: zigzag, 9: sine, 7: wavy, 50: square, 51: triangle, 52: sawtooth, 53: pulse, 54: damped, 55: am, 56: fm, 57: chirp, 58: noise,
+def dots(c, sp, mv=0, PS=2.0, PP=6.0):
+    """kind 3: filled circles of diameter PS at spacing PP (not round-capped dashes), independent of WIDTH"""
+    pos, _ = sp.positions(PP, mv)
+    for s in pos:
+        x, y, *_ = sp.at(s); c.circle(x, y, PS / 2, fill="#1b1f2a", stroke=None)
+
+ART_W = {3: dots, 8: zigzag, 9: sine, 7: wavy, 50: square, 51: triangle, 52: sawtooth, 53: pulse, 54: damped, 55: am, 56: fm, 57: chirp, 58: noise,
          79: revsaw, 80: halfwave, 81: fullwave, 82: staircase, 83: expdecay, 84: expcharge, 85: pwm, 86: gaussian, 87: ecg, 88: nrz, 89: manchester,
          110: sketchy, 111: brush, 112: chalk, 113: torn, 108: barbed_wire}

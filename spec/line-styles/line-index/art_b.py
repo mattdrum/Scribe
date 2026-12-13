@@ -225,7 +225,7 @@ def knotted_spine(sp, PS, PP, mv=0.0):
     return comp, knots
 
 def rope_knots(c, sp, mv=0, PS=10.0, PP=34.0, SD=4):
-    r = R("rope"); W = 4.4; PY = 8.0
+    r = R("rope"); W = 4.4 * WIDTH; PY = 8.0
     comp, knots = knotted_spine(sp, PS, PP, mv)
     for a, b, ev, fl in knots:                                     # soft contact shadow under each knot
         x, y = comp.pt((a + b) / 2, -fl * PS * .55)

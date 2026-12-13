@@ -216,7 +216,8 @@ test("replies to a Radiogram with a fresh Radiogram linked to the parent", async
       const parent = JSON.parse(api.blank(640, 800));
       const fields = {
         number: "12", precedence: "ROUTINE", station, place: "Example Ridge", date: "DEC 13",
-        to: "K4TST", text: "EXERCISE MESSAGE", signature: "Alex",
+        to: "K4TST", address: "1 Example Way", city: "Example City", phone: "555-0100", email: "k4tst@example.invalid",
+        text: "EXERCISE MESSAGE", signature: "Alex",
         received_from: "K2XYZ", received_at: "1500", sent_to: "K4TST", sent_at: "1505",
       };
       parent.chunks.push(codec.write(radiogram, new Map(Object.entries(fields).map(([key, value]) => [fieldIds.get(key), value]))));

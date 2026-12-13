@@ -106,7 +106,7 @@ function formReply(api, parent, profile, sender) {
     const call = normalizeCall(profile.call);
     answers.set(station, call);
     answers.set(fields.get("signature"), profile.name || call);
-    for (const key of ["number", "text", "received_from", "received_at", "sent_to", "sent_at"]) {
+    for (const key of ["number", "text", "address", "city", "phone", "email", "received_from", "received_at", "sent_to", "sent_at"]) {
       answers.delete(fields.get(key));
     }
   } else {

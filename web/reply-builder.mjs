@@ -1,0 +1,143 @@
+import { formRecordCodec, formRevision } from "./form-record.mjs";
+import { checkInputSize } from "./receive-input.mjs";
+
+const AUTHOR = 3; // META key 1, string value.
+const normalizeCall = call => (call ?? "").trim().toUpperCase();
+const authorChunk = call => ({ type: "r", ops: [["META", [[AUTHOR, call]]]] });
+
+function join(parts) {
+  const length = parts.reduce((total, part) => total + part.length, 0);
+  checkInputSize(length);
+  const bytes = new Uint8Array(length);
+  let offset = 0;
+  for (const part of parts) {
+    bytes.set(part, offset);
+    offset += part.length;
+  }
+  return bytes;
+}
+
+export function stampAuthor(api, bytes, call) {
+  call = normalizeCall(call);
+  if (!call) return bytes;
+  const records = JSON.parse(api.decode_json(bytes)).chunks.filter(chunk => chunk.type === "r");
+  let found = false;
+  const changed = new Map();
+  for (const [index, record] of records.entries()) {
+    for (const op of record.ops) {
+      if (op[0] !== "META") continue;
+      op[1] = op[1].filter(row => {
+        if (row[0] !== AUTHOR) return true;
+        if (found || row[1] !== call) changed.set(index, record);
+        if (found) return false;
+        found = true;
+        row[1] = call;
+        return true;
+      });
+    }
+  }
+  const signed = records.some(record => record.ops.some(op => op[0] === "SIG"));
+  if (!found && !signed) {
+    // Receivers read the first META record, so add AUTHOR there when one exists.
+    for (const [index, record] of records.entries()) {
+      const op = record.ops.find(op => op[0] === "META");
+      if (!op) continue;
+      op[1].push([AUTHOR, call]);
+      changed.set(index, record);
+      found = true;
+      break;
+    }
+  }
+  if (!found) {
+    // Encode only the new frame. The three-byte stream header is version, caps, libset.
+    const stream = api.encode(JSON.stringify({ form: "stream", version: 1, caps: 0, libset: 1, chunks: [authorChunk(call)] }));
+    return join([bytes, stream.subarray(3)]);
+  }
+  // A SIG covers the bytes before it, so never rewrite an AUTHOR on a signed card.
+  if (!changed.size || signed) return bytes;
+
+  // edit_frame preserves the other operations' wire spellings, including
+  // dictionary strings. Copy the header and every untouched frame verbatim.
+  const table = JSON.parse(api.inspect(bytes));
+  const parts = [];
+  let start = 0, offset = table.header_bytes, recordIndex = 0;
+  for (const frame of table.chunks) {
+    const end = offset + frame.bytes;
+    if ((frame.type.charCodeAt(0) & 0x7f) === 0x72) {
+      const record = changed.get(recordIndex++);
+      if (record) {
+        record._editorSources = record.ops.map((_, i) => i);
+        parts.push(bytes.subarray(start, offset),
+          api.edit_frame(bytes.subarray(offset, end), JSON.stringify(record)));
+        start = end;
+      }
+    }
+    offset = end;
+  }
+  if (recordIndex !== records.length || offset !== bytes.length) throw Error("Incomplete record frame map.");
+  return join([...parts, bytes.subarray(start)]);
+}
+
+const replyFields = new Set(["reply", "replied_name", "replied_position", "replied_signature", "replied_datetime"]);
+
+function formReply(api, parent, profile) {
+  const codec = formRecordCodec(raw => JSON.parse(api.form_info(raw)));
+  for (const chunk of parent.chunks) {
+    if (formRevision(chunk) !== 1) continue;
+    const record = codec.read(chunk);
+    if (record.schema?.id !== 1) continue;
+    const answers = new Map(record.meta.fields.map(row => [row.id, row.value]));
+    for (const field of record.schema.fields) {
+      if (replyFields.has(field.key)) answers.delete(field.id);
+      if (field.key === "replied_name") answers.set(field.id, profile.name);
+    }
+    const header = parent.chunks.find(c => c.type === "H");
+    const doc = JSON.parse(api.blank(header?.w ?? 640, header?.h ?? 800));
+    doc.chunks.push(codec.write(record, answers));
+    return doc;
+  }
+}
+
+function starterReply(api, spec, sender, profile) {
+  const { templates } = JSON.parse(api.starter_palette());
+  const layout = spec ? templates.find(t => t.id === spec.template) :
+    templates.find(t => /^(classic|minimal)-/.test(t.key) && t.slots.includes("call") && t.slots.includes("their_call"));
+  if (!layout) throw Error("Reply template is unavailable.");
+  const parent = spec?.slots ?? {};
+  const values = {
+    call: normalizeCall(profile.call), name: profile.name, grid: profile.grid,
+    their_call: parent.call || sender, their_name: parent.name, their_grid: parent.grid,
+    rst_s: parent.rst_r, rst_r: parent.rst_s,
+    date: parent.date, utc: parent.utc, band: parent.band, mode: parent.mode, freq: parent.freq,
+  };
+  const slots = Object.fromEntries(layout.slots.filter(key => values[key] != null && values[key] !== "")
+    .map(key => [key, values[key]]));
+  const bytes = api.starter_card(JSON.stringify({ ...spec, template: layout.id, slots, by_ref: true }));
+  return JSON.parse(api.decode_json(bytes));
+}
+
+export function buildReply(api, parentBytes, info, profile) {
+  if (info.error || !info.reply_ref) throw Error(info.error || "Missing parent reply reference.");
+  const parent = JSON.parse(api.decode_json(parentBytes));
+  let spec;
+  for (const chunk of parent.chunks) {
+    if (chunk.type !== "x" || chunk.ext_id !== 67) continue;
+    try {
+      spec = JSON.parse(api.starter_read(chunk.data.$hex));
+      break;
+    } catch { /* An unrecognized pack cannot supply a reply template. */ }
+  }
+  // Only designs with both callsign slots can be answered in kind; others get an addressed QSL.
+  const layout = spec && JSON.parse(api.starter_palette()).templates.find(t => t.id === spec.template);
+  const addressed = layout?.slots.includes("call") && layout.slots.includes("their_call");
+  const sender = info.sender || spec?.slots?.call;
+  const doc = addressed ? starterReply(api, spec, sender, profile) :
+    (!spec && formReply(api, parent, profile)) || starterReply(api, null, sender, profile);
+  doc.chunks.splice(1, 0, { type: "p", data: { $hex: info.reply_ref } });
+  const call = normalizeCall(profile.call);
+  if (call) {
+    doc.caps |= 32; // Records capability on the new card.
+    doc.chunks.push(authorChunk(call));
+  }
+  return { bytes: api.encode(JSON.stringify(doc)), name: (info.sender || "card") + "-reply" };
+}

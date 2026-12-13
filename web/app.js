@@ -11,6 +11,7 @@ import {createMonitor} from "./quill-monitor.mjs";
 import {replaySession} from "./quill-replay.mjs";
 import { circuitEditor, editComponent } from "./circuit-editor.js";
 import { schematicRows, placeSchematics, partAt, describePart } from "./schematic-inspector.js";
+import { stampAuthor } from "./reply-builder.mjs";
 import { radioControls } from "./radio/receiver.js";
 import { qsoCards } from "./qso-cards.js";
 import { bindStation, station } from "./station.mjs";
@@ -6065,7 +6066,7 @@ async function main() {
     review: details => review({...details, sourceName: $("name").textContent}),
     getBytes() {
       if ($("save").disabled) throw Error("Correct the invalid card fields before transmitting.");
-      return state.bytes;
+      return stampAuthor(state.api, state.bytes, station().call);
     },
     validate: bytes => state.api.decode_json(bytes), open: openBytes, stopPlayback: player.pause,
   });

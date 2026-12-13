@@ -207,6 +207,8 @@ def test_resign_with_unsigned_dependencies(tmp_path):
 
 @pytest.mark.parametrize("child_status", ["pass", "fail", "needs-owner-resign", "skip-invalid"])
 def test_in_place_dependency_groups(tmp_path, child_status):
+    if child_status == 'needs-owner-resign':
+        pytest.importorskip('cairosvg')  # the owner card's signature-badge raster check needs it
     parent, template, fill = linked_cards()
     target = refs.sel_records(0) if child_status == "fail" else None
     chunks = [H, refs.ref_chunk([refs.make_ref(parent, "reply", target=target)]), fill]

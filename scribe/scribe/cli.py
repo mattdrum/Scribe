@@ -5,8 +5,8 @@
   scribe render in.sbrd out.png [--w 1280 --h 1024] [--t 1.0] [--templates dir]
   scribe svg in.sbrd out.svg                      SCRIBE -> SVG
   scribe dump in.sbrd                             chunk summary + ops
-  scribe disasm in.sbrd [out.scribe-asm]              SCRIBE assembly (exact round trip)
-  scribe asm in.scribe-asm out.sbrd                   assemble
+  scribe disasm in.sbrd [out.scribe-asm]              SCRIBE assembly for alpha and grammar 2
+  scribe asm in.scribe-asm out.sbrd                   assemble (.scribe, optional .msg and .canvas for grammar 2, .chunk)
   scribe info in.sbrd                             header: version, caps, libraries, decoder verdict
   scribe render in.sbrd out.png [--page N] [--best-effort]
   scribe gpx2sbrd in.gpx out.sbrd [--simplify M] [--robust]   waypoints/routes/tracks -> records-only SCRIBE

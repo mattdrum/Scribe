@@ -1,0 +1,377 @@
+# v02-11. Line styles, shape outlines, waveforms and end markers for 0.2 (rebased ADR 0016, widened catalogue)
+
+**Status:** DRAFT for Matthew. Docs and prototype only; no encoder, decoder or app change. Planned as **Slice 7b**, after Slice 7 (textures).
+**Source:** ADR 0016 draft (docs/adr/0016-line-styles.md on origin/docs/proposed-line-styles, PR #48, closed unmerged) and its prototype spec/line-styles/.
+**Rebased onto:** proposed-v02-reorganization.md (D1 to D22: grammar 2, opcode map, skippable block 0xB0 to 0xDF, fused ops, Lite), numbering plan v02-01-numbering-plan.md, Lite profile v02-08-lite-profile.md. Format follows v02-09-textures-and-fill-patterns.md.
+**Owner's request (Dec 13, 2026):** "many different line styles for about every purpose, it's cheap", with waveforms and engineering styles covered thoroughly, adjustable pattern parameters, a wider end-marker set, picker groups, and a visual style sheet.
+**Number:** v02-10 is custom form data, so this is v02-11.
+
+Style sheet (every kind by picker group, width vs pattern size, every end marker): [spec/line-styles/style-sheet/style-sheet.pdf](../../../spec/line-styles/style-sheet/style-sheet.pdf) and style-sheet-page1.png to style-sheet-page8.png.
+
+---
+
+## 0. Summary (plain English)
+
+1. **114 line kinds** (ids 0 to 113): ADR 0016's 58, plus solid (kind 0), plus 55 new ones. Every kind can also outline closed shapes (rules unchanged from ADR 0016 section 7).
+2. **Width is always separate from pattern size.** Changing WIDTH never changes dash lengths, dot diameters, unit sizes, wave amplitude or coil size. Each kind has its own natural pattern parameters (section 5).
+3. **Defaults cost 0 B.** A built-in kind is one LSTYLE with the kind as a varint. Kinds 0 to 127 cost 1 B of payload. Changed parameters are presence-masked, so an unset parameter costs 0 B.
+4. **Codes move into the skippable block:** SSTYLE 0xDE and LSTYLE 0xDF (section 2).
+5. **Picker groups** are UI only and never sent: General (default open), Drafting and engineering, Electrical and RF, Waveforms, Maps and boundaries, Weather, Decorative, Hand-drawn, plus End markers.
+6. **End markers widened to 34 types** (0 to 33). Start and end are set independently; marker size is separate from stroke width, with a default of 4 x width (section 7).
+7. **Ids are remapped** from ADR 0016 so General gets the lowest ids (section 4). 0.2 is breaking and ADR 0016 never shipped, so nothing on air changes.
+
+## 1. What carries over from ADR 0016 unchanged
+
+Unless a section below says otherwise, ADR 0016 applies as written: pattern-along-path units and flags (its section 5), waveform definitions, the noise PRNG and its known answers (section 6), closed-outline rules for every shape, TABLE, map and SCHEM (section 7), motion with signed speed, static by default (section 8), tones, along-path gradient, value map, glow and width profile (section 10), fallback rules and limits (section 12) and the conformance vector list (section 13). Two ADR 0016 rules are **changed**:
+
+- ADR 0016 said pattern defaults are "in grid units at WIDTH 2; kinds scale with WIDTH". **Replaced:** pattern defaults are absolute grid units and never scale with WIDTH (Matthew, Dec 13, 2026).
+- ADR 0016's marker types 6 to 13 and marker field are **replaced** by the marker model in section 7.
+
+0.2 has no H chunk: SSTYLE rows go in the canvas header ops (the D4 replacement for H) or at the start of a drawing chunk, before first use.
+
+## 2. Codes: SSTYLE and LSTYLE move to the skippable block
+
+| op | ADR 0016 / plan reservation | 0.2 code (this ADR) | grammar |
+|---|---|---|---|
+| SSTYLE style row | 0x07 | **0xDE** | skippable: code, u len, body |
+| LSTYLE selection | 0x08 | **0xDF** | skippable: code, u len, body |
+| CDIV | 0x06 | 0x06 (unchanged) | fixed |
+
+**Decision: move both into the skippable block.** A line style is decoration on top of a line that is still drawn without it. In the skippable block, any receiver that does not implement line styles (a Lite receiver, a minimal viewer, a later receiver that drops them) skips SSTYLE and LSTYLE by len and draws the plain line in the current stroke and width. At 0x07/0x08, which are fixed grammar, a receiver that does not know the code cannot find the next op: the stream is invalid there, and a Lite receiver stops drawing that chunk and shows "needs Full" (Lite profile section 5). Old alpha receivers do not matter, but receivers that skip unknown content still do, and that is what the skippable block is for. D3 also says later additions go into the block's free slots.
+
+**Cost:** +1 B (len) per SSTYLE row and per LSTYLE. A built-in kind selection is **3 B** instead of 2 B. Style 0 (solid) is still never written, so existing cards stay at 0 B extra. 0x07 and 0x08 become free.
+
+## 3. Selection and ids
+
+    LSTYLE  body = u kind      kind 0 = solid (never written); 1-127 built-in (1 B); 128+ see below
+    SSTYLE  body = u row (1-63), u mask, fields in bit order
+
+- A built-in kind is selected by its own number. Kinds 1 to 127 cost 3 B per selection (code, len, kind).
+- Custom rows: LSTYLE values **16320 to 16382** select rows 1 to 63 (2 B varint), so a custom style costs 4 B per selection. Ids 128 to 16319 are reserved for future built-in kinds (2 B varint, 4 B per selection).
+- ADR 0016's layout (table rows at ids 1 to 63, built-ins at 63 + kind) is dropped: it would push kinds above 64 to a 2 B id, and this catalogue has kinds up to 113.
+
+SSTYLE mask bits are as ADR 0016 section 3.1, with these changes: bit 6 wave becomes **params** (section 5) for every kind; bit 4 pattern keeps the unit, flags, symbol and alt count but **drops its size and spacing**, which move to params (PS, PP); bit 3 markers becomes the marker record of section 7. The other bits are unchanged.
+
+## 4. Kind ids and the remap from ADR 0016
+
+General takes ids 0 to 9. The other 0016 kinds keep their 0016 number, except the six below that General displaced or that moved into General. Only six 0016 kinds change number. All 114 kinds are below 128, so every built-in kind is a 1-byte varint. Ids 114 to 127 are reserved for common additions; rarer later kinds go at 128 and up.
+
+| ADR 0016 id | name | 0.2 id |
+|---:|---|---:|
+| 1 | long dash | 1 |
+| 2 | short dash | 2 |
+| 3 | dotted | 3 |
+| 4 | dash-dot | 4 |
+| 5 | dash-dot-dot | 5 |
+| 7 | double line | 6 (moved) |
+| 45 | zigzag | 8 (moved) |
+| 49 | sine | 9 (moved) |
+| 10 | phantom line | 10 |
+| 11 | hidden line | 11 |
+| 12 | hazard tape | 12 |
+| 13 | beads | 13 |
+| 14 | diamonds | 14 |
+| 15 | chevrons | 15 |
+| 16 | arrows along line | 16 |
+| 17 | ticks | 17 |
+| 18 | section edge (hatching) | 18 |
+| 19 | crosses | 19 |
+| 20 | railroad | 20 |
+| 21 | fence (x) | 21 |
+| 22 | fence (o) | 22 |
+| 23 | power line | 23 |
+| 24 | pipeline | 24 |
+| 25 | road (cased) | 25 |
+| 26 | tunnel | 26 |
+| 27 | wall | 27 |
+| 28 | levee / embankment | 28 |
+| 29 | cliff / escarpment | 29 |
+| 30 | contour (intermediate) | 30 |
+| 31 | contour (index) | 31 |
+| 32 | cold front | 32 |
+| 33 | warm front | 33 |
+| 34 | occluded front | 34 |
+| 35 | stationary front | 35 |
+| 36 | trough | 36 |
+| 37 | dry line | 37 |
+| 38 | squall line | 38 |
+| 39 | coax | 39 |
+| 40 | twisted pair | 40 |
+| 41 | shielded cable | 41 |
+| 42 | bus (with slash) | 42 |
+| 43 | harness bundle | 43 |
+| 44 | fibre | 44 |
+| 6 | ladder line | 45 (moved) |
+| 46 | spring | 46 |
+| 47 | coil (inductor) | 47 |
+| 48 | loops | 48 |
+| 9 | centre line | 49 (moved) |
+| 50 | square | 50 |
+| 51 | triangle | 51 |
+| 52 | sawtooth | 52 |
+| 53 | pulse train | 53 |
+| 54 | damped sine | 54 |
+| 55 | AM | 55 |
+| 56 | FM | 56 |
+| 57 | chirp / sweep | 57 |
+| 58 | noise | 58 |
+| 8 | triple line | 59 (moved) |
+| - | solid | 0 (new id for the default stroke; still never written) |
+
+## 5. Parameter model and wire encoding
+
+**Rule:** WIDTH sets the stroke width only. Pattern size, spacing, amplitude, wavelength, dot diameter, coil diameter and unit size are pattern parameters and never change when WIDTH changes. Pattern parameters are absolute grid units (stored in half units, 1 B up to 63.5).
+
+Each kind uses its natural parameters:
+
+| family | natural parameters |
+|---|---|
+| dashes | dash length (PS), gap (PP); multi-part dashes keep their fixed ratios to the dash length, and a full dash override (mask bit 1) replaces the array |
+| dots and circles | diameter (PS), spacing (PP) |
+| decorated / unit lines (barbs, ticks, arrows, fronts, symbols) | unit size (PS), spacing (PP) |
+| coils, springs, twisted pair, rope | coil diameter (PS), pitch (PP) |
+| rails (double, triple, ladder, pipes) | rail gap (GAP), plus pitch or spacing (PP) and cross-piece size (PS) where they apply |
+| waveforms | amplitude (PS), wavelength / period (PP), phase (PH), plus duty, damping, depth, modcycles, seed, steps or bits where they apply |
+| weight kinds (brush, antenna element) | pattern weight (WD) |
+
+**Encoding.** params = u pmask, then the present values in bit order. Absent = the kind's default, 0 B.
+
+| bit | code | parameter | encoding |
+|---:|---|---|---|
+| 0 | PS | pattern size: dash length, diameter, unit size, coil diameter, amplitude | u half grid units |
+| 1 | PP | pattern period: gap, spacing, pitch, wavelength | u half grid units |
+| 2 | GAP | rail gap | u half grid units |
+| 3 | PH | phase | u 1/256 cycle (or of the period) |
+| 4 | DU | duty (square, pulse, PWM, Gaussian width) | b 0-255 |
+| 5 | DA | damping / decay | u 1/16 e-fold per cycle |
+| 6 | DP | depth (AM), index (FM) | b |
+| 7 | MC | modcycles (AM, FM) | u 1/8 cycle |
+| 8 | SD | seed (noise, sketch, chalk, torn, PWM, bit streams) | u |
+| 9 | CY | exact cycles over the path (overrides PP) | u |
+| 10 | ST | steps per cycle (staircase) | u |
+| 11 | BT | bit list (NRZ, Manchester, PWM duty pattern): u n, then ceil(n/8) bytes | bytes |
+| 12 | WD | pattern weight (brush, chalk grain, antenna element) | u half grid units |
+| 13 | RT | chirp end/start wavelength ratio | u 1/16 |
+| 14-15 | - | reserved | |
+
+A parameter a kind does not use is ignored if present. The dotted kind (3) draws circles of diameter PS at spacing PP, not round-cap zero-length dashes, so its dot diameter does not follow WIDTH. The same holds for every dot, bead or circle unit. Wave amplitude, wavelength, phase and duty are adjustable on every waveform; size and spacing (or the kind's equivalent pair) are adjustable on every kind.
+
+**Examples.** Kind 9 sine, defaults: DF 01 09 = 3 B. Sine with amplitude 6 and wavelength 20: one row once (row id, mask with kind + params, kind 9, pmask PS+PP, two values), then one LSTYLE selecting the row per use.
+
+## 6. Catalogue (114 kinds) and per-kind parameters
+
+Groups are the picker groups (UI only). "Also in" lists other groups that show the same kind; the id stays the same. Defaults are grid units unless noted.
+
+| id | kind | group | also in | recipe (base kind + units / params) | natural parameters: default | motion unit | ADR 0016 id |
+|---:|---|---|---|---|---|---|---:|
+| 0 | solid | General | - | today's plain stroke (no LSTYLE) | none (WIDTH only) | - | - |
+| 1 | long dash | General | Maps and boundaries | DASH 14,6 | dash length 14; gap 6 | u/s | 1 |
+| 2 | short dash | General | Drafting and engineering | DASH 7,5 | dash length 7; gap 5 | u/s | 2 |
+| 3 | dotted | General | Maps and boundaries | DASH 1,6, round caps (trail / path, dotted leader) | dot diameter 2; spacing 6 | u/s | 3 |
+| 4 | dash-dot | General | Maps and boundaries, Drafting and engineering | DASH 14,5,1,5 (county line) | dash length 14; gap 5 | u/s | 4 |
+| 5 | dash-dot-dot | General | Maps and boundaries | DASH 14,5,1,5,1,5 (boundary) | dash length 14; gap 5 | u/s | 5 |
+| 6 | double line | General | Drafting and engineering | two rails, gap 4.5 | rail gap 4.5 | - | 7 |
+| 7 | simple wavy | General | Decorative | low sine, amplitude 2, wavelength 20 (new in v02-11) | amplitude 2; wavelength (period) 20; phase 0 (1/256 cycle) | cyc/s | - |
+| 8 | zigzag | General | Waveforms | triangle wave, amplitude 4, wavelength 9 | amplitude 4; wavelength (period) 9; phase 0 (1/256 cycle) | cyc/s | 45 |
+| 9 | sine | General | Waveforms | sine, amplitude 4, wavelength 14 | amplitude 4; wavelength (period) 14; phase 0 (1/256 cycle) | cyc/s | 49 |
+| 10 | phantom line | Drafting and engineering | - | DASH 22,4,5,4,5,4 | dash length 22; gap 4 | u/s | 10 |
+| 11 | hidden line | Drafting and engineering | - | DASH 4,3 | dash length 4; gap 3 | u/s | 11 |
+| 12 | hazard tape | Maps and boundaries | - | two-tone stripes yellow/black (incident perimeter) | dash length 6; gap 6 | u/s | 12 |
+| 13 | beads | Decorative | - | filled circles on the line | bead diameter 5; spacing 9 | u/s | 13 |
+| 14 | diamonds | Decorative | - | filled diamonds on the line | diamond size 7; spacing 13 | u/s | 14 |
+| 15 | chevrons | Maps and boundaries | Decorative | open chevrons along travel | chevron size 7; spacing 11 | u/s | 15 |
+| 16 | arrows along line | Maps and boundaries | - | filled arrowheads along travel (routes, flow) | arrow size 8; spacing 20 | u/s | 16 |
+| 17 | ticks | Drafting and engineering | - | perpendicular ticks, one side | tick size 5; spacing 6 | u/s | 17 |
+| 18 | section edge (hatching) | Drafting and engineering | - | line plus slanted ticks on one side (outside) | tick size 7; spacing 5 | u/s | 18 |
+| 19 | crosses | Drafting and engineering | - | plus marks on the line (survey, section) | cross size 6; spacing 13 | u/s | 19 |
+| 20 | railroad | Maps and boundaries | - | line plus cross-ties | tie length 9; spacing 7 | u/s | 20 |
+| 21 | fence (x) | Maps and boundaries | - | line plus x marks | x size 5; spacing 10 | u/s | 21 |
+| 22 | fence (o) | Maps and boundaries | - | line plus open circles | circle diameter 5; spacing 10 | u/s | 22 |
+| 23 | power line | Maps and boundaries | - | line plus pole ticks and dots | pole tick size 9; spacing 24 | u/s | 23 |
+| 24 | pipeline | Maps and boundaries | - | double line (gap 5) plus joints | rail gap 5; cross-piece size 9; pitch / spacing 26 | u/s | 24 |
+| 25 | road (cased) | Maps and boundaries | - | double line (gap 8) plus centre dash | rail gap 8; pitch / spacing 14 | u/s | 25 |
+| 26 | tunnel | Maps and boundaries | - | double line with dashed rails | rail gap 6; pitch / spacing 10 | u/s | 26 |
+| 27 | wall | Maps and boundaries | - | double line plus slanted hatch between | rail gap 5; pitch / spacing 5 | u/s | 27 |
+| 28 | levee / embankment | Maps and boundaries | - | line, ticks outside, parallel thin line | tick size 5; spacing 5 | u/s | 28 |
+| 29 | cliff / escarpment | Maps and boundaries | - | alternating long and short hachures | hachure length 9; spacing 12 | u/s | 29 |
+| 30 | contour (intermediate) | Maps and boundaries | - | thin solid, maroon | none (WIDTH only) | - | 30 |
+| 31 | contour (index) | Maps and boundaries | - | thick solid, maroon | none (WIDTH only) | - | 31 |
+| 32 | cold front | Weather | - | blue line plus filled triangles on the side of motion | triangle size 9; spacing 17 | u/s | 32 |
+| 33 | warm front | Weather | - | red line plus filled semicircles | semicircle size 9; spacing 17 | u/s | 33 |
+| 34 | occluded front | Weather | - | purple line plus alternating triangle and semicircle | unit size 9; spacing 15 | u/s | 34 |
+| 35 | stationary front | Weather | - | triangles one side, semicircles the other; red/blue line | unit size 9; spacing 16 | u/s | 35 |
+| 36 | trough | Weather | - | maroon long dash 13,6 | dash length 13; gap 6 | u/s | 36 |
+| 37 | dry line | Weather | - | scallops (small semicircles) | scallop size 7; spacing 11 | u/s | 37 |
+| 38 | squall line | Weather | - | red DASH 14,5,2,5,2,5 | dash length 14; gap 5 | u/s | 38 |
+| 39 | coax | Electrical and RF | - | two rails (gap 5.5) plus centre conductor | rail gap 5.5 | - | 39 |
+| 40 | twisted pair | Electrical and RF | - | two sines 180 degrees apart, two-tone | coil diameter 5.2; pitch 12 | cyc/s | 40 |
+| 41 | shielded cable | Electrical and RF | - | centre line enclosed by dashed rails (gap 8) | rail gap 8; pitch / spacing 8 | u/s | 41 |
+| 42 | bus (with slash) | Electrical and RF | - | thick line plus slash ticks | slash size 9; spacing 28 | u/s | 42 |
+| 43 | harness bundle | Electrical and RF | - | three rails plus band ticks | rail gap 6; cross-piece size 12; pitch / spacing 30 | u/s | 43 |
+| 44 | fibre | Electrical and RF | - | thin outer rails plus inner dashed light line | rail gap 4; pitch / spacing 7 | u/s | 44 |
+| 45 | ladder line | Electrical and RF | - | two rails (gap 7) plus rungs (pitch 8) | rail gap 7; cross-piece size 7; pitch / spacing 8 | u/s | 6 |
+| 46 | spring | Electrical and RF | - | clipped (trapezoid) zigzag | coil diameter 10; pitch 10 | cyc/s | 46 |
+| 47 | coil (inductor) | Electrical and RF | - | semicircular humps on one side | coil diameter 10; pitch 10 | cyc/s | 47 |
+| 48 | loops | Electrical and RF | - | prolate cycloid loops (coiled cord) | coil diameter 7; pitch 12 | cyc/s | 48 |
+| 49 | centre line | Drafting and engineering | - | DASH 22,4,5,4 | dash length 22; gap 4 | u/s | 9 |
+| 50 | square | Waveforms | - | square wave | amplitude 4; wavelength (period) 16; phase 0 (1/256 cycle); duty 128 (0-255) | cyc/s | 50 |
+| 51 | triangle | Waveforms | - | triangle wave | amplitude 4; wavelength (period) 14; phase 0 (1/256 cycle) | cyc/s | 51 |
+| 52 | sawtooth | Waveforms | - | rising ramp, vertical fall | amplitude 4; wavelength (period) 14; phase 0 (1/256 cycle) | cyc/s | 52 |
+| 53 | pulse train | Waveforms | - | unipolar pulse, duty adjustable (also the PWM-at-fixed-duty form) | amplitude 7; wavelength (period) 16; phase 0 (1/256 cycle); duty 64 (0-255) | cyc/s | 53 |
+| 54 | damped sine | Waveforms | - | decaying sine | amplitude 6; wavelength (period) 12; phase 0 (1/256 cycle); damping 22 (1/16 e-fold per cycle) | cyc/s | 54 |
+| 55 | AM | Waveforms | - | carrier plus cosine envelope | amplitude 5; wavelength (period) 6; phase 0 (1/256 cycle); depth 191 (0-255); modcycles 20 (1/8 cycle) | cyc/s | 55 |
+| 56 | FM | Waveforms | - | phase-modulated carrier | amplitude 4; wavelength (period) 9; phase 0 (1/256 cycle); modulation index 64 (1/16 rad); modcycles 12 (1/8 cycle) | cyc/s | 56 |
+| 57 | chirp / sweep | Waveforms | - | wavelength changes along the path | amplitude 4; wavelength (period) 12; phase 0 (1/256 cycle); end/start wavelength ratio 64 (1/16) | cyc/s | 57 |
+| 58 | noise | Waveforms | - | seeded value noise | amplitude 4; wavelength (period) 10; phase 0 (1/256 cycle); seed 7 (u) | cyc/s | 58 |
+| 59 | triple line | Drafting and engineering | - | three rails, gap 7 | rail gap 7 | - | 8 |
+| 60 | break line (short break) | Drafting and engineering | - | solid with one freehand zigzag across it at the middle; PS = zigzag height, PP = zigzag width | zigzag height 12; spacing 8 | - | - |
+| 61 | cutting plane | Drafting and engineering | - | thick DASH 18,3,3,3,3,3 with direction arrows at both ends (end markers 1) | dash length 18; gap 3 | u/s | - |
+| 62 | dimension line | Drafting and engineering | - | thin solid with filled arrows (marker 1) at both ends; size = arrow size | arrow size 7; spacing 7 | - | - |
+| 63 | extension line | Drafting and engineering | - | thin solid with a gap at the object end (PS = gap) | gap at object 2 | - | - |
+| 64 | leader line | Drafting and engineering | - | thin solid with a filled arrow at the end; dotted leader = kind 3 | arrow size 7; spacing 7 | - | - |
+| 65 | construction line | Drafting and engineering | - | thin light DASH 20,3,2,3 | dash length 20; gap 3 | u/s | - |
+| 66 | piping: hot water supply | Drafting and engineering | - | pipeline (kind 24 recipe) with text tag HWS in gaps | rail gap 5; pitch / spacing 44; tag size 8 | u/s | - |
+| 67 | piping: cold water supply | Drafting and engineering | - | pipeline with text tag CWS | rail gap 5; pitch / spacing 44; tag size 8 | u/s | - |
+| 68 | piping: gas | Drafting and engineering | - | pipeline with text tag G | rail gap 5; pitch / spacing 44; tag size 8 | u/s | - |
+| 69 | piping: steam | Drafting and engineering | - | pipeline with text tag ST | rail gap 5; pitch / spacing 44; tag size 8 | u/s | - |
+| 70 | piping: drain | Drafting and engineering | - | pipeline with text tag D | rail gap 5; pitch / spacing 44; tag size 8 | u/s | - |
+| 71 | HVAC duct | Drafting and engineering | - | wide double line (gap 12) plus centre dash 10,4,1,4 | rail gap 12 | u/s | - |
+| 72 | twin-lead | Electrical and RF | - | two parallel conductors joined by a thin web, no rungs (new) | rail gap 6 | - | - |
+| 73 | waveguide | Electrical and RF | - | double line (gap 8) with slanted hatching between | rail gap 8; pitch / spacing 12 | u/s | - |
+| 74 | ground / earth | Electrical and RF | - | line plus earth symbols (three decreasing bars) on one side | symbol size 7; spacing 22 | u/s | - |
+| 75 | high-voltage line | Electrical and RF | - | line plus lightning bolts centred on it | bolt size 8; spacing 26 | u/s | - |
+| 76 | antenna element | Electrical and RF | - | heavy line; pattern weight sets the element thickness | pattern weight 3 | - | - |
+| 77 | data link / wireless | Electrical and RF | - | dashed line with lightning bolts in the gaps | dash length 6; gap 5; bolt size 8 | u/s | - |
+| 78 | conduit | Electrical and RF | Drafting and engineering | dashed line 16,7 with dots in the gaps | dash length 16; gap 7 | u/s | - |
+| 79 | reverse sawtooth | Waveforms | - | falling ramp, vertical rise | amplitude 4; wavelength (period) 14; phase 0 (1/256 cycle) | cyc/s | - |
+| 80 | half-wave rectified | Waveforms | - | sine with negative half-cycles removed | amplitude 6; wavelength (period) 14; phase 0 (1/256 cycle) | cyc/s | - |
+| 81 | full-wave rectified | Waveforms | - | absolute sine | amplitude 6; wavelength (period) 14; phase 0 (1/256 cycle) | cyc/s | - |
+| 82 | staircase | Waveforms | - | steps; ST = steps per cycle | amplitude 4; wavelength (period) 24; phase 0 (1/256 cycle); steps per cycle 4 (u) | cyc/s | - |
+| 83 | exponential decay | Waveforms | - | RC discharge; DA sets the time constant | amplitude 5; wavelength (period) 22; phase 0 (1/256 cycle); decay 64 (1/16 e-fold per cycle) | cyc/s | - |
+| 84 | exponential charge | Waveforms | - | RC charge; DA sets the time constant | amplitude 5; wavelength (period) 22; phase 0 (1/256 cycle); rise 64 (1/16 e-fold per cycle) | cyc/s | - |
+| 85 | PWM | Waveforms | - | pulse train whose duty follows a seeded or listed pattern per cycle | amplitude 6; wavelength (period) 16; phase 0 (1/256 cycle); duty 128 (0-255); pattern seed 1 (u) | cyc/s | - |
+| 86 | Gaussian pulse | Waveforms | - | bell pulse; DU sets the width as a fraction of the period | amplitude 7; wavelength (period) 26; phase 0 (1/256 cycle); duty 31 (0-255) | cyc/s | - |
+| 87 | heartbeat / ECG | Waveforms | - | P-QRS-T template repeated | amplitude 7; wavelength (period) 40; phase 0 (1/256 cycle) | cyc/s | - |
+| 88 | bit stream NRZ | Waveforms | - | level per bit from the seed or a bit list | amplitude 4; wavelength (period) 12; phase 0 (1/256 cycle); seed 1 (u); bits seed (bit list) | cyc/s | - |
+| 89 | bit stream Manchester | Waveforms | - | mid-bit transition per bit (IEEE 802.3 convention) | amplitude 4; wavelength (period) 12; phase 0 (1/256 cycle); seed 1 (u); bits seed (bit list) | cyc/s | - |
+| 90 | international boundary | Maps and boundaries | - | dash 16,10 with a cross in each gap | dash length 16; gap 10; cross size 6 | u/s | - |
+| 91 | state / province boundary | Maps and boundaries | - | DASH 18,4,4,4 | dash length 18; gap 4 | u/s | - |
+| 92 | property line | Maps and boundaries | - | dash 16,8 with an open circle in each gap | dash length 16; gap 8; circle diameter 4 | u/s | - |
+| 93 | river / stream | Maps and boundaries | - | gentle blue sine | amplitude 1.6; wavelength (period) 26; phase 0 (1/256 cycle) | cyc/s | - |
+| 94 | shoreline | Maps and boundaries | - | blue line with short ticks on the water side | tick size 3; spacing 5 | u/s | - |
+| 95 | depth contour | Maps and boundaries | - | thin blue DASH 8,4 | dash length 8; gap 4 | u/s | - |
+| 96 | shipping lane | Maps and boundaries | - | dashed magenta line with arrowheads | dash length 10; gap 6; arrow size 7 | u/s | - |
+| 97 | airway | Maps and boundaries | - | line with chevrons | chevron size 6; spacing 30 | u/s | - |
+| 98 | restricted airspace | Maps and boundaries | - | dashed red line with inward hatching | dash length 8; gap 4; hatch size 6 | u/s | - |
+| 99 | flight path | Maps and boundaries | - | dashed line with arrowheads | dash length 12; gap 5; arrow size 8 | u/s | - |
+| 100 | evacuation route | Maps and boundaries | - | green line with chevrons | chevron size 8; spacing 14 | u/s | - |
+| 101 | chain | Decorative | - | linked ovals | link size 9; spacing 8 | u/s | - |
+| 102 | stitches | Decorative | - | short slanted stitches, no base line | stitch length 6; spacing 8 | u/s | - |
+| 103 | double wave | Decorative | - | two parallel sines | amplitude 1.5; wavelength (period) 14; phase 0 (1/256 cycle) | cyc/s | - |
+| 104 | hearts | Decorative | - | heart units on the line | heart size 8; spacing 14 | u/s | - |
+| 105 | stars | Decorative | - | open star units on the line | star size 8; spacing 14 | u/s | - |
+| 106 | scalloped | Decorative | - | open semicircles on one side | scallop size 8; spacing 8 | u/s | - |
+| 107 | cloud outline | Decorative | - | cloud bumps on one side | bump size 10; spacing 10 | u/s | - |
+| 108 | barbed wire | Hand-drawn | Maps and boundaries | line with slanted barbs alternating sides | barb size 5; spacing 10 | u/s | - |
+| 109 | rope (twisted) | Hand-drawn | - | two strands, sines 180 degrees apart | coil diameter 4.4; pitch 8 | cyc/s | - |
+| 110 | sketchy pencil | Hand-drawn | - | smooth seeded wobble | amplitude 1; wavelength (period) 7; phase 0 (1/256 cycle); seed 11 (u) | cyc/s | - |
+| 111 | brush | Hand-drawn | - | three overlapping strokes of different weight | brush width 3.6 | - | - |
+| 112 | chalk | Hand-drawn | - | grainy seeded line; WD = grain weight | amplitude 0.9; wavelength (period) 3; phase 0 (1/256 cycle); seed 5 (u); grain weight 2.2 | cyc/s | - |
+| 113 | torn edge | Hand-drawn | - | seeded jagged edge | amplitude 2.2; wavelength (period) 5; phase 0 (1/256 cycle); seed 3 (u) | cyc/s | - |
+
+Size and spacing (or the kind's equivalent pair) are adjustable for every kind. Kinds with "none" (solid, contours) take their look from WIDTH only, and can still take a dash override or pattern units.
+
+**Picker groups (UI only):**
+
+- **General** (default open): 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
+- **Drafting and engineering**: 2, 4, 6, 10, 11, 17, 18, 19, 49, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 78
+- **Electrical and RF**: 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 72, 73, 74, 75, 76, 77, 78
+- **Waveforms**: 8, 9, 50, 51, 52, 53, 54, 55, 56, 57, 58, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89
+- **Maps and boundaries**: 1, 3, 4, 5, 12, 15, 16, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 108
+- **Weather**: 32, 33, 34, 35, 36, 37, 38
+- **Decorative**: 7, 13, 14, 15, 101, 102, 103, 104, 105, 106, 107
+- **Hand-drawn**: 108, 109, 110, 111, 112, 113
+- **End markers:** a separate picker section (section 7).
+
+**Semantic aliases** (same kind, another name in the picker): trail / path and dotted leader = 3; county line = 4; boundary = 5; incident perimeter = 12; RF feedline = 45 (ladder line) or 39 (coax); pulse train with adjustable duty = 53.
+
+**Waveform coverage.** sine 9, zigzag 8, square 50, triangle 51, sawtooth 52, pulse train with adjustable duty 53, damped sine 54, AM 55, FM 56, chirp / sweep 57, noise 58, reverse sawtooth 79, half-wave rectified 80, full-wave rectified 81, staircase 82, exponential decay 83, exponential charge 84, PWM 85, Gaussian pulse 86, heartbeat / ECG 87, bit stream NRZ 88, bit stream Manchester 89. Definitions for the new ones: reverse sawtooth 1 - 2f; half-wave max(0, sin 2 pi f); full-wave |sin pi f|; staircase n equal steps (ST); exponential decay e^(-d u) and charge 1 - e^(-d u), with d from DA; PWM a pulse train whose duty per cycle comes from BT or the seed; Gaussian exp(-(f - 1/2)^2 / (2 w^2)) with w from DU; ECG a fixed P-QRS-T template; NRZ one level per bit; Manchester a mid-bit transition (IEEE 802.3: 1 = high-to-low). All use PS amplitude, PP period and PH phase.
+
+**Engineering coverage.** centre line 49, hidden 11, phantom 10, cutting plane 61, dimension 62, extension 63, leader 64 (dotted leader = 3), break line 60, section edge 18, construction 65, piping hot / cold / gas / steam / drain 66 to 70, HVAC duct 71, conduit 78, fence 21 and 22, railroad 20; electrical and RF: coax 39, twin-lead 72, ladder line 45, waveguide 73, ground 74, shield 41, bus 42, fibre 44, twisted pair 40, high voltage 75, antenna element 76, data link 77.
+
+## 7. End markers
+
+Start and end are set independently. Caps (CAPJOIN butt / round / square) stay as they are and are separate from markers.
+
+| id | marker | id | marker |
+|---:|---|---:|---|
+| 0 | none | 17 | open circle |
+| 1 | filled arrow (today) | 18 | slash (dimension tick) |
+| 2 | open arrow (today) | 19 | cross / X |
+| 3 | dot, filled circle (today) | 20 | star (filled) |
+| 4 | bar / tick (today) | 21 | star (open) |
+| 5 | diamond, filled (today) | 22 | crow's foot / ERD many |
+| 6 | barb | 23 | ERD one |
+| 7 | filled barb | 24 | ERD zero-or-one |
+| 8 | open square | 25 | ERD one-or-many |
+| 9 | filled square | 26 | ERD zero-or-many |
+| 10 | tee | 27 | ground symbol |
+| 11 | half-arrow left (harpoon) | 28 | antenna |
+| 12 | half-arrow right (harpoon) | 29 | terminal dot |
+| 13 | open diamond | 30 | plug |
+| 14 | double arrow | 31 | socket |
+| 15 | concave / stealth arrow | 32 | bracket |
+| 16 | line-only V | 33 | flag |
+
+Ids 0 to 12 keep ADR 0016's numbering. ADR 0016's id 13 "filled diamond" is dropped because id 5 is already the filled diamond; id 13 becomes **open diamond**. Ids are append-only after that.
+
+**Marker record** (SSTYLE mask bit 3), all optional parts presence-masked so defaults cost 0 B:
+
+    markers = u start_type, u end_type, b mflags,
+              [u start_size] [u end_size] [s start_offset] [s end_offset] [u inset]
+    mflags bit 0 start size present, bit 1 end size present,
+           bit 2 start offset present, bit 3 end offset present,
+           bit 4 inset present, bit 5 start open, bit 6 end open, bit 7 reserved
+
+- **Size** is in half grid units and is **separate from stroke width**. Default (size absent) = **4 x current WIDTH**. Once a size is given it stays fixed when WIDTH changes.
+- **Filled vs open:** types come in filled/open pairs where both exist (1/2, 3/17, 5/13, 6/7, 8/9, 20/21). The open flags flip a pair without changing type.
+- **Offset** moves a marker along the tangent, positive outward past the end. **Inset** pulls the line end back so the stroke does not show through an open marker; the default inset is the marker's own back-off (0 for bar, tick, slash, ERD).
+- **Tangent on curves and waveforms:** a marker is aligned to the tangent of the drawn curve at the end, including the displaced waveform curve, not to the chord. Markers are ignored on closed rings.
+- The plain MARKERS op keeps types 0 to 5 and one size; it stays valid.
+- Unknown marker type: that end has no marker; the line is kept.
+
+## 8. Bytes
+
+| case | bytes |
+|---|---:|
+| solid / any existing card | 0 extra |
+| built-in kind, defaults (kinds 1-113) | 3 (2 in ADR 0016's fixed-grammar plan; +1 for the skippable len) |
+| custom row with changed parameters | about 6 to 8 once, 4 per use |
+| markers with default size | one row with two type bytes and mflags |
+
+Hard rule kept: defaults cost 0 B, kind is a varint, parameters are presence-masked, and no existing card grows.
+
+## 9. Lite, fallback and limits
+
+- Lite and any receiver without line styles skip 0xDE and 0xDF by len and draw the plain stroke. Unknown kind: base dash or solid line. Unknown marker: none at that end.
+- Limits as ADR 0016 section 12, plus marker size at most 64 half units.
+
+## 10. Prototype, index and style sheet
+
+- spec/line-styles/line-index/: ADR 0016 prototype plus kinds_v02.py (new kinds) and 0.2 id labels; the overview sheet shows all drawn kinds.
+- spec/line-styles/catalogue_v02.py: the 0.2 catalogue (ids, groups, recipes, parameters), shared by the style sheet.
+- spec/line-styles/style-sheet/: build_style_sheet.py, markers_proto.py, 8 PNG pages and style-sheet.pdf. Pages 1 to 5 kinds by picker group, page 6 width vs pattern size, pages 7 to 8 end markers.
+- Prototype limits as ADR 0016 Appendix A. Piping tags are drawn as text in the prototype; the normative rule is a text tag in a gap of the pipe.
+
+## 11. Implementation (Slice 7b)
+
+1. Opcode table: SSTYLE 0xDE, LSTYLE 0xDF skippable; free 0x07, 0x08.
+2. Decoder and renderer in Rust and Python: style rows, params mask, kinds 0 to 113, markers 0 to 33, closed outlines, fallback.
+3. Vectors: one per kind at defaults, parameter changes, markers on straight lines and curves, unknown kind / marker, skip by a receiver without line styles.
+4. Editor: picker by group with General open, parameter controls per kind, marker pickers for start and end, style sheet as the reference.
+
+## 12. Decisions for Matthew
+
+1. **Codes in the skippable block (0xDE/0xDF), +1 B per style use.** Recommended, for the reason in section 2.
+2. **Remap of ADR 0016 ids** so General gets ids 0 to 9. Recommended; nothing shipped uses the old ids.
+3. **Default marker size = 4 x stroke width.** Recommended.

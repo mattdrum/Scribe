@@ -1,0 +1,2400 @@
+{
+ "canvas": [
+  1800,
+  5694
+ ],
+ "swatches": [
+  {
+   "file": "swatches/kind01_long_dash.svg",
+   "name": "kind01_long_dash",
+   "section": "line kind",
+   "kind": 1,
+   "family": "basic",
+   "label": "long dash",
+   "lstyle_id": 1,
+   "bytes": 3,
+   "adr0016_lstyle_id": 64
+  },
+  {
+   "file": "swatches/kind02_short_dash.svg",
+   "name": "kind02_short_dash",
+   "section": "line kind",
+   "kind": 2,
+   "family": "basic",
+   "label": "short dash",
+   "lstyle_id": 2,
+   "bytes": 3,
+   "adr0016_lstyle_id": 65
+  },
+  {
+   "file": "swatches/kind03_dot.svg",
+   "name": "kind03_dot",
+   "section": "line kind",
+   "kind": 3,
+   "family": "basic",
+   "label": "dot",
+   "lstyle_id": 3,
+   "bytes": 3,
+   "adr0016_lstyle_id": 66
+  },
+  {
+   "file": "swatches/kind04_dash-dot.svg",
+   "name": "kind04_dash-dot",
+   "section": "line kind",
+   "kind": 4,
+   "family": "basic",
+   "label": "dash-dot",
+   "lstyle_id": 4,
+   "bytes": 3,
+   "adr0016_lstyle_id": 67
+  },
+  {
+   "file": "swatches/kind05_dash-dot-dot.svg",
+   "name": "kind05_dash-dot-dot",
+   "section": "line kind",
+   "kind": 5,
+   "family": "basic",
+   "label": "dash-dot-dot (boundary)",
+   "lstyle_id": 5,
+   "bytes": 3,
+   "adr0016_lstyle_id": 68
+  },
+  {
+   "file": "swatches/kind06_ladder_line.svg",
+   "name": "kind06_ladder_line",
+   "section": "line kind",
+   "kind": 6,
+   "family": "basic",
+   "label": "ladder line",
+   "lstyle_id": 6,
+   "bytes": 3,
+   "adr0016_lstyle_id": 69
+  },
+  {
+   "file": "swatches/kind07_double_line.svg",
+   "name": "kind07_double_line",
+   "section": "line kind",
+   "kind": 7,
+   "family": "basic",
+   "label": "double line",
+   "lstyle_id": 7,
+   "bytes": 3,
+   "adr0016_lstyle_id": 70
+  },
+  {
+   "file": "swatches/kind08_triple_line.svg",
+   "name": "kind08_triple_line",
+   "section": "line kind",
+   "kind": 8,
+   "family": "basic",
+   "label": "triple line",
+   "lstyle_id": 8,
+   "bytes": 3,
+   "adr0016_lstyle_id": 71
+  },
+  {
+   "file": "swatches/kind09_centre_line.svg",
+   "name": "kind09_centre_line",
+   "section": "line kind",
+   "kind": 9,
+   "family": "basic",
+   "label": "centre line",
+   "lstyle_id": 9,
+   "bytes": 3,
+   "adr0016_lstyle_id": 72
+  },
+  {
+   "file": "swatches/kind10_phantom_line.svg",
+   "name": "kind10_phantom_line",
+   "section": "line kind",
+   "kind": 10,
+   "family": "basic",
+   "label": "phantom line",
+   "lstyle_id": 10,
+   "bytes": 3,
+   "adr0016_lstyle_id": 73
+  },
+  {
+   "file": "swatches/kind11_hidden_line.svg",
+   "name": "kind11_hidden_line",
+   "section": "line kind",
+   "kind": 11,
+   "family": "basic",
+   "label": "hidden line",
+   "lstyle_id": 11,
+   "bytes": 3,
+   "adr0016_lstyle_id": 74
+  },
+  {
+   "file": "swatches/kind12_hazard_tape.svg",
+   "name": "kind12_hazard_tape",
+   "section": "line kind",
+   "kind": 12,
+   "family": "basic",
+   "label": "hazard tape (two-tone)",
+   "lstyle_id": 12,
+   "bytes": 3,
+   "adr0016_lstyle_id": 75
+  },
+  {
+   "file": "swatches/kind13_beads.svg",
+   "name": "kind13_beads",
+   "section": "line kind",
+   "kind": 13,
+   "family": "marks",
+   "label": "beads",
+   "lstyle_id": 13,
+   "bytes": 3,
+   "adr0016_lstyle_id": 76
+  },
+  {
+   "file": "swatches/kind14_diamonds.svg",
+   "name": "kind14_diamonds",
+   "section": "line kind",
+   "kind": 14,
+   "family": "marks",
+   "label": "diamonds",
+   "lstyle_id": 14,
+   "bytes": 3,
+   "adr0016_lstyle_id": 77
+  },
+  {
+   "file": "swatches/kind15_chevrons.svg",
+   "name": "kind15_chevrons",
+   "section": "line kind",
+   "kind": 15,
+   "family": "marks",
+   "label": "chevrons",
+   "lstyle_id": 15,
+   "bytes": 3,
+   "adr0016_lstyle_id": 78
+  },
+  {
+   "file": "swatches/kind16_arrows_along_line.svg",
+   "name": "kind16_arrows_along_line",
+   "section": "line kind",
+   "kind": 16,
+   "family": "marks",
+   "label": "arrows along line",
+   "lstyle_id": 16,
+   "bytes": 3,
+   "adr0016_lstyle_id": 79
+  },
+  {
+   "file": "swatches/kind17_ticks.svg",
+   "name": "kind17_ticks",
+   "section": "line kind",
+   "kind": 17,
+   "family": "marks",
+   "label": "ticks",
+   "lstyle_id": 17,
+   "bytes": 3,
+   "adr0016_lstyle_id": 80
+  },
+  {
+   "file": "swatches/kind18_hatching.svg",
+   "name": "kind18_hatching",
+   "section": "line kind",
+   "kind": 18,
+   "family": "marks",
+   "label": "hatching",
+   "lstyle_id": 18,
+   "bytes": 3,
+   "adr0016_lstyle_id": 81
+  },
+  {
+   "file": "swatches/kind19_crosses.svg",
+   "name": "kind19_crosses",
+   "section": "line kind",
+   "kind": 19,
+   "family": "marks",
+   "label": "crosses",
+   "lstyle_id": 19,
+   "bytes": 3,
+   "adr0016_lstyle_id": 82
+  },
+  {
+   "file": "swatches/kind20_railroad.svg",
+   "name": "kind20_railroad",
+   "section": "line kind",
+   "kind": 20,
+   "family": "infrastructure",
+   "label": "railroad",
+   "lstyle_id": 20,
+   "bytes": 3,
+   "adr0016_lstyle_id": 83
+  },
+  {
+   "file": "swatches/kind21_fence.svg",
+   "name": "kind21_fence",
+   "section": "line kind",
+   "kind": 21,
+   "family": "infrastructure",
+   "label": "fence (x)",
+   "lstyle_id": 21,
+   "bytes": 3,
+   "adr0016_lstyle_id": 84
+  },
+  {
+   "file": "swatches/kind22_fence.svg",
+   "name": "kind22_fence",
+   "section": "line kind",
+   "kind": 22,
+   "family": "infrastructure",
+   "label": "fence (o)",
+   "lstyle_id": 22,
+   "bytes": 3,
+   "adr0016_lstyle_id": 85
+  },
+  {
+   "file": "swatches/kind23_power_line.svg",
+   "name": "kind23_power_line",
+   "section": "line kind",
+   "kind": 23,
+   "family": "infrastructure",
+   "label": "power line",
+   "lstyle_id": 23,
+   "bytes": 3,
+   "adr0016_lstyle_id": 86
+  },
+  {
+   "file": "swatches/kind24_pipeline.svg",
+   "name": "kind24_pipeline",
+   "section": "line kind",
+   "kind": 24,
+   "family": "infrastructure",
+   "label": "pipeline",
+   "lstyle_id": 24,
+   "bytes": 3,
+   "adr0016_lstyle_id": 87
+  },
+  {
+   "file": "swatches/kind25_road.svg",
+   "name": "kind25_road",
+   "section": "line kind",
+   "kind": 25,
+   "family": "infrastructure",
+   "label": "road (cased)",
+   "lstyle_id": 25,
+   "bytes": 3,
+   "adr0016_lstyle_id": 88
+  },
+  {
+   "file": "swatches/kind26_tunnel.svg",
+   "name": "kind26_tunnel",
+   "section": "line kind",
+   "kind": 26,
+   "family": "infrastructure",
+   "label": "tunnel",
+   "lstyle_id": 26,
+   "bytes": 3,
+   "adr0016_lstyle_id": 89
+  },
+  {
+   "file": "swatches/kind27_wall.svg",
+   "name": "kind27_wall",
+   "section": "line kind",
+   "kind": 27,
+   "family": "infrastructure",
+   "label": "wall",
+   "lstyle_id": 27,
+   "bytes": 3,
+   "adr0016_lstyle_id": 90
+  },
+  {
+   "file": "swatches/kind28_levee_-_embankment.svg",
+   "name": "kind28_levee_-_embankment",
+   "section": "line kind",
+   "kind": 28,
+   "family": "infrastructure",
+   "label": "levee / embankment",
+   "lstyle_id": 28,
+   "bytes": 3,
+   "adr0016_lstyle_id": 91
+  },
+  {
+   "file": "swatches/kind29_cliff_-_escarpment.svg",
+   "name": "kind29_cliff_-_escarpment",
+   "section": "line kind",
+   "kind": 29,
+   "family": "infrastructure",
+   "label": "cliff / escarpment",
+   "lstyle_id": 29,
+   "bytes": 3,
+   "adr0016_lstyle_id": 92
+  },
+  {
+   "file": "swatches/kind30_contour.svg",
+   "name": "kind30_contour",
+   "section": "line kind",
+   "kind": 30,
+   "family": "infrastructure",
+   "label": "contour (intermediate)",
+   "lstyle_id": 30,
+   "bytes": 3,
+   "adr0016_lstyle_id": 93
+  },
+  {
+   "file": "swatches/kind31_contour.svg",
+   "name": "kind31_contour",
+   "section": "line kind",
+   "kind": 31,
+   "family": "infrastructure",
+   "label": "contour (index)",
+   "lstyle_id": 31,
+   "bytes": 3,
+   "adr0016_lstyle_id": 94
+  },
+  {
+   "file": "swatches/kind32_cold_front.svg",
+   "name": "kind32_cold_front",
+   "section": "line kind",
+   "kind": 32,
+   "family": "weather",
+   "label": "cold front",
+   "lstyle_id": 32,
+   "bytes": 3,
+   "adr0016_lstyle_id": 95
+  },
+  {
+   "file": "swatches/kind33_warm_front.svg",
+   "name": "kind33_warm_front",
+   "section": "line kind",
+   "kind": 33,
+   "family": "weather",
+   "label": "warm front",
+   "lstyle_id": 33,
+   "bytes": 3,
+   "adr0016_lstyle_id": 96
+  },
+  {
+   "file": "swatches/kind34_occluded_front.svg",
+   "name": "kind34_occluded_front",
+   "section": "line kind",
+   "kind": 34,
+   "family": "weather",
+   "label": "occluded front",
+   "lstyle_id": 34,
+   "bytes": 3,
+   "adr0016_lstyle_id": 97
+  },
+  {
+   "file": "swatches/kind35_stationary_front.svg",
+   "name": "kind35_stationary_front",
+   "section": "line kind",
+   "kind": 35,
+   "family": "weather",
+   "label": "stationary front",
+   "lstyle_id": 35,
+   "bytes": 3,
+   "adr0016_lstyle_id": 98
+  },
+  {
+   "file": "swatches/kind36_trough.svg",
+   "name": "kind36_trough",
+   "section": "line kind",
+   "kind": 36,
+   "family": "weather",
+   "label": "trough",
+   "lstyle_id": 36,
+   "bytes": 3,
+   "adr0016_lstyle_id": 99
+  },
+  {
+   "file": "swatches/kind37_dry_line.svg",
+   "name": "kind37_dry_line",
+   "section": "line kind",
+   "kind": 37,
+   "family": "weather",
+   "label": "dry line",
+   "lstyle_id": 37,
+   "bytes": 3,
+   "adr0016_lstyle_id": 100
+  },
+  {
+   "file": "swatches/kind38_squall_line.svg",
+   "name": "kind38_squall_line",
+   "section": "line kind",
+   "kind": 38,
+   "family": "weather",
+   "label": "squall line",
+   "lstyle_id": 38,
+   "bytes": 3,
+   "adr0016_lstyle_id": 101
+  },
+  {
+   "file": "swatches/kind39_coax.svg",
+   "name": "kind39_coax",
+   "section": "line kind",
+   "kind": 39,
+   "family": "cable",
+   "label": "coax",
+   "lstyle_id": 39,
+   "bytes": 3,
+   "adr0016_lstyle_id": 102
+  },
+  {
+   "file": "swatches/kind40_twisted_pair.svg",
+   "name": "kind40_twisted_pair",
+   "section": "line kind",
+   "kind": 40,
+   "family": "cable",
+   "label": "twisted pair",
+   "lstyle_id": 40,
+   "bytes": 3,
+   "adr0016_lstyle_id": 103
+  },
+  {
+   "file": "swatches/kind41_shielded_cable.svg",
+   "name": "kind41_shielded_cable",
+   "section": "line kind",
+   "kind": 41,
+   "family": "cable",
+   "label": "shielded cable",
+   "lstyle_id": 41,
+   "bytes": 3,
+   "adr0016_lstyle_id": 104
+  },
+  {
+   "file": "swatches/kind42_bus.svg",
+   "name": "kind42_bus",
+   "section": "line kind",
+   "kind": 42,
+   "family": "cable",
+   "label": "bus (with slash)",
+   "lstyle_id": 42,
+   "bytes": 3,
+   "adr0016_lstyle_id": 105
+  },
+  {
+   "file": "swatches/kind43_harness_bundle.svg",
+   "name": "kind43_harness_bundle",
+   "section": "line kind",
+   "kind": 43,
+   "family": "cable",
+   "label": "harness bundle",
+   "lstyle_id": 43,
+   "bytes": 3,
+   "adr0016_lstyle_id": 106
+  },
+  {
+   "file": "swatches/kind44_fibre.svg",
+   "name": "kind44_fibre",
+   "section": "line kind",
+   "kind": 44,
+   "family": "cable",
+   "label": "fibre",
+   "lstyle_id": 44,
+   "bytes": 3,
+   "adr0016_lstyle_id": 107
+  },
+  {
+   "file": "swatches/kind45_zigzag.svg",
+   "name": "kind45_zigzag",
+   "section": "line kind",
+   "kind": 45,
+   "family": "coil",
+   "label": "zigzag",
+   "lstyle_id": 45,
+   "bytes": 3,
+   "adr0016_lstyle_id": 108
+  },
+  {
+   "file": "swatches/kind46_spring.svg",
+   "name": "kind46_spring",
+   "section": "line kind",
+   "kind": 46,
+   "family": "coil",
+   "label": "spring",
+   "lstyle_id": 46,
+   "bytes": 3,
+   "adr0016_lstyle_id": 109
+  },
+  {
+   "file": "swatches/kind47_coil.svg",
+   "name": "kind47_coil",
+   "section": "line kind",
+   "kind": 47,
+   "family": "coil",
+   "label": "coil (inductor humps)",
+   "lstyle_id": 47,
+   "bytes": 3,
+   "adr0016_lstyle_id": 110
+  },
+  {
+   "file": "swatches/kind48_loops.svg",
+   "name": "kind48_loops",
+   "section": "line kind",
+   "kind": 48,
+   "family": "coil",
+   "label": "loops",
+   "lstyle_id": 48,
+   "bytes": 3,
+   "adr0016_lstyle_id": 111
+  },
+  {
+   "file": "swatches/kind49_sine.svg",
+   "name": "kind49_sine",
+   "section": "line kind",
+   "kind": 49,
+   "family": "waveform",
+   "label": "sine",
+   "lstyle_id": 49,
+   "bytes": 3,
+   "adr0016_lstyle_id": 112
+  },
+  {
+   "file": "swatches/kind50_square.svg",
+   "name": "kind50_square",
+   "section": "line kind",
+   "kind": 50,
+   "family": "waveform",
+   "label": "square",
+   "lstyle_id": 50,
+   "bytes": 3,
+   "adr0016_lstyle_id": 113
+  },
+  {
+   "file": "swatches/kind51_triangle.svg",
+   "name": "kind51_triangle",
+   "section": "line kind",
+   "kind": 51,
+   "family": "waveform",
+   "label": "triangle",
+   "lstyle_id": 51,
+   "bytes": 3,
+   "adr0016_lstyle_id": 114
+  },
+  {
+   "file": "swatches/kind52_sawtooth.svg",
+   "name": "kind52_sawtooth",
+   "section": "line kind",
+   "kind": 52,
+   "family": "waveform",
+   "label": "sawtooth",
+   "lstyle_id": 52,
+   "bytes": 3,
+   "adr0016_lstyle_id": 115
+  },
+  {
+   "file": "swatches/kind53_pulse.svg",
+   "name": "kind53_pulse",
+   "section": "line kind",
+   "kind": 53,
+   "family": "waveform",
+   "label": "pulse (duty 25%)",
+   "lstyle_id": 53,
+   "bytes": 3,
+   "adr0016_lstyle_id": 116
+  },
+  {
+   "file": "swatches/kind54_damped_sine.svg",
+   "name": "kind54_damped_sine",
+   "section": "line kind",
+   "kind": 54,
+   "family": "waveform",
+   "label": "damped sine",
+   "lstyle_id": 54,
+   "bytes": 3,
+   "adr0016_lstyle_id": 117
+  },
+  {
+   "file": "swatches/kind55_AM.svg",
+   "name": "kind55_AM",
+   "section": "line kind",
+   "kind": 55,
+   "family": "waveform",
+   "label": "AM (carrier + envelope)",
+   "lstyle_id": 55,
+   "bytes": 3,
+   "adr0016_lstyle_id": 118
+  },
+  {
+   "file": "swatches/kind56_FM.svg",
+   "name": "kind56_FM",
+   "section": "line kind",
+   "kind": 56,
+   "family": "waveform",
+   "label": "FM (deviation)",
+   "lstyle_id": 56,
+   "bytes": 3,
+   "adr0016_lstyle_id": 119
+  },
+  {
+   "file": "swatches/kind57_chirp.svg",
+   "name": "kind57_chirp",
+   "section": "line kind",
+   "kind": 57,
+   "family": "waveform",
+   "label": "chirp",
+   "lstyle_id": 57,
+   "bytes": 3,
+   "adr0016_lstyle_id": 120
+  },
+  {
+   "file": "swatches/kind58_noise.svg",
+   "name": "kind58_noise",
+   "section": "line kind",
+   "kind": 58,
+   "family": "waveform",
+   "label": "noise (seed 7)",
+   "lstyle_id": 58,
+   "bytes": 3,
+   "adr0016_lstyle_id": 121
+  },
+  {
+   "file": "swatches/kind59_international_boundary.svg",
+   "name": "kind59_international_boundary",
+   "section": "line kind",
+   "kind": 59,
+   "family": "routes",
+   "label": "international boundary",
+   "lstyle_id": 59,
+   "bytes": 3,
+   "adr0016_lstyle_id": 122
+  },
+  {
+   "file": "swatches/kind60_state_-_province_boundary.svg",
+   "name": "kind60_state_-_province_boundary",
+   "section": "line kind",
+   "kind": 60,
+   "family": "routes",
+   "label": "state / province boundary",
+   "lstyle_id": 60,
+   "bytes": 3,
+   "adr0016_lstyle_id": 123
+  },
+  {
+   "file": "swatches/kind61_property_line.svg",
+   "name": "kind61_property_line",
+   "section": "line kind",
+   "kind": 61,
+   "family": "routes",
+   "label": "property line",
+   "lstyle_id": 61,
+   "bytes": 3,
+   "adr0016_lstyle_id": 124
+  },
+  {
+   "file": "swatches/kind62_river_-_stream.svg",
+   "name": "kind62_river_-_stream",
+   "section": "line kind",
+   "kind": 62,
+   "family": "routes",
+   "label": "river / stream",
+   "lstyle_id": 62,
+   "bytes": 3,
+   "adr0016_lstyle_id": 125
+  },
+  {
+   "file": "swatches/kind63_shoreline.svg",
+   "name": "kind63_shoreline",
+   "section": "line kind",
+   "kind": 63,
+   "family": "routes",
+   "label": "shoreline",
+   "lstyle_id": 63,
+   "bytes": 3,
+   "adr0016_lstyle_id": 126
+  },
+  {
+   "file": "swatches/kind64_depth_contour.svg",
+   "name": "kind64_depth_contour",
+   "section": "line kind",
+   "kind": 64,
+   "family": "routes",
+   "label": "depth contour",
+   "lstyle_id": 64,
+   "bytes": 3,
+   "adr0016_lstyle_id": 127
+  },
+  {
+   "file": "swatches/kind65_shipping_lane.svg",
+   "name": "kind65_shipping_lane",
+   "section": "line kind",
+   "kind": 65,
+   "family": "routes",
+   "label": "shipping lane",
+   "lstyle_id": 65,
+   "bytes": 3,
+   "adr0016_lstyle_id": 128
+  },
+  {
+   "file": "swatches/kind66_airway.svg",
+   "name": "kind66_airway",
+   "section": "line kind",
+   "kind": 66,
+   "family": "routes",
+   "label": "airway",
+   "lstyle_id": 66,
+   "bytes": 3,
+   "adr0016_lstyle_id": 129
+  },
+  {
+   "file": "swatches/kind67_restricted_airspace.svg",
+   "name": "kind67_restricted_airspace",
+   "section": "line kind",
+   "kind": 67,
+   "family": "routes",
+   "label": "restricted airspace",
+   "lstyle_id": 67,
+   "bytes": 3,
+   "adr0016_lstyle_id": 130
+  },
+  {
+   "file": "swatches/kind68_flight_path.svg",
+   "name": "kind68_flight_path",
+   "section": "line kind",
+   "kind": 68,
+   "family": "routes",
+   "label": "flight path",
+   "lstyle_id": 68,
+   "bytes": 3,
+   "adr0016_lstyle_id": 131
+  },
+  {
+   "file": "swatches/kind69_evacuation_route.svg",
+   "name": "kind69_evacuation_route",
+   "section": "line kind",
+   "kind": 69,
+   "family": "routes",
+   "label": "evacuation route",
+   "lstyle_id": 69,
+   "bytes": 3,
+   "adr0016_lstyle_id": 132
+  },
+  {
+   "file": "swatches/kind70_barbed_wire.svg",
+   "name": "kind70_barbed_wire",
+   "section": "line kind",
+   "kind": 70,
+   "family": "craft",
+   "label": "barbed wire",
+   "lstyle_id": 70,
+   "bytes": 3,
+   "adr0016_lstyle_id": 133
+  },
+  {
+   "file": "swatches/kind71_chain.svg",
+   "name": "kind71_chain",
+   "section": "line kind",
+   "kind": 71,
+   "family": "craft",
+   "label": "chain",
+   "lstyle_id": 71,
+   "bytes": 3,
+   "adr0016_lstyle_id": 134
+  },
+  {
+   "file": "swatches/kind72_rope.svg",
+   "name": "kind72_rope",
+   "section": "line kind",
+   "kind": 72,
+   "family": "craft",
+   "label": "rope (twisted)",
+   "lstyle_id": 72,
+   "bytes": 3,
+   "adr0016_lstyle_id": 135
+  },
+  {
+   "file": "swatches/kind73_stitches.svg",
+   "name": "kind73_stitches",
+   "section": "line kind",
+   "kind": 73,
+   "family": "craft",
+   "label": "stitches",
+   "lstyle_id": 73,
+   "bytes": 3,
+   "adr0016_lstyle_id": 136
+  },
+  {
+   "file": "swatches/kind74_sketchy_pencil.svg",
+   "name": "kind74_sketchy_pencil",
+   "section": "line kind",
+   "kind": 74,
+   "family": "craft",
+   "label": "sketchy pencil",
+   "lstyle_id": 74,
+   "bytes": 3,
+   "adr0016_lstyle_id": 137
+  },
+  {
+   "file": "swatches/kind75_brush.svg",
+   "name": "kind75_brush",
+   "section": "line kind",
+   "kind": 75,
+   "family": "craft",
+   "label": "brush",
+   "lstyle_id": 75,
+   "bytes": 3,
+   "adr0016_lstyle_id": 138
+  },
+  {
+   "file": "swatches/kind76_chalk.svg",
+   "name": "kind76_chalk",
+   "section": "line kind",
+   "kind": 76,
+   "family": "craft",
+   "label": "chalk",
+   "lstyle_id": 76,
+   "bytes": 3,
+   "adr0016_lstyle_id": 139
+  },
+  {
+   "file": "swatches/kind77_double_wave.svg",
+   "name": "kind77_double_wave",
+   "section": "line kind",
+   "kind": 77,
+   "family": "craft",
+   "label": "double wave",
+   "lstyle_id": 77,
+   "bytes": 3,
+   "adr0016_lstyle_id": 140
+  },
+  {
+   "file": "swatches/kind78_hearts.svg",
+   "name": "kind78_hearts",
+   "section": "line kind",
+   "kind": 78,
+   "family": "craft",
+   "label": "hearts",
+   "lstyle_id": 78,
+   "bytes": 3,
+   "adr0016_lstyle_id": 141
+  },
+  {
+   "file": "swatches/kind79_stars.svg",
+   "name": "kind79_stars",
+   "section": "line kind",
+   "kind": 79,
+   "family": "craft",
+   "label": "stars",
+   "lstyle_id": 79,
+   "bytes": 3,
+   "adr0016_lstyle_id": 142
+  },
+  {
+   "file": "swatches/kind80_scalloped.svg",
+   "name": "kind80_scalloped",
+   "section": "line kind",
+   "kind": 80,
+   "family": "craft",
+   "label": "scalloped",
+   "lstyle_id": 80,
+   "bytes": 3,
+   "adr0016_lstyle_id": 143
+  },
+  {
+   "file": "swatches/kind81_cloud_outline.svg",
+   "name": "kind81_cloud_outline",
+   "section": "line kind",
+   "kind": 81,
+   "family": "craft",
+   "label": "cloud outline",
+   "lstyle_id": 81,
+   "bytes": 3,
+   "adr0016_lstyle_id": 144
+  },
+  {
+   "file": "swatches/kind82_torn_edge.svg",
+   "name": "kind82_torn_edge",
+   "section": "line kind",
+   "kind": 82,
+   "family": "craft",
+   "label": "torn edge",
+   "lstyle_id": 82,
+   "bytes": 3,
+   "adr0016_lstyle_id": 145
+  },
+  {
+   "file": "swatches/kind83_cutting_plane.svg",
+   "name": "kind83_cutting_plane",
+   "section": "line kind",
+   "kind": 83,
+   "family": "engineering",
+   "label": "cutting plane",
+   "lstyle_id": 83,
+   "bytes": 3,
+   "adr0016_lstyle_id": 146
+  },
+  {
+   "file": "swatches/kind84_dimension_line.svg",
+   "name": "kind84_dimension_line",
+   "section": "line kind",
+   "kind": 84,
+   "family": "engineering",
+   "label": "dimension line",
+   "lstyle_id": 84,
+   "bytes": 3,
+   "adr0016_lstyle_id": 147
+  },
+  {
+   "file": "swatches/kind85_extension_line.svg",
+   "name": "kind85_extension_line",
+   "section": "line kind",
+   "kind": 85,
+   "family": "engineering",
+   "label": "extension line",
+   "lstyle_id": 85,
+   "bytes": 3,
+   "adr0016_lstyle_id": 148
+  },
+  {
+   "file": "swatches/kind86_leader_line.svg",
+   "name": "kind86_leader_line",
+   "section": "line kind",
+   "kind": 86,
+   "family": "engineering",
+   "label": "leader line",
+   "lstyle_id": 86,
+   "bytes": 3,
+   "adr0016_lstyle_id": 149
+  },
+  {
+   "file": "swatches/kind87_break_line.svg",
+   "name": "kind87_break_line",
+   "section": "line kind",
+   "kind": 87,
+   "family": "engineering",
+   "label": "break line (short)",
+   "lstyle_id": 87,
+   "bytes": 3,
+   "adr0016_lstyle_id": 150
+  },
+  {
+   "file": "swatches/kind88_construction_line.svg",
+   "name": "kind88_construction_line",
+   "section": "line kind",
+   "kind": 88,
+   "family": "engineering",
+   "label": "construction line",
+   "lstyle_id": 88,
+   "bytes": 3,
+   "adr0016_lstyle_id": 151
+  },
+  {
+   "file": "swatches/kind89_piping:_hot_water.svg",
+   "name": "kind89_piping:_hot_water",
+   "section": "line kind",
+   "kind": 89,
+   "family": "piping",
+   "label": "piping: hot water (HWS)",
+   "lstyle_id": 89,
+   "bytes": 3,
+   "adr0016_lstyle_id": 152
+  },
+  {
+   "file": "swatches/kind90_piping:_cold_water.svg",
+   "name": "kind90_piping:_cold_water",
+   "section": "line kind",
+   "kind": 90,
+   "family": "piping",
+   "label": "piping: cold water (CWS)",
+   "lstyle_id": 90,
+   "bytes": 3,
+   "adr0016_lstyle_id": 153
+  },
+  {
+   "file": "swatches/kind91_piping:_gas.svg",
+   "name": "kind91_piping:_gas",
+   "section": "line kind",
+   "kind": 91,
+   "family": "piping",
+   "label": "piping: gas (G)",
+   "lstyle_id": 91,
+   "bytes": 3,
+   "adr0016_lstyle_id": 154
+  },
+  {
+   "file": "swatches/kind92_piping:_steam.svg",
+   "name": "kind92_piping:_steam",
+   "section": "line kind",
+   "kind": 92,
+   "family": "piping",
+   "label": "piping: steam (ST)",
+   "lstyle_id": 92,
+   "bytes": 3,
+   "adr0016_lstyle_id": 155
+  },
+  {
+   "file": "swatches/kind93_piping:_drain.svg",
+   "name": "kind93_piping:_drain",
+   "section": "line kind",
+   "kind": 93,
+   "family": "piping",
+   "label": "piping: drain (D)",
+   "lstyle_id": 93,
+   "bytes": 3,
+   "adr0016_lstyle_id": 156
+  },
+  {
+   "file": "swatches/kind94_HVAC_duct.svg",
+   "name": "kind94_HVAC_duct",
+   "section": "line kind",
+   "kind": 94,
+   "family": "piping",
+   "label": "HVAC duct",
+   "lstyle_id": 94,
+   "bytes": 3,
+   "adr0016_lstyle_id": 157
+  },
+  {
+   "file": "swatches/kind95_conduit.svg",
+   "name": "kind95_conduit",
+   "section": "line kind",
+   "kind": 95,
+   "family": "piping",
+   "label": "conduit",
+   "lstyle_id": 95,
+   "bytes": 3,
+   "adr0016_lstyle_id": 158
+  },
+  {
+   "file": "swatches/kind96_waveguide.svg",
+   "name": "kind96_waveguide",
+   "section": "line kind",
+   "kind": 96,
+   "family": "electrical",
+   "label": "waveguide",
+   "lstyle_id": 96,
+   "bytes": 3,
+   "adr0016_lstyle_id": 159
+  },
+  {
+   "file": "swatches/kind97_ground_-_earth_bus.svg",
+   "name": "kind97_ground_-_earth_bus",
+   "section": "line kind",
+   "kind": 97,
+   "family": "electrical",
+   "label": "ground / earth bus",
+   "lstyle_id": 97,
+   "bytes": 3,
+   "adr0016_lstyle_id": 160
+  },
+  {
+   "file": "swatches/kind98_high-voltage_line.svg",
+   "name": "kind98_high-voltage_line",
+   "section": "line kind",
+   "kind": 98,
+   "family": "electrical",
+   "label": "high-voltage line",
+   "lstyle_id": 98,
+   "bytes": 3,
+   "adr0016_lstyle_id": 161
+  },
+  {
+   "file": "swatches/kind99_antenna_element.svg",
+   "name": "kind99_antenna_element",
+   "section": "line kind",
+   "kind": 99,
+   "family": "electrical",
+   "label": "antenna element",
+   "lstyle_id": 99,
+   "bytes": 3,
+   "adr0016_lstyle_id": 162
+  },
+  {
+   "file": "swatches/kind100_data_link_-_wireless.svg",
+   "name": "kind100_data_link_-_wireless",
+   "section": "line kind",
+   "kind": 100,
+   "family": "electrical",
+   "label": "data link / wireless",
+   "lstyle_id": 100,
+   "bytes": 3,
+   "adr0016_lstyle_id": 163
+  },
+  {
+   "file": "swatches/kind101_reverse_sawtooth.svg",
+   "name": "kind101_reverse_sawtooth",
+   "section": "line kind",
+   "kind": 101,
+   "family": "waveform",
+   "label": "reverse sawtooth",
+   "lstyle_id": 101,
+   "bytes": 3,
+   "adr0016_lstyle_id": 164
+  },
+  {
+   "file": "swatches/kind102_half-wave_rectified.svg",
+   "name": "kind102_half-wave_rectified",
+   "section": "line kind",
+   "kind": 102,
+   "family": "waveform",
+   "label": "half-wave rectified",
+   "lstyle_id": 102,
+   "bytes": 3,
+   "adr0016_lstyle_id": 165
+  },
+  {
+   "file": "swatches/kind103_full-wave_rectified.svg",
+   "name": "kind103_full-wave_rectified",
+   "section": "line kind",
+   "kind": 103,
+   "family": "waveform",
+   "label": "full-wave rectified",
+   "lstyle_id": 103,
+   "bytes": 3,
+   "adr0016_lstyle_id": 166
+  },
+  {
+   "file": "swatches/kind104_staircase.svg",
+   "name": "kind104_staircase",
+   "section": "line kind",
+   "kind": 104,
+   "family": "waveform",
+   "label": "staircase",
+   "lstyle_id": 104,
+   "bytes": 3,
+   "adr0016_lstyle_id": 167
+  },
+  {
+   "file": "swatches/kind105_exponential_decay.svg",
+   "name": "kind105_exponential_decay",
+   "section": "line kind",
+   "kind": 105,
+   "family": "waveform",
+   "label": "exponential decay",
+   "lstyle_id": 105,
+   "bytes": 3,
+   "adr0016_lstyle_id": 168
+  },
+  {
+   "file": "swatches/kind106_exponential_charge.svg",
+   "name": "kind106_exponential_charge",
+   "section": "line kind",
+   "kind": 106,
+   "family": "waveform",
+   "label": "exponential charge",
+   "lstyle_id": 106,
+   "bytes": 3,
+   "adr0016_lstyle_id": 169
+  },
+  {
+   "file": "swatches/kind107_PWM.svg",
+   "name": "kind107_PWM",
+   "section": "line kind",
+   "kind": 107,
+   "family": "waveform",
+   "label": "PWM (duty varies per cycle)",
+   "lstyle_id": 107,
+   "bytes": 3,
+   "adr0016_lstyle_id": 170
+  },
+  {
+   "file": "swatches/kind108_Gaussian_pulse.svg",
+   "name": "kind108_Gaussian_pulse",
+   "section": "line kind",
+   "kind": 108,
+   "family": "waveform",
+   "label": "Gaussian pulse",
+   "lstyle_id": 108,
+   "bytes": 3,
+   "adr0016_lstyle_id": 171
+  },
+  {
+   "file": "swatches/kind109_heartbeat_-_ECG.svg",
+   "name": "kind109_heartbeat_-_ECG",
+   "section": "line kind",
+   "kind": 109,
+   "family": "waveform",
+   "label": "heartbeat / ECG",
+   "lstyle_id": 109,
+   "bytes": 3,
+   "adr0016_lstyle_id": 172
+  },
+  {
+   "file": "swatches/kind110_digital_bit_stream.svg",
+   "name": "kind110_digital_bit_stream",
+   "section": "line kind",
+   "kind": 110,
+   "family": "waveform",
+   "label": "digital bit stream (NRZ)",
+   "lstyle_id": 110,
+   "bytes": 3,
+   "adr0016_lstyle_id": 173
+  },
+  {
+   "file": "swatches/kind111_digital_bit_stream.svg",
+   "name": "kind111_digital_bit_stream",
+   "section": "line kind",
+   "kind": 111,
+   "family": "waveform",
+   "label": "digital bit stream (Manchester)",
+   "lstyle_id": 111,
+   "bytes": 3,
+   "adr0016_lstyle_id": 174
+  },
+  {
+   "file": "swatches/marker01_s6.svg",
+   "name": "marker01_s6",
+   "section": "marker",
+   "marker": 1,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker01_s10.svg",
+   "name": "marker01_s10",
+   "section": "marker",
+   "marker": 1,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker01_s14.svg",
+   "name": "marker01_s14",
+   "section": "marker",
+   "marker": 1,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker02_s6.svg",
+   "name": "marker02_s6",
+   "section": "marker",
+   "marker": 2,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker02_s10.svg",
+   "name": "marker02_s10",
+   "section": "marker",
+   "marker": 2,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker02_s14.svg",
+   "name": "marker02_s14",
+   "section": "marker",
+   "marker": 2,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker03_s6.svg",
+   "name": "marker03_s6",
+   "section": "marker",
+   "marker": 3,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker03_s10.svg",
+   "name": "marker03_s10",
+   "section": "marker",
+   "marker": 3,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker03_s14.svg",
+   "name": "marker03_s14",
+   "section": "marker",
+   "marker": 3,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker04_s6.svg",
+   "name": "marker04_s6",
+   "section": "marker",
+   "marker": 4,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker04_s10.svg",
+   "name": "marker04_s10",
+   "section": "marker",
+   "marker": 4,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker04_s14.svg",
+   "name": "marker04_s14",
+   "section": "marker",
+   "marker": 4,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker05_s6.svg",
+   "name": "marker05_s6",
+   "section": "marker",
+   "marker": 5,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker05_s10.svg",
+   "name": "marker05_s10",
+   "section": "marker",
+   "marker": 5,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker05_s14.svg",
+   "name": "marker05_s14",
+   "section": "marker",
+   "marker": 5,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker06_s6.svg",
+   "name": "marker06_s6",
+   "section": "marker",
+   "marker": 6,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker06_s10.svg",
+   "name": "marker06_s10",
+   "section": "marker",
+   "marker": 6,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker06_s14.svg",
+   "name": "marker06_s14",
+   "section": "marker",
+   "marker": 6,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker07_s6.svg",
+   "name": "marker07_s6",
+   "section": "marker",
+   "marker": 7,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker07_s10.svg",
+   "name": "marker07_s10",
+   "section": "marker",
+   "marker": 7,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker07_s14.svg",
+   "name": "marker07_s14",
+   "section": "marker",
+   "marker": 7,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker08_s6.svg",
+   "name": "marker08_s6",
+   "section": "marker",
+   "marker": 8,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker08_s10.svg",
+   "name": "marker08_s10",
+   "section": "marker",
+   "marker": 8,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker08_s14.svg",
+   "name": "marker08_s14",
+   "section": "marker",
+   "marker": 8,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker09_s6.svg",
+   "name": "marker09_s6",
+   "section": "marker",
+   "marker": 9,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker09_s10.svg",
+   "name": "marker09_s10",
+   "section": "marker",
+   "marker": 9,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker09_s14.svg",
+   "name": "marker09_s14",
+   "section": "marker",
+   "marker": 9,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker10_s6.svg",
+   "name": "marker10_s6",
+   "section": "marker",
+   "marker": 10,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker10_s10.svg",
+   "name": "marker10_s10",
+   "section": "marker",
+   "marker": 10,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker10_s14.svg",
+   "name": "marker10_s14",
+   "section": "marker",
+   "marker": 10,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker11_s6.svg",
+   "name": "marker11_s6",
+   "section": "marker",
+   "marker": 11,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker11_s10.svg",
+   "name": "marker11_s10",
+   "section": "marker",
+   "marker": 11,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker11_s14.svg",
+   "name": "marker11_s14",
+   "section": "marker",
+   "marker": 11,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker12_s6.svg",
+   "name": "marker12_s6",
+   "section": "marker",
+   "marker": 12,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker12_s10.svg",
+   "name": "marker12_s10",
+   "section": "marker",
+   "marker": 12,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker12_s14.svg",
+   "name": "marker12_s14",
+   "section": "marker",
+   "marker": 12,
+   "size": 14
+  },
+  {
+   "file": "swatches/marker13_s6.svg",
+   "name": "marker13_s6",
+   "section": "marker",
+   "marker": 13,
+   "size": 6
+  },
+  {
+   "file": "swatches/marker13_s10.svg",
+   "name": "marker13_s10",
+   "section": "marker",
+   "marker": 13,
+   "size": 10
+  },
+  {
+   "file": "swatches/marker13_s14.svg",
+   "name": "marker13_s14",
+   "section": "marker",
+   "marker": 13,
+   "size": 14
+  },
+  {
+   "file": "swatches/tone_wire_red_black.svg",
+   "name": "tone_wire_red_black",
+   "section": "two-tone"
+  },
+  {
+   "file": "swatches/tone_three.svg",
+   "name": "tone_three",
+   "section": "two-tone"
+  },
+  {
+   "file": "swatches/grad_hot_cold.svg",
+   "name": "grad_hot_cold",
+   "section": "gradient"
+  },
+  {
+   "file": "swatches/grad_value_map.svg",
+   "name": "grad_value_map",
+   "section": "gradient"
+  },
+  {
+   "file": "swatches/glow.svg",
+   "name": "glow",
+   "section": "glow"
+  },
+  {
+   "file": "swatches/width_profile.svg",
+   "name": "width_profile",
+   "section": "width"
+  },
+  {
+   "file": "swatches/scoped_alpha.svg",
+   "name": "scoped_alpha",
+   "section": "alpha"
+  },
+  {
+   "file": "swatches/shape_cold_front_circle.svg",
+   "name": "shape_cold_front_circle",
+   "section": "shape",
+   "label": "cold front on a circle"
+  },
+  {
+   "file": "swatches/shape_beaded_rect.svg",
+   "name": "shape_beaded_rect",
+   "section": "shape",
+   "label": "beaded rectangle"
+  },
+  {
+   "file": "swatches/shape_hatched_polygon.svg",
+   "name": "shape_hatched_polygon",
+   "section": "shape",
+   "label": "hatched polygon (hatching outside)"
+  },
+  {
+   "file": "swatches/shape_twotone_rrect.svg",
+   "name": "shape_twotone_rrect",
+   "section": "shape",
+   "label": "two-tone dashed rounded rectangle"
+  },
+  {
+   "file": "swatches/shape_ladder_ellipse.svg",
+   "name": "shape_ladder_ellipse",
+   "section": "shape",
+   "label": "ladder line on an ellipse"
+  },
+  {
+   "file": "swatches/shape_table_border.svg",
+   "name": "shape_table_border",
+   "section": "shape",
+   "label": "TABLE: double frame, dashed rules"
+  },
+  {
+   "file": "swatches/shape_map_area.svg",
+   "name": "shape_map_area",
+   "section": "shape",
+   "label": "MAPVIEW area: ticks inside"
+  },
+  {
+   "file": "swatches/shape_schem_part.svg",
+   "name": "shape_schem_part",
+   "section": "shape",
+   "label": "SCHEM part outline: phantom"
+  },
+  {
+   "file": "swatches/wshape_sine_circle.svg",
+   "name": "wshape_sine_circle",
+   "section": "waveform on shape",
+   "label": "sine around a circle"
+  },
+  {
+   "file": "swatches/wshape_square_rect.svg",
+   "name": "wshape_square_rect",
+   "section": "waveform on shape",
+   "label": "square wave around a rectangle"
+  },
+  {
+   "file": "swatches/wshape_saw_hex.svg",
+   "name": "wshape_saw_hex",
+   "section": "waveform on shape",
+   "label": "sawtooth around a hexagon"
+  },
+  {
+   "file": "swatches/wshape_noise_poly.svg",
+   "name": "wshape_noise_poly",
+   "section": "waveform on shape",
+   "label": "seeded noise around a polygon"
+  },
+  {
+   "file": "swatches/wshape_am_ellipse.svg",
+   "name": "wshape_am_ellipse",
+   "section": "waveform on shape",
+   "label": "AM around an ellipse"
+  },
+  {
+   "file": "swatches/wshape_fm_rrect.svg",
+   "name": "wshape_fm_rrect",
+   "section": "waveform on shape",
+   "label": "FM around a rounded rectangle"
+  }
+ ],
+ "kinds": {
+  "1": {
+   "name": "long dash",
+   "family": "basic",
+   "lstyle_id": 1,
+   "bytes": 3,
+   "adr0016_lstyle_id": 64
+  },
+  "2": {
+   "name": "short dash",
+   "family": "basic",
+   "lstyle_id": 2,
+   "bytes": 3,
+   "adr0016_lstyle_id": 65
+  },
+  "3": {
+   "name": "dot",
+   "family": "basic",
+   "lstyle_id": 3,
+   "bytes": 3,
+   "adr0016_lstyle_id": 66
+  },
+  "4": {
+   "name": "dash-dot",
+   "family": "basic",
+   "lstyle_id": 4,
+   "bytes": 3,
+   "adr0016_lstyle_id": 67
+  },
+  "5": {
+   "name": "dash-dot-dot (boundary)",
+   "family": "basic",
+   "lstyle_id": 5,
+   "bytes": 3,
+   "adr0016_lstyle_id": 68
+  },
+  "6": {
+   "name": "ladder line",
+   "family": "basic",
+   "lstyle_id": 6,
+   "bytes": 3,
+   "adr0016_lstyle_id": 69
+  },
+  "7": {
+   "name": "double line",
+   "family": "basic",
+   "lstyle_id": 7,
+   "bytes": 3,
+   "adr0016_lstyle_id": 70
+  },
+  "8": {
+   "name": "triple line",
+   "family": "basic",
+   "lstyle_id": 8,
+   "bytes": 3,
+   "adr0016_lstyle_id": 71
+  },
+  "9": {
+   "name": "centre line",
+   "family": "basic",
+   "lstyle_id": 9,
+   "bytes": 3,
+   "adr0016_lstyle_id": 72
+  },
+  "10": {
+   "name": "phantom line",
+   "family": "basic",
+   "lstyle_id": 10,
+   "bytes": 3,
+   "adr0016_lstyle_id": 73
+  },
+  "11": {
+   "name": "hidden line",
+   "family": "basic",
+   "lstyle_id": 11,
+   "bytes": 3,
+   "adr0016_lstyle_id": 74
+  },
+  "12": {
+   "name": "hazard tape (two-tone)",
+   "family": "basic",
+   "lstyle_id": 12,
+   "bytes": 3,
+   "adr0016_lstyle_id": 75
+  },
+  "13": {
+   "name": "beads",
+   "family": "marks",
+   "lstyle_id": 13,
+   "bytes": 3,
+   "adr0016_lstyle_id": 76
+  },
+  "14": {
+   "name": "diamonds",
+   "family": "marks",
+   "lstyle_id": 14,
+   "bytes": 3,
+   "adr0016_lstyle_id": 77
+  },
+  "15": {
+   "name": "chevrons",
+   "family": "marks",
+   "lstyle_id": 15,
+   "bytes": 3,
+   "adr0016_lstyle_id": 78
+  },
+  "16": {
+   "name": "arrows along line",
+   "family": "marks",
+   "lstyle_id": 16,
+   "bytes": 3,
+   "adr0016_lstyle_id": 79
+  },
+  "17": {
+   "name": "ticks",
+   "family": "marks",
+   "lstyle_id": 17,
+   "bytes": 3,
+   "adr0016_lstyle_id": 80
+  },
+  "18": {
+   "name": "hatching",
+   "family": "marks",
+   "lstyle_id": 18,
+   "bytes": 3,
+   "adr0016_lstyle_id": 81
+  },
+  "19": {
+   "name": "crosses",
+   "family": "marks",
+   "lstyle_id": 19,
+   "bytes": 3,
+   "adr0016_lstyle_id": 82
+  },
+  "20": {
+   "name": "railroad",
+   "family": "infrastructure",
+   "lstyle_id": 20,
+   "bytes": 3,
+   "adr0016_lstyle_id": 83
+  },
+  "21": {
+   "name": "fence (x)",
+   "family": "infrastructure",
+   "lstyle_id": 21,
+   "bytes": 3,
+   "adr0016_lstyle_id": 84
+  },
+  "22": {
+   "name": "fence (o)",
+   "family": "infrastructure",
+   "lstyle_id": 22,
+   "bytes": 3,
+   "adr0016_lstyle_id": 85
+  },
+  "23": {
+   "name": "power line",
+   "family": "infrastructure",
+   "lstyle_id": 23,
+   "bytes": 3,
+   "adr0016_lstyle_id": 86
+  },
+  "24": {
+   "name": "pipeline",
+   "family": "infrastructure",
+   "lstyle_id": 24,
+   "bytes": 3,
+   "adr0016_lstyle_id": 87
+  },
+  "25": {
+   "name": "road (cased)",
+   "family": "infrastructure",
+   "lstyle_id": 25,
+   "bytes": 3,
+   "adr0016_lstyle_id": 88
+  },
+  "26": {
+   "name": "tunnel",
+   "family": "infrastructure",
+   "lstyle_id": 26,
+   "bytes": 3,
+   "adr0016_lstyle_id": 89
+  },
+  "27": {
+   "name": "wall",
+   "family": "infrastructure",
+   "lstyle_id": 27,
+   "bytes": 3,
+   "adr0016_lstyle_id": 90
+  },
+  "28": {
+   "name": "levee / embankment",
+   "family": "infrastructure",
+   "lstyle_id": 28,
+   "bytes": 3,
+   "adr0016_lstyle_id": 91
+  },
+  "29": {
+   "name": "cliff / escarpment",
+   "family": "infrastructure",
+   "lstyle_id": 29,
+   "bytes": 3,
+   "adr0016_lstyle_id": 92
+  },
+  "30": {
+   "name": "contour (intermediate)",
+   "family": "infrastructure",
+   "lstyle_id": 30,
+   "bytes": 3,
+   "adr0016_lstyle_id": 93
+  },
+  "31": {
+   "name": "contour (index)",
+   "family": "infrastructure",
+   "lstyle_id": 31,
+   "bytes": 3,
+   "adr0016_lstyle_id": 94
+  },
+  "32": {
+   "name": "cold front",
+   "family": "weather",
+   "lstyle_id": 32,
+   "bytes": 3,
+   "adr0016_lstyle_id": 95
+  },
+  "33": {
+   "name": "warm front",
+   "family": "weather",
+   "lstyle_id": 33,
+   "bytes": 3,
+   "adr0016_lstyle_id": 96
+  },
+  "34": {
+   "name": "occluded front",
+   "family": "weather",
+   "lstyle_id": 34,
+   "bytes": 3,
+   "adr0016_lstyle_id": 97
+  },
+  "35": {
+   "name": "stationary front",
+   "family": "weather",
+   "lstyle_id": 35,
+   "bytes": 3,
+   "adr0016_lstyle_id": 98
+  },
+  "36": {
+   "name": "trough",
+   "family": "weather",
+   "lstyle_id": 36,
+   "bytes": 3,
+   "adr0016_lstyle_id": 99
+  },
+  "37": {
+   "name": "dry line",
+   "family": "weather",
+   "lstyle_id": 37,
+   "bytes": 3,
+   "adr0016_lstyle_id": 100
+  },
+  "38": {
+   "name": "squall line",
+   "family": "weather",
+   "lstyle_id": 38,
+   "bytes": 3,
+   "adr0016_lstyle_id": 101
+  },
+  "39": {
+   "name": "coax",
+   "family": "cable",
+   "lstyle_id": 39,
+   "bytes": 3,
+   "adr0016_lstyle_id": 102
+  },
+  "40": {
+   "name": "twisted pair",
+   "family": "cable",
+   "lstyle_id": 40,
+   "bytes": 3,
+   "adr0016_lstyle_id": 103
+  },
+  "41": {
+   "name": "shielded cable",
+   "family": "cable",
+   "lstyle_id": 41,
+   "bytes": 3,
+   "adr0016_lstyle_id": 104
+  },
+  "42": {
+   "name": "bus (with slash)",
+   "family": "cable",
+   "lstyle_id": 42,
+   "bytes": 3,
+   "adr0016_lstyle_id": 105
+  },
+  "43": {
+   "name": "harness bundle",
+   "family": "cable",
+   "lstyle_id": 43,
+   "bytes": 3,
+   "adr0016_lstyle_id": 106
+  },
+  "44": {
+   "name": "fibre",
+   "family": "cable",
+   "lstyle_id": 44,
+   "bytes": 3,
+   "adr0016_lstyle_id": 107
+  },
+  "45": {
+   "name": "zigzag",
+   "family": "coil",
+   "lstyle_id": 45,
+   "bytes": 3,
+   "adr0016_lstyle_id": 108
+  },
+  "46": {
+   "name": "spring",
+   "family": "coil",
+   "lstyle_id": 46,
+   "bytes": 3,
+   "adr0016_lstyle_id": 109
+  },
+  "47": {
+   "name": "coil (inductor humps)",
+   "family": "coil",
+   "lstyle_id": 47,
+   "bytes": 3,
+   "adr0016_lstyle_id": 110
+  },
+  "48": {
+   "name": "loops",
+   "family": "coil",
+   "lstyle_id": 48,
+   "bytes": 3,
+   "adr0016_lstyle_id": 111
+  },
+  "49": {
+   "name": "sine",
+   "family": "waveform",
+   "lstyle_id": 49,
+   "bytes": 3,
+   "adr0016_lstyle_id": 112
+  },
+  "50": {
+   "name": "square",
+   "family": "waveform",
+   "lstyle_id": 50,
+   "bytes": 3,
+   "adr0016_lstyle_id": 113
+  },
+  "51": {
+   "name": "triangle",
+   "family": "waveform",
+   "lstyle_id": 51,
+   "bytes": 3,
+   "adr0016_lstyle_id": 114
+  },
+  "52": {
+   "name": "sawtooth",
+   "family": "waveform",
+   "lstyle_id": 52,
+   "bytes": 3,
+   "adr0016_lstyle_id": 115
+  },
+  "53": {
+   "name": "pulse (duty 25%)",
+   "family": "waveform",
+   "lstyle_id": 53,
+   "bytes": 3,
+   "adr0016_lstyle_id": 116
+  },
+  "54": {
+   "name": "damped sine",
+   "family": "waveform",
+   "lstyle_id": 54,
+   "bytes": 3,
+   "adr0016_lstyle_id": 117
+  },
+  "55": {
+   "name": "AM (carrier + envelope)",
+   "family": "waveform",
+   "lstyle_id": 55,
+   "bytes": 3,
+   "adr0016_lstyle_id": 118
+  },
+  "56": {
+   "name": "FM (deviation)",
+   "family": "waveform",
+   "lstyle_id": 56,
+   "bytes": 3,
+   "adr0016_lstyle_id": 119
+  },
+  "57": {
+   "name": "chirp",
+   "family": "waveform",
+   "lstyle_id": 57,
+   "bytes": 3,
+   "adr0016_lstyle_id": 120
+  },
+  "58": {
+   "name": "noise (seed 7)",
+   "family": "waveform",
+   "lstyle_id": 58,
+   "bytes": 3,
+   "adr0016_lstyle_id": 121
+  },
+  "59": {
+   "name": "international boundary",
+   "family": "routes",
+   "lstyle_id": 59,
+   "bytes": 3,
+   "adr0016_lstyle_id": 122
+  },
+  "60": {
+   "name": "state / province boundary",
+   "family": "routes",
+   "lstyle_id": 60,
+   "bytes": 3,
+   "adr0016_lstyle_id": 123
+  },
+  "61": {
+   "name": "property line",
+   "family": "routes",
+   "lstyle_id": 61,
+   "bytes": 3,
+   "adr0016_lstyle_id": 124
+  },
+  "62": {
+   "name": "river / stream",
+   "family": "routes",
+   "lstyle_id": 62,
+   "bytes": 3,
+   "adr0016_lstyle_id": 125
+  },
+  "63": {
+   "name": "shoreline",
+   "family": "routes",
+   "lstyle_id": 63,
+   "bytes": 3,
+   "adr0016_lstyle_id": 126
+  },
+  "64": {
+   "name": "depth contour",
+   "family": "routes",
+   "lstyle_id": 64,
+   "bytes": 3,
+   "adr0016_lstyle_id": 127
+  },
+  "65": {
+   "name": "shipping lane",
+   "family": "routes",
+   "lstyle_id": 65,
+   "bytes": 3,
+   "adr0016_lstyle_id": 128
+  },
+  "66": {
+   "name": "airway",
+   "family": "routes",
+   "lstyle_id": 66,
+   "bytes": 3,
+   "adr0016_lstyle_id": 129
+  },
+  "67": {
+   "name": "restricted airspace",
+   "family": "routes",
+   "lstyle_id": 67,
+   "bytes": 3,
+   "adr0016_lstyle_id": 130
+  },
+  "68": {
+   "name": "flight path",
+   "family": "routes",
+   "lstyle_id": 68,
+   "bytes": 3,
+   "adr0016_lstyle_id": 131
+  },
+  "69": {
+   "name": "evacuation route",
+   "family": "routes",
+   "lstyle_id": 69,
+   "bytes": 3,
+   "adr0016_lstyle_id": 132
+  },
+  "70": {
+   "name": "barbed wire",
+   "family": "craft",
+   "lstyle_id": 70,
+   "bytes": 3,
+   "adr0016_lstyle_id": 133
+  },
+  "71": {
+   "name": "chain",
+   "family": "craft",
+   "lstyle_id": 71,
+   "bytes": 3,
+   "adr0016_lstyle_id": 134
+  },
+  "72": {
+   "name": "rope (twisted)",
+   "family": "craft",
+   "lstyle_id": 72,
+   "bytes": 3,
+   "adr0016_lstyle_id": 135
+  },
+  "73": {
+   "name": "stitches",
+   "family": "craft",
+   "lstyle_id": 73,
+   "bytes": 3,
+   "adr0016_lstyle_id": 136
+  },
+  "74": {
+   "name": "sketchy pencil",
+   "family": "craft",
+   "lstyle_id": 74,
+   "bytes": 3,
+   "adr0016_lstyle_id": 137
+  },
+  "75": {
+   "name": "brush",
+   "family": "craft",
+   "lstyle_id": 75,
+   "bytes": 3,
+   "adr0016_lstyle_id": 138
+  },
+  "76": {
+   "name": "chalk",
+   "family": "craft",
+   "lstyle_id": 76,
+   "bytes": 3,
+   "adr0016_lstyle_id": 139
+  },
+  "77": {
+   "name": "double wave",
+   "family": "craft",
+   "lstyle_id": 77,
+   "bytes": 3,
+   "adr0016_lstyle_id": 140
+  },
+  "78": {
+   "name": "hearts",
+   "family": "craft",
+   "lstyle_id": 78,
+   "bytes": 3,
+   "adr0016_lstyle_id": 141
+  },
+  "79": {
+   "name": "stars",
+   "family": "craft",
+   "lstyle_id": 79,
+   "bytes": 3,
+   "adr0016_lstyle_id": 142
+  },
+  "80": {
+   "name": "scalloped",
+   "family": "craft",
+   "lstyle_id": 80,
+   "bytes": 3,
+   "adr0016_lstyle_id": 143
+  },
+  "81": {
+   "name": "cloud outline",
+   "family": "craft",
+   "lstyle_id": 81,
+   "bytes": 3,
+   "adr0016_lstyle_id": 144
+  },
+  "82": {
+   "name": "torn edge",
+   "family": "craft",
+   "lstyle_id": 82,
+   "bytes": 3,
+   "adr0016_lstyle_id": 145
+  },
+  "83": {
+   "name": "cutting plane",
+   "family": "engineering",
+   "lstyle_id": 83,
+   "bytes": 3,
+   "adr0016_lstyle_id": 146
+  },
+  "84": {
+   "name": "dimension line",
+   "family": "engineering",
+   "lstyle_id": 84,
+   "bytes": 3,
+   "adr0016_lstyle_id": 147
+  },
+  "85": {
+   "name": "extension line",
+   "family": "engineering",
+   "lstyle_id": 85,
+   "bytes": 3,
+   "adr0016_lstyle_id": 148
+  },
+  "86": {
+   "name": "leader line",
+   "family": "engineering",
+   "lstyle_id": 86,
+   "bytes": 3,
+   "adr0016_lstyle_id": 149
+  },
+  "87": {
+   "name": "break line (short)",
+   "family": "engineering",
+   "lstyle_id": 87,
+   "bytes": 3,
+   "adr0016_lstyle_id": 150
+  },
+  "88": {
+   "name": "construction line",
+   "family": "engineering",
+   "lstyle_id": 88,
+   "bytes": 3,
+   "adr0016_lstyle_id": 151
+  },
+  "89": {
+   "name": "piping: hot water (HWS)",
+   "family": "piping",
+   "lstyle_id": 89,
+   "bytes": 3,
+   "adr0016_lstyle_id": 152
+  },
+  "90": {
+   "name": "piping: cold water (CWS)",
+   "family": "piping",
+   "lstyle_id": 90,
+   "bytes": 3,
+   "adr0016_lstyle_id": 153
+  },
+  "91": {
+   "name": "piping: gas (G)",
+   "family": "piping",
+   "lstyle_id": 91,
+   "bytes": 3,
+   "adr0016_lstyle_id": 154
+  },
+  "92": {
+   "name": "piping: steam (ST)",
+   "family": "piping",
+   "lstyle_id": 92,
+   "bytes": 3,
+   "adr0016_lstyle_id": 155
+  },
+  "93": {
+   "name": "piping: drain (D)",
+   "family": "piping",
+   "lstyle_id": 93,
+   "bytes": 3,
+   "adr0016_lstyle_id": 156
+  },
+  "94": {
+   "name": "HVAC duct",
+   "family": "piping",
+   "lstyle_id": 94,
+   "bytes": 3,
+   "adr0016_lstyle_id": 157
+  },
+  "95": {
+   "name": "conduit",
+   "family": "piping",
+   "lstyle_id": 95,
+   "bytes": 3,
+   "adr0016_lstyle_id": 158
+  },
+  "96": {
+   "name": "waveguide",
+   "family": "electrical",
+   "lstyle_id": 96,
+   "bytes": 3,
+   "adr0016_lstyle_id": 159
+  },
+  "97": {
+   "name": "ground / earth bus",
+   "family": "electrical",
+   "lstyle_id": 97,
+   "bytes": 3,
+   "adr0016_lstyle_id": 160
+  },
+  "98": {
+   "name": "high-voltage line",
+   "family": "electrical",
+   "lstyle_id": 98,
+   "bytes": 3,
+   "adr0016_lstyle_id": 161
+  },
+  "99": {
+   "name": "antenna element",
+   "family": "electrical",
+   "lstyle_id": 99,
+   "bytes": 3,
+   "adr0016_lstyle_id": 162
+  },
+  "100": {
+   "name": "data link / wireless",
+   "family": "electrical",
+   "lstyle_id": 100,
+   "bytes": 3,
+   "adr0016_lstyle_id": 163
+  },
+  "101": {
+   "name": "reverse sawtooth",
+   "family": "waveform",
+   "lstyle_id": 101,
+   "bytes": 3,
+   "adr0016_lstyle_id": 164
+  },
+  "102": {
+   "name": "half-wave rectified",
+   "family": "waveform",
+   "lstyle_id": 102,
+   "bytes": 3,
+   "adr0016_lstyle_id": 165
+  },
+  "103": {
+   "name": "full-wave rectified",
+   "family": "waveform",
+   "lstyle_id": 103,
+   "bytes": 3,
+   "adr0016_lstyle_id": 166
+  },
+  "104": {
+   "name": "staircase",
+   "family": "waveform",
+   "lstyle_id": 104,
+   "bytes": 3,
+   "adr0016_lstyle_id": 167
+  },
+  "105": {
+   "name": "exponential decay",
+   "family": "waveform",
+   "lstyle_id": 105,
+   "bytes": 3,
+   "adr0016_lstyle_id": 168
+  },
+  "106": {
+   "name": "exponential charge",
+   "family": "waveform",
+   "lstyle_id": 106,
+   "bytes": 3,
+   "adr0016_lstyle_id": 169
+  },
+  "107": {
+   "name": "PWM (duty varies per cycle)",
+   "family": "waveform",
+   "lstyle_id": 107,
+   "bytes": 3,
+   "adr0016_lstyle_id": 170
+  },
+  "108": {
+   "name": "Gaussian pulse",
+   "family": "waveform",
+   "lstyle_id": 108,
+   "bytes": 3,
+   "adr0016_lstyle_id": 171
+  },
+  "109": {
+   "name": "heartbeat / ECG",
+   "family": "waveform",
+   "lstyle_id": 109,
+   "bytes": 3,
+   "adr0016_lstyle_id": 172
+  },
+  "110": {
+   "name": "digital bit stream (NRZ)",
+   "family": "waveform",
+   "lstyle_id": 110,
+   "bytes": 3,
+   "adr0016_lstyle_id": 173
+  },
+  "111": {
+   "name": "digital bit stream (Manchester)",
+   "family": "waveform",
+   "lstyle_id": 111,
+   "bytes": 3,
+   "adr0016_lstyle_id": 174
+  }
+ }
+}

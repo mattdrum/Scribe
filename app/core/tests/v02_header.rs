@@ -48,7 +48,9 @@ fn header_vectors() {
                     assert_eq!(scribe_core::starter::read_card(payload).unwrap()["slots"], json!({}));
                     let mut authored = expected.clone();
                     authored["chunks"][0] = explicit;
-                    assert_eq!(encode_doc(&authored).unwrap(), bytes);
+                    let default = decode(&encode_doc(&authored).unwrap(), Policy::Reject).unwrap();
+                    assert_eq!(default.value["chunks"][0]["data"], authored["chunks"][0]["data"]);
+                    assert_eq!(scribe_core::encode_for_air(&authored).unwrap(), bytes);
                 }
             }
             if name.ends_with("bad-header-crc") {

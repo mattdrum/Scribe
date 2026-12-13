@@ -116,9 +116,12 @@ def test_header_call_omission_preserves_other_fields(payload, trimmed, rust_core
     bare = F.encode(doc)
     rust = decode(bare)
     doc.msg = rust["msg"] = {"from": "K2XYZ", "to": [{"call": "K2XYZ"}]}
-    wire = F.encode(doc)
+    default = F.encode(doc)
+    assert F.decode(default)[0].data.hex() == payload
+    assert encode(rust) == default
+    wire = F.encode(doc, trim=True)
     assert F.decode(wire)[0].data.hex() == trimmed
-    assert encode(rust) == wire
+    assert encode(rust, trim=True) == wire
 
 
 @pytest.mark.parametrize("path", SAMPLES, ids=lambda p: str(p.relative_to(ROOT)))

@@ -614,7 +614,7 @@ fn header_calls(msg: &Value) -> impl Iterator<Item = (u64, &'static str, &str)> 
         .into_iter().filter_map(|(id, name, value)| Some((id, name, value?)))
 }
 
-pub(crate) fn omit_header_calls(raw: &[u8], msg: &Value) -> Result<Option<Vec<u8>>, ReadError> {
+fn omit_header_calls(raw: &[u8], msg: &Value) -> Result<Option<Vec<u8>>, ReadError> {
     let calls = header_calls(msg);
     if calls.clone().next().is_none() { return Ok(None); }
     let mut r = R::new(raw);
@@ -672,6 +672,10 @@ pub(crate) fn omit_header_calls(raw: &[u8], msg: &Value) -> Result<Option<Vec<u8
 /// on carried slot values. Trial omissions are cumulative, in registry order.
 pub(crate) fn trim_reference(chunk: &mut Value, msg: &Value) -> Result<Option<(&'static Value, Vec<String>)>, String> {
     let mut raw = decode_received_hex(chunk.pointer("/data/$hex").and_then(Value::as_str).unwrap_or(""))?;
+    if let Ok(Some(trimmed)) = omit_header_calls(&raw, msg) {
+        raw = trimmed;
+        chunk["data"] = json!({"$hex": hex(&raw)});
+    }
     let mut r = match decode_ref(&raw) {
         Ok(r) if r.pack_id == 1 => r,
         _ => return Ok(None),

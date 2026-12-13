@@ -6,7 +6,7 @@ from . import compact_slots, format as F, hdr02, records, slots, tplref
 
 
 def _template(chunk, msg):
-    data = chunk.data
+    chunk.data = data = tplref.omit_header_calls(chunk.data, tplref.header_calls(msg))
     try:
         ref, start = tplref._read_ref(data)
     except (ValueError, IndexError, OverflowError):

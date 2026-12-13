@@ -47,8 +47,10 @@ def test_v02_vector(vector):
             if name == "tplref-header-calls":
                 assert ref.slots == {}
                 doc[0] = explicit[0]
-                assert F.encode(doc) == wire
+                assert F.decode(F.encode(doc))[0].data == explicit[0].data
+                assert F.encode(doc, trim=True) == wire
                 assert tplref.find(doc)[0].slots == vector["render_slots"]
+                doc = F.decode(wire)
         if name.endswith("bad-header-crc"):
             with pytest.raises(refs.MessageIntegrityError) as error:
                 refs.message_id(wire)

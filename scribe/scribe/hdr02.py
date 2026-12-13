@@ -424,11 +424,9 @@ def write_header(w, doc, canvas, nocrc):
         count = F._encode_list02(ops, palette, F.Pen())
         w.u(count)
         w.raw(palette.b)
-    data = None
     if byte & MSG:
         data = encode_message(doc.msg)
         w.u(len(data))
         w.raw(data)
     if _has_header_crc(byte):
         w.raw(F.crc16(w.b[start:]).to_bytes(2, "big"))
-    return data

@@ -532,7 +532,7 @@ pub(crate) fn write_header(
     libset: u64,
     canvas: Option<&Value>,
     nocrc: bool,
-) -> Result<Option<Vec<u8>>, String> {
+) -> Result<(), String> {
     let start = w.b.len();
     let msg = doc.get("msg");
     let mut byte = GRAMMAR;
@@ -562,16 +562,16 @@ pub(crate) fn write_header(
         }
         write_palette(w, c)?;
     }
-    let entries = msg.map(encode_message).transpose()?;
-    if let Some(entries) = &entries {
+    if let Some(msg) = msg {
+        let entries = encode_message(msg)?;
         w.u(entries.len() as u64);
-        w.raw(entries);
+        w.raw(&entries);
     }
     if has_header_crc(byte) {
         let covered = w.b.get(start..).ok_or("invalid header start")?;
         w.raw(&crc16(covered).to_be_bytes());
     }
-    Ok(entries)
+    Ok(())
 }
 
 #[cfg(test)]

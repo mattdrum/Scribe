@@ -50,12 +50,12 @@ function header(doc) {
   return [doc.form, doc.version, doc.caps, doc.libset, doc.libs];
 }
 
-function framePayload(raw) {
+function framePayload(raw, nocrc = false) {
   let i = 1;
   while (raw[i++] & 128) {
     /* length of a receiver-admitted frame */
   }
-  return raw.subarray(i, -2);
+  return nocrc ? raw.subarray(i) : raw.subarray(i, -2);
 }
 
 function crc16(bytes) {
@@ -143,7 +143,7 @@ function refreshTemplates02(codec, doc, draft) {
     if (before && same(before, c)) continue;
     const one = codec.encode({ ...draft, chunks: [c] });
     const prev = before?.tcrc;
-    c.tcrc = crc16(framePayload(one.subarray(codec.account(one).header_bytes)));
+    c.tcrc = crc16(framePayload(one.subarray(codec.account(one).header_bytes), draft.nocrc === true));
     if (before && prev !== c.tcrc)
       for (const f of draft.chunks) {
         if (f.type !== "F" || f.tid !== before.tid) continue;

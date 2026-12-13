@@ -806,7 +806,7 @@ function spawn(rel) {
   if (!record) return;
   const parentName = api.current?.name || "message";
   editor.thread.push({ rel: "opened", name: parentName, id: state.id4, bytes, extra: api.current?.extra ?? null });
-  const h = editor.doc.chunks.find((c) => c.type === "H") || { w: 800, h: 500 };
+  const h = editor.doc.canvas || editor.doc.chunks.find((c) => c.type === "H") || editor.doc.chunks.find((c) => c.type === "T") || { w: 800, h: 500 };
   const doc = blank(h.w, h.h);
   doc.chunks.push({ type: "p", data: { $hex: record }, ops: [], cmode: 0 });
   startDocument(doc);

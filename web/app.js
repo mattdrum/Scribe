@@ -292,7 +292,7 @@ function wireContent(doc) {
 }
 
 function syncPaperColour() {
-  const select = $("paper-colour"), h = state.doc?.chunks.find(c => c.type === "H");
+  const select = $("paper-colour"), h = paletteHost(state.doc);
   if (!select || !h) return;
   const value = String(h.bg || 0);
   select.value = [...select.options].some(o => o.value === value) ? value : "";
@@ -300,7 +300,7 @@ function syncPaperColour() {
 }
 function bindPaperColour() {
   $("paper-colour").addEventListener("change", () => {
-    const h = state.doc?.chunks.find(c => c.type === "H"), bg = Number($("paper-colour").value);
+    const h = paletteHost(state.doc), bg = Number($("paper-colour").value);
     if (!h || !admitted || !Number.isInteger(bg) || $("paper-colour").value === "" || bg === (h.bg || 0)) return;
     snapshot();
     h.bg = bg;
@@ -509,7 +509,7 @@ function receiverInkMeasurer(api) {
     doc.chunks[1].ops = ops;
     // Custom palette slots live in the header; without them custom-coloured pins are not painted.
     const paletteDoc = source || state.doc;
-    const headerOps = paletteDoc?.chunks?.find(c => c.type === "H")?.ops || [];
+    const headerOps = paletteHost(paletteDoc)?.ops || [];
     doc.chunks[0].ops = headerOps.filter(op => ["COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"].includes(op[0]));
     if (source) {
       doc.libset = source.libset;
@@ -3961,7 +3961,7 @@ function renderProps() {
   colours.id = "property-colours";
   const paints = new Map(["None", "Black", "White", "Grey", "Silver", "Red", "Maroon", "Yellow", "Olive",
     "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Fuchsia", "Purple"].map((name, id) => [id, name]));
-  for (const op of state.doc.chunks.find(c => c.type === "H")?.ops || []) {
+  for (const op of paletteHost(state.doc)?.ops || []) {
     if (["COLOR", "COLORA"].includes(op[0])) paints.set(op[1] + 1, "#" + op.slice(2).map(n => n.toString(16).padStart(2, "0")).join(""));
     if (["LINGRAD", "RADGRAD", "HATCH", "PATTERN"].includes(op[0])) {
       paints.set(op[1] + 1, { LINGRAD: "Linear gradient", RADGRAD: "Radial gradient", HATCH: "Hatch", PATTERN: "Pattern" }[op[0]]);
@@ -4720,7 +4720,7 @@ function buildTools() {
     const session=state.session;
     if(!session || state.viewOnly)return;
     const {openFreehand}=await import("./freehand/dialog.mjs");
-    const h=state.doc.chunks.find(c=>c.type==="H");
+    const h=state.doc.chunks.find(c=>c.type==="H") ?? (state.doc.canvas && {type:"H",w:state.doc.canvas.w,h:state.doc.canvas.h});
     if(!h || state.session!==session)return;
     const encode=doc=>state.api.encode(JSON.stringify(doc));
     const render=ops=>JSON.parse(state.api.receiver_view(encode({...blankDoc(h.w,h.h),chunks:[{...h,bg:2},{type:"D",pass:0,cmode:0,ops}]}),0,0,0,1,0)).svg;
@@ -4844,18 +4844,19 @@ function paletteBytes(ops) {
   try {
     const pack = doc => state.api.encode(JSON.stringify(doc)).length;
     const next = clone(state.doc);
-    const h = next.chunks.find(c => c.type === "H");
+    const h = paletteHost(next);
     (h.ops ||= []).push(...ops);
     return pack(next) - pack(state.doc);
   } catch {
     return ops.reduce((n, op) => n + (op[0] === "COLORA" ? 6 : op[0] === "COLOR" ? 5 : 8), 0);
   }
 }
+const paletteHost = doc => doc?.canvas || doc?.chunks?.find(c => c.type === "H");
 function commitPaletteOps(ops, which, paint) {
   if (!state.doc || !admitted) return;
   snapshot();
   if (ops.length) {
-    const h = state.doc.chunks.find(c => c.type === "H");
+    const h = paletteHost(state.doc);
     if (!h) { setStatus("This card has no header to hold a colour."); return; }
     (h.ops ||= []).push(...ops);
   }

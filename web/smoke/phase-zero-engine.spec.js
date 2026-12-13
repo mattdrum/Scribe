@@ -115,3 +115,34 @@ test("pageSize reads the grammar-2 canvas", () => {
       "assert.deepEqual(pageSize({ chunks: [{ type: 'H', w: 320, h: 240 }] }), { w: 320, h: 240 });",
   ], { cwd: root });
 });
+
+test("editing a CRC-free grammar-2 template recalculates its checksum", () => {
+  execFileSync(process.execPath, [
+    "--input-type=module",
+    "-e",
+    "import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';" +
+      "import { DocumentSession } from './app/web/document-session.mjs';" +
+      "import { codecs } from './docs/editor/audit-scripts/codecs.mjs';" +
+      "const c = codecs.Pages;" +
+      "const t = c.decode(readFileSync('scribe/samples/qsl_template.sbrd'));" +
+      "const s = new DocumentSession(c, c.encode({ ...t, nocrc: true }));" +
+      "assert.equal(s.model.nocrc, true);" +
+      "const draft = structuredClone(s.model);" +
+      "draft.chunks.find((x) => x.type === 'T').ops.push(['RECT', [0, 0], 10, 10]);" +
+      "s.update(draft, { confirmEdit: () => true });" +
+      "assert.notEqual(s.model.chunks[0].tcrc, t.chunks[0].tcrc);",
+  ], { cwd: root });
+});
+
+test("the grammar-2 canvas palette defines document colours", () => {
+  execFileSync(process.execPath, [
+    "--input-type=module",
+    "-e",
+    "import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';" +
+      "import { resolvePaint } from './web/document-colors.js';" +
+      "import { codecs } from './docs/editor/audit-scripts/codecs.mjs';" +
+      "const q = codecs.Pages.decode(readFileSync('samples/gallery/qsl_card/qsl_card.sbrd'));" +
+      "assert.ok(q.canvas.ops.length > 0);" +
+      "assert.equal(resolvePaint(q, 17).hex, '#0b1d51');",
+  ], { cwd: root });
+});

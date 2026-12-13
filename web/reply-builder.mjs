@@ -118,7 +118,7 @@ function formReply(api, parent, profile, sender) {
     const subject = answers.get(subjectId);
     if (subject && !/^re:/i.test(subject)) answers.set(subjectId, "Re: " + subject);
   }
-  const header = parent.chunks.find(c => c.type === "H");
+  const header = parent.canvas || parent.chunks.find(c => c.type === "H") || parent.chunks.find(c => c.type === "T");
   const doc = JSON.parse(api.blank(header?.w ?? 640, header?.h ?? 800));
   doc.chunks.push(codec.write(record, answers));
   return doc;

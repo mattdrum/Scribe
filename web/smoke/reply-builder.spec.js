@@ -99,7 +99,7 @@ test("uses a valid family default, then a starred design, and keeps forms by def
     const api = await import("/pkg/scribe_preview.js");
     await api.default();
     const { defaultReplyTemplate, replyKind, buildReply } = await import("/reply-builder.mjs");
-    const card = api.starter_card(JSON.stringify({ template: 2, by_ref: true, slots: { call: "DEMO1" } }));
+    const card = api.starter_card(JSON.stringify({ template: 2, by_ref: true, slots: { call: "DEMO1", their_call: "DEMO2" } }));
     const form = Uint8Array.from(formHex.match(/../g), b => parseInt(b, 16));
     const choose = (parent, defaults, starred) => defaultReplyTemplate(api, parent, { defaults, starred });
     const qsl = choose(form, { ics213: "qsl" });
@@ -179,4 +179,67 @@ test("adds AUTHOR to an existing META and answers non-QSL designs with an addres
   expect(result.metas[0][1]).toEqual([[1, "Field notes"], [3, "DEMO2"]]);
   expect(result.reply.template).not.toBe(result.plain);
   expect(result.reply.slots).toMatchObject({ call: "DEMO2", their_call: "DEMO1" });
+});
+
+test("answers blank and explicit CQ cards with an addressed station design", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    const api = await (await import("/core.js")).loadCore();
+    const { buildReply, defaultReplyTemplate } = await import("/reply-builder.mjs");
+    return ["", "CQ", "cQ"].map(their_call => {
+      const parent = api.starter_card(JSON.stringify({ template: 3, by_ref: true, slots: { call: "W1AW", their_call } }));
+      const info = JSON.parse(api.reply_info(parent));
+      return [[{}, []], [{}, ["pota"]], [{ minimal: "6" }, ["pota"]]].map(([defaults, starred]) => {
+        const id = defaultReplyTemplate(api, parent, { defaults, starred });
+        const { bytes } = buildReply(api, parent, info, { call: "K4TST", replies: defaults }, { starred });
+        const card = JSON.parse(api.decode_json(bytes)).chunks.find(c => c.ext_id === 67);
+        const spec = JSON.parse(api.starter_read(card.data.$hex));
+        return [id, spec.template, spec.slots.their_call];
+      });
+    });
+  });
+  for (const choices of result) {
+    expect(choices).toEqual([[1, 1, "W1AW"], [9, 9, "W1AW"], [6, 6, "W1AW"]]);
+  }
+});
+
+test("replies to a Radiogram with a fresh Radiogram linked to the parent", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    const api = await (await import("/core.js")).loadCore();
+    const { formRecordCodec } = await import("/form-record.mjs");
+    const { buildReply, defaultReplyTemplate, replyKind } = await import("/reply-builder.mjs");
+    const codec = formRecordCodec(raw => JSON.parse(api.form_info(raw)));
+    const radiogram = codec.create(9);
+    const fieldIds = new Map(radiogram.schema.fields.map(f => [f.key, f.id]));
+    function reply(station, name) {
+      const parent = JSON.parse(api.blank(640, 800));
+      const fields = {
+        number: "12", precedence: "ROUTINE", station, place: "Example Ridge", date: "DEC 13",
+        to: "K4TST", address: "1 Example Way", city: "Example City", phone: "555-0100", email: "k4tst@example.invalid",
+        text: "EXERCISE MESSAGE", signature: "Alex",
+        check: "3", received_from: "K2XYZ", received_at: "1500", sent_to: "K4TST", sent_at: "1505",
+      };
+      parent.chunks.push(codec.write(radiogram, new Map(Object.entries(fields).map(([key, value]) => [fieldIds.get(key), value]))));
+      const parentBytes = api.encode(JSON.stringify(parent));
+      const { reply_ref } = JSON.parse(api.reply_info(parentBytes));
+      const template = defaultReplyTemplate(api, parentBytes, { defaults: { ics213: "qsl" } });
+      const { bytes } = buildReply(api, parentBytes, { sender: "K2XYZ", reply_ref }, { call: "K4TST", name }, { template });
+      const { chunks } = JSON.parse(api.decode_json(bytes));
+      const form = codec.read(chunks.find(c => c.ext_id === 68));
+      const keys = new Map(form.schema.fields.map(f => [f.id, f.key]));
+      return {
+        kinds: [replyKind(api, parentBytes), replyKind(api, bytes)],
+        code: form.schema.code,
+        linked: chunks.find(c => c.type === "p")?.data.$hex === reply_ref && Boolean(reply_ref),
+        answers: Object.fromEntries(form.meta.fields.map(f => [keys.get(f.id), f.value])),
+      };
+    }
+    return [reply("W1AW", "Sam"), reply("", "")];
+  });
+  const retained = { precedence: "ROUTINE", place: "Example Ridge", date: "DEC 13", station: "K4TST" };
+  expect(result).toEqual([
+    { kinds: ["form", "form"], code: "RADIOGRAM", linked: true, answers: { ...retained, to: "W1AW", signature: "Sam" } },
+    { kinds: ["form", "form"], code: "RADIOGRAM", linked: true, answers: { ...retained, to: "K2XYZ", signature: "K4TST" } },
+  ]);
 });

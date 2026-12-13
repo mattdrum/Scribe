@@ -14,6 +14,7 @@ pub mod geom;
 mod fuel;
 mod forms;
 mod hdr02;
+pub use hdr02::skip_stream_header;
 pub use forms::editor_info as form_editor_info;
 pub mod hershey;
 pub mod keyed_slots;

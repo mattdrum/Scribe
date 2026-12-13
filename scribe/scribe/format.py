@@ -732,7 +732,7 @@ _NEST = threading.local()
 
 
 def decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=None, *,
-               table_work=None, palette=None):
+               table_work=None, count=None):
     # SPEC 21: the depth counts every nested op body, also one reached through an op codec (a SCHEM
     # custom symbol), so no path can recurse without bound.
     depth = getattr(_NEST, "depth", 0)
@@ -740,24 +740,21 @@ def decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=No
         raise NestingTooDeep(f"op bodies nest deeper than {MAX_NEST_DEPTH} levels")
     _NEST.depth = depth + 1
     try:
-        return _decode_ops(r, end, pen, version, skipped, table_work, palette)
+        return _decode_ops(r, end, pen, version, skipped, table_work, count)
     finally:
         _NEST.depth = depth
 
 
 def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=None,
-                table_work=None, palette=None):
+                table_work=None, count=None):
     if table_work is None:
         table_work = [MAX_TABLE_WORK]
     pen = pen or Pen()
-    drawing = []
-    remaining, leading = palette if palette is not None else (0, None)
-    while r.p < end:
-        # Count wire ops, including a skippable op that produces no IR.
-        ops = drawing
-        if remaining:
-            ops = leading
-            remaining -= 1
+    ops = []
+    # The header counts top-level wire ops, including ones skipped by a codec.
+    while r.p < end and count != 0:
+        if count is not None:
+            count -= 1
         code = r.u8()
         if code not in BY_CODE:
             # v1: reserved / invalid. Later core versions MUST encode new ops as
@@ -872,9 +869,9 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                 raise DecodeArithmeticLimit("decoded arithmetic is outside supported bounds")
             pen.shift = args[0]
         ops.append((name, *args))
-    if remaining:
+    if count:
         raise ValueError("read past end")
-    return drawing
+    return ops
 
 
 # ------------------------------------------------- generic field types
@@ -1058,7 +1055,7 @@ def chunk_payload(c: Chunk) -> bytes:
 
 
 def parse_payload(t: str, p: bytes, version=CORE_VERSION, skipped=None, *, table_work=None, fuel=None,
-                  palette=None) -> Chunk:
+                  pass_zero=False) -> Chunk:
     r = R(receive_bytes(p), fuel=fuel)
     p = r.b
     c = Chunk(t)
@@ -1066,8 +1063,8 @@ def parse_payload(t: str, p: bytes, version=CORE_VERSION, skipped=None, *, table
         c.w, c.h, c.bg = r.u(), r.u(), r.u()
         c.ops = decode_ops(r, len(p), version=version, skipped=skipped, table_work=table_work)
     elif t == "D":
-        c.pass_ = r.u8() if palette is None else 0
-        c.ops = decode_ops(r, len(p), version=version, skipped=skipped, table_work=table_work, palette=palette)
+        c.pass_ = 0 if pass_zero else r.u8()
+        c.ops = decode_ops(r, len(p), version=version, skipped=skipped, table_work=table_work)
     elif t == "T":
         # Compute from the received logical payload, not normalized operations.
         r.charge(len(p))
@@ -1371,7 +1368,8 @@ def write_libset(w, doc, libset, *, v02=False):
             w.raw(hint[:2] if v02 else hint)
 
 
-def read_header(r, doc, supported=ALL_CAPS, policy="reject", caps_rule="classed", *, reject_alpha=False):
+def read_header(r, doc, supported=ALL_CAPS, policy="reject", caps_rule="classed", *,
+                reject_alpha=False, skipped=None, table_work=None):
     """caps_rule "classed" (SPEC 3.1.1, default): an unknown bit is ignorable when its index is 14..29 and
     must-understand otherwise. "legacy" is the behaviour before 3.1.1: every unknown bit is must-understand
     (kept so the compatibility tests can play an old receiver)."""
@@ -1387,7 +1385,7 @@ def read_header(r, doc, supported=ALL_CAPS, policy="reject", caps_rule="classed"
         doc.nocrc = bool(byte & hdr02.NOCRC)
         doc.lite = bool(byte & hdr02.LITE)
         libs = []
-        header = hdr02.read_header(r, byte, libs)
+        header = hdr02.read_header(r, byte, libs, skipped=skipped, table_work=table_work)
         doc.caps, doc.libset, doc.libs = header.caps, header.libset, tuple(libs)
         if header.canvas is not None:
             doc.canvas = header.canvas
@@ -1439,6 +1437,10 @@ def read_header(r, doc, supported=ALL_CAPS, policy="reject", caps_rule="classed"
                     f"that content is skipped. Upgrade recommended.")
     from .libs import check_libset
     warn += check_libset(doc)              # library mismatch never rejects
+    if effective == "reject" and getattr(doc, "canvas", None) is not None:
+        xm = _find_xopm(doc.canvas["ops"])
+        if xm is not None:
+            raise ScribeReject(f"unknown must-understand extension op {xm}")
     doc.warnings = tuple(warn)
     return effective
 
@@ -1513,27 +1515,18 @@ def _encode02(doc, with_crc, header, compress, dict_bytes, dict_version, file):
         typ = c.type
         if typ == "D":
             draw = W()
-            pen = Pen()
             if c.pass_:
                 typ = "L"
                 if type(c.pass_) is not int or not 0 <= c.pass_ < 256:
                     raise ValueError(f"byte out of range: {c.pass_}")
                 draw.u8(c.pass_)
-            elif canvas is not None:
-                if "ops" in canvas:
-                    encode_ops(canvas["ops"], draw, pen)
-                elif canvas.get("npal", 0) > len(c.ops):
-                    raise ValueError("canvas palette overruns drawing")
-                canvas = None
-            encode_ops(c.ops, draw, pen)
+            encode_ops(c.ops, draw)
             payload = bytes(draw.b)
         else:
             if typ in ("H", "L"):
                 raise ValueError("invalid logical chunk for grammar 2")
             payload = chunk_payload(c)
         w.raw(_pack_payload(typ, payload, compress, dict_bytes, dict_version, with_crc))
-    if canvas is not None and (canvas.get("npal") or canvas.get("ops")):
-        raise ValueError("missing drawing for canvas palette")
     return bytes(w.b)
 
 
@@ -1584,21 +1577,21 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
     doc = Doc()
     doc.form = form
     effective = policy
+    from .notice import SkippedOps
+    skipped_ops = SkippedOps()
+    table_work = [MAX_TABLE_WORK]
     if header:
-        effective = read_header(r, doc, supported, policy, caps_rule, reject_alpha=reject_alpha)
+        effective = read_header(r, doc, supported, policy, caps_rule, reject_alpha=reject_alpha,
+                                skipped=skipped_ops, table_work=table_work)
     v02 = getattr(doc, "grammar", None) == hdr02.GRAMMAR
     op_version = CORE_VERSION if v02 else doc.version
-    pending_palette = getattr(doc, "canvas", {}).get("npal")
     if v02:
         with_crc = not doc.nocrc
     warn = list(doc.warnings)
     refused_library_update = False
     undec = []
-    from .notice import SkippedOps
-    skipped_ops = SkippedOps()
     seen = 0
     inflate_left = stream_inflate_budget(len(b))
-    table_work = [MAX_TABLE_WORK]
     while r.more():
         seen += 1
         if seen > MAX_CHUNKS:
@@ -1611,9 +1604,6 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
             compressed = typ_b & CHUNK_COMP_FLAG
             t = chr(typ_b & 0x7F)
             pass_zero = v02 and t == "D"
-            palette_count = pending_palette if pass_zero else None
-            if pass_zero:
-                pending_palette = None
             later_pass = v02 and t == "L"
             if later_pass:
                 t = "D"
@@ -1672,21 +1662,15 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                 if report is not None:
                     report.append((t, "unknown-critical" if is_critical(t) else "unknown-skipped"))
                 continue
-            leading = []
-            palette = (palette_count or 0, leading) if pass_zero else None
             c = parse_payload(t, p, version=op_version, skipped=skipped_ops, table_work=table_work,
-                              fuel=fuel, palette=palette)
+                              fuel=fuel, pass_zero=pass_zero)
             c.cmode, c.dict_version = cmode, dver
             if effective == "reject":
-                xm = _find_xopm(leading)
-                if xm is None:
-                    xm = _find_xopm(c.ops)
+                xm = _find_xopm(c.ops)
                 if xm is not None:
                     raise ScribeReject(f"unknown must-understand extension op {xm}")
                 if t == "X":
                     raise ScribeReject(f"unknown must-understand extension chunk {c.ext_id}")
-            if palette_count is not None:
-                doc.canvas["ops"] = leading
             doc.append(c)
             if not v02 and t == "x" and c.ext_id == 69:
                 # Keep the ancillary bytes for forwarding, without interpreting the object.
@@ -1720,8 +1704,6 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
             break
     if skipped_ops.count:
         warn.append(skipped_ops.message())
-    if pending_palette:
-        warn.append("missing canvas palette")
     doc.receive_work_left = fuel.remaining
     doc.receive_stx_left = fuel.stx_remaining
     doc.warnings = tuple(warn)

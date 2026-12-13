@@ -383,7 +383,7 @@ fn dec_field(r: &mut R, f: &str) -> Result<Value, ReadError> {
 }
 
 #[derive(Default)]
-struct SkippedOps {
+pub(crate) struct SkippedOps {
     count: usize,
     sample: Vec<u8>,
 }
@@ -974,12 +974,12 @@ pub(crate) fn schematic_body(bytes: &[u8], table_work: &mut usize) -> Result<Vec
 }
 
 fn decode_ops(r: &mut R, end: usize, version: u8, skipped: &mut SkippedOps, table_work: &mut usize) -> Result<Vec<Value>, ReadError> {
-    decode_ops_with_palette(r, end, version, skipped, table_work, None)
+    read_ops(r, end, version, skipped, table_work, None)
 }
 
-fn decode_ops_with_palette(
+pub(crate) fn read_ops(
     r: &mut R, end: usize, version: u8, skipped: &mut SkippedOps, table_work: &mut usize,
-    palette: Option<(u64, &mut Vec<Value>)>,
+    count: Option<usize>,
 ) -> Result<Vec<Value>, ReadError> {
     // SPEC 21: bounded nesting, so a hostile chunk cannot overflow the stack.
     let depth = NEST.with(|d| d.get());
@@ -989,17 +989,13 @@ fn decode_ops_with_palette(
     NEST.with(|d| d.set(depth.saturating_add(1)));
     let _guard = NestGuard;
     let mut pen = Pen::new();
-    // Count wire ops even when a skippable op has no JSON representation.
-    // Palette and drawing are in one chunk and share its coordinate history.
-    if let Some((count, leading)) = palette {
-        for _ in 0..count {
-            if let Some(value) = decode_step(r, end, version, &mut pen, skipped, table_work)? {
-                leading.push(value);
-            }
-        }
-    }
     let mut ops = Vec::new();
-    while r.p < end {
+    // Every wire op consumes at least one byte, including a skipped codec.
+    for _ in 0..count.unwrap_or(end.saturating_sub(r.p)) {
+        if r.p >= end {
+            if count.is_some() { return Err(ReadError("read past end".into())); }
+            break;
+        }
         if let Some(value) = decode_step(r, end, version, &mut pen, skipped, table_work)? {
             ops.push(value);
         }
@@ -1067,7 +1063,7 @@ impl EditorReader {
     }
 }
 
-fn parse_payload(t: &str, p: &[u8], pass_zero: Option<(u64, &mut Vec<Value>)>, version: u8, skipped: &mut SkippedOps, table_work: &mut usize) -> Result<Value, ReadError> {
+fn parse_payload(t: &str, p: &[u8], pass_zero: bool, version: u8, skipped: &mut SkippedOps, table_work: &mut usize) -> Result<Value, ReadError> {
     let mut r = R::new(p);
     let mut m = Map::new();
     m.insert("type".into(), Value::String(t.into()));
@@ -1082,8 +1078,8 @@ fn parse_payload(t: &str, p: &[u8], pass_zero: Option<(u64, &mut Vec<Value>)>, v
             decode_ops(&mut r, p.len(), version, skipped, table_work)?
         }
         "D" => {
-            m.insert("pass".into(), jn(if pass_zero.is_some() { 0 } else { i64::from(r.u8()?) }));
-            decode_ops_with_palette(&mut r, p.len(), version, skipped, table_work, pass_zero)?
+            m.insert("pass".into(), jn(if pass_zero { 0 } else { i64::from(r.u8()?) }));
+            decode_ops(&mut r, p.len(), version, skipped, table_work)?
         }
         "T" => {
             // Bind fills to the received logical payload, before decoding can
@@ -1366,12 +1362,14 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
     } else if version < CORE_VERSION {
         warn.push(format!("Core version {version} (this decoder: {CORE_VERSION})."));
     }
+    let mut skipped_ops = SkippedOps::default();
+    let mut table_work = MAX_TABLE_WORK;
     let mut libs = Vec::new();
     let header = hdr02::read_header(&mut r, byte, |id, ver, h| {
         if !fuel::charge(64) { return Err(ReadError(fuel::EXHAUSTED.into())); }
         libs.push(json!([id, ver, {"$hex":hex_encode(h)}]));
         Ok(())
-    }).map_err(|e| DecErr::Damaged(e.0))?;
+    }, &mut skipped_ops, &mut table_work).map_err(|e| DecErr::Damaged(e.0))?;
     let (caps, libset) = (header.caps, header.libset);
     let msg = if header.damaged { None } else if let Some(entries) = header.entries {
         let mut notices = Vec::new();
@@ -1382,8 +1380,6 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
     if fuel::denied() { return Err(DecErr::Damaged(fuel::EXHAUSTED.into())); }
     let damaged_msg = header.entries.is_some() && msg.is_none();
     if damaged_msg { warn.push(hdr02::DAMAGED.into()); }
-    let mut pending_palette = header.canvas.map(|c| c[3]);
-    let mut palette = Vec::new();
     let libs_v = Value::Array(libs);
     let missing = caps & !ALL_CAPS; // unknown bits handled below; known-but-we-support-all so missing known = 0
     let known_missing = caps & ALL_CAPS & !ALL_CAPS;
@@ -1416,9 +1412,12 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
         ));
     }
     warn.extend(check_libs(libset, &libs_v));
+    if effective == Policy::Reject {
+        if let Some(xm) = header.canvas.as_ref().and_then(|c| find_xopm(&c["ops"])) {
+            return Err(DecErr::Reject(format!("unknown must-understand extension op {xm}")));
+        }
+    }
     let mut undec = Vec::new();
-    let mut skipped_ops = SkippedOps::default();
-    let mut table_work = MAX_TABLE_WORK;
     let mut chunks = Vec::new();
     let mut seen = 0usize;
     let mut complete_parse = version == CORE_VERSION && !damaged_msg;
@@ -1441,7 +1440,6 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
             let compressed = typ_b & 0x80 != 0;
             let t = (typ_b & 0x7f) as char;
             let pass_zero = v02 && t == 'D';
-            let palette_count = if pass_zero { pending_palette.take() } else { None };
             let later_pass = v02 && t == 'L';
             let t = if later_pass { "D".into() } else { t.to_string() };
             let nlen = r.size().map_err(|e| DecErr::Damaged(e.0))?;
@@ -1517,9 +1515,7 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
             if !chunk_types(&t) && critical(&t) && effective == Policy::Reject {
                 return Err(DecErr::Reject(format!("unknown must-understand chunk type '{t}'")));
             }
-            let mut leading = Vec::new();
-            let palette_prefix = pass_zero.then_some((palette_count.unwrap_or(0), &mut leading));
-            let mut c = match parse_payload(&t, &payload, palette_prefix, version, &mut skipped_ops, &mut table_work) {
+            let mut c = match parse_payload(&t, &payload, pass_zero, version, &mut skipped_ops, &mut table_work) {
                 Ok(c) => c,
                 // SPEC 21: the chunk is framed correctly, so only it is lost (as in the Python reference)
                 Err(e) if local_payload_error(&e) => {
@@ -1531,7 +1527,7 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
                 Err(e) => return Err(DecErr::Damaged(e.0)),
             };
             if effective == Policy::Reject {
-                if let Some(xm) = find_xopm_in(&leading).or_else(|| c.get("ops").and_then(find_xopm)) {
+                if let Some(xm) = c.get("ops").and_then(find_xopm) {
                     return Err(DecErr::Reject(format!("unknown must-understand extension op {xm}")));
                 }
                 if t == "X" {
@@ -1545,7 +1541,6 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
                     obj.insert("dict_version".into(), nu(dver));
                 }
             }
-            if palette_count.is_some() { palette = leading; }
             Ok(Some(c))
         })();
         match step {
@@ -1571,11 +1566,6 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
         }
         warn.push(format!("Skipped {} unknown op(s) ({codes}) from a newer core version.", skipped_ops.count));
     }
-    if pending_palette.is_some_and(|n| n != 0) {
-        complete_parse = false;
-        editor_framed = false;
-        warn.push("missing canvas palette".into());
-    }
     let mut value = json!({
         "form": form,
         "version": if v02 { hdr02::GRAMMAR } else { version },
@@ -1591,8 +1581,8 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
         fields.insert("grammar".into(), json!(hdr02::GRAMMAR));
         fields.insert("nocrc".into(), json!(header.nocrc));
         fields.insert("lite".into(), json!(byte & hdr02::LITE != 0));
-        if let Some([w,h,bg,npal]) = header.canvas {
-            fields.insert("canvas".into(), json!({"w":w,"h":h,"bg":bg,"npal":npal,"ops":palette}));
+        if let Some(canvas) = header.canvas {
+            fields.insert("canvas".into(), canvas);
         }
         if let Some(msg) = msg { fields.insert("msg".into(), msg); }
     }

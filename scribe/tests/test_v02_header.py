@@ -65,14 +65,14 @@ def test_id2_checks_header_and_preserves_carried_bytes():
     assert refs.parse_message(F.encode(doc), origin="RELAY").origin == "RELAY"
 
 
-def test_leading_h_migrates_and_shares_pen_with_first_drawing():
+def test_leading_h_migrates_and_first_drawing_starts_with_a_fresh_pen():
     doc = F.Doc([F.Chunk("H", w=80, h=60, ops=[("MOVE", (20, 30))]),
                  F.Chunk("D", pass_=3, ops=[("END",)]),
                  F.Chunk("D", ops=[("MOVE", (21, 31))])])
     doc.grammar = 2
     doc.nocrc = True
     wire = F.encode(doc)
-    assert wire.endswith(bytes.fromhex("02 02"))  # signed deltas (+1, +1)
+    assert wire.endswith(bytes.fromhex("2a 3e"))  # signed deltas (+21, +31) from the origin
     decoded = F.decode(wire)
     assert decoded.canvas["ops"] == doc[0].ops
     assert decoded[:] == doc[1:]
@@ -97,9 +97,10 @@ def test_invalid_wire_chunks_and_palette_boundaries():
         with pytest.raises(F.ScribeReject, match="^invalid grammar-2 chunk$"):
             F.decode(b"\x12\x00" + chunk, policy="best-effort")
     canvas = bytes.fromhex("52 00 10 10 00 01")
-    assert F.decode(canvas).warnings == ("missing canvas palette",)
+    with pytest.raises(ValueError, match="read past end"):
+        F.decode(canvas)
     with pytest.raises(F.ScribeReject, match="^unknown must-understand extension op 7$"):
-        F.decode(canvas + bytes.fromhex("44 03 0f 07 00"))
+        F.decode(canvas + bytes.fromhex("0f 07 00"))
     with pytest.raises(F.ScribeReject, match=r"^old format \(0\.1\)$"):
         F.decode(F.as_file(b"\x01\x00\x01"), reject_alpha=True)
 
@@ -144,7 +145,8 @@ def test_grammar2_writer_computes_caps_when_unset():
 
 
 def _two_chunk_doc(nocrc):
-    doc = F.Doc([F.Chunk("H", w=40, h=30), F.Chunk("D", ops=[("END",)]), F.Chunk("D", pass_=1, ops=[("END",)])])
+    doc = F.Doc([F.Chunk("H", w=40, h=30, ops=[("COLOR", 1, 2, 3, 4)]),
+                 F.Chunk("D", ops=[("END",)]), F.Chunk("D", pass_=1, ops=[("END",)])])
     doc.grammar, doc.nocrc, doc.caps = 2, nocrc, 0
     doc.msg = {"from": "K2XYZ"}
     return doc
@@ -172,3 +174,37 @@ def test_qr_split_refuses_nocrc_streams():
     from scribe import qr
     with pytest.raises(ValueError, match="NOCRC"):
         qr.split_parts(F.encode(_two_chunk_doc(True)))
+
+
+def test_qr_parts_repeat_palette_and_merge_exact_bytes():
+    from scribe import qr
+    doc = _palette_card(2)
+    doc.extend(F.Chunk("D", ops=[("MOVE", (x, 7))] * 8) for x in range(8))
+    original = F.encode(doc, file=True)
+    parts = qr.split_parts(original, "L", max_version=4)
+    assert len(parts) >= 2
+    canvas = F.decode(original).canvas
+    for part in parts:
+        assert F.decode(part).canvas == canvas
+    assert qr.merge_parts(reversed(parts)) == original
+
+
+def test_salvage_keeps_header_palette_after_losing_first_drawing():
+    from scribe.transport import chunkmap, progressive
+    doc = _palette_card(2)
+    doc.caps = 0
+    header = F.W()
+    F.write_header(header, doc)
+    size = len(header.b)
+    # Align the first D with the missing shard; the next D begins at pointer 0.
+    doc[1].ops = [("NOP",)] * (size - 4)
+    doc.append(F.Chunk("D", ops=[("MOVE", (8, 9))]))
+    original = F.encode(doc)
+    prefix, [(a, b, _), (c, end, _)] = chunkmap.spans(original)
+    assert (prefix, a, b, c) == (size, size, 2 * size, 2 * size)
+    saved = progressive.salvage({0: original[:a], 2: original[c:]}, 3, size, end - c, {2: 0})
+    assert saved.header_known and saved.missing == [1]
+    assert saved.stream == original[:a] + original[c:]
+    decoded = saved.doc()
+    assert decoded.canvas == F.decode(original).canvas
+    assert list(decoded) == [doc[2]]

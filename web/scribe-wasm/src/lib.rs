@@ -424,6 +424,11 @@ pub fn inspect(bytes: &[u8]) -> String {
 }
 
 #[wasm_bindgen]
+pub fn reply_info(bytes: &[u8]) -> String {
+    scribe_core::refs::reply_info_json(bytes).to_string()
+}
+
+#[wasm_bindgen]
 pub fn encode(doc_json: &str) -> Result<Vec<u8>, JsValue> {
     encode_json(doc_json).map_err(err)
 }

@@ -1441,15 +1441,17 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
         Ok(())
     }, &mut skipped_ops, &mut table_work).map_err(|e| op_error(e, v02))?;
     let (caps, libset) = (header.caps, header.libset);
-    let msg = if header.damaged { None } else if let Some(entries) = header.entries {
+    let msg = if header.crc_error.is_some() { None } else if let Some(entries) = header.entries {
         let mut notices = Vec::new();
         let msg = hdr02::decode_message(entries, &mut notices).ok();
         if msg.is_some() { warn.extend(notices); }
         msg
     } else { None };
     if fuel::denied() { return Err(DecErr::Damaged(fuel::EXHAUSTED.into())); }
-    let damaged_msg = header.entries.is_some() && msg.is_none();
-    if damaged_msg { warn.push(hdr02::DAMAGED.into()); }
+    let header_error = header.crc_error.or_else(|| {
+        (header.entries.is_some() && msg.is_none()).then_some(hdr02::DAMAGED)
+    });
+    if let Some(error) = header_error { warn.push(error.into()); }
     let libs_v = Value::Array(libs);
     let missing = caps & !ALL_CAPS; // unknown bits handled below; known-but-we-support-all so missing known = 0
     let known_missing = caps & ALL_CAPS & !ALL_CAPS;
@@ -1491,7 +1493,7 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
     let mut chunks = Vec::new();
     let mut seen = 0usize;
     let op_version = if v02 { hdr02::GRAMMAR } else { version };
-    let mut complete_parse = version == CORE_VERSION && !damaged_msg;
+    let mut complete_parse = version == CORE_VERSION && header_error.is_none();
     // Frame editing still consumes alpha CRC frames with an explicit pass byte.
     let mut editor_framed = complete_parse && !v02;
     let mut inflate_left = stream_inflate_budget(body.len());

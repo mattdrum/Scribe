@@ -37,6 +37,18 @@ fn header_vectors() {
                 .extend(expect.as_object().unwrap().clone());
             let doc = decode(&bytes, Policy::Reject).unwrap_or_else(|e| panic!("{name}: {e}"));
             assert_eq!(doc.value, expected, "{name}");
+            if name.ends_with("bad-header-crc") {
+                let error = refs::inspect(&bytes, true).unwrap_err();
+                assert_eq!(error.0, expected["warnings"][0].as_str().unwrap(), "{name}");
+            }
+            if name == "canvas-nocrc" {
+                let mut checked = doc.value.clone();
+                checked["nocrc"] = json!(false);
+                assert_eq!(
+                    refs::inspect(&encode_doc(&checked).unwrap(), true).unwrap().digest,
+                    refs::inspect(&bytes, true).unwrap().digest
+                );
+            }
             if name == "receive-compressed-canvas" {
                 let raw = encode_doc(&doc.value).unwrap();
                 expected["chunks"][0]["cmode"] = json!(0);

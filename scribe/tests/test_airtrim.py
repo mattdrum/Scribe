@@ -54,12 +54,145 @@ def test_palette_references_and_noop_state():
 
 
 def test_grid_sources_match_whole_locators():
-    vc = ("VCARD", [(records.VCARD[0]["GRID"], records.grid_int("FN31"))])
-    keep = ("GRID", *records.grid_pack("FN42"))
-    ops = [vc, keep, *(("GRID", *records.grid_pack(g)) for g in ("FN31", "FN42ab", "EM12"))]
-    doc = card(F.Chunk("r", ops=ops), F.Chunk("D", ops=[("TEXT", (1, 10), "Grid EM12")]))
-    doc.msg = {"loc": {"grid": "FN42ab"}}
+    vc = ("VCARD", [(records.VCARD[0]["GRID"], records.grid_int("FN"))])
+    keep = ("GRID", *records.grid_pack("FN31pr00"))
+    ops = [vc, keep, *(("GRID", *records.grid_pack(g)) for g in ("FN", "FN31", "FN31pr"))]
+    doc = card(F.Chunk("r", ops=ops), F.Chunk("D", ops=[("TEXT", (4, 30), "Grid FN31pr")]), w=256, h=60)
+    doc.msg = {"loc": {"grid": "FN31"}}
     assert trim(doc)[0].ops == [vc, keep]
+
+
+def checked_trim(doc, rust_core):
+    decode, encode = rust_core
+    before = F.encode(doc)
+    # Compare both writers on the same received header, including its caps.
+    received = F.decode(before, policy="reject")
+    out = F.encode(received, trim=True)
+    assert F.encode(received) == before
+    assert len(out) <= len(before)
+    assert encode(decode(before), trim=True) == out
+    trimmed = F.decode(out, policy="reject")
+    assert not trimmed.undecodable
+    assert F.encode(trimmed, trim=True) == encode(decode(out), trim=True) == out
+    assert pixels(trimmed) == pixels(received)
+    compressed = F.encode(received, trim=True, compress="robust")
+    assert len(compressed) <= len(F.encode(received, compress="robust"))
+    assert F.encode(F.decode(compressed), trim=True, compress="robust") == compressed
+    return trimmed
+
+
+def use(sid):
+    return ("USE", sid, (0, 0), 16)
+
+
+def test_pattern_symbol_dependencies(rust_core):
+    # A tile calls a chain of symbols, ending in a gradient whose stop stays pinned.
+    syms = [("SYMDEF", i, [use(i + 1)]) for i in range(10)]
+    syms += [("SYMDEF", 10, [("FILL", 21), ("RECT", (0, 0), 4, 4)]),
+             ("SYMDEF", 11, [("XOP", 99, b"opaque")])]
+    doc = card(F.Chunk("S", ops=syms), F.Chunk("D", ops=[("FILL", 20), ("RECT", (1, 1), 28, 28)]))
+    doc.canvas["ops"] = [
+        ("COLOR", 16, 1, 2, 3), ("COLOR", 17, 4, 5, 6), ("COLOR", 18, 100, 80, 60),
+        ("PATTERN", 19, 4, 4, [("WIDTH", 2), ("REPEAT", 1, 0, 0, 0, [use(0)])]),
+        ("LINGRAD", 20, 0, 0, 4, 4, [(0, 19), (255, 19)]),
+        ("PATTERN", 21, 4, 4, [("XOP", 99, b"opaque")])]
+    got = checked_trim(doc, rust_core)
+    assert [(op[0], op[1]) for op in got.canvas["ops"]] == [("COLOR", 18), ("PATTERN", 16), ("LINGRAD", 17)]
+    assert got.canvas["ops"][1][-1] == [("REPEAT", 1, 0, 0, 0, [use(0)])]
+    assert got[0].ops[10][2][0] == ("FILL", 18)
+    assert got[1].ops[0] == ("FILL", 17)
+
+
+@pytest.mark.parametrize("opaque", ["symbol", "pattern", "drawing", "external"])
+def test_reachable_opaque_consumer_keeps_palette(rust_core, opaque):
+    barrier = ("XOP", 99, bytes([18]))
+    body = [barrier] if opaque == "symbol" else [("RECT", (0, 0), 8, 8)]
+    tile = [barrier] if opaque == "pattern" else [use(2)]
+    draw = [("FILL", 19), ("RECT", (0, 0), 16, 16)]
+    if opaque == "drawing":
+        draw.append(barrier)
+    if opaque == "external":
+        draw.append(use(128))
+    doc = card(F.Chunk("S", ops=[("SYMDEF", 2, body)]), F.Chunk("D", ops=draw))
+    doc.canvas["ops"] = [("COLOR", 16, 20, 40, 60), ("COLOR", 17, 60, 40, 20), ("PATTERN", 18, 8, 8, tile)]
+    got = checked_trim(doc, rust_core)
+    assert got.canvas["ops"] == doc.canvas["ops"]
+
+
+def test_cyclic_dependencies_terminate(rust_core):
+    doc = card(F.Chunk("S", ops=[("SYMDEF", 1, [("STROKE", 18), use(2)]),
+                                 ("SYMDEF", 2, [use(1)])]), F.Chunk("D", ops=[use(1)]))
+    doc.canvas["ops"] = [("COLOR", 16, 1, 2, 3), ("HATCH", 17, 0, 4, 2, 19, 0),
+                         ("HATCH", 18, 0, 4, 2, 18, 0)]
+    assert checked_trim(doc, rust_core).canvas["ops"] == doc.canvas["ops"][1:]
+
+
+def test_repeat_admission_keeps_original_body(rust_core):
+    body = [("WIDTH", 2)] * 50 + [("RECT", (1, 1), 10, 10)]
+    doc = card(F.Chunk("D", ops=[("REPEAT", 100000, 0, 0, 0, body)]))
+    assert checked_trim(doc, rust_core)[0].ops == doc[0].ops
+
+
+def test_inline_assignments_and_uninstantiated_siblings(rust_core):
+    dormant = ("SYMDEF", 2, [("FILL", 17), ("FILL", 19)])
+    live = ("SYMDEF", 1, [("FILL", 19), ("RECT", (0, 0), 8, 8)])
+    ops = [use(1), ("COLOR", 17, 3, 2, 1), ("FILL", 18), ("RECT", (10, 0), 8, 8)]
+    doc = card(F.Chunk("S", ops=[dormant, live]), F.Chunk("D", ops=ops))
+    doc.canvas["ops"] = [("COLOR", 16, 1, 1, 1), ("COLOR", 17, 2, 2, 2), ("COLOR", 18, 3, 3, 3)]
+    got = checked_trim(doc, rust_core)
+    assert got.canvas["ops"] == [("COLOR", 17, 2, 2, 2), ("COLOR", 16, 3, 3, 3)]
+    assert got[1].ops == ops
+    assert got[0].ops[0] == ("SYMDEF", 2, [("FILL", 17)])
+
+
+def test_nested_scopes_and_wire_pen(rust_core):
+    # Symbol entry has no known width; each repeat iteration inherits its caller's width.
+    symbol = [("WIDTH", 2), ("WIDTH", 2), ("LINE", (4, 6))]
+    repeat = [("WIDTH", 6), ("PUSH",), ("WIDTH", 8), ("POP",), ("WIDTH", 6), use(1),
+              ("WIDTH", 6), ("WIDTH", 8), ("LINE", (4, 6))]
+    ops = [("WIDTH", 6), ("PUSH",), ("WIDTH", 4), ("POP",),
+           ("REPEAT", 2, 6, 0, 0, repeat), ("WIDTH", 6),
+           ("XOP", 99, b""), ("WIDTH", 6), ("WIDTH", 6),
+           ("SHIFT", 1), ("PUSH",), ("SHIFT", 0), ("POP",), ("SHIFT", 1), ("POLYLINE", [(6, 8)]),
+           ("REPEAT", 1, 0, 0, 0, [("SHIFT", 1), ("POLYLINE", [(6, 8)])])]
+    got = checked_trim(card(F.Chunk("S", ops=[("SYMDEF", 1, symbol)]), F.Chunk("D", ops=ops)), rust_core)
+    assert got[0].ops[0][2] == [symbol[0], symbol[2]]
+    assert got[1].ops[4][-1] == [repeat[i] for i in (1, 2, 3, 5, 7, 8)]
+    assert got[1].ops[5:] == [ops[6], ops[7], *ops[9:]]
+
+
+@pytest.mark.parametrize("case,visible", [
+    ("visible", True), ("hidden-layer", False), ("unused", False), ("later-definition", False),
+    ("zero-repeat", False), ("zero-scale", False), ("alpha", False), ("transparent", False),
+    ("outside", False), ("covered", False), ("clipped", False), ("opaque", False),
+    ("repeat", True), ("frame", True), ("same-ink", False), ("white-ink", False),
+])
+def test_grids_in_instantiated_art(rust_core, case, visible):
+    short = ("GRID", *records.grid_pack("FN31"))
+    full = ("GRID", *records.grid_pack("FN31pr"))
+    syms = F.Chunk("S", ops=[("SYMDEF", 1, [("TEXT", (3, 24), "FN31pr")]),
+                             ("SYMDEF", 2, [use(1)])])
+    count = {"zero-repeat": 0, "repeat": 2}.get(case, 1)
+    draw = [("REPEAT", count, 0, 0, 0,
+             [("USE", 2, (0, 100 if case == "outside" else 0), 0 if case == "zero-scale" else 16)])]
+    if case == "unused":
+        draw.clear()
+    if case == "covered":
+        draw.extend([("FILL", 1), ("RECT", (0, 0), 170, 48)])
+    if case == "frame":
+        draw = [("RECT", (0, 0), 179, 49), *draw, ("RECT", (150, 3), 20, 20)]
+    if case == "white-ink":
+        draw.insert(0, ("TCOLOR", 2))
+    if case in ("alpha", "transparent", "clipped", "opaque"):
+        draw.insert(0, {"alpha": ("ALPHA", 0), "transparent": ("TCOLOR", 17),
+                        "clipped": ("CLIPRECT", (0, 0), 1, 1), "opaque": ("XOP", 99, b"")}[case])
+    art = F.Chunk("D", pass_=int(case == "hidden-layer"), ops=draw)
+    chunks = [art, syms] if case == "later-definition" else [syms, art]
+    doc = card(F.Chunk("r", ops=[short, full]), *chunks, w=180, h=50)
+    if case == "same-ink":
+        doc.canvas["bg"] = 1
+    doc.canvas["ops"] = [("LAYER", 1, 1, ""), ("COLORA", 16, 0, 0, 0, 0)]
+    assert checked_trim(doc, rust_core)[0].ops == ([short] if visible else [short, full])
 
 
 SAMPLES = sorted((Path(__file__).resolve().parents[2] / "samples").rglob("*.sbrd"))

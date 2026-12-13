@@ -560,7 +560,22 @@ pub(crate) fn write_header(
         for k in ["w", "h", "bg"] {
             w.u(c[k].as_u64().ok_or("invalid canvas")?);
         }
+<<<<<<< HEAD
         write_palette(w, c)?;
+=======
+        let ops = c
+            .get("ops")
+            .map(|v| v.as_array().ok_or("invalid canvas palette"))
+            .transpose()?;
+        // The emitted count is the number of retained ops: a decoded skippable
+        // palette op is dropped, so the received wire count may be larger.
+        if let Some(count) = c.get("npal") {
+            count.as_u64().ok_or("invalid npal")?;
+        }
+        let n = ops.map_or(0, Vec::len) as u64;
+        w.u(n);
+        if ops.is_some() { write_ops(w, c)?; }
+>>>>>>> feat/v02-slice2-tables
     }
     if let Some(msg) = msg {
         let entries = encode_message(msg)?;

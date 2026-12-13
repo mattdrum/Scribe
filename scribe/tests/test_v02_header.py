@@ -232,3 +232,34 @@ def test_salvage_keeps_header_palette_after_losing_first_drawing():
     decoded = saved.doc()
     assert decoded.canvas == F.decode(original).canvas
     assert list(decoded) == [doc[2]]
+
+
+@pytest.mark.parametrize("name", ["receive-skipped-palette-op", "palette-skippable-overrun"])
+def test_skipped_palette_op_reencodes_with_retained_count(name):
+    names = {v["name"] for v in VECTORS}
+    if name not in names:
+        pytest.skip("vector not on this branch")
+    vector = next(v for v in VECTORS if v["name"] == name)
+    if isinstance(vector["expect"], str):
+        return
+    doc = F.decode(bytes.fromhex(vector["hex"]), policy="best-effort")
+    again = F.decode(F.encode(doc), policy="best-effort")
+    assert again.canvas["ops"] == doc.canvas["ops"]
+    assert again.canvas["npal"] == len(doc.canvas["ops"])
+
+
+def test_threadview_reads_the_folded_canvas():
+    from scribe import threadview as TV
+    docs = []
+    for g in (1, 2):
+        d = F.Doc([F.Chunk("H", w=200, h=100, bg=1, ops=[("COLOR", 0, 10, 20, 30)]),
+                   F.Chunk("D", ops=[("FILL", 1), ("RECT", (0, 0), 200, 100)])])
+        if g == 2:
+            d.grammar = 2
+        docs.append(F.decode(F.encode(d)))
+    for d in docs:
+        assert TV._canvas(d) == (200, 100)
+        assert TV._source_canvas(d, None) == (200, 100)
+        assert len(TV._palette(d)) == 1
+    a, b = TV.overlay_doc(docs[0], docs[0]), TV.overlay_doc(docs[1], docs[1])
+    assert [c.ops for c in a if c.type == "D"] == [c.ops for c in b if c.type == "D"]

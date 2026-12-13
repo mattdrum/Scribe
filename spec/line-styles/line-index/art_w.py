@@ -160,7 +160,8 @@ def torn(c, sp, mv=0, PS=2.2, PP=5.0, SD=3):
     for j in range(n):
         rng = unit_rng(SD, 113, j); verts.append((j / 2, (next(rng) - .5) * 2))
     segs = pw(sp, verts, PS, PP, 0, 0)
-    c.path(segs + [("L", sp.pt(sp.L, -PS * 3)), ("L", sp.pt(0, -PS * 3)), ("Z",)], fill="#f1eee6", stroke=None, alpha=.8)
+    back = reverse_segs(offset_curve(sp, -PS * 3))          # inner edge: constant depth along the curve normal, so the strip keeps its width on curves
+    c.path(segs + [("L", back[0][1])] + back[1:] + [("Z",)], fill="#f1eee6", stroke=None, alpha=.8)
     S(c, segs, "#1b1f2a", 1.0, 1, join=0)
     verts2 = [(u, v * .8 - .45) for u, v in verts]
     S(c, pw(sp, verts2, PS, PP, 0, 0), "#9aa0ac", .4, 1, alpha=.6, join=0)

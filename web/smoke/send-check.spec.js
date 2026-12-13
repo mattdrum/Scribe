@@ -14,7 +14,7 @@ test("checks required send fields for each card source", async ({ page }) => {
       }),
       empty: m.emptyRequired([
         { name: "their_call", value: " " },
-        { name: "call", value: "K4MBD" },
+        { name: "call", value: "W1AW" },
         { name: "message", value: [] },
       ], ["call", "their_call", "message"]),
     };

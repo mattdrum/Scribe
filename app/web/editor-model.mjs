@@ -335,7 +335,68 @@ export function measureProjections(doc,receiver,seconds=0){
   }
   for(const [op,box] of measured)projectionBoxes.set(op,box);
 }
-function cornersOf(op, m, text = { size: 14, align: 0 }) {
+// The web editor supplies local ink bounds from the receiver's SVG paths.
+let measureInk;
+export function setInkMeasurer(fn) { measureInk = fn; }
+
+const defaultStyle = { size: 20, align: 0, font: 0, width: 2, stroke: 1, fill: 0 };
+
+function textBox(op, value, style, align, matrix) {
+  const measured = measureInk?.([["FONT", style.font], ["TSIZE", style.size], ["WIDTH", style.width],
+    ["TALIGN", align], ["TEXT", [0, 0], value]], op, null, matrix);
+  if (measured) return measured;
+  // A model without a receiver still provides a target for an unpainted run.
+  const w = Math.max(8, value.length * style.size * 0.8);
+  const x = (align & 3) === 1 ? -w / 2 : (align & 3) === 2 ? -w : 0;
+  const y = ((align >> 2) === 1 ? -0.5 : (align >> 2) === 2 ? 0 : -1) * style.size;
+  if (!matrix) return { x, y, w, h: style.size };
+  const [a, b, c, d] = matrix;
+  return { x: a * x + c * y + Math.min(0, a * w) + Math.min(0, c * style.size),
+    y: b * x + d * y + Math.min(0, b * w) + Math.min(0, d * style.size),
+    w: Math.abs(a * w) + Math.abs(c * style.size), h: Math.abs(b * w) + Math.abs(d * style.size) };
+}
+
+function pinBox(op, style) {
+  const map = style.map;
+  if (!map) return null;
+  // Suppress the basemap and frame in the measurement drawing. The receiver
+  // still projects the marker, expands its symbol and positions its label.
+  const frame = [...map.slice(0, 9), 32];
+  const paint = [["FONT", style.font], ["TSIZE", style.size], ["WIDTH", style.width], ["STROKE", style.stroke], ["FILL", style.fill]];
+  if (style.labelBox) paint.push(style.labelBox);
+  const measured = measureInk?.([frame, ...paint, op], op, style.doc);
+  if (measured && (!style.collide || !op[4])) return measured;
+
+  let x, y;
+  if (map[8] === 2) {
+    // A bare dot gives the geodesic projection's centre in drawing units.
+    const dot = measureInk?.([frame, ["GEOMARK", op[1], op[2], 0, ""]], op, style.doc);
+    if (!dot) return measured;
+    x = dot.x + dot.w / 2;
+    y = dot.y + dot.h / 2;
+  } else {
+    const latitude = v => map[8] === 1
+      ? Math.log(Math.tan(Math.PI / 4 + Math.max(-85.05, Math.min(85.05, v / 1e5)) * Math.PI / 360)) : v;
+    x = map[1][0] + map[2] * (op[2] - map[5]) / (map[7] - map[5]);
+    y = map[1][1] + map[3] * (latitude(op[1]) - latitude(map[4])) / (latitude(map[6]) - latitude(map[4]));
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  }
+  const r = op[3] ? 9 : 2.5 + style.width / 4;
+  const marker = { x: x - r, y: y - r, w: 2 * r, h: 2 * r };
+  if (!op[4]) return marker;
+  const label = textBox(op, op[4], style, 0);
+  if (!style.collide) return union(marker, { ...label, x: x + 5 + label.x, y: y + style.size / 2 - 1 + label.y });
+  // map_label can place the baseline E/NE/SE, W/NW/SW or N/S. The left
+  // and right aligned runs include the font's side bearings at both ends.
+  const height = Math.max(6, style.size), gap = 0.8 * height, dy = gap + height / 2;
+  const rightAligned = textBox(op, op[4], { ...style, size: height }, 2);
+  const leftAligned = height === style.size ? label : textBox(op, op[4], { ...style, size: height }, 0);
+  const advance = Math.max(8, leftAligned.x - rightAligned.x);
+  return union(measured || marker, { x: x - gap - advance + label.x, y: y - dy + label.y,
+    w: 2 * gap + advance + label.w, h: 2 * dy + label.h });
+}
+
+function cornersOf(op, m, text) {
   const n = op[0];
   const pts = [];
   const put = (x, y) => pts.push(apply(m, x, y));
@@ -354,15 +415,15 @@ function cornersOf(op, m, text = { size: 14, align: 0 }) {
     const r = op[2] || 8;
     put(x - r, y - r); put(x + r, y + r);
   } else if (n === "TEXT" || n === "FIELD") {
-    // Text sits on its baseline: cover the glyphs above it so a click on the
-    // letters selects the run.
-    // Size and alignment come from the TSIZE and TALIGN in force, so large text is as easy to pick as small.
-    const [x, y] = op[1];
-    const size = Math.max(8, text.size || 14), align = text.align || 0;
-    const w = n === "TEXT" ? Math.max(12, String(op[2] || "").length * Math.max(8, size * 0.6)) : 48;
-    const left = (align & 3) === 1 ? x - w / 2 : (align & 3) === 2 ? x - w : x;
-    const above = align >> 2 ? size / 2 : Math.max(14, size * 0.8), below = align >> 2 ? size / 2 : Math.max(4, size * 0.25);
-    put(left, y - above); put(left + w, y + below);
+    const [x, y] = apply(m, ...op[1]);
+    const value = n === "TEXT" ? op[2] : text.fields?.[op[2]] || "";
+    const box = textBox(op, value, text, text.align, m);
+    return { x: x + box.x, y: y + box.y, w: box.w, h: box.h };
+  } else if (n === "GEOMARK") {
+    const box = pinBox(op, text);
+    if (!box) return null;
+    const { x, y, w, h } = box;
+    put(x, y); put(x + w, y); put(x, y + h); put(x + w, y + h);
   } else if (n === "LINE" || n === "MOVE") {
     const [x, y] = op[1];
     put(x, y);
@@ -408,7 +469,6 @@ function cornersOf(op, m, text = { size: 14, align: 0 }) {
     x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]);
     x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]);
   }
-  if (n === "TEXT") { y0 -= 16; }
   return { x: x0, y: y0, w: Math.max(8, x1 - x0), h: Math.max(8, y1 - y0) };
 }
 
@@ -454,12 +514,13 @@ function linPoints(hex) {
 export function boxes(doc) {
   const map = new Map();
   (doc.chunks || []).forEach((chunk, ci) => {
-    measure(chunk.ops || [], [1, 0, 0, 1, 0, 0], `c${ci}.o`, map, animatedPoses.get(doc));
+    const fields = chunk.type === "T" && doc.chunks.find(c => c.type === "F" && c.tid === chunk.tid && c.tcrc === chunk.tcrc);
+    measure(chunk.ops || [], [1, 0, 0, 1, 0, 0], `c${ci}.o`, map, animatedPoses.get(doc), { ...defaultStyle, fields: fields?.values, doc });
   });
   return map;
 }
 
-function measure(ops, m, idBase, map, poses, text = { size: 14, align: 0 }) {
+function measure(ops, m, idBase, map, poses, text = defaultStyle) {
   const stack = [];
   text = { ...text };
   for (let i = 0; i < ops.length; i++) {
@@ -480,6 +541,17 @@ function measure(ops, m, idBase, map, poses, text = { size: 14, align: 0 }) {
       continue;
     }
     if (n === "POP") continue;
+    if (n === "MAPVIEW") text.map = op;
+    if (n === "XOP" && op[1] === 70) {
+      // Persistent LBOX settings may anchor a pin label or give it an offset.
+      if (!(parseInt(op[2]?.$hex?.slice(0, 2), 16) & 32)) text.labelBox = op;
+      continue;
+    }
+    if (n === "STROKE") { text.stroke = op[1]; continue; }
+    if (n === "FILL") { text.fill = op[1]; continue; }
+    if (n === "MOPT") { text.collide = op[1] & 1; continue; }
+    if (n === "FONT") { text.font = op[1]; continue; }
+    if (n === "WIDTH") { text.width = op[1]; continue; }
     if (n === "TSIZE") { text.size = op[1]; continue; }
     if (n === "TALIGN") { text.align = op[1]; continue; }
     if (n === "OBJ" && poses?.has(op[1])) {
@@ -489,7 +561,8 @@ function measure(ops, m, idBase, map, poses, text = { size: 14, align: 0 }) {
       const [x,y] = op[2], radians = turn * TAU / 1024;
       const c = scale * Math.cos(radians) / 256, s = scale * Math.sin(radians) / 256;
       m = mul(m, [c,s,-s,c,x+tx-c*x+s*y,y+ty-s*x-c*y]);
-    } else if (n === "TRANSLATE") m = mul(m, [1, 0, 0, 1, op[1], op[2]]);
+    } else if (n === "MATRIX") m = mul(m, [op[1] / 1024, op[2] / 1024, op[3] / 1024, op[4] / 1024, op[5], op[6]]);
+    else if (n === "TRANSLATE") m = mul(m, [1, 0, 0, 1, op[1], op[2]]);
     else if (n === "ROTATE") {
       const t = (op[1] || 0) / 1024 * TAU;
       const c = Math.cos(t), s = Math.sin(t);

@@ -28,7 +28,7 @@ import { fitStroke, wrap as wrapStroke } from "./freehand/fit.mjs";
 import { mapDetail } from "./basemap.js";
 import { createPageNav } from "./pages.mjs";
 import { downloadBytes, writeFileBytes, formatBytes, loadCore } from "./core.js";
-import { FILE_MAGIC, hasFileMagic, MAX_INPUT_BYTES, checkInputSize, fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
+import { emptyCardView, isEmptyCard, readBase64Bytes, FILE_MAGIC, hasFileMagic, MAX_INPUT_BYTES, checkInputSize, fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
 import { animatedGif, checkRasterSize, recordWebm, webmType } from "./animation.js";
 import {cardPlayback} from "./card-playback.mjs";
 import { DEFAULT_PLACE, boundsFor, fmtDeg, gridToLatLon, latLonToGrid, mapCentre, searchPlaces } from "./map-tools.mjs";
@@ -625,10 +625,10 @@ function onPage(id) {
 
 function showBytes(bytes) {
   formRecordStatus($("form-version"),state.doc);
-  const info = receiver(bytes, state.time || 0);
+  const info = state.doc ? receiver(bytes, state.time || 0) : emptyCardView();
   state.view = info;
   measureProjections(state.doc,info,state.time);
-  const account = JSON.parse(state.api.inspect(state.bytes));
+  const account = state.doc ? JSON.parse(state.api.inspect(state.bytes)) : {};
   indexCommands(account);
   if (bytes === state.received && !state.receipt) {
     const svg = new DOMParser().parseFromString(info.svg, "image/svg+xml");
@@ -655,7 +655,7 @@ function showBytes(bytes) {
     .concat(info.notices || []);
   const seen = new Set();
   const unique = list.filter((w) => w && !seen.has(w) && seen.add(w));
-  if (!unique.length) {
+  if (!unique.length && state.doc) {
     const p = document.createElement("p");
     p.className = "ok";
     p.textContent = "No decode warnings.";
@@ -5609,35 +5609,38 @@ export async function openBytes(bytes, name, {autoplay = true, report, transport
   state.session=openSession(bytes, meta);
   admitted = state.api.edit_admitted(bytes);
   state.bytes = state.session.original();
-  setReceived(reply || draft ? null : state.bytes, report, transportSender, receivedViaTransport);
-  $("save-original").disabled = !state.received;
   state.displayBytes = state.bytes;
   state.dirty = false;
   state.hidden = new Set();
   state.selected = [];
   state.pending=null;
-  let decodeError = "";
-  try {
-    state.doc = state.session.model;
-    if(state.doc.reject || state.doc.version===undefined)throw Error(state.doc.reject || "Damaged SCRIBE document");
-    state.doc.names = state.doc.names || {};
-    state.originalContent = wireContent(state.doc);
-  } catch (err) {
-    decodeError = String(err.message || err);
+  state.doc = state.session.model;
+  const empty = isEmptyCard(state.doc, () => admitted);
+  if (empty) {
     state.doc = null;
+    admitted = false;
+    if (!$("send-review").hidden) $("review-back").click();
+    if ($("qr-dialog").open) $("qr-dialog").close();
+    name = "empty card";
+    state.unsaved = false;
+    setReplyMode(null);
+  } else {
+    state.doc.names = state.doc.names || {};
   }
+  state.originalContent = state.doc ? wireContent(state.doc) : null;
+  setReceived(empty || reply || draft ? null : state.bytes, report, transportSender, receivedViaTransport);
+  $("save-original").disabled = !state.received;
   $("name").textContent = name || "opened file";
   $("filename").value = (name || "message").replace(/\.sbrd$/i, "");
-  if (!state.doc) {
-    state.bytes = bytes;
-    showBytes(state.bytes);
-    updateCommands();
-    $("overlay").replaceChildren();
-    $("tree").innerHTML = "";
-    setStatus(decodeError);
+  showBytes(state.bytes);
+  if (empty) {
+    drawOverlay();
+    renderTree();
+    $("inventory").replaceChildren();
+    $("repeat").hidden = true;
+    setStatus("");
     return;
   }
-  showBytes(state.bytes);
   drawOverlay();
   renderTree();
   renderProps();
@@ -5652,7 +5655,7 @@ export async function openBytes(bytes, name, {autoplay = true, report, transport
     showLibrary("templates", { picked: false });
   }
   if (autoplay) player.autoplay();
-  if (!decodeError) setStatus(state.loadNotice);
+  setStatus(state.loadNotice);
 }
 
 async function newDrawing() {
@@ -5940,7 +5943,7 @@ async function openExample(item) {
 }
 
 async function openSample(item, { onlyIfEmpty = false } = {}) {
-  if (onlyIfEmpty && state.doc) return;
+  if (onlyIfEmpty && state.session) return;
   if (!onlyIfEmpty && !await confirmReplace()) return;
   let bytes;
   try {
@@ -5951,7 +5954,7 @@ async function openSample(item, { onlyIfEmpty = false } = {}) {
     setStatus("Could not fetch " + item.file + ": " + String(err.message || err));
     return;
   }
-  if (onlyIfEmpty && state.doc) return;
+  if (onlyIfEmpty && state.session) return;
   document.querySelectorAll("#samples button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === item.id ? "true" : "false"));
   await openBytes(bytes, item.title);
 }
@@ -6339,6 +6342,7 @@ async function main() {
     validate: bytes => state.api.decode_json(bytes), open: openReceipt, stopPlayback: player.pause,
   });
   function sendCard(method) {
+    if (!admitted || !fieldsValid) return;
     const missing = cardForm.missing();
     if (method === "audio" && !radioCall.value.trim()) {
       if (cardForm.active) $("qso-form").prepend(radioCall.closest("label"));
@@ -6408,14 +6412,11 @@ async function main() {
   // Tauri: a file opened from the OS is handed over as base64 (opened_file).
   const tauriHost = window.__TAURI_INTERNALS__?.invoke ? window.__TAURI_INTERNALS__
     : window.__TAURI__?.core?.invoke ? window.__TAURI__.core : null;
-  if (tauriHost && !state.doc && !$("file").files[0]) {
+  if (tauriHost && !state.session && !$("file").files[0]) {
     try {
       const b64 = await tauriHost.invoke("opened_file");
-      if (b64 && !state.doc) {
-        const bin = atob(b64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        await openBytes(bytes, "opened.sbrd");
+      if (b64 != null && !state.session) {
+        await openBytes(readBase64Bytes(b64), "opened.sbrd");
       }
     } catch (err) { setStatus(String(err.message || err)); }
   }
@@ -6620,7 +6621,7 @@ async function main() {
   await loadExamples();
   const first = catalog.find((item) => item.id === "qsl") || catalog[0];
   if (first) await openSample(first, { onlyIfEmpty: true });
-  else if (!state.doc) newDrawing();
+  else if (!state.session) newDrawing();
   const { templates } = JSON.parse(state.api.starter_palette());
   const replyChoices = Object.entries(families).flatMap(([key, label]) => {
     const designs = templates.filter(t => familyOf(t) === key && t.slots.includes("call") && t.slots.includes("their_call"));

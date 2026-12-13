@@ -148,25 +148,21 @@ export function bind(coreApi) {
 
 export function onOpened() {
   if (!api.current) return;
-  setMode("view");
-  editor.session=openSession(api.current.bytes, api.current.meta, api.current.transferComplete === true);
-  editor.originalVerified=api.current.view?.verified;
-  try {
-    editor.doc = editor.session.model;
-    editor.dirty = false;
-
-    editor.hidden = new Set();
-    editor.draft = editor.selected = null;
-    editor.underBytes = null;
-    editor.layer = Math.max(0, editor.doc.chunks.findIndex((c) => c.type === "D"));
-  } catch (e) {
-    editor.doc = null;
-  }
-  const state = inspectReferences(api.current.bytes, api.current.transferComplete === true);
+  const { bytes, empty, meta, transferComplete, view } = api.current;
+  editor.session = empty ? null : openSession(bytes, meta, transferComplete === true);
+  editor.originalVerified = view?.verified;
+  editor.doc = editor.session?.model ?? null;
+  editor.dirty = false;
+  editor.hidden = new Set();
+  editor.underBytes = null;
+  editor.layer = Math.max(0, editor.doc?.chunks.findIndex(c => c.type === "D") ?? -1);
+  const state = empty ? null : inspectReferences(bytes, transferComplete === true);
   // Editing a salvage preview must not mint a reference to the preview.
   // Explicit New/Card creation starts a different, locally authored document.
   editor.sourceAdmitted = !!state?.id4;
   $("save-original").disabled=!editor.sourceAdmitted;
+  setMode("view");
+  paintUnder();
   signatureStatus();
   measureProjections(editor.doc,api.current.view);
   paintAccount();
@@ -413,6 +409,7 @@ function newDocument() {
   api.current.name = "drawing";
   api.current.page = 0;
   api.current.transferComplete = true;
+  delete api.current.empty;
   api.enterDocument();
   setMode("edit");
   refresh();
@@ -803,7 +800,7 @@ function paintThread(state) {
   list.replaceChildren();
   $("reply").disabled = !editor.doc || !state?.reply4;
   $("annotate").disabled = !editor.doc || !state?.annotate4;
-  $("reference-status").textContent = api.current && !state?.id4
+  $("reference-status").textContent = api.current && !api.current.empty && !state?.id4
     ? "Reply and Annotate are unavailable for incomplete or unverified input."
     : (state?.notices ?? []).join(" ");
   for (const entry of state?.entries ?? []) {
@@ -889,6 +886,7 @@ function paintOverlay() {
   $("del").disabled = !editor.selected || !editor.sourceAdmitted;
   for (const id of ["mode", "add-layer", "fill-form", "png", "svg", "share"]) $(id).disabled = !editor.sourceAdmitted;
   $("share").disabled = !sendBytes();
+  $("send-current").hidden = Boolean(api.current?.empty);
   for (const tool of $("tool-row").children) {
     tool.disabled = !editing() || !editor.sourceAdmitted;
     if (!editing()) tool.dataset.reason = "Choose Edit to use the drawing tools";

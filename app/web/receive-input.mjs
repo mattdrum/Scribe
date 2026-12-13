@@ -5,6 +5,19 @@ export const hasFileMagic = bytes => FILE_MAGIC.every((byte, i) => bytes[i] === 
 export const MAX_REASSEMBLY_PARTS = 4096;
 export const INPUT_TOO_LARGE = "Input exceeds the SCRIBE receive limit.";
 
+export function isEmptyCard(doc, admitted) {
+  return !doc || doc.reject || doc.version === undefined ||
+    (!doc.canvas && !doc.msg && !doc.chunks?.length && !admitted());
+}
+
+export function emptyCardView() {
+  const width = 800, height = 500;
+  return {
+    width, height, notices: [],
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#fff"/></svg>`,
+  };
+}
+
 export function checkInputSize(size, limit = MAX_INPUT_BYTES) {
   if (!Number.isSafeInteger(limit) || limit < 0 || !Number.isSafeInteger(size) || size < 0 || size > limit) {
     throw new Error(INPUT_TOO_LARGE);

@@ -13,7 +13,7 @@ import { createPageNav } from "./pages.mjs";
 import {cardPlayback} from "./card-playback.mjs";
 import * as editor from "./editor.js";
 import * as fm from "./fm.js";
-import { scanQrCamera, checkInputSize, checkUtf8Size, fetchBytes, fetchJson, MAX_INPUT_BYTES, readBase64Bytes, readFileBytes } from "./receive-input.mjs";
+import { emptyCardView, isEmptyCard, scanQrCamera, checkInputSize, checkUtf8Size, fetchBytes, fetchJson, MAX_INPUT_BYTES, readBase64Bytes, readFileBytes } from "./receive-input.mjs";
 
 const $ = (id) => document.getElementById(id);
 let core = null;
@@ -462,14 +462,20 @@ async function openBytes(bytes, name, extra, { transferComplete = false, example
   checkInputSize(bytes.byteLength, inputLimit());
   if (extra) checkInputSize(extra.byteLength, inputLimit());
   player.reset();
-  const view = viewOf(bytes, 0, 0, extra);
+  const empty = isEmptyCard(docOf(bytes), () => core.scribe_edit_admitted(push(bytes)));
+  const view = empty ? emptyCardView() : viewOf(bytes, 0, 0, extra);
   preparedCard = null;
-  current = { bytes, meta, extra: extra || null, name, view, page: 0, transferComplete, example, responseToken, receivedViaTransport };
+  if (empty && !$("send-review").hidden) $("review-back").click();
+  current = empty
+    ? { bytes, name: "empty card", view, page: 0, empty }
+    : { bytes, meta, extra: extra || null, name, view, page: 0, transferComplete, example, responseToken, receivedViaTransport };
   $("file-save-result").textContent = "";
-  if (navigate) enterDocument(example);
+  if (empty || navigate) enterDocument(empty ? null : example);
   show(current.view, bytes);
   editor.onOpened();
   updateRadio?.();
+  updateQuillSend();
+  if (nativeRadio) fm.updateAirtime();
   if (autoplay && !$("document").hidden) player.autoplay();
 }
 
@@ -597,7 +603,7 @@ async function openLocalFile(files) {
     const meta = await readCompanion(files, f.name, bytes);
     if (request !== openRequest) return;
     await openBytes(bytes, f.name, null, { transferComplete: true, navigate: !fromSend, meta });
-    if (fromSend) {
+    if (fromSend && !current.empty) {
       const url = new URL(location.href);
       url.searchParams.delete("example");
       url.searchParams.delete("response");
@@ -921,7 +927,7 @@ coreReady.then(async () => {
   if (!responseToken && tauri?.invoke && !openRequest) {
     try {
       const b64 = await tauri.invoke("opened_file");
-      if (b64 && !openRequest)
+      if (b64 != null && !openRequest)
         await openBytes(readBase64Bytes(b64, inputLimit()), "opened", null, { transferComplete: true });
     } catch (err) { showOpenError(err); }
   }

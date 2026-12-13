@@ -70,7 +70,6 @@ Source: draft [#158](https://github.com/mattdrum/Scribe/pull/158)
 - Desktop station layout (`desktop_workspace`) in the Tauri apps: deferred. The desktop, Android and iOS apps now embed the website editor (`web/dist`, #158); it has the OS open-file and Android save hooks, and the Examples gallery and custom forms, but not the desktop station layout.
 - Custom forms page in the new editor (#158): deferred. It is the old Workspace page copied as is, so its header still says "Workspace" and links to the old #editor/#templates/#listen views.
 - Two-file examples `qsl_fields` and `winlink_fields` (#158): deferred. The new editor opens only the main file, not their separate template file.
-- Add §17 multi-symbol QR export and reassembly when the Rust core supports sequences. The editor currently sends one screen symbol (up to 2,953 file bytes at level L).
 
 ## ADIF to QSO report
 
@@ -115,3 +114,14 @@ Source: draft [#79](https://github.com/mattdrum/Scribe/pull/79)
 ## Map page
 
 - Offline Map page for web and Android from closed #105: plot received waypoints, routes, tracks, areas and form locations with receipt history; forward originals byte for byte or send a summary card linking to sources. Proposal and its five open questions: docs/editor/MAP_PAGE_PROPOSAL.md on branch of #105. A per-entry source link in summary cards, if needed, is an additive ADR. Starting to retain received cards verbatim earlier keeps history available.
+
+## Send/Reply follow-ups
+
+- Ship Answer CQ in a new starter-pack version and update the core to load it. Use it for a starter card addressed to CQ or with an empty contact callsign unless the station has set a CQ reply design.
+- Update the starter cost generator to respect the published Starter-Pack wiki redirect so the pack check passes.
+- Send and reassemble multiple QR codes for cards larger than one 2,953-byte level-L code when the Rust core supports §17 sequences.
+- Add a “please repeat” reply listing the missing pieces of a partial receive.
+- Store received SNR per card so the existing Reply report hook can use it.
+- Add the one-tap Received acknowledgement button.
+- Add a received-card store in `web/` and use `web/history-threads.mjs` to group cards for the history list and thread view.
+- Normalize grid or latitude/longitude input in the Fill location field.

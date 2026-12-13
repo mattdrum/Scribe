@@ -72,9 +72,13 @@ fn validate_svg_raster(im: &Raster) -> Result<(), &'static str> {
         && im.w > 0.0 && im.h > 0.0 { Ok(()) } else { Err(BAD_SVG_ELEMENT) }
 }
 
+fn xml_char(ch: char) -> bool {
+    matches!(ch, '\u{9}' | '\u{a}' | '\u{d}' | '\u{20}'..='\u{d7ff}' | '\u{e000}'..='\u{fffd}' | '\u{10000}'..='\u{10ffff}')
+}
+
 fn validate_svg_text(t: &Tag) -> Result<(), &'static str> {
     if [t.x, t.y, t.size].into_iter().all(f64::is_finite) && t.size > 0.0
-        && t.text.chars().all(|ch| matches!(ch, '\u{9}' | '\u{a}' | '\u{d}' | '\u{20}'..='\u{d7ff}' | '\u{e000}'..='\u{fffd}' | '\u{10000}'..='\u{10ffff}'))
+        && t.text.chars().all(xml_char)
         { Ok(()) } else { Err(BAD_SVG_ELEMENT) }
 }
 
@@ -285,6 +289,8 @@ pub struct RenderOpts {
     pub distance_mul: f64,
     /// Leave the signature badge out of this render. The live view keeps it.
     pub hide_badge: bool,
+    /// Attach displayed values to template strokes for tap-to-fill.
+    pub field_titles: bool,
 }
 
 pub struct Rendered {
@@ -397,6 +403,7 @@ pub(crate) struct Interp {
     pub(crate) area: HashMap<u64, Arc<Value>>,
     pub(crate) scene: Scene,
     fields: Option<Vec<Arc<str>>>,
+    field_titles: bool,
     pub(crate) notices: Vec<String>,
     incomplete: Vec<String>,
     incomplete_seen: HashSet<String>,
@@ -474,6 +481,7 @@ impl Interp {
             area: HashMap::new(),
             scene: Scene::new(),
             fields: None,
+            field_titles: false,
             notices: vec![],
             incomplete: vec![],
             incomplete_seen: HashSet::new(),
@@ -825,6 +833,7 @@ impl Interp {
             return;
         }
         if !self.spend(s.len().saturating_mul(8)) { return; }
+        let first = self.cmds.len();
         let ta = talign.unwrap_or(self.st.talign);
         let drafted = |ch: char| matches!(ch, '°' | '±' | '⌀' | 'Ω' | 'λ');
         if s.chars().any(|ch| !drafted(ch) && !hershey::has_char(self.st.font, ch)) {
@@ -832,6 +841,7 @@ impl Interp {
         }
         if s.chars().any(drafted) {
             self.mixed_text(x, y, s, ta, width_mul);
+            self.title_template_text(first, s);
             return;
         }
         let fid = self.st.font;
@@ -864,6 +874,7 @@ impl Interp {
         let target = (saved_w / 2.0).max(0.5) * width_mul;
         self.st.width = target * 2.0;
         self.shape(segs, false, true, false, true);
+        self.title_template_text(first, s);
         self.st.fill = saved_fill;
         self.st.stroke = saved_stroke;
         self.st.capjoin = saved_cap;
@@ -1047,6 +1058,17 @@ impl Interp {
                 self.text_plain(x, y, t, 0, width_mul);
                 x += width;
             }
+        }
+    }
+
+    // Template lettering is stroke geometry. Keep its value on the painted paths
+    // so a receiver can associate a tap with the corresponding entry field.
+    fn title_template_text(&mut self, first: usize, text: &str) {
+        if !self.field_titles || self.fields.is_none() || !text.chars().all(xml_char) { return; }
+        let paths = self.cmds.len().saturating_sub(first);
+        if !self.spend(paths.saturating_mul(text.len()).saturating_mul(6)) { return; }
+        for cmd in self.cmds.iter_mut().skip(first) {
+            cmd.form_title = Some(text.to_owned());
         }
     }
 
@@ -3024,6 +3046,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     it.scene.camera.0 += opts.yaw_add;
     it.scene.camera.1 += opts.pitch_add;
     it.local_maps = opts.local_maps;
+    it.field_titles = opts.field_titles;
     it.view_yaw = opts.yaw_add;
     it.view_pitch = opts.pitch_add;
     it.view_dist_mul = opts.distance_mul;
@@ -3721,9 +3744,7 @@ impl Interp {
         }
         if segs.is_empty() { return; }
         // XML-forbidden controls must not escape the renderer boundary.
-        let legal = |ch| matches!(ch, '\u{9}' | '\u{a}' | '\u{d}' | '\u{20}'..='\u{d7ff}' |
-            '\u{e000}'..='\u{fffd}' | '\u{10000}'..='\u{10ffff}');
-        let form_title = Some(if s.chars().all(legal) { s.to_owned() } else { displayed.to_owned() });
+        let form_title = Some(if s.chars().all(xml_char) { s.to_owned() } else { displayed.to_owned() });
         let (r, g, b) = color;
         self.cmds.push(Cmd {
             form_title, segs, fill: None, stroke: Some(Paint::Solid(r, g, b, 255)),

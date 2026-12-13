@@ -9,6 +9,7 @@
    "name": "kind01_long_dash",
    "section": "line kind",
    "kind": 1,
+   "prototype_kind": 1,
    "family": "basic",
    "label": "long dash",
    "lstyle_id": 1,
@@ -20,6 +21,7 @@
    "name": "kind02_short_dash",
    "section": "line kind",
    "kind": 2,
+   "prototype_kind": 2,
    "family": "basic",
    "label": "short dash",
    "lstyle_id": 2,
@@ -31,6 +33,7 @@
    "name": "kind03_dot",
    "section": "line kind",
    "kind": 3,
+   "prototype_kind": 3,
    "family": "basic",
    "label": "dot",
    "lstyle_id": 3,
@@ -42,6 +45,7 @@
    "name": "kind04_dash-dot",
    "section": "line kind",
    "kind": 4,
+   "prototype_kind": 4,
    "family": "basic",
    "label": "dash-dot",
    "lstyle_id": 4,
@@ -53,6 +57,7 @@
    "name": "kind05_dash-dot-dot",
    "section": "line kind",
    "kind": 5,
+   "prototype_kind": 5,
    "family": "basic",
    "label": "dash-dot-dot (boundary)",
    "lstyle_id": 5,
@@ -63,10 +68,11 @@
    "file": "swatches/kind06_ladder_line.svg",
    "name": "kind06_ladder_line",
    "section": "line kind",
-   "kind": 6,
+   "kind": 45,
+   "prototype_kind": 6,
    "family": "basic",
    "label": "ladder line",
-   "lstyle_id": 6,
+   "lstyle_id": 45,
    "bytes": 3,
    "adr0016_lstyle_id": 69
   },
@@ -74,10 +80,11 @@
    "file": "swatches/kind07_double_line.svg",
    "name": "kind07_double_line",
    "section": "line kind",
-   "kind": 7,
+   "kind": 6,
+   "prototype_kind": 7,
    "family": "basic",
    "label": "double line",
-   "lstyle_id": 7,
+   "lstyle_id": 6,
    "bytes": 3,
    "adr0016_lstyle_id": 70
   },
@@ -85,10 +92,11 @@
    "file": "swatches/kind08_triple_line.svg",
    "name": "kind08_triple_line",
    "section": "line kind",
-   "kind": 8,
+   "kind": 59,
+   "prototype_kind": 8,
    "family": "basic",
    "label": "triple line",
-   "lstyle_id": 8,
+   "lstyle_id": 59,
    "bytes": 3,
    "adr0016_lstyle_id": 71
   },
@@ -96,10 +104,11 @@
    "file": "swatches/kind09_centre_line.svg",
    "name": "kind09_centre_line",
    "section": "line kind",
-   "kind": 9,
+   "kind": 49,
+   "prototype_kind": 9,
    "family": "basic",
    "label": "centre line",
-   "lstyle_id": 9,
+   "lstyle_id": 49,
    "bytes": 3,
    "adr0016_lstyle_id": 72
   },
@@ -108,6 +117,7 @@
    "name": "kind10_phantom_line",
    "section": "line kind",
    "kind": 10,
+   "prototype_kind": 10,
    "family": "basic",
    "label": "phantom line",
    "lstyle_id": 10,
@@ -119,6 +129,7 @@
    "name": "kind11_hidden_line",
    "section": "line kind",
    "kind": 11,
+   "prototype_kind": 11,
    "family": "basic",
    "label": "hidden line",
    "lstyle_id": 11,
@@ -130,6 +141,7 @@
    "name": "kind12_hazard_tape",
    "section": "line kind",
    "kind": 12,
+   "prototype_kind": 12,
    "family": "basic",
    "label": "hazard tape (two-tone)",
    "lstyle_id": 12,
@@ -141,6 +153,7 @@
    "name": "kind13_beads",
    "section": "line kind",
    "kind": 13,
+   "prototype_kind": 13,
    "family": "marks",
    "label": "beads",
    "lstyle_id": 13,
@@ -152,6 +165,7 @@
    "name": "kind14_diamonds",
    "section": "line kind",
    "kind": 14,
+   "prototype_kind": 14,
    "family": "marks",
    "label": "diamonds",
    "lstyle_id": 14,
@@ -163,6 +177,7 @@
    "name": "kind15_chevrons",
    "section": "line kind",
    "kind": 15,
+   "prototype_kind": 15,
    "family": "marks",
    "label": "chevrons",
    "lstyle_id": 15,
@@ -174,6 +189,7 @@
    "name": "kind16_arrows_along_line",
    "section": "line kind",
    "kind": 16,
+   "prototype_kind": 16,
    "family": "marks",
    "label": "arrows along line",
    "lstyle_id": 16,
@@ -185,6 +201,7 @@
    "name": "kind17_ticks",
    "section": "line kind",
    "kind": 17,
+   "prototype_kind": 17,
    "family": "marks",
    "label": "ticks",
    "lstyle_id": 17,
@@ -196,6 +213,7 @@
    "name": "kind18_hatching",
    "section": "line kind",
    "kind": 18,
+   "prototype_kind": 18,
    "family": "marks",
    "label": "hatching",
    "lstyle_id": 18,
@@ -207,6 +225,7 @@
    "name": "kind19_crosses",
    "section": "line kind",
    "kind": 19,
+   "prototype_kind": 19,
    "family": "marks",
    "label": "crosses",
    "lstyle_id": 19,
@@ -218,6 +237,7 @@
    "name": "kind20_railroad",
    "section": "line kind",
    "kind": 20,
+   "prototype_kind": 20,
    "family": "infrastructure",
    "label": "railroad",
    "lstyle_id": 20,
@@ -229,6 +249,7 @@
    "name": "kind21_fence",
    "section": "line kind",
    "kind": 21,
+   "prototype_kind": 21,
    "family": "infrastructure",
    "label": "fence (x)",
    "lstyle_id": 21,
@@ -240,6 +261,7 @@
    "name": "kind22_fence",
    "section": "line kind",
    "kind": 22,
+   "prototype_kind": 22,
    "family": "infrastructure",
    "label": "fence (o)",
    "lstyle_id": 22,
@@ -251,6 +273,7 @@
    "name": "kind23_power_line",
    "section": "line kind",
    "kind": 23,
+   "prototype_kind": 23,
    "family": "infrastructure",
    "label": "power line",
    "lstyle_id": 23,
@@ -262,6 +285,7 @@
    "name": "kind24_pipeline",
    "section": "line kind",
    "kind": 24,
+   "prototype_kind": 24,
    "family": "infrastructure",
    "label": "pipeline",
    "lstyle_id": 24,
@@ -273,6 +297,7 @@
    "name": "kind25_road",
    "section": "line kind",
    "kind": 25,
+   "prototype_kind": 25,
    "family": "infrastructure",
    "label": "road (cased)",
    "lstyle_id": 25,
@@ -284,6 +309,7 @@
    "name": "kind26_tunnel",
    "section": "line kind",
    "kind": 26,
+   "prototype_kind": 26,
    "family": "infrastructure",
    "label": "tunnel",
    "lstyle_id": 26,
@@ -295,6 +321,7 @@
    "name": "kind27_wall",
    "section": "line kind",
    "kind": 27,
+   "prototype_kind": 27,
    "family": "infrastructure",
    "label": "wall",
    "lstyle_id": 27,
@@ -306,6 +333,7 @@
    "name": "kind28_levee_-_embankment",
    "section": "line kind",
    "kind": 28,
+   "prototype_kind": 28,
    "family": "infrastructure",
    "label": "levee / embankment",
    "lstyle_id": 28,
@@ -317,6 +345,7 @@
    "name": "kind29_cliff_-_escarpment",
    "section": "line kind",
    "kind": 29,
+   "prototype_kind": 29,
    "family": "infrastructure",
    "label": "cliff / escarpment",
    "lstyle_id": 29,
@@ -328,6 +357,7 @@
    "name": "kind30_contour",
    "section": "line kind",
    "kind": 30,
+   "prototype_kind": 30,
    "family": "infrastructure",
    "label": "contour (intermediate)",
    "lstyle_id": 30,
@@ -339,6 +369,7 @@
    "name": "kind31_contour",
    "section": "line kind",
    "kind": 31,
+   "prototype_kind": 31,
    "family": "infrastructure",
    "label": "contour (index)",
    "lstyle_id": 31,
@@ -350,6 +381,7 @@
    "name": "kind32_cold_front",
    "section": "line kind",
    "kind": 32,
+   "prototype_kind": 32,
    "family": "weather",
    "label": "cold front",
    "lstyle_id": 32,
@@ -361,6 +393,7 @@
    "name": "kind33_warm_front",
    "section": "line kind",
    "kind": 33,
+   "prototype_kind": 33,
    "family": "weather",
    "label": "warm front",
    "lstyle_id": 33,
@@ -372,6 +405,7 @@
    "name": "kind34_occluded_front",
    "section": "line kind",
    "kind": 34,
+   "prototype_kind": 34,
    "family": "weather",
    "label": "occluded front",
    "lstyle_id": 34,
@@ -383,6 +417,7 @@
    "name": "kind35_stationary_front",
    "section": "line kind",
    "kind": 35,
+   "prototype_kind": 35,
    "family": "weather",
    "label": "stationary front",
    "lstyle_id": 35,
@@ -394,6 +429,7 @@
    "name": "kind36_trough",
    "section": "line kind",
    "kind": 36,
+   "prototype_kind": 36,
    "family": "weather",
    "label": "trough",
    "lstyle_id": 36,
@@ -405,6 +441,7 @@
    "name": "kind37_dry_line",
    "section": "line kind",
    "kind": 37,
+   "prototype_kind": 37,
    "family": "weather",
    "label": "dry line",
    "lstyle_id": 37,
@@ -416,6 +453,7 @@
    "name": "kind38_squall_line",
    "section": "line kind",
    "kind": 38,
+   "prototype_kind": 38,
    "family": "weather",
    "label": "squall line",
    "lstyle_id": 38,
@@ -427,6 +465,7 @@
    "name": "kind39_coax",
    "section": "line kind",
    "kind": 39,
+   "prototype_kind": 39,
    "family": "cable",
    "label": "coax",
    "lstyle_id": 39,
@@ -438,6 +477,7 @@
    "name": "kind40_twisted_pair",
    "section": "line kind",
    "kind": 40,
+   "prototype_kind": 40,
    "family": "cable",
    "label": "twisted pair",
    "lstyle_id": 40,
@@ -449,6 +489,7 @@
    "name": "kind41_shielded_cable",
    "section": "line kind",
    "kind": 41,
+   "prototype_kind": 41,
    "family": "cable",
    "label": "shielded cable",
    "lstyle_id": 41,
@@ -460,6 +501,7 @@
    "name": "kind42_bus",
    "section": "line kind",
    "kind": 42,
+   "prototype_kind": 42,
    "family": "cable",
    "label": "bus (with slash)",
    "lstyle_id": 42,
@@ -471,6 +513,7 @@
    "name": "kind43_harness_bundle",
    "section": "line kind",
    "kind": 43,
+   "prototype_kind": 43,
    "family": "cable",
    "label": "harness bundle",
    "lstyle_id": 43,
@@ -482,6 +525,7 @@
    "name": "kind44_fibre",
    "section": "line kind",
    "kind": 44,
+   "prototype_kind": 44,
    "family": "cable",
    "label": "fibre",
    "lstyle_id": 44,
@@ -492,10 +536,11 @@
    "file": "swatches/kind45_zigzag.svg",
    "name": "kind45_zigzag",
    "section": "line kind",
-   "kind": 45,
+   "kind": 8,
+   "prototype_kind": 45,
    "family": "coil",
    "label": "zigzag",
-   "lstyle_id": 45,
+   "lstyle_id": 8,
    "bytes": 3,
    "adr0016_lstyle_id": 108
   },
@@ -504,6 +549,7 @@
    "name": "kind46_spring",
    "section": "line kind",
    "kind": 46,
+   "prototype_kind": 46,
    "family": "coil",
    "label": "spring",
    "lstyle_id": 46,
@@ -515,6 +561,7 @@
    "name": "kind47_coil",
    "section": "line kind",
    "kind": 47,
+   "prototype_kind": 47,
    "family": "coil",
    "label": "coil (inductor humps)",
    "lstyle_id": 47,
@@ -526,6 +573,7 @@
    "name": "kind48_loops",
    "section": "line kind",
    "kind": 48,
+   "prototype_kind": 48,
    "family": "coil",
    "label": "loops",
    "lstyle_id": 48,
@@ -536,10 +584,11 @@
    "file": "swatches/kind49_sine.svg",
    "name": "kind49_sine",
    "section": "line kind",
-   "kind": 49,
+   "kind": 9,
+   "prototype_kind": 49,
    "family": "waveform",
    "label": "sine",
-   "lstyle_id": 49,
+   "lstyle_id": 9,
    "bytes": 3,
    "adr0016_lstyle_id": 112
   },
@@ -548,6 +597,7 @@
    "name": "kind50_square",
    "section": "line kind",
    "kind": 50,
+   "prototype_kind": 50,
    "family": "waveform",
    "label": "square",
    "lstyle_id": 50,
@@ -559,6 +609,7 @@
    "name": "kind51_triangle",
    "section": "line kind",
    "kind": 51,
+   "prototype_kind": 51,
    "family": "waveform",
    "label": "triangle",
    "lstyle_id": 51,
@@ -570,6 +621,7 @@
    "name": "kind52_sawtooth",
    "section": "line kind",
    "kind": 52,
+   "prototype_kind": 52,
    "family": "waveform",
    "label": "sawtooth",
    "lstyle_id": 52,
@@ -581,6 +633,7 @@
    "name": "kind53_pulse",
    "section": "line kind",
    "kind": 53,
+   "prototype_kind": 53,
    "family": "waveform",
    "label": "pulse (duty 25%)",
    "lstyle_id": 53,
@@ -592,6 +645,7 @@
    "name": "kind54_damped_sine",
    "section": "line kind",
    "kind": 54,
+   "prototype_kind": 54,
    "family": "waveform",
    "label": "damped sine",
    "lstyle_id": 54,
@@ -603,6 +657,7 @@
    "name": "kind55_AM",
    "section": "line kind",
    "kind": 55,
+   "prototype_kind": 55,
    "family": "waveform",
    "label": "AM (carrier + envelope)",
    "lstyle_id": 55,
@@ -614,6 +669,7 @@
    "name": "kind56_FM",
    "section": "line kind",
    "kind": 56,
+   "prototype_kind": 56,
    "family": "waveform",
    "label": "FM (deviation)",
    "lstyle_id": 56,
@@ -625,6 +681,7 @@
    "name": "kind57_chirp",
    "section": "line kind",
    "kind": 57,
+   "prototype_kind": 57,
    "family": "waveform",
    "label": "chirp",
    "lstyle_id": 57,
@@ -636,6 +693,7 @@
    "name": "kind58_noise",
    "section": "line kind",
    "kind": 58,
+   "prototype_kind": 58,
    "family": "waveform",
    "label": "noise (seed 7)",
    "lstyle_id": 58,
@@ -646,10 +704,11 @@
    "file": "swatches/kind59_international_boundary.svg",
    "name": "kind59_international_boundary",
    "section": "line kind",
-   "kind": 59,
+   "kind": 90,
+   "prototype_kind": 59,
    "family": "routes",
    "label": "international boundary",
-   "lstyle_id": 59,
+   "lstyle_id": 90,
    "bytes": 3,
    "adr0016_lstyle_id": 122
   },
@@ -657,10 +716,11 @@
    "file": "swatches/kind60_state_-_province_boundary.svg",
    "name": "kind60_state_-_province_boundary",
    "section": "line kind",
-   "kind": 60,
+   "kind": 91,
+   "prototype_kind": 60,
    "family": "routes",
    "label": "state / province boundary",
-   "lstyle_id": 60,
+   "lstyle_id": 91,
    "bytes": 3,
    "adr0016_lstyle_id": 123
   },
@@ -668,10 +728,11 @@
    "file": "swatches/kind61_property_line.svg",
    "name": "kind61_property_line",
    "section": "line kind",
-   "kind": 61,
+   "kind": 92,
+   "prototype_kind": 61,
    "family": "routes",
    "label": "property line",
-   "lstyle_id": 61,
+   "lstyle_id": 92,
    "bytes": 3,
    "adr0016_lstyle_id": 124
   },
@@ -679,10 +740,11 @@
    "file": "swatches/kind62_river_-_stream.svg",
    "name": "kind62_river_-_stream",
    "section": "line kind",
-   "kind": 62,
+   "kind": 93,
+   "prototype_kind": 62,
    "family": "routes",
    "label": "river / stream",
-   "lstyle_id": 62,
+   "lstyle_id": 93,
    "bytes": 3,
    "adr0016_lstyle_id": 125
   },
@@ -690,10 +752,11 @@
    "file": "swatches/kind63_shoreline.svg",
    "name": "kind63_shoreline",
    "section": "line kind",
-   "kind": 63,
+   "kind": 94,
+   "prototype_kind": 63,
    "family": "routes",
    "label": "shoreline",
-   "lstyle_id": 63,
+   "lstyle_id": 94,
    "bytes": 3,
    "adr0016_lstyle_id": 126
   },
@@ -701,10 +764,11 @@
    "file": "swatches/kind64_depth_contour.svg",
    "name": "kind64_depth_contour",
    "section": "line kind",
-   "kind": 64,
+   "kind": 95,
+   "prototype_kind": 64,
    "family": "routes",
    "label": "depth contour",
-   "lstyle_id": 64,
+   "lstyle_id": 95,
    "bytes": 3,
    "adr0016_lstyle_id": 127
   },
@@ -712,10 +776,11 @@
    "file": "swatches/kind65_shipping_lane.svg",
    "name": "kind65_shipping_lane",
    "section": "line kind",
-   "kind": 65,
+   "kind": 96,
+   "prototype_kind": 65,
    "family": "routes",
    "label": "shipping lane",
-   "lstyle_id": 65,
+   "lstyle_id": 96,
    "bytes": 3,
    "adr0016_lstyle_id": 128
   },
@@ -723,10 +788,11 @@
    "file": "swatches/kind66_airway.svg",
    "name": "kind66_airway",
    "section": "line kind",
-   "kind": 66,
+   "kind": 97,
+   "prototype_kind": 66,
    "family": "routes",
    "label": "airway",
-   "lstyle_id": 66,
+   "lstyle_id": 97,
    "bytes": 3,
    "adr0016_lstyle_id": 129
   },
@@ -734,10 +800,11 @@
    "file": "swatches/kind67_restricted_airspace.svg",
    "name": "kind67_restricted_airspace",
    "section": "line kind",
-   "kind": 67,
+   "kind": 98,
+   "prototype_kind": 67,
    "family": "routes",
    "label": "restricted airspace",
-   "lstyle_id": 67,
+   "lstyle_id": 98,
    "bytes": 3,
    "adr0016_lstyle_id": 130
   },
@@ -745,10 +812,11 @@
    "file": "swatches/kind68_flight_path.svg",
    "name": "kind68_flight_path",
    "section": "line kind",
-   "kind": 68,
+   "kind": 99,
+   "prototype_kind": 68,
    "family": "routes",
    "label": "flight path",
-   "lstyle_id": 68,
+   "lstyle_id": 99,
    "bytes": 3,
    "adr0016_lstyle_id": 131
   },
@@ -756,10 +824,11 @@
    "file": "swatches/kind69_evacuation_route.svg",
    "name": "kind69_evacuation_route",
    "section": "line kind",
-   "kind": 69,
+   "kind": 100,
+   "prototype_kind": 69,
    "family": "routes",
    "label": "evacuation route",
-   "lstyle_id": 69,
+   "lstyle_id": 100,
    "bytes": 3,
    "adr0016_lstyle_id": 132
   },
@@ -767,10 +836,11 @@
    "file": "swatches/kind70_barbed_wire.svg",
    "name": "kind70_barbed_wire",
    "section": "line kind",
-   "kind": 70,
+   "kind": 108,
+   "prototype_kind": 70,
    "family": "craft",
    "label": "barbed wire",
-   "lstyle_id": 70,
+   "lstyle_id": 108,
    "bytes": 3,
    "adr0016_lstyle_id": 133
   },
@@ -778,10 +848,11 @@
    "file": "swatches/kind71_chain.svg",
    "name": "kind71_chain",
    "section": "line kind",
-   "kind": 71,
+   "kind": 101,
+   "prototype_kind": 71,
    "family": "craft",
    "label": "chain",
-   "lstyle_id": 71,
+   "lstyle_id": 101,
    "bytes": 3,
    "adr0016_lstyle_id": 134
   },
@@ -789,10 +860,11 @@
    "file": "swatches/kind72_rope.svg",
    "name": "kind72_rope",
    "section": "line kind",
-   "kind": 72,
+   "kind": 109,
+   "prototype_kind": 72,
    "family": "craft",
    "label": "rope (twisted)",
-   "lstyle_id": 72,
+   "lstyle_id": 109,
    "bytes": 3,
    "adr0016_lstyle_id": 135
   },
@@ -800,10 +872,11 @@
    "file": "swatches/kind73_stitches.svg",
    "name": "kind73_stitches",
    "section": "line kind",
-   "kind": 73,
+   "kind": 102,
+   "prototype_kind": 73,
    "family": "craft",
    "label": "stitches",
-   "lstyle_id": 73,
+   "lstyle_id": 102,
    "bytes": 3,
    "adr0016_lstyle_id": 136
   },
@@ -811,10 +884,11 @@
    "file": "swatches/kind74_sketchy_pencil.svg",
    "name": "kind74_sketchy_pencil",
    "section": "line kind",
-   "kind": 74,
+   "kind": 110,
+   "prototype_kind": 74,
    "family": "craft",
    "label": "sketchy pencil",
-   "lstyle_id": 74,
+   "lstyle_id": 110,
    "bytes": 3,
    "adr0016_lstyle_id": 137
   },
@@ -822,10 +896,11 @@
    "file": "swatches/kind75_brush.svg",
    "name": "kind75_brush",
    "section": "line kind",
-   "kind": 75,
+   "kind": 111,
+   "prototype_kind": 75,
    "family": "craft",
    "label": "brush",
-   "lstyle_id": 75,
+   "lstyle_id": 111,
    "bytes": 3,
    "adr0016_lstyle_id": 138
   },
@@ -833,10 +908,11 @@
    "file": "swatches/kind76_chalk.svg",
    "name": "kind76_chalk",
    "section": "line kind",
-   "kind": 76,
+   "kind": 112,
+   "prototype_kind": 76,
    "family": "craft",
    "label": "chalk",
-   "lstyle_id": 76,
+   "lstyle_id": 112,
    "bytes": 3,
    "adr0016_lstyle_id": 139
   },
@@ -844,10 +920,11 @@
    "file": "swatches/kind77_double_wave.svg",
    "name": "kind77_double_wave",
    "section": "line kind",
-   "kind": 77,
+   "kind": 103,
+   "prototype_kind": 77,
    "family": "craft",
    "label": "double wave",
-   "lstyle_id": 77,
+   "lstyle_id": 103,
    "bytes": 3,
    "adr0016_lstyle_id": 140
   },
@@ -855,10 +932,11 @@
    "file": "swatches/kind78_hearts.svg",
    "name": "kind78_hearts",
    "section": "line kind",
-   "kind": 78,
+   "kind": 104,
+   "prototype_kind": 78,
    "family": "craft",
    "label": "hearts",
-   "lstyle_id": 78,
+   "lstyle_id": 104,
    "bytes": 3,
    "adr0016_lstyle_id": 141
   },
@@ -866,10 +944,11 @@
    "file": "swatches/kind79_stars.svg",
    "name": "kind79_stars",
    "section": "line kind",
-   "kind": 79,
+   "kind": 105,
+   "prototype_kind": 79,
    "family": "craft",
    "label": "stars",
-   "lstyle_id": 79,
+   "lstyle_id": 105,
    "bytes": 3,
    "adr0016_lstyle_id": 142
   },
@@ -877,10 +956,11 @@
    "file": "swatches/kind80_scalloped.svg",
    "name": "kind80_scalloped",
    "section": "line kind",
-   "kind": 80,
+   "kind": 106,
+   "prototype_kind": 80,
    "family": "craft",
    "label": "scalloped",
-   "lstyle_id": 80,
+   "lstyle_id": 106,
    "bytes": 3,
    "adr0016_lstyle_id": 143
   },
@@ -888,10 +968,11 @@
    "file": "swatches/kind81_cloud_outline.svg",
    "name": "kind81_cloud_outline",
    "section": "line kind",
-   "kind": 81,
+   "kind": 107,
+   "prototype_kind": 81,
    "family": "craft",
    "label": "cloud outline",
-   "lstyle_id": 81,
+   "lstyle_id": 107,
    "bytes": 3,
    "adr0016_lstyle_id": 144
   },
@@ -899,10 +980,11 @@
    "file": "swatches/kind82_torn_edge.svg",
    "name": "kind82_torn_edge",
    "section": "line kind",
-   "kind": 82,
+   "kind": 113,
+   "prototype_kind": 82,
    "family": "craft",
    "label": "torn edge",
-   "lstyle_id": 82,
+   "lstyle_id": 113,
    "bytes": 3,
    "adr0016_lstyle_id": 145
   },
@@ -910,10 +992,11 @@
    "file": "swatches/kind83_cutting_plane.svg",
    "name": "kind83_cutting_plane",
    "section": "line kind",
-   "kind": 83,
+   "kind": 61,
+   "prototype_kind": 83,
    "family": "engineering",
    "label": "cutting plane",
-   "lstyle_id": 83,
+   "lstyle_id": 61,
    "bytes": 3,
    "adr0016_lstyle_id": 146
   },
@@ -921,10 +1004,11 @@
    "file": "swatches/kind84_dimension_line.svg",
    "name": "kind84_dimension_line",
    "section": "line kind",
-   "kind": 84,
+   "kind": 62,
+   "prototype_kind": 84,
    "family": "engineering",
    "label": "dimension line",
-   "lstyle_id": 84,
+   "lstyle_id": 62,
    "bytes": 3,
    "adr0016_lstyle_id": 147
   },
@@ -932,10 +1016,11 @@
    "file": "swatches/kind85_extension_line.svg",
    "name": "kind85_extension_line",
    "section": "line kind",
-   "kind": 85,
+   "kind": 63,
+   "prototype_kind": 85,
    "family": "engineering",
    "label": "extension line",
-   "lstyle_id": 85,
+   "lstyle_id": 63,
    "bytes": 3,
    "adr0016_lstyle_id": 148
   },
@@ -943,10 +1028,11 @@
    "file": "swatches/kind86_leader_line.svg",
    "name": "kind86_leader_line",
    "section": "line kind",
-   "kind": 86,
+   "kind": 64,
+   "prototype_kind": 86,
    "family": "engineering",
    "label": "leader line",
-   "lstyle_id": 86,
+   "lstyle_id": 64,
    "bytes": 3,
    "adr0016_lstyle_id": 149
   },
@@ -954,10 +1040,11 @@
    "file": "swatches/kind87_break_line.svg",
    "name": "kind87_break_line",
    "section": "line kind",
-   "kind": 87,
+   "kind": 60,
+   "prototype_kind": 87,
    "family": "engineering",
    "label": "break line (short)",
-   "lstyle_id": 87,
+   "lstyle_id": 60,
    "bytes": 3,
    "adr0016_lstyle_id": 150
   },
@@ -965,65 +1052,71 @@
    "file": "swatches/kind88_construction_line.svg",
    "name": "kind88_construction_line",
    "section": "line kind",
-   "kind": 88,
+   "kind": 65,
+   "prototype_kind": 88,
    "family": "engineering",
    "label": "construction line",
-   "lstyle_id": 88,
+   "lstyle_id": 65,
    "bytes": 3,
    "adr0016_lstyle_id": 151
   },
   {
-   "file": "swatches/kind89_piping:_hot_water.svg",
-   "name": "kind89_piping:_hot_water",
+   "file": "swatches/kind89_piping_hot_water.svg",
+   "name": "kind89_piping_hot_water",
    "section": "line kind",
-   "kind": 89,
+   "kind": 66,
+   "prototype_kind": 89,
    "family": "piping",
    "label": "piping: hot water (HWS)",
-   "lstyle_id": 89,
+   "lstyle_id": 66,
    "bytes": 3,
    "adr0016_lstyle_id": 152
   },
   {
-   "file": "swatches/kind90_piping:_cold_water.svg",
-   "name": "kind90_piping:_cold_water",
+   "file": "swatches/kind90_piping_cold_water.svg",
+   "name": "kind90_piping_cold_water",
    "section": "line kind",
-   "kind": 90,
+   "kind": 67,
+   "prototype_kind": 90,
    "family": "piping",
    "label": "piping: cold water (CWS)",
-   "lstyle_id": 90,
+   "lstyle_id": 67,
    "bytes": 3,
    "adr0016_lstyle_id": 153
   },
   {
-   "file": "swatches/kind91_piping:_gas.svg",
-   "name": "kind91_piping:_gas",
+   "file": "swatches/kind91_piping_gas.svg",
+   "name": "kind91_piping_gas",
    "section": "line kind",
-   "kind": 91,
+   "kind": 68,
+   "prototype_kind": 91,
    "family": "piping",
    "label": "piping: gas (G)",
-   "lstyle_id": 91,
+   "lstyle_id": 68,
    "bytes": 3,
    "adr0016_lstyle_id": 154
   },
   {
-   "file": "swatches/kind92_piping:_steam.svg",
-   "name": "kind92_piping:_steam",
+   "file": "swatches/kind92_piping_steam.svg",
+   "name": "kind92_piping_steam",
    "section": "line kind",
-   "kind": 92,
+   "kind": 69,
+   "prototype_kind": 92,
    "family": "piping",
    "label": "piping: steam (ST)",
-   "lstyle_id": 92,
+   "lstyle_id": 69,
    "bytes": 3,
    "adr0016_lstyle_id": 155
   },
   {
-   "file": "swatches/kind93_piping:_drain.svg",
-   "name": "kind93_piping:_drain",
+   "file": "swatches/kind93_piping_drain.svg",
+   "name": "kind93_piping_drain",
    "section": "line kind",
-   "kind": 93,
+   "kind": 70,
+   "prototype_kind": 93,
    "family": "piping",
    "label": "piping: drain (D)",
-   "lstyle_id": 93,
+   "lstyle_id": 70,
    "bytes": 3,
    "adr0016_lstyle_id": 156
   },
@@ -1031,10 +1124,11 @@
    "file": "swatches/kind94_HVAC_duct.svg",
    "name": "kind94_HVAC_duct",
    "section": "line kind",
-   "kind": 94,
+   "kind": 71,
+   "prototype_kind": 94,
    "family": "piping",
    "label": "HVAC duct",
-   "lstyle_id": 94,
+   "lstyle_id": 71,
    "bytes": 3,
    "adr0016_lstyle_id": 157
   },
@@ -1042,10 +1136,11 @@
    "file": "swatches/kind95_conduit.svg",
    "name": "kind95_conduit",
    "section": "line kind",
-   "kind": 95,
+   "kind": 78,
+   "prototype_kind": 95,
    "family": "piping",
    "label": "conduit",
-   "lstyle_id": 95,
+   "lstyle_id": 78,
    "bytes": 3,
    "adr0016_lstyle_id": 158
   },
@@ -1053,10 +1148,11 @@
    "file": "swatches/kind96_waveguide.svg",
    "name": "kind96_waveguide",
    "section": "line kind",
-   "kind": 96,
+   "kind": 73,
+   "prototype_kind": 96,
    "family": "electrical",
    "label": "waveguide",
-   "lstyle_id": 96,
+   "lstyle_id": 73,
    "bytes": 3,
    "adr0016_lstyle_id": 159
   },
@@ -1064,10 +1160,11 @@
    "file": "swatches/kind97_ground_-_earth_bus.svg",
    "name": "kind97_ground_-_earth_bus",
    "section": "line kind",
-   "kind": 97,
+   "kind": 74,
+   "prototype_kind": 97,
    "family": "electrical",
    "label": "ground / earth bus",
-   "lstyle_id": 97,
+   "lstyle_id": 74,
    "bytes": 3,
    "adr0016_lstyle_id": 160
   },
@@ -1075,10 +1172,11 @@
    "file": "swatches/kind98_high-voltage_line.svg",
    "name": "kind98_high-voltage_line",
    "section": "line kind",
-   "kind": 98,
+   "kind": 75,
+   "prototype_kind": 98,
    "family": "electrical",
    "label": "high-voltage line",
-   "lstyle_id": 98,
+   "lstyle_id": 75,
    "bytes": 3,
    "adr0016_lstyle_id": 161
   },
@@ -1086,10 +1184,11 @@
    "file": "swatches/kind99_antenna_element.svg",
    "name": "kind99_antenna_element",
    "section": "line kind",
-   "kind": 99,
+   "kind": 76,
+   "prototype_kind": 99,
    "family": "electrical",
    "label": "antenna element",
-   "lstyle_id": 99,
+   "lstyle_id": 76,
    "bytes": 3,
    "adr0016_lstyle_id": 162
   },
@@ -1097,10 +1196,11 @@
    "file": "swatches/kind100_data_link_-_wireless.svg",
    "name": "kind100_data_link_-_wireless",
    "section": "line kind",
-   "kind": 100,
+   "kind": 77,
+   "prototype_kind": 100,
    "family": "electrical",
    "label": "data link / wireless",
-   "lstyle_id": 100,
+   "lstyle_id": 77,
    "bytes": 3,
    "adr0016_lstyle_id": 163
   },
@@ -1108,10 +1208,11 @@
    "file": "swatches/kind101_reverse_sawtooth.svg",
    "name": "kind101_reverse_sawtooth",
    "section": "line kind",
-   "kind": 101,
+   "kind": 79,
+   "prototype_kind": 101,
    "family": "waveform",
    "label": "reverse sawtooth",
-   "lstyle_id": 101,
+   "lstyle_id": 79,
    "bytes": 3,
    "adr0016_lstyle_id": 164
   },
@@ -1119,10 +1220,11 @@
    "file": "swatches/kind102_half-wave_rectified.svg",
    "name": "kind102_half-wave_rectified",
    "section": "line kind",
-   "kind": 102,
+   "kind": 80,
+   "prototype_kind": 102,
    "family": "waveform",
    "label": "half-wave rectified",
-   "lstyle_id": 102,
+   "lstyle_id": 80,
    "bytes": 3,
    "adr0016_lstyle_id": 165
   },
@@ -1130,10 +1232,11 @@
    "file": "swatches/kind103_full-wave_rectified.svg",
    "name": "kind103_full-wave_rectified",
    "section": "line kind",
-   "kind": 103,
+   "kind": 81,
+   "prototype_kind": 103,
    "family": "waveform",
    "label": "full-wave rectified",
-   "lstyle_id": 103,
+   "lstyle_id": 81,
    "bytes": 3,
    "adr0016_lstyle_id": 166
   },
@@ -1141,10 +1244,11 @@
    "file": "swatches/kind104_staircase.svg",
    "name": "kind104_staircase",
    "section": "line kind",
-   "kind": 104,
+   "kind": 82,
+   "prototype_kind": 104,
    "family": "waveform",
    "label": "staircase",
-   "lstyle_id": 104,
+   "lstyle_id": 82,
    "bytes": 3,
    "adr0016_lstyle_id": 167
   },
@@ -1152,10 +1256,11 @@
    "file": "swatches/kind105_exponential_decay.svg",
    "name": "kind105_exponential_decay",
    "section": "line kind",
-   "kind": 105,
+   "kind": 83,
+   "prototype_kind": 105,
    "family": "waveform",
    "label": "exponential decay",
-   "lstyle_id": 105,
+   "lstyle_id": 83,
    "bytes": 3,
    "adr0016_lstyle_id": 168
   },
@@ -1163,10 +1268,11 @@
    "file": "swatches/kind106_exponential_charge.svg",
    "name": "kind106_exponential_charge",
    "section": "line kind",
-   "kind": 106,
+   "kind": 84,
+   "prototype_kind": 106,
    "family": "waveform",
    "label": "exponential charge",
-   "lstyle_id": 106,
+   "lstyle_id": 84,
    "bytes": 3,
    "adr0016_lstyle_id": 169
   },
@@ -1174,10 +1280,11 @@
    "file": "swatches/kind107_PWM.svg",
    "name": "kind107_PWM",
    "section": "line kind",
-   "kind": 107,
+   "kind": 85,
+   "prototype_kind": 107,
    "family": "waveform",
    "label": "PWM (duty varies per cycle)",
-   "lstyle_id": 107,
+   "lstyle_id": 85,
    "bytes": 3,
    "adr0016_lstyle_id": 170
   },
@@ -1185,10 +1292,11 @@
    "file": "swatches/kind108_Gaussian_pulse.svg",
    "name": "kind108_Gaussian_pulse",
    "section": "line kind",
-   "kind": 108,
+   "kind": 86,
+   "prototype_kind": 108,
    "family": "waveform",
    "label": "Gaussian pulse",
-   "lstyle_id": 108,
+   "lstyle_id": 86,
    "bytes": 3,
    "adr0016_lstyle_id": 171
   },
@@ -1196,10 +1304,11 @@
    "file": "swatches/kind109_heartbeat_-_ECG.svg",
    "name": "kind109_heartbeat_-_ECG",
    "section": "line kind",
-   "kind": 109,
+   "kind": 87,
+   "prototype_kind": 109,
    "family": "waveform",
    "label": "heartbeat / ECG",
-   "lstyle_id": 109,
+   "lstyle_id": 87,
    "bytes": 3,
    "adr0016_lstyle_id": 172
   },
@@ -1207,10 +1316,11 @@
    "file": "swatches/kind110_digital_bit_stream.svg",
    "name": "kind110_digital_bit_stream",
    "section": "line kind",
-   "kind": 110,
+   "kind": 88,
+   "prototype_kind": 110,
    "family": "waveform",
    "label": "digital bit stream (NRZ)",
-   "lstyle_id": 110,
+   "lstyle_id": 88,
    "bytes": 3,
    "adr0016_lstyle_id": 173
   },
@@ -1218,10 +1328,11 @@
    "file": "swatches/kind111_digital_bit_stream.svg",
    "name": "kind111_digital_bit_stream",
    "section": "line kind",
-   "kind": 111,
+   "kind": 89,
+   "prototype_kind": 111,
    "family": "waveform",
    "label": "digital bit stream (Manchester)",
-   "lstyle_id": 111,
+   "lstyle_id": 89,
    "bytes": 3,
    "adr0016_lstyle_id": 174
   },
@@ -1623,6 +1734,7 @@
    "name": "long dash",
    "family": "basic",
    "lstyle_id": 1,
+   "prototype_kind": 1,
    "bytes": 3,
    "adr0016_lstyle_id": 64
   },
@@ -1630,6 +1742,7 @@
    "name": "short dash",
    "family": "basic",
    "lstyle_id": 2,
+   "prototype_kind": 2,
    "bytes": 3,
    "adr0016_lstyle_id": 65
   },
@@ -1637,6 +1750,7 @@
    "name": "dot",
    "family": "basic",
    "lstyle_id": 3,
+   "prototype_kind": 3,
    "bytes": 3,
    "adr0016_lstyle_id": 66
   },
@@ -1644,6 +1758,7 @@
    "name": "dash-dot",
    "family": "basic",
    "lstyle_id": 4,
+   "prototype_kind": 4,
    "bytes": 3,
    "adr0016_lstyle_id": 67
   },
@@ -1651,34 +1766,39 @@
    "name": "dash-dot-dot (boundary)",
    "family": "basic",
    "lstyle_id": 5,
+   "prototype_kind": 5,
    "bytes": 3,
    "adr0016_lstyle_id": 68
   },
-  "6": {
+  "45": {
    "name": "ladder line",
    "family": "basic",
-   "lstyle_id": 6,
+   "lstyle_id": 45,
+   "prototype_kind": 6,
    "bytes": 3,
    "adr0016_lstyle_id": 69
   },
-  "7": {
+  "6": {
    "name": "double line",
    "family": "basic",
-   "lstyle_id": 7,
+   "lstyle_id": 6,
+   "prototype_kind": 7,
    "bytes": 3,
    "adr0016_lstyle_id": 70
   },
-  "8": {
+  "59": {
    "name": "triple line",
    "family": "basic",
-   "lstyle_id": 8,
+   "lstyle_id": 59,
+   "prototype_kind": 8,
    "bytes": 3,
    "adr0016_lstyle_id": 71
   },
-  "9": {
+  "49": {
    "name": "centre line",
    "family": "basic",
-   "lstyle_id": 9,
+   "lstyle_id": 49,
+   "prototype_kind": 9,
    "bytes": 3,
    "adr0016_lstyle_id": 72
   },
@@ -1686,6 +1806,7 @@
    "name": "phantom line",
    "family": "basic",
    "lstyle_id": 10,
+   "prototype_kind": 10,
    "bytes": 3,
    "adr0016_lstyle_id": 73
   },
@@ -1693,6 +1814,7 @@
    "name": "hidden line",
    "family": "basic",
    "lstyle_id": 11,
+   "prototype_kind": 11,
    "bytes": 3,
    "adr0016_lstyle_id": 74
   },
@@ -1700,6 +1822,7 @@
    "name": "hazard tape (two-tone)",
    "family": "basic",
    "lstyle_id": 12,
+   "prototype_kind": 12,
    "bytes": 3,
    "adr0016_lstyle_id": 75
   },
@@ -1707,6 +1830,7 @@
    "name": "beads",
    "family": "marks",
    "lstyle_id": 13,
+   "prototype_kind": 13,
    "bytes": 3,
    "adr0016_lstyle_id": 76
   },
@@ -1714,6 +1838,7 @@
    "name": "diamonds",
    "family": "marks",
    "lstyle_id": 14,
+   "prototype_kind": 14,
    "bytes": 3,
    "adr0016_lstyle_id": 77
   },
@@ -1721,6 +1846,7 @@
    "name": "chevrons",
    "family": "marks",
    "lstyle_id": 15,
+   "prototype_kind": 15,
    "bytes": 3,
    "adr0016_lstyle_id": 78
   },
@@ -1728,6 +1854,7 @@
    "name": "arrows along line",
    "family": "marks",
    "lstyle_id": 16,
+   "prototype_kind": 16,
    "bytes": 3,
    "adr0016_lstyle_id": 79
   },
@@ -1735,6 +1862,7 @@
    "name": "ticks",
    "family": "marks",
    "lstyle_id": 17,
+   "prototype_kind": 17,
    "bytes": 3,
    "adr0016_lstyle_id": 80
   },
@@ -1742,6 +1870,7 @@
    "name": "hatching",
    "family": "marks",
    "lstyle_id": 18,
+   "prototype_kind": 18,
    "bytes": 3,
    "adr0016_lstyle_id": 81
   },
@@ -1749,6 +1878,7 @@
    "name": "crosses",
    "family": "marks",
    "lstyle_id": 19,
+   "prototype_kind": 19,
    "bytes": 3,
    "adr0016_lstyle_id": 82
   },
@@ -1756,6 +1886,7 @@
    "name": "railroad",
    "family": "infrastructure",
    "lstyle_id": 20,
+   "prototype_kind": 20,
    "bytes": 3,
    "adr0016_lstyle_id": 83
   },
@@ -1763,6 +1894,7 @@
    "name": "fence (x)",
    "family": "infrastructure",
    "lstyle_id": 21,
+   "prototype_kind": 21,
    "bytes": 3,
    "adr0016_lstyle_id": 84
   },
@@ -1770,6 +1902,7 @@
    "name": "fence (o)",
    "family": "infrastructure",
    "lstyle_id": 22,
+   "prototype_kind": 22,
    "bytes": 3,
    "adr0016_lstyle_id": 85
   },
@@ -1777,6 +1910,7 @@
    "name": "power line",
    "family": "infrastructure",
    "lstyle_id": 23,
+   "prototype_kind": 23,
    "bytes": 3,
    "adr0016_lstyle_id": 86
   },
@@ -1784,6 +1918,7 @@
    "name": "pipeline",
    "family": "infrastructure",
    "lstyle_id": 24,
+   "prototype_kind": 24,
    "bytes": 3,
    "adr0016_lstyle_id": 87
   },
@@ -1791,6 +1926,7 @@
    "name": "road (cased)",
    "family": "infrastructure",
    "lstyle_id": 25,
+   "prototype_kind": 25,
    "bytes": 3,
    "adr0016_lstyle_id": 88
   },
@@ -1798,6 +1934,7 @@
    "name": "tunnel",
    "family": "infrastructure",
    "lstyle_id": 26,
+   "prototype_kind": 26,
    "bytes": 3,
    "adr0016_lstyle_id": 89
   },
@@ -1805,6 +1942,7 @@
    "name": "wall",
    "family": "infrastructure",
    "lstyle_id": 27,
+   "prototype_kind": 27,
    "bytes": 3,
    "adr0016_lstyle_id": 90
   },
@@ -1812,6 +1950,7 @@
    "name": "levee / embankment",
    "family": "infrastructure",
    "lstyle_id": 28,
+   "prototype_kind": 28,
    "bytes": 3,
    "adr0016_lstyle_id": 91
   },
@@ -1819,6 +1958,7 @@
    "name": "cliff / escarpment",
    "family": "infrastructure",
    "lstyle_id": 29,
+   "prototype_kind": 29,
    "bytes": 3,
    "adr0016_lstyle_id": 92
   },
@@ -1826,6 +1966,7 @@
    "name": "contour (intermediate)",
    "family": "infrastructure",
    "lstyle_id": 30,
+   "prototype_kind": 30,
    "bytes": 3,
    "adr0016_lstyle_id": 93
   },
@@ -1833,6 +1974,7 @@
    "name": "contour (index)",
    "family": "infrastructure",
    "lstyle_id": 31,
+   "prototype_kind": 31,
    "bytes": 3,
    "adr0016_lstyle_id": 94
   },
@@ -1840,6 +1982,7 @@
    "name": "cold front",
    "family": "weather",
    "lstyle_id": 32,
+   "prototype_kind": 32,
    "bytes": 3,
    "adr0016_lstyle_id": 95
   },
@@ -1847,6 +1990,7 @@
    "name": "warm front",
    "family": "weather",
    "lstyle_id": 33,
+   "prototype_kind": 33,
    "bytes": 3,
    "adr0016_lstyle_id": 96
   },
@@ -1854,6 +1998,7 @@
    "name": "occluded front",
    "family": "weather",
    "lstyle_id": 34,
+   "prototype_kind": 34,
    "bytes": 3,
    "adr0016_lstyle_id": 97
   },
@@ -1861,6 +2006,7 @@
    "name": "stationary front",
    "family": "weather",
    "lstyle_id": 35,
+   "prototype_kind": 35,
    "bytes": 3,
    "adr0016_lstyle_id": 98
   },
@@ -1868,6 +2014,7 @@
    "name": "trough",
    "family": "weather",
    "lstyle_id": 36,
+   "prototype_kind": 36,
    "bytes": 3,
    "adr0016_lstyle_id": 99
   },
@@ -1875,6 +2022,7 @@
    "name": "dry line",
    "family": "weather",
    "lstyle_id": 37,
+   "prototype_kind": 37,
    "bytes": 3,
    "adr0016_lstyle_id": 100
   },
@@ -1882,6 +2030,7 @@
    "name": "squall line",
    "family": "weather",
    "lstyle_id": 38,
+   "prototype_kind": 38,
    "bytes": 3,
    "adr0016_lstyle_id": 101
   },
@@ -1889,6 +2038,7 @@
    "name": "coax",
    "family": "cable",
    "lstyle_id": 39,
+   "prototype_kind": 39,
    "bytes": 3,
    "adr0016_lstyle_id": 102
   },
@@ -1896,6 +2046,7 @@
    "name": "twisted pair",
    "family": "cable",
    "lstyle_id": 40,
+   "prototype_kind": 40,
    "bytes": 3,
    "adr0016_lstyle_id": 103
   },
@@ -1903,6 +2054,7 @@
    "name": "shielded cable",
    "family": "cable",
    "lstyle_id": 41,
+   "prototype_kind": 41,
    "bytes": 3,
    "adr0016_lstyle_id": 104
   },
@@ -1910,6 +2062,7 @@
    "name": "bus (with slash)",
    "family": "cable",
    "lstyle_id": 42,
+   "prototype_kind": 42,
    "bytes": 3,
    "adr0016_lstyle_id": 105
   },
@@ -1917,6 +2070,7 @@
    "name": "harness bundle",
    "family": "cable",
    "lstyle_id": 43,
+   "prototype_kind": 43,
    "bytes": 3,
    "adr0016_lstyle_id": 106
   },
@@ -1924,13 +2078,15 @@
    "name": "fibre",
    "family": "cable",
    "lstyle_id": 44,
+   "prototype_kind": 44,
    "bytes": 3,
    "adr0016_lstyle_id": 107
   },
-  "45": {
+  "8": {
    "name": "zigzag",
    "family": "coil",
-   "lstyle_id": 45,
+   "lstyle_id": 8,
+   "prototype_kind": 45,
    "bytes": 3,
    "adr0016_lstyle_id": 108
   },
@@ -1938,6 +2094,7 @@
    "name": "spring",
    "family": "coil",
    "lstyle_id": 46,
+   "prototype_kind": 46,
    "bytes": 3,
    "adr0016_lstyle_id": 109
   },
@@ -1945,6 +2102,7 @@
    "name": "coil (inductor humps)",
    "family": "coil",
    "lstyle_id": 47,
+   "prototype_kind": 47,
    "bytes": 3,
    "adr0016_lstyle_id": 110
   },
@@ -1952,13 +2110,15 @@
    "name": "loops",
    "family": "coil",
    "lstyle_id": 48,
+   "prototype_kind": 48,
    "bytes": 3,
    "adr0016_lstyle_id": 111
   },
-  "49": {
+  "9": {
    "name": "sine",
    "family": "waveform",
-   "lstyle_id": 49,
+   "lstyle_id": 9,
+   "prototype_kind": 49,
    "bytes": 3,
    "adr0016_lstyle_id": 112
   },
@@ -1966,6 +2126,7 @@
    "name": "square",
    "family": "waveform",
    "lstyle_id": 50,
+   "prototype_kind": 50,
    "bytes": 3,
    "adr0016_lstyle_id": 113
   },
@@ -1973,6 +2134,7 @@
    "name": "triangle",
    "family": "waveform",
    "lstyle_id": 51,
+   "prototype_kind": 51,
    "bytes": 3,
    "adr0016_lstyle_id": 114
   },
@@ -1980,6 +2142,7 @@
    "name": "sawtooth",
    "family": "waveform",
    "lstyle_id": 52,
+   "prototype_kind": 52,
    "bytes": 3,
    "adr0016_lstyle_id": 115
   },
@@ -1987,6 +2150,7 @@
    "name": "pulse (duty 25%)",
    "family": "waveform",
    "lstyle_id": 53,
+   "prototype_kind": 53,
    "bytes": 3,
    "adr0016_lstyle_id": 116
   },
@@ -1994,6 +2158,7 @@
    "name": "damped sine",
    "family": "waveform",
    "lstyle_id": 54,
+   "prototype_kind": 54,
    "bytes": 3,
    "adr0016_lstyle_id": 117
   },
@@ -2001,6 +2166,7 @@
    "name": "AM (carrier + envelope)",
    "family": "waveform",
    "lstyle_id": 55,
+   "prototype_kind": 55,
    "bytes": 3,
    "adr0016_lstyle_id": 118
   },
@@ -2008,6 +2174,7 @@
    "name": "FM (deviation)",
    "family": "waveform",
    "lstyle_id": 56,
+   "prototype_kind": 56,
    "bytes": 3,
    "adr0016_lstyle_id": 119
   },
@@ -2015,6 +2182,7 @@
    "name": "chirp",
    "family": "waveform",
    "lstyle_id": 57,
+   "prototype_kind": 57,
    "bytes": 3,
    "adr0016_lstyle_id": 120
   },
@@ -2022,377 +2190,431 @@
    "name": "noise (seed 7)",
    "family": "waveform",
    "lstyle_id": 58,
+   "prototype_kind": 58,
    "bytes": 3,
    "adr0016_lstyle_id": 121
   },
-  "59": {
+  "90": {
    "name": "international boundary",
    "family": "routes",
-   "lstyle_id": 59,
+   "lstyle_id": 90,
+   "prototype_kind": 59,
    "bytes": 3,
    "adr0016_lstyle_id": 122
   },
-  "60": {
+  "91": {
    "name": "state / province boundary",
    "family": "routes",
-   "lstyle_id": 60,
+   "lstyle_id": 91,
+   "prototype_kind": 60,
    "bytes": 3,
    "adr0016_lstyle_id": 123
   },
-  "61": {
+  "92": {
    "name": "property line",
    "family": "routes",
-   "lstyle_id": 61,
+   "lstyle_id": 92,
+   "prototype_kind": 61,
    "bytes": 3,
    "adr0016_lstyle_id": 124
   },
-  "62": {
+  "93": {
    "name": "river / stream",
    "family": "routes",
-   "lstyle_id": 62,
+   "lstyle_id": 93,
+   "prototype_kind": 62,
    "bytes": 3,
    "adr0016_lstyle_id": 125
   },
-  "63": {
+  "94": {
    "name": "shoreline",
    "family": "routes",
-   "lstyle_id": 63,
+   "lstyle_id": 94,
+   "prototype_kind": 63,
    "bytes": 3,
    "adr0016_lstyle_id": 126
   },
-  "64": {
+  "95": {
    "name": "depth contour",
    "family": "routes",
-   "lstyle_id": 64,
+   "lstyle_id": 95,
+   "prototype_kind": 64,
    "bytes": 3,
    "adr0016_lstyle_id": 127
   },
-  "65": {
+  "96": {
    "name": "shipping lane",
    "family": "routes",
-   "lstyle_id": 65,
+   "lstyle_id": 96,
+   "prototype_kind": 65,
    "bytes": 3,
    "adr0016_lstyle_id": 128
   },
-  "66": {
+  "97": {
    "name": "airway",
    "family": "routes",
-   "lstyle_id": 66,
+   "lstyle_id": 97,
+   "prototype_kind": 66,
    "bytes": 3,
    "adr0016_lstyle_id": 129
   },
-  "67": {
+  "98": {
    "name": "restricted airspace",
    "family": "routes",
-   "lstyle_id": 67,
+   "lstyle_id": 98,
+   "prototype_kind": 67,
    "bytes": 3,
    "adr0016_lstyle_id": 130
   },
-  "68": {
+  "99": {
    "name": "flight path",
    "family": "routes",
-   "lstyle_id": 68,
+   "lstyle_id": 99,
+   "prototype_kind": 68,
    "bytes": 3,
    "adr0016_lstyle_id": 131
   },
-  "69": {
+  "100": {
    "name": "evacuation route",
    "family": "routes",
-   "lstyle_id": 69,
+   "lstyle_id": 100,
+   "prototype_kind": 69,
    "bytes": 3,
    "adr0016_lstyle_id": 132
   },
-  "70": {
+  "108": {
    "name": "barbed wire",
    "family": "craft",
-   "lstyle_id": 70,
+   "lstyle_id": 108,
+   "prototype_kind": 70,
    "bytes": 3,
    "adr0016_lstyle_id": 133
   },
-  "71": {
+  "101": {
    "name": "chain",
    "family": "craft",
-   "lstyle_id": 71,
+   "lstyle_id": 101,
+   "prototype_kind": 71,
    "bytes": 3,
    "adr0016_lstyle_id": 134
   },
-  "72": {
+  "109": {
    "name": "rope (twisted)",
    "family": "craft",
-   "lstyle_id": 72,
+   "lstyle_id": 109,
+   "prototype_kind": 72,
    "bytes": 3,
    "adr0016_lstyle_id": 135
   },
-  "73": {
+  "102": {
    "name": "stitches",
    "family": "craft",
-   "lstyle_id": 73,
+   "lstyle_id": 102,
+   "prototype_kind": 73,
    "bytes": 3,
    "adr0016_lstyle_id": 136
   },
-  "74": {
+  "110": {
    "name": "sketchy pencil",
    "family": "craft",
-   "lstyle_id": 74,
+   "lstyle_id": 110,
+   "prototype_kind": 74,
    "bytes": 3,
    "adr0016_lstyle_id": 137
   },
-  "75": {
+  "111": {
    "name": "brush",
    "family": "craft",
-   "lstyle_id": 75,
+   "lstyle_id": 111,
+   "prototype_kind": 75,
    "bytes": 3,
    "adr0016_lstyle_id": 138
   },
-  "76": {
+  "112": {
    "name": "chalk",
    "family": "craft",
-   "lstyle_id": 76,
+   "lstyle_id": 112,
+   "prototype_kind": 76,
    "bytes": 3,
    "adr0016_lstyle_id": 139
   },
-  "77": {
+  "103": {
    "name": "double wave",
    "family": "craft",
-   "lstyle_id": 77,
+   "lstyle_id": 103,
+   "prototype_kind": 77,
    "bytes": 3,
    "adr0016_lstyle_id": 140
   },
-  "78": {
+  "104": {
    "name": "hearts",
    "family": "craft",
-   "lstyle_id": 78,
+   "lstyle_id": 104,
+   "prototype_kind": 78,
    "bytes": 3,
    "adr0016_lstyle_id": 141
   },
-  "79": {
+  "105": {
    "name": "stars",
    "family": "craft",
-   "lstyle_id": 79,
+   "lstyle_id": 105,
+   "prototype_kind": 79,
    "bytes": 3,
    "adr0016_lstyle_id": 142
   },
-  "80": {
+  "106": {
    "name": "scalloped",
    "family": "craft",
-   "lstyle_id": 80,
+   "lstyle_id": 106,
+   "prototype_kind": 80,
    "bytes": 3,
    "adr0016_lstyle_id": 143
   },
-  "81": {
+  "107": {
    "name": "cloud outline",
    "family": "craft",
-   "lstyle_id": 81,
+   "lstyle_id": 107,
+   "prototype_kind": 81,
    "bytes": 3,
    "adr0016_lstyle_id": 144
   },
-  "82": {
+  "113": {
    "name": "torn edge",
    "family": "craft",
-   "lstyle_id": 82,
+   "lstyle_id": 113,
+   "prototype_kind": 82,
    "bytes": 3,
    "adr0016_lstyle_id": 145
   },
-  "83": {
+  "61": {
    "name": "cutting plane",
    "family": "engineering",
-   "lstyle_id": 83,
+   "lstyle_id": 61,
+   "prototype_kind": 83,
    "bytes": 3,
    "adr0016_lstyle_id": 146
   },
-  "84": {
+  "62": {
    "name": "dimension line",
    "family": "engineering",
-   "lstyle_id": 84,
+   "lstyle_id": 62,
+   "prototype_kind": 84,
    "bytes": 3,
    "adr0016_lstyle_id": 147
   },
-  "85": {
+  "63": {
    "name": "extension line",
    "family": "engineering",
-   "lstyle_id": 85,
+   "lstyle_id": 63,
+   "prototype_kind": 85,
    "bytes": 3,
    "adr0016_lstyle_id": 148
   },
-  "86": {
+  "64": {
    "name": "leader line",
    "family": "engineering",
-   "lstyle_id": 86,
+   "lstyle_id": 64,
+   "prototype_kind": 86,
    "bytes": 3,
    "adr0016_lstyle_id": 149
   },
-  "87": {
+  "60": {
    "name": "break line (short)",
    "family": "engineering",
-   "lstyle_id": 87,
+   "lstyle_id": 60,
+   "prototype_kind": 87,
    "bytes": 3,
    "adr0016_lstyle_id": 150
   },
-  "88": {
+  "65": {
    "name": "construction line",
    "family": "engineering",
-   "lstyle_id": 88,
+   "lstyle_id": 65,
+   "prototype_kind": 88,
    "bytes": 3,
    "adr0016_lstyle_id": 151
   },
-  "89": {
+  "66": {
    "name": "piping: hot water (HWS)",
    "family": "piping",
-   "lstyle_id": 89,
+   "lstyle_id": 66,
+   "prototype_kind": 89,
    "bytes": 3,
    "adr0016_lstyle_id": 152
   },
-  "90": {
+  "67": {
    "name": "piping: cold water (CWS)",
    "family": "piping",
-   "lstyle_id": 90,
+   "lstyle_id": 67,
+   "prototype_kind": 90,
    "bytes": 3,
    "adr0016_lstyle_id": 153
   },
-  "91": {
+  "68": {
    "name": "piping: gas (G)",
    "family": "piping",
-   "lstyle_id": 91,
+   "lstyle_id": 68,
+   "prototype_kind": 91,
    "bytes": 3,
    "adr0016_lstyle_id": 154
   },
-  "92": {
+  "69": {
    "name": "piping: steam (ST)",
    "family": "piping",
-   "lstyle_id": 92,
+   "lstyle_id": 69,
+   "prototype_kind": 92,
    "bytes": 3,
    "adr0016_lstyle_id": 155
   },
-  "93": {
+  "70": {
    "name": "piping: drain (D)",
    "family": "piping",
-   "lstyle_id": 93,
+   "lstyle_id": 70,
+   "prototype_kind": 93,
    "bytes": 3,
    "adr0016_lstyle_id": 156
   },
-  "94": {
+  "71": {
    "name": "HVAC duct",
    "family": "piping",
-   "lstyle_id": 94,
+   "lstyle_id": 71,
+   "prototype_kind": 94,
    "bytes": 3,
    "adr0016_lstyle_id": 157
   },
-  "95": {
+  "78": {
    "name": "conduit",
    "family": "piping",
-   "lstyle_id": 95,
+   "lstyle_id": 78,
+   "prototype_kind": 95,
    "bytes": 3,
    "adr0016_lstyle_id": 158
   },
-  "96": {
+  "73": {
    "name": "waveguide",
    "family": "electrical",
-   "lstyle_id": 96,
+   "lstyle_id": 73,
+   "prototype_kind": 96,
    "bytes": 3,
    "adr0016_lstyle_id": 159
   },
-  "97": {
+  "74": {
    "name": "ground / earth bus",
    "family": "electrical",
-   "lstyle_id": 97,
+   "lstyle_id": 74,
+   "prototype_kind": 97,
    "bytes": 3,
    "adr0016_lstyle_id": 160
   },
-  "98": {
+  "75": {
    "name": "high-voltage line",
    "family": "electrical",
-   "lstyle_id": 98,
+   "lstyle_id": 75,
+   "prototype_kind": 98,
    "bytes": 3,
    "adr0016_lstyle_id": 161
   },
-  "99": {
+  "76": {
    "name": "antenna element",
    "family": "electrical",
-   "lstyle_id": 99,
+   "lstyle_id": 76,
+   "prototype_kind": 99,
    "bytes": 3,
    "adr0016_lstyle_id": 162
   },
-  "100": {
+  "77": {
    "name": "data link / wireless",
    "family": "electrical",
-   "lstyle_id": 100,
+   "lstyle_id": 77,
+   "prototype_kind": 100,
    "bytes": 3,
    "adr0016_lstyle_id": 163
   },
-  "101": {
+  "79": {
    "name": "reverse sawtooth",
    "family": "waveform",
-   "lstyle_id": 101,
+   "lstyle_id": 79,
+   "prototype_kind": 101,
    "bytes": 3,
    "adr0016_lstyle_id": 164
   },
-  "102": {
+  "80": {
    "name": "half-wave rectified",
    "family": "waveform",
-   "lstyle_id": 102,
+   "lstyle_id": 80,
+   "prototype_kind": 102,
    "bytes": 3,
    "adr0016_lstyle_id": 165
   },
-  "103": {
+  "81": {
    "name": "full-wave rectified",
    "family": "waveform",
-   "lstyle_id": 103,
+   "lstyle_id": 81,
+   "prototype_kind": 103,
    "bytes": 3,
    "adr0016_lstyle_id": 166
   },
-  "104": {
+  "82": {
    "name": "staircase",
    "family": "waveform",
-   "lstyle_id": 104,
+   "lstyle_id": 82,
+   "prototype_kind": 104,
    "bytes": 3,
    "adr0016_lstyle_id": 167
   },
-  "105": {
+  "83": {
    "name": "exponential decay",
    "family": "waveform",
-   "lstyle_id": 105,
+   "lstyle_id": 83,
+   "prototype_kind": 105,
    "bytes": 3,
    "adr0016_lstyle_id": 168
   },
-  "106": {
+  "84": {
    "name": "exponential charge",
    "family": "waveform",
-   "lstyle_id": 106,
+   "lstyle_id": 84,
+   "prototype_kind": 106,
    "bytes": 3,
    "adr0016_lstyle_id": 169
   },
-  "107": {
+  "85": {
    "name": "PWM (duty varies per cycle)",
    "family": "waveform",
-   "lstyle_id": 107,
+   "lstyle_id": 85,
+   "prototype_kind": 107,
    "bytes": 3,
    "adr0016_lstyle_id": 170
   },
-  "108": {
+  "86": {
    "name": "Gaussian pulse",
    "family": "waveform",
-   "lstyle_id": 108,
+   "lstyle_id": 86,
+   "prototype_kind": 108,
    "bytes": 3,
    "adr0016_lstyle_id": 171
   },
-  "109": {
+  "87": {
    "name": "heartbeat / ECG",
    "family": "waveform",
-   "lstyle_id": 109,
+   "lstyle_id": 87,
+   "prototype_kind": 109,
    "bytes": 3,
    "adr0016_lstyle_id": 172
   },
-  "110": {
+  "88": {
    "name": "digital bit stream (NRZ)",
    "family": "waveform",
-   "lstyle_id": 110,
+   "lstyle_id": 88,
+   "prototype_kind": 110,
    "bytes": 3,
    "adr0016_lstyle_id": 173
   },
-  "111": {
+  "89": {
    "name": "digital bit stream (Manchester)",
    "family": "waveform",
-   "lstyle_id": 111,
+   "lstyle_id": 89,
+   "prototype_kind": 111,
    "bytes": 3,
    "adr0016_lstyle_id": 174
   }

@@ -73,8 +73,11 @@ def am(c, sp, mv=0, PS=5.0, PP=6.0, PH=0.0, DP=.85, MC=2.5):
 def fm(c, sp, mv=0, PS=4.0, PP=9.0, PH=0.0, DP=4.0, MC=1.5):
     draw(c, smooth(sp, lambda s: math.sin(2 * math.pi * ((s - mv) / PP + PH) + DP * math.sin(2 * math.pi * MC * s / sp.L)), PS, PP))
 def chirp(c, sp, mv=0, PS=4.0, PP=12.0, PH=0.0, RT=4.0):
-    k = RT - 1; cyc = sp.L / PP
-    draw(c, smooth(sp, lambda s: math.sin(2 * math.pi * (cyc * ((s / sp.L) + k * (s / sp.L) ** 2 / 2) / (1 + k / 2) + PH)), PS, PP / 3))
+    """wavelength grows linearly from PP at the start to PP x RT at the end (RT = end/start wavelength ratio)"""
+    Lm = sp.L
+    if abs(RT - 1) < 1e-9: ph = lambda s: s / PP
+    else: ph = lambda s: Lm / (PP * (RT - 1)) * math.log(1 + (RT - 1) * s / Lm)
+    draw(c, smooth(sp, lambda s: math.sin(2 * math.pi * (ph(max(0.0, s - mv)) + PH)), PS, PP / max(1.0, RT)))
 def gaussian(c, sp, mv=0, PS=7.0, PP=26.0, PH=0.0, DU=.12):
     draw(c, pieces_cycles(sp, lambda u: math.exp(-((u - .5) ** 2) / (2 * DU ** 2)), PS, PP, PH, mv))
 def halfwave(c, sp, mv=0, PS=6.0, PP=14.0, PH=0.0):
@@ -88,40 +91,40 @@ def expcharge(c, sp, mv=0, PS=5.0, PP=22.0, PH=0.0, DA=4.0):
 
 def _pw(cyc_list, PS, PP, PH, w=None, cap=0, join=0):
     def f(c, sp, mv=0, PS=PS, PP=PP, PH=PH, **k):
-        draw(c, pw(sp, cycle_verts(sp, PP, PH, mv, cyc_list), PS, PP, PH), w, INK, cap, join)
+        draw(c, pw(sp, cycle_verts(sp, PP, PH, mv, cyc_list), PS, PP, PH, mv), w, INK, cap, join)
     return f
 triangle = _pw([(0, 0), (.25, 1), (.75, -1)], 4.0, 14.0, 0.0, cap=1, join=1)
 zigzag = _pw([(0, 0), (.25, 1), (.75, -1)], 4.0, 9.0, 0.0, cap=1, join=1)
 sawtooth = _pw([(0, -1), (1, 1)], 4.0, 14.0, 0.0)
 revsaw = _pw([(0, 1), (1, -1)], 4.0, 14.0, 0.0)
 def square(c, sp, mv=0, PS=4.0, PP=16.0, PH=0.0, DU=.5):
-    draw(c, pw(sp, cycle_verts(sp, PP, PH, mv, [(0, 1), (DU, 1), (DU, -1), (1, -1)]) , PS, PP, PH), None, INK, 0, 0)
+    draw(c, pw(sp, cycle_verts(sp, PP, PH, mv, [(0, 1), (DU, 1), (DU, -1), (1, -1)]), PS, PP, PH, mv), None, INK, 0, 0)
 def pulse(c, sp, mv=0, PS=7.0, PP=16.0, PH=0.0, DU=.25):
-    draw(c, pw(sp, cycle_verts(sp, PP, PH, mv, [(0, 1), (DU, 1), (DU, 0), (1, 0)]), PS, PP, PH), None, INK, 0, 0)
+    draw(c, pw(sp, cycle_verts(sp, PP, PH, mv, [(0, 1), (DU, 1), (DU, 0), (1, 0)]), PS, PP, PH, mv), None, INK, 0, 0)
 def staircase(c, sp, mv=0, PS=4.0, PP=24.0, PH=0.0, ST=4):
     cl = []
     for i in range(ST):
         lv = -1 + 2 * i / (ST - 1); cl += [(i / ST, lv), ((i + 1) / ST, lv)]
-    draw(c, pw(sp, cycle_verts(sp, PP, PH, mv, cl), PS, PP, PH), None, INK, 0, 0)
+    draw(c, pw(sp, cycle_verts(sp, PP, PH, mv, cl), PS, PP, PH, mv), None, INK, 0, 0)
 def pwm(c, sp, mv=0, PS=6.0, PP=16.0, PH=0.0):
     out = []; k = math.floor(PH) - 2
     while (k - PH) * PP + mv < sp.L + PP:
         d = [.25, .5, .75, .5][k % 4]; out += [(k, 1), (k + d, 1), (k + d, 0), (k + 1, 0)]; k += 1
-    draw(c, pw(sp, out, PS, PP, PH), None, INK, 0, 0)
+    draw(c, pw(sp, out, PS, PP, PH, mv), None, INK, 0, 0)
 BITS = [1, 0, 1, 1, 0, 0, 1, 0]
 def nrz(c, sp, mv=0, PS=4.0, PP=12.0, PH=0.0):
     out = []; k = math.floor(PH) - 2
     while (k - PH) * PP + mv < sp.L + PP:
         v = 1 if BITS[k % 8] else -1; out += [(k, v), (k + 1, v)]; k += 1
-    draw(c, pw(sp, out, PS, PP, PH), None, INK, 0, 0)
+    draw(c, pw(sp, out, PS, PP, PH, mv), None, INK, 0, 0)
 def manchester(c, sp, mv=0, PS=4.0, PP=12.0, PH=0.0):
     out = []; k = math.floor(PH) - 2
     while (k - PH) * PP + mv < sp.L + PP:
         b = BITS[k % 8]; a, z = (1, -1) if b else (-1, 1); out += [(k, a), (k + .5, a), (k + .5, z), (k + 1, z)]; k += 1
-    draw(c, pw(sp, out, PS, PP, PH), None, INK, 0, 0)
+    draw(c, pw(sp, out, PS, PP, PH, mv), None, INK, 0, 0)
 ECG = [(0, 0), (.12, 0), (.17, .18), (.22, 0), (.30, 0), (.33, -.15), (.37, 1.0), (.41, -.35), (.45, 0), (.55, 0), (.62, .3), (.72, 0), (1, 0)]
 def ecg(c, sp, mv=0, PS=7.0, PP=40.0, PH=0.0):
-    draw(c, pw(sp, cycle_verts(sp, PP, PH, mv, ECG[:-1]), PS, PP, PH), None, INK, 1, 0)
+    draw(c, pw(sp, cycle_verts(sp, PP, PH, mv, ECG[:-1]), PS, PP, PH, mv), None, INK, 1, 0)
 def noise(c, sp, mv=0, PS=4.0, PP=10.0, SD=7):
     rnd = unit_rng(SD, 58, 0); n = int(sp.L / PP * 2) + 6
     kn = [(next(rnd) * 255 // 1 - 127.5) / 127.5 for _ in range(n)]

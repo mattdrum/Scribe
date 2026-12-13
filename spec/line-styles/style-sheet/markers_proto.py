@@ -26,7 +26,7 @@ MARKERS = {
 }
 # how far back from the tip the line stops (in units of marker size), so the line does not show through open markers
 BACK = {1: .9, 2: .9, 6: 0, 7: .6, 11: .9, 12: .9, 14: .9, 15: .55, 16: 0,
-        3: .5, 5: .5, 8: .7, 9: .7, 13: .5, 17: .5, 20: .5, 21: .5, 29: .3}
+        3: .5, 5: .5, 8: .7, 9: .7, 13: 1.0, 17: .5, 20: .5, 21: .5, 29: .3}
 
 def draw(c, mtype, t, frm_dir, size, col=INK, w=1.0):
     """t: tip point (the path end). frm_dir: unit tangent pointing INTO the line from the tip
@@ -75,7 +75,7 @@ def draw(c, mtype, t, frm_dir, size, col=INK, w=1.0):
     elif mtype in (22, 23, 24, 25, 26):
         # ERD: tip is at the entity. crow's foot opens toward the entity (tip).
         if mtype in (22, 25, 26):
-            pl([(.8 * s, .45 * s), (0, 0)]); pl([(.8 * s, -.45 * s), (0, 0)]); ln(.8 * s, 0, 0, 0)
+            pl([(0, .45 * s), (.8 * s, 0)]); pl([(0, -.45 * s), (.8 * s, 0)]); ln(.8 * s, 0, 1.6 * s, 0)   # branches spread toward the endpoint, stem inside the line
         if mtype in (23, 25):
             ln(.55 * s, -.45 * s, .55 * s, .45 * s, w + .3)
         if mtype in (24, 26):

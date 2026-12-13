@@ -5,7 +5,7 @@
 
 Reads SCRIBE source read-only; writes only into this directory.
 """
-import json, math, sys
+import json, math, re, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scribe"))
 HERE = Path(__file__).parent; sys.path.insert(0, str(HERE))
@@ -15,6 +15,9 @@ from scribe.svgio import to_svg
 from lineproto import *
 import kinds
 import kinds_v02  # ADR v02-12: registers kinds 59+
+sys.path.insert(0, str(HERE.parent))
+import catalogue_v02 as cat
+V02 = {e["src"]: i for i, e in cat.C.items() if isinstance(e["src"], int)}   # prototype kind -> 0.2 kind id
 from kinds import K, INK, BLUE, RED, PURPLE, BROWN, ORANGE, GRAY, YEL, CYAN
 
 SW, SH = 300, 64                      # swatch size (grid units)
@@ -25,6 +28,10 @@ def doc(w, h, bg="#ffffff"): return Builder(w, h, bg=bg)
 
 def s_path(w=SW, h=SH):
     return Path(cubic((.05 * w, .80 * h), (.28 * w, -.04 * h), (.62 * w, 1.06 * h), (.95 * w, .20 * h), 90))
+
+def safe_name(s):
+    """file names must be valid on Windows: no <>:"|?* or control chars, no trailing dot or space"""
+    return re.sub(r'[<>:"|?*\x00-\x1f]', '', s).rstrip(". ")
 
 def label(c, x, y, s, size=11, col="#222", w=.55):
     c.text(x, y, s, size=size, tcolor=col, width=w, capjoin=ROUND, dash=(), fill=None, stroke=None)
@@ -172,8 +179,8 @@ def build_all():
     lines = []
     # ---------- per-kind swatches
     for k, (name, fam, fn) in K.items():
-        safe = f"kind{k:02d}_{name.split(' (')[0].replace(' ', '_').replace('/', '-')}"
-        save(safe, sw_kind(k), meta=dict(section="line kind", kind=k, family=fam, label=name, lstyle_id=k, bytes=kinds.v02_lstyle_bytes(k), adr0016_lstyle_id=kinds.lstyle_id(k)))
+        safe = safe_name(f"kind{k:02d}_{name.split(' (')[0].replace(' ', '_').replace('/', '-')}")
+        save(safe, sw_kind(k), meta=dict(section="line kind", kind=V02[k], prototype_kind=k, family=fam, label=name, lstyle_id=V02[k], bytes=kinds.v02_lstyle_bytes(k), adr0016_lstyle_id=kinds.lstyle_id(k)))
     for t in range(1, 14):
         for sz in (6, 10, 14):
             save(f"marker{t:02d}_s{sz}", sw_marker(t, sz), 110, 44, dict(section="marker", marker=t, size=sz))
@@ -233,8 +240,8 @@ def build_all():
             card(x + 2, yy, CW - 12, CH - 8)
             put(sw_kind(k), x + 12, yy + 6)
             name = K[k][0]
-            label(b, x + 12, yy + 82, f"{k:>2}  {name}", 11)
-            label(b, x + 322, yy + 36, f"kind {k}", 10, "#445"); label(b, x + 322, yy + 52, f"{kinds.v02_lstyle_bytes(k)} B", 9, "#889")
+            label(b, x + 12, yy + 82, f"{V02[k]:>2}  {name}", 11)
+            label(b, x + 322, yy + 36, f"kind {V02[k]}", 10, "#445"); label(b, x + 322, yy + 52, f"{kinds.v02_lstyle_bytes(k)} B", 9, "#889")
     # markers
     label(b, 20, y_marks + 22, "End markers (types 1-5 exist today: drawn by the real MARKERS op; 6-13 are the proposed additions)", 15, "#111", .75)
     names = {1: "filled arrow", 2: "open arrow", 3: "dot", 4: "bar", 5: "diamond", 6: "barb", 7: "filled barb", 8: "square", 9: "filled square", 10: "tee", 11: "half-arrow L", 12: "half-arrow R", 13: "filled diamond"}
@@ -296,7 +303,7 @@ def build_all():
     d = b.build()
     svg = to_svg(d); (HERE / "line-index.svg").write_text(svg)
     render_png(d, str(HERE / "line-index.png"), scale=1.0)
-    (HERE / "index.json").write_text(json.dumps(dict(canvas=[sheetW, sheetH], swatches=INDEX, kinds={k: dict(name=v[0], family=v[1], lstyle_id=k, bytes=kinds.v02_lstyle_bytes(k), adr0016_lstyle_id=kinds.lstyle_id(k)) for k, v in K.items()}), indent=1))
+    (HERE / "index.json").write_text(json.dumps(dict(canvas=[sheetW, sheetH], swatches=INDEX, kinds={V02[k]: dict(name=v[0], family=v[1], lstyle_id=V02[k], prototype_kind=k, bytes=kinds.v02_lstyle_bytes(k), adr0016_lstyle_id=kinds.lstyle_id(k)) for k, v in K.items()}), indent=1))
     print("sheet", sheetW, sheetH, "swatches", len(INDEX))
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@ never sent on air. Pattern parameters are absolute grid units and never scale wi
 
 Parameter codes (wire bits of the params mask, see ADR v02-12 section 5):
   PS pattern size, PP pattern period, GAP rail gap, PH phase, DU duty, DA damping,
-  DP depth, MC modcycles, SD seed, ST steps, BT bits, WD pattern weight (brush/chalk/antenna), RT ratio (chirp)
+  DP depth, MC modcycles, DS decoration size (dash + decoration kinds), SD seed, ST steps, BT bits, WD pattern weight (brush/chalk/antenna), RT ratio (chirp)
 Each entry: (code, name shown for this kind, unit, default).
 """
 import sys
@@ -79,7 +79,7 @@ k(73, "waveguide", E, 96, None, "double line (gap 8) with slanted hatching betwe
 k(74, "ground / earth", E, 97, None, "line plus earth symbols (three decreasing bars) on one side", UNIT(7, 22, "symbol size"))
 k(75, "high-voltage line", E, 98, None, "line plus lightning bolts centred on it", UNIT(8, 26, "bolt size"))
 k(76, "antenna element", E, 99, None, "heavy line; pattern weight sets the element thickness", [("WD", "pattern weight", "grid units", 3)], "-")
-k(77, "data link / wireless", E, 100, None, "dashed line with lightning bolts in the gaps", DASH(6, 5) + [("PS", "bolt size", "grid units", 8)])
+k(77, "data link / wireless", E, 100, None, "dashed line with lightning bolts in the gaps", DASH(6, 5) + [("DS", "bolt size", "grid units", 8)])
 k(78, "conduit", E, 95, None, "dashed line 16,7 with dots in the gaps", DASH(16, 7), also=["Drafting and engineering"])
 
 W = "Waveforms"
@@ -117,16 +117,16 @@ k(28, "levee / embankment", M, 28, 28, "line, ticks outside, parallel thin line"
 k(29, "cliff / escarpment", M, 29, 29, "alternating long and short hachures", UNIT(9, 12, "hachure length"))
 k(30, "contour (intermediate)", M, 30, 30, "thin solid, maroon", [], "-")
 k(31, "contour (index)", M, 31, 31, "thick solid, maroon", [], "-")
-k(90, "international boundary", M, 59, None, "dash 16,10 with a cross in each gap", DASH(16, 10) + [("PS", "cross size", "grid units", 6)])
+k(90, "international boundary", M, 59, None, "dash 16,10 with a cross in each gap", DASH(16, 10) + [("DS", "cross size", "grid units", 6)])
 k(91, "state / province boundary", M, 60, None, "DASH 18,4,4,4", DASH(18, 4))
-k(92, "property line", M, 61, None, "dash 16,8 with an open circle in each gap", DASH(16, 8) + [("PS", "circle diameter", "grid units", 4)])
+k(92, "property line", M, 61, None, "dash 16,8 with an open circle in each gap", DASH(16, 8) + [("DS", "circle diameter", "grid units", 4)])
 k(93, "river / stream", M, 62, None, "gentle blue sine", WAVE(1.6, 26), "cyc/s")
 k(94, "shoreline", M, 63, None, "blue line with short ticks on the water side", UNIT(3, 5, "tick size"))
 k(95, "depth contour", M, 64, None, "thin blue DASH 8,4", DASH(8, 4))
-k(96, "shipping lane", M, 65, None, "dashed magenta line with arrowheads", DASH(10, 6) + [("PS", "arrow size", "grid units", 7)])
+k(96, "shipping lane", M, 65, None, "dashed magenta line with arrowheads", DASH(10, 6) + [("DS", "arrow size", "grid units", 7)])
 k(97, "airway", M, 66, None, "line with chevrons", UNIT(6, 30, "chevron size"))
-k(98, "restricted airspace", M, 67, None, "dashed red line with inward hatching", DASH(8, 4) + [("PS", "hatch size", "grid units", 6)])
-k(99, "flight path", M, 68, None, "dashed line with arrowheads", DASH(12, 5) + [("PS", "arrow size", "grid units", 8)])
+k(98, "restricted airspace", M, 67, None, "dashed red line with inward hatching", DASH(8, 4) + [("DS", "hatch size", "grid units", 6)])
+k(99, "flight path", M, 68, None, "dashed line with arrowheads", DASH(12, 5) + [("DS", "arrow size", "grid units", 8)])
 k(100, "evacuation route", M, 69, None, "green line with chevrons", UNIT(8, 14, "chevron size"))
 k(16, "arrows along line", M, 16, 16, "filled arrowheads along travel (routes, flow)", UNIT(8, 20, "arrow size"))
 k(15, "chevrons", M, 15, 15, "open chevrons along travel", UNIT(7, 11, "chevron size"), also=["Decorative"])
@@ -341,7 +341,7 @@ CARRIER = {13: "thread", 101: "-", 104: "-", 105: "-", 109: "rope body", 128: "w
 def controls(i):
     """(WIDTH meaning, PATTERN SIZE param, SPACING param, extra params) for kind i, from its catalogue parameters"""
     P = {p[0]: p for p in C[i]["params"]}
-    size = P.get("PS"); space = P.get("PP")
+    size = P.get("DS", P.get("PS")); space = P.get("PP")
     if size is None and "GAP" in P: size = P["GAP"]
     extra = [p for p in C[i]["params"] if p is not size and p is not space and p[0] != "BT"]
     if i in RECIPE or i in CARRIER: w = CARRIER.get(i, "-")

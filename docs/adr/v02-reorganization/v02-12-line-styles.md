@@ -1,7 +1,7 @@
 # v02-12. Line styles, shape outlines, waveforms and end markers for 0.2 (rebased ADR 0016, widened catalogue)
 
 **Status:** DRAFT for Matthew. Docs and prototype only; no encoder, decoder or app change. Planned as **Slice 7b**, after Slice 7 (textures).
-**Source:** ADR 0016 draft (docs/adr/0016-line-styles.md on origin/docs/proposed-line-styles, PR #48, closed unmerged) and its prototype spec/line-styles/.
+**Source:** ADR 0016 draft and its prototype spec/line-styles/. The draft is included in this tree as [docs/adr/0016-line-styles.md](../0016-line-styles.md) (copied unchanged from origin/docs/proposed-line-styles, PR #48, closed unmerged), so the definitions this ADR inherits by reference are versioned here; where this ADR differs, this ADR wins.
 **Rebased onto:** proposed-v02-reorganization.md (D1 to D22: grammar 2, opcode map, skippable block 0xB0 to 0xDF, fused ops, Lite), numbering plan v02-01-numbering-plan.md, Lite profile v02-08-lite-profile.md. Format follows v02-09-textures-and-fill-patterns.md.
 **Owner's request (Dec 13, 2026):** "many different line styles for about every purpose, it's cheap", with waveforms and engineering styles covered thoroughly, adjustable pattern parameters, a wider end-marker set, picker groups, and a visual style sheet.
 **Number:** v02-10 is custom form data and v02-11 is the on-air trim (PR #254), so this is v02-12.
@@ -28,7 +28,7 @@ Four controls, all independent. Each kind's row in section 6 says which of its p
 | control | wire | what it is | examples | what it never does |
 |---|---|---|---|---|
 | **WIDTH** | the stroke width (unchanged) | thickness of the line itself, or of the kind's carrier: the wire of a light string, the mortar joint of bricks, the body of a rope, the rails of a fence. Kinds drawn only as units (dots, stars, trees, coins) have no carrier and ignore it | sine line weight; wire thickness of Christmas lights; mortar joint of bricks; rope body | change unit size or spacing |
-| **PATTERN SIZE** | PS (the kind's GAP where it has no PS) | size of each repeated unit | wave amplitude, dot diameter, dash length, brick height, bulb size, knot size, tree height, coin diameter, coil diameter | change the line thickness or the repeat interval |
+| **PATTERN SIZE** | PS (DS for the six dash-plus-decoration kinds 77, 90, 92, 96, 98, 99; the kind's GAP where it has no PS) | size of each repeated unit | wave amplitude, dot diameter, dash length, brick height, bulb size, knot size, tree height, coin diameter, coil diameter | change the line thickness or the repeat interval |
 | **SPACING** | PP | the repeat interval measured along the line by arc length: wavelength (frequency = 1 / SPACING), bulb pitch, post spacing, brick length, the gap between dashes or dots (the row says which) | wavelength 14 = 1/14 cycle per unit; bulb every 16 units | change unit size or line thickness |
 | **MARKER SIZE** | per-end size (section 7) | size of an end marker. Default: follows the line's PATTERN SIZE (max of it and 2 x WIDTH); no pattern size: GAP, else 4 x WIDTH. An explicit size overrides and stays fixed | arrowhead on a big-amplitude wave grows with the wave | follow WIDTH once set |
 
@@ -167,7 +167,7 @@ Each kind uses its natural parameters:
 | 12 | WD | pattern weight (brush, chalk grain, antenna element) | u half grid units |
 | 13 | RT | chirp end/start wavelength ratio | u 1/16 |
 | 14 | CM | colour mode: selects the mode that is not the kind's default (section 6.1). No value follows the bit | flag only, 0 B of value |
-| 15 | - | reserved | |
+| 15 | DS | decoration size: size of the decoration on a dashed line that also has decorations (kinds 77, 90, 92, 96, 98, 99), so it is independent of the dash length PS | u half grid units |
 
 A parameter a kind does not use is ignored if present. The dotted kind (3) draws circles of diameter PS at spacing PP, not round-cap zero-length dashes, so its dot diameter does not follow WIDTH. The same holds for every dot, bead or circle unit. Wave amplitude, wavelength, phase and duty are adjustable on every waveform; size and spacing (or the kind's equivalent pair) are adjustable on every kind.
 
@@ -236,7 +236,7 @@ Groups are the picker groups (UI only). "Also in" lists other groups that show t
 | 54 | damped sine | Waveforms | - | built-in | decaying sine | amplitude 6; wavelength (period) 12; phase 0 (1/256 cycle); damping 22 (1/16 e-fold per cycle) | WIDTH: the line; SIZE: PS amplitude; SPACING: PP wavelength (period); also PH phase, DA damping | cyc/s | 54 | - |
 | 55 | AM | Waveforms | - | built-in | carrier plus cosine envelope | amplitude 5; wavelength (period) 6; phase 0 (1/256 cycle); depth 191 (0-255); modcycles 20 (1/8 cycle) | WIDTH: the line; SIZE: PS amplitude; SPACING: PP wavelength (period); also PH phase, DP depth, MC modcycles | cyc/s | 55 | - |
 | 56 | FM | Waveforms | - | built-in | phase-modulated carrier | amplitude 4; wavelength (period) 9; phase 0 (1/256 cycle); modulation index 64 (1/16 rad); modcycles 12 (1/8 cycle) | WIDTH: the line; SIZE: PS amplitude; SPACING: PP wavelength (period); also PH phase, DP modulation index, MC modcycles | cyc/s | 56 | - |
-| 57 | chirp / sweep | Waveforms | - | built-in | wavelength changes along the path | amplitude 4; wavelength (period) 12; phase 0 (1/256 cycle); end/start wavelength ratio 64 (1/16) | WIDTH: the line; SIZE: PS amplitude; SPACING: PP wavelength (period); also PH phase, RT end/start wavelength ratio | cyc/s | 57 | - |
+| 57 | chirp / sweep | Waveforms | - | built-in | wavelength grows linearly from PP at the start of the path to PP x RT at the end (RT = end/start wavelength ratio) | amplitude 4; wavelength (period) 12; phase 0 (1/256 cycle); end/start wavelength ratio 64 (1/16) | WIDTH: the line; SIZE: PS amplitude; SPACING: PP wavelength (period); also PH phase, RT end/start wavelength ratio | cyc/s | 57 | - |
 | 58 | noise | Waveforms | - | built-in | seeded value noise | amplitude 4; wavelength (period) 10; phase 0 (1/256 cycle); seed 7 (u) | WIDTH: the line; SIZE: PS amplitude; SPACING: PP wavelength (period); also PH phase, SD seed | cyc/s | 58 | - |
 | 59 | triple line | Drafting and engineering | - | built-in | three rails, gap 7 | rail gap 7 | WIDTH: the line; SIZE: GAP rail gap; SPACING: none | - | 8 | - |
 | 60 | break line (short break) | Drafting and engineering | - | built-in | solid with one freehand zigzag across it at the middle; PS = zigzag height, PP = zigzag width | zigzag height 12; spacing 8 | WIDTH: the line; SIZE: PS zigzag height; SPACING: PP spacing | - | - | - |
@@ -256,7 +256,7 @@ Groups are the picker groups (UI only). "Also in" lists other groups that show t
 | 74 | ground / earth | Electrical and RF | - | built-in | line plus earth symbols (three decreasing bars) on one side | symbol size 7; spacing 22 | WIDTH: the line; SIZE: PS symbol size; SPACING: PP spacing | u/s | - | - |
 | 75 | high-voltage line | Electrical and RF | - | built-in | line plus lightning bolts centred on it | bolt size 8; spacing 26 | WIDTH: the line; SIZE: PS bolt size; SPACING: PP spacing | u/s | - | mono |
 | 76 | antenna element | Electrical and RF | - | built-in | heavy line; pattern weight sets the element thickness | pattern weight 3 | WIDTH: the line; SIZE: none; SPACING: none; also WD pattern weight | - | - | - |
-| 77 | data link / wireless | Electrical and RF | - | built-in | dashed line with lightning bolts in the gaps | dash length 6; gap 5; bolt size 8 | WIDTH: the line; SIZE: PS bolt size; SPACING: PP gap; also PS dash length | u/s | - | mono |
+| 77 | data link / wireless | Electrical and RF | - | built-in | dashed line with lightning bolts in the gaps | dash length 6; gap 5; bolt size 8 | WIDTH: the line; SIZE: DS bolt size; SPACING: PP gap; also PS dash length | u/s | - | mono |
 | 78 | conduit | Electrical and RF | Drafting and engineering | built-in | dashed line 16,7 with dots in the gaps | dash length 16; gap 7 | WIDTH: the line; SIZE: PS dash length; SPACING: PP gap | u/s | - | mono |
 | 79 | reverse sawtooth | Waveforms | - | built-in | falling ramp, vertical rise | amplitude 4; wavelength (period) 14; phase 0 (1/256 cycle) | WIDTH: the line; SIZE: PS amplitude; SPACING: PP wavelength (period); also PH phase | cyc/s | - | - |
 | 80 | half-wave rectified | Waveforms | - | built-in | sine with negative half-cycles removed | amplitude 6; wavelength (period) 14; phase 0 (1/256 cycle) | WIDTH: the line; SIZE: PS amplitude; SPACING: PP wavelength (period); also PH phase | cyc/s | - | - |
@@ -269,16 +269,16 @@ Groups are the picker groups (UI only). "Also in" lists other groups that show t
 | 87 | heartbeat / ECG | Waveforms | - | built-in | P-QRS-T template repeated | amplitude 7; wavelength (period) 40; phase 0 (1/256 cycle) | WIDTH: the line; SIZE: PS amplitude; SPACING: PP wavelength (period); also PH phase | cyc/s | - | - |
 | 88 | bit stream NRZ | Waveforms | - | built-in | level per bit from the seed or a bit list | amplitude 4; wavelength (period) 12; phase 0 (1/256 cycle); seed 1 (u); bits seed (bit list) | WIDTH: the line; SIZE: PS amplitude; SPACING: PP wavelength (period); also PH phase, SD seed | cyc/s | - | - |
 | 89 | bit stream Manchester | Waveforms | - | built-in | mid-bit transition per bit (IEEE 802.3 convention) | amplitude 4; wavelength (period) 12; phase 0 (1/256 cycle); seed 1 (u); bits seed (bit list) | WIDTH: the line; SIZE: PS amplitude; SPACING: PP wavelength (period); also PH phase, SD seed | cyc/s | - | - |
-| 90 | international boundary | Maps and boundaries | - | built-in | dash 16,10 with a cross in each gap | dash length 16; gap 10; cross size 6 | WIDTH: the line; SIZE: PS cross size; SPACING: PP gap; also PS dash length | u/s | - | - |
+| 90 | international boundary | Maps and boundaries | - | built-in | dash 16,10 with a cross in each gap | dash length 16; gap 10; cross size 6 | WIDTH: the line; SIZE: DS cross size; SPACING: PP gap; also PS dash length | u/s | - | - |
 | 91 | state / province boundary | Maps and boundaries | - | built-in | DASH 18,4,4,4 | dash length 18; gap 4 | WIDTH: the line; SIZE: PS dash length; SPACING: PP gap | u/s | - | - |
-| 92 | property line | Maps and boundaries | - | built-in | dash 16,8 with an open circle in each gap | dash length 16; gap 8; circle diameter 4 | WIDTH: the line; SIZE: PS circle diameter; SPACING: PP gap; also PS dash length | u/s | - | - |
+| 92 | property line | Maps and boundaries | - | built-in | dash 16,8 with an open circle in each gap | dash length 16; gap 8; circle diameter 4 | WIDTH: the line; SIZE: DS circle diameter; SPACING: PP gap; also PS dash length | u/s | - | - |
 | 93 | river / stream | Maps and boundaries | - | built-in | gentle blue sine | amplitude 1.6; wavelength (period) 26; phase 0 (1/256 cycle) | WIDTH: the line; SIZE: PS amplitude; SPACING: PP wavelength (period); also PH phase | cyc/s | - | mono |
 | 94 | shoreline | Maps and boundaries | - | built-in | blue line with short ticks on the water side | tick size 3; spacing 5 | WIDTH: the line; SIZE: PS tick size; SPACING: PP spacing | u/s | - | mono |
 | 95 | depth contour | Maps and boundaries | - | built-in | thin blue DASH 8,4 | dash length 8; gap 4 | WIDTH: the line; SIZE: PS dash length; SPACING: PP gap | u/s | - | mono |
-| 96 | shipping lane | Maps and boundaries | - | built-in | dashed magenta line with arrowheads | dash length 10; gap 6; arrow size 7 | WIDTH: the line; SIZE: PS arrow size; SPACING: PP gap; also PS dash length | u/s | - | - |
+| 96 | shipping lane | Maps and boundaries | - | built-in | dashed magenta line with arrowheads | dash length 10; gap 6; arrow size 7 | WIDTH: the line; SIZE: DS arrow size; SPACING: PP gap; also PS dash length | u/s | - | - |
 | 97 | airway | Maps and boundaries | - | built-in | line with chevrons | chevron size 6; spacing 30 | WIDTH: the line; SIZE: PS chevron size; SPACING: PP spacing | u/s | - | - |
-| 98 | restricted airspace | Maps and boundaries | - | built-in | dashed red line with inward hatching | dash length 8; gap 4; hatch size 6 | WIDTH: the line; SIZE: PS hatch size; SPACING: PP gap; also PS dash length | u/s | - | - |
-| 99 | flight path | Maps and boundaries | - | built-in | dashed line with arrowheads | dash length 12; gap 5; arrow size 8 | WIDTH: the line; SIZE: PS arrow size; SPACING: PP gap; also PS dash length | u/s | - | - |
+| 98 | restricted airspace | Maps and boundaries | - | built-in | dashed red line with inward hatching | dash length 8; gap 4; hatch size 6 | WIDTH: the line; SIZE: DS hatch size; SPACING: PP gap; also PS dash length | u/s | - | - |
+| 99 | flight path | Maps and boundaries | - | built-in | dashed line with arrowheads | dash length 12; gap 5; arrow size 8 | WIDTH: the line; SIZE: DS arrow size; SPACING: PP gap; also PS dash length | u/s | - | - |
 | 100 | evacuation route | Maps and boundaries | - | built-in | green line with chevrons | chevron size 8; spacing 14 | WIDTH: the line; SIZE: PS chevron size; SPACING: PP spacing | u/s | - | - |
 | 101 | chain | Decorative | - | recipe | linked ovals | link size 9; spacing 8 | WIDTH: none; SIZE: PS link size; SPACING: PP spacing | u/s | - | colour |
 | 102 | stitches | Decorative | - | built-in | short slanted stitches, no base line | stitch length 6; spacing 8 | WIDTH: the line; SIZE: PS stitch length; SPACING: PP spacing | u/s | - | - |

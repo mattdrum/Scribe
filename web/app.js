@@ -5,6 +5,7 @@ import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
 import { measureProjections, sampleTrack, setInkMeasurer, sourceOf } from "./model.js";
 import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
+import { responseDrawing, stagedResponse } from "./form-bulletin.mjs";
 import { formRecordCodec, formRevision } from "./form-record.mjs";
 import { DocumentSession } from "./document-session.mjs";
 import {drawingText, reviewTransmission, showDrawingText} from "./send-review.mjs";
@@ -6143,7 +6144,8 @@ async function main() {
     }
     if (state.reply?.kind === "form") {
       const index = state.doc.chunks.findIndex(chunk => formRevision(chunk) === 1);
-      openFormEntry({ index, field: "reply" })?.focus();
+      const { schema } = formCodec.read(state.doc.chunks[index]);
+      openFormEntry({ index, field: schema?.id === 9 ? "text" : "reply" })?.focus();
     } else openFormEntry();
   };
 
@@ -6588,4 +6590,10 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(reg => reg.update()).catch(() => {});
 }
 
-main().catch((err) => setStatus(String(err.message || err)));
+main().then(async () => {
+  const token = new URLSearchParams(location.search).get("response");
+  if (!token) return;
+  const { doc } = await stagedResponse(token);
+  const bytes = state.api.encode(JSON.stringify(responseDrawing(doc)));
+  await openBytes(bytes, doc.schema.title);
+}).catch((err) => setStatus(String(err.message || err)));

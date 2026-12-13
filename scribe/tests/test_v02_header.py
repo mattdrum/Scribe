@@ -316,3 +316,29 @@ def test_threadview_reads_the_folded_canvas():
         assert len(TV._palette(d)) == 1
     a, b = TV.overlay_doc(docs[0], docs[0]), TV.overlay_doc(docs[1], docs[1])
     assert [c.ops for c in a if c.type == "D"] == [c.ops for c in b if c.type == "D"]
+
+
+def test_use_ids_that_alias_are_rejected():
+    from scribe import v02_tables as T
+    dest = next(g for g in T.LEGACY_OF_GLOBAL if g not in T.GLOBAL_OF_LEGACY and not 128 <= g < 640)
+    doc = F.Doc([F.Chunk("H", w=40, h=30), F.Chunk("D", ops=[("USE", dest, (1, 1), 100)])])
+    doc.grammar = 2
+    with pytest.raises(ValueError, match="aliasing"):
+        F.encode(doc)
+    ok = F.Doc([F.Chunk("H", w=40, h=30), F.Chunk("D", ops=[("USE", 200, (1, 1), 100)])])
+    ok.grammar = 2
+    assert F.decode(F.encode(ok))[0].ops[0][1] == 200
+
+
+def test_grammar2_form_binding_uses_the_renumbered_template():
+    from scribe.render import render_png
+    t = F.Chunk("T", tid=1, w=40, h=30, bg=0, ops=[("TSIZE", 12), ("MOVE", (2, 12)), ("TEXT", (2, 20), "Hi")])
+    f = F.Chunk("F", tid=1, tcrc=F.template_crc(t), values=[])
+    alpha = F.Doc([F.Chunk("H", w=40, h=30), t, f])
+    doc = F.Doc([F.Chunk("H", w=40, h=30), t, f])
+    doc.grammar = 2
+    wire = F.encode(doc)
+    got = F.decode(wire)
+    ff = next(c for c in got if c.type == "F")
+    assert ff.tcrc == F.template_crc(t, version=2) != f.tcrc
+    assert bytes(render_png(got).get_data()) == bytes(render_png(F.decode(F.encode(alpha))).get_data())

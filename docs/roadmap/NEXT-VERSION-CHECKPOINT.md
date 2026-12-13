@@ -117,7 +117,7 @@ Source: draft [#79](https://github.com/mattdrum/Scribe/pull/79)
 
 ## Send/Reply follow-ups
 
-- Ship Answer CQ in a new starter-pack version and update the core to load it. Use it for a starter card addressed to CQ or with an empty contact callsign unless the station has set a CQ reply design.
+- Designer photo size presets: default ~1 KB AVIF (144x172), tiny ~400 B WebP (88x105), from the Dec 13 photo ladder test.
 - Update the starter cost generator to respect the published Starter-Pack wiki redirect so the pack check passes.
 - Send and reassemble multiple QR codes for cards larger than one 2,953-byte level-L code when the Rust core supports §17 sequences.
 - Add a “please repeat” reply listing the missing pieces of a partial receive.

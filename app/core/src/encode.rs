@@ -6,7 +6,7 @@
 use crate::decode::{code_of, EditorReader, Pen};
 use crate::read::{crc16, R};
 use crate::{hdr02, stx, v02_tables, v02_tables_ext};
-use serde_json::Value;
+use serde_json::{json, Value};
 
 const FILE_MAGIC: &[u8] = b"\x89SCRB\r\n\x1a";
 
@@ -1246,7 +1246,12 @@ pub fn encode_doc(doc: &Value) -> Result<Vec<u8>, String> {
 pub fn encode_doc_with_options(doc: &Value, options: EncoderOptions) -> Result<Vec<u8>, String> {
     let _author = crate::fuel::AuthorScope::enter();
     admit_author_value(doc)?;
-    encode_document(doc, options)
+    v02_tables_ext::take_use_alias();
+    let out = encode_document(doc, options);
+    if v02_tables_ext::take_use_alias() && doc["grammar"] == 2 {
+        return Err("USE id cannot be represented in grammar 2 without aliasing another symbol".into());
+    }
+    out
 }
 
 /// Serialize already-admitted, bounded expansion data using the caller's ledger.
@@ -1283,6 +1288,34 @@ fn encode_document(doc: &Value, options: EncoderOptions) -> Result<Vec<u8>, Stri
     }
     // A decoded T carries the checksum of its received payload. Canonical
     // spelling must never change which F records are admitted by the receiver.
+    // Authored F chunks carry the alpha template CRC; grammar 2 binds to the grammar-2 payload.
+    let rebound: Vec<Value>;
+    if v02 {
+        let mut owned = Vec::with_capacity(chunks.len());
+        for c in chunks {
+            let mut c = c.clone();
+            if c.get("type").and_then(Value::as_str) == Some("F") && c.get("received_tcrc").is_none() {
+                let tid = c.get("tid").and_then(Value::as_u64);
+                let t = chunks.iter().find(|t| {
+                    t.get("type").and_then(Value::as_str) == Some("T")
+                        && t.get("tid").and_then(Value::as_u64) == tid
+                        && t.get("received_tcrc").is_none()
+                });
+                if let Some(t) = t {
+                    let alpha = u64::from(crc16(&chunk_payload_for_grammar(t, None)?));
+                    let new = u64::from(crc16(&chunk_payload_for_grammar(t, Some(options))?));
+                    if c.get("tcrc").and_then(Value::as_u64) == Some(alpha) && new != alpha {
+                        if let Some(slot) = c.get_mut("tcrc") {
+                            *slot = json!(new);
+                        }
+                    }
+                }
+            }
+            owned.push(c);
+        }
+        rebound = owned;
+        chunks = rebound.as_slice();
+    }
     let bindings: std::collections::HashSet<_> = chunks.iter()
         .filter(|c| c["type"] == "F")
         .filter_map(|c| Some((c["tid"].as_u64()?,c["tcrc"].as_u64()?))).collect();

@@ -119,7 +119,7 @@ const TABLE_ERR: &str = "table work exceeds the per-stream limit";
 pub(crate) const MAX_TABLE_WORK: usize = 1 << 20;
 
 fn op_error(e: ReadError, v02: bool) -> DecErr {
-    if v02 && e.0.starts_with(UNKNOWN_OPCODE) { DecErr::Reject(e.0) } else { DecErr::Damaged(e.0) }
+    if v02 && (e.0.starts_with(UNKNOWN_OPCODE) || e.0.contains("without aliasing another symbol")) { DecErr::Reject(e.0) } else { DecErr::Damaged(e.0) }
 }
 
 fn unsigned_i64(v: u64) -> Result<i64, ReadError> {
@@ -1101,6 +1101,9 @@ impl OpReader<'_> {
                 let operand = r.u()?;
                 let global = page.checked_mul(128).and_then(|base| base.checked_add(operand))
                     .ok_or_else(|| ReadError(ARITH_ERR.into()))?;
+                if v02_tables_ext::unknown_wire_use_aliases(global) {
+                    return Err(ReadError(format!("USE id {global} cannot be represented in the alpha IR without aliasing another symbol")));
+                }
                 Value::from(v02_tables_ext::alpha_use_id(global))
             } else {
                 field_one(r, pen, f, self.version, self.skipped, self.table_work)?

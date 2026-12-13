@@ -869,7 +869,10 @@ def _decode_fields(name, fields, r, pen, version, skipped, table_work, page):
             g = 128 * page + r.u()
             if g >= 1 << 64:
                 raise DecodeArithmeticLimit("decoded arithmetic is outside supported bounds")
-            args.append(v02_ops.alpha_id(g))
+            a = v02_ops.alpha_id(g)
+            if a == g and (g in v02_tables.GLOBAL_OF_LEGACY or v02_tables.UNDEFINED_LO <= g < v02_tables.UNDEFINED_HI):
+                raise ScribeReject(f"USE id {g} cannot be represented in the alpha IR without aliasing another symbol")
+            args.append(a)
         elif f == "u":
             args.append(r.u())
         elif f == "s":

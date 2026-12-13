@@ -342,3 +342,16 @@ def test_grammar2_form_binding_uses_the_renumbered_template():
     ff = next(c for c in got if c.type == "F")
     assert ff.tcrc == F.template_crc(t, version=2) != f.tcrc
     assert bytes(render_png(got).get_data()) == bytes(render_png(F.decode(F.encode(alpha))).get_data())
+
+
+def test_grammar2_form_binding_follows_a_reused_template_id():
+    a = F.Chunk("T", tid=7, w=80, h=40, bg=0, ops=[("TSIZE", 12), ("MOVE", (2, 12)), ("TEXT", (2, 20), "A")])
+    b = F.Chunk("T", tid=7, w=80, h=40, bg=0, ops=[("TSIZE", 13), ("MOVE", (2, 12)), ("TEXT", (2, 20), "B")])
+    fa = F.Chunk("F", tid=7, tcrc=F.template_crc(a), values=[])
+    fb = F.Chunk("F", tid=7, tcrc=F.template_crc(b), values=[])
+    doc = F.Doc([F.Chunk("H", w=80, h=40), a, fa, b, fb])
+    doc.grammar = 2
+    got = F.decode(F.encode(doc))
+    fs = [c.tcrc for c in got if c.type == "F"]
+    assert fs == [F.template_crc(a, version=2), F.template_crc(b, version=2)]
+    assert F.template_crc(b) != F.template_crc(b, version=2)

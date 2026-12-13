@@ -1573,16 +1573,17 @@ def _bind02(chunks):
     templates = {}
     for c in chunks:
         if c.type == "T" and c.received_tcrc is None:
-            templates.setdefault(c.tid, c)
+            templates.setdefault(c.tid, []).append(c)
     out = []
     for c in chunks:
-        t = templates.get(c.tid) if c.type == "F" else None
-        if t is not None:
+        # A tid can be reused by a later T chunk, so match the template whose alpha CRC the F carries.
+        for t in templates.get(c.tid, []) if c.type == "F" else []:
             alpha = template_crc(t)
             new = template_crc(t, version=hdr02.GRAMMAR)
             if c.tcrc == alpha and new != alpha:
                 c = copy.copy(c)
                 c.tcrc = new
+                break
         out.append(c)
     return out
 

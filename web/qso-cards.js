@@ -113,6 +113,8 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
     const bytes = api.starter_card(JSON.stringify({...spec, slots, by_ref: !expanded}));
     const doc = JSON.parse(api.decode_json(bytes));
     if (libraryHeader) Object.assign(doc, structuredClone(libraryHeader));
+    // Regeneration writes an alpha starter card; keep a received grammar-2 canvas palette in its header.
+    if (kept.palette) { const h = doc.chunks.find(c => c.type === "H"); if (h && !h.ops.length) h.ops = structuredClone(kept.palette); }
     // Edits to a filled card keep its reply link and author.
     doc.caps |= kept.caps;
     doc.chunks.splice(1, 0, ...structuredClone(kept.before));
@@ -190,7 +192,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
     const refAt = doc ? doc.chunks.findIndex(c => c.type === "x" && c.ext_id === 67) : -1;
     const rest = doc ? doc.chunks.slice(refAt + 1) : [];
     additions = rest.filter(c => c.type === "D");
-    kept = carriedRecords ?? {caps: (doc?.caps ?? 0) & (32 | 16384), before: doc ? doc.chunks.slice(doc.canvas ? 0 : 1, refAt) : [], after: rest.filter(c => c.type !== "D")};
+    kept = carriedRecords ?? {caps: (doc?.caps ?? 0) & (32 | 16384), palette: doc?.canvas?.ops?.length ? doc.canvas.ops : undefined, before: doc ? doc.chunks.slice(doc.canvas ? 0 : 1, refAt) : [], after: rest.filter(c => c.type !== "D")};
     libraryHeader = doc && {libset: doc.libset, libs: doc.libs, caps: doc.caps};
     cost = document.createElement("output"); cost.id = "template-cost"; form.append(cost);
     const titles = { call: "Your callsign", their_call: "Contact callsign", rst_s: "Signal report sent", rst_r: "Signal report received" };
@@ -212,8 +214,8 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
     accent.type = "color";
     setAccent = () => { accent.value = spec.overrides.accent || palette.themes.find(t => t.id === (spec.theme ?? layout.default_theme)).accent; };
     setAccent();
-    accent.oninput = () => { spec.overrides.accent = accent.value; update(); };
-    button("Use theme accent", () => { delete spec.overrides.accent; setAccent(); update(); });
+    accent.oninput = () => { if (kept) kept.palette = undefined; spec.overrides.accent = accent.value; update(); };
+    button("Use theme accent", () => { if (kept) kept.palette = undefined; delete spec.overrides.accent; setAccent(); update(); });
     const symbol = field("Library symbol", document.createElement("select"));
     for (const [id, name] of LIB2) symbol.add(new Option(name, id));
     const stroke = field("Symbol color", document.createElement("select"));
@@ -247,6 +249,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
     start(design, theme, change = false) {
       if (change && spec && layout.id === design.id) {
         if (theme !== (spec.theme ?? layout.default_theme)) {
+          if (kept) kept.palette = undefined;
           setTheme(theme);
           setAccent();
           update();
@@ -258,7 +261,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
       const carriedSlots = change && spec ? Object.fromEntries(
         design.slots.filter(name => name in spec.slots).map(name => [name, spec.slots[name]])
       ) : null;
-      choose(design, { theme, carriedSlots, carriedRecords: change && (kept?.before.length || kept?.after.length) ? kept : undefined });
+      choose(design, { theme, carriedSlots, carriedRecords: change && (kept?.before.length || kept?.after.length) ? { ...kept, palette: undefined } : undefined });
     },
     focusField(target) {
       const text = target.closest("text")?.textContent ?? target.closest("path")?.querySelector("title")?.textContent;

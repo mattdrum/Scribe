@@ -143,7 +143,8 @@ function refreshTemplates02(codec, doc, draft) {
   for (const [j, c] of draft.chunks.entries()) {
     if (c.type !== "T") continue;
     const before = doc.chunks[mapping[j]];
-    if (before && same(before, c)) continue;
+    // Even a logically unchanged T can re-encode with a different spelling (fused opcodes),
+    // so always refresh its checksum; an identical re-encoding keeps the same value.
     const one = codec.encode({ ...draft, chunks: [c] });
     const prev = before?.tcrc;
     c.tcrc = crc16(framePayload(one.subarray(codec.account(one).header_bytes), draft.nocrc === true));

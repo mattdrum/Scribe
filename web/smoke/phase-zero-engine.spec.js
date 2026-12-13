@@ -204,3 +204,47 @@ test("editing a grammar-2 starter card keeps a reply reference placed before the
   }, saved);
   expect(refs).toEqual(["0001020304"]);
 });
+
+test("an unrelated edit refreshes a grammar-2 template stored with unfused opcodes", () => {
+  execFileSync(process.execPath, [
+    "--input-type=module",
+    "-e",
+    "import assert from 'node:assert/strict';" +
+      "import { DocumentSession } from './app/web/document-session.mjs';" +
+      "import { codecs } from './docs/editor/audit-scripts/codecs.mjs';" +
+      "const c = codecs.App;" +
+      "const s = new DocumentSession(c, Uint8Array.from(Buffer.from('89534352420d0a1a120354bd0301800580040020100b1d5120115b2a8622120000800a8008020011ff122113ffffff602114ffffff002315e807dc01dc01020014ff152016ffd23f2017ff6b35221800b401009003020017ff1820193ec1d3211affffff30211b00000080211cffffffc0211dffffffa01013110034000080058004101636e807dc01dc011000111a120640e707fc0247283b283c4a20500050005000500050005000500050005000500050005000500050005000500050021117120340cf0a2447282428234a2050005000500050005000500050005000500050005000500050005000500050005002101b1102120559830caf0193041510001117120659802810ae0512121c1701186419011a1c60a7048d030a4e3053494d12181a196007070a4e3053494d1205170018141a026000602b3d139575d3d22f3541c8745f4fdff76e77fc9ec966101d11021203180c639b04dc01010602226496013c50463210544f20524144494f084441544506555443064d487a084d4f44450652535401030507090b12051709181a1a17609c04f00125617164a086d23de92fe1c6ec5f8c037645f812021700180919021a1e60d8043c215c438e3362848b74d3c4d3abb9c89580', 'hex')));" +
+      "const draft = structuredClone(s.model);" +
+      "draft.chunks.push({ type: 'D', pass: 0, ops: [['RECT', [0, 0], 10, 10]] });" +
+      "s.update(draft, { confirmEdit: () => true });" +
+      "assert.equal(s.model.chunks.length, 2);",
+  ], { cwd: root });
+});
+
+test("editing a grammar-2 starter card keeps its custom canvas palette", async ({ page }) => {
+  await page.goto("/");
+  const card = await page.evaluate(async () => {
+    const api = await (await import("/core.js")).loadCore();
+    const doc = JSON.parse(api.decode_json(api.starter_card(JSON.stringify({ template: 2, by_ref: true, slots: { call: "W1AW", their_call: "K2XYZ" } }))));
+    const [h, ...rest] = doc.chunks;
+    const palette = [["COLOR", 60, 1, 2, 3]];
+    Object.assign(doc, { grammar: 2, canvas: { w: h.w, h: h.h, bg: h.bg, npal: 0, ops: palette },
+      chunks: [...rest, { type: "D", pass: 0, ops: [["FILL", 61], ["RECT", [10, 10], 20, 20]] }] });
+    return [...api.encode(JSON.stringify(doc))];
+  });
+  await page.locator("#file").setInputFiles({ name: "contact.sbrd", mimeType: "application/octet-stream", buffer: Buffer.from(card) });
+  const call = page.getByLabel("Your callsign", { exact: true });
+  await expect(call).toBeVisible();
+  await call.fill("W1NEW");
+  await call.press("Tab");
+  const next = page.waitForEvent("download");
+  await page.locator("#save").click();
+  const saved = [...readFileSync(await (await next).path())];
+  const kept = await page.evaluate(async (bytes) => {
+    const api = await (await import("/core.js")).loadCore();
+    const doc = JSON.parse(api.decode_json(Uint8Array.from(bytes)));
+    const ops = [...(doc.canvas?.ops || []), ...doc.chunks.filter((c) => c.type === "H").flatMap((c) => c.ops)];
+    return ops.some((op) => JSON.stringify(op) === JSON.stringify(["COLOR", 60, 1, 2, 3]));
+  }, saved);
+  expect(kept).toBe(true);
+});

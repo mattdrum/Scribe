@@ -317,6 +317,72 @@ pub fn inspection_json(bytes: &[u8], complete: bool) -> Value {
     }
 }
 
+fn meta_author(chunks: &[Value]) -> Option<&str> {
+    for chunk in chunks.iter().filter(|c| c["type"] == "r") {
+        for op in chunk["ops"].as_array()?.iter().filter(|op| op[0] == "META") {
+            // META AUTHOR is string key 1, encoded as (1 << 1) | 1.
+            for row in op[1].as_array()? {
+                if row[0] == 3 {
+                    if let Some(author) = row[1].as_str().map(str::trim).filter(|s| !s.is_empty()) {
+                        return Some(author);
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+fn starter_call(chunks: &[Value]) -> Option<String> {
+    let reference = chunks.iter().find(|c| c["type"] == "x" && c["ext_id"] == 67)?;
+    let card = crate::starter::read_card(reference["data"]["$hex"].as_str()?).ok()?;
+    let call = card["slots"]["call"].as_str()?.trim();
+    (!call.is_empty()).then(|| call.to_owned())
+}
+
+fn plain_callsign(sender: &str) -> bool {
+    sender.len() >= 3
+        && sender.bytes().any(|b| b.is_ascii_digit())
+        && sender.bytes().any(|b| b.is_ascii_alphabetic())
+        && sender.split('/').all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_alphanumeric()))
+}
+
+/// Identify a complete received card and encode a single reply REF entry for it.
+pub fn reply_info_json(bytes: &[u8]) -> Value {
+    let _scope = fuel::Scope::enter();
+    let error = |message: String| json!({
+        "id": null, "digest": null, "sender": null, "sender_source": null,
+        "reply_ref": null, "error": message,
+    });
+    let info = match inspect(bytes, true) {
+        Ok(info) => info,
+        Err(err) => return error(err.to_string()),
+    };
+    let doc = match crate::decode(bytes, crate::Policy::BestEffort) {
+        Ok(doc) => doc,
+        Err(err) => return error(err.to_string()),
+    };
+    let chunks = doc.value["chunks"].as_array().expect("decoded chunk list");
+    let (sender, source) = meta_author(chunks).map(|s| (s.to_owned(), "meta"))
+        .or_else(|| starter_call(chunks).map(|s| (s, "starter"))).unzip();
+    if fuel::denied() || !fuel::charge(sender.as_ref().map_or(0, |s| s.len().saturating_mul(6))) {
+        return error(fuel::EXHAUSTED.into());
+    }
+    let origin = sender.as_deref().filter(|s| plain_callsign(s));
+    let id = &info.digest[..4];
+    let mut entry = crate::encode::W::new();
+    entry.u8(if origin.is_some() { 4 } else { 0 });
+    entry.raw(id);
+    if let Some(call) = origin {
+        entry.u(call.len() as u64);
+        entry.raw(call.to_ascii_uppercase().as_bytes());
+    }
+    json!({
+        "id": hex_encode(id), "digest": hex_encode(&info.digest), "sender": sender,
+        "sender_source": source, "reply_ref": hex_encode(&entry.b), "error": null,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -327,6 +393,85 @@ mod tests {
         raw.extend_from_slice(body);
         let checksum = crc16(&raw[start..]);
         raw.extend_from_slice(&checksum.to_be_bytes());
+    }
+
+    fn add_author(card: &mut Vec<u8>, author: &str) {
+        let mut body = crate::encode::W::new();
+        body.raw(&[0xa0, 1, 3]); // META with one AUTHOR row
+        body.tstr(author);
+        push_short_frame(card, b'r', &body.b);
+    }
+
+    fn parsed_reply(info: &Value) -> Reference {
+        let _scope = fuel::Scope::enter();
+        let hex = info["reply_ref"].as_str().unwrap();
+        let bytes: Vec<_> = (0..hex.len()).step_by(2)
+            .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
+        let mut entries = Vec::new();
+        assert!(read_entries(&bytes, &mut entries));
+        assert_eq!(entries.len(), 1);
+        entries.pop().unwrap()
+    }
+
+    #[test]
+    fn reply_to_meta_author() {
+        let mut card = vec![1, 0, 1];
+        add_author(&mut card, " K2XYZ ");
+        let info = reply_info_json(&card);
+        let inspection = inspection_json(&card, true);
+        assert_eq!(info["error"], Value::Null);
+        assert_eq!(info["id"], inspection["id4"]);
+        assert_eq!(info["digest"], inspection["digest"]);
+        assert_eq!(info["sender"], "K2XYZ");
+        assert_eq!(info["sender_source"], "meta");
+        let entry = parsed_reply(&info);
+        assert_eq!(entry.relation, 0);
+        assert_eq!(hex_encode(&entry.target), info["id"]);
+        assert_eq!(entry.origin.as_deref(), Some("K2XYZ"));
+        assert_eq!(entry.selector_kind, None);
+    }
+
+    #[test]
+    fn reply_to_starter_with_meta_fallback_precedence() {
+        let mut card = crate::starter::card(&json!({
+            "template": 1, "slots": {"call": "W1AW"}, "by_ref": true,
+        })).unwrap();
+        let info = reply_info_json(&card);
+        assert_eq!(info["sender"], "W1AW");
+        assert_eq!(info["sender_source"], "starter");
+        assert_eq!(parsed_reply(&info).origin.as_deref(), Some("W1AW"));
+        add_author(&mut card, "   ");
+        assert_eq!(reply_info_json(&card)["sender"], "W1AW");
+        add_author(&mut card, "k2xyz/p");
+        let info = reply_info_json(&card);
+        assert_eq!(info["sender"], "k2xyz/p");
+        assert_eq!(info["sender_source"], "meta");
+        assert_eq!(parsed_reply(&info).origin.as_deref(), Some("K2XYZ/P"));
+    }
+
+    #[test]
+    fn reply_without_origin_matches_reply4() {
+        let mut card = vec![1, 0, 1];
+        push_short_frame(&mut card, b'H', &[32, 24, 2]);
+        let info = reply_info_json(&card);
+        assert!(info["sender"].is_null() && info["sender_source"].is_null());
+        assert_eq!(parsed_reply(&info).origin, None);
+        assert_eq!(info["reply_ref"], inspection_json(&card, true)["reply4"]);
+        add_author(&mut card, "Field Day Club");
+        let info = reply_info_json(&card);
+        assert_eq!(info["sender"], "Field Day Club");
+        assert_eq!(info["reply_ref"], inspection_json(&card, true)["reply4"]);
+    }
+
+    #[test]
+    fn reply_to_truncated_card_returns_only_error() {
+        let card = [1, 0, 1, b'H', 3, 32];
+        let error = inspection_json(&card, true)["error"].clone();
+        assert!(error.is_string());
+        assert_eq!(reply_info_json(&card), json!({
+            "id": null, "digest": null, "sender": null, "sender_source": null,
+            "reply_ref": null, "error": error,
+        }));
     }
 
     #[test]

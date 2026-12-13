@@ -23,8 +23,8 @@ def cli(program, *args):
     return subprocess.run([python, TOOL / program, *args], capture_output=True, text=True, cwd=ROOT)
 
 
-def signed(key):
-    prefix = F.encode(F.Doc([H, D]))
+def signed(key, chunks=(H, D)):
+    prefix = F.encode(F.Doc(chunks))
     op = records.sign_stream(prefix, key, "K2XYZ", full_key=True)
     return F.as_file(prefix + F.frame_chunk(F.Chunk("r", ops=[op])))
 
@@ -168,6 +168,76 @@ def test_owner_resign(tmp_path, pem):
     assert src.read_bytes() == original
 
 
+def linked_cards():
+    meta = ("META", records.kv(records.META, TITLE="Logbook"))
+    parent = F.encode([H, F.Chunk("r", ops=[meta])])
+    template = F.Chunk("T", tid=7, w=48, h=32, bg=1,
+                       ops=[("FONT", 0), ("TSIZE", 8), ("FIELD", (0, 16), 0)])
+    fill = F.Chunk("F", tid=7, tcrc=F.template_crc(template), values=["W1AW"])
+    return parent, F.encode([template]), fill
+
+
+def check_links(child, parent, template):
+    doc = F.decode(child)
+    assert refs.refs_of(doc)[0].id == refs.message_id(parent)
+    fill = next(c for c in doc if c.type == "F")
+    assert fill.tcrc == F.decode(template)[0].received_tcrc
+
+
+def test_resign_with_unsigned_dependencies(tmp_path):
+    parent, template, fill = linked_cards()
+    key = Ed25519PrivateKey.generate()
+    private = tmp_path / "key"
+    private.write_bytes(key.private_bytes_raw())
+    child = signed(key, [H, refs.ref_chunk([refs.make_ref(parent, "reply")]), fill])
+    paths = [tmp_path / f"{name}.sbrd" for name in ("child", "parent", "template")]
+    for path, raw in zip(paths, (child, parent, template), strict=True):
+        path.write_bytes(raw)
+    out = tmp_path / "out"
+    run = cli("resign.py", "--key", private, *paths, "--out", out)
+    assert run.returncode == 0, run.stdout + run.stderr
+    child, parent, template = [(out / p.name).read_bytes() for p in paths]
+    check_signed(child, key)
+    check_links(child, parent, template)
+    for wire in (parent, template):
+        doc = F.decode(wire)
+        assert doc.grammar == 2
+        assert not any(op[0] == "SIG" for c in doc for op in c.ops)
+
+
+@pytest.mark.parametrize("child_status", ["pass", "fail", "needs-owner-resign", "skip-invalid"])
+def test_in_place_dependency_groups(tmp_path, child_status):
+    parent, template, fill = linked_cards()
+    target = refs.sel_records(0) if child_status == "fail" else None
+    chunks = [H, refs.ref_chunk([refs.make_ref(parent, "reply", target=target)]), fill]
+    child = (signed(Ed25519PrivateKey.generate(), chunks) if child_status == "needs-owner-resign"
+             else F.encode(chunks))
+    if child_status == "skip-invalid":
+        child += b"D"  # Incomplete trailing frame after both dependency links.
+    originals = {"child": child, "parent": parent, "template": template, "independent": F.encode([H, D])}
+    paths = {name: tmp_path / f"{name}.sbrd" for name in originals}
+    for name, path in paths.items():
+        path.write_bytes(originals[name])
+    report = tmp_path / "report.json"
+    run = cli("migrate.py", tmp_path, "--in-place", "--report", report)
+    assert run.returncode == int(child_status == "fail"), run.stdout + run.stderr
+    result = json.loads(report.read_text())
+    assert result["cards"][str(paths["child"])]["status"] == child_status
+    assert F.decode(paths["independent"].read_bytes()).grammar == 2
+    if child_status == "pass":
+        assert result["counts"]["pass"] == 4 and result["counts"]["held"] == 0
+        assert all(F.decode(path.read_bytes()).grammar == 2 for path in paths.values())
+        check_links(*(paths[k].read_bytes() for k in ("child", "parent", "template")))
+    else:
+        assert result["counts"]["held"] == 2 and result["counts"]["pass"] == 1
+        for name in ("child", "parent", "template"):
+            assert paths[name].read_bytes() == originals[name]
+        for name in ("parent", "template"):
+            row = result["cards"][str(paths[name])]
+            assert row["status"] == "held"
+            assert any(str(paths["child"]) in note for note in row["notes"])
+
+
 def test_dry_run(tmp_path):
     sample = ROOT / "scribe/samples/qsl.sbrd"
     schematic = ROOT / "scribe/samples/schematic/opamp_filter_schem_netlist.sbrd"
@@ -195,6 +265,9 @@ def test_in_place_preserves_owner_and_failed_inputs(tmp_path):
     owner, damaged, plain = [src / (n + ".sbrd") for n in ("owner", "damaged", "plain")]
     original = signed(Ed25519PrivateKey.generate())
     owner.write_bytes(original)
+    reply = src / "reply.sbrd"
+    reply_bytes = F.encode([H, refs.ref_chunk([refs.make_ref(original, "reply")])])
+    reply.write_bytes(reply_bytes)
     # Valid CRC but a different signed prefix. Never re-sign it with the demo key.
     demo = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
     sig = F.decode(signed(demo))[-1]
@@ -206,6 +279,9 @@ def test_in_place_preserves_owner_and_failed_inputs(tmp_path):
     assert run.returncode == 1
     result = json.loads(report.read_text())
     assert result["counts"]["needs-owner-resign"] == result["counts"]["fail"] == result["counts"]["pass"] == 1
+    assert result["counts"]["held"] == 1
+    assert result["cards"][str(reply)]["status"] == "held"
+    assert reply.read_bytes() == reply_bytes
     assert F.decode(plain.read_bytes()).grammar == 2
     assert damaged.read_bytes() == bad
     assert owner.read_bytes() == original

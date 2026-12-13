@@ -22,7 +22,7 @@ from scribe import format as F, hdr02, records, refs, tiles
 from verify import checker, verify
 
 DEMO = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
-CLASSES = ("pass", "fail", "skip-invalid", "already-0.2", "needs-owner-resign")
+CLASSES = ("pass", "held", "fail", "skip-invalid", "already-0.2", "needs-owner-resign")
 ROLES = {"TITLE": "subject", "AUTHOR": "from", "CREATED": "time"}
 FIXTURES = ("conformance/invalid", "conformance/truncated", "app/core/tests/fuzz_regressions")
 
@@ -145,7 +145,7 @@ def rewrite_refs(data, lookup):
     return bytes(out.b)
 
 
-@dataclass
+@dataclass(eq=False)
 class Card:
     path: Path
     raw: bytes = b""
@@ -187,6 +187,8 @@ class Batch:
     def index(self, card):
         if any(card.path.is_relative_to(ROOT / sub) for sub in FIXTURES):
             card.row.update(status="skip-invalid", reason="deliberate decoder fixture")
+            if self.in_place:
+                card.raw = card.path.read_bytes()
             return
         card.raw = card.path.read_bytes()
         try:
@@ -246,7 +248,7 @@ class Batch:
         resolutions = set()
         for parent in parents:
             self.convert(parent)
-            if not self.available(parent):
+            if parent.wire is None:
                 raise ValueError(f"parent failed verification: {parent.path}")
             first = parent.remap_records(target) if target is not None else None
             resolutions.add((refs.message_id(parent.wire, len(old)), first))
@@ -275,11 +277,6 @@ class Batch:
             remapped += old.target != new.target
         return remapped
 
-    def available(self, card):
-        return card.wire is not None and (
-            card.row["status"] == "pass" or not self.in_place
-        )
-
     def resolve_template(self, card, old):
         pair = self.templates.get(old)
         if pair is False:
@@ -293,7 +290,7 @@ class Batch:
         for provider in providers:
             if provider.path not in self.active:
                 self.convert(provider)
-                if self.available(provider):
+                if provider.wire is not None:
                     return pair
         raise ValueError(f"no verified template provider for {old}")
 
@@ -306,9 +303,7 @@ class Batch:
         try:
             self._convert(card)
             dest = self.destinations.get(card.path)
-            if dest is not None and self.available(card):
-                if dest == card.path and card.path.read_bytes() != card.raw:
-                    raise ValueError("input changed during verification")
+            if not self.in_place and dest is not None:
                 publish(dest, card.wire, card.path.stat().st_mode & 0o777)
         except Exception as error:
             card.wire = None
@@ -364,8 +359,6 @@ class Batch:
                     next_record += 1
                     ops.append(op)
                 c.ops = ops
-        if self.key and not signatures:
-            raise ValueError("no alpha signature verified with the supplied key")
         if msg:
             if any(start <= max(moved_at) for _, _, start in signatures):
                 raise ValueError("design question: moving unsigned META would extend signature coverage")
@@ -429,6 +422,88 @@ def publish(path, data, mode=None):
             tmp.unlink(missing_ok=True)
 
 
+def dependency_groups(cards):
+    # Index the original inputs independently of how far each conversion got.
+    # A skipped card can still contain intact references or template chunks.
+    providers, users = defaultdict(set), defaultdict(set)
+    for card in cards:
+        try:
+            digest = refs.full_digest(card.raw)
+        except ValueError:
+            pass  # Incomplete streams have no message ID.
+        else:
+            for size in refs.ID_LENS:
+                providers[digest[:size]].add(card)
+        doc = card.doc
+        if doc is None:
+            try:
+                doc = F.decode(card.raw, policy="best-effort")
+            except ValueError:
+                continue
+        for ref in refs.refs_of(doc):
+            users[ref.id].add(card)
+        for chunk in doc:
+            if chunk.type == "T":
+                providers[binding(chunk)].add(card)
+            elif chunk.type == "F":
+                users[chunk.tid, chunk.tcrc].add(card)
+
+    neighbors = defaultdict(set)
+    for link, consumers in users.items():
+        if link in providers:
+            # All matches form one component, including duplicate providers.
+            anchor = next(iter(providers[link]))
+            for member in consumers | providers[link]:
+                neighbors[anchor].add(member)
+                neighbors[member].add(anchor)
+    seen = set()
+    for card in cards:
+        if card in seen:
+            continue
+        group, pending = [], [card]
+        seen.add(card)
+        while pending:
+            member = pending.pop()
+            group.append(member)
+            for neighbor in neighbors[member] - seen:
+                seen.add(neighbor)
+                pending.append(neighbor)
+        yield sorted(group, key=lambda member: member.path)
+
+
+def publish_group(group, destinations):
+    blocker = next((c for c in group if c.row["status"] != "pass"), None)
+    if blocker is None:
+        originals, modes, written = {}, {}, []
+        try:
+            for card in group:
+                dest = destinations[card.path]
+                modes[dest] = card.path.stat().st_mode & 0o777
+                if dest == card.path:
+                    if dest.read_bytes() != card.raw:
+                        raise ValueError("input changed during verification")
+                    originals[dest] = card.raw, modes[dest]
+                elif dest.exists():
+                    originals[dest] = dest.read_bytes(), dest.stat().st_mode & 0o777
+            for card in group:
+                dest = destinations[card.path]
+                publish(dest, card.wire, modes[dest])
+                written.append(dest)
+            return
+        except (ValueError, OSError) as error:
+            blocker = card
+            blocker.row.update(status="fail", reason=str(error))
+            for dest in reversed(written):
+                if dest in originals:
+                    publish(dest, *originals[dest])
+                else:
+                    dest.unlink()
+    for card in group:
+        if card.row["status"] == "pass":
+            card.row["status"] = "held"
+            card.note(f"held: group not fully verified ({display(blocker.path)})")
+
+
 def run(paths, out=None, in_place=False, report=None, key=None, protected=()):
     files = inputs(paths)
     if set(files).intersection(protected):
@@ -466,6 +541,9 @@ def run(paths, out=None, in_place=False, report=None, key=None, protected=()):
             c.row["reason"] = str(error) or type(error).__name__
     for c in cards:
         batch.convert(c)
+    if in_place:
+        for group in dependency_groups(cards):
+            publish_group(group, destinations)
     rows = {display(c.path): c.row for c in cards}
     counts = Counter(row["status"] for row in rows.values())
     kept = sum((row["meta_kept"] for row in rows.values()), Counter())

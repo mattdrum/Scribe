@@ -426,6 +426,20 @@ class Interpreter:
         self._render_template_crcs[tid] = (template, crc)
         return crc
 
+    def _form_binding_matches(self, c, t):
+        crc = self._form_template_crc(c.tid, t)
+        if crc == c.tcrc:
+            return True
+        # An authored grammar-2 document still carries alpha bindings until it is serialized.
+        if crc is None or getattr(self, "_grammar", None) != hdr02.GRAMMAR or t.received_tcrc is not None:
+            return False
+        try:
+            return F.template_crc(t, fuel=self.budget.fuel) == c.tcrc
+        except (ValueError, TypeError, IndexError, ArithmeticError, KeyError, AssertionError) as error:
+            if isinstance(error, F.ReceiveWorkLimit):
+                raise
+            return False
+
     # document --------------------------------------------------------------
     def run(self, doc):
         self._render_active = True
@@ -530,7 +544,7 @@ class Interpreter:
                         t = self.templates.get(c.tid)
                     if t is not None:
                         self.budget.fuel.charge(1)
-                    if t is None or t.tid != c.tid or self._form_template_crc(c.tid, t) != c.tcrc:
+                    if t is None or t.tid != c.tid or not self._form_binding_matches(c, t):
                         self._form_template_mismatch = True
                         if FORM_TEMPLATE_MISMATCH not in self.incomplete:
                             self.incomplete.append(FORM_TEMPLATE_MISMATCH)

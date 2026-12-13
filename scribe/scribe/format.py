@@ -886,6 +886,8 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                 args[0] = v02_tables.LEGACY_OF_GLOBAL[global_id]
             elif v02_tables.UNDEFINED_LO <= legacy_id < v02_tables.UNDEFINED_HI:
                 args[0] = legacy_id
+            elif global_id in v02_tables.GLOBAL_OF_LEGACY or v02_tables.UNDEFINED_LO <= global_id < v02_tables.UNDEFINED_HI:
+                raise ScribeReject(f"USE id {global_id} cannot be represented in the alpha IR without aliasing another symbol")
         if name == "TIMELINE" and _timeline_ms(args[0]) is None:
             raise DecodeArithmeticLimit("decoded arithmetic is outside supported bounds")
         if name == "SHIFT":

@@ -119,7 +119,7 @@ const TABLE_ERR: &str = "table work exceeds the per-stream limit";
 pub(crate) const MAX_TABLE_WORK: usize = 1 << 20;
 
 fn op_error(e: ReadError, v02: bool) -> DecErr {
-    if v02 && e.0.starts_with(UNKNOWN_OPCODE) { DecErr::Reject(e.0) } else { DecErr::Damaged(e.0) }
+    if v02 && (e.0.starts_with(UNKNOWN_OPCODE) || e.0.contains("without aliasing another symbol")) { DecErr::Reject(e.0) } else { DecErr::Damaged(e.0) }
 }
 
 fn unsigned_i64(v: u64) -> Result<i64, ReadError> {
@@ -1058,7 +1058,13 @@ fn decode_step(r: &mut R, end: usize, version: u8, pen: &mut Pen, skipped: &mut 
         let mut args = Vec::with_capacity(crate::read::cap(fields.len()));
         for (index, f) in fields.iter().enumerate() {
             let arg = if v02 && name == "USE" && index == 0 {
-                Value::from(v02_tables_ext::alpha_use_id(r.u()?))
+                {
+                    let wire = r.u()?;
+                    if v02_tables_ext::unknown_wire_use_aliases(wire) {
+                        return Err(ReadError(format!("USE id {wire} cannot be represented in the alpha IR without aliasing another symbol")));
+                    }
+                    Value::from(v02_tables_ext::alpha_use_id(wire))
+                }
             } else {
                 field_one(r, pen, f, version, skipped, table_work)?
             };

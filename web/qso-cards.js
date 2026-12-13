@@ -1,4 +1,5 @@
 import { airtime, LIB2, declareSymbolLibrary, objectOps } from "./model.js";
+import { emptyRequired, requiredFields } from "./send-check.mjs";
 
 const families = {classic:"Classic QSL", minimal:"Minimal QSL", contest:"Contest", pota:"Parks on the Air",
   sota:"Summits on the Air", dx:"DX", sat:"Satellite", holiday:"Holiday", swl:"Shortwave listener",
@@ -237,6 +238,16 @@ export function qsoCards(api, { display, unlock, blank, openSession, currentSess
   return {
     close,
     get active() { return !!spec; },
+    missing() {
+      if (!spec) return [];
+      const names = new Map([...fields].map(([name, input]) => [input, name]));
+      const required = requiredFields({ kind: "template", slots: layout.slots });
+      const missing = emptyRequired(
+        [...form.querySelectorAll("input")].map(input => ({ name: names.get(input), value: input.value })),
+        required,
+      );
+      return missing.map(name => fields.get(name));
+    },
     restore(doc) {
       const [head, ref, ...rest] = doc.chunks;
       if (doc.form !== "file" || head?.type !== "H" || head.ops.length || ref?.type !== "x" || ref.ext_id !== 67 ||

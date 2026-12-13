@@ -38,7 +38,7 @@ export function bindFormEntry(host, { model, info, commit, onClose, intro }) {
   dialog.className = "form-paper form-entry";
   if (onClose) dialog.addEventListener("close", onClose);
   document.body.append(dialog);
-  host.onclick = () => {
+  function open({ index: selected, field, modal = true } = {}) {
     try {
       dictionary ??= codec.dictionary();
       const doc = model();
@@ -62,6 +62,7 @@ export function bindFormEntry(host, { model, info, commit, onClose, intro }) {
           new Option("New " + f.code + " · " + f.title, "new-" + f.id),
         ),
       );
+      if (selected !== undefined) picker.value = String(selected);
       const body = elem("div"),
         message = elem("p");
       message.setAttribute("role", "status");
@@ -149,11 +150,12 @@ export function bindFormEntry(host, { model, info, commit, onClose, intro }) {
           label.append(box);
           return label;
         }
+        let target;
         for (const f of schema.fields) {
           if (f.type !== "table") {
-            body.append(
-              input(f, answers.get(f.id), (v) => writeAnswer(f.id, v)),
-            );
+            const label = input(f, answers.get(f.id), (v) => writeAnswer(f.id, v));
+            body.append(label);
+            if (index === selected && f.key === field) target = label.querySelector("input, textarea");
             continue;
           }
           const group = elem("fieldset");
@@ -233,11 +235,15 @@ export function bindFormEntry(host, { model, info, commit, onClose, intro }) {
           );
           body.append(group);
         }
-
+        return target;
       }
       picker.onchange = render;
-      render();
-      dialog.showModal();
+      const target = render();
+      if (!dialog.open) {
+        if (modal) dialog.showModal();
+        else dialog.show();
+      }
+      return target;
     } catch (e) {
       dialog.replaceChildren(
         elem("p", e.message),
@@ -245,5 +251,7 @@ export function bindFormEntry(host, { model, info, commit, onClose, intro }) {
       );
       dialog.showModal();
     }
-  };
+  }
+  host.onclick = () => open();
+  return open;
 }

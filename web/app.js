@@ -5,6 +5,7 @@ import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
 import { measureProjections, sampleTrack } from "./model.js";
 import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
+import { formRecordCodec, formRevision } from "./form-record.mjs";
 import { DocumentSession } from "./document-session.mjs";
 import {drawingText, reviewTransmission, showDrawingText} from "./send-review.mjs";
 import {createMonitor} from "./quill-monitor.mjs";
@@ -12,6 +13,7 @@ import {replaySession} from "./quill-replay.mjs";
 import { circuitEditor, editComponent } from "./circuit-editor.js";
 import { schematicRows, placeSchematics, partAt, describePart } from "./schematic-inspector.js";
 import { stampAuthor } from "./reply-builder.mjs";
+import { emptyRequired, requiredFields } from "./send-check.mjs";
 import { radioControls } from "./radio/receiver.js";
 import { qsoCards } from "./qso-cards.js";
 import { bindStation, station } from "./station.mjs";
@@ -627,6 +629,17 @@ function updateFileActions() {
   $("export-gif").disabled = !valid || !state.view?.timeline?.duration_ms || exporting;
   $("export-webm").disabled = $("export-gif").disabled || !webmType();
   updateRadio?.();
+}
+function clearNeedsValue({ currentTarget: field }) {
+  if (!field.value.trim()) return;
+  field.removeAttribute("aria-invalid");
+  field.classList.remove("needs-value");
+  field.removeEventListener("input", clearNeedsValue);
+}
+function markNeedsValue(field) {
+  field.setAttribute("aria-invalid", "true");
+  field.classList.add("needs-value");
+  field.addEventListener("input", clearNeedsValue);
 }
 function updateCommands() {
   // The animation Preview lock disables #mode; redraws must not switch it back on.
@@ -5986,8 +5999,10 @@ async function main() {
       highlightObject($("picture").querySelector("svg"), receiver(bytes, time).svg);
     },
   });
-  bindFormEntry($("fill-form"),{
-    model:()=>state.doc,info:raw=>JSON.parse(state.api.form_info(raw)),
+  const formInfo = raw => JSON.parse(state.api.form_info(raw));
+  const formCodec = formRecordCodec(formInfo);
+  const openFormEntry = bindFormEntry($("fill-form"),{
+    model:()=>state.doc,info:formInfo,
     onClose() {
       if (cardForm.active) { cardForm.close(); refresh(); }
       showTools(false);
@@ -5998,7 +6013,6 @@ async function main() {
       return refresh("Applied form data.");
     }
   });
-  const icsForm = $("fill-form").onclick;
   $("fill-form").onclick = ev => {
     // A templated QSL card's own fields live in the card form, not in an ICS record.
     if (cardForm?.active) {
@@ -6011,7 +6025,7 @@ async function main() {
       $("qso-form").querySelector("input, select, textarea")?.focus();
       return;
     }
-    icsForm?.(ev);
+    openFormEntry();
   };
 
   circuit = circuitEditor(state, {
@@ -6061,15 +6075,48 @@ async function main() {
     panel.scrollIntoView({block: "start"});
   };
   $("quill-chat-panel").append(monitor.panel);
+  const sendCard = $("send-card"), radioCall = $("radio-call");
   updateRadio = radioControls({
+    sendCard,
     canSend: () => admitted && fieldsValid,
     review: details => review({...details, sourceName: $("name").textContent}),
     getBytes() {
       if ($("save").disabled) throw Error("Correct the invalid card fields before transmitting.");
       return stampAuthor(state.api, state.bytes, station().call);
     },
+    prepareSend: bytes => station().call ? bytes : stampAuthor(state.api, bytes, radioCall.value),
     validate: bytes => state.api.decode_json(bytes), open: openBytes, stopPlayback: player.pause,
   });
+  sendCard.onclick = () => {
+    const missing = cardForm.missing();
+    if (!radioCall.value.trim()) {
+      $("browser-radio").open = true;
+      showDock("dock-more");
+      missing.unshift(radioCall);
+    } else if (missing.length && (!$("qso-library").open || !missing[0].offsetWidth)) {
+      showLibrary("templates", { picked: false });
+    }
+
+    const index = state.doc.chunks.findIndex(chunk => {
+      if (formRevision(chunk) !== 1) return false;
+      const { schema, meta } = formCodec.read(chunk);
+      if (schema?.id !== 1) return false;
+      const message = schema.fields.find(field => field.key === "message");
+      const value = meta.fields.find(answer => answer.id === message.id)?.value;
+      return emptyRequired([{ name: "message", value }], requiredFields({ kind: "form", form: schema.id })).length > 0;
+    });
+    if (index !== -1) {
+      const field = openFormEntry({ index, field: "message", modal: !missing.length });
+      if (field) missing.push(field);
+    }
+    for (const field of missing) markNeedsValue(field);
+    if (missing.length || index !== -1) {
+      missing[0]?.scrollIntoView({ block: "center" });
+      missing[0]?.focus({ preventScroll: true });
+      return;
+    }
+    updateRadio.send({ review: false });
+  };
   if (!$("radio-call").value) { $("radio-call").value = station().call; updateRadio?.(); }
   buildTools();
   $("finish-points").addEventListener("click", finishPoly);
@@ -6310,7 +6357,10 @@ async function main() {
   const first = catalog.find((item) => item.id === "qsl") || catalog[0];
   if (first) await openSample(first, { onlyIfEmpty: true });
   else if (!state.doc) newDrawing();
-  bindStation(saved => { $("radio-call").value = saved.call; updateRadio?.(); }, { firstRun: true });
+  bindStation(saved => {
+    radioCall.value = saved.call;
+    radioCall.dispatchEvent(new Event("input"));
+  }, { firstRun: true });
 }
 
 if ("serviceWorker" in navigator) {

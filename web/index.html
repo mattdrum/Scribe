@@ -44,6 +44,7 @@
       <input id="file" type="file" accept=".sbrd,application/octet-stream" hidden>
       <button id="save" type="button">Save</button>
       <button id="share" type="button" title="Share the .sbrd file by email, chat or another app">Share</button>
+      <button id="send-card" class="primary" type="button" title="Send this card" disabled>Send</button>
       <button class="primary" id="export" type="button">Export .sbrd</button>
     </div>
     <p class="airtime" id="airtime">—</p>
@@ -508,8 +509,8 @@
         <div id="props" tabindex="-1"><p class="muted">Nothing selected.</p></div>
       </section>
       <details class="panel" id="quill-chat-panel"><summary><img src="icons/quill-24.png" width="24" height="24" alt=""> QUILL chat and monitor</summary></details>
-      <section class="panel" id="browser-radio">
-        <h2>FM / Rattlegram radio</h2>
+      <details class="panel" id="browser-radio" open>
+        <summary>FM / Rattlegram radio</summary>
         <p>On the receiving device, choose Listen and allow microphone access. On the sending device, enter your callsign, hold the radio’s push-to-talk button, then play the bulletin. Release PTT when playback finishes.</p>
         <label for="radio-call">Transmitting callsign</label>
         <input id="radio-call" placeholder="Your callsign" autocomplete="off">
@@ -517,7 +518,7 @@
         <button id="listen" type="button" aria-pressed="false">Listen</button>
         <p id="rx-status" role="status"></p>
         <button id="rx-open" type="button" disabled>Open received bulletin</button>
-      </section>
+      </details>
       <details class="meta panel dock-card" id="card-details"><summary>Card details and export</summary>
         <div id="map-detail" hidden>
           <label>Basemap <select id="basemap">

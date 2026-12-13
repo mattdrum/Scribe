@@ -394,7 +394,7 @@ def write_header(w, doc, canvas, nocrc):
     if getattr(doc, "lite", False) is True:
         byte |= LITE
     w.u8(byte)
-    w.u(0 if doc.caps is None else _uint(doc.caps, 64, "invalid caps"))
+    w.u(F.compute_caps(doc) if doc.caps is None else _uint(doc.caps, 64, "invalid caps"))
     if byte & LIBSET:
         F.write_libset(w, doc, libset, v02=True)
     if canvas is not None:

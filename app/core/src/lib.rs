@@ -164,7 +164,7 @@ fn app_view(n: usize, t_sec: f64, page: u32, local_maps: bool) -> *const u8 {
 }
 
 pub use decode::{decode, decode_with_options, reject_reason, DecErr, Doc, Policy};
-pub use encode::encode_doc;
+pub use encode::{encode_doc, encode_doc_with_options, EncoderOptions};
 
 /// Decode the bytes in `scribe_in` and return the document JSON (length-prefixed).
 #[deny(clippy::arithmetic_side_effects)]

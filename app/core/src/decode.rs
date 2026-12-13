@@ -990,51 +990,77 @@ fn decode_ops_with_palette(
     NEST.with(|d| d.set(depth.saturating_add(1)));
     let _guard = NestGuard;
     let mut pen = Pen::new();
-    // Count wire ops even when a skippable op has no JSON representation.
-    // Palette and drawing are in one chunk and share its coordinate history.
+    // The palette counts wire opcodes. Both parts share the chunk's pen and page.
+    let mut reader = OpReader { version, page: 0, skipped, table_work };
     if let Some((count, leading)) = palette {
         for _ in 0..count {
-            if let Some(value) = decode_step(r, end, version, &mut pen, skipped, table_work)? {
-                leading.push(value);
-            }
+            reader.step(r, end, &mut pen, |op| leading.push(op))?;
         }
     }
     let mut ops = Vec::new();
     while r.p < end {
-        if let Some(value) = decode_step(r, end, version, &mut pen, skipped, table_work)? {
-            ops.push(value);
-        }
+        reader.step(r, end, &mut pen, |op| ops.push(op))?;
     }
     Ok(ops)
 }
 
-fn decode_step(r: &mut R, end: usize, version: u8, pen: &mut Pen, skipped: &mut SkippedOps, table_work: &mut usize) -> Result<Option<Value>, ReadError> {
+type OpFields = &'static [&'static str];
+
+pub(crate) fn code_of(name: &str) -> Option<(u8, OpFields)> {
+    use std::{collections::HashMap, sync::LazyLock};
+    static BY_NAME: LazyLock<HashMap<&str, (u8, OpFields)>> = LazyLock::new(|| {
+        (0..=u8::MAX).filter_map(|code| {
+            known_code(code).map(|(name, fields)| (name, (code, fields)))
+        }).collect()
+    });
+    BY_NAME.get(name).copied()
+}
+
+struct OpReader<'a> {
+    version: u8,
+    page: u64,
+    skipped: &'a mut SkippedOps,
+    table_work: &'a mut usize,
+}
+
+impl OpReader<'_> {
+    fn step(&mut self, r: &mut R, end: usize, pen: &mut Pen, mut emit: impl FnMut(Value)) -> Result<(), ReadError> {
         let code = r.u8()?;
-        let v02 = version == hdr02::GRAMMAR;
-        let alpha_code = if v02 {
-            v02_tables::ALPHA_OF_V02.get(usize::from(code)).and_then(|&c| u8::try_from(c).ok())
+        let v02 = self.version == hdr02::GRAMMAR;
+        let schema = if v02 {
+            if code == v02_tables_ext::CLASS {
+                self.page = r.u()?;
+                return Ok(());
+            }
+            if let Some((_, names)) = code.checked_sub(0xe0).and_then(|i| v02_tables::FUSED.get(usize::from(i))) {
+                // u8() charged the first opcode. Charge the rest as in the plain spelling.
+                if !fuel::charge(names.len().saturating_sub(1)) {
+                    return Err(ReadError(fuel::EXHAUSTED.into()));
+                }
+                for &name in *names {
+                    let (_, fields) = code_of(name).ok_or_else(|| ReadError("unknown fused base op".into()))?;
+                    emit(self.fields(r, pen, name, fields, self.page)?);
+                }
+                return Ok(());
+            }
+            let base = if code == v02_tables_ext::USEG { v02_tables_ext::USE } else { code };
+            v02_tables::ALPHA_OF_V02.get(usize::from(base)).and_then(|&c| u8::try_from(c).ok()).and_then(known_code)
         } else {
-            Some(code)
+            known_code(code)
         };
-        let Some((name, fields)) = alpha_code.and_then(known_code) else {
+        let Some((name, fields)) = schema else {
             let skippable = if v02 {
                 (v02_tables::SKIPPABLE_LO..=v02_tables::SKIPPABLE_HI).contains(&code)
             } else {
-                version > CORE_VERSION
+                self.version > CORE_VERSION
             };
             if skippable {
                 match r.size() {
-                    Ok(nn) if nn <= end.saturating_sub(r.p) => {
-                        let _ = r.raw(nn)?;
-                        skipped.push(code);
-                        return Ok(None);
-                    }
-                    _ => {
-                        r.p = end;
-                        skipped.push(code);
-                        return Ok(None);
-                    }
+                    Ok(nn) if nn <= end.saturating_sub(r.p) => { r.raw(nn)?; }
+                    _ => r.p = end,
                 }
+                self.skipped.push(code);
+                return Ok(());
             }
             return Err(ReadError(format!("{UNKNOWN_OPCODE} 0x{code:02x} at {} (reserved; stream invalid)", r.p.saturating_sub(1))));
         };
@@ -1044,21 +1070,28 @@ fn decode_step(r: &mut R, end: usize, version: u8, pen: &mut Pen, skipped: &mut 
                 return Err(ReadError("op length overruns its chunk".into()));
             }
             let body = r.raw(nlen)?;
-            match dec_codec(name, &mut R::new(body), table_work) {
-                Ok(args) => return Ok(Some(op(name,args))),
+            match dec_codec(name, &mut R::new(body), self.table_work) {
+                Ok(args) => emit(op(name, args)),
                 Err(e) if local_payload_error(&e) => return Err(e),
-                Err(_) => {
-                    skipped.push(code);
-                    return Ok(None);
-                }
+                Err(_) => self.skipped.push(code),
             }
+        } else {
+            let page = if v02 && code == v02_tables_ext::USEG { 0 } else { self.page };
+            emit(self.fields(r, pen, name, fields, page)?);
         }
+        Ok(())
+    }
+
+    fn fields(&mut self, r: &mut R, pen: &mut Pen, name: &str, fields: OpFields, page: u64) -> Result<Value, ReadError> {
         let mut args = Vec::with_capacity(crate::read::cap(fields.len()));
         for (index, f) in fields.iter().enumerate() {
-            let arg = if v02 && name == "USE" && index == 0 {
-                Value::from(v02_tables_ext::alpha_use_id(r.u()?))
+            let arg = if self.version == hdr02::GRAMMAR && name == "USE" && index == 0 {
+                let operand = r.u()?;
+                let global = page.checked_mul(128).and_then(|base| base.checked_add(operand))
+                    .ok_or_else(|| ReadError(ARITH_ERR.into()))?;
+                Value::from(v02_tables_ext::alpha_use_id(global))
             } else {
-                field_one(r, pen, f, version, skipped, table_work)?
+                field_one(r, pen, f, self.version, self.skipped, self.table_work)?
             };
             args.push(arg);
         }
@@ -1072,7 +1105,8 @@ fn decode_step(r: &mut R, end: usize, version: u8, pen: &mut Pen, skipped: &mut 
                 pen.shift = u32::try_from(s).map_err(|_| ReadError(ARITH_ERR.into()))?;
             }
         }
-        Ok(Some(op(name, args)))
+        Ok(op(name, args))
+    }
 }
 
 /// Re-read a single operation under the new coordinate context before reusing its exact spelling.
@@ -1080,7 +1114,10 @@ pub(crate) struct EditorReader { skipped: SkippedOps, table: usize }
 impl EditorReader {
     pub fn new() -> Self { Self { skipped: SkippedOps::default(), table: MAX_TABLE_WORK } }
     pub fn next(&mut self, r: &mut R, pen: &mut Pen) -> Result<Option<Value>, String> {
-        decode_step(r,r.end,CORE_VERSION,pen,&mut self.skipped,&mut self.table).map_err(|e|e.0)
+        let mut value = None;
+        OpReader { version: CORE_VERSION, page: 0, skipped: &mut self.skipped, table_work: &mut self.table }
+            .step(r, r.end, pen, |op| value = Some(op)).map_err(|e| e.0)?;
+        Ok(value)
     }
 }
 

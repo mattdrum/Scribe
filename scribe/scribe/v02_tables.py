@@ -247,3 +247,35 @@ GLOBAL_OF_LEGACY = {
     560: 5130,
 }
 LEGACY_OF_GLOBAL = {v: k for k, v in GLOBAL_OF_LEGACY.items()}
+
+# fused shortcuts 0xE0.. (D5): code -> base op names
+FUSED = {
+    0xE0: ('COLOR', 'COLOR'),
+    0xE1: ('TCOLOR', 'TEXT'),
+    0xE2: ('FILL', 'STROKE'),
+    0xE3: ('FONT', 'TSIZE'),
+    0xE4: ('TALIGN', 'TCOLOR', 'TEXT'),
+    0xE5: ('WIDTH', 'FONT', 'TSIZE'),
+    0xE6: ('FILL', 'STROKE', 'RECT'),
+    0xE7: ('WIDTH', 'TSIZE'),
+    0xE8: ('P_MOVE', 'P_LINE'),
+    0xE9: ('COLOR', 'COLOR', 'COLOR'),
+    0xEA: ('MOVE', 'LINE'),
+    0xEB: ('FILL', 'STROKE', 'WIDTH'),
+}
+# SCHEM v2 (D7): wire index of each legacy schematic type; wire 0..30 are the hot types
+SCHEM_WIRE_OF_LEGACY = (
+    2, 1, 12, 4, 16, 19, 8, 45, 0, 9, 28, 46, 10, 11, 31, 47,
+    22, 32, 48, 36, 5, 49, 37, 50, 51, 52, 53, 54, 20, 55, 56, 7,
+    57, 21, 58, 59, 60, 61, 62, 63, 64, 65, 66, 13, 67, 68, 69, 70,
+    71, 72, 73, 74, 75, 76, 77, 78, 38, 79, 80, 81, 39, 82, 83, 84,
+    85, 86, 87, 26, 88, 89, 90, 29, 91, 92, 93, 94, 95, 96, 33, 97,
+    98, 99, 100, 101, 102, 15, 23, 103, 104, 105, 106, 107, 108, 109, 3, 40,
+    30, 6, 110, 111, 112, 113, 114, 27, 18, 115, 116, 117, 41, 118, 119, 120,
+    121, 122, 123, 25, 14, 42, 124, 125, 126, 127, 34, 43, 44, 128, 129, 24,
+    130, 131, 17, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144,
+    35,
+)
+SCHEM_LEGACY_OF_WIRE = {w: l for l, w in enumerate(SCHEM_WIRE_OF_LEGACY)}
+SCHEM_HOT_DVK = (0, 1, 1, 1, 3, 1, 2, 1, 2, 0, 2, 0, 1, 0, 2, 2, 2, 2, 0, 2, 1, 1, 0, 2, 2, 0, 2, 1, 1, 1, 2)
+SCHEM_WIRE_ASSIGNED = 807

@@ -1,0 +1,115 @@
+[
+ {
+  "code": "0xE0",
+  "flat": [
+   "COLOR",
+   "COLOR"
+  ],
+  "uses": 972,
+  "cards": 166
+ },
+ {
+  "code": "0xE1",
+  "flat": [
+   "TCOLOR",
+   "TEXT"
+  ],
+  "uses": 883,
+  "cards": 157
+ },
+ {
+  "code": "0xE2",
+  "flat": [
+   "FILL",
+   "STROKE"
+  ],
+  "uses": 1110,
+  "cards": 153
+ },
+ {
+  "code": "0xE3",
+  "flat": [
+   "FONT",
+   "TSIZE"
+  ],
+  "uses": 566,
+  "cards": 135
+ },
+ {
+  "code": "0xE4",
+  "flat": [
+   "TALIGN",
+   "TCOLOR",
+   "TEXT"
+  ],
+  "uses": 453,
+  "cards": 144
+ },
+ {
+  "code": "0xE5",
+  "flat": [
+   "WIDTH",
+   "FONT",
+   "TSIZE"
+  ],
+  "uses": 436,
+  "cards": 134
+ },
+ {
+  "code": "0xE6",
+  "flat": [
+   "FILL",
+   "STROKE",
+   "RECT"
+  ],
+  "uses": 270,
+  "cards": 147
+ },
+ {
+  "code": "0xE7",
+  "flat": [
+   "WIDTH",
+   "TSIZE"
+  ],
+  "uses": 284,
+  "cards": 139
+ },
+ {
+  "code": "0xE8",
+  "flat": [
+   "P_MOVE",
+   "P_LINE"
+  ],
+  "uses": 3823,
+  "cards": 11
+ },
+ {
+  "code": "0xE9",
+  "flat": [
+   "COLOR",
+   "COLOR",
+   "COLOR"
+  ],
+  "uses": 92,
+  "cards": 82
+ },
+ {
+  "code": "0xEA",
+  "flat": [
+   "MOVE",
+   "LINE"
+  ],
+  "uses": 262,
+  "cards": 55
+ },
+ {
+  "code": "0xEB",
+  "flat": [
+   "FILL",
+   "STROKE",
+   "WIDTH"
+  ],
+  "uses": 292,
+  "cards": 73
+ }
+]

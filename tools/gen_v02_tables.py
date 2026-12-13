@@ -5,6 +5,8 @@ Inputs (authoritative, from the 0.2 numbering plan):
   spec/v02/opcode-map-0.2.csv              all 256 codes
   spec/v02/opcode-crossref-alpha-to-0.2.csv  alpha code -> 0.2 code for the 149 alpha ops
   spec/v02/use-legacy-remap-0.2.json       the 89 library symbol ids that move (alpha id -> 0.2 global id)
+  spec/v02/fused-ops-0.2.json              the 12 fused shortcuts E0..EB
+  spec/v02/schem-wire-index-0.2.csv        SCHEM v2 wire index (hot types, legacy types, catalog types)
 Outputs (do not edit by hand):
   app/core/src/v02_tables.rs
   scribe/scribe/v02_tables.py
@@ -84,9 +86,64 @@ def python(a2n, n2a, use):
     return "".join(o)
 
 
+
+# ---------------------------------------------------------------- Slice 3: fused ops, SCHEM v2 wire index
+DVK = {"none": 0, "number": 1, "text": 2, "number+text": 3}
+
+
+def load_slice3():
+    fused = json.load(open(os.path.join(SRC, "fused-ops-0.2.json")))
+    fz = [(int(f["code"], 16), list(f["flat"])) for f in fused]
+    assert [c for c, _ in fz] == list(range(0xE0, 0xE0 + len(fz))) and len(fz) == 12
+    assert all(2 <= len(n) <= 3 for _, n in fz)
+    rows = list(csv.DictReader(open(os.path.join(SRC, "schem-wire-index-0.2.csv"))))
+    assert [int(r["wire_index"]) for r in rows] == list(range(len(rows)))
+    hot = [r for r in rows if r["packed_hot_type"] == "yes"]
+    assert [int(r["wire_index"]) for r in hot] == list(range(31))
+    leg = {int(r["wire_index"]): int(r["legacy_index"]) for r in rows if r["legacy_index"] != ""}
+    nleg = len(leg)
+    assert sorted(leg) == list(range(nleg)) and sorted(leg.values()) == list(range(nleg))
+    wire_of_legacy = [0] * nleg
+    for w, l in leg.items():
+        wire_of_legacy[l] = w
+    dvk = [DVK[r["default_value_kind"]] for r in hot]
+    return fz, wire_of_legacy, dvk, len(rows)
+
+
+def rust3(fz, wol, dvk, nwire):
+    o = ["\n/// Fused shortcuts 0xE0.. (D5): each expands to this fixed run of base ops, fields concatenated in order.\n"]
+    o.append(f"pub(crate) const FUSED: [(u8, &[&str]); {len(fz)}] = [\n")
+    for c, n in fz:
+        o.append(f"    (0x{c:02X}, &[" + ", ".join(f'"{x}"' for x in n) + "]),\n")
+    o.append("];\n")
+    o.append(f"/// SCHEM v2 (D7): wire index of each legacy schematic type (0..{len(wol)}); wire 0..30 are the hot types.\n")
+    o.append(f"pub(crate) const SCHEM_WIRE_OF_LEGACY: [u16; {len(wol)}] = [\n")
+    for i in range(0, len(wol), 16):
+        o.append("    " + ", ".join(str(x) for x in wol[i:i + 16]) + ",\n")
+    o.append("];\n")
+    o.append("/// Default value kind of each hot type (0 none, 1 number, 2 text, 3 number and text).\n")
+    o.append(f"pub(crate) const SCHEM_HOT_DVK: [u8; {len(dvk)}] = [" + ", ".join(str(x) for x in dvk) + "];\n")
+    o.append(f"/// Wire indices below this are assigned in the catalog (types without a legacy index have no art yet).\npub(crate) const SCHEM_WIRE_ASSIGNED: u16 = {nwire};\n")
+    return "".join(o)
+
+
+def python3_(fz, wol, dvk, nwire):
+    o = ["\n# fused shortcuts 0xE0.. (D5): code -> base op names\nFUSED = {\n"]
+    for c, n in fz:
+        o.append(f"    0x{c:02X}: {tuple(n)!r},\n")
+    o.append("}\n")
+    o.append("# SCHEM v2 (D7): wire index of each legacy schematic type; wire 0..30 are the hot types\n")
+    o.append("SCHEM_WIRE_OF_LEGACY = (\n")
+    for i in range(0, len(wol), 16):
+        o.append("    " + ", ".join(str(x) for x in wol[i:i + 16]) + ",\n")
+    o.append(")\nSCHEM_LEGACY_OF_WIRE = {w: l for l, w in enumerate(SCHEM_WIRE_OF_LEGACY)}\n")
+    o.append(f"SCHEM_HOT_DVK = {tuple(dvk)!r}\nSCHEM_WIRE_ASSIGNED = {nwire}\n")
+    return "".join(o)
+
 def main():
     a2n, n2a, names, use = load()
-    outs = {RS_OUT: rust(a2n, n2a, use), PY_OUT: python(a2n, n2a, use)}
+    s3 = load_slice3()
+    outs = {RS_OUT: rust(a2n, n2a, use) + rust3(*s3), PY_OUT: python(a2n, n2a, use) + python3_(*s3)}
     if "--check" in sys.argv:
         bad = [p for p, t in outs.items() if not os.path.exists(p) or open(p).read() != t]
         print("v02 tables up to date" if not bad else "out of date: " + ", ".join(bad))

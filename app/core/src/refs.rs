@@ -335,8 +335,8 @@ fn meta_author(chunks: &[Value]) -> Option<&str> {
 
 fn starter_call(chunks: &[Value]) -> Option<String> {
     let reference = chunks.iter().find(|c| c["type"] == "x" && c["ext_id"] == 67)?;
-    let card = crate::starter::read_card(reference["data"]["$hex"].as_str()?).ok()?;
-    let call = card["slots"]["call"].as_str()?.trim();
+    let card = crate::starter::read_card(reference.pointer("/data/$hex")?.as_str()?).ok()?;
+    let call = card.pointer("/slots/call")?.as_str()?.trim();
     (!call.is_empty()).then(|| call.to_owned())
 }
 
@@ -362,7 +362,9 @@ pub fn reply_info_json(bytes: &[u8]) -> Value {
         Ok(doc) => doc,
         Err(err) => return error(err.to_string()),
     };
-    let chunks = doc.value["chunks"].as_array().expect("decoded chunk list");
+    let Some(chunks) = doc.value.get("chunks").and_then(Value::as_array) else {
+        return error("decoded card has no chunk list".into());
+    };
     let (sender, source) = meta_author(chunks).map(|s| (s.to_owned(), "meta"))
         .or_else(|| starter_call(chunks).map(|s| (s, "starter"))).unzip();
     if fuel::denied() || !fuel::charge(sender.as_ref().map_or(0, |s| s.len().saturating_mul(6))) {

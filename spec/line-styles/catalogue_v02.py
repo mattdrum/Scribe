@@ -184,7 +184,7 @@ fun = [
  (129, "bamboo", "bamboo", "two-edged culm band with node rings and leaf sprigs", UNIT2(7, 26, "culm width", "node spacing")),
  (130, "bricks (brick-course band)", "bricks", "band of two brick courses with staggered mortar joints", UNIT2(10, 14, "course band height", "brick length")),
  (131, "rope with knots", "rope_knots", "twisted rope (kind 109) with overhand knots", UNIT2(10, 34, "knot size", "knot spacing")),
- (132, "garland / tinsel", "tinsel", "string with short shiny strands alternating sides", UNIT2(4, 3.2, "strand length", "strand spacing")),
+ (132, "garland / tinsel", "tinsel", "string with short shiny strands alternating sides", UNIT2(5, 2.2, "strand length", "strand spacing")),
  (133, "candy cane stripe", "candy_cane", "white band with diagonal red stripes", UNIT2(8, 7, "band width", "stripe spacing")),
  (134, "holly", "holly", "stem with pairs of holly leaves and berry clusters", UNIT2(9, 24, "leaf size", "spacing")),
  (135, "snowflakes", "snowflakes", "snowflake units, alternating sizes, no base line", UNIT2(11, 18, "snowflake size", "spacing")),

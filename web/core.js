@@ -12,7 +12,7 @@ export const PALETTE = [
 // memory before invoking Rust. Always use this checked facade for Pages input.
 export function boundedCore(mod) {
   const api = { ...mod };
-  for (const name of ["form_info","edit_admitted","decode_json", "inspect", "render", "render_full", "receiver",
+  for (const name of ["form_info","edit_admitted","decode_json", "inspect", "qr_modules", "render", "render_full", "receiver",
     "receiver_export", "receiver_view", "set_basemap", "svg"]) {
     api[name] = (bytes, ...args) => {
       checkInputSize(bytes?.byteLength);

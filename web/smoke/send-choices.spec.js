@@ -1,0 +1,106 @@
+import { pickLook } from "./picker-helper.mjs";
+import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+
+test.use({ serviceWorkers: "block" });
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("scribe.station.v1", JSON.stringify({ call: "N0SIM", send: "file" }));
+    Object.defineProperty(navigator, "canShare", { value: () => false });
+  });
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
+  await pickLook(page, { template: 5 });
+});
+
+async function chooseQr(page) {
+  await page.getByRole("button", { name: "Send as…" }).click();
+  await page.getByRole("menuitem", { name: "QR code" }).click();
+}
+
+test("File default and one-time QR send the same stamped QSO card, which the scanner opens", async ({ page }) => {
+  await page.getByLabel("Contact callsign").fill("N1SIM");
+  const name = await page.locator("#filename").inputValue();
+  const next = page.waitForEvent("download");
+  await page.locator("#send-card").click();
+  const download = await next;
+  expect(download.suggestedFilename()).toBe(name + ".sbrd");
+  const bytes = [...await readFile(await download.path())];
+  expect(bytes.slice(0, 8)).toEqual([137, 83, 67, 82, 66, 13, 10, 26]);
+  const author = await page.evaluate(async data => {
+    const api = await (await import("/core.js")).loadCore();
+    const { chunks } = JSON.parse(api.decode_json(Uint8Array.from(data)));
+    return chunks.filter(c => c.type === "r").flatMap(c => c.ops)
+      .filter(op => op[0] === "META").flatMap(op => op[1]).filter(([key]) => key === 3);
+  }, bytes);
+  expect(author).toEqual([[3, "N0SIM"]]);
+
+  await chooseQr(page);
+  const dialog = page.getByRole("dialog", { name: "QR code", exact: true });
+  await expect(dialog).toBeVisible();
+  const result = await dialog.locator("canvas").evaluate(code => {
+    const frame = document.createElement("canvas");
+    frame.width = code.width;
+    frame.height = code.height;
+    const ctx = frame.getContext("2d");
+    ctx.drawImage(code, 0, 0);
+    const image = ctx.getImageData(0, 0, frame.width, frame.height);
+    const decoded = window.jsQR(image.data, image.width, image.height);
+    // Feed the actual rendered symbol back into the live scanner without camera hardware.
+    navigator.mediaDevices.getUserMedia = async constraints => {
+      window.scanConstraints = constraints;
+      const stream = frame.captureStream(10);
+      window.scanTrack = stream.getVideoTracks()[0];
+      const timer = setInterval(() => {
+        if (window.scanTrack.readyState === "ended") clearInterval(timer);
+        else ctx.putImageData(image, 0, 0);
+      }, 100);
+      return stream;
+    };
+    return { bytes: decoded.binaryData, modes: decoded.chunks.map(chunk => chunk.type) };
+  });
+  expect(result).toEqual({ bytes, modes: ["byte"] });
+  await dialog.getByRole("button", { name: "Close" }).click();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("scribe.station.v1")).send)).toBe("file");
+
+  await page.locator("#menubar summary").getByText("File", { exact: true }).click();
+  await page.getByRole("button", { name: "Scan QR code" }).click();
+  await expect(page.locator("#name")).toHaveText("qr.sbrd");
+  await expect(page.locator("#scan-dialog")).toBeHidden();
+  expect(await page.evaluate(() => window.scanConstraints.video.facingMode)).toBe("environment");
+  expect(await page.evaluate(() => window.scanTrack.readyState)).toBe("ended");
+  const reopened = page.waitForEvent("download");
+  await page.locator("#save").click();
+  expect([...await readFile(await (await reopened).path())]).toEqual(bytes);
+});
+
+test("QR refuses an empty required field before opening the dialog", async ({ page }) => {
+  const contact = page.getByLabel("Contact callsign");
+  await contact.fill("N1SIM");
+  await contact.clear();
+  await chooseQr(page);
+  await expect(contact).toBeFocused();
+  await expect(contact).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#qr-dialog")).toBeHidden();
+});
+
+test("a card above both transport limits can still be sent by File", async ({ page }) => {
+  const bytes = await page.evaluate(async () => {
+    const api = await (await import("/core.js")).loadCore();
+    const doc = JSON.parse(api.blank(240, 240));
+    doc.chunks[1].ops = Array.from({ length: 2000 }, (_, i) => ["MOVE", [i % 240, 0]]);
+    return [...api.encode(JSON.stringify(doc))];
+  });
+  await page.locator("#file").setInputFiles({
+    name: "large.sbrd", mimeType: "application/octet-stream", buffer: Buffer.from(bytes),
+  });
+  await expect(page.locator("#name")).toHaveText("large.sbrd");
+  await expect(page.locator("#send-card")).toBeEnabled();
+  await page.getByRole("button", { name: "Send as…" }).click();
+  const qr = page.getByRole("menuitem", { name: "QR code" });
+  await expect(qr).toBeDisabled();
+  await expect(qr).toHaveAttribute("title", "Too large for one QR code");
+  await expect(page.getByRole("menuitem", { name: "Audio" })).toBeDisabled();
+  await expect(page.getByRole("menuitem", { name: "File" })).toBeEnabled();
+});

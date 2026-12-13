@@ -5,13 +5,16 @@ import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
 import { measureProjections, sampleTrack, setInkMeasurer, sourceOf } from "./model.js";
 import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
+import { formRecordCodec, formRevision } from "./form-record.mjs";
 import { DocumentSession } from "./document-session.mjs";
 import {drawingText, reviewTransmission, showDrawingText} from "./send-review.mjs";
 import {createMonitor} from "./quill-monitor.mjs";
 import {replaySession} from "./quill-replay.mjs";
 import { circuitEditor, editComponent } from "./circuit-editor.js";
 import { schematicRows, placeSchematics, partAt, describePart } from "./schematic-inspector.js";
+import { bindSendChoices, bindQrScanner, showCardQr } from "./send-choices.mjs";
 import { stampAuthor } from "./reply-builder.mjs";
+import { emptyRequired, requiredFields } from "./send-check.mjs";
 import { radioControls } from "./radio/receiver.js";
 import { createTemplatePicker } from "./template-picker.mjs";
 import { qsoCards } from "./qso-cards.js";
@@ -37,7 +40,7 @@ import { mountFontPicker, DEFAULT_NEW_FONT } from "./outline-fonts.js";
 
 const showMapDetail = mapDetail();
 let exporting = false;
-let cardForm, updateRadio, animation;
+let cardForm, updateRadio, sendChoices, animation;
 let admitted = false, fieldsValid = true;
 const $ = (id) => document.getElementById(id);
 const pageNav = createPageNav(showPage);
@@ -695,6 +698,18 @@ function updateFileActions() {
   $("export-gif").disabled = !valid || !state.view?.timeline?.duration_ms || exporting;
   $("export-webm").disabled = $("export-gif").disabled || !webmType();
   updateRadio?.();
+  sendChoices?.update();
+}
+function clearNeedsValue({ currentTarget: field }) {
+  if (!field.value.trim()) return;
+  field.removeAttribute("aria-invalid");
+  field.classList.remove("needs-value");
+  field.removeEventListener("input", clearNeedsValue);
+}
+function markNeedsValue(field) {
+  field.setAttribute("aria-invalid", "true");
+  field.classList.add("needs-value");
+  field.addEventListener("input", clearNeedsValue);
 }
 function updateCommands() {
   // The animation Preview lock disables #mode; redraws must not switch it back on.
@@ -5230,21 +5245,21 @@ function exportFile() {
 // Share hands the .sbrd file to the system share sheet (mail, chat, Nearby
 // Share and so on). Browsers without file sharing save the file instead so it
 // can be attached by hand.
-async function shareCard() {
-  if (!state.bytes) return;
+async function shareCard(bytes = state.bytes, silent = false) {
+  if (!bytes) return;
   const name = drawingFilename(".sbrd");
-  const file = new File([state.bytes], name, { type: "application/octet-stream" });
+  const file = new File([bytes], name, { type: "application/octet-stream" });
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: name });
-      setStatus(`Shared ${name}.`);
+      if (!silent) setStatus(`Shared ${name}.`);
     } catch (error) {
-      if (error?.name !== "AbortError") setStatus(`Could not share: ${error?.message || error}. Use Save instead.`);
+      if (!silent && error?.name !== "AbortError") setStatus(`Could not share: ${error?.message || error}. Use Save instead.`);
     }
     return;
   }
-  downloadBytes(name, state.bytes);
-  setStatus(`This browser cannot share files directly, so ${name} was saved. Attach it to an email or message, or send it by radio.`);
+  downloadBytes(name, bytes);
+  if (!silent) setStatus(`This browser cannot share files directly, so ${name} was saved. Attach it to an email or message, or send it by radio.`);
 }
 
 const svgNS = "http://www.w3.org/2000/svg";
@@ -6044,8 +6059,10 @@ async function main() {
       highlightObject($("picture").querySelector("svg"), receiver(bytes, time).svg);
     },
   });
-  bindFormEntry($("fill-form"),{
-    model:()=>state.doc,info:raw=>JSON.parse(state.api.form_info(raw)),
+  const formInfo = raw => JSON.parse(state.api.form_info(raw));
+  const formCodec = formRecordCodec(formInfo);
+  const openFormEntry = bindFormEntry($("fill-form"),{
+    model:()=>state.doc,info:formInfo,
     onClose() {
       if (cardForm.active) { cardForm.close(); refresh(); }
       showTools(false);
@@ -6064,7 +6081,6 @@ async function main() {
     if (dock) dock.scrollTop = Math.max(0, panel.offsetTop - 8);
     $("qso-form").querySelector("input, select, textarea")?.focus();
   }
-  const icsForm = $("fill-form").onclick;
   $("fill-form").onclick = ev => {
     // A templated QSL card's own fields live in the card form, not in an ICS record.
     if (cardForm?.active) {
@@ -6072,7 +6088,7 @@ async function main() {
       focusCardFields();
       return;
     }
-    icsForm?.(ev);
+    openFormEntry();
   };
 
   circuit = circuitEditor(state, {
@@ -6134,15 +6150,66 @@ async function main() {
     panel.scrollIntoView({block: "start"});
   };
   $("quill-chat-panel").append(monitor.panel);
+  const radioCall = $("radio-call");
+  let stamped;
+  function stampedBytes(call) {
+    if (!call) return state.bytes;
+    if (!stamped || stamped.source !== state.bytes || stamped.call !== call) {
+      stamped = { source: state.bytes, call, bytes: stampAuthor(state.api, state.bytes, call) };
+    }
+    return stamped.bytes;
+  }
+  const outgoingBytes = () => stampedBytes(station().call || radioCall.value);
+  sendChoices = bindSendChoices(sendCard, () => admitted && fieldsValid ? outgoingBytes() : null);
+  radioCall.addEventListener("input", sendChoices.update);
+  window.addEventListener("storage", updateFileActions);
+  bindQrScanner(confirmReplace, openBytes);
   updateRadio = radioControls({
+    setAudioAvailable: sendChoices.setAudioAvailable,
     canSend: () => admitted && fieldsValid,
     review: details => review({...details, sourceName: $("name").textContent}),
     getBytes() {
       if ($("save").disabled) throw Error("Correct the invalid card fields before transmitting.");
-      return stampAuthor(state.api, state.bytes, station().call);
+      return stampedBytes(station().call);
     },
+    prepareSend: bytes => station().call ? bytes : stampedBytes(radioCall.value),
     validate: bytes => state.api.decode_json(bytes), open: openBytes, stopPlayback: player.pause,
   });
+  function sendCard(method) {
+    const missing = cardForm.missing();
+    if (!radioCall.value.trim()) {
+      $("browser-radio").open = true;
+      showDock("dock-more");
+      missing.unshift(radioCall);
+    } else if (missing.length && (!$("qso-library").open || !missing[0].offsetWidth)) {
+      showLibrary("templates", { picked: false });
+      $("qso-library").open = true;
+    }
+
+    const index = state.doc.chunks.findIndex(chunk => {
+      if (formRevision(chunk) !== 1) return false;
+      const { schema, meta } = formCodec.read(chunk);
+      if (schema?.id !== 1) return false;
+      const message = schema.fields.find(field => field.key === "message");
+      const value = meta.fields.find(answer => answer.id === message.id)?.value;
+      return emptyRequired([{ name: "message", value }], requiredFields({ kind: "form", form: schema.id })).length > 0;
+    });
+    if (index !== -1) {
+      const field = openFormEntry({ index, field: "message", modal: !missing.length });
+      if (field) missing.push(field);
+    }
+    for (const field of missing) markNeedsValue(field);
+    if (missing.length || index !== -1) {
+      missing[0]?.scrollIntoView({ block: "center" });
+      // A received card's form is read-only until Edit; open it so the field can be filled.
+      if (missing.some(field => $("qso-form").contains(field)) && $("qso-form").inert && !$("mode").disabled) setEditMode(true);
+      missing[0]?.focus({ preventScroll: true });
+      return;
+    }
+    if (method === "audio") updateRadio.send({ review: false });
+    else if (method === "file") shareCard(outgoingBytes(), true);
+    else showCardQr(state.api, outgoingBytes());
+  }
   if (!$("radio-call").value) { $("radio-call").value = station().call; updateRadio?.(); }
   buildTools();
   $("finish-points").addEventListener("click", finishPoly);
@@ -6184,7 +6251,7 @@ async function main() {
     } catch (err) { setStatus(String(err.message || err)); }
   }
   $("save").addEventListener("click", exportFile);
-  $("share").addEventListener("click", shareCard);
+  $("share").addEventListener("click", () => shareCard());
   $("export").addEventListener("click", exportFile);
   for (const kind of ["gif", "webm"]) {
     $("export-" + kind).addEventListener("click", () => exportAnimation(kind));
@@ -6383,7 +6450,10 @@ async function main() {
   const first = catalog.find((item) => item.id === "qsl") || catalog[0];
   if (first) await openSample(first, { onlyIfEmpty: true });
   else if (!state.doc) newDrawing();
-  bindStation(saved => { $("radio-call").value = saved.call; updateRadio?.(); }, { firstRun: true });
+  bindStation(saved => {
+    radioCall.value = saved.call;
+    radioCall.dispatchEvent(new Event("input"));
+  }, { firstRun: true });
 }
 
 if ("serviceWorker" in navigator) {

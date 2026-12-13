@@ -1,8 +1,7 @@
 import init, { BulletinReceiver, ListenActivity, transmit_frames } from "./bulletin.js";
 import { createListenActivity } from "../listen-activity.mjs";
-import { checkInputSize, checkUtf8Size, fetchBytes, prefixInputBytes } from "../receive-input.mjs";
+import { checkInputSize, checkUtf8Size, fetchBytes, FILE_MAGIC, hasFileMagic, prefixInputBytes } from "../receive-input.mjs";
 
-const FILE_MAGIC = Uint8Array.of(137, 83, 67, 82, 66, 13, 10, 26);
 const FM_WASM_LIMIT = 1 << 20;
 const FM_FRAME_LIMIT = 170;
 const FM_CALL_LIMIT = 16; // Fixed native receive buffer, including terminator.
@@ -24,7 +23,7 @@ export function checkFmFrame(data) {
 }
 
 /** Listen locally. Received bulletins are offered separately from the current drawing. */
-export function radioControls({ getBytes, validate, open, stopPlayback, review, onText, chat, canSend }) {
+export function radioControls({ getBytes, validate, open, stopPlayback, review, onText, chat, canSend, setAudioAvailable, prepareSend }) {
   const button = document.querySelector("#listen"),
     status = document.querySelector("#rx-status");
   const received = document.querySelector("#rx-open");
@@ -54,12 +53,19 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
     const callProblem = !base.trim() ? "Enter your callsign" :
       !/^[A-Z0-9 ]+$/.test(base.slice(0, 9)) || suffixBytes > 16 ? "Check the callsign and suffix" : "";
     const document = canSend() ? getBytes() : null;
-    const header = document && FILE_MAGIC.every((byte,i) => document[i] === byte) ? FILE_MAGIC.length : 0;
-    const fits = document && document.length - header + 1 + suffixBytes <= 64 * (85 - 5);
+    function fits(bytes) {
+      if (!bytes) return false;
+      const header = hasFileMagic(bytes) ? FILE_MAGIC.length : 0;
+      return bytes.length - header + 1 + suffixBytes <= 64 * (85 - 5);
+    }
     const reason = active?.listening ? "Stop listening before playing a bulletin" :
-      !document ? "Open a valid card and complete its fields" : callProblem || (!fits ? "The card exceeds 64 bulletin frames" : "");
+      !document ? "Open a valid card and complete its fields" : callProblem || (!fits(document) ? "The card exceeds 64 bulletin frames" : "");
     send.disabled = Boolean(reason);
     send.dataset.reason = reason;
+    if (setAudioAvailable) {
+      setAudioAvailable(!(active?.listening || !document || full && callProblem ||
+        !fits(full && prepareSend ? prepareSend(document) : document)));
+    }
     if (chat) {
       const raw = new TextEncoder().encode(chat.input.value);
       chat.send.disabled = Boolean(callProblem) || base.length > 9 || !chat.input.value.trim() || chat.input.value.includes("\0") || raw.length > FM_FRAME_LIMIT;
@@ -102,6 +108,7 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
     activity.show();
     stopPlayback();
     send.disabled = true;
+    setAudioAvailable?.(false);
     button.textContent = "Stop listening";
     button.setAttribute("aria-pressed", "true");
     status.textContent = "Starting microphone…";
@@ -192,7 +199,7 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
       if (active === session) stop(e.message || String(e));
     }
   };
-  async function playPacket(isText) {
+  async function playPacket(isText, withReview = true) {
     if (active && !active.listening) {
       const resume = active.resume;
       stop("Playback stopped.");
@@ -203,10 +210,12 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
     let session;
     const control = isText ? chat.send : send;
     control.disabled = true;
+    setAudioAvailable?.(false);
     reviewing = true;
     try {
-      const bytes = isText ? null : getBytes();
+      let bytes = isText ? null : getBytes();
       if (!isText && !bytes?.length) throw Error("Open a document first.");
+      if (bytes && !withReview && prepareSend) bytes = prepareSend(bytes);
       const callsign = call.value.trim().toUpperCase();
       if (!callsign) throw Error("Enter the transmitting station’s callsign.");
       let packet, details;
@@ -224,7 +233,7 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
         packet = JSON.parse(transmit_frames(bytes, callsign, messageId++ & 255));
         details = {bytes, call: callsign, mode: `FM bulletin · ${packet.frames.length} frames`, action: "Play bulletin"};
       }
-      if (!await review(details)) return;
+      if (withReview && !await review(details)) return;
       if (active !== previous) return;
       if (previous) stop("Listening paused for playback.");
       session = {resume: Boolean(previous?.listening)};
@@ -283,5 +292,6 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
   window.addEventListener("pagehide", () => {
     if (active) stop("Listening stopped.");
   });
+  availability.send = ({ review = true } = {}) => playPacket(false, review);
   return availability;
 }

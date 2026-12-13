@@ -1,5 +1,7 @@
 // Shared host ingress checks before allocation/copy into the receiver.
 export const MAX_INPUT_BYTES = 4194304; // Matches scribe_core and the desktop shell.
+export const FILE_MAGIC = Uint8Array.of(137, 83, 67, 82, 66, 13, 10, 26);
+export const hasFileMagic = bytes => FILE_MAGIC.every((byte, i) => bytes[i] === byte);
 export const MAX_REASSEMBLY_PARTS = 4096;
 export const INPUT_TOO_LARGE = "Input exceeds the SCRIBE receive limit.";
 
@@ -190,4 +192,41 @@ export function boundedCaptureSize(width, height) {
   // Limit canvas/device-pixel copies before jsQR sees the data.
   const scale = Math.min(1, 1280 / Math.max(width, height));
   return [Math.max(1, Math.floor(width * scale)), Math.max(1, Math.floor(height * scale))];
+}
+
+// Both viewers read jsQR's raw bytes, including non-UTF-8 file content.
+export async function scanQrCamera(video, signal, accept = () => true) {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 960 } },
+  });
+  let timer;
+  try {
+    if (signal.aborted) return null;
+    video.srcObject = stream;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    return await new Promise((resolve, reject) => {
+      signal.addEventListener("abort", () => resolve(null), { once: true });
+      timer = setInterval(() => {
+        try {
+          if (video.readyState < 2) return;
+          const size = boundedCaptureSize(video.videoWidth, video.videoHeight);
+          if (!size) return;
+          const [width, height] = size;
+          if (canvas.width !== width || canvas.height !== height) {
+            canvas.width = width;
+            canvas.height = height;
+          }
+          ctx.drawImage(video, 0, 0, width, height);
+          const image = ctx.getImageData(0, 0, width, height);
+          const bytes = window.jsQR(image.data, width, height)?.binaryData;
+          if (bytes?.length && accept(bytes)) resolve(Uint8Array.from(bytes));
+        } catch (error) { reject(error); }
+      }, 250);
+    });
+  } finally {
+    clearInterval(timer);
+    stream.getTracks().forEach(track => track.stop());
+    if (video.srcObject === stream) video.srcObject = null;
+  }
 }

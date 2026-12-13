@@ -27,7 +27,10 @@ export function stampAuthor(api, bytes, call) {
     // A signature covers the header, so a signed card keeps its bytes.
     const signed = doc.chunks.some(chunk => chunk.ops?.some(op => op[0] === "SIG"));
     if (signed || doc.msg?.from === call) return bytes;
-    return api.encode(JSON.stringify({ ...doc, msg: { ...doc.msg, from: call } }));
+    // Only the header changes: write the new header and keep every chunk frame verbatim,
+    // so received template spellings and their F bindings stay as they were.
+    const header = api.encode(JSON.stringify({ ...doc, msg: { ...doc.msg, from: call }, chunks: [] }));
+    return join([header, bytes.subarray(JSON.parse(api.inspect(bytes)).header_bytes)]);
   }
   const records = doc.chunks.filter(chunk => chunk.type === "r");
   let found = false;

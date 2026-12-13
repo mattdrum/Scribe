@@ -454,6 +454,11 @@ pub fn encode(doc_json: &str) -> Result<Vec<u8>, JsValue> {
 }
 
 #[wasm_bindgen]
+pub fn encode_for_air(doc_json: &str) -> Result<Vec<u8>, JsValue> {
+    with_authoring_json([doc_json], |[doc]| scribe_core::encode_for_air(&doc)).map_err(err)
+}
+
+#[wasm_bindgen]
 pub fn starter_card(spec_json: &str) -> Result<Vec<u8>, JsValue> {
     card_bytes(spec_json).map_err(err)
 }

@@ -1684,9 +1684,10 @@ def _encode02(doc, with_crc, header, compress, dict_bytes, dict_version, file, f
 
 
 def encode(doc, with_crc=True, header=True, compress=None, dict_bytes=None, dict_version=1, file=None, *,
-           fusion=True, classes=True) -> bytes:
+           fusion=True, classes=True, trim=False) -> bytes:
     """Write a SCRIBE stream.
     doc.grammar == 2 selects grammar-2 framing. header=False emits bare chunks for measurements.
+    trim=True applies the grammar-2 on-air trims before choosing the shorter encoding.
     fusion and classes independently enable grammar-2 fused opcodes and CLASS page selection.
     file=True: prepend the 8-byte file magic (file form); None = whatever the document was read as.
     compress: None (raw for grammar 2, carried cmode for alpha), "robust" (per chunk, whichever of raw or
@@ -1696,6 +1697,12 @@ def encode(doc, with_crc=True, header=True, compress=None, dict_bytes=None, dict
     if file is None:
         file = getattr(doc, "form", "stream") == "file"
     if getattr(doc, "grammar", None) == hdr02.GRAMMAR:
+        if trim:
+            from .airtrim import trim_for_air
+            trimmed = trim_for_air(doc, header=header)
+            args = with_crc, header, compress, dict_bytes, dict_version, file, fusion, classes
+            # Removing a repeated operand can make a compressed frame larger.
+            return min((_encode02(card, *args) for card in (trimmed, doc)), key=len)
         return _encode02(doc, with_crc, header, compress, dict_bytes, dict_version, file, fusion, classes)
     w = W()
     if header:

@@ -77,7 +77,7 @@ def rust_core():
     library = next(path for entry in artifacts if entry.get("target", {}).get("name") == "scribe_core"
                    for path in entry.get("filenames", []) if path.endswith((".so", ".dylib", ".dll")))
     core = ctypes.CDLL(library)
-    for func in (core.scribe_in, core.scribe_doc, core.scribe_encode):
+    for func in (core.scribe_in, core.scribe_doc, core.scribe_encode, core.scribe_encode_for_air):
         func.argtypes = [ctypes.c_size_t]
         func.restype = ctypes.c_void_p
 
@@ -92,8 +92,8 @@ def rust_core():
     def decode(data):
         return json.loads(call(core.scribe_doc, data))
 
-    def encode(doc):
-        result = call(core.scribe_encode, json.dumps(doc).encode())
+    def encode(doc, *, trim=False):
+        result = call(core.scribe_encode_for_air if trim else core.scribe_encode, json.dumps(doc).encode())
         assert not result.startswith(b"ERR:"), result
         return result
 

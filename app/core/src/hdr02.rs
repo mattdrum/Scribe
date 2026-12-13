@@ -449,7 +449,7 @@ fn coord(loc: &Value, key: &str, fixed: &str) -> Result<i64, String> {
     crate::casts::render_grid(n).ok_or_else(|| "coordinate out of range".into())
 }
 
-fn encode_message(msg: &Value) -> Result<Vec<u8>, String> {
+pub(crate) fn encode_message(msg: &Value) -> Result<Vec<u8>, String> {
     let m = msg.as_object().ok_or("expected message header object")?;
     let mut w = W::new();
     if let Some(to) = m.get("to") {

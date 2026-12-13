@@ -137,14 +137,14 @@ fn utf8(data: &[u8]) -> Result<String, ReadError> {
     std::str::from_utf8(data).map(str::to_owned).map_err(|_| ReadError("invalid UTF-8 slot".into()))
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 enum SlotVal {
     Index(u64),
     Text(String),
     Qsos(Vec<Qso>),
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct Qso {
     call: String,
     utc: String,
@@ -666,6 +666,84 @@ pub(crate) fn omit_header_calls(raw: &[u8], msg: &Value) -> Result<Option<Vec<u8
         w.raw(raw.get(end..).ok_or_else(|| ReadError("invalid slot extent".into()))?);
     }
     Ok(Some(w.b))
+}
+
+/// The resolved template fixes the artwork. Only its field strings depend
+/// on carried slot values. Trial omissions are cumulative, in registry order.
+pub(crate) fn trim_reference(chunk: &mut Value, msg: &Value) -> Result<Option<(&'static Value, Vec<String>)>, String> {
+    let mut raw = decode_received_hex(chunk.pointer("/data/$hex").and_then(Value::as_str).unwrap_or(""))?;
+    let mut r = match decode_ref(&raw) {
+        Ok(r) if r.pack_id == 1 => r,
+        _ => return Ok(None),
+    };
+    let original_size = raw.len();
+    let mut reader = R::new(&raw);
+    let (flags, _) = read_ref_header(&mut reader).map_err(|e| e.0)?;
+    let start = reader.p;
+    if flags & 8 == 0 && r.received.iter().all(|f| f.2) {
+        // Frozen short tags use the legacy operand layouts. Check decoded
+        // equality as keyed calls and typed fields have stricter admission.
+        let count = reader.u().map_err(|e| e.0)?;
+        if let Ok(count @ 0..=48) = u8::try_from(count) {
+            let mut candidate = raw.get(..start).ok_or("invalid template header")?.to_vec();
+            *candidate.first_mut().ok_or("missing template flags")? |= 8;
+            candidate.push(if count == 0 { 0 } else { 0x40 | count });
+            candidate.extend_from_slice(raw.get(reader.p..).ok_or("invalid legacy slot list")?);
+            if let Ok(keyed) = decode_ref(&candidate) {
+                if keyed.received.iter().all(|f| f.2) && keyed.slots == r.slots {
+                    r = keyed;
+                    raw = candidate;
+                }
+            }
+        }
+    }
+    let pk = pack()?;
+    let (alias, theme, _, notice) = resolve(&r, pk);
+    let Some(alias) = alias.filter(|_| notice.is_none()) else { return Ok(None) };
+    let Some(compiled) = pk.compiled.get(&(alias, theme)) else { return Ok(None) };
+    let tm = pk.templates.get(&alias).ok_or("missing template")?;
+    let calls: HashMap<_, _> = header_calls(msg).map(|(_, name, call)| (name, call)).collect();
+    for (id, name, call) in header_calls(msg) {
+        if !r.received.iter().any(|f| f.0 == id) {
+            r.slots.insert(name.into(), SlotVal::Text(call.into()));
+        }
+    }
+    let values = |slots: &HashMap<String, SlotVal>| {
+        charge_slots(slots, 1)?;
+        let flat = flat_slots(slots);
+        tm.fields.iter().map(|f| expand_field(f, &flat)).collect::<Result<Vec<_>, String>>()
+    };
+    let drawn = values(&r.slots)?;
+    if raw.first().is_some_and(|flags| flags & 8 != 0) {
+        let mut reader = R::new(raw.get(start..).ok_or("invalid template header")?);
+        let ordinary = crate::short_slots::decode_list(&mut reader).map_err(|e| e.0)?;
+        let mut fields = keyed_slots::decode(&mut R::new(&ordinary)).map_err(|e| e.0)?;
+        let mut omit = std::collections::HashSet::new();
+        let opaque: std::collections::HashSet<_> = r.received.iter().filter(|f| !f.2).map(|f| f.0).collect();
+        for slot in registry_slots() {
+            let (Some(id), Some(name)) = (slot["id"].as_u64(), slot["name"].as_str()) else { continue };
+            if opaque.contains(&id) { continue; }
+            let Some(previous) = r.slots.remove(name) else { continue };
+            if let Some(call) = calls.get(name) {
+                r.slots.insert(name.into(), SlotVal::Text((*call).into()));
+            }
+            if values(&r.slots)? == drawn {
+                omit.insert(id);
+            } else {
+                r.slots.insert(name.into(), previous);
+            }
+        }
+        fields.retain(|f| !omit.contains(&f.slot_id));
+        let block = keyed_slots::encode(&fields).map_err(|e| e.0)?;
+        let best = crate::short_slots::smallest(&block)
+            .unwrap_or_else(|_| crate::short_slots::keyed_count(block));
+        if start.saturating_add(best.len()) <= original_size {
+            let mut out = raw.get(..start).ok_or("invalid template header")?.to_vec();
+            out.extend(best);
+            chunk["data"] = json!({"$hex": hex(&out)});
+        }
+    }
+    Ok(Some((compiled, drawn)))
 }
 
 fn qso_text_bytes(q: &Qso) -> usize {

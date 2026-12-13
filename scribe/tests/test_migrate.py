@@ -318,3 +318,37 @@ def test_hash_record_is_recomputed_over_the_converted_prefix(tmp_path):
     op, start = found[0]
     assert len(op[3]) == 8 and bytes(op[3]) != digest
     assert bytes(op[3]) == hashlib.sha256(stream[:start]).digest()[:8]
+
+
+def _hash_chunk(stream):
+    import hashlib
+    return F.frame_chunk(F.Chunk("r", ops=[("HASH", 1, 0, hashlib.sha256(stream).digest()[:8])]))
+
+
+def test_integrity_records_are_recomputed_in_stream_order(tmp_path):
+    import hashlib
+    src, out = tmp_path / "alpha", tmp_path / "converted"
+    src.mkdir()
+    meta = F.Chunk("r", ops=[("META", records.kv(records.META, TITLE="Hashed"))])
+    stream = F.encode(F.Doc([H, D, meta]))
+    stream += _hash_chunk(stream)
+    stream += F.frame_chunk(D)
+    stream += _hash_chunk(stream)
+    demo = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
+    stream += F.frame_chunk(F.Chunk("r", ops=[records.sign_stream(stream, demo, "K2XYZ", full_key=True)]))
+    stream += F.frame_chunk(D)
+    stream += _hash_chunk(stream)
+    (src / "chain.sbrd").write_bytes(F.as_file(stream))
+    report = tmp_path / "report.json"
+    run = cli("migrate.py", src, "--out", out, "--report", report)
+    rows = {Path(k).name: v for k, v in json.loads(report.read_text())["cards"].items()}
+    assert rows["chain.sbrd"]["status"] == "pass", run.stdout + run.stderr
+    wire = (out / "chain.sbrd").read_bytes()
+    converted = F.as_stream(wire)
+    doc = F.decode(wire)
+    sys.path.insert(0, str(TOOL))
+    from migrate import frames
+    hashes = [(op, start) for c, (_, start, _) in zip(doc, frames(wire)) for op in c.ops if op[0] == "HASH"]
+    assert len(hashes) == 3
+    for op, start in hashes:
+        assert bytes(op[3]) == hashlib.sha256(converted[:start]).digest()[:8]

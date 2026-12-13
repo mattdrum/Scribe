@@ -378,19 +378,20 @@ class Batch:
                 del doc[i]  # the palette travels in the header; no pass-zero carrier needed
                 break
         wire = encode(doc)
-        if hashes:
-            # HASH covers the stream prefix before its chunk, which conversion changes.
-            for chunk, j in hashes:
-                i = next(i for i, c in enumerate(doc) if c is chunk)
-                start = list(frames(wire))[i][1]
-                op = chunk.ops[j]
-                chunk.ops[j] = ("HASH", op[1], op[2], hashlib.sha256(F.as_stream(wire)[:start]).digest()[:len(op[3])])
-            wire = encode(doc)
-        for chunk, j, _ in signatures:
+        # HASH and SIG both cover the stream prefix before their chunk, so refresh them in
+        # stream order; each rewrite changes the prefix covered by later integrity records.
+        order = {id(c): i for i, c in enumerate(doc)}
+        integrity = [(order[id(c)], j, "HASH", c) for c, j in hashes]
+        integrity += [(order[id(c)], j, "SIG", c) for c, j, _ in signatures]
+        for _, j, kind, chunk in sorted(integrity, key=lambda item: item[:2]):
             i = next(i for i, c in enumerate(doc) if c is chunk)
             start = list(frames(wire))[i][1]
             op = chunk.ops[j]
-            chunk.ops[j] = records.sign_stream(F.as_stream(wire)[:start], key, op[2], len(op[3]) == 32)
+            prefix = F.as_stream(wire)[:start]
+            if kind == "HASH":
+                chunk.ops[j] = ("HASH", op[1], op[2], hashlib.sha256(prefix).digest()[:len(op[3])])
+            else:
+                chunk.ops[j] = records.sign_stream(prefix, key, op[2], len(op[3]) == 32)
             wire = encode(doc)
         got = decode(wire)
         card.row["record_selectors_remapped"] = self.verify_record_refs(card, got)

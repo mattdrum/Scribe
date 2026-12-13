@@ -111,3 +111,33 @@ def test_territory_aliases_and_reserved_targets():
     decoded = F.decode(F.encode(doc))
     assert [to["cq"] for to in decoded.msg["to"]] == [
         "AS", "US-AS", "US-GU", "US-MP", "US-PR", "US-VI", {"raw": 104}]
+
+
+def _palette_card(grammar):
+    doc = F.Doc([F.Chunk("H", w=40, h=30, bg=2, ops=[("COLOR", 0, 0x12, 0x34, 0x56)]),
+                 F.Chunk("D", ops=[("FILL", 1), ("RECT", (4, 5), 20, 10)])])
+    if grammar == 2:
+        doc.grammar = 2
+    return doc
+
+
+def test_python_renderers_read_the_folded_canvas():
+    from scribe.render import render_png
+    from scribe.svgio import to_svg
+    alpha = F.decode(F.encode(_palette_card(1)))
+    folded = F.decode(F.encode(_palette_card(2)))
+    assert folded.canvas["w"] == 40 and not any(c.type == "H" for c in folded)
+    a, b = render_png(alpha), render_png(folded)
+    assert (b.get_width(), b.get_height()) == (40, 30)
+    assert bytes(b.get_data()) == bytes(a.get_data())
+    assert to_svg(folded) == to_svg(alpha)
+
+
+def test_grammar2_writer_computes_caps_when_unset():
+    doc = F.Doc([F.Chunk("A", ops=[("TIMELINE", 100, 10, 1)]), F.Chunk("D", ops=[("END",)])])
+    doc.grammar = 2
+    expected = F.compute_caps(doc)
+    assert expected
+    assert F.decode(F.encode(doc)).caps == expected
+    with pytest.raises(F.ScribeReject):
+        F.decode(F.encode(doc), supported=0, policy="reject")

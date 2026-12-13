@@ -41,7 +41,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
     else if (update()) unlock(make(true), layout.label);
   };
   const fields = new Map();
-  let session, layout, spec, additions, kept, libraryHeader, pending, message, placeButton, removeButton;
+  let session, layout, spec, additions, kept, libraryHeader, libraryMeta, pending, message, placeButton, removeButton;
   let cost, setAccent;
 
   function costs(compact) {
@@ -142,7 +142,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
       });
       return c.ops.length > 0;
     });
-    const target = session ??= openSession(bytes);
+    const target = session ??= openSession(bytes, libraryMeta);
     if(!apply)return target.preview(doc);
     let declined = false;
     target.update(doc, { confirmEdit: message => { const ok = globalThis.confirm(message) === true; declined = !ok; return ok; } });
@@ -180,10 +180,11 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
       return false;
     }
   }
-  function choose(design, { restored, doc, theme, carriedSlots, carriedRecords } = {}) {
+  function choose(design, { restored, doc, theme, carriedSlots, carriedRecords, meta } = {}) {
     close();
     layout = design;
     session = restored ? currentSession() : null;
+    libraryMeta = meta;
 
     document.body.classList.add("qso-mode");
     document.title = "SCRIBE · Fill";
@@ -269,7 +270,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
       const carriedSlots = change && spec ? Object.fromEntries(
         design.slots.filter(name => name in spec.slots).map(name => [name, spec.slots[name]])
       ) : null;
-      choose(design, { theme, carriedSlots, carriedRecords: change && (kept?.before.length || kept?.after.length || kept?.msg) ? { ...kept, palette: undefined } : undefined });
+      choose(design, { theme, carriedSlots, meta: change ? session?.meta : undefined, carriedRecords: change && (kept?.before.length || kept?.after.length || kept?.msg) ? { ...kept, palette: undefined } : undefined });
     },
     focusField(target) {
       const text = target.closest("text")?.textContent ?? target.closest("path")?.querySelector("title")?.textContent;

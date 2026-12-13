@@ -6,7 +6,7 @@ import { placementInspector } from "./placement-properties.mjs";
 import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
 import { DocumentSession } from "./document-session.mjs";
 import { blankDoc, newDrawingDoc, declareSymbolLibrary, hitStack, nudge, removeIds, resolve, measureProjections, boxes } from "./editor-model.mjs";
-import {bindStarterLibrary, starterSpec, previewStarter} from "./starter-library.mjs";
+import {bindStarterLibrary, starterSpec, starterMeta, previewStarter} from "./starter-library.mjs";
 export {previewStarter};
 // View/Edit for the same SCRIBE document. The drawing is the decoded op list;
 // Save encodes it with the core so an untouched file comes back byte for byte.
@@ -135,7 +135,7 @@ export function bind(coreApi) {
 export function onOpened() {
   if (!api.current) return;
   setMode("view");
-  editor.session=openSession(api.current.bytes);
+  editor.session=openSession(api.current.bytes, api.current.meta);
   editor.originalVerified=api.current.view?.verified;
   try {
     editor.doc = editor.session.model;
@@ -372,12 +372,13 @@ function setMode(mode) {
   if (mode === "edit" && !editor.doc) newDocument();
 }
 
-function openSession(bytes) {
+function openSession(bytes, meta) {
   return new DocumentSession({decode:api.docOf,encode:api.encode,account:api.frameTable,patch:api.patchFrame,
-    complete:raw=>editor.sourceAdmitted && api.editAdmitted(raw)},bytes);
+    complete:raw=>editor.sourceAdmitted && api.editAdmitted(raw)},bytes,meta);
 }
-function startDocument(doc,bytes=api.encode(doc)){
-  editor.session=openSession(bytes);editor.doc=editor.session.model;editor.originalVerified=null;
+function startDocument(doc,bytes=api.encode(doc),meta){
+  editor.session=openSession(bytes, meta);editor.doc=editor.session.model;editor.originalVerified=null;
+  if (api.current) api.current.meta = editor.session.originalMeta;
 }
 function newDocument() {
   startDocument(newDrawingDoc());
@@ -644,6 +645,8 @@ function displayDoc() {
 }
 
 export function fileBytes(){return editor.session?.encode()??api.current?.bytes??new Uint8Array();}
+export function sendBytes(){return editor.session?.sendBytes() ?? fileBytes();}
+export function metadata(){return editor.session?.meta;}
 export function originalBytes(){return editor.session?.original()??fileBytes();}
 export function previewBytes(){return editor.hidden.size && editor.session ? editor.session.preview(displayDoc()) : fileBytes();}
 function signatureStatus(){
@@ -791,7 +794,7 @@ function paintThread(state) {
 
 function openThread(item) {
   const view = api.viewOf(item.bytes, 0, 0, item.extra);
-  api.current = { bytes: item.bytes, name: item.name, extra: item.extra, view, page: 0, transferComplete: true };
+  api.current = { bytes: item.bytes, name: item.name, meta: item.meta, extra: item.extra, view, page: 0, transferComplete: true };
   api.show(view, item.bytes);
   onOpened();
 }
@@ -804,7 +807,7 @@ function spawn(rel) {
   const record = rel === 2 ? state?.annotate4 : state?.reply4;
   if (!record) return;
   const parentName = api.current?.name || "message";
-  editor.thread.push({ rel: "opened", name: parentName, id: state.id4, bytes, extra: api.current?.extra ?? null });
+  editor.thread.push({ rel: "opened", name: parentName, meta: metadata(), id: state.id4, bytes, extra: api.current?.extra ?? null });
   const h = editor.doc.canvas || editor.doc.chunks.find((c) => c.type === "H") || editor.doc.chunks.find((c) => c.type === "T") || { w: 800, h: 500 };
   const doc = newDrawingDoc(h.w, h.h);
   doc.chunks.push({ type: "p", data: { $hex: record }, ops: [], cmode: 0 });
@@ -823,7 +826,7 @@ function spawn(rel) {
 }
 
 async function share() {
-  const bytes = fileBytes();
+  const bytes = sendBytes();
   const name = ((api.current && api.current.name) || "scribe").replace(/\.sbrd$/, "") + ".sbrd";
   const file = new File([bytes], name, { type: "application/vnd.scribe" });
   if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -1154,7 +1157,7 @@ function makeCard() {
   api.current = { bytes, extra: null, view: null, page: 0, transferComplete: true,
     name: $("preset-name").value.trim() || $("tpl").selectedOptions[0].textContent };
   editor.sourceAdmitted = true;
-  startDocument(doc,bytes);
+  startDocument(doc,bytes,starterMeta());
   editor.dirty = true;
 
   editor.draft = editor.selected = editor.underBytes = null;

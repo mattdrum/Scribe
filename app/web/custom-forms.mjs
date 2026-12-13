@@ -187,9 +187,10 @@ function addField(field = { id: "", label: "", type: "text", required: false }) 
 }
 
 function showDesign(value, metadata = {}) {
+  draftMetadata = metadata;
   closePreview(false);
   $("title").value = value.title;
-  $("tags").value = metadata.tags ?? "";
+  $("tags").value = metadata.tags || metadata.meta?.KEYWORDS || "";
   $("favorite").checked = metadata.favorite ?? false;
   $("design-fields").replaceChildren();
   scene("design");
@@ -674,7 +675,7 @@ $("fill-design").onclick = action(async () => {
   const doc = await makeForm(draft());
   if (!dirty || window.confirm("Fill this version? Download or save the design first to keep it separately.")) {
     dirty = false;
-    showFill(doc, { tags: $("tags").value, favorite: $("favorite").checked });
+    showFill(doc, { ...draftMetadata, tags: $("tags").value, favorite: $("favorite").checked });
     status("");
   }
 });
@@ -686,7 +687,11 @@ $("save-design").onclick = action(async () => {
   const data = await makeForm(draft());
   const rows = libraryEntries().filter(row => row.hash !== data.schemaHash);
   if (rows.length >= LIB_MAX) throw new Error("The local library holds up to 24 versions. Download this design instead.");
-  rows.unshift({ hash: data.schemaHash, title: data.schema.title, tags: $("tags").value,
+  const tags = $("tags").value;
+  const meta = { ...draftMetadata?.meta };
+  if (tags) meta.KEYWORDS = tags;
+  else delete meta.KEYWORDS;
+  rows.unshift({ hash: data.schemaHash, title: data.schema.title, tags, meta,
     favorite: $("favorite").checked, data: JSON.stringify(data) });
   const json = JSON.stringify(rows);
   if (new TextEncoder().encode(json).length > LIB_CAP) throw new Error("The library is full. Download this design instead.");

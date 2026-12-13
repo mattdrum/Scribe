@@ -84,6 +84,11 @@ test("save as new file keeps the edit without a stamp and the sidecar leaves the
   expect(edited.suggestedFilename()).toBe("message-edited.sbrd");
   const editedBytes = readFileSync(await edited.path());
   expect(editedBytes.subarray(1, 5).toString()).toBe("SCRB");
+  const ops = await page.evaluate(async bytes => {
+    const core = await (await import("/core.js")).loadCore();
+    return JSON.parse(core.decode_json(Uint8Array.from(bytes))).chunks.flatMap(c => c.ops || []);
+  }, [...editedBytes]);
+  expect(ops.some(op => op[0] === "META")).toBe(false);
   await expect(page.locator("#status")).toContainText("received file is unchanged");
   const [side] = await Promise.all([
     page.waitForEvent("download"),

@@ -227,7 +227,7 @@ test("Customize opens the received design as a blank unsaved custom card", async
     return { layoutMatches: JSON.stringify(chunks.filter(c => c.type !== "r")) === JSON.stringify(blank),
       records: chunks.filter(c => c.type === "r").flatMap(c => c.ops) };
   }, [...saved]);
-  expect(result).toEqual({ layoutMatches: true, records: [["META", [[1, "Field day"]]]] });
+  expect(result).toEqual({ layoutMatches: true, records: [] });
 });
 
 test("Reply asks before replacing edits to the parent", async ({ page }) => {

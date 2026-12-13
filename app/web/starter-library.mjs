@@ -11,6 +11,11 @@ export function chooseSavedSetup(id) {
   picker.dispatchEvent(new Event("change"));
 }
 
+export function starterMeta() {
+  const id = $("preset-choice").value;
+  return id ? savedSetups().find(row => row.id === id)?.meta : {};
+}
+
 export function starterSpec() {
   const slots = {};
   for (const key of ["call", "name", "qth", "grid"]) {
@@ -131,7 +136,7 @@ export function bindStarterLibrary(manifest, coreApi) {
     const name = $("preset-name").value.trim() || $("tpl").selectedOptions[0].text;
     const id = existing?.name === name ? existing.id : crypto.randomUUID();
     const favorite = favoriteClick ? !existing?.favorite : Boolean(existing?.favorite);
-    const updated = [{id, name, favorite, spec}, ...rows.filter(row => row.id !== id)];
+    const updated = [{id, name, favorite, spec, meta: existing?.meta ?? {}}, ...rows.filter(row => row.id !== id)];
     if (updated.length > 48) throw Error("Remove a saved setup before adding another.");
     localStorage.setItem(PRESETS, JSON.stringify(updated));
     renderPicker(id);

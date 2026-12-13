@@ -3,7 +3,8 @@ import {chooseSavedSetup} from "./starter-library.mjs";
 import {mountDesktop} from "./desktop.mjs";
 import {createMonitor} from "./quill-monitor.mjs";
 import {replaySession} from "./quill-replay.mjs";
-import {libraryEntries, savedSetups} from "./saved-library.mjs";
+import {cardFile, readCompanion, saveCardFiles} from "./card-metadata.mjs";
+import {formMetadata, libraryEntries, savedSetups} from "./saved-library.mjs";
 import {responseDrawing, stagedResponse} from "./form-bulletin.mjs";
 import { station, bindStation } from "./station.mjs";
 import { radioControls } from "./radio/receiver.js";
@@ -21,7 +22,7 @@ let current = null; // { bytes, extra, view, name, page }
 const pageNav = createPageNav(showPage);
 let preparedCard = null;
 const sendable = () => Boolean(preparedCard || (current?.transferComplete && editor.hasValidCard()));
-const sendingBytes = () => preparedCard?.bytes ?? editor.fileBytes();
+const sendingBytes = () => preparedCard?.bytes ?? editor.sendBytes();
 let catalog = [];
 let renderedFrameBytes;
 function paintAnimationFrame(seconds) {
@@ -161,8 +162,8 @@ $("radio-document").onclick = event => {
   if (!preparedCard?.responseToken || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   if (!canReplace()) return;
-  const {bytes, name, responseToken} = preparedCard;
-  openBytes(bytes, name, null, {transferComplete: true, responseToken}).catch(showOpenError);
+  const {bytes, name, responseToken, meta} = preparedCard;
+  openBytes(bytes, name, null, {transferComplete: true, responseToken, meta}).catch(showOpenError);
 };
 $("use-current").onclick = () => { preparedCard = null; showDestination("radio"); };
 $("send-current").onclick = () => { preparedCard = null; };
@@ -447,13 +448,13 @@ function fit() {
   applyPan();
 }
 
-async function openBytes(bytes, name, extra, { transferComplete = false, example = null, navigate = true, responseToken = null, autoplay = true } = {}) {
+async function openBytes(bytes, name, extra, { transferComplete = false, example = null, navigate = true, responseToken = null, autoplay = true, meta } = {}) {
   checkInputSize(bytes.byteLength, inputLimit());
   if (extra) checkInputSize(extra.byteLength, inputLimit());
   player.reset();
   const view = viewOf(bytes, 0, 0, extra);
   preparedCard = null;
-  current = { bytes, extra: extra || null, name, view, page: 0, transferComplete, example, responseToken };
+  current = { bytes, meta, extra: extra || null, name, view, page: 0, transferComplete, example, responseToken };
   $("file-save-result").textContent = "";
   if (navigate) enterDocument(example);
   show(current.view, bytes);
@@ -575,15 +576,17 @@ function showOpenError(err) {
   $("app-error").hidden = false;
 }
 
-async function openLocalFile(f) {
+async function openLocalFile(files) {
+  const f = cardFile(files);
   const fromSend = location.hash === "#send";
   if (!f || !canReplace()) return;
   const request = ++openRequest;
   try {
     await coreReady;
     const bytes = await readFileBytes(f, inputLimit());
+    const meta = await readCompanion(files, f.name, bytes);
     if (request !== openRequest) return;
-    await openBytes(bytes, f.name, null, { transferComplete: true, navigate: !fromSend });
+    await openBytes(bytes, f.name, null, { transferComplete: true, navigate: !fromSend, meta });
     if (fromSend) {
       const url = new URL(location.href);
       url.searchParams.delete("example");
@@ -597,15 +600,14 @@ for (const button of document.querySelectorAll("[data-open-file]")) {
   button.onclick = () => $("file").click();
 }
 $("file").onchange = e => {
-  const file = e.target.files[0];
+  const files = Array.from(e.target.files);
   e.target.value = "";
-  openLocalFile(file);
+  openLocalFile(files);
 };
 $("stage").addEventListener("dragover", (e) => e.preventDefault());
 $("stage").addEventListener("drop", async (e) => {
   e.preventDefault();
-  const f = e.dataTransfer.files[0];
-  await openLocalFile(f);
+  await openLocalFile(Array.from(e.dataTransfer.files));
 });
 $("paste").onclick = async () => {
   const text = prompt("Paste base64 of a .sbrd file");
@@ -621,7 +623,7 @@ $("camclose").onclick = closeCam;
 $("reset-view").onclick = async () => {
   if (!current || $("reset-view").hidden) return;
   const {name, extra, transferComplete, example, responseToken} = current;
-  await openBytes(editor.originalBytes(), name, extra, {transferComplete, example, responseToken, navigate:false, autoplay:false});
+  await openBytes(editor.originalBytes(), name, extra, {transferComplete, example, responseToken, meta: current.meta, navigate:false, autoplay:false});
 };
 $("png").onclick = () => {
   const svg = svgEl(); if (!svg || !current) return;
@@ -657,13 +659,17 @@ async function saveDocument(original=false) {
     const bytes = original ? editor.originalBytes() : editor.fileBytes();
     if (!bytes || !current) return;
     const name = (original ? "original-" : "") + ((current && current.name) || "scribe").replace(/\.sbrd$/i, "") + ".sbrd";
-    if (window.__TAURI_INTERNALS__?.invoke && /Android/i.test(navigator.userAgent)) {
-      button.disabled = true;
+    const host = window.__TAURI_INTERNALS__?.invoke ? window.__TAURI_INTERNALS__ : window.__TAURI__?.core;
+    const native = host?.invoke && /Android/i.test(navigator.userAgent);
+    button.disabled = true;
+    const meta = original ? {} : editor.metadata();
+    const saved = await saveCardFiles(name, bytes, meta, async (filename, data, type) => {
+      if (!native) return download(filename, new Blob([data], {type}));
       let binary = "";
-      for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i,i+8192));
-      const saved = await window.__TAURI_INTERNALS__.invoke("save_android_document",{name,bytes:btoa(binary)});
-      result.textContent = saved ? "Saved " + name : "Save cancelled.";
-    } else download(name, new Blob([bytes], {type:"application/vnd.scribe"}));
+      for (let i = 0; i < data.length; i += 8192) binary += String.fromCharCode(...data.subarray(i, i + 8192));
+      return host.invoke("save_android_document", {name: filename, bytes: btoa(binary)});
+    });
+    if (native) result.textContent = saved ? "Saved " + name : "Save cancelled.";
   } catch (error) { result.textContent = error.message || String(error); }
   finally { button.disabled = false; }
 }
@@ -734,7 +740,7 @@ function openDeskForm(href) {
 }
 async function reviewedCard(token) {
   const {doc} = await stagedResponse(token);
-  return {bytes: encode(responseDrawing(doc)), name: doc.schema.title, responseToken: token};
+  return {bytes: encode(responseDrawing(doc)), name: doc.schema.title, responseToken: token, meta: formMetadata(doc.schemaHash)};
 }
 async function desktopFormReview(token) {
   preparedCard = await reviewedCard(token);

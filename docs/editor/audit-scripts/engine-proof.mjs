@@ -404,13 +404,14 @@ for (const [host, codec] of Object.entries(codecs)) {
       "./fixtures/compression-" + mode + ".hex",
       import.meta.url,
     );
-    const bytes = Buffer.from(readFileSync(path, "utf8").trim(), "hex");
+    const fixture = Buffer.from(readFileSync(path, "utf8").trim(), "hex");
+    const envelope = codec.account(fixture);
+    const start = envelope.header_bytes + envelope.chunks[0].bytes;
+    // The fixture ends with legacy META. Keep a compressed artwork frame after it as well.
+    const artwork = fixture.subarray(start, start + envelope.chunks[1].bytes);
+    const bytes = Buffer.concat([fixture, artwork]);
     const session = new DocumentSession(codec, bytes);
-    const original = session.model;
-    assert.equal(original.chunks[1].cmode, mode);
-    const envelope = codec.account(bytes),
-      start = envelope.header_bytes + envelope.chunks[0].bytes;
-    const tail = envelope.chunks[2].bytes;
+    assert.equal(session.model.chunks[1].cmode, mode);
     session.select("c1.o0");
     assert.ok(session.command((t) => transform(t, commands.move)));
     const saved = session.encode(),
@@ -418,7 +419,8 @@ for (const [host, codec] of Object.entries(codecs)) {
     assert.equal(other.decode(saved).chunks[1].cmode, 0);
     assert.deepEqual(other.decode(saved).chunks[1].ops[1], commands.move);
     bytesEqual(saved.slice(0, start), bytes.slice(0, start));
-    bytesEqual(saved.slice(-tail), bytes.slice(-tail));
+    assert.ok(!other.decode(saved).chunks.some(c => c.ops?.some(op => op[0] === "META")));
+    bytesEqual(saved.slice(-artwork.length), artwork);
     assert.ok(session.undo());
     bytesEqual(session.encode(), bytes);
   }

@@ -104,15 +104,14 @@ function androidTauriHost() {
   return host && /Android/i.test(navigator.userAgent) ? host : null;
 }
 
-export function downloadBytes(name, bytes, type = "application/vnd.scribe") {
+export async function writeFileBytes(name, bytes, type = "application/vnd.scribe") {
   // A listener may take the file itself (preventDefault), e.g. the Android smoke test.
   if (!window.dispatchEvent(new CustomEvent("scribe:save", { cancelable: true, detail: { name, bytes } }))) return;
   const host = /\.(sbrd|json)$/i.test(name) ? androidTauriHost() : null;
   if (host) {
     let binary = "";
     for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-    host.invoke("save_android_document", { name, bytes: btoa(binary) }).catch(() => {});
-    return;
+    return host.invoke("save_android_document", { name, bytes: btoa(binary) });
   }
   const blob = new Blob([bytes], { type });
   const a = document.createElement("a");
@@ -120,6 +119,10 @@ export function downloadBytes(name, bytes, type = "application/vnd.scribe") {
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+export function downloadBytes(name, bytes, type) {
+  void writeFileBytes(name, bytes, type).catch(() => {});
 }
 
 export function formatBytes(n, compact = false) {

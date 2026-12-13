@@ -7,6 +7,8 @@ import { measureProjections, sampleTrack, setInkMeasurer, sourceOf } from "./mod
 import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
 import { responseDrawing, stagedResponse } from "./form-bulletin.mjs";
 import { formRecordCodec, formRevision } from "./form-record.mjs";
+import { formMetadata } from "./saved-library.mjs";
+import { cardFile, readCompanion, saveCardFiles } from "./card-metadata.mjs";
 import { DocumentSession } from "./document-session.mjs";
 import {drawingText, reviewTransmission, showDrawingText} from "./send-review.mjs";
 import {createMonitor} from "./quill-monitor.mjs";
@@ -25,7 +27,7 @@ import { documentSolids, documentGradients, planPaints, resolvePaint, parseHex, 
 import { fitStroke, wrap as wrapStroke } from "./freehand/fit.mjs";
 import { mapDetail } from "./basemap.js";
 import { createPageNav } from "./pages.mjs";
-import { downloadBytes, formatBytes, loadCore } from "./core.js";
+import { downloadBytes, writeFileBytes, formatBytes, loadCore } from "./core.js";
 import { MAX_INPUT_BYTES, checkInputSize, fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
 import { animatedGif, checkRasterSize, recordWebm, webmType } from "./animation.js";
 import {cardPlayback} from "./card-playback.mjs";
@@ -234,12 +236,12 @@ function point(ev, snap = true) {
 
 let circuit;
 
-function openSession(bytes) {
+function openSession(bytes, meta) {
   const core=state.api;
   return new DocumentSession({
     decode:b=>JSON.parse(core.decode_json(b)),encode:d=>core.encode(JSON.stringify(d)),
     account:b=>JSON.parse(core.inspect(b)),patch:(raw,c)=>core.edit_frame(raw,JSON.stringify(c)),complete:b=>core.edit_admitted(b)
-  },bytes);
+  },bytes,meta);
 }
 function historyEntry(doc = state.doc) {
   return {
@@ -268,7 +270,7 @@ function confirmReplace() {
   const dlg = $("replace-dialog");
   return new Promise(resolve => {
     const done = value => { dlg.close(); resolve(value); };
-    $("replace-save").onclick = () => { exportFile(); state.unsaved = false; done(true); };
+    $("replace-save").onclick = async () => done(await saveLocalFile());
     $("replace-discard").onclick = () => done(true);
     $("replace-cancel").onclick = () => done(false);
     dlg.oncancel = ev => { ev.preventDefault(); done(false); };
@@ -5242,15 +5244,63 @@ function drawingFilename(suffix, fallback = "message") {
   return (stem || fallback) + suffix;
 }
 
-function exportFile() {
-  if (!state.bytes) return;
-  downloadBytes(drawingFilename(".sbrd"), state.bytes);
-  state.unsaved = false;
+let savingLocalFile = false;
+async function saveLocalFile({ copy = false } = {}) {
+  const session = state.session;
+  if (!session || savingLocalFile) return false;
+  savingLocalFile = true;
+  const snapshot = state.bytes;
+  const meta = session.meta;
+  const paired = Object.keys(meta).length > 0;
+  const name = drawingFilename(copy ? (session.changed ? "-edited.sbrd" : "-copy.sbrd") : ".sbrd");
+  const native = /Android/i.test(navigator.userAgent) && (window.__TAURI_INTERNALS__?.invoke || window.__TAURI__?.core?.invoke);
+  let write = writeFileBytes;
+  try {
+    let bytes = state.received ? session.encode() : session.sendBytes();
+    if (copy && session.changed) {
+      const doc = session.model;
+      if (doc.version === 1) {
+        doc.grammar = doc.version = 2;
+        doc.form = "file";
+        for (const chunk of doc.chunks) if (chunk.type === "T") delete chunk.tcrc;
+        bytes = state.api.encode(JSON.stringify(doc));
+      }
+    }
+    let directory;
+    if (copy && !native && paired && window.showDirectoryPicker) {
+      directory = await window.showDirectoryPicker({ mode: "readwrite" });
+    }
+    if (directory || (copy && !native && !paired && window.showSaveFilePicker)) {
+      write = async (filename, data) => {
+        const handle = directory ? await directory.getFileHandle(filename, { create: true })
+          : await window.showSaveFilePicker({ suggestedName: filename, types: [{ description: "SCRIBE card", accept: { "application/vnd.scribe": [".sbrd"] } }] });
+        if (!handle) return false;
+        const stream = await handle.createWritable();
+        await stream.write(data);
+        await stream.close();
+        return handle.name;
+      };
+    }
+    if (!await saveCardFiles(name, bytes, meta, write)) {
+      setStatus("Save cancelled.");
+      return false;
+    }
+    if (state.session !== session || state.bytes !== snapshot) return false;
+    state.unsaved = false;
+    if (paired) setStatus(native || directory ? "Card and metadata saved." : "Card and metadata downloads requested.");
+    else if (copy) setStatus(session.changed ? "Saved the edited copy. The received file is unchanged." : "Saved the original bytes.");
+    return true;
+  } catch (error) {
+    setStatus(error?.name === "AbortError" ? "Save cancelled." : error.message || "Save incomplete.");
+    return false;
+  } finally {
+    savingLocalFile = false;
+  }
 }
 // Share hands the .sbrd file to the system share sheet (mail, chat, Nearby
 // Share and so on). Browsers without file sharing save the file instead so it
 // can be attached by hand.
-async function shareCard(bytes = state.bytes, silent = false) {
+async function shareCard(bytes = state.session?.sendBytes(), silent = false) {
   if (!bytes) return;
   const name = drawingFilename(".sbrd");
   const file = new File([bytes], name, { type: "application/octet-stream" });
@@ -5350,7 +5400,7 @@ function clearView() {
 
 async function resetView() {
   if (state.received) {
-    const opening = openBytes(state.received, $("name").textContent, {autoplay: false, report: state.receivedReport, transportSender: state.transportSender});
+    const opening = openBytes(state.received, $("name").textContent, {autoplay: false, report: state.receivedReport, meta: state.session.originalMeta, transportSender: state.transportSender});
     const expected = state.received;
     await opening;
     if (state.doc && state.received === expected) setStatus("Showing the file as it was received.");
@@ -5366,41 +5416,6 @@ function stripSignatures(doc) {
     if (!chunk.ops) continue;
     chunk.ops = chunk.ops.filter((op) => op[0] !== "SIG" && op[0]!=="HASH");
   }
-}
-
-function saveNewFile() {
-  if (!state.doc) return;
-  let bytes=state.session.encode();
-  if (state.session.changed) {
-    const copy = state.session.model;
-    if (copy.version === 1) {
-      // A newly written copy uses the 0.2 canvas and template payloads.
-      // The encoder rebinds alpha field checksums to the new template payloads.
-      copy.grammar = copy.version = 2;
-      copy.form = "file";
-      for (const chunk of copy.chunks) if (chunk.type === "T") delete chunk.tcrc;
-      bytes = state.api.encode(JSON.stringify(copy));
-    }
-  }
-  const name = drawingFilename(state.session.changed ? "-edited.sbrd" : "-copy.sbrd");
-  const saved = state.session.changed ? "Saved the edited copy. The received file is unchanged." : "Saved the original bytes.";
-  const androidTauri = Boolean(window.__TAURI_INTERNALS__?.invoke || window.__TAURI__?.core?.invoke) && /Android/i.test(navigator.userAgent);
-  if (!androidTauri && typeof window.showSaveFilePicker === "function") {
-    // The native save dialog can be cancelled: only a written file counts as saved.
-    return window.showSaveFilePicker({ suggestedName: name, types: [{ description: "SCRIBE card", accept: { "application/vnd.scribe": [".sbrd"] } }] })
-      .then(async handle => {
-        if (!handle) return;
-        const writable = await handle.createWritable();
-        await writable.write(bytes);
-        await writable.close();
-        state.unsaved = false;
-        setStatus(saved);
-      })
-      .catch(error => { if (error?.name !== "AbortError") setStatus(`Could not save: ${error?.message || error}.`); });
-  }
-  downloadBytes(name, bytes);
-  state.unsaved = false;
-  setStatus(saved);
 }
 
 function saveSidecar() {
@@ -5566,7 +5581,7 @@ function setReplyMode(reply) {
   layoutControls();
 }
 
-export async function openBytes(bytes, name, {autoplay = true, report, transportSender, reply = null, draft = false} = {}) {
+export async function openBytes(bytes, name, {autoplay = true, report, transportSender, meta, reply = null, draft = false} = {}) {
   checkInputSize(bytes.byteLength);
   state.unsaved = draft;
   cardForm.close();
@@ -5575,7 +5590,7 @@ export async function openBytes(bytes, name, {autoplay = true, report, transport
   clearView();
   state.receipt = null;
   state.loadNotice = "";
-  state.session=openSession(bytes);
+  state.session=openSession(bytes, meta);
   admitted = state.api.edit_admitted(bytes);
   state.bytes = state.session.original();
   setReceived(reply || draft ? null : state.bytes, report, transportSender);
@@ -6207,7 +6222,7 @@ async function main() {
     availability(ok) { fieldsValid = ok; updateFileActions(); },
     received: () => !!state.received && !state.reply,
     async unlock(bytes, name, draft) {
-      await openBytes(bytes, name, { draft });
+      await openBytes(bytes, name, { draft, meta: draft ? undefined : state.session.meta });
       showTools(true);
     },
     openSession, currentSession:()=>state.session,
@@ -6264,9 +6279,9 @@ async function main() {
   const radioCall = $("radio-call");
   let stamped;
   function stampedBytes(call) {
-    if (!call) return state.bytes;
+    if (!state.bytes) return state.bytes;
     if (!stamped || stamped.source !== state.bytes || stamped.call !== call) {
-      stamped = { source: state.bytes, call, bytes: setHeaderFrom(state.api, state.bytes, call) };
+      stamped = { source: state.bytes, call, bytes: setHeaderFrom(state.api, state.session.sendBytes(), call) };
     }
     return stamped.bytes;
   }
@@ -6337,16 +6352,20 @@ async function main() {
   bindMenus();
   bindOpInserter();
   $("new").addEventListener("click", newDrawing);
-  async function openFile(file) {
-    if (!await confirmReplace()) return;
-    try { await openBytes(await readFileBytes(file), file.name); }
+  async function openFile(files) {
+    const file = cardFile(files);
+    if (!file || !await confirmReplace()) return;
+    try {
+      const bytes = await readFileBytes(file);
+      await openBytes(bytes, file.name, { meta: await readCompanion(files, file.name, bytes) });
+    }
     catch (err) { setStatus(String(err.message || err)); }
   }
   async function openSelectedFile() {
-    const file = $("file").files[0];
-    if (!file) return;
+    const files = Array.from($("file").files);
+    if (!files.length) return;
     $("file").value = "";
-    await openFile(file);
+    await openFile(files);
   }
   $("file").addEventListener("change", openSelectedFile);
   // A file selected while WASM was starting is already in the input.
@@ -6365,15 +6384,15 @@ async function main() {
       }
     } catch (err) { setStatus(String(err.message || err)); }
   }
-  $("save").addEventListener("click", exportFile);
+  $("save").addEventListener("click", () => saveLocalFile());
   $("share").addEventListener("click", () => shareCard());
-  $("export").addEventListener("click", exportFile);
+  $("export").addEventListener("click", () => downloadBytes(drawingFilename(".sbrd"), state.session.sendBytes()));
   for (const kind of ["gif", "webm"]) {
     $("export-" + kind).addEventListener("click", () => exportAnimation(kind));
   }
   $("reset-view").addEventListener("click", resetView);
   $("save-original").onclick=()=>downloadBytes(drawingFilename("-original.sbrd"),state.session.original());
-  $("save-new").addEventListener("click", saveNewFile);
+  $("save-new").addEventListener("click", () => saveLocalFile({ copy: true }));
   $("clear-adjustments").onclick = () => {
     state.selected = [];
     state.cycle = state.inspected = null;
@@ -6546,8 +6565,7 @@ async function main() {
   view.addEventListener("dragover", (ev) => ev.preventDefault());
   view.addEventListener("drop", async (ev) => {
     ev.preventDefault();
-    const file = ev.dataTransfer.files && ev.dataTransfer.files[0];
-    if (file) await openFile(file);
+    await openFile(Array.from(ev.dataTransfer.files));
   });
   const catalog = await fetchJson("samples/catalog.json");
   const samples = $("samples");
@@ -6599,5 +6617,5 @@ main().then(async () => {
   if (!token) return;
   const { doc } = await stagedResponse(token);
   const bytes = state.api.encode(JSON.stringify(responseDrawing(doc)));
-  await openBytes(bytes, doc.schema.title);
+  await openBytes(bytes, doc.schema.title, { meta: formMetadata(doc.schemaHash) });
 }).catch((err) => setStatus(String(err.message || err)));

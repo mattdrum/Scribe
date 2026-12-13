@@ -1,3 +1,4 @@
+import { libraryMeta, splitMetadata } from "./card-metadata.mjs";
 import { formRevision, revisionNotice } from "./form-record.mjs";
 // Shared wire-document transaction used by Pages and the packaged browser, desktop and Android shells.
 import { clone, resolve, span, sourceOf, linkSource } from "./editor-model.mjs";
@@ -266,15 +267,23 @@ export class DocumentSession {
   #entry;
   #original;
   #originalDoc;
+  #originalDesign;
+  #originalSigned;
+  #originalMeta;
   #past = [];
   #future = [];
 
-  constructor(codec, bytes) {
+  constructor(codec, bytes, companion) {
     checkInputSize(bytes.length);
     this.#codec = codec;
     this.#original = Uint8Array.from(bytes);
     this.#originalDoc = decode(codec, this.#original);
+    const { design, meta, signed } = splitMetadata(this.#originalDoc);
+    this.#originalSigned = signed;
+    this.#originalDesign = design;
+    this.#originalMeta = { ...meta, ...libraryMeta(companion) };
     this.#entry = {
+      design, meta: this.#originalMeta,
       bytes: this.#original,
       doc: this.#originalDoc,
       selection: null,
@@ -282,7 +291,20 @@ export class DocumentSession {
   }
 
   get model() {
-    return clone(this.#entry.doc);
+    return clone(this.#entry.design);
+  }
+  get originalMeta() {
+    return { ...this.#originalMeta };
+  }
+  get meta() {
+    return { ...this.#entry.meta };
+  }
+  // An untouched receipt may still carry old META. Signed bytes stay exact on send.
+  sendBytes() {
+    const entry = this.#entry;
+    if (entry.design === entry.doc || this.#originalSigned) return this.encode();
+    entry.sendBytes ??= rewrite(this.#codec, entry, clone(entry.design));
+    return entry.sendBytes.slice();
   }
   get selection() {
     return this.#entry.selection;
@@ -295,7 +317,7 @@ export class DocumentSession {
   }
 
   select(id) {
-    if (id !== null && !resolve(this.#entry.doc, id))
+    if (id !== null && !resolve(this.#entry.design, id))
       throw Error("Selection is absent.");
     this.#entry = { ...this.#entry, selection: id };
   }
@@ -307,7 +329,7 @@ export class DocumentSession {
     return this.#entry.context;
   }
   matches(doc) {
-    return same(content(this.#entry.doc), content(doc));
+    return same(content(this.#entry.design), content(doc));
   }
   get signed() {
     return (
@@ -322,7 +344,7 @@ export class DocumentSession {
     return this.#future.length > 0;
   }
   get changed() {
-    return this.#entry.bytes !== this.#original;
+    return this.#entry.bytes !== this.#original || !same(this.#entry.meta, this.#originalMeta);
   }
 
   command(change, confirmEdit) {
@@ -339,7 +361,7 @@ export class DocumentSession {
 
   // View-only transforms are rendered as a temporary derivative, outside history.
   preview(doc) {
-    if (same(content(doc), content(this.#entry.doc))) return this.encode();
+    if (this.matches(doc)) return this.encode();
     const draft = clone(doc);
     for (const c of draft.chunks)
       if (c.type === "r")
@@ -358,7 +380,7 @@ export class DocumentSession {
     } = {},
   ) {
     const old = this.#entry;
-    if (same(content(old.doc), content(proposed))) return false;
+    if (this.matches(proposed)) return false;
     if (
       old.doc.reject ||
       old.doc.undecodable?.length ||
@@ -368,7 +390,8 @@ export class DocumentSession {
       throw Error(
         "This receipt can be saved intact but cannot be edited safely.",
       );
-    const draft = clone(proposed);
+    const { design: draft, meta: inserted } = splitMetadata(clone(proposed));
+    const meta = { ...old.meta, ...inserted };
     if (this.signed) {
       if (confirmEdit(signatureWarning) !== true) return false;
       for (const c of draft.chunks)
@@ -376,9 +399,9 @@ export class DocumentSession {
           c.ops = c.ops.filter((op) => op[0] !== "SIG" && op[0] !== "HASH");
     }
     prepare?.(draft);
-    const restored = same(content(draft), content(this.#originalDoc));
+    const restored = same(content(draft), content(this.#originalDesign)) && same(meta, this.#originalMeta);
     const bytes = restored ? this.#original : rewrite(this.#codec, old, draft);
-    const doc = restored ? this.#originalDoc : decode(this.#codec, bytes);
+    const doc = restored ? this.#originalDesign : decode(this.#codec, bytes);
     if (doc.reject || !same(content(doc), content(draft))) {
       function mismatch(left, right, path) {
         if (same(left, right)) return "";
@@ -406,7 +429,7 @@ export class DocumentSession {
     this.#past.push(old);
     if (this.#past.length > 80) this.#past.shift();
     this.#future = [];
-    this.#entry = { bytes, doc, selection };
+    this.#entry = { bytes, doc: restored ? this.#originalDoc : doc, design: doc, meta, selection };
     if (same(content(proposed), content(doc)))
       bindReadback(proposed.chunks, doc.chunks);
     return true;

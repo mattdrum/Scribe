@@ -7,6 +7,9 @@ ack, forward or thread root. Everything here is receiver-side logic; the wire co
     id = SHA-256("SCRIBE-ID1" || canonical(stream))[:n]          n in {4, 5, 6, 8}
     canonical = version | libset [liblist] | for each chunk: typ(with compression flag) len payload
                 (no file magic, no caps field, no CRCs; payload exactly as framed)
+
+Grammar 2 uses SCRIBE-ID2 and replaces the version and library prefix with all
+header bytes after caps through the last entry, excluding the header CRC.
 """
 from __future__ import annotations
 
@@ -16,11 +19,12 @@ from binascii import crc_hqx
 from collections import OrderedDict
 from dataclasses import dataclass, field
 
-from . import format as F
+from . import format as F, hdr02
 from .format import R, W
 
 CHUNK = "p"
 ID_DOMAIN = b"SCRIBE-ID1"
+ID_DOMAIN2 = b"SCRIBE-ID2"
 ID_LENS = (4, 5, 6, 8)                                    # selectable by the 2-bit length code
 REL = {"reply": 0, "quote": 1, "annotate": 2, "supersede": 3, "ack": 4, "forward": 5, "root": 6}
 REL_NAME = {v: k for k, v in REL.items()}
@@ -32,7 +36,7 @@ SEL_NAME = {K_OPS: "ops", K_REC: "records", K_GEO: "bbox", K_TIME: "time", K_CEL
 
 # ------------------------------------------------------------------ canonical form and the ID
 class MessageIntegrityError(ValueError):
-    """The received object cannot be admitted under a complete SCRIBE-ID1."""
+    """The received object failed complete-message admission."""
 
 
 def _canonical_spans(raw: bytes, with_crc: bool, fuel=None):
@@ -44,22 +48,30 @@ def _canonical_spans(raw: bytes, with_crc: bool, fuel=None):
     r = R(raw, fuel=fuel)
     view = memoryview(raw)
     version = r.u8()
-    if not 0 < version < 0x80:
-        raise MessageIntegrityError("invalid SCRIBE version byte")
-    yield view[:1]
-    r.u()                                                  # caps are not ID input
-    start = r.p
-    if r.u() == 0:
-        count = r.u()
-        if count > (r.end - r.p) // 4:                     # minimum carried bytes per entry
-            raise MessageIntegrityError("short library list")
-        for _ in range(count):
-            r.u(); r.u()
-            if r.end - r.p < 2:
-                raise MessageIntegrityError("short library hint")
-            r.charge(2)
-            r.p += 2
-    yield view[start:r.p]
+    v02 = hdr02.is_v02(version)
+    if v02:
+        header = hdr02.read_header(r, version)
+        if header.damaged:
+            raise MessageIntegrityError(hdr02.DAMAGED)
+        yield header.id_bytes
+        with_crc = not version & hdr02.NOCRC
+    else:
+        if not 0 < version < 0x80:
+            raise MessageIntegrityError("invalid SCRIBE version byte")
+        yield view[:1]
+        r.u()                                                  # caps are not ID input
+        start = r.p
+        if r.u() == 0:
+            count = r.u()
+            if count > (r.end - r.p) // 4:                     # minimum carried bytes per entry
+                raise MessageIntegrityError("short library list")
+            for _ in range(count):
+                r.u(); r.u()
+                if r.end - r.p < 2:
+                    raise MessageIntegrityError("short library hint")
+                r.charge(2)
+                r.p += 2
+        yield view[start:r.p]
     crc_width = 2 if with_crc else 0
     for seen in range(F.MAX_CHUNKS + 1):
         if not r.more():
@@ -72,7 +84,7 @@ def _canonical_spans(raw: bytes, with_crc: bool, fuel=None):
             raise MessageIntegrityError("invalid chunk type")
         n = r.u()
         if n > r.end - r.p - crc_width:
-            raise MessageIntegrityError("short chunk payload or CRC")
+            raise MessageIntegrityError("short read" if v02 else "short chunk payload or CRC")
         r.p += n
         span = view[start:r.p]
         if with_crc:
@@ -83,12 +95,13 @@ def _canonical_spans(raw: bytes, with_crc: bool, fuel=None):
             r.p += 2
         if chunk_type == ord("q"):
             # An intact QR sequence member is still only one part (§17).
-            raise MessageIntegrityError("QR sequence part has no complete-object identity")
+            kind = "fragment" if v02 else "part"
+            raise MessageIntegrityError(f"QR sequence {kind} has no complete-object identity")
         yield span
 
 
 def canonical(b: bytes, with_crc: bool = True) -> bytes:
-    """Validated exact SCRIBE-ID1 preimage, without its domain tag.
+    """Validated exact message ID preimage, without its domain tag.
 
     File magic, capabilities and CRC octets are excluded; original compressed
     payloads and non-minimal accepted header/length representations are retained.
@@ -106,7 +119,7 @@ def full_digest(b: bytes, with_crc: bool = True, *, _fuel=None) -> bytes:
     """Compute the content identity after validating complete framing and CRCs.
 
     A caller receiving fragments must establish transfer completeness first.
-    The CRC-free option is never valid for received objects.
+    Grammar 2 takes CRC presence from the wire. The alpha override is for local measurements.
     """
     fuel = F.ReceiveFuel() if _fuel is None else _fuel
     return _digest_stream(_admitted_stream(b), with_crc, fuel)
@@ -120,7 +133,7 @@ def _admitted_stream(b):
 
 
 def _digest_stream(raw, with_crc, fuel):
-    digest = hashlib.sha256(ID_DOMAIN)
+    digest = hashlib.sha256(ID_DOMAIN2 if raw and hdr02.is_v02(raw[0]) else ID_DOMAIN)
     try:
         for span in _canonical_spans(raw, with_crc, fuel):
             fuel.charge(len(span))
@@ -387,7 +400,9 @@ def _frame_message(b, transfer_complete):
 
 def _interpret(raw, digest, caps, origin, policy, supported, fuel):
     doc = F.decode(raw, policy=policy, supported=supported, _fuel=fuel)
-    if origin is None:
+    if getattr(doc, "grammar", None) == hdr02.GRAMMAR:
+        origin = originator_of(doc) or origin
+    elif origin is None:
         origin = originator_of(doc)
     refs = refs_of(doc, fuel=fuel)
     if fuel.exhausted and F.RECEIVE_WORK_NOTE not in doc.warnings:
@@ -418,7 +433,9 @@ def _meta(doc) -> dict:
 
 
 def originator_of(doc) -> str | None:
-    """The originator named inside the message: the META AUTHOR, if present (otherwise the transport knows)."""
+    """Return the header From for grammar 2 or the alpha META AUTHOR."""
+    if getattr(doc, "grammar", None) == hdr02.GRAMMAR:
+        return getattr(doc, "msg", {}).get("from")
     a = _meta(doc).get("AUTHOR")
     return str(a).upper() if a else None
 

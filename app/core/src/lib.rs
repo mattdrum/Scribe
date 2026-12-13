@@ -13,6 +13,7 @@ pub mod encode;
 pub mod geom;
 mod fuel;
 mod forms;
+mod hdr02;
 pub use forms::editor_info as form_editor_info;
 pub mod hershey;
 pub mod keyed_slots;
@@ -160,7 +161,7 @@ fn app_view(n: usize, t_sec: f64, page: u32, local_maps: bool) -> *const u8 {
     finish_out(&json)
 }
 
-pub use decode::{decode, reject_reason, DecErr, Doc, Policy};
+pub use decode::{decode, decode_with_options, reject_reason, DecErr, Doc, Policy};
 pub use encode::encode_doc;
 
 /// Decode the bytes in `scribe_in` and return the document JSON (length-prefixed).

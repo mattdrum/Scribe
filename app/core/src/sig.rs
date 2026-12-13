@@ -33,17 +33,8 @@ pub(crate) fn scan_record_starts(data: &[u8], include_compressed: bool) -> Optio
     let _scope = fuel::Scope::enter();
     if data.len() > fuel::MAX_INPUT_BYTES { return None; }
     let mut r = R::new(stream_bytes(data));
-    r.u8().ok()?;
-    r.u().ok()?;
-    let libset = r.u().ok()?;
-    if libset == 0 {
-        let n = r.size().ok()?;
-        for _ in 0..n {
-            r.u().ok()?;
-            r.u().ok()?;
-            r.raw(2).ok()?;
-        }
-    }
+    let byte = r.u8().ok()?;
+    let header = crate::hdr02::read_header(&mut r, byte, |_,_,_| Ok(())).ok()?;
     let mut starts = Vec::new();
     for _ in 0..MAX_CHUNKS {
         if !r.more() { break; }
@@ -51,7 +42,7 @@ pub(crate) fn scan_record_starts(data: &[u8], include_compressed: bool) -> Optio
         let typ = r.u8().ok()?;
         let n = r.size().ok()?;
         r.raw(n).ok()?;
-        r.raw(2).ok()?;
+        if !header.nocrc { r.raw(2).ok()?; }
         if typ == b'r' || (include_compressed && typ & 0x7f == b'r') {
             starts.push(start);
         }

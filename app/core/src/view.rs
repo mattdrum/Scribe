@@ -3035,6 +3035,12 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         Value::Array(chunks) => Some(chunks),
         _ => None,
     }).unwrap_or_default();
+    if let Some(mut canvas) = doc.get_mut("canvas").map(Value::take) {
+        if let Some(fields) = canvas.as_object_mut() {
+            fields.insert("type".into(), json!("H"));
+            chunks.insert(0, canvas);
+        }
+    }
     // Attach source addresses to the renderer's private copy before templates
     // expand. Symbol calls and repeats carry these addresses into each placement.
     for (ci, chunk) in chunks.iter_mut().enumerate() {

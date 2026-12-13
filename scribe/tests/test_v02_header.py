@@ -1,0 +1,113 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from scribe import format as F, refs
+
+
+VECTORS = json.loads((Path(__file__).resolve().parents[2] / "spec/vectors/v02-header.json").read_text())
+
+
+def document_fields(doc):
+    """Project Python's tuple/bytes IR onto the document fields in the vectors."""
+    fields = {key: getattr(doc, key) for key in
+              ("version", "form", "caps", "libset", "warnings", "undecodable",
+               "grammar", "nocrc", "lite", "canvas", "msg") if hasattr(doc, key)}
+    fields["libs"] = [[lid, ver, {"$hex": hint.hex()}] for lid, ver, hint in doc.libs]
+    fields["chunks"] = [{"type": c.type, "cmode": c.cmode, "pass": c.pass_, "ops": c.ops}
+                        for c in doc]
+    return json.loads(json.dumps(fields))
+
+
+@pytest.mark.parametrize("vector", VECTORS, ids=lambda v: v["name"])
+def test_v02_vector(vector):
+    name, expected = vector["name"], vector["expect"]
+    wire = bytes.fromhex(vector["hex"])
+    if name == "message-id2":
+        assert refs.message_id(wire, 8).hex() == expected
+        assert F.encode(F.decode(wire)) == wire
+    elif isinstance(expected, str):
+        with pytest.raises(ValueError) as error:
+            F.decode(wire, reject_alpha=name == "reject-alpha")
+        assert str(error.value) == expected
+    else:
+        expected = {"version": expected.get("grammar", 1), "form": "stream", "caps": 0, "libset": 1,
+                    "libs": [], "warnings": [], "undecodable": [], "chunks": [], **expected}
+        doc = F.decode(wire)
+        assert document_fields(doc) == expected
+        if name == "receive-compressed-canvas":
+            raw = F.encode(doc)
+            expected["chunks"] = [dict(expected["chunks"][0], cmode=0)]
+            assert document_fields(F.decode(raw)) == expected
+        elif not name.startswith("receive-"):
+            assert F.encode(doc) == wire
+
+
+def test_id2_checks_header_and_preserves_carried_bytes():
+    doc = F.Doc([F.Chunk("r", ops=[("NOP",)])])
+    doc.grammar = 2
+    doc.msg = {"from": "K2XYZ"}
+    wire = F.encode(doc)
+    digest = refs.full_digest(wire)
+    assert refs.parse_message(wire, origin="RELAY").origin == "K2XYZ"
+    damaged = bytearray(wire)
+    damaged[1] ^= 1
+    assert F.decode(damaged).warnings == ("message header damaged",)
+    with pytest.raises(refs.MessageIntegrityError, match="^message header damaged$"):
+        refs.full_digest(damaged)
+    doc.nocrc = doc.lite = True
+    doc.caps = 256
+    assert refs.full_digest(F.encode(doc, file=True)) == digest
+    doc.msg = {"from": "W1AW"}
+    assert refs.full_digest(F.encode(doc)) != digest
+    del doc.msg
+    assert refs.parse_message(F.encode(doc), origin="RELAY").origin == "RELAY"
+
+
+def test_leading_h_migrates_and_shares_pen_with_first_drawing():
+    doc = F.Doc([F.Chunk("H", w=80, h=60, ops=[("MOVE", (20, 30))]),
+                 F.Chunk("D", pass_=3, ops=[("END",)]),
+                 F.Chunk("D", ops=[("MOVE", (21, 31))])])
+    doc.grammar = 2
+    doc.nocrc = True
+    wire = F.encode(doc)
+    assert wire.endswith(bytes.fromhex("02 02"))  # signed deltas (+1, +1)
+    decoded = F.decode(wire)
+    assert decoded.canvas["ops"] == doc[0].ops
+    assert decoded[:] == doc[1:]
+    assert F.encode(decoded) == wire
+
+
+def test_message_limits_include_framing():
+    doc = F.Doc()
+    doc.grammar = 2
+    doc.msg = {"subject": "a" * 2045}
+    assert F.decode(F.encode(doc)).msg == doc.msg
+    doc.msg["subject"] += "a"
+    with pytest.raises(ValueError, match="^message header damaged$"):
+        F.encode(doc)
+    doc.msg = {"to": [{"cq": None}] * 65}
+    with pytest.raises(ValueError, match="^too many To entries$"):
+        F.encode(doc)
+
+
+def test_invalid_wire_chunks_and_palette_boundaries():
+    for chunk in (b"H\x00", b"L\x00", b"L\x01\x00"):
+        with pytest.raises(F.ScribeReject, match="^invalid grammar-2 chunk$"):
+            F.decode(b"\x12\x00" + chunk, policy="best-effort")
+    canvas = bytes.fromhex("52 00 10 10 00 01")
+    assert F.decode(canvas).warnings == ("missing canvas palette",)
+    with pytest.raises(F.ScribeReject, match="^unknown must-understand extension op 7$"):
+        F.decode(canvas + bytes.fromhex("44 03 0f 07 00"))
+    with pytest.raises(F.ScribeReject, match=r"^old format \(0\.1\)$"):
+        F.decode(F.as_file(b"\x01\x00\x01"), reject_alpha=True)
+
+
+def test_territory_aliases_and_reserved_targets():
+    doc = F.Doc()
+    doc.grammar = 2
+    doc.msg = {"to": [{"cq": x} for x in ["as", "us-as", "gu", "mp", "pr", "vi", {"raw": 104}]]}
+    decoded = F.decode(F.encode(doc))
+    assert [to["cq"] for to in decoded.msg["to"]] == [
+        "AS", "US-AS", "US-GU", "US-MP", "US-PR", "US-VI", {"raw": 104}]

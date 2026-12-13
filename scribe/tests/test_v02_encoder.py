@@ -28,6 +28,7 @@ def test_encoder_vector(vector):
         return
     doc = F.Doc(F.Chunk(c["type"], pass_=c["pass"], ops=operand(c["ops"])) for c in expected["chunks"])
     doc.grammar, doc.nocrc = 2, True
+    doc.caps = 0  # the vectors carry caps 0; an unset caps is now computed by the writer
     if "canvas" in expected:
         doc.canvas = dict(expected["canvas"], ops=operand(expected["canvas"]["ops"]))
     assert F.encode(doc) == wire

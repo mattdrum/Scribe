@@ -226,6 +226,43 @@ for i, name, src, recipe, params in fun:
     also = [F] if i >= 160 else (["Maps and boundaries"] if i == 159 else [])
     k(i, name, grp, src, None, recipe, params, "u/s", also=also)
 
+
+fun2 = [
+ (168, "split-rail fence", "split_rail", "round posts with two split rails, the upper rail passing behind the posts", UNIT2(14, 24, "fence height", "post spacing")),
+ (169, "post-and-rail fence", "post_rail", "square capped posts with three painted rails", UNIT2(14, 30, "fence height", "post spacing")),
+ (170, "chain-link fence", "chain_link", "diamond wire mesh between steel posts with a top rail", UNIT2(14, 36, "fence height", "post spacing")),
+ (171, "wrought iron fence", "wrought_iron", "vertical bars with spear tips, two rails, scroll rings and ball-topped posts", UNIT2(16, 5, "fence height", "bar spacing")),
+ (172, "dry stone wall", "stone_wall", "irregular stones in staggered courses", UNIT2(14, 9, "wall height", "stone length")),
+ (173, "hedge", "hedge", "clipped leafy hedge band with a scalloped top", UNIT2(10, 3, "hedge height", "leaf spacing")),
+ (174, "electric fence", "electric_fence", "thin posts with insulators, three wires, warning signs and sparks", UNIT2(14, 30, "fence height", "post spacing")),
+ (175, "privacy board fence", "privacy_fence", "tight vertical boards with a cap rail", UNIT2(14, 4.6, "fence height", "board width")),
+ (176, "lattice fence", "lattice", "crossed diagonal slats in a frame", UNIT2(12, 5, "lattice height", "slat spacing")),
+ (177, "deciduous trees", "deciduous_row", "round-canopy trees with trunks, seeded size and shade", UNIT2(22, 24, "tree height", "tree spacing")),
+ (178, "pine / conifer trees", "conifer_row", "tiered conifers with shaded sides", UNIT2(22, 18, "tree height", "tree spacing")),
+ (179, "palm trees", "palm_row", "leaning palms with ringed trunks and arching fronds", UNIT2(24, 26, "tree height", "tree spacing")),
+ (180, "round shrubs", "round_shrubs", "round bushes, some with berries or blossoms", UNIT2(9, 12, "shrub diameter", "spacing")),
+ (181, "grass tufts", "grass_tufts", "fans of curved grass blades", UNIT2(8, 6, "tuft height", "spacing")),
+ (182, "cactus", "cactus_row", "saguaros and prickly pears, alternating", UNIT2(20, 28, "cactus height", "spacing")),
+ (183, "coins", "coin_row", "face-on coins; gold, silver and copper cycle", UNIT2(9, 11, "coin diameter", "spacing")),
+ (184, "coin stacks (edge-on)", "coin_stack", "stacks of edge-on coins of seeded height; gold, silver and copper cycle", UNIT2(8, 14, "coin diameter", "stack spacing")),
+ (185, "gems", "gems", "faceted round, emerald-cut and marquise gems; colours cycle", UNIT2(8, 12, "gem size", "spacing")),
+ (186, "banknotes", "banknotes", "shingled paper bills with seeded tilt", UNIT2(8, 13, "note height", "spacing")),
+ (187, "pebbles", "pebbles", "scattered shaded pebbles of seeded size and tone", UNIT2(5, 7, "pebble size", "spacing")),
+ (188, "sea shells", "sea_shells", "scallops, spiral shells and starfish; colours cycle", UNIT2(9, 14, "shell size", "spacing")),
+ (189, "autumn leaves", "autumn_leaves", "maple leaves in autumn colours, seeded rotation", UNIT2(12, 11, "leaf size", "spacing")),
+ (190, "mushrooms", "mushrooms", "toadstools: red with dots, brown and cream caps", UNIT2(10, 14, "mushroom height", "spacing")),
+ (191, "candy", "candy", "wrapped sweets alternating with peppermint swirls; colours cycle", UNIT2(8, 13, "candy size", "spacing")),
+ (192, "dominoes", "dominoes", "ivory dominoes laid end to end with seeded pips", UNIT2(7, 15, "domino width", "domino pitch")),
+ (193, "chess pieces", "chess_pieces", "pawn, rook, bishop, queen and king silhouettes, ivory and ebony alternating", UNIT2(14, 13, "piece height", "spacing")),
+ (194, "arrows", "arrows", "wooden arrows with steel heads and cycling fletching, pointing along the line", UNIT2(24, 32, "arrow length", "arrow pitch")),
+ (195, "feathers", "feathers", "feathers with barbs; colours cycle", UNIT2(18, 15, "feather length", "spacing")),
+ (196, "clouds", "clouds", "cumulus clouds of seeded width", UNIT2(14, 26, "cloud size", "spacing")),
+ (197, "ocean waves", "ocean_waves", "two layers of rolling sea with foam crests", UNIT2(8, 22, "wave height", "wavelength")),
+]
+for i, name, src, recipe, params in fun2:
+    k(i, name, F, src, None, recipe, params, "u/s", also=(["Maps and boundaries"] if 168 <= i <= 176 else []))
+C[145]["also"].append("Maps and boundaries")
+
 GROUPS = GROUPS + ["Fun"]
 
 # Existing kinds shown in Fun too (same id)
@@ -234,11 +271,11 @@ for i in (13, 20, 101, 102, 104, 105, 109):
 
 # ------------------------------------------------------------------ colour mode
 # Default colour mode per kind: "color" for realistic and fun kinds, "mono" for technical, map and electrical kinds.
-COLOR_DEFAULT = {101, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113} | set(range(128, 168))
+COLOR_DEFAULT = {101, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113} | set(range(128, 198))
 # kinds with natural colours (palette-driven in colour mode); others have no natural palette and always draw mono
 NATURAL = set(COLOR_DEFAULT) | {12, 21, 22, 25, 27, 30, 31, 32, 33, 34, 35, 36, 37, 38, 70, 75, 77, 78, 93, 94, 95,
                                114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125}
-COLOR_CYCLE = {128, 138, 139, 140, 141, 147, 152, 153, 158}
+COLOR_CYCLE = {128, 138, 139, 140, 141, 147, 152, 153, 158, 183, 184, 185, 188, 189, 191, 193, 194, 195}
 
 def color_default(i):
     return "color" if i in COLOR_DEFAULT else "mono"
@@ -287,3 +324,28 @@ def load_draw():
         return base(i)
     return draw
 
+
+
+# ------------------------------------------------------------------ tiers and the three size controls (ADR v02-12 sections 5.1 and 5.2)
+# BUILT-IN: hand-coded geometry in every receiver. RECIPE: data in the bundled library, drawn by one generic recipe engine.
+RECIPE = {13, 101, 104, 105, 109} | set(range(128, 151)) | set(range(152, 159)) | set(range(168, 198))
+def tier(i): return "recipe" if i in RECIPE else "built-in"
+
+# What WIDTH means for a kind. Built-in line kinds: the stroke of the line itself. Recipe kinds: their carrier or outline, or nothing.
+CARRIER = {13: "thread", 101: "-", 104: "-", 105: "-", 109: "rope body", 128: "wire", 129: "culm edge", 130: "mortar joint", 131: "rope body", 132: "string",
+           133: "-", 134: "stem", 135: "-", 136: "edge line", 137: "-", 138: "string", 139: "string", 140: "string", 141: "-", 142: "thread", 143: "thread",
+           144: "seam line", 145: "rails", 146: "stem", 147: "stem", 148: "-", 149: "-", 150: "-", 152: "-", 153: "-", 154: "ribbon edge", 155: "tape edge", 156: "mortar",
+           157: "plank edge", 158: "wave lines", 168: "rails", 169: "rails", 170: "wire", 171: "bars", 172: "mortar joint", 173: "-", 174: "wires", 175: "board gaps",
+           176: "slat outline", 177: "ground line", 178: "ground line", 179: "ground line", 180: "ground line", 181: "ground line", 182: "ground line", 183: "-", 184: "-",
+           185: "-", 186: "-", 187: "-", 188: "-", 189: "-", 190: "ground line", 191: "-", 192: "-", 193: "ground line", 194: "-", 195: "-", 196: "-", 197: "crest line"}
+def controls(i):
+    """(WIDTH meaning, PATTERN SIZE param, SPACING param, extra params) for kind i, from its catalogue parameters"""
+    P = {p[0]: p for p in C[i]["params"]}
+    size = P.get("PS"); space = P.get("PP")
+    if size is None and "GAP" in P: size = P["GAP"]
+    extra = [p for p in C[i]["params"] if p is not size and p is not space and p[0] != "BT"]
+    if i in RECIPE or i in CARRIER: w = CARRIER.get(i, "-")
+    elif i in (159,) or 160 <= i <= 167 or 114 <= i <= 125: w = "-" if i != 159 else "-"
+    elif C[i]["group"] in ("General", "Drafting and engineering", "Electrical and RF", "Waveforms", "Maps and boundaries", "Weather", "Decorative", "Hand-drawn"): w = "line"
+    else: w = "line"
+    return w, size, space, extra

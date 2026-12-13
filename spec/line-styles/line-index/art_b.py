@@ -7,6 +7,7 @@ from art_core import _ramp_color
 from art_a import S, line_at, dash_pieces, rope, stroke_pts
 
 R = PAL.ramp
+WIDTH = 1.0     # WIDTH multiplier of the carrier stroke (wire, mortar); 1.0 = the catalogue default look
 def grad_v(c, y0, y1, stops, x=0.0): return c.lingrad(x, y0, x, y1, stops)
 def grad_h(c, x0, x1, stops, y=0.0): return c.lingrad(x0, y, x1, y, stops)
 def units(sp, PP, mv=0.0):
@@ -47,7 +48,7 @@ def draw_leaf(c, x, y, ang, L, W, ramp, veins=3):
 # ------------------------------------------------------------------ Christmas lights
 def christmas_lights(c, sp, mv=0, PS=6.0, PP=16.0, SD=1):
     wg = R("wire_green"); pos = units(sp, PP, mv)
-    sag_wire(c, sp, [s for _, s in pos], PP * .22, wg[1], .85, wg[3])
+    sag_wire(c, sp, [s for _, s in pos], PP * .22, wg[1], .85 * WIDTH, wg[3])
     for k, s in pos:
         cr = PAL.cyc("bulb", k)
         with frame(c, sp, s):
@@ -87,7 +88,7 @@ def bamboo(c, sp, mv=0, PS=7.0, PP=26.0, SD=2):
 
 # ------------------------------------------------------------------ bricks
 def bricks(c, sp, mv=0, PS=10.0, PP=14.0, SD=3):
-    br = PAL.accent(R("brick")[2]); mo = R("mortar"); g = .8
+    br = PAL.accent(R("brick")[2]); mo = R("mortar"); g = .8 * WIDTH
     c.path(ribbon(sp, -PS / 2, PS / 2), fill=mo[2], stroke=None)
     for ci in (0, 1):
         b0 = -PS / 2 + ci * PS / 2 + g / 2; b1 = b0 + PS / 2 - g
@@ -153,12 +154,88 @@ def knot(c, PS, ramp):
         if any(abs(((t - e + math.pi) % (2 * math.pi)) - math.pi) < .35 for e in ev): continue
         c.line(x - nx * w * .38 - dx / l * .3, y - ny * w * .38 - dy / l * .3, x + nx * w * .38 + dx / l * .3, y + ny * w * .38 + dy / l * .3, stroke=ramp[0], width=.22, alpha=.55, capjoin=1)
 
+# ------------------------------------------------------------------ rope with knots (knot made of the rope's own strands)
+_KN = {}
+def _knot_local(PS, flip=1):
+    """local curve of one loose overhand knot (rope direction +x, tails on the baseline y = 0, knot body above it).
+    Returns (f, A): f(u), u in [0, 3] = entry tail, trefoil arc, exit tail; A = half chord."""
+    k = PS / 2.6; A = 2.05 * PS; t0 = 1.445; eps = .30
+    T = lambda t: (-k * (math.sin(t) + 2 * math.sin(2 * t)), k * (.62 * (math.cos(t) - 2 * math.cos(2 * t)) + .55))
+    yP = T(t0)[1]
+    L = lambda t: (T(t)[0], (T(t)[1] - yP) * -1.0 if False else T(t)[1] - yP)
+    dT = lambda t: (lambda a, b: (a[0] - b[0], a[1] - b[1]))(L(t + 1e-4), L(t - 1e-4))
+    S0 = L(t0 + eps); E0 = L(t0 + 2 * math.pi - eps)
+    def unit(v):
+        l = math.hypot(*v) or 1; return (v[0] / l, v[1] / l)
+    dS = unit(dT(t0 + eps)); dE = unit(dT(t0 + 2 * math.pi - eps))
+    h = A * .55
+    ent = ((-A, 0.0), (-A + h, 0.0), (S0[0] - dS[0] * h, S0[1] - dS[1] * h), S0)
+    ext = (E0, (E0[0] + dE[0] * h, E0[1] + dE[1] * h), (A - h, 0.0), (A, 0.0))
+    def f(u):
+        if u <= 1: p = bez(*ent, u)
+        elif u <= 2: p = L(t0 + eps + (u - 1) * (2 * math.pi - 2 * eps))
+        else: p = bez(*ext, u - 2)
+        return (p[0], p[1] * flip)
+    return f, A
+
+def _knot_events(PS):
+    """over/under crossing parameters of the local knot (alternating), cached per size"""
+    if PS in _KN: return _KN[PS]
+    f, A = _knot_local(PS); n = 900
+    us = [3.0 * i / n for i in range(n + 1)]; P = [f(u) for u in us]
+    def inter(a, b, c_, d):
+        x1, y1 = a; x2, y2 = b; x3, y3 = c_; x4, y4 = d
+        den = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
+        if abs(den) < 1e-12: return None
+        t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / den; u = -((x1 - x2) * (y1 - y3) - (y1 - y2) * (x1 - x3)) / den
+        return (t, u) if 0 <= t <= 1 and 0 <= u <= 1 else None
+    ev = []
+    for i in range(n):
+        for j in range(i + 4, n):
+            r = inter(P[i], P[i + 1], P[j], P[j + 1])
+            if r: ev += [us[i] + r[0] * 3.0 / n, us[j] + r[1] * 3.0 / n]
+    ev.sort(); _KN[PS] = ev; return ev
+
+def knotted_spine(sp, PS, PP, mv=0.0):
+    """the rope's centre line with each knot's detour spliced in (one continuous Spine); returns (spine, knots)
+    where knots = [(arc start, arc end, local f, crossing events (u, over?))]"""
+    A = _knot_local(PS)[1]
+    pos = [s for k, s in units(sp, PP, mv) if s - A > 0 and s + A < sp.L]
+    cubics = []; marks = []; cur = 0.0
+    def add(segs):
+        p = segs[0][1]
+        for sg in segs[1:]:
+            cubics.append((p, sg[1], sg[2], sg[3])); p = sg[3]
+    for n, s_k in enumerate(pos):
+        add(fit_curve(lambda s: sp.pt(s, 0), cur, s_k - A, TOL, 12.0))
+        flip = 1 if n % 2 == 0 else -1
+        f, _ = _knot_local(PS, flip); i0 = len(cubics)
+        g = lambda u, f=f, s_k=s_k: sp.pt(s_k + f(u)[0], f(u)[1])
+        for a, b in ((0, 1), (1, 2), (2, 3)): add(fit_curve(g, a, b, TOL, .5))
+        marks.append((i0, f, s_k, flip)); cur = s_k + A
+    add(fit_curve(lambda s: sp.pt(s, 0), cur, sp.L, TOL, 12.0))
+    comp = Spine(cubics); knots = []
+    for i0, f, s_k, flip in marks:
+        a = comp._off[i0]; ev = _knot_events(PS)
+        us = [3.0 * i / 300 for i in range(301)]; cum = [0.0]
+        pts = [f(u) for u in us]
+        for p, q in zip(pts, pts[1:]): cum.append(cum[-1] + math.hypot(q[0] - p[0], q[1] - p[1]))
+        arc = lambda u: cum[min(300, max(0, int(round(u / 3.0 * 300))))]
+        knots.append((a, a + cum[-1], [(a + arc(u), i % 2 == 0) for i, u in enumerate(ev)], flip))
+    return comp, knots
+
 def rope_knots(c, sp, mv=0, PS=10.0, PP=34.0, SD=4):
-    r = R("rope"); rope(c, sp, mv * 0, 4.4, 8.0)
-    for k, s in units(sp, PP, mv):
-        with frame(c, sp, s):
-            sh = c.radgrad(0, PS * .12, PS * .75, [(0, "#00000040"), (1, "#00000000")]); c.circle(0, PS * .15, PS * .75, fill=sh, stroke=None)
-            knot(c, PS, r)
+    r = R("rope"); W = 4.4; PY = 8.0
+    comp, knots = knotted_spine(sp, PS, PP, mv)
+    for a, b, ev, fl in knots:                                     # soft contact shadow under each knot
+        x, y = comp.pt((a + b) / 2, -fl * PS * .55)
+        c.circle(x + .4, y + .6, PS * 1.1, fill=c.radgrad(x + .4, y + .6, PS * 1.1, [(0, "#00000040"), (1, "#00000000")]), stroke=None)
+    rope(c, comp, 0, W, PY)
+    for a, b, ev, fl in knots:
+        for s_e, over in ev:
+            if not over: continue
+            S(c, offset_curve(comp, 0, max(a, s_e - W * 1.15), min(b, s_e + W * 1.15)), "#000000", W + 1.0, 1, alpha=.30)   # shadow cast on the strand below
+            rope(c, comp, 0, W, PY, max(a - 1, s_e - W * 1.0), min(b + 1, s_e + W * 1.0))
 
 # ------------------------------------------------------------------ tinsel / garland
 def tinsel(c, sp, mv=0, PS=5.0, PP=2.2, SD=5):

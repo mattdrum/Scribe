@@ -3,10 +3,10 @@
   draw_kind(cat, i, c, sp, mv=0, **overrides) -> True when an art recipe drew the kind, False if the
   legacy recipe (kinds*.py, run on the float canvas) must draw it.
 Recipes take (canvas, Spine, mv, **params) with the catalogue parameter names (PS, PP, GAP, SD, ...)."""
-import art_a, art_b, art_c, art_w
+import art_a, art_b, art_c, art_d, art_w
 
 BY_NAME = {}
-for _d in (art_a.ART_A, art_b.ART_B, art_c.ART_C): BY_NAME.update(_d)
+for _d in (art_a.ART_A, art_b.ART_B, art_c.ART_C, art_d.ART_D): BY_NAME.update(_d)
 BY_ID_NAME = {13: "beads", 20: "railroad", 25: "road_cased", 26: "tunnel", 101: "chain", 102: "stitches", 104: "hearts",
               105: "stars", 109: "rope"}
 

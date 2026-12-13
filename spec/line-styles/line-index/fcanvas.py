@@ -93,15 +93,30 @@ class FCanvas:
         s = dict(self.st); s.update(st)
         self.ops.append(("draw", segs, s))
 
+    def _tmpa(fn):
+        """an alpha passed to a shape call applies to that shape only (it does not stay in the style state)"""
+        def w(self, *a, **st):
+            keep = self.st["alpha"] if "alpha" in st else None
+            fn(self, *a, **st)
+            if keep is not None: self.st["alpha"] = keep
+        return w
+
+    @_tmpa
     def path(self, segs, **st):
         self.style(**st); self._draw(segs, {})
 
+    @_tmpa
     def rect(self, x, y, w, h, r=0, **st): self.style(**st); self._draw(rrect_segs(x, y, w, h, r), {})
+    @_tmpa
     def circle(self, x, y, r, **st): self.style(**st); self._draw(circle_segs(x, y, r), {})
+    @_tmpa
     def ellipse(self, x, y, rx, ry, **st): self.style(**st); self._draw(circle_segs(x, y, rx, ry), {})
+    @_tmpa
     def line(self, x1, y1, x2, y2, **st): self.style(**st); self._draw([("M", (x1, y1)), ("L", (x2, y2))], {"fill": None})
+    @_tmpa
     def polyline(self, pts, **st):
         self.style(**st); self._draw(poly_segs(pts), {"fill": None})
+    @_tmpa
     def polygon(self, pts, **st): self.style(**st); self._draw(poly_segs(pts, True), {})
 
     def text(self, x, y, s, **st):

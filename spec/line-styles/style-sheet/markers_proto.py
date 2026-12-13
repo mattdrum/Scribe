@@ -102,3 +102,10 @@ def back_off(t, size):
     k = BACK.get(t, 0)
     if t == 14: k = 1.55
     return k * size
+
+
+def default_marker(width, PS=None, GAP=None):
+    """Default marker size (grid units) when the marker has no explicit size (costs 0 B).
+    Pattern size of the line (PS), else its gap (GAP), else 4 x WIDTH; never below 2 x WIDTH; capped at 63.5."""
+    base = PS if PS else (GAP if GAP else 4.0 * width)
+    return min(63.5, max(base, 2.0 * width))

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Style sheet for ADR v02-12 (0.2 line styles): every line kind once, in its picker group, at 2x zoom
-on a gentle curve and a straight run; colour vs mono; width vs pattern size; every end marker.
+on a gentle curve and a straight run; colour vs mono; the three size controls (width, pattern size, spacing); every end marker.
 Prototype drawings (spec/line-styles). Everything is generated as float vector geometry (line-index/art_*.py,
 fcanvas.py) and rendered with cairo: the PDF holds real vector paths, gradients and text outlines; the PNGs are
 rendered from the same geometry at 4x the 1240 x 1754 sheet units (4960 x 7016 px).
@@ -151,6 +151,7 @@ def kind_cell(pg, i, x, y, w, h):
     also = ", ".join(cat.C[i]["also"])
     info = pstr(i) + (f"   |   also in: {also}" if also else "")
     text(c, x + 10, y + 32, info, 9.5 if len(info) < 80 else 8.5, "#777")
+    text(c, x + w - 8, y + 19, cat.tier(i), 9.5, "#2a6fb0" if cat.tier(i) == "recipe" else "#8a6d1d", align=2)
     yy = y + 38
     yy += sample(c, i, "c", x + 12, yy) + 8
     sample(c, i, "s", x + 12, yy)
@@ -158,7 +159,7 @@ def kind_cell(pg, i, x, y, w, h):
 def build():
     pg = Pages(); CW = (PW - 2 * M - 24) / 2
     pg.new("SCRIBE 0.2 line styles: style sheet",
-           "Every kind once, in its picker group, at default parameters, shown 2x on a gentle curve and a straight run. Colour mode. Ids 0-125 and 128-167.")
+           "Every kind once, in its picker group, at default parameters, shown 2x on a gentle curve and a straight run. Colour mode. Ids 0-125 and 128-197 (196 kinds). Each cell is tagged built-in or recipe.")
     groups = cat.GROUPS
     for g in groups:
         ids = [i for i in sorted(cat.C) if cat.C[i]["group"] == g]
@@ -178,7 +179,7 @@ def build():
             col = min((q for q in (0, 1) if ys[q] + h <= PHT - 48), key=lambda q: ys[q], default=0)
             kind_cell(pg, i, M + col * (CW + 24), ys[col], CW, h); ys[col] += h + 8
         pg.y = max(ys) + 8
-    colour_page(pg); width_page(pg); marker_pages(pg)
+    colour_page(pg); controls_page(pg); marker_pages(pg)
     return pg
 
 def section(pg, title, sub, min_room=520):
@@ -192,7 +193,7 @@ def section(pg, title, sub, min_room=520):
 def colour_page(pg):
     section(pg, "Colour mode: colour vs mono",
            "Colour: the kind's natural palette. Mono: the same recipe with every colour and gradient stop resolved to the line colour at the same lightness (shade below, tint above).")
-    kinds = [128, 130, 131, 133, 157, 160, 163]
+    kinds = [128, 130, 131, 133, 157, 160, 163, 177, 185]
     c = pg.c; colw = (PW - 2 * M - 20) / 2
     for i in kinds:
         h = 30 + (extent(i, "c")[1] - extent(i, "c")[0]) * Z + 8
@@ -206,38 +207,46 @@ def colour_page(pg):
             text(c, x + colw - 8, pg.y + 20, mode, 11, "#777", align=2)
         pg.y += h + 4
 
-def width_page(pg):
-    pg.new("Width vs pattern size", "Stroke width is always separate from pattern size. First row of each kind: width varies (1, 2, 4), pattern default. Second row: pattern size varies (x0.6, x1, x1.6), width 2.")
-    c = pg.c; ZZ = 2.0; L = 160.0
-    def vsp(): return Spine([((4, 0), (L * .3, -18), (L * .7, 18), (L - 4, 0))])
-    from kinds import custom_wave
-    import math
-    def variant(i, width, s, x, y):
-        sp = vsp()
-        with c.group(translate=(x, y), scale=ZZ):
-            c.style(dash=(), capjoin=1, alpha=1.0, fill=None, stroke=INK)
-            if i == 3:
-                d = 2.6 * s; pos, _ = sp.positions(6 * s + d)
-                for q in pos:
-                    px, py, *_ = sp.at(q); c.circle(px, py, d / 2, fill=INK, stroke=None)
-            elif i == 1: S(c, line_at(sp, 0), INK, width, 0, dash=(14 * s, 6 * s))
-            elif i == 9: art_w.WIDTH = width; art_w.sine(c, sp, 0, PS=4 * s, PP=14); art_w.WIDTH = 1.3
-            elif i == 50: art_w.WIDTH = width; art_w.square(c, sp, 0, PS=4 * s, PP=16 * s); art_w.WIDTH = 1.3
-            elif i == 47: custom_wave(c, sp, lambda u: math.sqrt(max(0, 1 - (2 * u - 1) ** 2)), 5 * s, 10 * s, INK, width, 1, 0)
-    demos = [3, 1, 9, 50, 47]
-    for i in demos:
-        h = 2 * 130 + 26
-        if not pg.room(h): pg.new("Width vs pattern size (continued)")
+def controls_page(pg):
+    pg.new("The three size controls: WIDTH, PATTERN SIZE, SPACING",
+           "Three independent controls. WIDTH = thickness of the line (or of the kind's carrier: wire, mortar joint, rope body). PATTERN SIZE = size of each unit "
+           "(wave amplitude, dot diameter, brick height, bulb size, knot size). SPACING = the repeat interval (wavelength, 1/frequency, gap between units). "
+           "Each row below changes exactly one control; the other two stay at the kind's defaults. A fourth control, MARKER SIZE, is on the marker pages.")
+    c = pg.c; ZZ = 1.6; L = 190.0; RH = 96
+    def vsp(): return Spine([((4, 0), (L * .3, -10), (L * .7, 10), (L - 4, 0))])
+    def dots(c, sp, mv=0, PS=2.0, PP=6.0):
+        pos, _ = sp.positions(PP)
+        for q in pos:
+            px, py, *_ = sp.at(q); c.circle(px, py, PS / 2, fill=INK, stroke=None)
+    def sine(c, sp, mv=0, PS=4.0, PP=14.0): art_w.sine(c, sp, mv, PS, PP)
+    demos = [(3, dots, "dot diameter", "dot spacing", dict(PS=2.0, PP=6.0), [(.6, 1, 1.8), (.6, 1, 1.8)], None),
+             (9, sine, "amplitude", "wavelength", dict(PS=4.0, PP=14.0), [(.6, 1, 1.8), (.6, 1, 1.8)], "art_w"),
+             (130, art_all.recipe(cat, 130), "brick height", "brick length", dict(PS=10.0, PP=14.0), [(.6, 1, 1.5), (.6, 1, 1.6)], "art_b"),
+             (128, art_all.recipe(cat, 128), "bulb size", "bulb spacing", dict(PS=6.0, PP=16.0), [(.6, 1, 1.5), (.6, 1, 1.6)], "art_b")]
+    import art_b
+    widths = [1.0, 2.0, 3.0]
+    for i, fn, psn, ppn, dflt, (psm, ppm), wmod in demos:
+        h = 22 + 3 * RH + 8
+        if not pg.room(h): pg.new("The three size controls (continued)")
         c = pg.c
         text(c, M, pg.y + 16, f"{i}  {cat.C[i]['name']}", 15, "#111", .7)
-        for row in range(2):
+        for row in range(3):
             for j in range(3):
-                x = M + j * 372; y = pg.y + 24 + row * 130
-                c.style(dash=(), capjoin=0); c.rect(x, y, 362, 124, fill=None, stroke=GRID, width=.8)
-                variant(i, [1, 2, 4][j] if row == 0 else 2, 1 if row == 0 else [.6, 1, 1.6][j], x + 12, y + 62)
-                cap = (f"width {[1, 2, 4][j]}, pattern default") if row == 0 else ("width 2, pattern " + ["x0.6", "x1", "x1.6"][j])
-                text(c, x + 8, y + 118, cap, 10, "#555")
-        pg.y += h + 6
+                x = M + j * 372; y = pg.y + 22 + row * RH
+                c.style(dash=(), capjoin=0); c.rect(x, y, 362, RH - 4, fill=None, stroke=GRID, width=.8)
+                kw = dict(dflt); wv = 1.0
+                if row == 0: wv = widths[j]; cap = f"WIDTH {widths[j]:g}" + ("  (dots ignore width)" if i == 3 else "")
+                elif row == 1: kw["PS"] = round(dflt["PS"] * psm[j], 2); cap = f"PATTERN SIZE {kw['PS']:g}  ({psn})"
+                else: kw["PP"] = round(dflt["PP"] * ppm[j], 2); cap = f"SPACING {kw['PP']:g}  ({ppn})"
+                old = (art_w.WIDTH, art_b.WIDTH)
+                if wmod == "art_w": art_w.WIDTH = 1.3 * wv
+                if wmod == "art_b": art_b.WIDTH = wv
+                with c.group(translate=(x + 12, y + 36), scale=ZZ):
+                    c.style(dash=(), capjoin=1, alpha=1.0, fill=None, stroke=INK, width=1.0)
+                    fn(c, vsp(), 0, **kw)
+                art_w.WIDTH, art_b.WIDTH = old
+                text(c, x + 8, y + RH - 10, cap, 9.5, "#555")
+        pg.y += h
 
 def marker_cell(c, t, pts_fn, size, both):
     p = pts_fn(); P = p.pts
@@ -247,7 +256,7 @@ def marker_cell(c, t, pts_fn, size, both):
     if both: d, tip = tangent_back(p, False); mp.draw(c, t, tip, d, size)
 
 def marker_pages(pg):
-    pg.new("End markers", "Each marker at the end only and at both ends, on a straight line and on a curve; tangent-aligned. Marker size is separate from stroke width.")
+    pg.new("End markers", "Each marker at the end only and at both ends, on a straight line and on a curve; tangent-aligned. Marker size is its own control (default follows the line's pattern size).")
     c = pg.c; ids = sorted(mp.MARKERS); ch = 142; cw = (PW - 2 * M - 20) / 2
     for j, t in enumerate(ids):
         if j % 2 == 0 and not pg.room(ch): pg.new("End markers (continued)"); c = pg.c
@@ -263,17 +272,33 @@ def marker_pages(pg):
             with c.group(translate=(cx, y + 56), scale=1.3): marker_cell(c, t, fn, 12, both)
             text(c, cx + 2, y + ch - 16, lab, 10, "#666")
         if j % 2 == 1 or j == len(ids) - 1: pg.y += ch
-    if not pg.room(150): pg.new("End markers (continued)"); c = pg.c
+    if not pg.room(330): pg.new("End markers (continued)"); c = pg.c
     pg.y += 12
-    text(c, M, pg.y + 20, "Marker size is separate from stroke width (default size = 4 x width)", 17, "#111", .8); pg.y += 34
-    for j, (lw, ms, lab) in enumerate([(1, 4, "width 1, default size 4"), (3, 12, "width 3, default size 12"), (3, 6, "width 3, size 6"), (1, 14, "width 1, size 14")]):
-        x = M + j * 285
-        c.style(dash=(), capjoin=0); c.rect(x, pg.y, 275, 80, fill=None, stroke=GRID, width=.8)
-        d = mp.back_off(1, ms)
-        c.style(dash=(), capjoin=1); c.polyline([(x + 20 + d, pg.y + 40), (x + 250 - d, pg.y + 40)], fill=None, stroke=INK, width=lw)
-        mp.draw(c, 1, (x + 250, pg.y + 40), (-1, 0), ms); mp.draw(c, 1, (x + 20, pg.y + 40), (1, 0), ms)
-        text(c, x + 8, pg.y + 74, lab, 11, "#444")
-    pg.y += 100
+    text(c, M, pg.y + 20, "MARKER SIZE: its own control; the default follows the line's PATTERN SIZE (not 4 x width)", 17, "#111", .8); pg.y += 30
+    text(c, M, pg.y + 12, "Default marker = max(PATTERN SIZE, 2 x WIDTH). A kind with no pattern size uses its gap (GAP); a plain line uses 4 x WIDTH.", 11, "#444")
+    text(c, M, pg.y + 27, "An explicit marker size overrides the default; the default costs 0 B.", 11, "#444"); pg.y += 40
+    import art_b
+    sine = lambda c, sp, mv=0, PS=4.0, PP=14.0: art_w.sine(c, sp, mv, PS, PP)
+    lights = art_all.recipe(cat, 128)
+    demos = [("plain, WIDTH 1", None, 1, {}, None), ("plain, WIDTH 3", None, 3, {}, None),
+             ("sine, PATTERN SIZE 4", sine, 1.3, dict(PS=4.0, PP=14.0), None), ("sine, PATTERN SIZE 10", sine, 1.3, dict(PS=10.0, PP=24.0), None),
+             ("lights, PATTERN SIZE 6", lights, 1, dict(PS=6.0, PP=16.0), None), ("lights, PATTERN SIZE 12", lights, 1, dict(PS=12.0, PP=30.0), None),
+             ("sine, PATTERN SIZE 10, explicit size 4", sine, 1.3, dict(PS=10.0, PP=24.0), 4.0), ("plain, WIDTH 1, explicit size 14", None, 1, {}, 14.0)]
+    for j, (lab, fn, lw, kw, expl) in enumerate(demos):
+        if j % 4 == 0 and j: pg.y += 122
+        x = M + (j % 4) * 285; y0 = pg.y
+        ms = expl if expl is not None else mp.default_marker(lw if fn is None else 1.0, kw.get("PS"), None)
+        c.style(dash=(), capjoin=0); c.rect(x, y0, 275, 112, fill=None, stroke=GRID, width=.8)
+        d = mp.back_off(1, ms); ym = y0 + 46
+        if fn is None:
+            c.style(dash=(), capjoin=1); c.polyline([(x + 20 + d, ym), (x + 250 - d, ym)], fill=None, stroke=INK, width=lw)
+        else:
+            sp = Spine.line((0, 0), (230 - 2 * d, 0))
+            with c.group(translate=(x + 20 + d, ym)):
+                c.style(dash=(), capjoin=1, alpha=1.0, fill=None, stroke=INK, width=1.0); fn(c, sp, 0, **kw)
+        mp.draw(c, 1, (x + 250, ym), (-1, 0), ms); mp.draw(c, 1, (x + 20, ym), (1, 0), ms)
+        text(c, x + 8, y0 + 94, lab, 10, "#444"); text(c, x + 8, y0 + 107, f"marker size {ms:g}", 10, "#888")
+    pg.y += 118
 
 def main():
     pg = build(); N = len(pg.pages)

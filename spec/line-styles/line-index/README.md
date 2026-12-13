@@ -23,3 +23,5 @@ Prototype notes: coordinates are rounded to integer grid units at a 300 x 64 swa
 integers (so closed-shape seams are close, not exact), the along-path gradient is drawn as short solid
 segments, and colours are tuned RGB (the registry uses standard-palette paints). Frames show
 t = 0, T/4, T/2, 3T/4 of a stated signed speed; the first cell of each row is the static default.
+
+**v02-12 update (tiers, kinds 168 to 197).** art_d.py adds the 30 fence, tree, coin and novelty kinds (ids 168 to 197; 196 kinds in all). Kinds are BUILT-IN (hand-coded in receivers) or RECIPE (data in the bundled library, drawn by one generic engine): recipes.py is the prototype engine, ../recipes/ holds the library entries for 128, 130 and 131 as JSON, and ../recipes/check_recipes.py proves the engine draws the same pixels as the hand-coded art_b.py recipes. catalogue_v02.py has tier(i) and controls(i), which map every kind onto WIDTH, PATTERN SIZE and SPACING (ADR section 0.1). The art_*.py recipes take the stroke width as the module-level WIDTH multiplier (art_b.WIDTH, art_w.WIDTH).

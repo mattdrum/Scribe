@@ -26,7 +26,6 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
   const layouts = palette.templates;
   const form = document.getElementById("qso-form");
   const designerTitle = document.title;
-  const sendControl = document.getElementById("send-control");
   const unlockButton = document.getElementById("customize");
   document.getElementById("change-look").onclick = changeLook;
   unlockButton.onclick = () => {
@@ -88,7 +87,6 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
   }
   function close() {
     if (spec) {
-      document.getElementById("export").before(sendControl);
       const radioCall = document.getElementById("radio-call");
       if (form.contains(radioCall)) document.getElementById("radio-send").before(radioCall.closest("label"));
       document.body.classList.remove("qso-mode");
@@ -146,7 +144,7 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
       return false;
     }
   }
-  function choose(design, { restored, doc, theme, carriedSlots } = {}) {
+  function choose(design, { restored, doc, theme, carriedSlots, carriedRecords } = {}) {
     close();
     layout = design;
     session = restored ? currentSession() : null;
@@ -154,7 +152,6 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
     document.body.classList.add("qso-mode");
     document.title = "SCRIBE · Fill";
     layoutControls();
-    document.getElementById("fill-bar").prepend(sendControl);
     spec = restored || { template: layout.id, slots: carriedSlots || {}, overrides: {} };
     if (!restored) {
       setTheme(theme);
@@ -167,7 +164,7 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
     const refAt = doc ? doc.chunks.findIndex(c => c.type === "x" && c.ext_id === 67) : -1;
     const rest = doc ? doc.chunks.slice(refAt + 1) : [];
     additions = rest.filter(c => c.type === "D");
-    kept = {caps: (doc?.caps ?? 0) & (32 | 16384), before: doc ? doc.chunks.slice(1, refAt) : [], after: rest.filter(c => c.type !== "D")};
+    kept = carriedRecords ?? {caps: (doc?.caps ?? 0) & (32 | 16384), before: doc ? doc.chunks.slice(1, refAt) : [], after: rest.filter(c => c.type !== "D")};
     libraryHeader = doc && {libset: doc.libset, libs: doc.libs, caps: doc.caps};
     cost = document.createElement("output"); cost.id = "template-cost"; form.append(cost);
     const titles = { call: "Your callsign", their_call: "Contact callsign", rst_s: "Signal report sent", rst_r: "Signal report received" };
@@ -181,6 +178,7 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
       if (s.type === "date") { input.type = "date"; input.min = "2020-01-01"; }
       input.value = spec.slots[name] ?? "";
       input.placeholder = demo[name] || "";
+      input.dataset.slot = name;
       fields.set(name, input);
       input.oninput = update;
     }
@@ -232,7 +230,15 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
       const carriedSlots = change && spec ? Object.fromEntries(
         design.slots.filter(name => name in spec.slots).map(name => [name, spec.slots[name]])
       ) : null;
-      choose(design, { theme, carriedSlots });
+      choose(design, { theme, carriedSlots, carriedRecords: change && kept?.before.length ? kept : undefined });
+    },
+    focusField(target) {
+      const text = target.closest("text")?.textContent ?? target.closest("path")?.querySelector("title")?.textContent;
+      const inputs = [...form.querySelectorAll("input[data-slot], fieldset input")];
+      const field = inputs.find(input => text && input.value === text)
+        ?? inputs.find(input => !input.value.trim())
+        ?? fields.get("message") ?? fields.get("notes") ?? fields.get("greeting");
+      field?.focus();
     },
     get active() { return !!spec; },
     missing() {

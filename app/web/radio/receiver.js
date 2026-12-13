@@ -75,7 +75,7 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
   call.addEventListener("input", availability);
   chat?.input.addEventListener("input", availability);
   let messageId = crypto.getRandomValues(new Uint8Array(1))[0];
-  received.onclick = () => open(bulletin.bytes, bulletin.call + " bulletin");
+  received.onclick = () => open(bulletin.bytes, bulletin.call + " bulletin", { report: bulletin.report });
   function stop(message) {
     const session = active;
     active = null;
@@ -181,7 +181,7 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
           if (Array.isArray(event.document)) {
             const bytes = prefixInputBytes(FILE_MAGIC, event.document, BULLETIN_DOCUMENT_LIMIT + FILE_MAGIC.length);
             validate(bytes);
-            bulletin = { bytes, call: event.call };
+            bulletin = { bytes, call: event.call, report: event.report };
             received.disabled = false;
             status.textContent = "Received a bulletin from " + event.call + ".";
           } else if (event.text) {

@@ -86,3 +86,29 @@ test("stamps outgoing bytes and builds starter, fallback and ICS 213 replies", a
   const originalMessage = Object.fromEntries(Object.entries(result.originalForm.answers).filter(([id]) => +id <= 10));
   expect(result.replyForm).toEqual({ code: "ICS 213", answers: { ...originalMessage, 12: "Sam" } });
 });
+
+test("adds AUTHOR to an existing META and answers non-QSL designs with an addressed QSL", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    const api = await import("/pkg/scribe_preview.js");
+    await api.default();
+    const { stampAuthor, buildReply } = await import("/reply-builder.mjs");
+    const decode = bytes => JSON.parse(api.decode_json(bytes));
+    const doc = JSON.parse(api.blank(320, 240));
+    doc.caps |= 32;
+    doc.chunks.push({ type: "r", ops: [["META", [[1, "Field notes"]]]] });
+    const stamped = decode(stampAuthor(api, api.encode(JSON.stringify(doc)), "k2xyz"));
+    const metas = stamped.chunks.filter(c => c.type === "r").flatMap(c => c.ops.filter(op => op[0] === "META"));
+    const { templates } = JSON.parse(api.starter_palette());
+    const plain = templates.find(t => t.slots.includes("call") && !t.slots.includes("their_call"));
+    const parent = api.starter_card(JSON.stringify({ template: plain.id, slots: { call: "W1AW" }, by_ref: true }));
+    const { bytes } = buildReply(api, parent, { sender: null, reply_ref: "0001020304" }, { call: "K2XYZ", name: "Sam", grid: "FN31" });
+    const x = decode(bytes).chunks.find(c => c.type === "x" && c.ext_id === 67);
+    const reply = JSON.parse(api.starter_read(x.data.$hex));
+    return { metas, plain: plain.id, reply };
+  });
+  expect(result.metas).toHaveLength(1);
+  expect(result.metas[0][1]).toEqual([[1, "Field notes"], [3, "K2XYZ"]]);
+  expect(result.reply.template).not.toBe(result.plain);
+  expect(result.reply.slots).toMatchObject({ call: "K2XYZ", their_call: "W1AW" });
+});

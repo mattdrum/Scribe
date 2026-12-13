@@ -36,13 +36,25 @@ export function stampAuthor(api, bytes, call) {
       });
     }
   }
+  const signed = records.some(record => record.ops.some(op => op[0] === "SIG"));
+  if (!found && !signed) {
+    // Receivers read the first META record, so add AUTHOR there when one exists.
+    for (const [index, record] of records.entries()) {
+      const op = record.ops.find(op => op[0] === "META");
+      if (!op) continue;
+      op[1].push([AUTHOR, call]);
+      changed.set(index, record);
+      found = true;
+      break;
+    }
+  }
   if (!found) {
     // Encode only the new frame. The three-byte stream header is version, caps, libset.
     const stream = api.encode(JSON.stringify({ form: "stream", version: 1, caps: 0, libset: 1, chunks: [authorChunk(call)] }));
     return join([bytes, stream.subarray(3)]);
   }
   // A SIG covers the bytes before it, so never rewrite an AUTHOR on a signed card.
-  if (!changed.size || records.some(record => record.ops.some(op => op[0] === "SIG"))) return bytes;
+  if (!changed.size || signed) return bytes;
 
   // edit_frame preserves the other operations' wire spellings, including
   // dictionary strings. Copy the header and every untouched frame verbatim.
@@ -115,8 +127,12 @@ export function buildReply(api, parentBytes, info, profile) {
       break;
     } catch { /* An unrecognized pack cannot supply a reply template. */ }
   }
-  const doc = spec ? starterReply(api, spec, info.sender, profile) :
-    formReply(api, parent, profile) ?? starterReply(api, null, info.sender, profile);
+  // Only designs with both callsign slots can be answered in kind; others get an addressed QSL.
+  const layout = spec && JSON.parse(api.starter_palette()).templates.find(t => t.id === spec.template);
+  const addressed = layout?.slots.includes("call") && layout.slots.includes("their_call");
+  const sender = info.sender || spec?.slots?.call;
+  const doc = addressed ? starterReply(api, spec, sender, profile) :
+    (!spec && formReply(api, parent, profile)) || starterReply(api, null, sender, profile);
   doc.chunks.splice(1, 0, { type: "p", data: { $hex: info.reply_ref } });
   const call = normalizeCall(profile.call);
   if (call) {

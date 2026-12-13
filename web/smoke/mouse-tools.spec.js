@@ -97,6 +97,29 @@ test("the K2XYZ frame encloses the painted glyphs at both zoom levels", async ({
   }
 });
 
+test("dragging the centre of a small QSL label moves it at 100% zoom", async ({ page }) => {
+  await editFile(page, qslCard);
+  const snap = page.getByRole("button", { name: "Snap on/off", exact: true });
+  if (await snap.getAttribute("aria-pressed") === "true") await snap.click();
+  const label = page.locator(".layer-row", { hasText: "Text: SCRIBE" });
+  await label.locator(".layer-name").click();
+  const before = await selection(page);
+  const frame = await page.locator("#overlay rect.sel").boundingBox();
+  expect(frame.height).toBeLessThan(22);
+  const x = frame.x + frame.width / 2, y = frame.y + frame.height / 2;
+  const dx = 32, dy = 24;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y + dy, { steps: 4 });
+  await page.mouse.up();
+  await expect(label).toHaveAttribute("aria-selected", "true");
+  const after = await selection(page);
+  expect(after.x).toBeCloseTo(before.x + dx);
+  expect(after.y).toBeCloseTo(before.y + dy);
+  expect(after.width).toBeCloseTo(before.width);
+  expect(after.height).toBeCloseTo(before.height);
+});
+
 test("table tool: grid picker, drag to size, type in cells, add rows and columns", async ({ page }) => {
   await blank(page);
   await pickTool(page, "table");

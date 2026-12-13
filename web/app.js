@@ -864,8 +864,14 @@ function startHandleDrag(at, p) {
   const id = state.selected[0], box = boxes(state.doc).get(id);
   if (!box) return false;
   const scale = overlayScale();
+  const frame = handlePoints(box, scale);
+  const [left, top] = frame.nw, [right, bottom] = frame.se;
   let best = null, bestDistance = HANDLE_HIT_PX / scale;
-  for (const [name, pt] of Object.entries(handlePoints(box, scale))) {
+  // Leave room to move small text from inside. On and outside the frame, keep the full hit radius.
+  if (at[0] > left && at[0] < right && at[1] > top && at[1] < bottom) {
+    bestDistance = Math.min(bestDistance, (right - left) / 3, (bottom - top) / 3);
+  }
+  for (const [name, pt] of Object.entries(frame)) {
     const distance = Math.hypot(pt[0] - at[0], pt[1] - at[1]);
     if (distance <= bestDistance) { best = name; bestDistance = distance; }
   }

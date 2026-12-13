@@ -1,6 +1,6 @@
 //! Stream framing shared by the decoder and receipt scanners. The message
 //! block is bounded separately, so a bad entry cannot consume a chunk.
-use crate::decode::{read_ops, SkippedOps, CORE_VERSION, MAX_TABLE_WORK};
+use crate::decode::{read_ops, SkippedOps, MAX_TABLE_WORK};
 use crate::encode::{parse_hex, write_ops, W};
 use crate::read::{crc16, hex_encode, ReadError, R};
 use serde_json::{json, Map, Value};
@@ -80,7 +80,7 @@ pub(crate) fn read_header<'a>(
         if !crate::fuel::charge(count.saturating_mul(64)) {
             return Err(ReadError(crate::fuel::EXHAUSTED.into()));
         }
-        let ops = read_ops(r, r.end, CORE_VERSION, skipped, table_work, Some(count))?;
+        let ops = read_ops(r, r.end, GRAMMAR, skipped, table_work, Some(count))?;
         Some(Value::Object(Map::from_iter([
             ("w".into(), w.into()), ("h".into(), h.into()), ("bg".into(), bg.into()),
             ("npal".into(), npal.into()), ("ops".into(), Value::Array(ops)),

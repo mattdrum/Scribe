@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from contextlib import contextmanager
 from itertools import chain, pairwise
-from . import format as F
+from . import format as F, hdr02
 from .format import DEFAULT_STATE, STD_PALETTE
 from .geom import PathState
 from . import hershey, notice, outline, raster, textlayout
@@ -413,7 +413,10 @@ class Interpreter:
         if prior is not None and prior[0] is template:
             return prior[1]
         try:
-            crc = F.template_crc(template, fuel=self.budget.fuel)
+            if getattr(self, "_grammar", None) == hdr02.GRAMMAR:
+                crc = F.template_crc(template, fuel=self.budget.fuel, version=hdr02.GRAMMAR)
+            else:
+                crc = F.template_crc(template, fuel=self.budget.fuel)
         except (ValueError, TypeError, IndexError, ArithmeticError, KeyError, AssertionError) as error:
             if isinstance(error, F.ReceiveWorkLimit):
                 raise
@@ -422,6 +425,20 @@ class Interpreter:
         # A new installation of the same ID invalidates the previous CRC.
         self._render_template_crcs[tid] = (template, crc)
         return crc
+
+    def _form_binding_matches(self, c, t):
+        crc = self._form_template_crc(c.tid, t)
+        if crc == c.tcrc:
+            return True
+        # An authored grammar-2 document still carries alpha bindings until it is serialized.
+        if crc is None or getattr(self, "_grammar", None) != hdr02.GRAMMAR or t.received_tcrc is not None:
+            return False
+        try:
+            return F.template_crc(t, fuel=self.budget.fuel) == c.tcrc
+        except (ValueError, TypeError, IndexError, ArithmeticError, KeyError, AssertionError) as error:
+            if isinstance(error, F.ReceiveWorkLimit):
+                raise
+            return False
 
     # document --------------------------------------------------------------
     def run(self, doc):
@@ -436,6 +453,7 @@ class Interpreter:
         self._finish_document(doc)
 
     def _run_document(self, doc):
+        self._grammar = getattr(doc, "grammar", None)
         self._render_template_crcs = {}
         self._track3d_cache.clear()
         from .lbox import EXT_ID as _lb_ext
@@ -526,7 +544,7 @@ class Interpreter:
                         t = self.templates.get(c.tid)
                     if t is not None:
                         self.budget.fuel.charge(1)
-                    if t is None or t.tid != c.tid or self._form_template_crc(c.tid, t) != c.tcrc:
+                    if t is None or t.tid != c.tid or not self._form_binding_matches(c, t):
                         self._form_template_mismatch = True
                         if FORM_TEMPLATE_MISMATCH not in self.incomplete:
                             self.incomplete.append(FORM_TEMPLATE_MISMATCH)

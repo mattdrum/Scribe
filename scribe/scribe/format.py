@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 import struct
 import threading
 
-from . import hdr02
+from . import hdr02, v02_tables
 
 FILE_MAGIC = b"\x89SCRB\r\n\x1a"   # file form only (PNG-style): 89 53 43 52 42 0D 0A 1A. Never sent on the air.
 CORE_VERSION = 1
@@ -46,8 +46,9 @@ def unzz(u: int) -> int:
 
 class W:
     """Byte writer."""
-    def __init__(self):
+    def __init__(self, version=CORE_VERSION):
         self.b = bytearray()
+        self.version = version
 
     def u8(self, v):
         assert 0 <= v < 256, v
@@ -638,20 +639,30 @@ def _single_dec(layout, n, r, pen):
 
 def encode_ops(ops, w: W, pen: Pen = None):
     pen = pen or Pen()
+    v02 = w.version == hdr02.GRAMMAR
     for op in ops:
         name = op[0]
         code, fields = BY_NAME[name]
-        w.u8(code)
+        w.u8(v02_tables.V02_OF_ALPHA[code] if v02 else code)
         args = op[1:]
         if name in CODEC:                      # registered, length-prefixed op
-            sub = W()
+            sub = W(w.version)
             CODEC[name][0](sub, args)
             w.u(len(sub.b))
             w.raw(bytes(sub.b))
             continue
         assert len(args) == len(fields), (op, fields)
-        for f, a in zip(fields, args):
-            if f == "u":
+        for index, (f, a) in enumerate(zip(fields, args)):
+            if v02 and name == "USE" and index == 0:
+                global_id = v02_tables.GLOBAL_OF_LEGACY.get(a)
+                if global_id is None:
+                    global_id = a
+                    if v02_tables.UNDEFINED_LO <= a < v02_tables.UNDEFINED_HI:
+                        global_id += v02_tables.UNDEFINED_BASE
+                    elif _alpha_use_id(a) != a:
+                        raise ValueError(f"USE id {a} cannot be represented in grammar 2 without aliasing another symbol")
+                w.u(global_id)
+            elif f == "u":
                 w.u(a)
             elif f == "s":
                 w.s(a)
@@ -697,7 +708,7 @@ def encode_ops(ops, w: W, pen: Pen = None):
                             w.u(len(d) << 1)
                             w.raw(d)
             elif f == "ops":
-                sub = W()
+                sub = W(w.version)
                 encode_ops(a, sub, Pen())
                 w.u(len(sub.b))
                 w.raw(sub.b)
@@ -750,16 +761,19 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
     if table_work is None:
         table_work = [MAX_TABLE_WORK]
     pen = pen or Pen()
+    v02 = version == hdr02.GRAMMAR
     ops = []
     # The header counts top-level wire ops, including ones skipped by a codec.
     while r.p < end and count != 0:
         if count is not None:
             count -= 1
         code = r.u8()
-        if code not in BY_CODE:
-            # v1: reserved / invalid. Later core versions MUST encode new ops as
-            # `code  u len  body[len]`, so an older decoder can skip them.
-            if version > CORE_VERSION:
+        alpha_code = v02_tables.ALPHA_OF_V02.get(code) if v02 else code
+        if alpha_code not in BY_CODE:
+            # Unknown skippable ops carry a length prefix in both grammars.
+            skippable = (v02_tables.SKIPPABLE_LO <= code <= v02_tables.SKIPPABLE_HI
+                         if v02 else version > CORE_VERSION)
+            if skippable:
                 try:
                     n = r.u()
                     if n < 0 or r.p + n > end:
@@ -770,13 +784,16 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                     continue
                 except ReceiveWorkLimit:
                     raise
-                except Exception:
+                except Exception as exc:
+                    if count is not None:
+                        raise ValueError("invalid palette op length") from exc
                     r.p = end
                     if skipped is not None:
                         skipped.append(code)
                     break
-            raise ValueError(f"unknown opcode 0x{code:02x} at {r.p-1} (reserved; stream invalid)")
-        name, fields = BY_CODE[code]
+            error = ScribeReject if v02 else ValueError
+            raise error(f"unknown opcode 0x{code:02x} at {r.p-1} (reserved; stream invalid)")
+        name, fields = BY_CODE[alpha_code]
         args = []
         if name in CODEC:
             n = r.u()
@@ -862,6 +879,15 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                 args.append(ks)
             else:
                 args.append(dec_field(r, f))
+        if v02 and name == "USE":
+            global_id = args[0]
+            legacy_id = global_id - v02_tables.UNDEFINED_BASE
+            if global_id in v02_tables.LEGACY_OF_GLOBAL:
+                args[0] = v02_tables.LEGACY_OF_GLOBAL[global_id]
+            elif v02_tables.UNDEFINED_LO <= legacy_id < v02_tables.UNDEFINED_HI:
+                args[0] = legacy_id
+            elif global_id in v02_tables.GLOBAL_OF_LEGACY or v02_tables.UNDEFINED_LO <= global_id < v02_tables.UNDEFINED_HI:
+                raise ScribeReject(f"USE id {global_id} cannot be represented in the alpha IR without aliasing another symbol")
         if name == "TIMELINE" and _timeline_ms(args[0]) is None:
             raise DecodeArithmeticLimit("decoded arithmetic is outside supported bounds")
         if name == "SHIFT":
@@ -1024,8 +1050,8 @@ def dec_field(r, f):
 
 # ---------------------------------------------------------- chunk framing
 
-def chunk_payload(c: Chunk) -> bytes:
-    w = W()
+def chunk_payload(c: Chunk, *, version=CORE_VERSION) -> bytes:
+    w = W(version)
     if c.type == "H":
         w.u(c.w); w.u(c.h); w.u(c.bg)
         encode_ops(c.ops, w)
@@ -1217,10 +1243,22 @@ def _template_encode_work(v, fuel, depth=0):
         raise ValueError("unsupported template operand")
 
 
-def template_crc(c: Chunk, *, fuel=None) -> int:
+def _alpha_use_id(global_id):
+    """Inverse of the grammar-2 USE id mapping (mirrors Rust alpha_use_id)."""
+    if global_id in v02_tables.LEGACY_OF_GLOBAL:
+        return v02_tables.LEGACY_OF_GLOBAL[global_id]
+    legacy = global_id - v02_tables.UNDEFINED_BASE
+    if v02_tables.UNDEFINED_LO <= legacy < v02_tables.UNDEFINED_HI:
+        return legacy
+    return global_id
+
+
+def template_crc(c: Chunk, *, fuel=None, version=None) -> int:
+    """CRC of the template payload. version=None keeps the alpha spelling; version=2 is the
+    grammar-2 payload, which is what a grammar-2 F chunk binds to."""
     if fuel is not None:
         _template_encode_work((c.tid, c.w, c.h, c.bg, c.ops), fuel)
-    payload = chunk_payload(c)
+    payload = chunk_payload(c) if version is None else chunk_payload(c, version=version)
     if fuel is not None:
         fuel.charge(len(payload))
     return crc16(payload)
@@ -1493,6 +1531,29 @@ def set_caps(b: bytes, remove: int = ADVISORY_CAPS, add: int = 0) -> bytes:
     return b[:len(b) - len(raw)] + bytes([ver]) + bytes(w.b) + raw[r.p:]
 
 
+def _bind02(chunks):
+    """Authored F chunks carry the alpha template CRC. In grammar 2 the binding is the CRC of the
+    grammar-2 template payload, so rewrite those F chunks (a copy; the caller's chunks are unchanged).
+    Received chunks keep their carried binding."""
+    import copy
+    templates = {}
+    for c in chunks:
+        if c.type == "T" and c.received_tcrc is None:
+            templates.setdefault(c.tid, []).append(c)
+    out = []
+    for c in chunks:
+        # A tid can be reused by a later T chunk, so match the template whose alpha CRC the F carries.
+        for t in templates.get(c.tid, []) if c.type == "F" else []:
+            alpha = template_crc(t)
+            new = template_crc(t, version=hdr02.GRAMMAR)
+            if c.tcrc == alpha and new != alpha:
+                c = copy.copy(c)
+                c.tcrc = new
+                break
+        out.append(c)
+    return out
+
+
 def _canvas02(doc):
     canvas = getattr(doc, "canvas", None)
     if doc and doc[0].type == "H":
@@ -1505,6 +1566,7 @@ def _canvas02(doc):
 
 def _encode02(doc, with_crc, header, compress, dict_bytes, dict_version, file):
     canvas, chunks = _canvas02(doc)
+    chunks = _bind02(chunks)
     with_crc = with_crc and getattr(doc, "nocrc", False) is not True
     w = W()
     if header:
@@ -1514,7 +1576,7 @@ def _encode02(doc, with_crc, header, compress, dict_bytes, dict_version, file):
     for c in chunks:
         typ = c.type
         if typ == "D":
-            draw = W()
+            draw = W(hdr02.GRAMMAR)
             if c.pass_:
                 typ = "L"
                 if type(c.pass_) is not int or not 0 <= c.pass_ < 256:
@@ -1525,7 +1587,7 @@ def _encode02(doc, with_crc, header, compress, dict_bytes, dict_version, file):
         else:
             if typ in ("H", "L"):
                 raise ValueError("invalid logical chunk for grammar 2")
-            payload = chunk_payload(c)
+            payload = chunk_payload(c, version=hdr02.GRAMMAR)
         w.raw(_pack_payload(typ, payload, compress, dict_bytes, dict_version, with_crc))
     return bytes(w.b)
 
@@ -1584,7 +1646,7 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
         effective = read_header(r, doc, supported, policy, caps_rule, reject_alpha=reject_alpha,
                                 skipped=skipped_ops, table_work=table_work)
     v02 = getattr(doc, "grammar", None) == hdr02.GRAMMAR
-    op_version = CORE_VERSION if v02 else doc.version
+    op_version = doc.version
     if v02:
         with_crc = not doc.nocrc
     warn = list(doc.warnings)

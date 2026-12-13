@@ -1,7 +1,7 @@
 //! SCRIBE stream decoder. The JSON shape matches `app/tools/export_assets.py`.
 
 
-use crate::{fuel, hdr02};
+use crate::{fuel, hdr02, v02_tables, v02_tables_ext};
 use crate::read::{crc16, hex_encode, R, ReadError};
 use crate::stx;
 use serde_json::{json, Map, Number, Value};
@@ -111,11 +111,16 @@ fn op(name: &str, args: Vec<Value>) -> Value {
 }
 
 const ARITH_ERR: &str = "decoded arithmetic is outside supported bounds";
+const UNKNOWN_OPCODE: &str = "unknown opcode";
 const SCHEM_ERR: &str = "invalid schematic body";
 const TABLE_SHAPE_ERR: &str = "table rows require at least one column";
 const TABLE_ERR: &str = "table work exceeds the per-stream limit";
 // Implementation guard, not a normative value; the ADR 0033 target remains TBD.
 pub(crate) const MAX_TABLE_WORK: usize = 1 << 20;
+
+fn op_error(e: ReadError, v02: bool) -> DecErr {
+    if v02 && (e.0.starts_with(UNKNOWN_OPCODE) || e.0.contains("without aliasing another symbol")) { DecErr::Reject(e.0) } else { DecErr::Damaged(e.0) }
+}
 
 fn unsigned_i64(v: u64) -> Result<i64, ReadError> {
     i64::try_from(v).map_err(|_| ReadError(ARITH_ERR.into()))
@@ -996,23 +1001,36 @@ pub(crate) fn read_ops(
             if count.is_some() { return Err(ReadError("read past end".into())); }
             break;
         }
-        if let Some(value) = decode_step(r, end, version, &mut pen, skipped, table_work)? {
+        if let Some(value) = decode_step(r, end, version, &mut pen, skipped, table_work, count.is_some())? {
             ops.push(value);
         }
     }
     Ok(ops)
 }
 
-fn decode_step(r: &mut R, end: usize, version: u8, pen: &mut Pen, skipped: &mut SkippedOps, table_work: &mut usize) -> Result<Option<Value>, ReadError> {
+fn decode_step(r: &mut R, end: usize, version: u8, pen: &mut Pen, skipped: &mut SkippedOps, table_work: &mut usize, header_palette: bool) -> Result<Option<Value>, ReadError> {
         let code = r.u8()?;
-        let Some((name, fields)) = known_code(code) else {
-            if version > CORE_VERSION {
+        let v02 = version == hdr02::GRAMMAR;
+        let alpha_code = if v02 {
+            v02_tables::ALPHA_OF_V02.get(usize::from(code)).and_then(|&c| u8::try_from(c).ok())
+        } else {
+            Some(code)
+        };
+        let Some((name, fields)) = alpha_code.and_then(known_code) else {
+            let skippable = if v02 {
+                (v02_tables::SKIPPABLE_LO..=v02_tables::SKIPPABLE_HI).contains(&code)
+            } else {
+                version > CORE_VERSION
+            };
+            if skippable {
                 match r.size() {
                     Ok(nn) if nn <= end.saturating_sub(r.p) => {
                         let _ = r.raw(nn)?;
                         skipped.push(code);
                         return Ok(None);
                     }
+                    // A header has no chunk boundary at which to resume decoding.
+                    _ if header_palette => return Err(ReadError("invalid palette op length".into())),
                     _ => {
                         r.p = end;
                         skipped.push(code);
@@ -1020,7 +1038,7 @@ fn decode_step(r: &mut R, end: usize, version: u8, pen: &mut Pen, skipped: &mut 
                     }
                 }
             }
-            return Err(ReadError(format!("unknown opcode 0x{code:02x} at {} (reserved; stream invalid)", r.p.saturating_sub(1))));
+            return Err(ReadError(format!("{UNKNOWN_OPCODE} 0x{code:02x} at {} (reserved; stream invalid)", r.p.saturating_sub(1))));
         };
         if fields == ["!"] {
             let nlen = r.size()?;
@@ -1038,8 +1056,19 @@ fn decode_step(r: &mut R, end: usize, version: u8, pen: &mut Pen, skipped: &mut 
             }
         }
         let mut args = Vec::with_capacity(crate::read::cap(fields.len()));
-        for f in fields {
-            args.push(field_one(r, pen, f, version, skipped, table_work)?);
+        for (index, f) in fields.iter().enumerate() {
+            let arg = if v02 && name == "USE" && index == 0 {
+                {
+                    let wire = r.u()?;
+                    if v02_tables_ext::unknown_wire_use_aliases(wire) {
+                        return Err(ReadError(format!("USE id {wire} cannot be represented in the alpha IR without aliasing another symbol")));
+                    }
+                    Value::from(v02_tables_ext::alpha_use_id(wire))
+                }
+            } else {
+                field_one(r, pen, f, version, skipped, table_work)?
+            };
+            args.push(arg);
         }
         if name == "TIMELINE"
             && args.first().and_then(Value::as_u64).and_then(timeline_ms).is_none()
@@ -1059,7 +1088,7 @@ pub(crate) struct EditorReader { skipped: SkippedOps, table: usize }
 impl EditorReader {
     pub fn new() -> Self { Self { skipped: SkippedOps::default(), table: MAX_TABLE_WORK } }
     pub fn next(&mut self, r: &mut R, pen: &mut Pen) -> Result<Option<Value>, String> {
-        decode_step(r,r.end,CORE_VERSION,pen,&mut self.skipped,&mut self.table).map_err(|e|e.0)
+        decode_step(r,r.end,CORE_VERSION,pen,&mut self.skipped,&mut self.table,false).map_err(|e|e.0)
     }
 }
 
@@ -1350,7 +1379,7 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
     let byte = r.u8().map_err(|e| DecErr::Damaged(e.0))?;
     let v02 = hdr02::is_v02(byte);
     if reject_alpha && byte == 1 { return Err(DecErr::Reject("old format (0.1)".into())); }
-    // Slice 1 retains the alpha opcode grammar, including its reserved-code rule.
+    // Keep the legacy version checks separate from the opcode grammar.
     let version = if v02 { CORE_VERSION } else { byte };
     let mut warn = Vec::new();
     let mut effective = policy;
@@ -1369,7 +1398,7 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
         if !fuel::charge(64) { return Err(ReadError(fuel::EXHAUSTED.into())); }
         libs.push(json!([id, ver, {"$hex":hex_encode(h)}]));
         Ok(())
-    }, &mut skipped_ops, &mut table_work).map_err(|e| DecErr::Damaged(e.0))?;
+    }, &mut skipped_ops, &mut table_work).map_err(|e| op_error(e, v02))?;
     let (caps, libset) = (header.caps, header.libset);
     let msg = if header.crc_error.is_some() { None } else if let Some(entries) = header.entries {
         let mut notices = Vec::new();
@@ -1422,6 +1451,7 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
     let mut undec = Vec::new();
     let mut chunks = Vec::new();
     let mut seen = 0usize;
+    let op_version = if v02 { hdr02::GRAMMAR } else { version };
     let mut complete_parse = version == CORE_VERSION && header_error.is_none();
     // Frame editing still consumes alpha CRC frames with an explicit pass byte.
     let mut editor_framed = complete_parse && !v02;
@@ -1517,7 +1547,7 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
             if !chunk_types(&t) && critical(&t) && effective == Policy::Reject {
                 return Err(DecErr::Reject(format!("unknown must-understand chunk type '{t}'")));
             }
-            let mut c = match parse_payload(&t, &payload, pass_zero, version, &mut skipped_ops, &mut table_work) {
+            let mut c = match parse_payload(&t, &payload, pass_zero, op_version, &mut skipped_ops, &mut table_work) {
                 Ok(c) => c,
                 // SPEC 21: the chunk is framed correctly, so only it is lost (as in the Python reference)
                 Err(e) if local_payload_error(&e) => {
@@ -1526,7 +1556,7 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
                     warn.push(reason);
                     return Ok(None);
                 }
-                Err(e) => return Err(DecErr::Damaged(e.0)),
+                Err(e) => return Err(op_error(e, v02)),
             };
             if effective == Policy::Reject {
                 if let Some(xm) = c.get("ops").and_then(find_xopm) {

@@ -167,20 +167,22 @@ def _read_part(part: bytes):
     return idx, total, setid, head, canvas, chunks
 
 
-def _shrink(t, raw, room, with_crc):
+def _shrink(t, raw, room, version=F.CORE_VERSION, with_crc=True):
     """An oversized raw `r` (records) chunk is cut at record boundaries into several `r` chunks, which the format allows
     (records are independent ops). Other chunks, and single records larger than `room`, are returned unchanged."""
     if len(raw) <= room or t != "r" or raw[0] & F.CHUNK_COMP_FLAG:
         return [(t, raw)]
     r = F.R(raw); r.u8(); n = r.u()
-    chunk = F.parse_payload("r", r.raw(n))
+    chunk = F.parse_payload("r", r.raw(n), version=version)
     out, cur = [], []
+    def frame(ops):
+        return F._frame("r", F.chunk_payload(F.Chunk("r", ops=list(ops)), version=version), with_crc=with_crc)
     def flush():
         if cur:
-            out.append(("r", F.frame_chunk(F.Chunk("r", ops=list(cur)), with_crc=with_crc, cmode=0)))
+            out.append(("r", frame(cur)))
             cur.clear()
     for op in chunk.ops:
-        trial = F.frame_chunk(F.Chunk("r", ops=cur + [op]), with_crc=with_crc, cmode=0)
+        trial = frame(cur + [op])
         if len(trial) > room and cur:
             flush()
         cur.append(op)
@@ -205,7 +207,7 @@ def split_parts(data: bytes, ecc: str = "M", max_version: int = 40) -> list:
         raise QrTooBig("QR version too small for even the framing of a part; raise max_version")
     pieces = []
     for t, c in body:
-        pieces += _shrink(t, c, room, with_crc)
+        pieces += _shrink(t, c, room, F.CORE_VERSION if not hdr02.is_v02(stream[0]) else hdr02.GRAMMAR, with_crc)
     for t, c in pieces:
         if len(c) > room:
             hint = ("one record (a long track?) is bigger than a part; simplify it (--simplify) or use a larger QR version/lower ECC"

@@ -5,8 +5,8 @@
 
 use crate::decode::{known_code, EditorReader, Pen};
 use crate::read::{crc16, R};
-use crate::{hdr02, stx};
-use serde_json::Value;
+use crate::{hdr02, stx, v02_tables, v02_tables_ext};
+use serde_json::{json, Value};
 
 const FILE_MAGIC: &[u8] = b"\x89SCRB\r\n\x1a";
 
@@ -64,13 +64,15 @@ fn with_authoring_json_at_limit<const N: usize, T>(
 pub(crate) struct W {
     pub(crate) b: Vec<u8>,
     metered: bool,
+    v02: bool,
 }
 
 impl W {
     pub(crate) fn new() -> Self {
-        Self { b: Vec::new(), metered: crate::fuel::authoring() }
+        Self { b: Vec::new(), metered: crate::fuel::authoring(), v02: false }
     }
-    fn metered() -> Self { Self { b: Vec::new(), metered: true } }
+    fn metered() -> Self { Self::for_ops(false) }
+    fn for_ops(v02: bool) -> Self { Self { b: Vec::new(), metered: true, v02 } }
     fn charge(&self, units: usize) -> bool { !self.metered || crate::fuel::charge(units) }
     fn admit_write(&self, bytes: usize) -> bool {
         if self.metered && self.b.len().saturating_add(bytes) > crate::fuel::MAX_INPUT_BYTES {
@@ -486,8 +488,7 @@ fn enc_one(w: &mut W, pen: &mut Pen, f: &str, a: &Value) -> Result<(), String> {
         }
         "TBL" => enc_table(w, a)?,
         "ops" => {
-            let inner = W::metered();
-            let mut iw = inner;
+            let mut iw = W::for_ops(w.v02);
             let mut ip = Pen { x: 0, y: 0, shift: 0 };
             enc_ops(&mut iw, &mut ip, a)?;
             w.u(iw.b.len() as u64);
@@ -913,6 +914,18 @@ fn code_of(name: &str) -> Option<(u8, &'static [&'static str])> {
     None
 }
 
+impl W {
+    fn code_of(&self, name: &str) -> Option<(u8, &'static [&'static str])> {
+        let (alpha_code, fields) = code_of(name)?;
+        let code = if self.v02 {
+            u8::try_from(*v02_tables::V02_OF_ALPHA.get(usize::from(alpha_code))?).ok()?
+        } else {
+            alpha_code
+        };
+        Some((code, fields))
+    }
+}
+
 fn enc_ops(w: &mut W, pen: &mut Pen, ops: &Value) -> Result<(), String> {
     let ops = ops.as_array().ok_or("ops")?;
     for op in ops {
@@ -923,9 +936,14 @@ fn enc_ops(w: &mut W, pen: &mut Pen, ops: &Value) -> Result<(), String> {
 
 /// Per-command payload sizes with the same coordinate history as the encoder.
 pub fn command_sizes(ops: &Value) -> Result<Vec<u32>, String> {
+    command_sizes_for_grammar(ops, crate::decode::CORE_VERSION)
+}
+
+/// Per-command payload sizes for the specified wire grammar.
+pub fn command_sizes_for_grammar(ops: &Value, grammar: u8) -> Result<Vec<u32>, String> {
     let _author = crate::fuel::AuthorScope::enter();
     admit_author_value(ops)?;
-    let mut w = W::metered();
+    let mut w = W::for_ops(grammar == hdr02::GRAMMAR);
     let mut pen = Pen { x: 0, y: 0, shift: 0 };
     ops.as_array().ok_or("ops")?.iter().map(|op| {
         w.b.clear();
@@ -939,11 +957,11 @@ fn enc_op(w: &mut W, pen: &mut Pen, op: &Value) -> Result<(), String> {
     let op = op.as_array().ok_or("op")?;
     let name = op.get(0).ok_or("missing encoding operand")?.as_str().ok_or("op name")?;
     check_encoder_work(32)?; // Bounded opcode table scan.
-    let (code, fields) = code_of(name).ok_or_else(|| format!("unknown op {name}"))?;
+    let (code, fields) = w.code_of(name).ok_or_else(|| format!("unknown op {name}"))?;
     w.u8(code);
     let args = op.get(1..).ok_or("missing op arguments")?;
     if fields == ["!"] {
-        let mut sub = W::metered();
+        let mut sub = W::for_ops(w.v02);
         enc_codec(&mut sub, name, args)?;
         w.u(sub.b.len() as u64);
         w.raw(&sub.b);
@@ -952,8 +970,10 @@ fn enc_op(w: &mut W, pen: &mut Pen, op: &Value) -> Result<(), String> {
     if args.len() < fields.len() {
         return Err(format!("{name} short"));
     }
-    for (f, a) in fields.iter().zip(args.iter()) {
-        if *f == "str" && a.as_object().and_then(|o| o.get("$raw")).is_some() {
+    for (index, (f, a)) in fields.iter().zip(args.iter()).enumerate() {
+        if w.v02 && name == "USE" && index == 0 {
+            w.u(v02_tables_ext::global_use_id(u_of(a)?));
+        } else if *f == "str" && a.as_object().and_then(|o| o.get("$raw")).is_some() {
             let s = a["$raw"].as_str().unwrap_or("");
             let d = s.as_bytes();
             w.u((d.len() as u64) << 1);
@@ -973,8 +993,12 @@ pub(crate) fn write_ops(w: &mut W, c: &Value) -> Result<(), String> {
 }
 
 fn chunk_payload(c: &Value) -> Result<Vec<u8>, String> {
+    chunk_payload_for_grammar(c, false)
+}
+
+fn chunk_payload_for_grammar(c: &Value, v02: bool) -> Result<Vec<u8>, String> {
     let typ = c["type"].as_str().unwrap_or("");
-    let mut w = W::metered();
+    let mut w = W::for_ops(v02);
     match typ {
         "H" => {
             w.u(u_of(&c["w"])?);
@@ -1030,7 +1054,7 @@ fn chunk_payload(c: &Value) -> Result<Vec<u8>, String> {
 /// Write a logical D as either a pass-zero D or a later L.
 fn drawing02(chunk: &Value) -> Result<(u8, Vec<u8>), String> {
     let pass = byte_of(&chunk["pass"])?;
-    let mut drawing = W::metered();
+    let mut drawing = W::for_ops(true);
     let letter = if pass == 0 {
         b'D'
     } else {
@@ -1085,18 +1109,23 @@ pub(crate) fn write_libset(w: &mut W, doc: &Value, libset: u64) -> Result<(), St
 pub fn encode_doc(doc: &Value) -> Result<Vec<u8>, String> {
     let _author = crate::fuel::AuthorScope::enter();
     admit_author_value(doc)?;
-    encode_doc_in_scope(doc)
+    v02_tables_ext::take_use_alias();
+    let out = encode_doc_in_scope(doc);
+    if v02_tables_ext::take_use_alias() && doc["grammar"] == 2 {
+        return Err("USE id cannot be represented in grammar 2 without aliasing another symbol".into());
+    }
+    out
 }
 
 /// Serialize already-admitted, bounded expansion data using the caller's ledger.
 pub(crate) fn encode_doc_in_scope(doc: &Value) -> Result<Vec<u8>, String> {
-    let mut w = W::metered();
+    let v02 = doc["grammar"] == hdr02::GRAMMAR;
+    let mut w = W::for_ops(v02);
     let form = doc["form"].as_str().unwrap_or("file");
     if form == "file" {
         w.raw(FILE_MAGIC);
     }
     let chunks = doc["chunks"].as_array().ok_or("chunks")?;
-    let v02 = doc["grammar"] == hdr02::GRAMMAR;
     let caps = if doc["caps"].is_null() { 0 } else { u_of(&doc["caps"])? };
     let mut chunks = chunks.as_slice();
     let nocrc = v02 && doc["nocrc"] == true;
@@ -1118,6 +1147,35 @@ pub(crate) fn encode_doc_in_scope(doc: &Value) -> Result<Vec<u8>, String> {
     }
     // A decoded T carries the checksum of its received payload. Canonical
     // spelling must never change which F records are admitted by the receiver.
+    // Authored F chunks carry the alpha template CRC; grammar 2 binds to the grammar-2 payload.
+    let rebound: Vec<Value>;
+    if v02 {
+        let mut owned = Vec::with_capacity(chunks.len());
+        for c in chunks {
+            let mut c = c.clone();
+            if c.get("type").and_then(Value::as_str) == Some("F") && c.get("received_tcrc").is_none() {
+                let tid = c.get("tid").and_then(Value::as_u64);
+                // A tid can be reused by a later T chunk, so match the template whose alpha CRC the F carries.
+                for t in chunks.iter().filter(|t| {
+                    t.get("type").and_then(Value::as_str) == Some("T")
+                        && t.get("tid").and_then(Value::as_u64) == tid
+                        && t.get("received_tcrc").is_none()
+                }) {
+                    let alpha = u64::from(crc16(&chunk_payload_for_grammar(t, false)?));
+                    let new = u64::from(crc16(&chunk_payload_for_grammar(t, true)?));
+                    if c.get("tcrc").and_then(Value::as_u64) == Some(alpha) && new != alpha {
+                        if let Some(slot) = c.get_mut("tcrc") {
+                            *slot = json!(new);
+                        }
+                        break;
+                    }
+                }
+            }
+            owned.push(c);
+        }
+        rebound = owned;
+        chunks = rebound.as_slice();
+    }
     let bindings: std::collections::HashSet<_> = chunks.iter()
         .filter(|c| c["type"] == "F")
         .filter_map(|c| Some((c["tid"].as_u64()?,c["tcrc"].as_u64()?))).collect();
@@ -1132,7 +1190,7 @@ pub(crate) fn encode_doc_in_scope(doc: &Value) -> Result<Vec<u8>, String> {
             drawing02(c)?
         } else {
             if v02 && matches!(typ, "H" | "L") { return Err("invalid logical chunk for grammar 2".into()); }
-            (typ.as_bytes().first().copied().unwrap_or(b'?'), chunk_payload(c)?)
+            (typ.as_bytes().first().copied().unwrap_or(b'?'), chunk_payload_for_grammar(c, v02)?)
         };
         if typ == "T" {
             if let (Some(tid),Some(original)) = (c["tid"].as_u64(),c["tcrc"].as_u64()) {

@@ -108,7 +108,7 @@ def test_invalid_wire_chunks_and_palette_boundaries():
     with pytest.raises(ValueError, match="read past end"):
         F.decode(canvas)
     with pytest.raises(F.ScribeReject, match="^unknown must-understand extension op 7$"):
-        F.decode(canvas + bytes.fromhex("0f 07 00"))
+        F.decode(canvas + bytes.fromhex("05 07 00"))
     with pytest.raises(F.ScribeReject, match=r"^old format \(0\.1\)$"):
         F.decode(F.as_file(b"\x01\x00\x01"), reject_alpha=True)
 
@@ -179,6 +179,19 @@ def test_stream_scanners_honor_nocrc(nocrc, with_msg):
     assert [t for _, _, t in spans] == ["D", "L", "r"] and spans[-1][1] == len(signed)
     assert chunkmap.header_len(signed) == head == spans[0][0]
     assert chunkmap.has_crc(signed) is not nocrc
+
+
+def test_qr_shrink_uses_the_stream_grammar():
+    from scribe import qr
+    ops = [("NOP",)] * 60
+    raw = F._frame("r", F.chunk_payload(F.Chunk("r", ops=ops), version=2))
+    pieces = qr._shrink("r", raw, 24, 2, True)
+    assert len(pieces) > 1
+    got = []
+    for _, piece in pieces:
+        r = F.R(piece); r.u8(); n = r.u()
+        got += F.parse_payload("r", r.raw(n), version=2).ops
+    assert got == ops
 
 
 @pytest.mark.parametrize("nocrc", [False, True])
@@ -303,3 +316,78 @@ def test_threadview_reads_the_folded_canvas():
         assert len(TV._palette(d)) == 1
     a, b = TV.overlay_doc(docs[0], docs[0]), TV.overlay_doc(docs[1], docs[1])
     assert [c.ops for c in a if c.type == "D"] == [c.ops for c in b if c.type == "D"]
+
+
+def test_use_ids_that_alias_are_rejected():
+    from scribe import v02_tables as T
+    dest = next(g for g in T.LEGACY_OF_GLOBAL if g not in T.GLOBAL_OF_LEGACY and not 128 <= g < 640)
+    doc = F.Doc([F.Chunk("H", w=40, h=30), F.Chunk("D", ops=[("USE", dest, (1, 1), 100)])])
+    doc.grammar = 2
+    with pytest.raises(ValueError, match="aliasing"):
+        F.encode(doc)
+    ok = F.Doc([F.Chunk("H", w=40, h=30), F.Chunk("D", ops=[("USE", 200, (1, 1), 100)])])
+    ok.grammar = 2
+    assert F.decode(F.encode(ok))[0].ops[0][1] == 200
+
+
+def test_grammar2_form_binding_uses_the_renumbered_template():
+    from scribe.render import render_png
+    t = F.Chunk("T", tid=1, w=40, h=30, bg=0, ops=[("TSIZE", 12), ("MOVE", (2, 12)), ("TEXT", (2, 20), "Hi")])
+    f = F.Chunk("F", tid=1, tcrc=F.template_crc(t), values=[])
+    alpha = F.Doc([F.Chunk("H", w=40, h=30), t, f])
+    doc = F.Doc([F.Chunk("H", w=40, h=30), t, f])
+    doc.grammar = 2
+    wire = F.encode(doc)
+    got = F.decode(wire)
+    ff = next(c for c in got if c.type == "F")
+    assert ff.tcrc == F.template_crc(t, version=2) != f.tcrc
+    assert bytes(render_png(got).get_data()) == bytes(render_png(F.decode(F.encode(alpha))).get_data())
+
+
+def test_grammar2_form_binding_follows_a_reused_template_id():
+    a = F.Chunk("T", tid=7, w=80, h=40, bg=0, ops=[("TSIZE", 12), ("MOVE", (2, 12)), ("TEXT", (2, 20), "A")])
+    b = F.Chunk("T", tid=7, w=80, h=40, bg=0, ops=[("TSIZE", 13), ("MOVE", (2, 12)), ("TEXT", (2, 20), "B")])
+    fa = F.Chunk("F", tid=7, tcrc=F.template_crc(a), values=[])
+    fb = F.Chunk("F", tid=7, tcrc=F.template_crc(b), values=[])
+    doc = F.Doc([F.Chunk("H", w=80, h=40), a, fa, b, fb])
+    doc.grammar = 2
+    got = F.decode(F.encode(doc))
+    fs = [c.tcrc for c in got if c.type == "F"]
+    assert fs == [F.template_crc(a, version=2), F.template_crc(b, version=2)]
+    assert F.template_crc(b) != F.template_crc(b, version=2)
+
+
+def test_unknown_wire_use_id_on_a_legacy_id_is_rejected():
+    def varint(n):
+        out = bytearray()
+        while True:
+            b = n & 0x7F
+            n >>= 7
+            if n:
+                out.append(b | 0x80)
+            else:
+                out.append(b)
+                return bytes(out)
+
+    def wire(i):
+        body = bytes([0x59]) + varint(i) + bytes.fromhex("0a0a64")
+        return bytes.fromhex("5200281e000044") + bytes([len(body)]) + body
+
+    for i in (134, 300, 560):
+        with pytest.raises(F.ScribeReject, match="aliasing"):
+            F.decode(wire(i))
+    for i, want in ((700, 700), (128, 133), (640, 640), (16583, 199)):
+        got = [op for c in F.decode(wire(i)) for op in c.ops]
+        assert got == [("USE", want, (5, 5), 100)]
+
+
+def test_authored_grammar2_form_renders_before_serialization():
+    from scribe.render import render_png
+    t = F.Chunk("T", tid=1, w=40, h=30, bg=0, ops=[("TSIZE", 12), ("MOVE", (2, 12)), ("TEXT", (2, 20), "Hi")])
+    f = F.Chunk("F", tid=1, tcrc=F.template_crc(t), values=[])
+    doc = F.Doc([F.Chunk("H", w=40, h=30), t, f])
+    doc.grammar = 2
+    alpha = F.Doc([F.Chunk("H", w=40, h=30), t, f])
+    info = {}
+    assert bytes(render_png(doc, info=info).get_data()) == bytes(render_png(alpha).get_data())
+    assert not info["incomplete"]

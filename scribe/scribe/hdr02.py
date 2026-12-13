@@ -60,7 +60,7 @@ def read_header(r, byte, libraries=None, *, skipped=None, table_work=None):
             raise ValueError("read past end")
         # Admit the retained op list before materializing it, including during header scans.
         r.charge(64 * count)
-        canvas["ops"] = F.decode_ops(r, r.end, count=count, skipped=skipped, table_work=table_work)
+        canvas["ops"] = F.decode_ops(r, r.end, version=GRAMMAR, count=count, skipped=skipped, table_work=table_work)
     entries = None
     crc_error = None
     view = memoryview(r.b)
@@ -391,6 +391,7 @@ def encode_message(msg):
 
 
 def write_header(w, doc, canvas, nocrc):
+    w.version = GRAMMAR
     start = len(w.b)
     byte = GRAMMAR
     if hasattr(doc, "msg"):

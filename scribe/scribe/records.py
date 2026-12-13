@@ -288,7 +288,7 @@ def verify_stream(stream: bytes, pubkeys):
         start = r.p
         t = chr(r.u8()); n = r.u(); p = r.raw(n); r.raw(crc_width)
         if t == "r":
-            for op in parse_payload(t, p).ops:
+            for op in parse_payload(t, p, version=doc.version).ops:
                 if op[0] == "SIG":
                     _, alg, signer, kid, sig = op
                     if alg != 1:

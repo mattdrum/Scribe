@@ -1347,6 +1347,9 @@ fn encode_document(doc: &Value, options: EncoderOptions) -> Result<Vec<u8>, Stri
     Ok(w.b)
 }
 
+mod airtrim;
+pub use airtrim::encode_for_air;
+
 mod editor;
 pub use editor::edit_frame;
 

@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from .resources import RESOURCE_ROOT
 
@@ -139,7 +139,26 @@ def _header_count(r):
     return count
 
 
+def header_calls(msg):
+    """T1 binds the station and contact slots to From and the first callsign To."""
+    if not msg:
+        return {}
+    contact = next((entry["call"] for entry in msg.get("to", ()) if "call" in entry), None)
+    return {name: value for name, value in (("call", msg.get("from")), ("their_call", contact))
+            if value is not None}
+
+
+def bind_header_calls(ref, msg):
+    calls = {name: value for name, value in header_calls(msg).items()
+             if name not in ref.slots and SL.KEYED_NAMES[name]["id"] not in ref.unknown_slots}
+    return replace(ref, slots={**ref.slots, **calls}) if calls else ref
+
+
 def decode(data: bytes, *, fuel=None) -> TplRef:
+    return _read_ref(data, fuel)[0]
+
+
+def _read_ref(data, fuel=None, legacy_spans=None):
     data = F.receive_bytes(data)
     fuel = fuel if fuel is not None else F.ReceiveFuel()
     r = R(data, fuel=fuel)
@@ -162,14 +181,50 @@ def decode(data: bytes, *, fuel=None) -> TplRef:
                 ov[TH.ROLES[role]] = "#%02x%02x%02x" % tuple(rgb)
     switches = [(r.u(), r.u()) for _ in range(_header_count(r))] if flags & 32 else []
     header_ext = [(r.u(), wire._blob(r)) for _ in range(_header_count(r))] if flags & 128 else []
+    slots_at = r.p
     if flags & 8:
         fields = tuple(compact_slots.decode_list(r.raw(r.end - r.p), fuel=fuel))
         slots, unknown = SL.decode_fields(fields)
     else:
         fields = ()
-        slots, unknown = SL.decode_alpha_slots(r)
+        slots, unknown = SL.decode_alpha_slots(r, spans=legacy_spans)
     return TplRef(tid, theme, ov, slots, pack_id, unknown, style, switches, lib_version, header_ext,
-                  received_fields=fields, received_payload=data)
+                  received_fields=fields, received_payload=data), slots_at
+
+
+def omit_header_calls(data, calls):
+    """Remove bound values while retaining the received header and unrelated fields."""
+    if not calls:
+        return data
+    spans = []
+    try:
+        ref, start = _read_ref(data, legacy_spans=spans)
+    except (ValueError, IndexError, OverflowError):
+        return data  # An opaque extension can still be forwarded.
+    omit = {SL.KEYED_NAMES[name]["id"] for name, value in calls.items()
+            if ref.slots.get(name) == value} - set(ref.unknown_slots)
+    if not omit:
+        return data
+    if data[0] & 8:
+        fields = [f for f in ref.received_fields if f.slot_id not in omit]
+        try:
+            block = compact_slots.smallest(fields)
+        except (ValueError, IndexError, OverflowError):
+            block = compact_slots._keyed_count(wire.encode(fields))
+        return data[:start] + block
+    # Legacy fields are positional. Copy the surviving spans, including any opaque suffix.
+    removed = [(lo, hi) for sid, lo, hi in spans if sid in omit]
+    reader = R(data, start)
+    count = reader.u()
+    out = W()
+    out.raw(data[:start])
+    out.u(count - len(removed))
+    end = reader.p
+    for lo, hi in removed:
+        out.raw(data[end:lo])
+        end = hi
+    out.raw(data[end:])
+    return bytes(out.b)
 
 
 def chunk(ref: TplRef) -> F.Chunk:

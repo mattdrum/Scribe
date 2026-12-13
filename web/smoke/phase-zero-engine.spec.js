@@ -285,6 +285,19 @@ test("stamping a grammar-2 card keeps an unfused template and its bound form ver
   ], { cwd: root });
 });
 
+test("a canvas-free trimmed starter card opens in Fill", async ({ page }) => {
+  await page.goto("/");
+  const card = await page.evaluate(async () => {
+    const api = await (await import("/core.js")).loadCore();
+    const doc = JSON.parse(api.decode_json(api.starter_card(JSON.stringify({ template: 2, by_ref: true, slots: { call: "W1AW" } }))));
+    delete doc.canvas;
+    Object.assign(doc, { grammar: 2, chunks: doc.chunks.filter(c => c.type !== "H"), msg: { from: "W1AW", to: [{ call: "K2XYZ" }] } });
+    return [...api.encode(JSON.stringify(doc))];
+  });
+  await page.locator("#file").setInputFiles({ name: "trimmed.sbrd", mimeType: "application/octet-stream", buffer: Buffer.from(card) });
+  await expect(page.getByLabel("Your callsign", { exact: true })).toHaveValue("W1AW");
+});
+
 test("editing a grammar-2 starter card keeps its message header", async ({ page }) => {
   await page.goto("/");
   const card = await page.evaluate(async () => {

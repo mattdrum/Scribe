@@ -15,7 +15,7 @@ fn selector(byte: u8) -> bool {
     (BASE + 1..=LAST).contains(&byte)
 }
 
-fn keyed_count(block: Vec<u8>) -> Vec<u8> {
+pub(crate) fn keyed_count(block: Vec<u8>) -> Vec<u8> {
     let Some((&first, rest)) = block.split_first() else { return block };
     if !selector(first) { return block; }
     let mut escaped = Vec::with_capacity(block.len().saturating_add(1));

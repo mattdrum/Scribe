@@ -511,7 +511,7 @@ class Interpreter:
                     page = c.page
                     continue
                 if c.type == "x" and getattr(c, "ext_id", None) == 67:
-                    self.draw_tplref(c)         # SPEC 31: template by reference, expanded from the receiver's starter pack
+                    self.draw_tplref(c, getattr(doc, "msg", None) if self._grammar == 2 else None)
                     continue
                 if not F.is_critical(c.type) or c.type in ("A",):
                     continue
@@ -649,7 +649,7 @@ class Interpreter:
                     self.text(st, x, yy, ln, size=size)
                     yy += size * 1.45
 
-    def draw_tplref(self, c):
+    def draw_tplref(self, c, msg=None):
         """Template-by-reference chunk (x, ext 67, SPEC 31). With the starter pack: the pack's compiled T chunk, palette
         overrides applied, drawn with the field strings the slots give. Without it: a plain list of the slot values."""
         from . import tplref as TR
@@ -657,8 +657,9 @@ class Interpreter:
                                      "Template reference damaged or from a newer format: skipped. Upgrade recommended.")
         if ref is None:
             return
+        bound = TR.bind_header_calls(ref, msg)
         pack = TR.get_pack(ref.pack_id)
-        resolved = pack.resolve(ref) if pack else None
+        resolved = pack.resolve(bound) if pack else None
         alias = resolved[0] if resolved else None
         places = pack.templates.get(alias, {}).get("slots", ()) if pack else ()
         rows = TR.extra_fields(ref, places, fuel=self.budget.fuel)
@@ -668,7 +669,7 @@ class Interpreter:
         try:
             if alias is None:
                 raise KeyError(ref.template)
-            t, f = pack.expand(ref, resolved)
+            t, f = pack.expand(bound, resolved)
         except KeyError:
             title, lines, notice = TR.fallback_lines(ref, pack)
             if resolved:

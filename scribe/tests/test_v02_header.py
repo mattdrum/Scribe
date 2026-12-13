@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from scribe import format as F, refs
+from scribe import format as F, refs, tplref
 
 
 VECTORS = json.loads((Path(__file__).resolve().parents[2] / "spec/vectors/v02-header.json").read_text())
@@ -15,7 +15,9 @@ def document_fields(doc):
               ("version", "form", "caps", "libset", "warnings", "undecodable",
                "grammar", "nocrc", "lite", "canvas", "msg") if hasattr(doc, key)}
     fields["libs"] = [[lid, ver, {"$hex": hint.hex()}] for lid, ver, hint in doc.libs]
-    fields["chunks"] = [{"type": c.type, "cmode": c.cmode, "pass": c.pass_, "ops": c.ops}
+    fields["chunks"] = [{"type": c.type, "cmode": c.cmode, "ops": c.ops,
+                         **({"ext_id": c.ext_id, "data": {"$hex": c.data.hex()}}
+                            if c.type == "x" else {"pass": c.pass_})}
                         for c in doc]
     return json.loads(json.dumps(fields))
 
@@ -36,6 +38,19 @@ def test_v02_vector(vector):
                     "libs": [], "warnings": [], "undecodable": [], "chunks": [], **expected}
         doc = F.decode(wire)
         assert document_fields(doc) == expected
+        if "render_slots" in vector:
+            from scribe.render import render_png
+
+            ref, = tplref.find(doc)
+            explicit = F.Doc([tplref.chunk(tplref.TplRef(ref.template, slots=vector["render_slots"]))])
+            assert bytes(render_png(doc).get_data()) == bytes(render_png(explicit).get_data())
+            if name == "tplref-header-calls":
+                assert ref.slots == {}
+                doc[0] = explicit[0]
+                assert F.decode(F.encode(doc))[0].data == explicit[0].data
+                assert F.encode(doc, trim=True) == wire
+                assert tplref.find(doc)[0].slots == vector["render_slots"]
+                doc = F.decode(wire)
         if name.endswith("bad-header-crc"):
             with pytest.raises(refs.MessageIntegrityError) as error:
                 refs.message_id(wire)

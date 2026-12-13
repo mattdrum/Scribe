@@ -3073,7 +3073,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     }
     let mut extra_notices = Vec::new();
     let extra_fields = if fuel::denied() { Vec::new() } else {
-        crate::starter::expand(&mut chunks, &mut extra_notices)
+        crate::starter::expand_with_message(&mut chunks, &mut extra_notices, doc.get("msg").unwrap_or(&Value::Null))
     };
     if !extra.is_empty() && fuel::charge(chunks.len()) {
         if let Ok(mut ex) = decode::decode(extra, Policy::BestEffort) {

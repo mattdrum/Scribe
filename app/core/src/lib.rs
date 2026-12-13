@@ -165,7 +165,7 @@ fn app_view(n: usize, t_sec: f64, page: u32, local_maps: bool) -> *const u8 {
 }
 
 pub use decode::{decode, decode_with_options, reject_reason, DecErr, Doc, Policy};
-pub use encode::{encode_doc, encode_doc_with_options, EncoderOptions};
+pub use encode::{encode_for_air, encode_doc, encode_doc_with_options, EncoderOptions};
 
 /// Decode the bytes in `scribe_in` and return the document JSON (length-prefixed).
 #[deny(clippy::arithmetic_side_effects)]
@@ -212,6 +212,16 @@ pub extern "C" fn scribe_dim_move(n: usize, dx: i32, dy: i32) -> *const u8 {
 /// Encode a document JSON previously written to `scribe_in`. Returns length-prefixed `.sbrd` bytes.
 #[no_mangle]
 pub extern "C" fn scribe_encode(n: usize) -> *const u8 {
+    encode_input(n, encode_doc)
+}
+
+/// Encode the same document JSON with the grammar-2 on-air trims.
+#[no_mangle]
+pub extern "C" fn scribe_encode_for_air(n: usize) -> *const u8 {
+    encode_input(n, encode_for_air)
+}
+
+fn encode_input(n: usize, encode: fn(&serde_json::Value) -> Result<Vec<u8>, String>) -> *const u8 {
     let bytes = INPUT.lock().unwrap();
     let Some(data) = input_buffer(&bytes, n) else {
         return finish_out(format!("ERR:{INPUT_MISMATCH}").as_bytes());
@@ -221,7 +231,7 @@ pub extern "C" fn scribe_encode(n: usize) -> *const u8 {
         return finish_out(format!("ERR:{}", fuel::AUTHOR_EXHAUSTED).as_bytes());
     }
     let out = match serde_json::from_slice::<serde_json::Value>(data) {
-        Ok(doc) => match encode_doc(&doc) {
+        Ok(doc) => match encode(&doc) {
             Ok(b) => b,
             Err(e) => format!("ERR:{e}").into_bytes(),
         },

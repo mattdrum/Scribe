@@ -1,4 +1,4 @@
-import { familyOf } from "./qso-cards.js";
+import { bindHeaderCalls, familyOf } from "./qso-cards.js";
 import { formRecordCodec, formRevision } from "./form-record.mjs";
 import { checkInputSize } from "./receive-input.mjs";
 
@@ -141,7 +141,7 @@ function replyLooks(api, parent) {
   for (const chunk of parent.chunks) {
     if (chunk.type !== "x" || chunk.ext_id !== 67) continue;
     try {
-      spec = JSON.parse(api.starter_read(chunk.data.$hex));
+      spec = bindHeaderCalls(JSON.parse(api.starter_read(chunk.data.$hex)), parent.msg);
       break;
     } catch { /* An unrecognized pack cannot supply a reply template. */ }
   }

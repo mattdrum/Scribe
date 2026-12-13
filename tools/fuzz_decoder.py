@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scribe"))
 
 from scribe.format import FILE_MAGIC, ScribeReject, crc16, decode  # noqa: E402
+from scribe.transport import chunkmap  # noqa: E402
 from scribe.render import render_png  # noqa: E402
 
 
@@ -63,25 +64,22 @@ def layout(b):
     """[(start, payload_start, payload_end, end)] for each chunk, or None if the header will not parse."""
     try:
         off = len(FILE_MAGIC) if b[:1] == b"\x89" else 0
-        p = off + 1
-        _, p = read_varint(b, p)
-        libset, p = read_varint(b, p)
-        if libset == 0:
-            n, p = read_varint(b, p)
-            for _ in range(n):
-                _, p = read_varint(b, p)
-                _, p = read_varint(b, p)
-                p += 2
+        stream = memoryview(b)[off:]
+        header = chunkmap.header_len(stream)
+        if header is None:
+            return None
+        p = off + header
+        crc_width = 2 if chunkmap.has_crc(stream) else 0
         chunks = []
         while p < len(b):
             s = p
             p += 1
             n, p = read_varint(b, p)
             ps, pe = p, p + n
-            if pe + 2 > len(b):
+            if pe + crc_width > len(b):
                 return chunks
-            chunks.append((s, ps, pe, pe + 2))
-            p = pe + 2
+            chunks.append((s, ps, pe, pe + crc_width))
+            p = pe + crc_width
         return chunks
     except IndexError:
         return None
@@ -144,7 +142,8 @@ def mutate(rng, base, other):
         for _ in range(n):
             byte_edit(rng, payload, 0, len(payload))
         chunk = bytearray([b[s]]) + varint(len(payload)) + payload
-        chunk += crc16(bytes(chunk)).to_bytes(2, "big")
+        if e != pe:
+            chunk += crc16(bytes(chunk)).to_bytes(2, "big")
         b[s:e] = chunk
     return bytes(b)
 

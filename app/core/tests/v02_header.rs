@@ -66,22 +66,23 @@ fn folded_canvas_renders_and_migrates_logical_h() {
     assert_eq!(view.svg, expected.svg);
     assert_eq!(
         scribe_core::encode::chunk_account(&bytes),
-        [('D', 11), ('L', 6)]
+        [('D', 6), ('L', 6)]
     );
 }
 
 #[test]
 fn receipt_identity_uses_only_protected_fields_and_carried_frames() {
-    let mut doc = json!({"grammar":2,"form":"stream","msg":{"from":"K2XYZ"},"chunks":[
+    let mut doc = json!({"grammar":2,"form":"stream","canvas":{"w":20,"h":16,"bg":0,
+        "ops":[["COLOR",1,2,3,4]]},"msg":{"from":"K2XYZ"},"chunks":[
         {"type":"r","ops":[["NOP"]]}]});
     let wire = encode_doc(&doc).unwrap();
     let digest = refs::inspect(&wire, true).unwrap().digest;
     assert_eq!(refs::reply_info_json(&wire)["sender"], "K2XYZ");
     let start = scribe_core::sig::r_chunk_starts(&wire)[0];
-    // Change a header field without repairing the checksum. The r survives,
+    // Change a COLOR operand without repairing the header checksum. The r survives,
     // and the receipt scanner refuses identity for the damaged object.
     let mut damaged = wire.clone();
-    damaged[1] ^= 1;
+    damaged[10] ^= 1;
     assert_eq!(
         decode(&damaged, Policy::Reject).unwrap().value["chunks"][0]["type"],
         "r"

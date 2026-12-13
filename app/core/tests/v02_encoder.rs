@@ -103,24 +103,19 @@ fn options_apply_inside_bodies_and_sizes_include_shortcuts() {
 }
 
 #[test]
-fn palette_and_drawing_share_the_page_plan_and_pen() {
-    let ops = json!([
-        ["USE", 128, [4, 2], 1],
-        ["USE", 128, [4, 2], 1],
-        ["USE", 128, [4, 2], 1]
-    ]);
-    // Inline palette accepted by Slice 1. Its first base op expands to CLASS and USE on the wire.
-    let doc = json!({"grammar":2,"form":"stream","nocrc":true,"canvas":{"w":8,"h":8,"bg":0,"npal":1},
-        "chunks":[{"type":"D","pass":0,"ops":ops}]});
+fn palette_and_drawing_have_independent_page_plans_and_pens() {
+    let symbol = json!(["USE", 128, [4, 2], 1]);
+    let palette = json!([symbol, symbol, symbol]);
+    let drawing = json!([symbol, symbol]);
+    let doc = json!({"grammar":2,"form":"stream","nocrc":true,"canvas":{"w":8,"h":8,"bg":0,"ops":palette},
+        "chunks":[{"type":"D","pass":0,"ops":drawing}]});
     let wire = encode_doc(&doc).unwrap();
-    assert_eq!(
-        wire,
-        unhex("52000808000244115a28590008040159000000015900000001")
-    );
+    // Three uses pay for CLASS in the header. The two drawing uses tie on page zero.
+    assert_eq!(wire, unhex("5200080800045a28590008040159000000015900000001440c598028080401598028000001"));
     let got = decode(&wire, Policy::Reject).unwrap().value;
-    assert_eq!(got["canvas"]["npal"], 2);
-    assert_eq!(got["canvas"]["ops"], json!([ops[0]]));
-    assert_eq!(got["chunks"][0]["ops"], json!([ops[1], ops[2]]));
+    assert_eq!(got["canvas"]["npal"], 4);
+    assert_eq!(got["canvas"]["ops"], palette);
+    assert_eq!(got["chunks"][0]["ops"], drawing);
     assert_eq!(encode_doc(&got).unwrap(), wire);
 }
 
@@ -435,14 +430,7 @@ fn round_trip(bytes: &[u8]) -> Result<Option<usize>, String> {
     doc["grammar"] = json!(2);
     let chunks = doc["chunks"].as_array_mut().unwrap();
     if let Some(i) = chunks.iter().position(|c| c["type"] == "H") {
-        let canvas = chunks.remove(i);
-        if !canvas["ops"].as_array().unwrap().is_empty()
-            && !chunks.iter().any(|c| c["type"] == "D" && c["pass"] == 0)
-        {
-            // A palette-only alpha canvas needs a pass-zero carrier in grammar 2.
-            chunks.insert(i, json!({"type":"D","pass":0,"ops":[]}));
-        }
-        doc["canvas"] = canvas;
+        doc["canvas"] = chunks.remove(i);
     }
     let wire = encode_doc(&doc)?;
     let got = decode(&wire, Policy::BestEffort)

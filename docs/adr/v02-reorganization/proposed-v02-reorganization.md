@@ -57,7 +57,7 @@ New ops: CLASS, USEG, PINSIZE (map pin size), ANCHOR, LEAD, GAUGE, FLAG, LBOX. R
 
 **D4. Framing diet.**
 - Byte 0 = `grammar (bits 0 to 2) | MSG (0x08, D18) | NOCRC (0x10) | LIBSET (0x20) | CANVAS (0x40) | LITE (0x80)` (LITE: see D14). Then `u caps`. File/stream auto-detection: file form = the exact 8-byte magic `89 53 43 52 42 0D 0A 1A` (replaces the alpha sentence "a version byte is always < 0x80"). Then `u caps`. The libset is sent only when it is not the default (flag LIBSET). The header is 2 bytes instead of 3.
-- CANVAS puts `u W, u H, u bg, u npal` in the header and moves the palette ops (the old `H` chunk body) to the start of the first pass-0 drawing chunk; the `H` chunk disappears. `npal` is the number of those leading ops.
+- CANVAS puts `u W, u H, u bg, u npal` in the header, immediately followed by `npal` top-level wire ops encoded with a fresh pen. This replaces the alpha `H` chunk. The first `D` is an ordinary drawing chunk with its own fresh pen. A palette-only canvas needs no drawing chunk.
 - A pass-0 drawing chunk is letter `D` with no pass byte. Pass 1 and up use a new letter `L` with the pass byte. (Critical, upper case, as `D`.)
 - NOCRC drops the 2-byte chunk CRC. **Default: CRC stays on.** NOCRC is for carriers that already protect integrity (QUILL objects). Q3.
 - Message ID: domain tag `SCRIBE-ID2`; the preimage is the header bytes after `caps`, then every chunk as `type u len payload`, as today. All message ids change; a reference to an alpha id is dangling by design.
@@ -116,11 +116,11 @@ Matthew approved doing the one-time 0.2 conversion now, before more content is m
 *Where it sits.* Byte 0 changes slightly. The grammar version uses bits 0 to 2 (value 2; eight versions is plenty before and after 1.0). Bit 3 is a new flag, **MSG** (0x08): the card carries a message header. The other bits stay as in D4: NOCRC 0x10, LIBSET 0x20, CANVAS 0x40, LITE 0x80. The stream header becomes:
 
 ```
-byte0  u caps  [libset if LIBSET]  [W H bg npal if CANVAS]  [u hlen, entries (hlen bytes), crc16 if MSG and not NOCRC]
+byte0  u caps  [libset if LIBSET]  [u W, u H, u bg, u npal, palette ops (npal ops) if CANVAS]  [u hlen, entries (hlen bytes), [crc16 if CRC enabled] if MSG]
 ```
 
 - No MSG flag means 0 bytes and the card is byte for byte what D4 gives. The 1,281 budgets are untouched either way, because they measure TPLREF payloads only.
-- When MSG is set and CRC is on, a CRC-16 (the same algorithm as chunk CRCs) covers the whole stream header from byte 0 to the last entry. That way a damaged To or From can't misroute a card without anyone noticing. With NOCRC (QUILL objects) the 2 bytes are left out.
+- When MSG is set and CRC is on, a CRC-16 (the same algorithm as chunk CRCs) covers the whole stream header from byte 0 through the last entry, including any canvas palette. That way a damaged To or From can't misroute a card without anyone noticing. With NOCRC (QUILL objects) the 2 bytes are left out.
 - The message ID preimage (D4) already starts at the bytes after caps, so it covers the message header. The header CRC is left out of the preimage, just as chunk CRCs are. SIG and HASH cover every stream byte before their record, so they sign the header too, and no placement rule is needed any more.
 - Lite cards may carry the header.
 

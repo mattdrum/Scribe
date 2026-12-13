@@ -3,7 +3,7 @@ Used by the sender to compute chunk-boundary pointers and by the receiver to sal
 partly received message. Mirrors scribe.format; nothing here interprets chunk contents."""
 from __future__ import annotations
 from .. import hdr02
-from ..format import R, ReceiveWorkLimit, crc16
+from ..format import R, ReceiveFuel, ReceiveWorkLimit, crc16
 
 
 def has_crc(b) -> bool:
@@ -29,13 +29,13 @@ def _uv(b: bytes, p: int, end: int, fuel=None):
 
 
 def header_len(b: bytes, end: int | None = None, *, fuel=None) -> int | None:
-    """Length of the stream header (version u8, caps varint, libset varint [+ explicit library list])."""
+    """Length of the complete stream header available within the contiguous prefix."""
     end = len(b) if end is None else end
     try:
         if fuel is not None:
             fuel.charge(1)
         if end >= 1 and hdr02.is_v02(b[0]):
-            r = R(bytes(b[:end]))
+            r = R(b, end=min(end, len(b)), fuel=fuel if fuel is not None else ReceiveFuel())
             byte = r.u8()
             hdr02.read_header(r, byte)
             return r.p

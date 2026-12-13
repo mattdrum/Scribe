@@ -414,14 +414,14 @@ Then apply projection scale, offset and rotation (same integer order as PFX §3.
 
 Cylindrical seam: a face that crosses ±π is unwrapped by adding 2π to negative θ when the face's θ range exceeds π. The texture period around the cylinder should divide the circumference; if it does not, the seam shows, and the encoder should pick a scale that fits (documented, not enforced).
 
-Interpolation: perspective-correct. For each vertex, weight `a_i = λ_i / w_i` with `w_i = (d + z_i)/d`; `(s, t) = Σ a_i (s_i, t_i) / Σ a_i`.
+Interpolation: perspective-correct when the camera distance d (M3_CAMERA) is non-zero, affine when d = 0 (orthographic). For each vertex, weight `a_i = λ_i / w_i` with `w_i = (d + z_i)/d` for d ≠ 0 and `w_i = 1` for d = 0 (no division by d); `(s, t) = Σ a_i (s_i, t_i) / Σ a_i`.
 
 Sampling: the normative rule evaluates the texture's integer field `F` at `(s, t)` in Q16.16. (The prototype samples a pre-rasterised tile by nearest lookup; that is prototype-only.)
 
 **Shading combined with paint:**
 `out = paint_rgb × shade`, per channel, `shade` in Q8.8, round half up: `(c · shade_q8 + 128) >> 8`.
 - Flat: `shade = ambient + (1 − ambient) · max(0, n·L)`, two-sided (normal flipped toward the viewer), as §13.
-- **Smooth (Gouraud)**, head bit 6: vertex normal = sum of the normals of faces sharing that vertex **within the same instance**; normalised; flipped toward the viewer; `shade_v` per vertex; interpolated perspective-correct as above. Vertices are shared when their positions are equal (exact integer model coordinates).
+- **Smooth (Gouraud)**, head bit 6: vertex normal = sum of the normals of faces sharing that vertex **within the same instance**; normalised; flipped toward the viewer; `shade_v` per vertex; interpolated with the same weights as above (perspective-correct for d ≠ 0, affine for d = 0). Vertices are shared when their positions are equal (exact integer model coordinates).
 - Wire primitives (M3_WIRE) have no texture; they keep their solid colour.
 
 ### 8.8 Deterministic painter's-sort tie-break

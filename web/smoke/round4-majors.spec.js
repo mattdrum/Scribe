@@ -1,3 +1,4 @@
+import { pickLook } from "./picker-helper.mjs";
 import { test, expect } from "@playwright/test";
 
 test.use({ serviceWorkers: "block" });
@@ -33,7 +34,7 @@ test("a blank contact field shows a short message, not a raw error (#187)", asyn
     await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
     await page.locator("#new").click();
     await page.locator(".lib-tabs [data-lib-jump=templates]").click();
-    await page.getByLabel("Card design").selectOption("3");
+    await pickLook(page, { template: 3 });
     await page.getByRole("button", { name: "Add contact" }).click();
     const row = page.locator("fieldset").first();
     await row.getByLabel("Callsign").fill("W1AW");
@@ -78,7 +79,7 @@ test("New drawing and template open return to Select and drop an unfinished poly
   await expect(page.locator("#tree")).toContainText("POLYLINE2 pts");
   await page.keyboard.press("p");
   await page.locator(".lib-tabs [data-lib-jump=templates]").click();
-  await page.getByLabel("Card design").selectOption("1");
+  await pickLook(page, { template: 1 });
   await expect.poll(tool).toBe("select");
 });
 
@@ -87,7 +88,7 @@ test("an invalid Signal report sent on the starter form shows a friendly message
   await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
   await page.locator("#new").click();
   await page.locator(".lib-tabs [data-lib-jump=templates]").click();
-  await page.getByLabel("Card design").selectOption("3");
+  await pickLook(page, { template: 3 });
   await page.getByLabel("Signal report sent").fill("abc");
   await expect(page.locator("#qso-form p[role=status]")).toHaveText("Check the contact's Signal report sent.");
 });

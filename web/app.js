@@ -13,6 +13,7 @@ import { circuitEditor, editComponent } from "./circuit-editor.js";
 import { schematicRows, placeSchematics, partAt, describePart } from "./schematic-inspector.js";
 import { stampAuthor } from "./reply-builder.mjs";
 import { radioControls } from "./radio/receiver.js";
+import { createTemplatePicker } from "./template-picker.mjs";
 import { qsoCards } from "./qso-cards.js";
 import { bindStation, station } from "./station.mjs";
 import { OP_GROUPS, MORE_GROUPS, findEntry } from "./op-inserter.js";
@@ -6055,17 +6056,20 @@ async function main() {
       return refresh("Applied form data.");
     }
   });
+  function focusCardFields() {
+    showLibrary("templates");
+    const panel = $("qso-library");
+    panel.open = true;
+    const dock = panel.closest("aside.dock");
+    if (dock) dock.scrollTop = Math.max(0, panel.offsetTop - 8);
+    $("qso-form").querySelector("input, select, textarea")?.focus();
+  }
   const icsForm = $("fill-form").onclick;
   $("fill-form").onclick = ev => {
     // A templated QSL card's own fields live in the card form, not in an ICS record.
     if (cardForm?.active) {
       ev?.preventDefault?.();
-      showLibrary("templates");
-      const panel = $("qso-library");
-      panel.open = true;
-      const dock = panel.closest("aside.dock");
-      if (dock) dock.scrollTop = Math.max(0, panel.offsetTop - 8);
-      $("qso-form").querySelector("input, select, textarea")?.focus();
+      focusCardFields();
       return;
     }
     icsForm?.(ev);
@@ -6074,9 +6078,21 @@ async function main() {
   circuit = circuitEditor(state, {
     snapshot, refresh, inspectDetail, markTool, drawOverlay, setStatus,
   });
+  const picker = createTemplatePicker(state.api);
+  function pickCard(change = false) {
+    picker.open({
+      current: change ? cardForm.current() : null,
+      onUse({ layout, theme }) {
+        cardForm.start(layout, theme, change);
+        queueMicrotask(focusCardFields);
+      },
+    });
+  }
+  $("new-card").onclick = $("choose-look").onclick = () => pickCard();
   cardForm = qsoCards(state.api, {
+    changeLook: () => pickCard(true),
     profile: station,
-    availability(ok) { fieldsValid = ok; updateFileActions(); }, blank: newDrawing, async unlock(bytes, name) { await openBytes(bytes, name); showTools(true); }, openSession, currentSession:()=>state.session,
+    availability(ok) { fieldsValid = ok; updateFileActions(); }, async unlock(bytes, name) { await openBytes(bytes, name); showTools(true); }, openSession, currentSession:()=>state.session,
     display(bytes,session) {
       const typing = document.activeElement;
       clearView();
@@ -6095,7 +6111,7 @@ async function main() {
       state.dirty = session.changed;
       $("save-original").disabled=!state.received;
       state.loadNotice = "";
-      $("name").textContent = $("qso-layout").selectedOptions[0].textContent;
+      $("name").textContent = cardForm.label;
       showBytes(bytes);
       $("overlay").replaceChildren();
       updateCommands();

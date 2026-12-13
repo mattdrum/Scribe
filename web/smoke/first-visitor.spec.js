@@ -1,3 +1,4 @@
+import { pickLook } from "./picker-helper.mjs";
 import {test, expect} from "@playwright/test";
 import { openAdvanced } from "./tool-helper.mjs";
 import {readFileSync} from "node:fs";
@@ -127,7 +128,7 @@ for (const mobile of [false,true]) {
     await expect(page.locator("#mode")).toHaveText("Edit");
     await expect(page.locator('#tools [data-tool="select"]')).toBeDisabled();
     expect(await saved(page)).toEqual(hero);
-    await page.getByLabel("Card design").selectOption("5");
+    await pickLook(page, { template: 5 });
     const compact = await saved(page);
     await page.locator("#fill-form").click();
     await expect(dialog).toHaveCount(0);

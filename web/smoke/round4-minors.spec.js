@@ -1,3 +1,4 @@
+import { pickLook } from "./picker-helper.mjs";
 import { test, expect } from "@playwright/test";
 
 test.use({ serviceWorkers: "block" });
@@ -50,16 +51,16 @@ test("Place at grid position with blank grid fields puts the part at the visible
 test("changing Card design keeps the matching field values (#188)", async ({ page }) => {
   await ready(page);
   await page.locator(".lib-tabs [data-lib-jump=templates]").click();
-  await page.getByLabel("Card design").selectOption("1");
+  await pickLook(page, { template: 1 });
   await page.getByLabel("Your callsign").fill("W1AW");
-  await page.getByLabel("Card design").selectOption("5");
+  await pickLook(page, { template: 5, change: true });
   await expect(page.getByLabel("Your callsign")).toHaveValue("W1AW");
 });
 
 test("a blank DATE cell shows the current UTC date (#202)", async ({ page }) => {
   await ready(page);
   await page.locator(".lib-tabs [data-lib-jump=templates]").click();
-  await page.getByLabel("Card design").selectOption("1");
+  await pickLook(page, { template: 1 });
   await page.getByLabel("Your callsign").fill("W1AW");
   const today = new Date().toISOString().slice(0, 10);
   const [d] = await Promise.all([page.waitForEvent("download"), page.locator("#save").click()]);

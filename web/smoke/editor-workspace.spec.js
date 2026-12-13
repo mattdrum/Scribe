@@ -1,3 +1,4 @@
+import { pickLook } from "./picker-helper.mjs";
 import { test, expect } from "@playwright/test";
 import { pickTool, openLibBranch, openFreehandStudy, openAdvanced } from "./tool-helper.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -76,7 +77,7 @@ test("the Library browser is a collapsible tree with named categories and insert
   await expect(page.locator("#status")).toContainText("Edited");
   await page.getByRole("button", { name: "Library section: templates" }).click();
   await expect(page.locator("#qso-library")).toHaveJSProperty("open", true);
-  await expect(page.locator("#qso-layout")).toBeVisible();
+  await expect(page.locator("#choose-look")).toBeVisible();
 });
 
 test("the description label never covers a selected symbol's handles and the corner handle resizes", async ({ page }) => {
@@ -333,7 +334,7 @@ test("Fill form data on a QSL template opens the card's own fields, not an ICS f
   await page.setViewportSize({ width: 1366, height: 850 });
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
-  await page.getByLabel("Card design").selectOption({ label: "Classic QSL (landscape)" });
+  await pickLook(page, { template: 1 });
   await page.locator("#fill-form").click();
   await expect(page.getByRole("dialog", { name: "Form data entry" })).toHaveCount(0);
   await expect(page.locator("#qso-form")).toBeInViewport();
@@ -612,7 +613,7 @@ test("Fill form data on Classic QSL keeps the example collapsed so the fields ar
   await page.setViewportSize({ width: 1366, height: 850 });
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
-  await page.getByLabel("Card design").selectOption({ label: "Classic QSL (landscape)" });
+  await pickLook(page, { template: 1 });
   await page.locator("#fill-form").click();
   const example = page.locator("#qso-form details").filter({ has: page.locator("summary", { hasText: "Filled example" }) });
   await expect(example).toHaveCount(1);

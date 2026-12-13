@@ -499,6 +499,10 @@ function receiverInkMeasurer(api) {
     const doc = blankDoc();
     doc.chunks[0].bg = 0;
     doc.chunks[1].ops = ops;
+    // Custom palette slots live in the header; without them custom-coloured pins are not painted.
+    const paletteDoc = source || state.doc;
+    const headerOps = paletteDoc?.chunks?.find(c => c.type === "H")?.ops || [];
+    doc.chunks[0].ops = headerOps.filter(op => ["COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"].includes(op[0]));
     if (source) {
       doc.libset = source.libset;
       doc.libs = source.libs;

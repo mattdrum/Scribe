@@ -5979,7 +5979,7 @@ async function main() {
     },
     validate: bytes => state.api.decode_json(bytes), open: openBytes, stopPlayback: player.pause,
   });
-  if (!$("radio-call").value) $("radio-call").value = station().call;
+  if (!$("radio-call").value) { $("radio-call").value = station().call; updateRadio?.(); }
   buildTools();
   $("finish-points").addEventListener("click", finishPoly);
   $("cancel-points").addEventListener("click", cancelPoints);

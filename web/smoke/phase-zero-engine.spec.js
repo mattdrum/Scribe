@@ -178,3 +178,29 @@ test("a grammar-2 receipt with skipped unknown ops is not editable", () => {
       "assert.equal(c.complete(m), false);",
   ], { cwd: root });
 });
+
+test("editing a grammar-2 starter card keeps a reply reference placed before the starter reference", async ({ page }) => {
+  await page.goto("/");
+  const card = await page.evaluate(async (source) => {
+    const api = await (await import("/core.js")).loadCore();
+    const doc = JSON.parse(api.decode_json(api.starter_card(JSON.stringify({ template: 2, by_ref: true, slots: { call: "W1AW", their_call: "K2XYZ" } }))));
+    const [h, ...rest] = doc.chunks;
+    Object.assign(doc, { grammar: 2, chunks: rest, canvas: { w: h.w, h: h.h, bg: h.bg, npal: 0, ops: h.ops } });
+    doc.caps |= 32 | 16384;
+    doc.chunks.unshift({ type: "p", data: { $hex: "0001020304" } });
+    return [...api.encode(JSON.stringify(doc))];
+  });
+  await page.locator("#file").setInputFiles({ name: "contact.sbrd", mimeType: "application/octet-stream", buffer: Buffer.from(card) });
+  const call = page.getByLabel("Your callsign", { exact: true });
+  await expect(call).toBeVisible();
+  await call.fill("W1NEW");
+  await call.press("Tab");
+  const next = page.waitForEvent("download");
+  await page.locator("#save").click();
+  const saved = [...readFileSync(await (await next).path())];
+  const refs = await page.evaluate(async (bytes) => {
+    const api = await (await import("/core.js")).loadCore();
+    return JSON.parse(api.decode_json(Uint8Array.from(bytes))).chunks.filter((c) => c.type === "p").map((c) => c.data.$hex);
+  }, saved);
+  expect(refs).toEqual(["0001020304"]);
+});

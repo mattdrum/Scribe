@@ -190,7 +190,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
     const refAt = doc ? doc.chunks.findIndex(c => c.type === "x" && c.ext_id === 67) : -1;
     const rest = doc ? doc.chunks.slice(refAt + 1) : [];
     additions = rest.filter(c => c.type === "D");
-    kept = carriedRecords ?? {caps: (doc?.caps ?? 0) & (32 | 16384), before: doc ? doc.chunks.slice(1, refAt) : [], after: rest.filter(c => c.type !== "D")};
+    kept = carriedRecords ?? {caps: (doc?.caps ?? 0) & (32 | 16384), before: doc ? doc.chunks.slice(doc.canvas ? 0 : 1, refAt) : [], after: rest.filter(c => c.type !== "D")};
     libraryHeader = doc && {libset: doc.libset, libs: doc.libs, caps: doc.caps};
     cost = document.createElement("output"); cost.id = "template-cost"; form.append(cost);
     const titles = { call: "Your callsign", their_call: "Contact callsign", rst_s: "Signal report sent", rst_r: "Signal report received" };

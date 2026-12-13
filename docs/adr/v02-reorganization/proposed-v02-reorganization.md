@@ -193,27 +193,27 @@ Every role appears at most once, except the To entries. Reply-to stays the REF r
 - **Levels per id:** L0 frozen procedural build steps, at most 300 B. L1 GLB, at most 2k triangles and 50 KB. L2 GLB, at most 10k triangles and 300 KB. L3 GLB, at most 30k triangles and 2 MB. All levels share footprint, orientation and up to 8 named colour groups.
 - **Everything ships fully bundled** in every receiver, with no downloads. A card sends only M3_USE3D (id plus parameters, 4–7 B).
 
-### Still undecided in 0.2 (plain English, each with a recommendation)
+### 0.2 decisions U1 to U17 (all decided by the PM on Dec 13, 2026, each as recommended)
 
-| # | question | recommendation |
+| # | question | decision |
 |---|---|---|
-| U1 | Should the message header carry its own 2-byte check value when CRC is on? | **Yes.** A misrouted or mislabelled card is worse than 2 bytes. |
-| U2 | Besides AUTHOR, should META TITLE and CREATED also go, now that Subject and Date/time exist? | **Yes.** One home per fact. The converter moves them. |
-| U3 | When a card's GRID or GEO record is the card's own location, should it become the header Location? | **Yes**, for card-level location only. Map and waypoint data stay as they are. |
-| U4 | Which cty.dat release to pin, and can it be bundled? | Pin the newest release on the day the apps slice starts, and **confirm AD1C's redistribution terms first**. If bundling isn't allowed, build our own prefix table from the ITU allocations. |
-| U5 | Bring ADR 0017's TEXTURE (#49/#52) into 0.2? | **Yes.** The textures draft depends on it, and adding it later would be another breaking change. |
-| U6 | Free hatch angle: new HATCH styles 7/8, or only through PFX rotation? | **Styles 7/8.** They're cheaper (8–9 B against 12–13 B), and that's fine before 1.0. |
-| U7 | Pattern transform per paint slot (PFX with an object-anchor flag), or per shape? | **Per paint slot.** Shapes that share it cost 0 extra bytes. |
-| U8 | Geometric tilings as TEXTURE presets in a new family T? | **Yes.** One registry, 5 B each. |
-| U9 | Texture library size: 51 one-byte slugs now (all of the 1-byte ids that are left), more later at 2 bytes? | **Accept 51 now.** |
-| U10 | Move section-steel (88) into the core tier? | **Yes.** |
-| U11 | A name like "galvanized" in a 3D default: texture or colour? | Look it up as a **texture first, then as a colour**. |
-| U12 | Procedural 3D: add sweep (and loft)? Which slots? | Add **sweep at 0x86** (fixed grammar, part of the 3D family). Leave loft out until a real card needs it. |
-| U13 | Procedural 3D: booleans (CSG)? | **No.** Exact integer CSG is hard to make identical everywhere. Use place, repeat and the library instead. |
-| U14 | 3D library: does the card ever choose L0–L3? | **No.** The receiver picks the level. L0 is the normative render used for vectors and the converter's pixel checks, and L1–L3 are display upgrades. |
-| U15 | 3D library: are ids assigned by use now, at the 0.2 freeze, replacing the batch category ranges (ham-radio 0–127, components 128–255)? | **Yes, assign at the 0.2 freeze.** Nothing has shipped, so nothing has to be deprecated yet. |
-| U16 | Signed cards: demo-key re-signing is already decided. What about Matthew's own signed cards? | **He re-signs them on his own machine** with a script from the converter slice. Private keys never leave it. |
-| U17 | PR #240 once this lands? | **Close it as superseded** by D18 and keep its tables as the reference. |
+| U1 | Should the message header carry its own 2-byte check value when CRC is on? | **Decided:** **Yes.** A misrouted or mislabelled card is worse than 2 bytes. |
+| U2 | Besides AUTHOR, should META TITLE and CREATED also go, now that Subject and Date/time exist? | **Decided:** **Yes.** One home per fact. The converter moves them. |
+| U3 | When a card's GRID or GEO record is the card's own location, should it become the header Location? | **Decided:** **Yes**, for card-level location only. Map and waypoint data stay as they are. |
+| U4 | Which cty.dat release to pin, and can it be bundled? | **Decided: bundle it.** AD1C's country files are published under an MIT-style permission notice (country-files.com/copyright, checked Dec 13, 2026): use, copy, modify and redistribute are allowed if the copyright and permission notice ship with every copy. So the apps bundle `cty.dat` with that notice in the third-party licenses (About, not on cards). Pin the newest release on the day the apps slice starts (newest on Dec 13, 2026: CTY-3639, VER20261130, Nov 30, 2026) and record its date and SHA-256 in the library manifest. Fallback if the terms ever change: our own prefix table built from the ITU allocations. |
+| U5 | Bring ADR 0017's TEXTURE (#49/#52) into 0.2? | **Decided:** **Yes.** The textures draft depends on it, and adding it later would be another breaking change. |
+| U6 | Free hatch angle: new HATCH styles 7/8, or only through PFX rotation? | **Decided:** **Styles 7/8.** They're cheaper (8–9 B against 12–13 B), and that's fine before 1.0. |
+| U7 | Pattern transform per paint slot (PFX with an object-anchor flag), or per shape? | **Decided:** **Per paint slot.** Shapes that share it cost 0 extra bytes. |
+| U8 | Geometric tilings as TEXTURE presets in a new family T? | **Decided:** **Yes.** One registry, 5 B each. |
+| U9 | Texture library size: 51 one-byte slugs now (all of the 1-byte ids that are left), more later at 2 bytes? | **Decided:** **Accept 51 now.** |
+| U10 | Move section-steel (88) into the core tier? | **Decided:** **Yes.** |
+| U11 | A name like "galvanized" in a 3D default: texture or colour? | **Decided:** Look it up as a **texture first, then as a colour**. |
+| U12 | Procedural 3D: add sweep (and loft)? Which slots? | **Decided:** Add **sweep at 0x86** (fixed grammar, part of the 3D family). Leave loft out until a real card needs it. |
+| U13 | Procedural 3D: booleans (CSG)? | **Decided:** **No.** Exact integer CSG is hard to make identical everywhere. Use place, repeat and the library instead. |
+| U14 | 3D library: does the card ever choose L0–L3? | **Decided:** **No.** The receiver picks the level. L0 is the normative render used for vectors and the converter's pixel checks, and L1–L3 are display upgrades. |
+| U15 | 3D library: are ids assigned by use now, at the 0.2 freeze, replacing the batch category ranges (ham-radio 0–127, components 128–255)? | **Decided:** **Yes, assign at the 0.2 freeze.** Nothing has shipped, so nothing has to be deprecated yet. |
+| U16 | Signed cards: demo-key re-signing is already decided. What about Matthew's own signed cards? | **Decided:** **He re-signs them on his own machine** with a script from the converter slice. Private keys never leave it. |
+| U17 | PR #240 once this lands? | **Decided:** **Close it as superseded** by D18 and keep its tables as the reference. |
 
 ## Consequences
 

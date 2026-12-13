@@ -117,4 +117,4 @@ Source: draft [#79](https://github.com/mattdrum/Scribe/pull/79)
 
 ## Addressing (META TO)
 
-- Carry the `META TO` addressee list in the QUILL frame header, so a station can tell a card is not for it before it finishes decoding (deferred from proposed ADR 0054).
+- Carry the message header To list (`META TO`) in the QUILL frame header, so a station can tell a card is not for it before it finishes decoding (deferred from proposed ADR 0054).

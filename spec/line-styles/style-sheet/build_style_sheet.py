@@ -70,11 +70,19 @@ def draw_drafting(b, i, p):
             t2 = (tip[0] + d[0] * 12, tip[1] + d[1] * 12)
             mp.draw(b, 1, (t2[0] + px * 9, t2[1] + py * 9), (-px, -py), 8)
 
-def kind_grid(pg, ids, cols=3):
+def kind_grid(pg, ids, cols=3, title=""):
     cw = (PW - 2 * M) / cols; ch = 118
     b = pg.b
+    row_y = pg.y
     for j, i in enumerate(ids):
-        x = M + (j % cols) * cw; y = pg.y + (j // cols) * ch
+        if j % cols == 0:
+            if row_y + ch > PH - 50:
+                pg.new(title + " (continued)"); b = pg.b; row_y = pg.y
+        y = row_y
+        if j % cols == cols - 1 or j == len(ids) - 1:
+            row_y = row_y + ch
+            pg.y = row_y
+        x = M + (j % cols) * cw
         b.style(dash=(), capjoin=0); b.rect(x + 3, y, cw - 10, ch - 8, fill=None, stroke="#c8cdd6", width=.8)
         with b.group(translate=(x + 12, y + 4)):
             try:
@@ -83,7 +91,8 @@ def kind_grid(pg, ids, cols=3):
             except Exception as e:
                 text(b, 10, 40, f"draw error: {e}", 10, "red")
         also = ", ".join(cat.C[i]["also"])
-        text(b, x + 12, y + 92, f"{i}  {cat.C[i]['name']}", 15, "#111", .7)
+        nm = f"{i}  {cat.C[i]['name']}"
+        text(b, x + 12, y + 92, nm, 15 if len(nm) <= 26 else 12, "#111", .7)
         if also: text(b, x + 12, y + 106, f"also in: {also}", 10, "#777")
     pg.y += ((len(ids) + cols - 1) // cols) * ch + 16
 
@@ -114,7 +123,42 @@ def marker_cell(b, t, path_pts, w, h, size, both=True):
     if both:
         d, tip = tangent_back(p, False); mp.draw(b, t, tip, d, size)
 
+import pathlib
+IMG_DIR = pathlib.Path("/tmp/ls-kind-imgs")
+CMP_PAGE = []
+CMP_INDEX = []
+img_jobs = []
+
+def render_kind_images():
+    """render each kind alone, colour and mono (mono = shades of the line colour #1f3a93)"""
+    from PIL import Image
+    IMG_DIR.mkdir(exist_ok=True)
+    D = cat.load_draw()
+    w, h = 300, 80
+    for i in sorted(cat.C):
+        b = Builder(w, h, bg="#ffffff")
+        try: D(i)(b, scurve(w, h), 0)
+        except Exception as e: print("render fail", i, e)
+        render_png(b.build(), str(IMG_DIR / f"k{i}.png"), scale=2.0)
+        im = Image.open(IMG_DIR / f"k{i}.png").convert("RGB")
+        g = im.convert("L")
+        base = (31, 58, 147)
+        out = Image.new("RGB", im.size)
+        px = g.load(); op = out.load()
+        for yy in range(im.size[1]):
+            for xx in range(im.size[0]):
+                v = px[xx, yy] / 255
+                if v > 0.97: op[xx, yy] = (255, 255, 255); continue
+                t = 0.35 + 0.65 * (1 - v)          # darker pixels -> stronger line colour
+                if v > 0.8:   # light detail -> tint toward white
+                    f = (v - 0.8) / 0.2
+                    op[xx, yy] = tuple(int(c + (255 - c) * (0.45 + 0.55 * f)) for c in base)
+                else:
+                    op[xx, yy] = tuple(int(c * (0.55 + 0.45 * (1 - v))) for c in base)
+        out.save(IMG_DIR / f"k{i}_mono.png")
+
 def build():
+    render_kind_images()
     pg = Pages()
     # ---- kinds by group
     first = True
@@ -123,13 +167,33 @@ def build():
         rows = (len(ids) + 2) // 3
         if first:
             pg.new("SCRIBE 0.2 line styles: style sheet (ADR v02-11)",
-                   "Every kind at its default parameters, by picker group. Kind ids 0-113.")
+                   "Every kind at default parameters, by picker group, drawn in colour mode. Kind ids 0-125 and 128-167.")
             first = False
+        elif g == "Fun":
+            pg.new("SCRIBE 0.2 line styles: Fun", "Fun (seasonal / novelty) kinds at default parameters. Ids 128 and up.")
         else:
             pg.need(40 + rows * 118, "SCRIBE 0.2 line styles")
         text(pg.b, M, pg.y + 22, f"{g}" + ("  (default-open group)" if g == "General" else ""), 20, "#111", .8)
         pg.y += 36
-        kind_grid(pg, ids)
+        kind_grid(pg, ids, title=g)
+
+    # ---- colour mode
+    CMP_PAGE.append(None); CMP_INDEX.append(len(pg.pages))
+    pg.new("Colour mode: mono vs colour", "Mono: stroke line colour, with tints and shades. Colour: the kind's natural palette.")
+    mono_kinds = [128, 130, 129, 157, 160, 163, 109, 25]
+    colw = (PW - 2 * M) / 2
+    rh = 150
+    for j, i in enumerate(mono_kinds):
+        x = M + (j % 2) * colw; y = pg.y + (j // 2) * rh
+        b = pg.b
+        dflt = cat.color_default(i)
+        text(b, x + 6, y + 16, f"{i}  {cat.C[i]['name']}", 15, "#111", .7)
+        for r, mode in enumerate(("colour", "mono")):
+            xx = x + 6 + r * (colw / 2 - 6)
+            b.style(dash=(), capjoin=0); b.rect(xx, y + 24, colw / 2 - 16, 116, fill=None, stroke="#c8cdd6", width=.8)
+            img_jobs.append((i, mode, xx + 8, y + 28, colw / 2 - 32, 84))
+            text(b, xx + 8, y + 134, mode + (" (default)" if dflt == ("color" if mode == "colour" else "mono") else ""), 12, "#444")
+    pg.y += 4 * rh
 
     # ---- width vs pattern size
     pg.new("Width vs pattern size", "Stroke width is always separate from pattern size. Left: width varies. Right: pattern size varies.")
@@ -195,9 +259,18 @@ def build():
     pg.y += 100
 
     outs = []
+    from PIL import Image
     for n, b in enumerate(pg.pages, 1):
         f = HERE / f"style-sheet-page{n}.png"
         render_png(b.build(), str(f), scale=2.0); outs.append(f)
+    if img_jobs:
+        CMP_PAGE[0] = outs[CMP_INDEX[0]]
+        page = Image.open(CMP_PAGE[0]).convert("RGB")
+        for i, mode, x, y, w, hgt in img_jobs:
+            src = Image.open(IMG_DIR / (f"k{i}.png" if mode == "colour" else f"k{i}_mono.png")).convert("RGB")
+            src = src.resize((int(w * 2), int(hgt * 2)))
+            page.paste(src, (int(x * 2), int(y * 2)))
+        page.save(CMP_PAGE[0])
     from PIL import Image
     ims = [Image.open(f).convert("RGB") for f in outs]
     ims[0].save(HERE / "style-sheet.pdf", save_all=True, append_images=ims[1:], resolution=150)

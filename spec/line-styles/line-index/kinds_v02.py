@@ -160,11 +160,28 @@ def _barb(c, p, mv):
     line(c, p, INK, 1.1); units(c, p, "barb", 5, 10, "L", mv, INK, .9); units(c, p, "barb", 5, 10, "R", mv + 5, INK, .9)
 reg(70, "barbed wire", "craft", _barb)
 def _chain(c, p, mv):
-    units(c, p, "link", 9, 7, "C", mv, INK, .9)
+    """interlocking chain: flat oval links joined by edge-on links drawn as narrow bars passing through them"""
     c.style(dash=(), capjoin=ROUND)
-    pos, _ = p.positions(7, mv + 3.5)
-    for s in pos:
-        x, y, tx, ty = p.at(s); c.line(x - tx * 2.2, y - ty * 2.2, x + tx * 2.2, y + ty * 2.2, fill=None, stroke=INK, width=1.6, capjoin=ROUND)
+    sp = 11
+    def oval(x, y, tx, ty, A, B):
+        lx, ly = left(tx, ty)
+        return [(x + tx * A * math.cos(2 * math.pi * i / 32) + lx * B * math.sin(2 * math.pi * i / 32),
+                 y + ty * A * math.cos(2 * math.pi * i / 32) + ly * B * math.sin(2 * math.pi * i / 32)) for i in range(33)]
+    # edge-on links between flat links
+    pos, _ = p.positions(sp, mv + sp / 2)
+    for s_ in pos:
+        x, y, tx, ty = p.at(s_); lx, ly = left(tx, ty)
+        ring = oval(x, y, tx, ty, 4.6, 1.5)
+        c.polygon(ring, fill="#b8bdc6", stroke="#3f444d", width=.7, capjoin=ROUND)
+        c.polygon(oval(x, y, tx, ty, 3.2, 0.55), fill="#ffffff", stroke="#3f444d", width=.4, capjoin=ROUND)
+    # flat links
+    pos, _ = p.positions(sp, mv)
+    for s_ in pos:
+        x, y, tx, ty = p.at(s_)
+        c.polygon(oval(x, y, tx, ty, 7.2, 4.2), fill="#c9ced6", stroke="#3f444d", width=.8, capjoin=ROUND)
+        c.polygon(oval(x, y, tx, ty, 4.6, 1.9), fill="#ffffff", stroke="#3f444d", width=.6, capjoin=ROUND)
+        lx, ly = left(tx, ty)
+        c.line(x - tx * 4.5 + lx * 2.6, y - ty * 4.5 + ly * 2.6, x - tx * 1.5 + lx * 3.1, y - ty * 1.5 + ly * 3.1, fill=None, stroke="#ffffff", width=.8, capjoin=ROUND)
 reg(71, "chain", "craft", _chain)
 def _rope(c, p, mv):
     wavedraw(c, p, "sine", SEPIA, 1.2, mv, amp=2.2, wl=8); wavedraw(c, p, "sine", "#c9a06a", 1.0, mv, amp=2.2, wl=8, phase=.5)
@@ -182,7 +199,7 @@ def wavedraw_off(c, p, mv):
     pts = wave_pts(p, "sine", amp=1.5, wl=14, phase=-mv, side=-1)
     c.polyline(pts, fill=None, stroke=INK, width=1.1)
 reg(78, "hearts", "craft", lambda c, p, mv: units(c, p, "heart", 8, 14, "C", mv, RED, .8))
-reg(79, "stars", "craft", lambda c, p, mv: units(c, p, "star_o", 8, 14, "C", mv, "#d9a400", .9))
+reg(79, "stars", "craft", lambda c, p, mv: units(c, p, "star_o", 11, 17, "C", mv, "#d9a400", .9))
 reg(80, "scalloped", "craft", lambda c, p, mv: units(c, p, "semi_o", 8, 8, "O", mv, INK, 1.0))
 reg(81, "cloud outline", "craft", lambda c, p, mv: units(c, p, "cloud", 10, 10, "O", mv, "#6b7a90", 1.0))
 reg(82, "torn edge", "craft", lambda c, p, mv: jagged(c, p, 2.2, 5, 3, INK, 1.0, mv))

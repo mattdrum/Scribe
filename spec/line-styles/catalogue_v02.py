@@ -159,6 +159,96 @@ k(111, "brush", H, 75, None, "three overlapping strokes of different weight", [(
 k(112, "chalk", H, 76, None, "grainy seeded line; WD = grain weight", WAVE(0.9, 3, [("SD", "seed", "u", 5), ("WD", "grain weight", "grid units", 2.2)]), "cyc/s")
 k(113, "torn edge", H, 82, None, "seeded jagged edge", WAVE(2.2, 5, [("SD", "seed", "u", 3)]), "cyc/s")
 
+
+
+# ------------------------------------------------------------------ Dec 13 additions: roads, Fun, wires
+M = "Maps and boundaries"
+RW = lambda w: [("GAP", "road width (casing)", "grid units", w)]
+k(114, "interstate / freeway", M, "freeway", None, "double casing (road width 18) with a median pair and dashed lane lines in each direction", RW(18) + [("PP", "lane dash length / gap", "grid units", 8)])
+k(115, "highway", M, "highway", None, "heavy cased band (road width 6) with a dashed centre stripe", RW(6) + [("PS", "stripe dash length", "grid units", 8), ("PP", "stripe gap", "grid units", 6)])
+k(116, "two-lane road (dashed centre)", M, "two_lane", None, "casing (road width 11) with a dashed centre line", RW(11) + [("PS", "centre dash length", "grid units", 8), ("PP", "centre gap", "grid units", 6)])
+k(117, "road with double-yellow centre", M, "double_yellow", None, "casing (road width 12) with two parallel yellow centre lines", RW(12))
+k(118, "dirt / gravel road", M, "dirt_road", None, "tan band (road width 7) with seeded gravel speckles", RW(7) + [("PP", "speckle spacing", "grid units", 5), ("SD", "seed", "u", 9)])
+k(119, "unpaved track (dashed casing)", M, "unpaved_track", None, "two dashed rails (road width 8)", RW(8) + [("PS", "dash length", "grid units", 6), ("PP", "gap", "grid units", 4)])
+k(120, "one-way road", M, "one_way", None, "casing (road width 11) with arrows along travel", RW(11) + [("PS", "arrow size", "grid units", 7), ("PP", "arrow spacing", "grid units", 30)])
+k(121, "road under construction", M, "construction", None, "casing (road width 11) with an orange dashed centre", RW(11) + [("PS", "dash length", "grid units", 5), ("PP", "gap", "grid units", 5)])
+k(122, "bridge", M, "bridge", None, "casing (road width 10) with splayed end ticks at both abutments", RW(10) + [("PS", "end tick size", "grid units", 5)], "-")
+k(123, "ramp", M, "ramp", None, "narrow casing (road width 7) with chevrons", RW(7) + [("PS", "chevron size", "grid units", 5), ("PP", "chevron spacing", "grid units", 24)])
+k(124, "bike lane", M, "bike_lane", None, "green band (lane width 5) with bicycle marks", RW(5) + [("PS", "bicycle size", "grid units", 8), ("PP", "spacing", "grid units", 34)])
+k(125, "sidewalk / footpath", M, "footpath", None, "two thin dotted edges (path width 4.4)", RW(4.4) + [("PS", "dot length", "grid units", 3), ("PP", "gap", "grid units", 3)])
+
+F = "Fun"
+UNIT2 = lambda z, s, zn="unit size", sn="spacing": [("PS", zn, "grid units", z), ("PP", sn, "grid units", s)]
+fun = [
+ (128, "Christmas lights", "christmas_lights", "sagging wire with bulbs hanging in each sag; bulb colours cycle through the tones (default red, yellow, green, blue, orange)", UNIT2(6, 16, "bulb size", "bulb spacing")),
+ (129, "bamboo", "bamboo", "two-edged culm band with node rings and leaf sprigs", UNIT2(7, 26, "culm width", "node spacing")),
+ (130, "bricks (brick-course band)", "bricks", "band of two brick courses with staggered mortar joints", UNIT2(10, 14, "course band height", "brick length")),
+ (131, "rope with knots", "rope_knots", "twisted rope (kind 109) with overhand knots", UNIT2(10, 34, "knot size", "knot spacing")),
+ (132, "garland / tinsel", "tinsel", "string with short shiny strands alternating sides", UNIT2(4, 3.2, "strand length", "strand spacing")),
+ (133, "candy cane stripe", "candy_cane", "white band with diagonal red stripes", UNIT2(8, 7, "band width", "stripe spacing")),
+ (134, "holly", "holly", "stem with pairs of holly leaves and berry clusters", UNIT2(9, 24, "leaf size", "spacing")),
+ (135, "snowflakes", "snowflakes", "snowflake units, alternating sizes, no base line", UNIT2(11, 18, "snowflake size", "spacing")),
+ (136, "icicles", "icicles", "edge line with icicles of varying length hanging below", UNIT2(10, 9, "icicle length", "spacing")),
+ (137, "gingerbread trim", "gingerbread", "brown band with white icing dots", UNIT2(6, 7, "band width", "dot spacing")),
+ (138, "ornaments on a string", "ornaments", "sagging string with hanging baubles; colours cycle through the tones", UNIT2(8, 22, "bauble diameter", "spacing")),
+ (139, "bunting / pennant flags", "bunting", "string with triangle pennants hanging below; colours cycle through the tones", UNIT2(13, 16, "pennant size", "spacing")),
+ (140, "balloons on a string", "balloons", "wavy string with balloons on short strings above; colours cycle", UNIT2(10, 30, "balloon size", "spacing")),
+ (141, "paper chain", "paper_chain", "alternating flat and edge-on paper loops; colours cycle", UNIT2(7, 11, "loop size", "spacing")),
+ (142, "popcorn string", "popcorn", "thread with popcorn clusters", UNIT2(6, 8, "popcorn size", "spacing")),
+ (143, "pearls", "pearls", "touching pearl beads with highlights", UNIT2(6.8, 7.5, "pearl diameter", "spacing")),
+ (144, "quilt seam (stitched)", "quilt_seam", "seam line with two rows of slanted stitches", UNIT2(6, 7, "stitch length", "stitch spacing")),
+ (145, "picket fence", "picket_fence", "pointed pickets with two rails", UNIT2(13, 8, "picket height", "picket spacing")),
+ (146, "vine with leaves", "vine", "wavy stem with alternating leaves and curls", UNIT2(8, 12, "leaf size", "leaf spacing")),
+ (147, "flowers", "flowers", "stem with five-petal flowers and leaves; petal colours cycle", UNIT2(9, 18, "flower size", "spacing")),
+ (148, "footprints", "footprints", "alternating left and right footprints", UNIT2(8, 11, "foot size", "step spacing")),
+ (149, "paw prints", "paw_prints", "alternating paw prints", UNIT2(8, 14, "paw size", "spacing")),
+ (150, "tire tracks", "tire_tracks", "two tracks of slanted tread marks", UNIT2(3.6, 4.5, "tread size", "tread spacing") + [("GAP", "track width", "grid units", 10)]),
+ (151, "lightning bolt", "lightning", "angular bolt path following the line", [("PS", "bolt amplitude", "grid units", 5), ("PP", "bolt period", "grid units", 18)]),
+ (152, "music notes", "music_notes", "notes in beamed pairs; colours cycle", UNIT2(10, 17, "note size", "note spacing")),
+ (153, "confetti", "confetti", "scattered dots, strips and squares; colours cycle", UNIT2(3, 7, "piece size", "spacing")),
+ (154, "ribbon with bows", "ribbon_bow", "ribbon band with bows at intervals", UNIT2(14, 40, "bow size", "bow spacing") + [("GAP", "ribbon width", "grid units", 5)]),
+ (155, "zipper", "zipper", "two tapes with interlocking teeth and a slider", UNIT2(8, 4, "zipper width", "tooth spacing")),
+ (156, "cobblestone", "cobblestone", "band of rounded stones in two rows", UNIT2(7, 8, "stone size", "stone spacing") + [("GAP", "band width", "grid units", 12)]),
+ (157, "wood grain plank", "wood_plank", "plank band with grain lines and knots", UNIT2(14, 60, "plank width", "knot spacing")),
+ (158, "fish / waves border", "fish_waves", "two wave lines with fish alternating colours", UNIT2(10, 32, "fish size", "fish spacing")),
+ (159, "cartoon road (lane stripe)", "cartoon_road", "dark road band with edge lines and a dashed yellow centre stripe", RW(20) + [("PS", "stripe dash length", "grid units", 12), ("PP", "stripe gap", "grid units", 9)]),
+ (160, "copper wire (solid)", "copper_solid", "solid copper conductor with highlight", [("PS", "wire thickness", "grid units", 6)]),
+ (161, "copper wire (stranded / twisted)", "copper_stranded", "three twisted copper strands", UNIT2(5.2, 11, "strand bundle diameter", "twist pitch")),
+ (162, "steel wire", "steel_wire", "single steel wire with highlight", [("PS", "wire thickness", "grid units", 3.6)]),
+ (163, "steel cable", "steel_cable", "laid steel cable with diagonal strand bands", UNIT2(9, 4, "cable thickness", "lay spacing")),
+ (164, "braided shield", "braided_shield", "braided metal sleeve with crossing strand bands", UNIT2(10, 5, "braid thickness", "braid spacing")),
+ (165, "enamelled magnet wire", "magnet_wire", "copper wire with enamel coating and highlight", [("PS", "wire thickness", "grid units", 5.6)]),
+ (166, "aluminum wire", "aluminum_wire", "solid aluminium conductor with highlight", [("PS", "wire thickness", "grid units", 6)]),
+ (167, "barbed steel", "barbed_steel", "two twisted steel strands with four-point barbs (distinct from barbed wire 108: twisted strands, steel look)", UNIT2(13, 22, "barb size", "barb spacing")),
+]
+for i, name, src, recipe, params in fun:
+    grp = "Electrical and RF" if i >= 160 else F
+    also = [F] if i >= 160 else (["Maps and boundaries"] if i == 159 else [])
+    k(i, name, grp, src, None, recipe, params, "u/s", also=also)
+
+GROUPS = GROUPS + ["Fun"]
+
+# Existing kinds shown in Fun too (same id)
+for i in (13, 20, 101, 102, 104, 105, 109):
+    if "Fun" not in C[i]["also"]: C[i]["also"].append("Fun")
+
+# ------------------------------------------------------------------ colour mode
+# Default colour mode per kind: "color" for realistic and fun kinds, "mono" for technical, map and electrical kinds.
+COLOR_DEFAULT = {101, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113} | set(range(128, 168))
+# kinds with natural colours (palette-driven in colour mode); others have no natural palette and always draw mono
+NATURAL = set(COLOR_DEFAULT) | {12, 21, 22, 25, 27, 30, 31, 32, 33, 34, 35, 36, 37, 38, 70, 75, 77, 78, 93, 94, 95,
+                               114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125}
+COLOR_CYCLE = {128, 138, 139, 140, 141, 147, 152, 153, 158}
+
+def color_default(i):
+    return "color" if i in COLOR_DEFAULT else "mono"
+
+def natural(i):
+    return i in NATURAL
+
+if __name__ == "__main__":
+    pass
+
 def group_members(g):
     ids = [i for i in sorted(C) if C[i]["group"] == g or g in C[i]["also"]]
     return ids
@@ -180,8 +270,20 @@ def load_draw():
 
 if __name__ == "__main__":
     ids = sorted(C)
-    assert ids == list(range(len(ids))), [i for n, i in enumerate(ids) if n != i]
+    assert ids[:114] == list(range(114)), [i for n, i in enumerate(ids) if n != i]
     print(len(C), "kinds")
     for g in GROUPS: print(g, len(group_members(g)), group_members(g))
     olds = [v["old"] for v in C.values() if v["old"]]
     print("0016 ids covered:", sorted(olds) == list(range(1, 59)), len(olds))
+
+_load_draw_base = load_draw
+def load_draw():
+    base = _load_draw_base()
+    import kinds_fun as kf
+    table = {}; table.update(kf.FUN); table.update(kf.ROADS); table.update(kf.WIRES)
+    def draw(i):
+        src = C[i]["src"]
+        if isinstance(src, str) and src in table: return table[src]
+        return base(i)
+    return draw
+

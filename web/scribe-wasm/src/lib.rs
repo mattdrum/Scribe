@@ -419,12 +419,12 @@ pub fn receiver_export(
 
 /// Same picture as [`receiver`], plus a local 3D orbit that is not stored in the file.
 #[wasm_bindgen]
-pub fn receiver_view(bytes: &[u8], t_sec: f64, yaw_add: f64, pitch_add: f64, distance_mul: f64, page: Option<u32>) -> String {
+pub fn receiver_view(bytes: &[u8], t_sec: f64, yaw_add: f64, pitch_add: f64, distance_mul: f64, page: Option<u32>, field_titles: Option<bool>) -> String {
     view_json(
         bytes,
         t_sec,
         page.unwrap_or(0),
-        RenderOpts { local_maps: true, attributions: false, yaw_add, pitch_add, distance_mul, hide_badge: false },
+        RenderOpts { local_maps: true, yaw_add, pitch_add, distance_mul, field_titles: field_titles.unwrap_or(false), ..RenderOpts::default() },
     )
 }
 

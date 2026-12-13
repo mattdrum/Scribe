@@ -12,12 +12,12 @@ import {createMonitor} from "./quill-monitor.mjs";
 import {replaySession} from "./quill-replay.mjs";
 import { circuitEditor, editComponent } from "./circuit-editor.js";
 import { schematicRows, placeSchematics, partAt, describePart } from "./schematic-inspector.js";
-import { bindSendChoices, bindQrScanner, showCardQr } from "./send-choices.mjs";
-import { stampAuthor } from "./reply-builder.mjs";
+import { bindSendChoices, bindQrScanner, showCardQr, QR_LIMIT } from "./send-choices.mjs";
+import { buildReply, defaultReplyTemplate, replyKind, replyTemplates, stampAuthor } from "./reply-builder.mjs";
 import { emptyRequired, requiredFields } from "./send-check.mjs";
 import { radioControls } from "./radio/receiver.js";
-import { createTemplatePicker } from "./template-picker.mjs";
-import { qsoCards } from "./qso-cards.js";
+import { createTemplatePicker, starredFamilies } from "./template-picker.mjs";
+import { families, familyOf, qsoCards } from "./qso-cards.js";
 import { bindStation, station } from "./station.mjs";
 import { OP_GROUPS, MORE_GROUPS, findEntry } from "./op-inserter.js";
 import { documentSolids, documentGradients, planPaints, resolvePaint, parseHex, cssOf } from "./document-colors.js";
@@ -199,6 +199,8 @@ const state = {
   mapZoom: 1,
   mapPan: { x: 0, y: 0 },
   received: null,
+  receivedReport: undefined,
+  reply: null,
   bytes: null,
   view: null,
 };
@@ -478,7 +480,7 @@ function bindZoom() {
 }
 function receiver(bytes, time) {
   const { yaw, pitch, zoom } = state.orbit;
-  return JSON.parse(state.api.receiver_view(bytes, time, yaw, pitch, zoom, state.page));
+  return JSON.parse(state.api.receiver_view(bytes, time, yaw, pitch, zoom, state.page, state.reply?.kind === "card"));
 }
 
 // Measure receiver paths in drawing units. Cache runs across pointer moves,
@@ -630,7 +632,7 @@ function showBytes(bytes) {
   const missingGlyph = info.notices?.some(note => note.includes("outside the Hershey set"));
   showDrawingText($("document-text"), missingGlyph ? drawingText(state.doc) : "");
   pageNav.show(info, state.page);
-  $("bytes").textContent = formatBytes(state.bytes.length);
+  updateSize();
   const air = airtime(state.bytes.length);
   $("airtime").textContent = `${air.seconds.toFixed(2)} s on the air · ${air.data} frame${air.data === 1 ? "" : "s"} · mode ${air.mode}`;
   const body = $("chunks");
@@ -5345,7 +5347,7 @@ function clearView() {
 
 async function resetView() {
   if (state.received) {
-    const opening = openBytes(state.received, $("name").textContent, {autoplay: false});
+    const opening = openBytes(state.received, $("name").textContent, {autoplay: false, report: state.receivedReport});
     const expected = state.received;
     await opening;
     if (state.doc && state.received === expected) setStatus("Showing the file as it was received.");
@@ -5528,20 +5530,54 @@ async function exportAnimation(kind) {
   }
 }
 
-async function openBytes(bytes, name, {autoplay = true} = {}) {
+function receivedInfo() {
+  if (!state.received) return;
+  try {
+    const info = JSON.parse(state.api.reply_info(state.received));
+    if (!info.error && info.reply_ref) return info;
+  } catch { /* A partial receipt may have no reply reference. */ }
+}
+
+function setReceived(bytes, report) {
+  state.received = bytes;
+  state.receivedReport = report;
+  $("received-card").hidden = $("reply-card").hidden = !receivedInfo();
+}
+
+function setReplyMode(reply) {
+  if (state.reply === reply) return;
+  state.reply = reply;
+  document.body.classList.toggle("reply-mode", !!reply);
+  $("change-look").textContent = reply ? "Change card" : "Change look";
+  $("change-look").hidden = !!reply && reply.allowedIds.length <= 1;
+  const fill = $("fill-form");
+  if (reply?.kind === "form") {
+    fill.textContent = "Fill form";
+    $("fill-bar").append(fill);
+  } else if ($("fill-bar").contains(fill)) {
+    fill.textContent = "Fill form data";
+    $("form-version").after(fill);
+  }
+  const radioCall = $("radio-call");
+  if ($("fill-bar").contains(radioCall)) $("radio-send").before(radioCall.closest("label"));
+  layoutControls();
+}
+
+export async function openBytes(bytes, name, {autoplay = true, report, reply = null, draft = false} = {}) {
   checkInputSize(bytes.byteLength);
-  state.unsaved = false;
+  state.unsaved = draft;
   cardForm.close();
+  setReplyMode(reply);
   setEditMode(false);
   clearView();
   state.receipt = null;
   state.loadNotice = "";
   state.session=openSession(bytes);
   admitted = state.api.edit_admitted(bytes);
-  state.received = state.session.original();
-  $("save-original").disabled=false;
-  state.displayBytes = state.received;
-  state.bytes = state.received;
+  state.bytes = state.session.original();
+  setReceived(reply || draft ? null : state.bytes, report);
+  $("save-original").disabled = !state.received;
+  state.displayBytes = state.bytes;
   state.dirty = false;
   state.hidden = new Set();
   state.selected = [];
@@ -5560,14 +5596,14 @@ async function openBytes(bytes, name, {autoplay = true} = {}) {
   $("filename").value = (name || "message").replace(/\.sbrd$/i, "");
   if (!state.doc) {
     state.bytes = bytes;
-    showBytes(state.received);
+    showBytes(state.bytes);
     updateCommands();
     $("overlay").replaceChildren();
     $("tree").innerHTML = "";
     setStatus(decodeError);
     return;
   }
-  showBytes(state.received);
+  showBytes(state.bytes);
   drawOverlay();
   renderTree();
   renderProps();
@@ -5591,12 +5627,13 @@ async function newDrawing() {
   if (state.anim) { state.anim.open = false; state.anim.record = false; stopAnim(); }
   $("popover").hidden = true;
   cardForm.close();
+  setReplyMode(null);
   clearView();
   state.receipt = null;
   state.loadNotice = "";
   state.doc = blankDoc(800, 500);
   state.session=openSession(state.api.encode(JSON.stringify(state.doc)));state.doc=state.session.model;state.doc.names={};
-  state.received = null;
+  setReceived(null);
   admitted = true;
   state.libTabPicked = false;
   state.points = []; state.draft = state.rubber = null;
@@ -5758,8 +5795,9 @@ function seek(time) {
 }
 
 function onKey(ev) {
+  if (ev.defaultPrevented) return;
   if(!state.editing || animation?.locked || document.querySelector("dialog[open]") || document.body.classList.contains("reviewing-send"))return;
-  if (!cardForm || cardForm.active) return;
+  if (!cardForm || cardForm.active || state.reply) return;
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName) || ev.target.isContentEditable ||
     /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "") || !!cellInput;
   if (typing) return;
@@ -5904,11 +5942,20 @@ function bindDockTabs() {
   });
   showDock(state.dockTab || "library-browser");
 }
+function updateSize() {
+  if (!state.bytes) return;
+  const filling = document.body.matches(".qso-mode, .reply-mode");
+  $("bytes").textContent = formatBytes(state.bytes.length, filling) + (filling ? " · QR max " + formatBytes(QR_LIMIT, true) : "");
+}
 function layoutControls() {
-  const filling = document.body.classList.contains("qso-mode");
+  const filling = document.body.matches(".qso-mode, .reply-mode");
+  const send = $("send-control");
+  if (filling && send.parentNode !== $("fill-bar")) $("fill-bar").prepend(send);
+  if (!filling && send.parentNode === $("fill-bar")) $("export").before(send);
   for (const id of ["qso-library", "sample-library", "card-details"]) $(id).open = !narrow.matches || (filling && id === "qso-library");
   if (narrow.matches && !filling) $("mobile-actions").append($("document-actions"));
   else $("bytes").before($("document-actions"));
+  updateSize();
 }
 function showTools(enterEditor) {
   if (enterEditor) setEditMode(true);
@@ -6069,6 +6116,7 @@ async function main() {
   const openFormEntry = bindFormEntry($("fill-form"),{
     model:()=>state.doc,info:formInfo,
     onClose() {
+      if (state.reply) return;
       if (cardForm.active) { cardForm.close(); refresh(); }
       showTools(false);
     },
@@ -6093,20 +6141,52 @@ async function main() {
       focusCardFields();
       return;
     }
-    openFormEntry();
+    if (state.reply?.kind === "form") {
+      const index = state.doc.chunks.findIndex(chunk => formRevision(chunk) === 1);
+      openFormEntry({ index, field: "reply" })?.focus();
+    } else openFormEntry();
   };
 
   circuit = circuitEditor(state, {
     snapshot, refresh, inspectDetail, markTool, drawOverlay, setStatus,
   });
   const picker = createTemplatePicker(state.api);
+  async function composeReply(relation) {
+    const parentBytes = state.received;
+    const info = receivedInfo();
+    if (!info || !await confirmReplace() || state.received !== parentBytes) return;
+    try {
+      const api = state.api, profile = station();
+      const template = defaultReplyTemplate(api, parentBytes, { defaults: profile.replies, starred: starredFamilies() });
+      const { bytes, name } = buildReply(api, parentBytes, info, profile, { template, report: state.receivedReport, relation });
+      const kind = replyKind(api, bytes);
+      const allowedIds = kind === "form" ? [] : replyTemplates(api, parentBytes);
+      await openBytes(bytes, name, { autoplay: false, reply: { parentBytes, info, kind, allowedIds } });
+    } catch (error) { setStatus(String(error.message || error)); }
+  }
+  $("reply-card").onclick = () => composeReply("reply");
+  const receivedButton = $("received-card");
+  receivedButton.onclick = () => composeReply("ack");
+  window.addEventListener("keydown", ev => {
+    if (ev.defaultPrevented || ev.repeat || (ev.key !== "a" && ev.key !== "A") || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const focus = document.activeElement;
+    if (focus?.isContentEditable || focus?.closest("input, textarea, select, dialog, [role=dialog]")) return;
+    if (!receivedButton.getClientRects().length || getComputedStyle(receivedButton).visibility !== "visible") return;
+    ev.preventDefault();
+    receivedButton.click();
+  });
   function pickCard(change = false) {
     picker.open({
+      allowedIds: change ? state.reply?.allowedIds : undefined,
       current: change ? cardForm.current() : null,
       async onUse({ layout, theme }) {
         if (!change) {
           if (!await confirmReplace()) return;
           state.unsaved = false;
+          setReplyMode(null);
+        } else if (state.reply) {
+          const current = cardForm.current();
+          if (layout.id !== current.template || theme !== current.theme) state.unsaved = true;
         }
         cardForm.start(layout, theme, change);
         queueMicrotask(focusCardFields);
@@ -6118,7 +6198,13 @@ async function main() {
     changeLook: () => pickCard(true),
     layoutControls,
     profile: station,
-    availability(ok) { fieldsValid = ok; updateFileActions(); }, async unlock(bytes, name) { await openBytes(bytes, name); showTools(true); }, openSession, currentSession:()=>state.session,
+    availability(ok) { fieldsValid = ok; updateFileActions(); },
+    received: () => !!state.received && !state.reply,
+    async unlock(bytes, name, draft) {
+      await openBytes(bytes, name, { draft });
+      showTools(true);
+    },
+    openSession, currentSession:()=>state.session,
     display(bytes,session) {
       const typing = document.activeElement;
       clearView();
@@ -6129,7 +6215,10 @@ async function main() {
         typing.focus({ preventScroll: true });
         try { typing.setSelectionRange(from, to); } catch { /* not a text field */ }
       }
-      if(state.session!==session){state.received=state.receipt=null;}
+      if (state.session !== session) {
+        setReceived(null);
+        state.receipt = null;
+      } else if (state.received && session.changed) state.unsaved = true;
       state.pending=null;state.selected=[];state.hidden.clear();
       state.bytes = state.displayBytes = bytes;
       state.session=session;state.doc=state.session.model;
@@ -6143,6 +6232,12 @@ async function main() {
       updateCommands();
       setStatus("");
     },
+  });
+  $("qso-form").addEventListener("input", () => {
+    if (state.received || state.reply) state.unsaved = true;
+  });
+  $("picture").addEventListener("click", event => {
+    if (state.reply && cardForm.active) cardForm.focusField(event.target);
   });
   const previewPage = (bytes, page = 0) => JSON.parse(state.api.receiver_view(bytes, 0, 0, 0, 1, page));
   const readText = bytes => {
@@ -6189,6 +6284,7 @@ async function main() {
     const missing = cardForm.missing();
     if (!radioCall.value.trim()) {
       if (cardForm.active) $("qso-form").prepend(radioCall.closest("label"));
+      else if (state.reply) $("fill-bar").prepend(radioCall.closest("label"));
       else {
         $("browser-radio").open = true;
         showDock("dock-more");
@@ -6463,10 +6559,20 @@ async function main() {
   const first = catalog.find((item) => item.id === "qsl") || catalog[0];
   if (first) await openSample(first, { onlyIfEmpty: true });
   else if (!state.doc) newDrawing();
+  const { templates } = JSON.parse(state.api.starter_palette());
+  const replyChoices = Object.entries(families).flatMap(([key, label]) => {
+    const designs = templates.filter(t => familyOf(t) === key && t.slots.includes("call") && t.slots.includes("their_call"));
+    return designs.length >= 2
+      ? [{ key, label, options: designs.map(t => ({ value: String(t.id), label: t.label })) }]
+      : [];
+  });
+  replyChoices.push({ key: "ics213", label: "ICS 213", options: [
+    { value: "", label: "Same form" }, { value: "qsl", label: "QSL card" },
+  ] });
   bindStation(saved => {
     radioCall.value = saved.call;
     radioCall.dispatchEvent(new Event("input"));
-  }, { firstRun: true });
+  }, { firstRun: true, replyChoices });
 }
 
 if ("serviceWorker" in navigator) {

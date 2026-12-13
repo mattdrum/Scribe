@@ -46,7 +46,7 @@ export function bindStation(onSave, { firstRun } = {}) {
         <label>Callsign<input type="text" name="call" maxlength="24" autocomplete="off"></label>
         <label>Operator name<input type="text" name="name" maxlength="100" autocomplete="name"></label>
         <label>Location (QTH)<input type="text" name="qth" maxlength="100"></label>
-        <label>Grid square<input type="text" name="grid" maxlength="4" title="4-character grid, e.g. EM86"></label>
+        <label>Grid square<input type="text" name="grid" maxlength="4" title="4-character grid, e.g. FN31"></label>
         <label>Default send method<select name="send">
           <option value="audio">Audio</option>
           <option value="qr">QR code</option>

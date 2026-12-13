@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from contextlib import contextmanager
 from itertools import chain, pairwise
-from . import format as F
+from . import format as F, hdr02
 from .format import DEFAULT_STATE, STD_PALETTE
 from .geom import PathState
 from . import hershey, notice, outline, raster, textlayout
@@ -413,7 +413,10 @@ class Interpreter:
         if prior is not None and prior[0] is template:
             return prior[1]
         try:
-            crc = F.template_crc(template, fuel=self.budget.fuel)
+            if getattr(self, "_grammar", None) == hdr02.GRAMMAR:
+                crc = F.template_crc(template, fuel=self.budget.fuel, version=hdr02.GRAMMAR)
+            else:
+                crc = F.template_crc(template, fuel=self.budget.fuel)
         except (ValueError, TypeError, IndexError, ArithmeticError, KeyError, AssertionError) as error:
             if isinstance(error, F.ReceiveWorkLimit):
                 raise
@@ -436,6 +439,7 @@ class Interpreter:
         self._finish_document(doc)
 
     def _run_document(self, doc):
+        self._grammar = getattr(doc, "grammar", None)
         self._render_template_crcs = {}
         self._track3d_cache.clear()
         from .lbox import EXT_ID as _lb_ext

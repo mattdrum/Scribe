@@ -12,6 +12,8 @@ def global_id(symbol):
         return tables.GLOBAL_OF_LEGACY[symbol]
     if tables.UNDEFINED_LO <= symbol < tables.UNDEFINED_HI:
         return symbol + tables.UNDEFINED_BASE
+    if alpha_id(symbol) != symbol:
+        raise ValueError(f"USE id {symbol} cannot be represented in grammar 2 without aliasing another symbol")
     return symbol
 
 

@@ -6095,6 +6095,7 @@ async function main() {
       missing.unshift(radioCall);
     } else if (missing.length && (!$("qso-library").open || !missing[0].offsetWidth)) {
       showLibrary("templates", { picked: false });
+      $("qso-library").open = true;
     }
 
     const index = state.doc.chunks.findIndex(chunk => {
@@ -6112,6 +6113,8 @@ async function main() {
     for (const field of missing) markNeedsValue(field);
     if (missing.length || index !== -1) {
       missing[0]?.scrollIntoView({ block: "center" });
+      // A received card's form is read-only until Edit; open it so the field can be filled.
+      if (missing.some(field => $("qso-form").contains(field)) && $("qso-form").inert && !$("mode").disabled) setEditMode(true);
       missing[0]?.focus({ preventScroll: true });
       return;
     }

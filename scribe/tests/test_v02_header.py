@@ -172,3 +172,16 @@ def test_qr_split_refuses_nocrc_streams():
     from scribe import qr
     with pytest.raises(ValueError, match="NOCRC"):
         qr.split_parts(F.encode(_two_chunk_doc(True)))
+
+
+def test_qr_shrink_uses_the_stream_grammar():
+    from scribe import qr
+    ops = [("NOP",)] * 60
+    raw = F._frame("r", F.chunk_payload(F.Chunk("r", ops=ops), version=2))
+    pieces = qr._shrink("r", raw, 24, 2)
+    assert len(pieces) > 1
+    got = []
+    for _, piece in pieces:
+        r = F.R(piece); r.u8(); n = r.u()
+        got += F.parse_payload("r", r.raw(n), version=2).ops
+    assert got == ops

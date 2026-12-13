@@ -232,7 +232,7 @@ test("temporary and stored drags round-trip through the correct downloads", asyn
   expect(position(saved)).toEqual(["TRANSLATE",110,80]);
   expect(await download(page,"#export-svg")).not.toEqual(before);
   expect(JSON.parse(core.receiver(saved,0)).verified).toBeNull();
-  expect(JSON.stringify(decode(saved))).toContain("locally edited");
+  expect(JSON.stringify(decode(saved))).not.toContain("locally edited");
   await page.locator("#reset-view").click();
   expect(sha(await download(page,"#save"))).toBe(sha(input));
 });

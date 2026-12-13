@@ -445,8 +445,8 @@ pub fn inspect(bytes: &[u8]) -> String {
 }
 
 #[wasm_bindgen]
-pub fn reply_info(bytes: &[u8]) -> String {
-    scribe_core::refs::reply_info_json(bytes).to_string()
+pub fn reply_info(bytes: &[u8], transport_sender: Option<String>) -> String {
+    scribe_core::refs::reply_info_with_transport(bytes, transport_sender.as_deref()).to_string()
 }
 
 #[wasm_bindgen]

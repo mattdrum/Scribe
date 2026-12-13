@@ -14,7 +14,7 @@ import {replaySession} from "./quill-replay.mjs";
 import { circuitEditor, editComponent } from "./circuit-editor.js";
 import { schematicRows, placeSchematics, partAt, describePart } from "./schematic-inspector.js";
 import { bindSendChoices, bindQrScanner, showCardQr, QR_LIMIT } from "./send-choices.mjs";
-import { buildReply, defaultReplyTemplate, replyKind, replyTemplates, stampAuthor } from "./reply-builder.mjs";
+import { buildReply, defaultReplyTemplate, replyKind, replyTemplates, setHeaderFrom } from "./reply-builder.mjs";
 import { emptyRequired, requiredFields } from "./send-check.mjs";
 import { radioControls } from "./radio/receiver.js";
 import { createTemplatePicker, starredFamilies } from "./template-picker.mjs";
@@ -201,6 +201,7 @@ const state = {
   mapPan: { x: 0, y: 0 },
   received: null,
   receivedReport: undefined,
+  transportSender: undefined,
   reply: null,
   bytes: null,
   view: null,
@@ -5349,7 +5350,7 @@ function clearView() {
 
 async function resetView() {
   if (state.received) {
-    const opening = openBytes(state.received, $("name").textContent, {autoplay: false, report: state.receivedReport});
+    const opening = openBytes(state.received, $("name").textContent, {autoplay: false, report: state.receivedReport, transportSender: state.transportSender});
     const expected = state.received;
     await opening;
     if (state.doc && state.received === expected) setStatus("Showing the file as it was received.");
@@ -5367,17 +5368,6 @@ function stripSignatures(doc) {
   }
 }
 
-function markLocallyEdited(doc) {
-  let rec = (doc.chunks || []).find((c) => c.type === "r");
-  if (!rec) {
-    rec = { type: "r", ops: [], cmode: 0 };
-    doc.chunks.push(rec);
-  }
-  if (!rec.ops.some(op => op[0] === "META" && op[1].some(([k, v]) => k === 13 && v === "locally edited"))) {
-    rec.ops.push(["META", [[13, "locally edited"]]]);
-  }
-}
-
 function saveNewFile() {
   if (!state.doc) return;
   let bytes=state.session.encode();
@@ -5390,9 +5380,6 @@ function saveNewFile() {
       copy.form = "file";
       for (const chunk of copy.chunks) if (chunk.type === "T") delete chunk.tcrc;
       bytes = state.api.encode(JSON.stringify(copy));
-    } else {
-      markLocallyEdited(copy);
-      bytes = state.session.preview(copy);
     }
   }
   const name = drawingFilename(state.session.changed ? "-edited.sbrd" : "-copy.sbrd");
@@ -5548,14 +5535,15 @@ async function exportAnimation(kind) {
 function receivedInfo() {
   if (!state.received) return;
   try {
-    const info = JSON.parse(state.api.reply_info(state.received));
+    const info = JSON.parse(state.api.reply_info(state.received, state.transportSender));
     if (!info.error && info.reply_ref) return info;
   } catch { /* A partial receipt may have no reply reference. */ }
 }
 
-function setReceived(bytes, report) {
+function setReceived(bytes, report, transportSender) {
   state.received = bytes;
   state.receivedReport = report;
+  state.transportSender = transportSender;
   $("received-card").hidden = $("reply-card").hidden = !receivedInfo();
 }
 
@@ -5578,7 +5566,7 @@ function setReplyMode(reply) {
   layoutControls();
 }
 
-export async function openBytes(bytes, name, {autoplay = true, report, reply = null, draft = false} = {}) {
+export async function openBytes(bytes, name, {autoplay = true, report, transportSender, reply = null, draft = false} = {}) {
   checkInputSize(bytes.byteLength);
   state.unsaved = draft;
   cardForm.close();
@@ -5590,7 +5578,7 @@ export async function openBytes(bytes, name, {autoplay = true, report, reply = n
   state.session=openSession(bytes);
   admitted = state.api.edit_admitted(bytes);
   state.bytes = state.session.original();
-  setReceived(reply || draft ? null : state.bytes, report);
+  setReceived(reply || draft ? null : state.bytes, report, transportSender);
   $("save-original").disabled = !state.received;
   state.displayBytes = state.bytes;
   state.dirty = false;
@@ -6278,11 +6266,11 @@ async function main() {
   function stampedBytes(call) {
     if (!call) return state.bytes;
     if (!stamped || stamped.source !== state.bytes || stamped.call !== call) {
-      stamped = { source: state.bytes, call, bytes: stampAuthor(state.api, state.bytes, call) };
+      stamped = { source: state.bytes, call, bytes: setHeaderFrom(state.api, state.bytes, call) };
     }
     return stamped.bytes;
   }
-  const outgoingBytes = () => stampedBytes(station().call || radioCall.value);
+  const outgoingBytes = () => stampedBytes(station().call || (!state.reply && radioCall.value));
   sendChoices = bindSendChoices(sendCard, () => admitted && fieldsValid ? outgoingBytes() : null);
   radioCall.addEventListener("input", sendChoices.update);
   window.addEventListener("storage", updateFileActions);
@@ -6295,7 +6283,7 @@ async function main() {
       if ($("save").disabled) throw Error("Correct the invalid card fields before transmitting.");
       return stampedBytes(station().call);
     },
-    prepareSend: bytes => station().call ? bytes : stampedBytes(radioCall.value),
+    prepareSend: bytes => state.reply || station().call ? bytes : stampedBytes(radioCall.value),
     validate: bytes => state.api.decode_json(bytes), open: openBytes, stopPlayback: player.pause,
   });
   function sendCard(method) {

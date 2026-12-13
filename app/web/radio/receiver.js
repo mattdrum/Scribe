@@ -75,7 +75,7 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
   call.addEventListener("input", availability);
   chat?.input.addEventListener("input", availability);
   let messageId = crypto.getRandomValues(new Uint8Array(1))[0];
-  received.onclick = () => open(bulletin.bytes, bulletin.call + " bulletin", { report: bulletin.report });
+  received.onclick = () => open(bulletin.bytes, bulletin.call + " bulletin", { report: bulletin.report, transportSender: bulletin.call });
   function stop(message) {
     const session = active;
     active = null;

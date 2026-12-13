@@ -72,7 +72,7 @@ test("reset clears a map zoom and keeps the received file", async ({ page }) => 
   await expect.poll(() => page.locator("#picture svg").evaluate(el => el.querySelector(".map-view")?.getAttribute("transform") || "")).toBe("");
 });
 
-test("save as new file is marked edited and the sidecar leaves the original", async ({ page }) => {
+test("save as new file keeps the edit without a stamp and the sidecar leaves the original", async ({ page }) => {
   await blank(page);
   await pickTool(page, "text");
   await page.locator("#label").fill("NOTE");
@@ -94,7 +94,8 @@ test("save as new file is marked edited and the sidecar leaves the original", as
   expect(view).toHaveProperty("orbit");
   expect(view).toHaveProperty("mapZoom");
   await page.locator("#file").setInputFiles(await edited.path());
-  await expect(page.locator("#tree")).toContainText("locally edited");
+  await expect(page.locator("#tree")).toContainText("NOTE");
+  await expect(page.locator("#tree")).not.toContainText("locally edited");
 });
 
 test("an untouched save retains the verified receipt and image exports respect the mark option", async ({ page }) => {

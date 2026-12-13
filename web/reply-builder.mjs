@@ -2,9 +2,7 @@ import { bindHeaderCalls, familyOf } from "./qso-cards.js";
 import { formRecordCodec, formRevision } from "./form-record.mjs";
 import { checkInputSize } from "./receive-input.mjs";
 
-const AUTHOR = 3; // META key 1, string value.
 const normalizeCall = call => (call ?? "").trim().toUpperCase();
-const authorChunk = call => ({ type: "r", ops: [["META", [[AUTHOR, call]]]] });
 
 function join(parts) {
   const length = parts.reduce((total, part) => total + part.length, 0);
@@ -18,76 +16,15 @@ function join(parts) {
   return bytes;
 }
 
-export function stampAuthor(api, bytes, call) {
+export function setHeaderFrom(api, bytes, call) {
   call = normalizeCall(call);
   if (!call) return bytes;
   const doc = JSON.parse(api.decode_json(bytes));
-  if (doc.grammar === 2) {
-    // 0.2 carries the sender as the message header From; META AUTHOR is dropped.
-    // A signature covers the header, so a signed card keeps its bytes.
-    const signed = doc.chunks.some(chunk => chunk.ops?.some(op => op[0] === "SIG"));
-    if (signed || doc.msg?.from === call) return bytes;
-    // Only the header changes: write the new header and keep every chunk frame verbatim,
-    // so received template spellings and their F bindings stay as they were.
-    const header = api.encode(JSON.stringify({ ...doc, msg: { ...doc.msg, from: call }, chunks: [] }));
-    return join([header, bytes.subarray(JSON.parse(api.inspect(bytes)).header_bytes)]);
-  }
-  const records = doc.chunks.filter(chunk => chunk.type === "r");
-  let found = false;
-  const changed = new Map();
-  for (const [index, record] of records.entries()) {
-    for (const op of record.ops) {
-      if (op[0] !== "META") continue;
-      op[1] = op[1].filter(row => {
-        if (row[0] !== AUTHOR) return true;
-        if (found || row[1] !== call) changed.set(index, record);
-        if (found) return false;
-        found = true;
-        row[1] = call;
-        return true;
-      });
-    }
-  }
-  const signed = records.some(record => record.ops.some(op => op[0] === "SIG"));
-  if (!found && !signed) {
-    // Receivers read the first META record, so add AUTHOR there when one exists.
-    for (const [index, record] of records.entries()) {
-      const op = record.ops.find(op => op[0] === "META");
-      if (!op) continue;
-      op[1].push([AUTHOR, call]);
-      changed.set(index, record);
-      found = true;
-      break;
-    }
-  }
-  if (!found) {
-    // Encode only the new frame. The three-byte stream header is version, caps, libset.
-    const stream = api.encode(JSON.stringify({ form: "stream", version: 1, caps: 0, libset: 1, chunks: [authorChunk(call)] }));
-    return join([bytes, stream.subarray(3)]);
-  }
-  // A SIG covers the bytes before it, so never rewrite an AUTHOR on a signed card.
-  if (!changed.size || signed) return bytes;
-
-  // edit_frame preserves the other operations' wire spellings, including
-  // dictionary strings. Copy the header and every untouched frame verbatim.
-  const table = JSON.parse(api.inspect(bytes));
-  const parts = [];
-  let start = 0, offset = table.header_bytes, recordIndex = 0;
-  for (const frame of table.chunks) {
-    const end = offset + frame.bytes;
-    if ((frame.type.charCodeAt(0) & 0x7f) === 0x72) {
-      const record = changed.get(recordIndex++);
-      if (record) {
-        record._editorSources = record.ops.map((_, i) => i);
-        parts.push(bytes.subarray(start, offset),
-          api.edit_frame(bytes.subarray(offset, end), JSON.stringify(record)));
-        start = end;
-      }
-    }
-    offset = end;
-  }
-  if (recordIndex !== records.length || offset !== bytes.length) throw Error("Incomplete record frame map.");
-  return join([...parts, bytes.subarray(start)]);
+  if (doc.grammar !== 2 || doc.msg?.from === call) return bytes;
+  if (doc.chunks.some(chunk => chunk.ops?.some(op => op[0] === "SIG" || op[0] === "HASH"))) return bytes;
+  // Preserve every carried chunk frame, including received template spellings and F bindings.
+  const header = api.encode(JSON.stringify({ ...doc, msg: { ...doc.msg, from: call }, chunks: [] }));
+  return join([header, bytes.subarray(JSON.parse(api.inspect(bytes)).header_bytes)]);
 }
 
 const replyFields = new Set(["reply", "replied_name", "replied_position", "replied_signature", "replied_datetime"]);
@@ -187,12 +124,12 @@ export async function chooseReplyLook({ api, parentBytes, picker, current }) {
   }));
 }
 
-function starterReply(api, layout, { spec, original, cq }, sender, profile, report) {
+function starterReply(api, layout, { spec, original }, sender, profile, report) {
   if (!layout) throw Error("Reply template is unavailable.");
   const parent = spec?.slots ?? {};
   const values = {
     call: normalizeCall(profile.call), name: profile.name, grid: profile.grid,
-    their_call: cq ? sender : parent.call || sender, their_name: parent.name, their_grid: parent.grid,
+    their_call: sender, their_name: parent.name, their_grid: parent.grid,
     rst_s: typeof report === "string" ? report : undefined, rst_r: parent.rst_s,
     qth: parent.qth, park_ref: parent.park_ref, summit_ref: parent.summit_ref, venue: parent.venue,
     date: parent.date, utc: parent.utc, band: parent.band, mode: parent.mode, freq: parent.freq,
@@ -211,7 +148,7 @@ export function buildReply(api, parentBytes, info, profile, { template, report, 
   const layout = template !== undefined ? layouts.find(t => t.id === template)
     : looks.custom || looks.cq ? customReplyLayout(layouts, profile.replies ?? {}, starred) : original ?? layouts[0];
   if (template !== undefined && !layout) throw Error("Reply template is not valid for this card.");
-  const sender = info.sender || spec?.slots?.call;
+  const sender = normalizeCall(parent.msg?.from) || (info.sender_source === "transport" ? normalizeCall(info.sender) : "");
   const form = !spec && template === undefined && formReply(api, parent, profile, sender);
   const doc = form || starterReply(api, layout, looks, sender, profile, report);
   const ref = info.reply_ref;
@@ -220,8 +157,8 @@ export function buildReply(api, parentBytes, info, profile, { template, report, 
   doc.chunks.splice(1, 0, { type: "p", data: { $hex: refHex } });
   const call = normalizeCall(profile.call);
   if (call) {
-    doc.caps |= 32; // Records capability on the new card.
-    doc.chunks.push(authorChunk(call));
+    doc.msg = { from: call };
   }
-  return { bytes: api.encode(JSON.stringify(doc)), name: (info.sender || "card") + "-reply" };
+  if (sender) doc.msg = { ...doc.msg, to: [{ call: sender }] };
+  return { bytes: api.encode(JSON.stringify(doc)), name: (sender || "card") + "-reply" };
 }

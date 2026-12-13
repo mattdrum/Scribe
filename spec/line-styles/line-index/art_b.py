@@ -1,4 +1,4 @@
-"""Reference recipes, part B: seasonal and craft kinds (ADR v02-11 section 6.3).
+"""Reference recipes, part B: seasonal and craft kinds (ADR v02-12 section 6.3).
 Local unit frame: +x along the tangent, +y to the right of travel. Layer order per unit: shadow, base,
 shade, highlight, outline, specular. Seeded variation uses unit_rng(SD, kind, unit index)."""
 import math

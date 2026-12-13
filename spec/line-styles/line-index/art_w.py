@@ -1,4 +1,4 @@
-"""Reference recipes, part W: analytic waveforms and hand-drawn kinds (ADR v02-11 section 6.3).
+"""Reference recipes, part W: analytic waveforms and hand-drawn kinds (ADR v02-12 section 6.3).
 
 Smooth waves (sine, damped, AM, FM, chirp, Gaussian, rectified, exponential) are generated analytically
 and fitted with Hermite cubics to TOL; piecewise-linear waves (triangle, saw, square, pulse, staircase,

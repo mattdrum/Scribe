@@ -1,4 +1,4 @@
-"""Geometry core of the 0.2 line-style reference implementation (ADR v02-11 section 6.3).
+"""Geometry core of the 0.2 line-style reference implementation (ADR v02-12 section 6.3).
 
 Everything a receiver needs to build the realistic kinds:
   Spine        a path made of cubic Beziers: exact arc length, exact tangent (not chords)
@@ -218,7 +218,7 @@ CYCLES = {   # colour-cycling slots (base colour per cycle index)
 
 class Palette:
     """Resolves material ramps. line=None: the kind's natural accent colour is used where a kind
-    marks a part as accent; a stroke colour overrides accents (ADR v02-11 section 6.1)."""
+    marks a part as accent; a stroke colour overrides accents (ADR v02-12 section 6.1)."""
     def __init__(self, line=None): self.line = line
     def ramp(self, name): return RAMPS[name]
     def cyc(self, name, k):

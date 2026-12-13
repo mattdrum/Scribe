@@ -1,4 +1,4 @@
-"""End-marker prototype for ADR v02-11 (style sheet only).
+"""End-marker prototype for ADR v02-12 (style sheet only).
 
 Draws the widened end-marker catalogue at a path end, oriented by the path tangent
 (curves and waveforms included). Marker size is independent of stroke width; its default

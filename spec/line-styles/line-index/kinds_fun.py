@@ -1,4 +1,4 @@
-"""Fun (seasonal / novelty) line kinds and road kinds for ADR v02-11, added Dec 13, 2026.
+"""Fun (seasonal / novelty) line kinds and road kinds for ADR v02-12, added Dec 13, 2026.
 
 Prototype drawings only. Pattern size and spacing are absolute grid units and never follow
 the stroke width. Bulb, pennant and similar colours cycle through the style's tones

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Style sheet for ADR v02-11 (0.2 line styles): every line kind once, in its picker group, at 2x zoom
+"""Style sheet for ADR v02-12 (0.2 line styles): every line kind once, in its picker group, at 2x zoom
 on a gentle curve and a straight run; colour vs mono; width vs pattern size; every end marker.
 Prototype drawings (spec/line-styles). Everything is generated as float vector geometry (line-index/art_*.py,
 fcanvas.py) and rendered with cairo: the PDF holds real vector paths, gradients and text outlines; the PNGs are
@@ -121,7 +121,7 @@ class Pages:
     def __init__(self): self.pages = []; self.c = None; self.y = 0; self.n = 0
     def new(self, title=None, sub=None):
         self.c = FCanvas(PW, PHT, bg="#ffffff"); self.n += 1; self.pages.append(self.c)
-        text(self.c, M, 34, "SCRIBE 0.2 line styles: style sheet (ADR v02-11)", 12, "#777")
+        text(self.c, M, 34, "SCRIBE 0.2 line styles: style sheet (ADR v02-12)", 12, "#777")
         self.y = 56
         if title:
             text(self.c, M, self.y + 26, title, 28, "#111", .9); self.y += 40

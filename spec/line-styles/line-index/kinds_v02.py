@@ -1,4 +1,4 @@
-"""Widened catalogue for ADR v02-11 (0.2 line styles): kinds 59+ appended after ADR 0016's 58.
+"""Widened catalogue for ADR v02-12 (0.2 line styles): kinds 59+ appended after ADR 0016's 58.
 
 Prototype only. Each kind is drawn from the existing lineproto primitives plus a few extra
 unit glyphs and piecewise waveforms defined here. Pattern size and spacing are absolute

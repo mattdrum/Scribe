@@ -182,6 +182,6 @@ def lstyle_bytes(kind):
     return 1 + max(1, (lstyle_id(kind).bit_length() + 6) // 7)
 
 def v02_lstyle_bytes(kind):
-    """ADR v02-11: skippable LSTYLE 0xDF = code + len + varint kind (the kind itself)."""
+    """ADR v02-12: skippable LSTYLE 0xDF = code + len + varint kind (the kind itself)."""
     return 2 + max(1, (kind.bit_length() + 6) // 7)
 FAMILIES = ["basic", "marks", "infrastructure", "weather", "cable", "coil", "waveform"]

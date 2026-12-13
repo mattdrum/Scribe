@@ -1,9 +1,9 @@
-"""ADR v02-11 (0.2) line-kind catalogue: ids, picker groups, recipes and natural parameters.
+"""ADR v02-12 (0.2) line-kind catalogue: ids, picker groups, recipes and natural parameters.
 
 Shared by the style-sheet generator and the ADR tables. Picker groups are UI only and are
 never sent on air. Pattern parameters are absolute grid units and never scale with WIDTH.
 
-Parameter codes (wire bits of the params mask, see ADR v02-11 section 5):
+Parameter codes (wire bits of the params mask, see ADR v02-12 section 5):
   PS pattern size, PP pattern period, GAP rail gap, PH phase, DU duty, DA damping,
   DP depth, MC modcycles, SD seed, ST steps, BT bits, WD pattern weight (brush/chalk/antenna), RT ratio (chirp)
 Each entry: (code, name shown for this kind, unit, default).
@@ -37,7 +37,7 @@ k(3, "dotted", G, 3, 3, "DASH 1,6, round caps (trail / path, dotted leader)", DO
 k(4, "dash-dot", G, 4, 4, "DASH 14,5,1,5 (county line)", DASH(14, 5), also=["Maps and boundaries", "Drafting and engineering"])
 k(5, "dash-dot-dot", G, 5, 5, "DASH 14,5,1,5,1,5 (boundary)", DASH(14, 5), also=["Maps and boundaries"])
 k(6, "double line", G, 7, 7, "two rails, gap 4.5", RAIL(4.5), "-", also=["Drafting and engineering"])
-k(7, "simple wavy", G, "wavy", None, "low sine, amplitude 2, wavelength 20 (new in v02-11)", WAVE(2, 20), "cyc/s", also=["Decorative"])
+k(7, "simple wavy", G, "wavy", None, "low sine, amplitude 2, wavelength 20 (new in v02-12)", WAVE(2, 20), "cyc/s", also=["Decorative"])
 k(8, "zigzag", G, 45, 45, "triangle wave, amplitude 4, wavelength 9", WAVE(4, 9), "cyc/s", also=["Waveforms"])
 k(9, "sine", G, 49, 49, "sine, amplitude 4, wavelength 14", WAVE(4, 14), "cyc/s", also=["Waveforms"])
 

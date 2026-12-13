@@ -1,10 +1,10 @@
-# v02-11. Line styles, shape outlines, waveforms and end markers for 0.2 (rebased ADR 0016, widened catalogue)
+# v02-12. Line styles, shape outlines, waveforms and end markers for 0.2 (rebased ADR 0016, widened catalogue)
 
 **Status:** DRAFT for Matthew. Docs and prototype only; no encoder, decoder or app change. Planned as **Slice 7b**, after Slice 7 (textures).
 **Source:** ADR 0016 draft (docs/adr/0016-line-styles.md on origin/docs/proposed-line-styles, PR #48, closed unmerged) and its prototype spec/line-styles/.
 **Rebased onto:** proposed-v02-reorganization.md (D1 to D22: grammar 2, opcode map, skippable block 0xB0 to 0xDF, fused ops, Lite), numbering plan v02-01-numbering-plan.md, Lite profile v02-08-lite-profile.md. Format follows v02-09-textures-and-fill-patterns.md.
 **Owner's request (Dec 13, 2026):** "many different line styles for about every purpose, it's cheap", with waveforms and engineering styles covered thoroughly, adjustable pattern parameters, a wider end-marker set, picker groups, and a visual style sheet.
-**Number:** v02-10 is custom form data, so this is v02-11.
+**Number:** v02-10 is custom form data and v02-11 is the on-air trim (PR #254), so this is v02-12.
 
 Style sheet (every kind by picker group, width vs pattern size, every end marker): [spec/line-styles/style-sheet/style-sheet.pdf](../../../spec/line-styles/style-sheet/style-sheet.pdf) and style-sheet-page1.png to style-sheet-page12.png (vector PDF; PNGs rendered at 4960 x 7016).
 
@@ -172,7 +172,7 @@ Groups are the picker groups (UI only). "Also in" lists other groups that show t
 | 4 | dash-dot | General | Maps and boundaries, Drafting and engineering | DASH 14,5,1,5 (county line) | dash length 14; gap 5 | u/s | 4 | - |
 | 5 | dash-dot-dot | General | Maps and boundaries | DASH 14,5,1,5,1,5 (boundary) | dash length 14; gap 5 | u/s | 5 | - |
 | 6 | double line | General | Drafting and engineering | two rails, gap 4.5 | rail gap 4.5 | - | 7 | - |
-| 7 | simple wavy | General | Decorative | low sine, amplitude 2, wavelength 20 (new in v02-11) | amplitude 2; wavelength (period) 20; phase 0 (1/256 cycle) | cyc/s | - | - |
+| 7 | simple wavy | General | Decorative | low sine, amplitude 2, wavelength 20 (new in v02-12) | amplitude 2; wavelength (period) 20; phase 0 (1/256 cycle) | cyc/s | - | - |
 | 8 | zigzag | General | Waveforms | triangle wave, amplitude 4, wavelength 9 | amplitude 4; wavelength (period) 9; phase 0 (1/256 cycle) | cyc/s | 45 | - |
 | 9 | sine | General | Waveforms | sine, amplitude 4, wavelength 14 | amplitude 4; wavelength (period) 14; phase 0 (1/256 cycle) | cyc/s | 49 | - |
 | 10 | phantom line | Drafting and engineering | - | DASH 22,4,5,4,5,4 | dash length 22; gap 4 | u/s | 10 | - |

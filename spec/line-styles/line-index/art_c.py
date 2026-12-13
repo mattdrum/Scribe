@@ -1,4 +1,4 @@
-"""Reference recipes, part C: craft, nature, textile and trail kinds (ADR v02-11 section 6.3)."""
+"""Reference recipes, part C: craft, nature, textile and trail kinds (ADR v02-12 section 6.3)."""
 import math
 from art_core import *
 from art_core import _ramp_color

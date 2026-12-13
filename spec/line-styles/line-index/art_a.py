@@ -1,4 +1,4 @@
-"""Reference recipes, part A: realistic wires, cordage and roads (ADR v02-11 section 6.3).
+"""Reference recipes, part A: realistic wires, cordage and roads (ADR v02-12 section 6.3).
 Every recipe: fn(c, sp, mv=0, **params). Pattern size and spacing are parameters in grid units and never
 follow the stroke width. Colours come from material ramps (PAL) so themes and mono mode can swap them."""
 import math

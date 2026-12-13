@@ -14,7 +14,7 @@ from scribe.render import render_png
 from scribe.svgio import to_svg
 from lineproto import *
 import kinds
-import kinds_v02  # ADR v02-11: registers kinds 59+
+import kinds_v02  # ADR v02-12: registers kinds 59+
 from kinds import K, INK, BLUE, RED, PURPLE, BROWN, ORANGE, GRAY, YEL, CYAN
 
 SW, SH = 300, 64                      # swatch size (grid units)
@@ -204,9 +204,9 @@ def build_all():
     rows_per = {}
     fam_titles = dict(basic="Basic and engineering line types", marks="Pattern along path: marks", infrastructure="Pattern along path: infrastructure and map",
                       weather="Weather fronts and boundaries", cable="Cables and buses", coil="Springs, coils and loops", waveform="Parametric waveforms (default parameters)",
-                      routes="ADR v02-11: boundaries, water, routes, aviation and emergency", craft="ADR v02-11: wire, cordage, hand-drawn and decorative",
-                      engineering="ADR v02-11: engineering drawing lines", piping="ADR v02-11: piping, HVAC and conduit",
-                      electrical="ADR v02-11: electrical and RF")
+                      routes="ADR v02-12: boundaries, water, routes, aviation and emergency", craft="ADR v02-12: wire, cordage, hand-drawn and decorative",
+                      engineering="ADR v02-12: engineering drawing lines", piping="ADR v02-12: piping, HVAC and conduit",
+                      electrical="ADR v02-12: electrical and RF")
     # estimate height
     y = 90; plan = []
     for fam in kinds_v02.FAMILIES_V02:
@@ -220,7 +220,7 @@ def build_all():
     sheetH = y + 30
     b = doc(sheetW, sheetH, "#f7f8fa")
     b.style(dash=(), capjoin=ROUND)
-    label(b, 20, 40, "SCRIBE line and shape styles: graphical index (ADR 0016 prototype, widened by ADR v02-11)", 22, "#111", .9)
+    label(b, 20, 40, "SCRIBE line and shape styles: graphical index (ADR 0016 prototype, widened by ADR v02-12)", 22, "#111", .9)
     label(b, 20, 66, "Drawn with SCRIBE's own Builder + renderer. Static by default; motion is opt-in with an explicit signed speed. 0.2 selection: LSTYLE carries the kind as a varint (kinds 1-127 = 1 B); SSTYLE/LSTYLE are skippable (0xDE/0xDF), +1 B length each.", 11, "#444")
     def card(x, y, w, h):
         b.style(dash=(), capjoin=0); b.rect(x, y, w, h, 6, fill="#ffffff", stroke="#d5d9e0", width=.7)

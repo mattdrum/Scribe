@@ -1,4 +1,4 @@
-"""Float vector canvas for the 0.2 line-style prototype (reference implementation, ADR v02-11 section 6.3).
+"""Float vector canvas for the 0.2 line-style prototype (reference implementation, ADR v02-12 section 6.3).
 
 Same drawing calls as the SCRIBE Builder (style, rect, circle, ellipse, line, polyline, polygon,
 text, group, dash_offset) so the ADR 0016 recipes run unchanged, plus true-curve paths (cubic

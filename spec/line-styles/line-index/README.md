@@ -1,6 +1,6 @@
-# Line and shape style index (ADR 0016 prototype, widened by ADR v02-11)
+# Line and shape style index (ADR 0016 prototype, widened by ADR v02-12)
 
-Update for 0.2 (ADR v02-11, `docs/adr/v02-reorganization/v02-11-line-styles.md`): `kinds_v02.py` adds the new kinds, and the sheet shows them in new families. The sheet and `index.json` label kinds with their **0.2 kind ids** (`spec/line-styles/catalogue_v02.py`); `adr0016_lstyle_id` keeps the old ADR 0016 selection id for reference. Swatch file names `kindNN_*` keep the prototype numbering. The visual style sheet for Matthew is `../style-sheet/`.
+Update for 0.2 (ADR v02-12, `docs/adr/v02-reorganization/v02-12-line-styles.md`): `kinds_v02.py` adds the new kinds, and the sheet shows them in new families. The sheet and `index.json` label kinds with their **0.2 kind ids** (`spec/line-styles/catalogue_v02.py`); `adr0016_lstyle_id` keeps the old ADR 0016 selection id for reference. Swatch file names `kindNN_*` keep the prototype numbering. The visual style sheet for Matthew is `../style-sheet/`.
 
 Graphical index of every proposed line kind, end marker, paint option, closed-shape case and
 motion frame. Drawn with SCRIBE's own `Builder` and renderer (polylines, polygons, circles, `DASH`,

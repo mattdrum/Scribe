@@ -365,7 +365,7 @@ function setMode(mode) {
   animation?.mark();
   $("lookup-custom").disabled = !editing() || !$("lookup").value.trim();
   for (const button of $("lookup-hits").querySelectorAll("button")) button.disabled = !editing();
-  $("mode-label").textContent = mode === "edit" ? "editor" : "viewer";
+  $("mode-label").textContent = mode === "edit" ? "designer" : "viewer";
   markTool();
   paintOverlay();
   if (mode === "edit" && !editor.doc && api.current) onOpened();

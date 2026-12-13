@@ -1,8 +1,8 @@
 # SCRIBE alpha preview
 
-One page is the viewer and the editor. No server. The Rust core in `app/core` is compiled to WebAssembly by `scribe-wasm/`, with the pinned Natural Earth pack and U.S. Census state, county, and place data included. After installation the labeled basemap works offline on the first map you open. Online, the apps add USGS topo tiles by default. Choose **Save this area’s detail offline** to store the current USGS tiles, or **Built-in map only** to use the bundled vectors. These display choices live on the device.
+One page is the viewer and the Designer. No server. The Rust core in `app/core` is compiled to WebAssembly by `scribe-wasm/`, with the pinned Natural Earth pack and U.S. Census state, county, and place data included. After installation the labeled basemap works offline on the first map you open. Online, the apps add USGS topo tiles by default. Choose **Save this area’s detail offline** to store the current USGS tiles, or **Built-in map only** to use the bundled vectors. These display choices live on the device.
 
-Choose **New card** to pick a template, style and theme from thumbnails, then enter the callsigns and signal reports. **Change look** in the Template library reopens the picker and keeps what you typed. **Place symbol** lets you tap a deployed radio symbol onto the preview. **Save** keeps the base as a compact starter-pack reference. Reopen the card to edit its fields, or choose **Open template in editor** for an editable drawing.
+Choose **New card** to pick a template, style and theme from thumbnails, then enter the callsigns and signal reports. **Change look** in the Template library reopens the picker and keeps what you typed. **Place symbol** lets you tap a deployed radio symbol onto the preview. **Save** keeps the base as a compact starter-pack reference. Reopen the card to edit its fields, or choose **Customize** for an editable drawing.
 
 ```
 rustup target add wasm32-unknown-unknown

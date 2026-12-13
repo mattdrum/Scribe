@@ -31,7 +31,7 @@
     <a class="brand" href="#workspace"><img src="icon.svg" alt="">SCRIBE</a>
     <nav class="destinations" aria-label="Main navigation">
       <a href="#workspace" data-nav="workspace" aria-current="page">Workspace</a>
-      <a href="#editor" data-nav="document">Editor</a>
+      <a href="#editor" data-nav="document">Designer</a>
       <a href="#templates" data-nav="templates">Templates</a>
       <a id="custom-forms" href="custom-forms.html" aria-label="Custom forms">Forms</a>
       <a href="#listen" data-nav="radio">Radio</a>
@@ -76,7 +76,7 @@
     <section class="radio-launch" aria-label="Radio modes"><h2>Radio</h2><div class="radio-shortcuts">
       <a class="button" href="#listen">Listen</a><a class="button" href="#send">Send</a><a class="button" href="#chat">Chat</a></div></section>
     <div class="launch-grid">
-      <section class="paper launch-card"><h2>Editor</h2><p>Draw or open a SCRIBE document.</p>
+      <section class="paper launch-card"><h2>Designer</h2><p>Draw or open a SCRIBE document.</p>
         <div class="actions"><button type="button" id="newdoc" class="primary" disabled>New drawing</button>
           <button type="button" data-open-file disabled>Open file</button></div>
         <div class="launch-links"><button type="button" id="paste" disabled>Paste base64</button><button type="button" id="scan" disabled>Scan QR</button></div>
@@ -118,7 +118,7 @@
           <label class="check"><input id="byref" type="checkbox" checked> Use compact template reference</label>
         </details>
         <div class="preset-actions"><label>Setup name<input id="preset-name" maxlength="80" placeholder="Name this setup"></label><button type="button" id="save-preset">Save setup</button><button type="button" id="pin-preset" aria-pressed="false">Favorite</button></div>
-        <div class="template-dock actions"><button id="make-card" type="button" disabled>Open in editor</button><button type="button" class="primary" id="template-send" disabled>Review &amp; send</button></div>
+        <div class="template-dock actions"><button id="make-card" type="button" disabled>Open in Designer</button><button type="button" class="primary" id="template-send" disabled>Review &amp; send</button></div>
         <p id="card-status" role="status"></p>
       </section>
       <section class="paper template-preview"><h2>Card preview</h2><div id="template-picture"></div><p id="template-description"></p></section>

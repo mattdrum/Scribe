@@ -124,7 +124,7 @@ test("cancelling Custom forms navigation keeps a drawing and its unsaved layer",
   await page.goto(app);
   await expect(page.locator("#mode-label")).toHaveText("viewer");
   await page.locator("#newdoc").tap();
-  await expect(page.locator("#mode-label")).toHaveText("editor");
+  await expect(page.locator("#mode-label")).toHaveText("designer");
   await page.locator("#add-layer").tap();
   await expect(page.locator("#viewport svg")).toBeVisible();
   // Leaving edit mode must not make unsaved content expendable.

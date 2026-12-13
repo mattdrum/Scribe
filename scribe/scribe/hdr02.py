@@ -34,7 +34,7 @@ class Header:
     id_bytes: memoryview
 
 
-def read_header(r, byte, libraries=None):
+def read_header(r, byte, libraries=None, *, skipped=None, table_work=None):
     """Read after byte 0. A receipt scanner can omit the library collection."""
     caps = r.u()
     start = r.p
@@ -50,7 +50,13 @@ def read_header(r, byte, libraries=None):
                 libraries.append(item)
     canvas = None
     if byte & CANVAS:
-        canvas = dict(w=r.u(), h=r.u(), bg=r.u(), npal=r.u(), ops=[])
+        canvas = dict(w=r.u(), h=r.u(), bg=r.u(), npal=r.u())
+        count = canvas["npal"]
+        if count > r.end - r.p:
+            raise ValueError("read past end")
+        # Admit the retained op list before materializing it, including during header scans.
+        r.charge(64 * count)
+        canvas["ops"] = F.decode_ops(r, r.end, version=GRAMMAR, count=count, skipped=skipped, table_work=table_work)
     entries = None
     damaged = False
     view = memoryview(r.b)
@@ -380,6 +386,7 @@ def encode_message(msg):
 
 
 def write_header(w, doc, canvas, nocrc):
+    w.version = GRAMMAR
     start = len(w.b)
     byte = GRAMMAR
     if hasattr(doc, "msg"):
@@ -406,9 +413,10 @@ def write_header(w, doc, canvas, nocrc):
         if not isinstance(ops, list):
             raise ValueError("invalid canvas palette")
         n = _uint(canvas.get("npal", len(ops)), 64, "invalid npal")
-        if "ops" in canvas and n != len(ops):
+        if n != len(ops):
             raise ValueError("canvas palette count mismatch")
         w.u(n)
+        F.encode_ops(ops, w)
     if byte & MSG:
         data = encode_message(doc.msg)
         w.u(len(data))

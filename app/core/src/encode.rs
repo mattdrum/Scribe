@@ -988,9 +988,8 @@ fn enc_op(w: &mut W, pen: &mut Pen, op: &Value) -> Result<(), String> {
     Ok(())
 }
 
-fn write_ops(w: &mut W, c: &Value) -> Result<(), String> {
-    let mut pen = Pen { x: 0, y: 0, shift: 0 };
-    enc_ops(w, &mut pen, &c["ops"])
+pub(crate) fn write_ops(w: &mut W, c: &Value) -> Result<(), String> {
+    enc_ops(w, &mut Pen::new(), &c["ops"])
 }
 
 fn chunk_payload(c: &Value) -> Result<Vec<u8>, String> {
@@ -1052,26 +1051,17 @@ fn chunk_payload_for_grammar(c: &Value, v02: bool) -> Result<Vec<u8>, String> {
     Ok(w.b)
 }
 
-/// Write a logical D as either a pass-zero D or a later L. Fold the palette
-/// once, sharing the drawing's pen just as the receiver does.
-fn drawing02(chunk: &Value, canvas: &mut Option<&Value>) -> Result<(u8, Vec<u8>), String> {
+/// Write a logical D as either a pass-zero D or a later L.
+fn drawing02(chunk: &Value) -> Result<(u8, Vec<u8>), String> {
     let pass = byte_of(&chunk["pass"])?;
     let mut drawing = W::for_ops(true);
-    let mut pen = Pen::new();
     let letter = if pass == 0 {
-        if let Some(c) = canvas.take() {
-            if let Some(ops) = c.get("ops") {
-                enc_ops(&mut drawing, &mut pen, ops)?;
-            } else if c["npal"].as_u64().unwrap_or(0) > chunk["ops"].as_array().map_or(0, Vec::len) as u64 {
-                return Err("canvas palette overruns drawing".into());
-            }
-        }
         b'D'
     } else {
         drawing.u8(pass);
         b'L'
     };
-    enc_ops(&mut drawing, &mut pen, &chunk["ops"])?;
+    write_ops(&mut drawing, chunk)?;
     Ok((letter, drawing.b))
 }
 
@@ -1124,19 +1114,18 @@ pub fn encode_doc(doc: &Value) -> Result<Vec<u8>, String> {
 
 /// Serialize already-admitted, bounded expansion data using the caller's ledger.
 pub(crate) fn encode_doc_in_scope(doc: &Value) -> Result<Vec<u8>, String> {
-    let mut w = W::metered();
+    let v02 = doc["grammar"] == hdr02::GRAMMAR;
+    let mut w = W::for_ops(v02);
     let form = doc["form"].as_str().unwrap_or("file");
     if form == "file" {
         w.raw(FILE_MAGIC);
     }
     let chunks = doc["chunks"].as_array().ok_or("chunks")?;
-    let v02 = doc["grammar"] == hdr02::GRAMMAR;
     let caps = if doc["caps"].is_null() { 0 } else { u_of(&doc["caps"])? };
     let mut chunks = chunks.as_slice();
-    let mut canvas = None;
     let nocrc = v02 && doc["nocrc"] == true;
     if v02 {
-        canvas = doc.get("canvas");
+        let mut canvas = doc.get("canvas");
         // Accept a leading logical H when migrating a decoded alpha document.
         if let Some((h, rest)) = chunks.split_first().filter(|(c, _)| c["type"] == "H") {
             if canvas.is_some() { return Err("two canvases".into()); }
@@ -1164,7 +1153,7 @@ pub(crate) fn encode_doc_in_scope(doc: &Value) -> Result<Vec<u8>, String> {
             return Err(format!("compressed chunk {typ} is not re-encoded (cmode {cmode})"));
         }
         let (tb, payload) = if v02 && typ == "D" {
-            drawing02(c, &mut canvas)?
+            drawing02(c)?
         } else {
             if v02 && matches!(typ, "H" | "L") { return Err("invalid logical chunk for grammar 2".into()); }
             (typ.as_bytes().first().copied().unwrap_or(b'?'), chunk_payload_for_grammar(c, v02)?)
@@ -1180,9 +1169,6 @@ pub(crate) fn encode_doc_in_scope(doc: &Value) -> Result<Vec<u8>, String> {
         check_encoder_work(1)?;
         w.raw(&frame_with_crc(tb, &payload, !nocrc)?);
     }
-    if canvas.is_some_and(|c| c["npal"].as_u64().unwrap_or(0) != 0 || c["ops"].as_array().is_some_and(|ops| !ops.is_empty())) {
-        return Err("missing drawing for canvas palette".into());
-    }
     check_encoder_work(1)?;
     Ok(w.b)
 }
@@ -1196,14 +1182,13 @@ pub fn chunk_account(bytes: &[u8]) -> Vec<(char, usize)> {
     let _scope = crate::fuel::Scope::enter();
     if bytes.len() > crate::fuel::MAX_INPUT_BYTES { return Vec::new(); }
     let mut r = R::new(bytes.strip_prefix(FILE_MAGIC).unwrap_or(bytes));
-    let Ok(byte) = r.u8() else { return Vec::new() };
-    let Ok(header) = hdr02::read_header(&mut r, byte, |_,_,_| Ok(())) else { return Vec::new() };
+    let Ok(with_crc) = hdr02::skip_stream_header(&mut r) else { return Vec::new() };
     let mut out = Vec::new();
     while r.p < r.end {
         let start = r.p;
         let Ok(tb) = r.u8() else { break };
         let Ok(n) = r.size() else { break };
-        if r.raw(n).is_err() || (!header.nocrc && r.raw(2).is_err()) {
+        if r.raw(n).is_err() || (with_crc && r.raw(2).is_err()) {
             break;
         }
         let Some(size) = r.p.checked_sub(start) else { break };

@@ -960,11 +960,8 @@ fn encode_t_payload(t: &Value) -> Result<Vec<u8>, String> {
         "chunks": [t]
     });
     let bytes = crate::encode::encode_doc_in_scope(&doc)?;
-    // Stream is version, caps, libset, then the framed chunk; CRC covers its body.
     let mut r = R::new(&bytes);
-    r.u8().map_err(|e| e.0)?;
-    r.u().map_err(|e| e.0)?;
-    r.u().map_err(|e| e.0)?;
+    crate::skip_stream_header(&mut r).map_err(|e| e.0)?;
     r.u8().map_err(|e| e.0)?;
     let n = r.size().map_err(|e| e.0)?;
     r.raw(n).map(<[u8]>::to_vec).map_err(|e| e.0)

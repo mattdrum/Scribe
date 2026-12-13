@@ -22,7 +22,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "scribe"))
 
-from scribe.format import FILE_MAGIC, ScribeReject, crc16, decode  # noqa: E402
+from scribe.format import FILE_MAGIC, R, ScribeReject, crc16, decode  # noqa: E402
+from scribe.transport import chunkmap  # noqa: E402
 
 SAMPLES = ROOT / "scribe" / "samples"
 
@@ -70,25 +71,23 @@ def file_of(body: bytes) -> bytes:
 
 def chunk_spans(data: bytes):
     """[(start, payload_start, payload_end, end)] of the chunks in a valid file-form vector."""
-    p = len(FILE_MAGIC) + 1
-    for _ in range(2):          # caps, libset
-        while data[p] & 0x80:
-            p += 1
-        p += 1
+    offset = len(FILE_MAGIC)
+    stream = memoryview(data)[offset:]
+    header = chunkmap.header_len(stream)
+    if header is None:
+        raise ValueError("invalid stream header")
+    r = R(data, pos=offset + header)
+    crc_width = 2 if chunkmap.has_crc(stream) else 0
     spans = []
-    while p < len(data):
-        s = p
-        p += 1
-        n = shift = 0
-        while True:
-            b = data[p]
-            p += 1
-            n |= (b & 0x7F) << shift
-            shift += 7
-            if not b & 0x80:
-                break
-        spans.append((s, p, p + n, p + n + 2))
-        p += n + 2
+    while r.more():
+        start = r.p
+        r.u8()
+        size = r.u()
+        payload = r.p
+        r.raw(size)
+        end = r.p
+        r.raw(crc_width)
+        spans.append((start, payload, end, r.p))
     return spans
 
 
@@ -173,12 +172,12 @@ def invalid_vectors():
                       {"strict": {"outcome": "damaged"}, "best_effort": {"outcome": "damaged"}})
     v["empty"] = (b"", "zero bytes", {"strict": {"outcome": "damaged"}, "best_effort": {"outcome": "damaged"}})
     v["magic_only"] = (FILE_MAGIC, "magic and nothing else", {"strict": {"outcome": "damaged"}, "best_effort": {"outcome": "damaged"}})
-    rect = base[len(FILE_MAGIC):]
+    frames = base[sp[0][0]:]
     new_hdr = bytes([1]) + varint(1 << 30) + varint(1)
-    body = bytearray(new_hdr + rect[3:])
+    body = bytearray(new_hdr + frames)
     v["must_understand_cap_bit30"] = (file_of(bytes(body)), "capability bit 30 set: unknown and must-understand (SPEC 3.1.1)",
                                       {"strict": {"outcome": "reject"}, "best_effort": {"outcome": "ok", "chunk_types": "HD", "notices": True}})
-    body = bytearray(bytes([1]) + varint(1 | (1 << 20)) + varint(1) + rect[3:])
+    body = bytearray(bytes([1]) + varint(1 | (1 << 20)) + varint(1) + frames)
     v["ignorable_cap_bit20"] = (file_of(bytes(body)), "capability bit 20 set: unknown but ignorable by position (SPEC 3.1.1)",
                                 {"strict": {"outcome": "ok", "chunk_types": "HD"}, "best_effort": {"outcome": "ok", "chunk_types": "HD"}})
     extra = chunk("Q", b"hello")

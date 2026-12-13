@@ -1,3 +1,4 @@
+import { pickLook } from "./picker-helper.mjs";
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
@@ -9,10 +10,8 @@ test.beforeEach(async ({ page }) => {
     Object.defineProperty(navigator, "canShare", { value: () => false });
   });
   await page.goto("/");
-  const design = page.getByLabel("Card design");
-  await expect(design.locator('option[value="5"]')).toBeAttached();
-  await page.getByRole("button", { name: "Library section: templates" }).click();
-  await design.selectOption("5");
+  await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
+  await pickLook(page, { template: 5 });
 });
 
 async function chooseQr(page) {
@@ -65,6 +64,7 @@ test("File default and one-time QR send the same stamped QSO card, which the sca
   await dialog.getByRole("button", { name: "Close" }).click();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("scribe.station.v1")).send)).toBe("file");
 
+  await page.getByRole("button", { name: "Customize" }).click();
   await page.locator("#menubar summary").getByText("File", { exact: true }).click();
   await page.getByRole("button", { name: "Scan QR code" }).click();
   await expect(page.locator("#name")).toHaveText("qr.sbrd");

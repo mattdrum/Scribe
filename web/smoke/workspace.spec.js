@@ -43,14 +43,14 @@ test("phone workspace exposes modes and keeps an open canvas through gallery, ra
   for (const name of ["Listen", "Send", "Chat"]) {
     await onScreen(page.getByRole("link", {name, exact: true}));
   }
-  for (const name of ["Editor", "Templates", "Custom forms"]) {
+  for (const name of ["Designer", "Templates", "Custom forms"]) {
     await onScreen(page.getByRole("navigation", {name: "Main navigation"}).getByRole("link", {name, exact: true}));
   }
   await page.getByRole("link", {name: "Browse examples", exact: true}).tap();
   await page.locator("#ex-search").fill("pie");
   await page.getByRole("button", {name: /chart pie/i}).tap();
   await expect(page.locator("#viewport svg")).toBeVisible();
-  await page.getByRole("link", {name: "Editor", exact: true}).tap();
+  await page.getByRole("link", {name: "Designer", exact: true}).tap();
   await page.locator("#add-layer").tap();
   await page.getByRole("link", {name: "Radio", exact: true}).tap();
   await expect(page.getByRole("button", {name: "Listen", exact: true})).toBeVisible();
@@ -58,7 +58,7 @@ test("phone workspace exposes modes and keeps an open canvas through gallery, ra
   await expect(page.getByRole("heading", {name: "Conversations"})).toBeVisible();
   await page.getByRole("link", {name: "Templates", exact: true}).tap();
   await expect(page.locator("#template-picture svg")).toBeVisible();
-  await page.getByRole("link", {name: "Editor", exact: true}).tap();
+  await page.getByRole("link", {name: "Designer", exact: true}).tap();
   await expect(page.locator("#layers li")).toHaveCount(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
@@ -74,7 +74,7 @@ test("favorite template restores contact fields, uses current station details an
   await expect(page.locator("#card-status")).toContainText("favorite");
   await page.reload();
   await station(page, "Alex");
-  await page.getByRole("link", {name: "Editor", exact: true}).tap();
+  await page.getByRole("link", {name: "Designer", exact: true}).tap();
   await page.locator("#add-layer").tap();
   await page.getByRole("link", {name:"Workspace", exact:true}).tap();
   await page.locator("#quick-pick").selectOption({label: "Park contact"});
@@ -91,7 +91,7 @@ test("favorite template restores contact fields, uses current station details an
   await page.getByRole("button", {name: "Send bulletin", exact: true}).tap();
   await review.getByRole("button", {name: "Confirm send"}).tap();
   await expect.poll(async () => (await sent(page)).map(c => c.name)).toEqual(["plugin:scribefm|transmit"]);
-  await page.getByRole("link", {name: "Editor", exact: true}).tap();
+  await page.getByRole("link", {name: "Designer", exact: true}).tap();
   await expect(page.locator("#layers li")).toHaveCount(2);
   await page.locator("#send-current").tap();
   await expect(page.locator("#radio-source")).toHaveText("Open document · drawing");

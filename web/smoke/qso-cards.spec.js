@@ -1,3 +1,4 @@
+import { pickLook } from "./picker-helper.mjs";
 import { test, expect, devices } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
@@ -51,7 +52,7 @@ test("station profile prefills callsigns for a new QSO card", async ({page}) => 
   });
   await page.goto("/");
   await page.locator("#qso-library > summary").click();
-  await page.getByLabel("Card design").selectOption("5");
+  await pickLook(page, { template: 5 });
   await expect(page.getByLabel("Your callsign", {exact:true})).toHaveValue("K4TST");
   await expect(page.locator("#radio-call")).toHaveValue("K4TST");
 });
@@ -60,7 +61,7 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
   await page.goto("/");
   await page.locator("#qso-library > summary").click();
   await expect(page.locator("#bytes")).toContainText("bytes");
-  await page.getByLabel("Card design").selectOption("5");
+  await pickLook(page, { template: 5 });
   await expect(page.locator("#tools")).toBeHidden();
   const call = page.getByLabel("Your callsign", {exact:true});
   await call.fill("K2XYZ");
@@ -75,7 +76,7 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
   await page.getByLabel("Date", {exact:true}).fill("2026-12-03");
   await page.getByLabel("Band", {exact:true}).fill("20 m");
   await page.getByLabel("Mode", {exact:true}).fill("SSB");
-  await page.getByLabel("Theme", {exact:true}).selectOption({label:"Sunset gradient"});
+  await pickLook(page, { template: 5, theme: 13, change: true });
   const svg = page.locator("#picture svg.recv");
   await page.getByLabel("Library symbol").selectOption({label:"star"});
   const before = await svg.innerHTML();
@@ -96,16 +97,17 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
   expect(compact.chunks.map(c=>c.type)).toEqual(["H","x","D"]);
   expect(compact.chunks[1].ext_id).toBe(67);
   expect(compact.chunks[2].ops).toContainEqual(["USE",132,[0,0],16]);
-  await page.locator("#new").tap();
   await page.locator("#file").setInputFiles({name:"contact.sbrd",mimeType:"application/octet-stream",buffer:original});
+  await expect(page.locator("#name")).toHaveText("contact.sbrd");
   await expect(call).toHaveValue("K2XYZ");
   await expect(report).toHaveValue("599");
   expect(await save(page)).toEqual(original);
-  await expect(page.getByLabel("Theme",{exact:true})).toHaveValue("13");
   await expect(svg).toBeVisible();
   expect(await svg.innerHTML()).toBe(artwork);
-  await page.getByRole("button", {name:"Edit", exact:true}).tap();
-  await page.getByRole("button",{name:"Open template in editor"}).tap();
+  await page.locator("#change-look").click();
+  await expect(page.locator('[data-theme-id="13"]')).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("dialog", { name: "Choose a card look" }).getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button",{name:"Customize"}).tap();
   await expect(page.locator("#tools")).toBeVisible();
   const expanded = await describe(await save(page));
   expect(expanded.chunks.some(c=>c.ext_id===67)).toBe(false);
@@ -116,19 +118,25 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
 test("every listed QSO layout can be themed, saved and reopened", async ({page}) => {
   await page.goto("/");
   await page.locator("#qso-library > summary").click();
-  const picker = page.getByLabel("Card design");
-  await expect(picker.locator("option")).toHaveCount(27);
   test.setTimeout(180000);
-  await expect(picker.locator("optgroup")).toHaveCount(11);
-  const options = await picker.locator("option").evaluateAll(items => items.map(o => o.value).filter(Boolean));
+  await page.locator("#new-card").click();
+  const tiles = page.locator("[data-family]");
+  await expect(tiles).toHaveCount(11);
+  const options = [];
+  for (const tile of await tiles.all()) {
+    await tile.click();
+    options.push(...await page.locator("[data-template-id]").evaluateAll(items => items.map(b => b.dataset.templateId)));
+  }
+  expect(options).toHaveLength(26);
   for (const id of options) {
-    await picker.selectOption(id);
+    await pickLook(page, { template: id, theme: 13 });
     await page.getByLabel("Your callsign", {exact:true}).fill("TEST" + id);
-    await page.getByLabel("Theme", {exact:true}).selectOption("13");
     const bytes = await save(page);
-    await page.locator("#new").tap();
     await page.locator("#file").setInputFiles({name:"bench.sbrd",mimeType:"application/octet-stream",buffer:bytes});
-    await expect(picker).toHaveValue(id);
+    await expect(page.locator("#name")).toHaveText("bench.sbrd");
+    await page.locator("#change-look").click();
+    await expect(page.locator(`[data-template-id="${id}"]`)).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("dialog", { name: "Choose a card look" }).getByRole("button", { name: "Cancel" }).click();
     await expect(page.getByLabel("Your callsign", {exact:true})).toHaveValue("TEST" + id);
     expect(await save(page)).toEqual(bytes);
   }
@@ -148,7 +156,7 @@ test.describe("first visit", () => {
     await page.goto("/", {waitUntil: "domcontentloaded"});
     await requested;
     await page.locator("#qso-library > summary").click();
-    await page.getByLabel("Card design").selectOption("4");
+    await pickLook(page, { template: 4 });
     const call = page.getByLabel("Your callsign", {exact:true});
     await call.fill("TEST4");
     const displayed = await save(page);
@@ -164,23 +172,23 @@ test.describe("first visit", () => {
 test("search the library and save user-entered multi-contact rows", async ({page}) => {
   await page.goto("/");
   await page.locator("#qso-library > summary").click();
-  const design = page.getByLabel("Card design");
-  await expect(design.locator("option")).toHaveCount(27);
+  await page.locator("#new-card").click();
+  await expect(page.locator("[data-family]")).toHaveCount(11);
   const multi = await page.evaluate(async () => {
     const api = await (await import("/core.js")).loadCore();
     return JSON.parse(api.starter_palette()).templates.find(t => t.slots.includes("qsos"));
   });
   await page.getByLabel("Find a template").fill(multi.label);
-  await expect(design.locator("option")).toHaveCount(2);
-  await design.selectOption(String(multi.id));
+  await expect(page.locator("[data-family]")).toHaveCount(1);
+  await pickLook(page, { template: multi.id });
   await expect(page.locator("#template-cost")).toContainText("Expanded");
   await page.getByRole("button",{name:"Add contact"}).click();
   const row = page.getByRole("group",{name:"Contact 1"});
   for (const [i,value] of ["W1AW","1430","20 m","CW","579","599"].entries())
     await row.locator("input").nth(i).fill(value);
   const bytes = await save(page);
-  await page.locator("#new").click();
   await page.locator("#file").setInputFiles({name:"multi.sbrd",mimeType:"application/octet-stream",buffer:bytes});
+  await expect(page.locator("#name")).toHaveText("multi.sbrd");
   await expect(row.getByLabel("Callsign")).toHaveValue("W1AW");
   await expect(page.getByLabel("Your callsign",{exact:true})).toBeEmpty();
   expect(await save(page)).toEqual(bytes);

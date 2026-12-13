@@ -39,7 +39,7 @@ const commands = {
   "circuit-connect": ["Connect the chosen pins", "Select two different pins"],
   "quill-submit": ["Review the simulated card", "Start replay, select a station and open a valid card"],
   "template-send": ["Review the template before sending", "Complete the template fields"],
-  "make-card": ["Open the template in the editor", "Complete the template fields"],
+  "make-card": ["Open the template in the Designer", "Complete the template fields"],
   "rx-open": ["Open the locally received bulletin", "Receive a complete bulletin first"],
   "quill-last": ["Open the last simulated card", "Simulate a card send first"],
   "quill-start": ["Start the local replay", "Replay is already running"],

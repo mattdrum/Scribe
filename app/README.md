@@ -1,10 +1,10 @@
-# SCRIBE viewer and editor
+# SCRIBE viewer and Designer
 
 <img src="https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/scribe-icon/icon-192.png" alt="SCRIBE logo" width="72" height="72">
 
 [Download the SCRIBE logo source](https://raw.githubusercontent.com/mattdrum/Scribe/79c83d6a1b92f841a87c3afa11e39a86718ee803/docs/media/night-field/identity/scribe-icon/scribe-icon.sbrd).
 
-[Project guide](../docs/wiki/Home.md) · [Quick start](../docs/wiki/Getting-Started.md) · [Editor and export scope](../docs/wiki/Editor.md)
+[Project guide](../docs/wiki/Home.md) · [Quick start](../docs/wiki/Getting-Started.md) · [Designer and export scope](../docs/wiki/Editor.md)
 
 The platform notes below describe development and test builds. They are not a guarantee of feature parity or a release announcement.
 
@@ -64,7 +64,7 @@ iOS is configured only. Signing, the development team, and the Xcode archive are
 
 ## FM bulletin
 
-The editor can send the open document as a VHF/UHF FM bulletin and listen for one. The waveform is Rattlegram; the framing is SPEC section 33. Desktop audio uses the system sound devices. Android uses a small Kotlin plugin (`app/fm-plugin/android`) so the microphone code survives `cargo tauri android init`, which regenerates `gen/android`. A C++ compiler is required (`g++` on Linux). `cargo test` in `app/fm` is the modem, the channel, and the interop check against the Rattlegram harness.
+The Designer can send the open document as a VHF/UHF FM bulletin and listen for one. The waveform is Rattlegram; the framing is SPEC section 33. Desktop audio uses the system sound devices. Android uses a small Kotlin plugin (`app/fm-plugin/android`) so the microphone code survives `cargo tauri android init`, which regenerates `gen/android`. A C++ compiler is required (`g++` on Linux). `cargo test` in `app/fm` is the modem, the channel, and the interop check against the Rattlegram harness.
 
 For a two-handheld test of the native apps or website, see the [pre-alpha FM test steps](fm-browser/README.md).
 

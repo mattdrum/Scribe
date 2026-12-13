@@ -1,3 +1,4 @@
+import { pickLook } from "./picker-helper.mjs";
 import { test, expect } from "@playwright/test";
 
 test.use({ serviceWorkers: "block" });
@@ -16,10 +17,8 @@ test("Send silently marks missing card fields and plays a complete card without 
     };
   });
   await page.goto("/");
-  const design = page.getByLabel("Card design");
-  await expect(design.locator('option[value="5"]')).toBeAttached();
-  await page.getByRole("button", { name: "Library section: templates" }).click();
-  await design.selectOption("5");
+  await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
+  await pickLook(page, { template: 5 });
 
   const contact = page.getByLabel("Contact callsign");
   await contact.fill("W1AW");
@@ -47,7 +46,7 @@ test("Send silently marks missing card fields and plays a complete card without 
 test("a reply card keeps its reply link in the card form and Send outlines its empty contact callsign", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("scribe.station.v1", JSON.stringify({ call: "K4TST" })));
   await page.goto("/");
-  await expect(page.getByLabel("Card design").locator('option[value="5"]')).toBeAttached();
+  await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
   const bytes = await page.evaluate(async () => {
     const api = await import("/pkg/scribe_preview.js");
     await api.default();

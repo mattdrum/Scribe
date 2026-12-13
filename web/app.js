@@ -16,6 +16,7 @@ import { bindSendChoices, bindQrScanner, showCardQr } from "./send-choices.mjs";
 import { stampAuthor } from "./reply-builder.mjs";
 import { emptyRequired, requiredFields } from "./send-check.mjs";
 import { radioControls } from "./radio/receiver.js";
+import { createTemplatePicker } from "./template-picker.mjs";
 import { qsoCards } from "./qso-cards.js";
 import { bindStation, station } from "./station.mjs";
 import { OP_GROUPS, MORE_GROUPS, findEntry } from "./op-inserter.js";
@@ -5575,7 +5576,11 @@ async function openBytes(bytes, name, {autoplay = true} = {}) {
   renderRepeat();
   state.libTabPicked = false;
   suggestLibraryTab();
-  cardForm.restore(state.doc);
+  if (admitted) cardForm.restore(state.doc);
+  if (cardForm.active) {
+    setEditMode(true);
+    showLibrary("templates", { picked: false });
+  }
   if (autoplay) player.autoplay();
   if (!decodeError) setStatus(state.loadNotice);
 }
@@ -5900,8 +5905,9 @@ function bindDockTabs() {
   showDock(state.dockTab || "library-browser");
 }
 function layoutControls() {
-  for (const id of ["qso-library", "sample-library", "card-details"]) $(id).open = !narrow.matches;
-  if (narrow.matches) $("mobile-actions").append($("document-actions"));
+  const filling = document.body.classList.contains("qso-mode");
+  for (const id of ["qso-library", "sample-library", "card-details"]) $(id).open = !narrow.matches || (filling && id === "qso-library");
+  if (narrow.matches && !filling) $("mobile-actions").append($("document-actions"));
   else $("bytes").before($("document-actions"));
 }
 function showTools(enterEditor) {
@@ -6072,16 +6078,19 @@ async function main() {
       return refresh("Applied form data.");
     }
   });
+  function focusCardFields() {
+    showLibrary("templates");
+    const panel = $("qso-library");
+    panel.open = true;
+    const dock = panel.closest("aside.dock");
+    if (dock) dock.scrollTop = Math.max(0, panel.offsetTop - 8);
+    $("qso-form").querySelector("input, select, textarea")?.focus();
+  }
   $("fill-form").onclick = ev => {
     // A templated QSL card's own fields live in the card form, not in an ICS record.
     if (cardForm?.active) {
       ev?.preventDefault?.();
-      showLibrary("templates");
-      const panel = $("qso-library");
-      panel.open = true;
-      const dock = panel.closest("aside.dock");
-      if (dock) dock.scrollTop = Math.max(0, panel.offsetTop - 8);
-      $("qso-form").querySelector("input, select, textarea")?.focus();
+      focusCardFields();
       return;
     }
     openFormEntry();
@@ -6090,9 +6099,26 @@ async function main() {
   circuit = circuitEditor(state, {
     snapshot, refresh, inspectDetail, markTool, drawOverlay, setStatus,
   });
+  const picker = createTemplatePicker(state.api);
+  function pickCard(change = false) {
+    picker.open({
+      current: change ? cardForm.current() : null,
+      async onUse({ layout, theme }) {
+        if (!change) {
+          if (!await confirmReplace()) return;
+          state.unsaved = false;
+        }
+        cardForm.start(layout, theme, change);
+        queueMicrotask(focusCardFields);
+      },
+    });
+  }
+  $("new-card").onclick = $("choose-look").onclick = () => pickCard();
   cardForm = qsoCards(state.api, {
+    changeLook: () => pickCard(true),
+    layoutControls,
     profile: station,
-    availability(ok) { fieldsValid = ok; updateFileActions(); }, blank: newDrawing, async unlock(bytes, name) { await openBytes(bytes, name); showTools(true); }, openSession, currentSession:()=>state.session,
+    availability(ok) { fieldsValid = ok; updateFileActions(); }, async unlock(bytes, name) { await openBytes(bytes, name); showTools(true); }, openSession, currentSession:()=>state.session,
     display(bytes,session) {
       const typing = document.activeElement;
       clearView();
@@ -6111,7 +6137,7 @@ async function main() {
       state.dirty = session.changed;
       $("save-original").disabled=!state.received;
       state.loadNotice = "";
-      $("name").textContent = $("qso-layout").selectedOptions[0].textContent;
+      $("name").textContent = cardForm.label;
       showBytes(bytes);
       $("overlay").replaceChildren();
       updateCommands();
@@ -6162,8 +6188,11 @@ async function main() {
   function sendCard(method) {
     const missing = cardForm.missing();
     if (!radioCall.value.trim()) {
-      $("browser-radio").open = true;
-      showDock("dock-more");
+      if (cardForm.active) $("qso-form").prepend(radioCall.closest("label"));
+      else {
+        $("browser-radio").open = true;
+        showDock("dock-more");
+      }
       missing.unshift(radioCall);
     } else if (missing.length && (!$("qso-library").open || !missing[0].offsetWidth)) {
       showLibrary("templates", { picked: false });

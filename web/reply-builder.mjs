@@ -1,3 +1,4 @@
+import { familyOf } from "./qso-cards.js";
 import { formRecordCodec, formRevision } from "./form-record.mjs";
 import { checkInputSize } from "./receive-input.mjs";
 
@@ -98,10 +99,35 @@ function formReply(api, parent, profile) {
   }
 }
 
-function starterReply(api, spec, sender, profile) {
+function replyLooks(api, parent) {
   const { templates } = JSON.parse(api.starter_palette());
-  const layout = spec ? templates.find(t => t.id === spec.template) :
-    templates.find(t => /^(classic|minimal)-/.test(t.key) && t.slots.includes("call") && t.slots.includes("their_call"));
+  let spec;
+  for (const chunk of parent.chunks) {
+    if (chunk.type !== "x" || chunk.ext_id !== 67) continue;
+    try {
+      spec = JSON.parse(api.starter_read(chunk.data.$hex));
+      break;
+    } catch { /* An unrecognized pack cannot supply a reply template. */ }
+  }
+  const addressed = templates.filter(t => t.slots.includes("call") && t.slots.includes("their_call"));
+  const original = addressed.find(t => t.id === spec?.template);
+  const families = original ? [familyOf(original)] : ["classic", "minimal"];
+  return { spec, original, layouts: addressed.filter(t => families.includes(familyOf(t))) };
+}
+
+export function replyTemplates(api, parentBytes) {
+  return replyLooks(api, JSON.parse(api.decode_json(parentBytes))).layouts.map(t => t.id);
+}
+
+export async function chooseReplyLook({ api, parentBytes, picker, current }) {
+  const allowedIds = replyTemplates(api, parentBytes);
+  if (allowedIds.length <= 1) return allowedIds[0] ?? null;
+  return new Promise(resolve => picker.open({
+    allowedIds, current, onUse: ({ layout }) => resolve(layout.id), onCancel: () => resolve(null),
+  }));
+}
+
+function starterReply(api, layout, spec, sender, profile) {
   if (!layout) throw Error("Reply template is unavailable.");
   const parent = spec?.slots ?? {};
   const values = {
@@ -116,23 +142,15 @@ function starterReply(api, spec, sender, profile) {
   return JSON.parse(api.decode_json(bytes));
 }
 
-export function buildReply(api, parentBytes, info, profile) {
+export function buildReply(api, parentBytes, info, profile, { template } = {}) {
   if (info.error || !info.reply_ref) throw Error(info.error || "Missing parent reply reference.");
   const parent = JSON.parse(api.decode_json(parentBytes));
-  let spec;
-  for (const chunk of parent.chunks) {
-    if (chunk.type !== "x" || chunk.ext_id !== 67) continue;
-    try {
-      spec = JSON.parse(api.starter_read(chunk.data.$hex));
-      break;
-    } catch { /* An unrecognized pack cannot supply a reply template. */ }
-  }
-  // Only designs with both callsign slots can be answered in kind; others get an addressed QSL.
-  const layout = spec && JSON.parse(api.starter_palette()).templates.find(t => t.id === spec.template);
-  const addressed = layout?.slots.includes("call") && layout.slots.includes("their_call");
+  const { spec, original, layouts } = replyLooks(api, parent);
+  const layout = template === undefined ? original ?? layouts[0] : layouts.find(t => t.id === template);
+  if (template !== undefined && !layout) throw Error("Reply template is not valid for this card.");
   const sender = info.sender || spec?.slots?.call;
-  const doc = addressed ? starterReply(api, spec, sender, profile) :
-    (!spec && formReply(api, parent, profile)) || starterReply(api, null, sender, profile);
+  const form = !spec && template === undefined && formReply(api, parent, profile);
+  const doc = form || starterReply(api, layout, original ? spec : null, sender, profile);
   doc.chunks.splice(1, 0, { type: "p", data: { $hex: info.reply_ref } });
   const call = normalizeCall(profile.call);
   if (call) {

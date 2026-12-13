@@ -22,8 +22,8 @@ test("table tool: grid picker, drag to size, type in cells, add rows and columns
   await drag(page, 100, 100, 400, 180);
   await expect(page.locator("#status")).toContainText("Edited");
   await expect(page.locator("#tree")).toContainText("TABLE");
-  // Click a cell of the selected table and type; Tab moves to the next cell.
-  await page.locator("#view").click({ position: { x: 140, y: 120 } });
+  // Double-click a cell of the selected table to edit it (a single click now selects or cycles layers); Tab moves to the next cell.
+  await page.locator("#view").dblclick({ position: { x: 140, y: 120 } });
   const cell = page.locator("#cell-editor");
   await expect(cell).toBeVisible();
   await cell.fill("W1AW");

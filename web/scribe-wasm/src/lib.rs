@@ -465,6 +465,11 @@ pub fn starter_card(spec_json: &str) -> Result<Vec<u8>, JsValue> {
 }
 
 #[wasm_bindgen]
+pub fn unbind_station(raw: &[u8]) -> Result<Vec<u8>, JsValue> {
+    starter::unbind_station(raw).map_err(|e| err(e.to_string()))
+}
+
+#[wasm_bindgen]
 pub fn starter_read(payload: &str) -> Result<String, JsValue> {
     check_hex_size(payload).map_err(err)?;
     starter::read_card(payload).map(|spec| spec.to_string()).map_err(err)

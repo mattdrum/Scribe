@@ -194,13 +194,39 @@ test("a truncated document has no Reply or Received action", async ({ page }) =>
   await expect(page.locator("#received-card")).toBeHidden();
 });
 
-test("Customize opens the received design as a blank unsaved custom card", async ({ page }) => {
+test("Edit scrubs a transport receipt even without a From", async ({page}) => {
+  const bytes = await page.evaluate(async () => {
+    const api = await (await import("/core.js")).loadCore();
+    const doc = JSON.parse(api.blank(320, 240));
+    doc.msg = {subject: "Carried subject"};
+    doc.chunks.push({type:"r", ops:[["VCARD", [[19,"W1AW"]]]]});
+    doc.caps |= 32;
+    const bytes = api.encode(JSON.stringify(doc));
+    const {openBytes} = await import(document.querySelector('script[src*="app.js"]').src);
+    await openBytes(bytes, "bulletin", {receivedViaTransport: true});
+    return [...bytes];
+  });
+  await page.locator("#mode").click();
+  const next = page.waitForEvent("download");
+  await page.locator("#save").click();
+  const saved = await readFile(await (await next).path());
+  const edited = await page.evaluate(async bytes => {
+    const api = await (await import("/core.js")).loadCore();
+    return JSON.parse(api.decode_json(Uint8Array.from(bytes)));
+  }, [...saved]);
+  expect(edited.msg).toBeUndefined();
+  expect(edited.chunks.some(c => c.type === "r")).toBe(false);
+  expect([...saved]).not.toEqual(bytes);
+});
+
+test("Customize opens the received design as an unsaved design and keeps its signed original", async ({ page }) => {
   const parent = await page.evaluate(async () => {
     const api = await (await import("/core.js")).loadCore();
     const card = api.starter_card(JSON.stringify({ template: 2, theme: 7, slots: {
       call: "W1AW", their_call: "K2XYZ", grid: "FN31pr", rst_s: "59", greeting: "Field contact",
     } }));
     const doc = JSON.parse(api.decode_json(card));
+    doc.msg = {from:"W1AW", subject:"Carried subject"};
     doc.caps |= 32 | 1024 | 16384;
     doc.chunks.splice(1, 0, { type: "p", data: { $hex: "0001020304" } });
     doc.chunks.push({ type: "r", ops: [
@@ -211,9 +237,16 @@ test("Customize opens the received design as a blank unsaved custom card", async
   });
   await openFile(page, parent);
   await page.locator("#customize").click();
+  const warning = page.getByRole("dialog", {name: "Edit a signed document?"});
+  await warning.getByRole("button", {name: "Cancel"}).click();
+  await expect(page.getByLabel("Your callsign", {exact:true})).toHaveValue("W1AW");
+  await page.locator("#customize").click();
+  await warning.getByRole("button", {name: "Confirm unsigned edit"}).click();
   await expect(page.locator("#tools")).toBeVisible();
   await expect(page.locator("#reply-card")).toBeHidden();
-  await expect(page.locator("#save-original")).toBeDisabled();
+  const original = page.waitForEvent("download");
+  await page.locator("#save-original").click();
+  expect(await readFile(await (await original).path())).toEqual(Buffer.from(parent));
   await page.locator("#new").click();
   await page.locator("#replace-cancel").click();
   const download = page.waitForEvent("download");
@@ -222,12 +255,13 @@ test("Customize opens the received design as a blank unsaved custom card", async
   const result = await page.evaluate(async bytes => {
     const api = await (await import("/core.js")).loadCore();
     const decode = b => JSON.parse(api.decode_json(b)).chunks;
-    const chunks = decode(Uint8Array.from(bytes));
-    const blank = decode(api.starter_card(JSON.stringify({ template: 2, theme: 7, slots: {}, by_ref: false })));
-    return { layoutMatches: JSON.stringify(chunks.filter(c => c.type !== "r")) === JSON.stringify(blank),
+    const doc = JSON.parse(api.decode_json(Uint8Array.from(bytes)));
+    const chunks = doc.chunks;
+    const blank = decode(api.starter_card(JSON.stringify({ template: 2, theme: 7, slots: {rst_s:"59", greeting:"Field contact"}, by_ref: false })));
+    return { header: doc.msg ?? null, layoutMatches: JSON.stringify(chunks.filter(c => c.type !== "r")) === JSON.stringify(blank),
       records: chunks.filter(c => c.type === "r").flatMap(c => c.ops) };
   }, [...saved]);
-  expect(result).toEqual({ layoutMatches: true, records: [] });
+  expect(result).toEqual({ header:null, layoutMatches: true, records: [] });
 });
 
 test("Reply asks before replacing edits to the parent", async ({ page }) => {

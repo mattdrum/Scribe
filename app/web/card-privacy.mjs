@@ -1,3 +1,6 @@
+import { fillDesignSlots } from "./station.mjs";
+import { formRecordCodec, formRevision, fromHex, hex } from "./form-record.mjs";
+
 // VCARD's wire keys include the value type bit.
 const NOTE = 17, CALL = 19, GRID = 20;
 
@@ -43,4 +46,68 @@ export function cleanAirContent(doc, call) {
     chunk.ops = clean(chunk.ops);
     return chunk.type !== "r" || chunk.ops.length > 0;
   });
+}
+
+const formRoles = new Set(["to", "from", "call", "subject", "date", "time", "station",
+  "operator_call", "operator_name", "name", "signature", "prepared_call", "prepared_name",
+  "prepared_signature", "approved_name", "approved_signature", "replied_name", "replied_signature",
+  "replied_datetime", "prepared_datetime", "precedence", "place", "time_filed", "who",
+  "where", "latlon", "location", "location_other", "prepared_position", "replied_position", "approved_position",
+  "address", "city", "phone", "email", "received_from", "received_at", "sent_to", "sent_at"]);
+
+export function foreignCard(doc, received, call = "") {
+  const from = doc.msg?.from?.trim().toUpperCase();
+  return received || Boolean(from && from !== call.trim().toUpperCase());
+}
+
+export function blankTemplateSlots(doc, codec) {
+  for (const chunk of doc.chunks) {
+    if (chunk.type === "x" && chunk.ext_id === 67)
+      chunk.data.$hex = hex(codec.unbindStation(fromHex(chunk.data.$hex)));
+  }
+}
+
+// Work on a decoded copy. Keep all user-drawn text, map geometry and unbound answers.
+export function scrubDesign(doc, codec) {
+  delete doc.msg;
+  doc.caps = Number(BigInt(doc.caps) & ~(1024n | 16384n)); // SIG/HASH and REF
+  blankTemplateSlots(doc, codec);
+  function scrubOps(ops, cardRecords) {
+    return ops.filter(op => {
+      if (["REF", "SIG", "HASH", "META", "VCARD"].includes(op[0])) return false;
+      if (cardRecords && ["GRID", "GEO"].includes(op[0])) return false;
+      if (["SYMDEF", "PATTERN", "REPEAT"].includes(op[0]))
+        op[op.length - 1] = scrubOps(op.at(-1), false);
+      return true;
+    });
+  }
+  if (doc.canvas?.ops) doc.canvas.ops = scrubOps(doc.canvas.ops, false);
+  const form = formRecordCodec(codec.formInfo);
+  doc.chunks = doc.chunks.filter(chunk => {
+    if (chunk.type === "p") return false;
+    if (formRevision(chunk) === 1) {
+      const record = form.read(chunk);
+      if (record.schema) {
+        const roles = new Set(record.schema.fields.filter(f => formRoles.has(f.key)).map(f => f.id));
+        const answers = new Map(record.meta.fields.filter(f => !roles.has(f.id)).map(f => [f.id, f.value]));
+        if (answers.size !== record.meta.fields.length) chunk.data = form.write(record, answers).data;
+      }
+    }
+    if (chunk.ops) chunk.ops = scrubOps(chunk.ops, chunk.type === "r");
+    return chunk.type !== "r" || chunk.ops.length > 0;
+  });
+}
+
+// A compact local design still has semantic slots. Fill a send copy and leave the stored bytes alone.
+export function fillDesign(doc, profile, codec) {
+  if (!profile || doc.msg?.from || doc.msg?.to?.length) return;
+  for (const chunk of doc.chunks) {
+    if (chunk.type !== "x" || chunk.ext_id !== 67) continue;
+    const spec = codec.readStarter(chunk.data.$hex);
+    if (!spec) continue;
+    const slots = fillDesignSlots(spec.slots, profile);
+    if (Object.keys(slots).length === Object.keys(spec.slots).length) continue;
+    const filled = codec.decode(codec.cardOf({ ...spec, slots, by_ref: true }));
+    chunk.data = filled.chunks.find(c => c.type === "x" && c.ext_id === 67).data;
+  }
 }

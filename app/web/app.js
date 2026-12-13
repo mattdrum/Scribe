@@ -458,13 +458,13 @@ function fit() {
   applyPan();
 }
 
-async function openBytes(bytes, name, extra, { transferComplete = false, example = null, navigate = true, responseToken = null, autoplay = true, meta } = {}) {
+async function openBytes(bytes, name, extra, { transferComplete = false, example = null, navigate = true, responseToken = null, autoplay = true, meta, receivedViaTransport = false } = {}) {
   checkInputSize(bytes.byteLength, inputLimit());
   if (extra) checkInputSize(extra.byteLength, inputLimit());
   player.reset();
   const view = viewOf(bytes, 0, 0, extra);
   preparedCard = null;
-  current = { bytes, meta, extra: extra || null, name, view, page: 0, transferComplete, example, responseToken };
+  current = { bytes, meta, extra: extra || null, name, view, page: 0, transferComplete, example, responseToken, receivedViaTransport };
   $("file-save-result").textContent = "";
   if (navigate) enterDocument(example);
   show(current.view, bytes);
@@ -561,7 +561,7 @@ async function scan() {
     const bytes = await scanQrCamera($("video"), session.signal);
     if (bytes && camera === session) {
       checkInputSize(bytes.length, inputLimit());
-      await openBytes(bytes, "qr", null, { transferComplete: true });
+      await openBytes(bytes, "qr", null, { transferComplete: true, receivedViaTransport: true });
     }
   } catch (error) {
     if (camera === session) showOpenError(error);
@@ -623,7 +623,7 @@ $("paste").onclick = async () => {
   const text = prompt("Paste base64 of a .sbrd file");
   if (!text || !canReplace()) return;
   try {
-    await openBytes(readBase64Bytes(text, inputLimit()), "pasted", null, { transferComplete: true });
+    await openBytes(readBase64Bytes(text, inputLimit()), "pasted", null, { transferComplete: true, receivedViaTransport: true });
   } catch (err) { showOpenError(err); }
 };
 $("scan").onclick = () => {
@@ -633,7 +633,7 @@ $("camclose").onclick = closeCam;
 $("reset-view").onclick = async () => {
   if (!current || $("reset-view").hidden) return;
   const {name, extra, transferComplete, example, responseToken} = current;
-  await openBytes(editor.originalBytes(), name, extra, {transferComplete, example, responseToken, meta: current.meta, navigate:false, autoplay:false});
+  await openBytes(editor.originalBytes(), name, extra, {transferComplete, example, responseToken, meta: current.meta, receivedViaTransport:current.receivedViaTransport, navigate:false, autoplay:false});
 };
 $("png").onclick = () => {
   const svg = svgEl(); if (!svg || !current) return;
@@ -677,7 +677,7 @@ async function saveDocument(original=false) {
   const button = $("save"), result = $("file-save-result");
   if (button.disabled) return;
   try {
-    const bytes = original ? editor.originalBytes() : editor.fileBytes();
+    const bytes = original ? editor.originalBytes() : editor.saveBytes();
     if (!bytes || !current) return;
     const name = (original ? "original-" : "") + ((current && current.name) || "scribe").replace(/\.sbrd$/i, "") + ".sbrd";
     button.disabled = true;
@@ -781,6 +781,15 @@ editor.bind({
     showDestination("radio");
     startDocumentReview();
   },
+  readStarter(hex) {
+    if (hex.length > inputLimit()) return null;
+    return JSON.parse(new TextDecoder().decode(pull(core.scribe_starter_read(push(new TextEncoder().encode(hex))))));
+  },
+  unbindStation(raw) {
+    const bytes = pull(core.scribe_unbind_station(push(raw)));
+    if (new TextDecoder().decode(bytes.subarray(0, 4)) === "ERR:") throw Error("Invalid template reference");
+    return bytes;
+  },
   transmittingCall, encodeForAir: doc => writeDocument(doc, core.scribe_encode_for_air),
   ready: () => Boolean(core), docOf, refsOf, encode, frameTable, patchFrame, formInfo:raw=>JSON.parse(new TextDecoder().decode(pull(core.scribe_form_info(push(raw))))), editAdmitted:bytes=>Boolean(core.scribe_edit_admitted(push(bytes))), dimMove, cardOf, installRegion, viewOf, show, applyPan, download, writeDocumentFile, enterDocument, canReplace,
 });
@@ -831,7 +840,7 @@ $("stage").addEventListener("wheel", e => {
 // FM receivers call this only when their bulletin assembler emits a whole document.
 async function openReceivedBulletin(bytes, name) {
   if (!canReplace()) return false;
-  await openBytes(bytes, name, null, { transferComplete: true });
+  await openBytes(bytes, name, null, { transferComplete: true, receivedViaTransport: true });
   return true;
 }
 

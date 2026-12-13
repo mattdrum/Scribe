@@ -13,6 +13,9 @@ import {
   frame,
 } from "./shared-editor-fixtures.js";
 
+import { newDrawingDoc } from "../../app/web/editor-model.mjs";
+import { formRecordCodec } from "../../app/web/form-record.mjs";
+
 const fileMagic = Buffer.from("89534352420d0a1a", "hex");
 const encode = doc => Buffer.from(core.encode(JSON.stringify(doc)));
 const compressed = Buffer.concat([fileMagic, Buffer.from(
@@ -123,6 +126,54 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
       expectGrammar2(reopened);
       expect(decode(reopened).chunks[0].cmode).toBe(1);
       expect(reopened).toEqual(compressed);
+    });
+
+    for (const from of ["W1AW", "K2XYZ", undefined]) {
+      test("Edit ownership for disk card from " + (from ?? "unknown"), async ({page}) => {
+        await page.evaluate(() => localStorage.setItem("scribe.station.v1", JSON.stringify({ call: "k2xyz" })));
+        const doc = newDrawingDoc();
+        doc.msg = { subject: "Carried subject", to: [{call:"K2XYZ"}], loc: {grid:"FN31pr"}, ...(from && {from}) };
+        doc.caps |= 32 | 16384 | 262144;
+        const art = [["TEXT", [10, 30], "W1AW on the air"]];
+        doc.chunks[0].ops = art;
+        const codec = formRecordCodec(raw => JSON.parse(core.form_info(raw)));
+        const form = codec.create(1);
+        doc.chunks.push(codec.write(form, new Map([[2, "K2XYZ"], [3, "W1AW"], [7, "Keep the message"]])),
+          {type:"p", data:{$hex:"0001020304"}},
+          {type:"r", ops:[["GRID", 123, 6], ["GEO", 0, 10, 15, []], ["VCARD", [[19, "W1AW"]]],
+            ["META", [[1, "Carried title"]]]]});
+        const original = encode(doc);
+        await open(page, original, "design.sbrd");
+        expect(await saved(page)).toEqual(original);
+        await editMode(page);
+        const bytes = await saved(page);
+        if (from !== "W1AW") { expect(bytes).toEqual(original); return; }
+        const edited = decode(bytes);
+        expect(edited.msg).toBeUndefined();
+        expect(edited.chunks.map(c => c.type)).toEqual(["D", "x"]);
+        expect(edited.chunks[0].ops).toEqual(art);
+        expect(codec.read(edited.chunks[1]).meta.fields.map(f => [f.id, f.value])).toEqual([[7, "Keep the message"]]);
+        expect(await saved(page, "#save-original")).toEqual(original);
+      });
+    }
+
+    test("a blank stored reference fills from My station on Send while Save keeps the design", async ({page}) => {
+      await page.evaluate(() => {
+        localStorage.setItem("scribe.station.v1", JSON.stringify({call:"K2XYZ", name:"Rowan", grid:"FN31pr", send:"file"}));
+        Object.defineProperty(navigator, "canShare", {value: () => false});
+      });
+      const doc = decode(core.starter_card(JSON.stringify({template: 2, slots:{greeting:"Field contact"}})));
+      // An ordinary custom layer makes this a drawing as well as a bound starter.
+      doc.chunks.unshift({type:"D", pass:0, ops:[["TEXT", [10, 30], "Club artwork"]]});
+      const design = encode(doc);
+      await open(page, design, "local-design.sbrd");
+      expect(await saved(page)).toEqual(design);
+      const air = decode(await saved(page, bundled ? "#share" : "#export"));
+      const slots = JSON.parse(core.starter_read(air.chunks.find(c => c.ext_id === 67).data.$hex)).slots;
+      expect(air.msg.from).toBe("K2XYZ");
+      expect(slots).toMatchObject({name:"Rowan", grid:"FN31pr"});
+      expect(air.chunks[0].ops).toContainEqual(["TEXT", [10, 30], "Club artwork"]);
+      expect(await saved(page)).toEqual(design);
     });
 
     if (!bundled) test("Save as new writes an edited alpha copy as grammar 2", async ({page}) => {

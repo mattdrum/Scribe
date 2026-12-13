@@ -1,4 +1,4 @@
-import { cleanAirContent } from "./card-privacy.mjs";
+import { blankTemplateSlots, cleanAirContent, fillDesign, foreignCard, scrubDesign } from "./card-privacy.mjs";
 import { libraryMeta, splitMetadata } from "./card-metadata.mjs";
 import { formRevision, revisionNotice } from "./form-record.mjs";
 // Shared wire-document transaction used by Pages and the packaged browser, desktop and Android shells.
@@ -271,6 +271,7 @@ export class DocumentSession {
   #originalDesign;
   #originalSigned;
   #originalMeta;
+  #scrubbed = false;
   #past = [];
   #future = [];
 
@@ -301,26 +302,32 @@ export class DocumentSession {
     return { ...this.#entry.meta };
   }
   // Local design saves keep library metadata in the companion.
-  designBytes() {
+  designBytes({ blankStation = false } = {}) {
     const entry = this.#entry;
+    if (blankStation && !this.signed && entry.design.chunks.some(c => c.type === "x" && c.ext_id === 67)) {
+      const draft = this.model;
+      blankTemplateSlots(draft, this.#codec);
+      if (!this.matches(draft)) return rewrite(this.#codec, entry, draft);
+    }
     if (entry.design === entry.doc || this.#originalSigned) return this.encode();
     entry.designBytes ??= rewrite(this.#codec, entry, clone(entry.design));
     return entry.designBytes.slice();
   }
   // Cache by transaction and transmitting call. A changed field, undo or new receipt
   // selects its own entry. Transport code only reads the returned snapshot.
-  airBytes(call = "") {
+  airBytes(call = "", profile) {
     const entry = this.#entry;
     call = call.trim().toUpperCase();
-    if (entry.air?.call === call) return entry.air.bytes;
+    const binding = profile ? JSON.stringify([profile.call, profile.name, profile.qth, profile.grid]) : "";
+    if (entry.air?.call === call && entry.air.binding === binding) return entry.air.bytes;
     let bytes = null;
-    try { bytes = this.#airSnapshot(call); }
+    try { bytes = this.#airSnapshot(call, profile); }
     catch { /* An unencodable derivative cannot be transmitted. Exact save remains available. */ }
-    entry.air = { call, bytes };
+    entry.air = { call, binding, bytes };
     return bytes;
   }
 
-  #airSnapshot(call) {
+  #airSnapshot(call, profile) {
     const entry = this.#entry;
     if (this.signed) {
       // A retained integrity record on an edited receipt no longer covers its content.
@@ -328,6 +335,7 @@ export class DocumentSession {
     }
     if (!this.#codec.complete(entry.bytes)) return null;
     const draft = this.model;
+    fillDesign(draft, profile, this.#codec);
     cleanAirContent(draft, call);
     draft.form = "file"; // FM removes the file envelope when building its frames.
     // The alpha frame writer below needs the original T/F bindings to patch
@@ -390,6 +398,24 @@ export class DocumentSession {
     return this.#entry.bytes !== this.#original || !same(this.#entry.meta, this.#originalMeta);
   }
 
+  get scrubbed() { return this.#scrubbed; }
+
+  needsScrub(received, call) {
+    return !this.#scrubbed && foreignCard(this.#entry.design, received, call);
+  }
+
+  // Start an editable derivative. The original remains available, outside its undo history.
+  startDesign(proposed, { scrub, confirmEdit }) {
+    if (scrub) scrubDesign(proposed, this.#codec);
+    const applied = this.update(proposed, { scrub, confirmEdit, selection: null });
+    if (applied && scrub) {
+      this.#scrubbed = true;
+      this.#past = [];
+      this.#future = [];
+    }
+    return applied;
+  }
+
   command(change, confirmEdit) {
     const draft = this.model,
       target = resolve(draft, this.selection);
@@ -418,12 +444,12 @@ export class DocumentSession {
     proposed,
     {
       confirmEdit = (message) => globalThis.confirm(message),
-      prepare,
+      prepare, scrub = false,
       selection = this.selection,
     } = {},
   ) {
     const old = this.#entry;
-    if (this.matches(proposed)) return false;
+    if (!scrub && this.matches(proposed)) return false;
     if (
       old.doc.reject ||
       old.doc.undecodable?.length ||
@@ -434,7 +460,7 @@ export class DocumentSession {
         "This receipt can be saved intact but cannot be edited safely.",
       );
     const { design: draft, meta: inserted } = splitMetadata(clone(proposed));
-    const meta = { ...old.meta, ...inserted };
+    const meta = scrub ? {} : { ...old.meta, ...inserted };
     if (this.signed) {
       if (confirmEdit(signatureWarning) !== true) return false;
       for (const c of draft.chunks)
@@ -442,7 +468,7 @@ export class DocumentSession {
           c.ops = c.ops.filter((op) => op[0] !== "SIG" && op[0] !== "HASH");
     }
     prepare?.(draft);
-    const restored = same(content(draft), content(this.#originalDesign)) && same(meta, this.#originalMeta);
+    const restored = !scrub && !this.#scrubbed && same(content(draft), content(this.#originalDesign)) && same(meta, this.#originalMeta);
     const bytes = restored ? this.#original : rewrite(this.#codec, old, draft);
     const doc = restored ? this.#originalDesign : decode(this.#codec, bytes);
     if (doc.reject || !same(content(doc), content(draft))) {

@@ -607,6 +607,43 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     Ok(reference)
 }
 
+/// Remove station/contact bindings from a design without expanding its artwork.
+pub fn unbind_station(raw: &[u8]) -> Result<Vec<u8>, ReadError> {
+    if raw.len() > crate::fuel::MAX_INPUT_BYTES { return Err(ReadError("template reference exceeds the SCRIBE receive limit".into())); }
+    let _request = crate::fuel::Scope::enter();
+    if !crate::fuel::charge(raw.len()) { return Err(ReadError(crate::fuel::EXHAUSTED.into())); }
+    let mut r = R::new(raw);
+    let (flags, _) = read_ref_header(&mut r)?;
+    // Frozen slot-registry-v1 station, address, location and contact identifiers.
+    let station_slot = |id: u64| matches!(id, 1..=4 | 12..=14 | 21 | 29 | 30 | 34 | 41 | 46 | 47
+        | 49..=61 | 74..=76 | 96 | 111 | 113..=115 | 122..=124 | 126..=128 | 140 | 144 | 188 | 189 | 191);
+    let mut out = W::new();
+    out.raw(raw.get(..r.p).ok_or(ReadError("invalid template header".into()))?);
+    if flags & 8 != 0 {
+        let block = crate::short_slots::decode_list(&mut r)?;
+        let mut fields = keyed_slots::decode(&mut R::new(&block))?;
+        if !fields.iter().any(|field| station_slot(field.slot_id)) { return Ok(raw.to_vec()); }
+        fields.retain(|field| !station_slot(field.slot_id));
+        let block = keyed_slots::encode(&fields)?;
+        out.raw(&crate::short_slots::smallest(&block).unwrap_or_else(|_| crate::short_slots::keyed_count(block)));
+    } else {
+        let mut kept = Vec::new();
+        for _ in 0..r.u()? {
+            let start = r.p;
+            let id = r.u8()?;
+            let slot = slot_of(id).ok_or(ReadError("unknown legacy template slot".into()))?;
+            dec_value(&mut r, slot.typ, false)?;
+            if !station_slot(u64::from(id)) {
+                kept.push(raw.get(start..r.p).ok_or(ReadError("invalid template slot".into()))?);
+            }
+        }
+        out.u(kept.len() as u64);
+        for field in kept { out.raw(field); }
+    }
+    if r.more() { return Err(ReadError("trailing template slot data".into())); }
+    Ok(out.b)
+}
+
 // T1 is fixed by slot name. Non-callsign To entries contribute no binding.
 fn header_calls(msg: &Value) -> impl Iterator<Item = (u64, &'static str, &str)> + Clone {
     let contact = msg["to"].as_array().and_then(|to| to.iter().find_map(|v| v["call"].as_str()));
@@ -1704,6 +1741,30 @@ mod receiver_tests {
             };
             assert_eq!((alias, theme, title), expected, "{}", case["name"]);
         }
+    }
+
+    #[test]
+    fn design_unbinds_duplicate_identity_slots_and_preserves_unknown_fields() {
+        let _scope = crate::fuel::Scope::enter();
+        let fields = [
+            Field { slot_id: 1, value: WireValue::Bytes(b"W1AW") },
+            Field { slot_id: 2000, value: WireValue::Bytes(b"opaque") },
+            Field { slot_id: 1, value: WireValue::Bytes(b"K2XYZ") },
+        ];
+        let mut raw = vec![8, 2];
+        raw.extend(crate::short_slots::keyed_count(keyed_slots::encode(&fields).unwrap()));
+        let scrubbed = unbind_station(&raw).unwrap();
+        let mut reader = R::new(&scrubbed);
+        let (_, header) = read_ref_header(&mut reader).unwrap();
+        assert_eq!(header.template, 2);
+        let ordinary = crate::short_slots::decode_list(&mut reader).unwrap();
+        let kept = keyed_slots::decode(&mut R::new(&ordinary)).unwrap();
+        assert_eq!(kept, [Field { slot_id: 2000, value: WireValue::Bytes(b"opaque") }]);
+        assert_eq!(unbind_station(&scrubbed).unwrap(), scrubbed);
+
+        // Legacy slot list with a literal callsign followed by a band enum.
+        let legacy = [0, 2, 2, 1, 8, b'W', b'1', b'A', b'W', 7, 5];
+        assert_eq!(unbind_station(&legacy).unwrap(), [0, 2, 1, 7, 5]);
     }
 
     #[test]

@@ -276,6 +276,22 @@ pub extern "C" fn scribe_edit_frame(n: usize, split: usize) -> *const u8 {
     finish_out(&result.unwrap_or_else(|e|format!("ERR:{e}").into_bytes()))
 }
 
+#[no_mangle]
+pub extern "C" fn scribe_starter_read(n: usize) -> *const u8 {
+    let input = INPUT.lock().unwrap();
+    let spec = input_buffer(&input, n).and_then(|data| std::str::from_utf8(data).ok())
+        .and_then(|payload| starter::read_card(payload).ok());
+    finish_out(&serde_json::to_vec(&spec).unwrap_or_default())
+}
+
+#[no_mangle]
+pub extern "C" fn scribe_unbind_station(n: usize) -> *const u8 {
+    let input = INPUT.lock().unwrap();
+    let result = input_buffer(&input, n).ok_or_else(|| INPUT_MISMATCH.to_string())
+        .and_then(|raw| starter::unbind_station(raw).map_err(|e| e.to_string()));
+    finish_out(&result.unwrap_or_else(|e| format!("ERR:{e}").into_bytes()))
+}
+
 /// Build a starter card from JSON in `scribe_in`: `{template, theme, overrides, slots, by_ref}`.
 #[no_mangle]
 pub extern "C" fn scribe_card(n: usize) -> *const u8 {

@@ -1,3 +1,4 @@
+import { designSlots } from "./station.mjs";
 import { libraryMeta } from "./card-metadata.mjs";
 import { FILE_CAP } from "./custom-form-model.mjs";
 
@@ -29,5 +30,13 @@ export function savedSetups() {
     !row || typeof row.id !== "string" || typeof row.name !== "string" || !row.spec?.slots)) {
     throw Error("The saved template setups could not be read.");
   }
+  let migrated = false;
+  for (const {spec} of rows) {
+    const slots = designSlots(spec.slots);
+    if (Object.keys(slots).length === Object.keys(spec.slots).length) continue;
+    spec.slots = slots;
+    migrated = true;
+  }
+  if (migrated) localStorage.setItem(PRESETS, JSON.stringify(rows));
   return rows.map(row => ({...row, meta: libraryMeta(row.meta)}));
 }

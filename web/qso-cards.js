@@ -1,5 +1,6 @@
 import { airtime, LIB2, declareSymbolLibrary, objectOps } from "./model.js";
 import { emptyRequired, requiredFields } from "./send-check.mjs";
+import { designSlots, fillDesignSlots } from "./station.mjs";
 import { signatureWarning } from "./document-session.mjs";
 
 export const families = {classic:"Classic QSL", minimal:"Minimal QSL", contest:"Contest", pota:"Parks on the Air",
@@ -29,7 +30,7 @@ const contactFields = ["Callsign", "UTC", "Band", "Mode", "Sent", "Received"];
 
 // These layouts already ship in starter pack 1. A card carries its reference,
 // field values, and any ordinary drawing chunks the operator adds above it.
-export function qsoCards(api, { display, unlock, received, changeLook, layoutControls, openSession, currentSession, availability, profile, outgoingCall }) {
+export function qsoCards(api, { display, unlock, changeLook, layoutControls, openSession, currentSession, availability, profile, designProfile, outgoingCall }) {
   const palette = JSON.parse(api.starter_palette());
   const layouts = palette.templates;
   const form = document.getElementById("qso-form");
@@ -37,8 +38,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
   const unlockButton = document.getElementById("customize");
   document.getElementById("change-look").onclick = changeLook;
   unlockButton.onclick = () => {
-    if (received()) unlock(make(true, { blank: true }), "Custom card", true);
-    else if (update()) unlock(make(true), layout.label);
+    unlock(make(true, { design: true }), layout.label);
   };
   const fields = new Map();
   let session, layout, spec, additions, kept, libraryHeader, libraryMeta, pending, message, placeButton, removeButton;
@@ -48,7 +48,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
     if (!spec || !expandedSession) return;
     const call = outgoingCall();
     const describe = bytes => bytes ? bytes.length + " bytes · " + airtime(bytes.length).seconds.toFixed(2) + " s" : "—";
-    cost.textContent = "By reference " + describe(session.airBytes(call)) + " / Expanded " + describe(expandedSession.airBytes(call));
+    cost.textContent = "By reference " + describe(session.airBytes(call, designProfile())) + " / Expanded " + describe(expandedSession.airBytes(call));
   }
   function costs() {
     expandedSession = openSession(make(true));
@@ -114,10 +114,10 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
     fields.clear();
     valid(true);
   }
-  function make(expanded, { apply = false, blank = false } = {}) {
+  function make(expanded, { apply = false, design = false, approved = false } = {}) {
     // A blank DATE or UTC cell shows the current UTC date and time.
-    const slots = blank ? {} : { ...spec.slots };
-    if (!blank) {
+    const slots = design ? designSlots(spec.slots) : { ...spec.slots };
+    if (!design) {
       const now = new Date().toISOString();
       if (layout.slots.includes("date") && !slots.date) slots.date = now.slice(0, 10);
       if (layout.slots.includes("utc") && !slots.utc) slots.utc = now.slice(11, 16).replace(":", "");
@@ -125,37 +125,31 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
     const bytes = api.starter_card(JSON.stringify({...spec, slots, by_ref: !expanded}));
     const doc = JSON.parse(api.decode_json(bytes));
     if (libraryHeader) Object.assign(doc, structuredClone(libraryHeader));
-    // An expanded starter supplies its own palette. A compact card can carry a received palette.
-    if (kept.palette && !doc.canvas.ops.length) doc.canvas.ops = structuredClone(kept.palette);
-    // Edits to a filled card keep its reply link and author.
-    doc.caps |= kept.caps;
+    // The outer canvas can also define colors used by the author's added artwork.
+    if (kept.palette?.length) doc.canvas.ops.push(...structuredClone(kept.palette));
+    doc.caps = Number(BigInt(doc.caps) | BigInt(kept.caps));
     doc.chunks.unshift(...structuredClone(kept.before));
     for (const chunk of additions) {
       for (const op of chunk.ops) if (op[0] === "USE") declareSymbolLibrary(doc, op[1]);
       doc.chunks.push(chunk);
     }
     doc.chunks.push(...structuredClone(kept.after));
-    if (blank) doc.caps &= ~(1024 | 16384 | 131072); // SIG/HASH, REF and starter reference
-    if (kept.msg && !blank) doc.msg = structuredClone(kept.msg);
+    if (design) doc.caps = Number(BigInt(doc.caps) & ~131072n);
+    if (kept.msg) doc.msg = structuredClone(kept.msg);
+    if (design) return doc;
     doc.chunks = doc.chunks.filter(c => {
-      if (c.type === "p") return !blank;
       if (c.type !== "r") return true;
-      c.ops = c.ops.filter(op => {
-        if (op[0] === "VCARD") return !blank;
-        if (op[0] !== "META") return false; // SIG and HASH cover the received bytes.
-        if (blank) op[1] = op[1].filter(([key]) => key !== 3);
-        return op[1].length > 0;
-      });
+      c.ops = c.ops.filter(op => op[0] !== "SIG" && op[0] !== "HASH");
       return c.ops.length > 0;
     });
     const target = session ??= openSession(bytes, libraryMeta);
     if(!apply)return target.preview(doc);
     let declined = false;
-    target.update(doc, { confirmEdit: message => { const ok = globalThis.confirm(message) === true; declined = !ok; return ok; } });
+    target.update(doc, { confirmEdit: message => { const ok = approved || globalThis.confirm(message) === true; declined = !ok; return ok; } });
     if (declined) throw Object.assign(Error("Edit canceled."), { declined: true });
     return target.encode();
   }
-  function update() {
+  function update(approved = false) {
     const previous = structuredClone(spec.slots);
     try {
       for (const [name, input] of fields) {
@@ -163,7 +157,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
         if (input.value.trim()) spec.slots[name] = input.value.trim();
         else delete spec.slots[name];
       }
-      const compact = make(false, { apply: true });
+      const compact = make(false, { apply: true, approved: approved === true });
       costs();
       display(compact,session);
       message.textContent = "";
@@ -186,10 +180,10 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
       return false;
     }
   }
-  function choose(design, { restored, doc, theme, carriedSlots, carriedRecords, meta } = {}) {
+  function choose(design, { restored, doc, theme, carriedSlots, carriedRecords, meta, previousSession } = {}) {
     close();
     layout = design;
-    session = restored ? currentSession() : null;
+    session = restored ? currentSession() : previousSession;
     libraryMeta = meta;
 
     document.body.classList.add("qso-mode");
@@ -199,7 +193,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
     if (!restored) {
       setTheme(theme);
       const station = profile?.();
-      for (const name of ["call", "name", "grid"]) {
+      for (const name of ["call", "name", "qth", "grid"]) {
         if (layout.slots.includes(name) && station?.[name] && !spec.slots[name]) spec.slots[name] = station[name];
       }
     }
@@ -250,7 +244,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
     if (restored) costs();
     if (!restored) {
       document.getElementById("filename").value = layout.label;
-      update();
+      update(Boolean(previousSession?.signed));
     }
   }
   function setTheme(theme) {
@@ -276,7 +270,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
       const carriedSlots = change && spec ? Object.fromEntries(
         design.slots.filter(name => name in spec.slots).map(name => [name, spec.slots[name]])
       ) : null;
-      choose(design, { theme, carriedSlots, meta: change ? session?.meta : undefined, carriedRecords: change && (kept?.before.length || kept?.after.length || kept?.msg) ? { ...kept, palette: undefined } : undefined });
+      choose(design, { theme, carriedSlots, previousSession: change ? session : undefined, meta: change ? session?.meta : undefined, carriedRecords: change && (kept?.before.length || kept?.after.length || kept?.msg) ? { ...kept, palette: undefined } : undefined });
     },
     focusField(target) {
       const text = target.closest("text")?.textContent ?? target.closest("path")?.querySelector("title")?.textContent;
@@ -302,7 +296,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
       // An on-air trimmed by-reference card may carry no canvas; the template supplies it.
       const canvasFree = !doc.canvas && at === 0;
       const head = doc.canvas || (canvasFree ? null : doc.chunks[0]);
-      const records = c => c.type === "r" && c.ops.every(op => ["META", "SIG", "HASH", "VCARD"].includes(op[0]));
+      const records = c => c.type === "r" && c.ops.every(op => ["META", "SIG", "HASH", "VCARD", "GRID", "GEO"].includes(op[0]));
       const headed = doc.canvas ? at >= 0 : canvasFree || (head?.type === "H" && !head.ops.length && at >= 1);
       if (doc.form !== "file" || !headed ||
           doc.chunks.slice(doc.canvas || canvasFree ? 0 : 1, at).some(c => c.type !== "p" && !records(c)) ||
@@ -315,7 +309,10 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
         const [generated, encodedRef] = [made.canvas, made.chunks.find(c => c.type === "x" && c.ext_id === 67)];
         // Keep the received card in the receiver when JS numbers cannot preserve a header varint.
         if (encodedRef.data.$hex !== ref.data.$hex) return;
-        if (!head || ["w", "h", "bg"].every(key => head[key] === generated[key])) choose(layout, { restored: bindHeaderCalls(restored, doc.msg), doc });
+        if (!head || ["w", "h", "bg"].every(key => head[key] === generated[key])) {
+          if (!doc.msg?.from && !doc.msg?.to) restored.slots = fillDesignSlots(restored.slots, designProfile(), layout.slots);
+          choose(layout, { restored: bindHeaderCalls(restored, doc.msg), doc });
+        }
       } catch { /* Other references open in the regular receiver. */ }
     },
     place(point) {

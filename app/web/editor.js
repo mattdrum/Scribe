@@ -4,6 +4,7 @@ import { LIB2, LIB5, LIB10, userSymbolIds } from "./editor-model.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
 import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
+import { designSlots, station } from "./station.mjs";
 import { DocumentSession } from "./document-session.mjs";
 import { blankDoc, newDrawingDoc, declareSymbolLibrary, hitStack, nudge, removeIds, resolve, measureProjections, boxes } from "./editor-model.mjs";
 import {bindStarterLibrary, starterSpec, starterMeta, previewStarter} from "./starter-library.mjs";
@@ -103,7 +104,20 @@ export function bind(coreApi) {
     });
   };
   buildTools();
-  $("mode").onclick = () => setMode(editor.mode === "edit" ? "view" : "edit");
+  $("mode").onclick = async () => {
+    if (editor.mode === "edit") { setMode("view"); return; }
+    const session = editor.session;
+    if (session?.needsScrub(api.current.receivedViaTransport, station().call)) {
+      if (session.signed && !await confirmUnsignedEdit() || session !== editor.session) return;
+      try { session.startDesign(session.model, { scrub: true, confirmEdit: () => true }); }
+      catch { return; }
+      editor.doc = session.model;
+      editor.hidden.clear();
+      editor.layer = Math.max(0, editor.doc.chunks.findIndex(c => c.type === "D"));
+      refresh();
+    }
+    setMode("edit");
+  };
   $("newdoc").onclick = () => { if (api.canReplace()) newDocument(); };
   $("undo").onclick = () => undo();
   $("redo").onclick = () => redo();
@@ -374,11 +388,15 @@ function setMode(mode) {
 
 export function openSession(bytes, meta, transferComplete = true) {
   return new DocumentSession({decode:api.docOf,encode:api.encode,encodeForAir:api.encodeForAir,account:api.frameTable,patch:api.patchFrame,
+    unbindStation:api.unbindStation,formInfo:api.formInfo,readStarter:api.readStarter,cardOf:api.cardOf,
     complete:raw=>transferComplete && api.editAdmitted(raw)},bytes,meta);
 }
 function startDocument(doc,bytes=api.encode(doc),meta){
   editor.session=openSession(bytes, meta);editor.doc=editor.session.model;editor.originalVerified=null;
-  if (api.current) api.current.meta = editor.session.originalMeta;
+  if (api.current) {
+    api.current.meta = editor.session.originalMeta;
+    api.current.receivedViaTransport = false;
+  }
 }
 function newDocument() {
   startDocument(newDrawingDoc());
@@ -645,7 +663,11 @@ function displayDoc() {
 }
 
 export function fileBytes(){return editor.session?.encode()??api.current?.bytes??new Uint8Array();}
-export function sendBytes(){return editor.sourceAdmitted ? editor.session?.airBytes(api.transmittingCall()) : null;}
+export function saveBytes() {
+  return editor.session?.changed && !api.current?.responseToken
+    ? editor.session.designBytes({ blankStation: true }) : fileBytes();
+}
+export function sendBytes(){return editor.sourceAdmitted ? editor.session?.airBytes(api.transmittingCall(), api.current?.receivedViaTransport && !editor.session.scrubbed ? undefined : station()) : null;}
 export function metadata(){return editor.session?.meta;}
 export function originalBytes(){return editor.session?.original()??fileBytes();}
 export function previewBytes(){return editor.hidden.size && editor.session ? editor.session.preview(displayDoc()) : fileBytes();}
@@ -794,7 +816,7 @@ function paintThread(state) {
 
 function openThread(item) {
   const view = api.viewOf(item.bytes, 0, 0, item.extra);
-  api.current = { bytes: item.bytes, name: item.name, meta: item.meta, extra: item.extra, view, page: 0, transferComplete: true };
+  api.current = { bytes: item.bytes, name: item.name, meta: item.meta, receivedViaTransport: item.receivedViaTransport, extra: item.extra, view, page: 0, transferComplete: true };
   api.show(view, item.bytes);
   onOpened();
 }
@@ -807,7 +829,7 @@ function spawn(rel) {
   const record = rel === 2 ? state?.annotate4 : state?.reply4;
   if (!record) return;
   const parentName = api.current?.name || "message";
-  editor.thread.push({ rel: "opened", name: parentName, meta: metadata(), id: state.id4, bytes, extra: api.current?.extra ?? null });
+  editor.thread.push({ rel: "opened", name: parentName, meta: metadata(), receivedViaTransport: api.current?.receivedViaTransport, id: state.id4, bytes, extra: api.current?.extra ?? null });
   const h = editor.doc.canvas || editor.doc.chunks.find((c) => c.type === "H") || editor.doc.chunks.find((c) => c.type === "T") || { w: 800, h: 500 };
   const doc = newDrawingDoc(h.w, h.h);
   doc.chunks.push({ type: "p", data: { $hex: record }, ops: [], cmode: 0 });
@@ -1131,6 +1153,7 @@ async function bindArtLibrary() {
 function makeCard() {
   if (!api.canReplace()) return false;
   const spec = starterSpec();
+  spec.slots = designSlots(spec.slots);
   let bytes;
   try { bytes = api.cardOf(spec); $("card-status").textContent = ""; } catch (e) { $("card-status").textContent = e.message; return; }
   const doc = api.docOf(bytes);

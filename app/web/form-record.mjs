@@ -89,7 +89,7 @@ function recordBytes(schema, enums, answers, original, info) {
     info ? original.subarray(info.end) : [],
   ]);
 }
-function fromHex(data) {
+export function fromHex(data) {
   if (typeof data !== "string" || data.length % 2)
     throw Error("Invalid form data.");
   checkInputSize(data.length / 2);
@@ -99,7 +99,7 @@ function fromHex(data) {
     bytes[i] = parseInt(data.slice(i * 2, i * 2 + 2), 16);
   return bytes;
 }
-const hex = (bytes) =>
+export const hex = (bytes) =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 
 // Only this adapter interprets record revisions. WP2 can supply a new reader

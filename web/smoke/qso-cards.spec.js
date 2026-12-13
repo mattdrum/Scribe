@@ -142,17 +142,35 @@ test("dismissing the signed starter edit warning restores the field and preserve
 
 test("station profile prefills callsigns for a new QSO card", async ({page}) => {
   await page.addInitScript(() => {
-    localStorage.setItem("scribe.station.v1", JSON.stringify({call:"K4TST",name:"Pat",grid:"FN31xx",send:"qr"}));
+    localStorage.setItem("scribe.station.v1", JSON.stringify({call:"K2XYZ",name:"Pat",grid:"FN31pr",send:"qr"}));
   });
   await page.goto("/");
   await page.locator("#qso-library > summary").click();
   await pickLook(page, { template: 5 });
-  await expect(page.getByLabel("Your callsign", {exact:true})).toHaveValue("K4TST");
-  await expect(page.locator("#radio-call")).toHaveValue("K4TST");
-  await expect(page.locator('#qso-form [data-slot="grid"]')).toHaveValue("FN31");
+  await expect(page.getByLabel("Your callsign", {exact:true})).toHaveValue("K2XYZ");
+  await expect(page.locator("#radio-call")).toHaveValue("K2XYZ");
+  await expect(page.locator('#qso-form [data-slot="grid"]')).toHaveValue("FN31pr");
   expect(await page.locator("#qso-form input").evaluateAll(inputs => inputs.every(input =>
     input.type === (input.dataset.slot === "date" ? "date" :
       input.getAttribute("aria-label") === "Custom accent color" ? "color" : "text")))).toBe(true);
+});
+
+test("customizing a local Fill saves the drawing with blank station slots", async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem("scribe.station.v1",
+    JSON.stringify({call:"K2XYZ", name:"Rowan", grid:"FN31pr", send:"file"})));
+  await page.goto("/");
+  await page.locator("#qso-library > summary").click();
+  await pickLook(page, {template: 2});
+  await page.getByLabel("Contact callsign").fill("W1AW");
+  await page.locator("#customize").tap();
+  await expect(page.locator("#tools")).toBeVisible();
+  const saved = await save(page);
+  const drawing = await page.evaluate(async bytes => {
+    const api = await (await import("/core.js")).loadCore();
+    return JSON.parse(api.decode_json(Uint8Array.from(bytes))).chunks;
+  }, [...saved]);
+  for (const value of ["K2XYZ", "W1AW", "Rowan", "FN31pr"]) expect(JSON.stringify(drawing)).not.toContain(value);
+  expect(drawing.some(chunk => chunk.type === "D" && chunk.ops.length > 0)).toBe(true);
 });
 
 test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({page}, info) => {

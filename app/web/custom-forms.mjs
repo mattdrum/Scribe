@@ -1,5 +1,5 @@
 import {answerLines, removeReview, reviewedForms, stageResponse, stagedResponse} from "./form-bulletin.mjs";
-import {bindStation, profileAnswers} from "./station.mjs";
+import {bindStation, designAnswers, profileAnswers} from "./station.mjs";
 import { FILE_CAP, MAX_FIELDS, answersOf, controls, demo, makeForm, readForm, schemaOf } from "./custom-form-model.mjs";
 
 import {LEGACY_KEY, SAVED_CAP, responseShelfWithWarning} from "./response-store.mjs";
@@ -302,18 +302,26 @@ function storedDefaults() {
   if (raw.length > SAVED_CAP) throw Error("Saved defaults exceed the device limit.");
   const data = JSON.parse(raw);
   if (!data || typeof data !== "object" || Array.isArray(data)) throw Error("Saved defaults could not be read.");
+  const saved = data[responseVersion];
+  if (saved) {
+    const defaults = designAnswers(schema, saved);
+    if (Object.keys(defaults).length !== Object.keys(saved).length) {
+      data[responseVersion] = defaults;
+      localStorage.setItem(DEFAULTS, JSON.stringify(data));
+    }
+  }
   return data;
 }
 function updateDefaults(forget) {
   const all = storedDefaults();
   if (forget) delete all[responseVersion];
-  else all[responseVersion] = currentAnswers();
+  else all[responseVersion] = designAnswers(schema, currentAnswers());
   const data = JSON.stringify(all);
   if (Object.keys(all).length > LIB_MAX || new TextEncoder().encode(data).length > SAVED_CAP) {
     throw Error("The defaults library is full. Clear an older form’s defaults first.");
   }
   localStorage.setItem(DEFAULTS, data);
-  $("forget-answers").disabled = forget;
+  $("forget-answers").disabled = !Object.keys(all[responseVersion] ?? {}).length;
   status(forget ? "Saved defaults cleared." : "Defaults saved for new copies of this form version.");
 }
 $("remember-answers").onclick = action(() => updateDefaults(false));
@@ -333,7 +341,7 @@ function showFill(doc, metadata = null, savedId = null, reviewToken = undefined)
   let defaults = {};
   try { defaults = storedDefaults()[responseVersion] || {}; } catch { /* A form still opens without device storage. */ }
   $("forget-answers").disabled = !Object.keys(defaults).length;
-  const answers = doc.kind === "response" ? doc.answers : {...profileAnswers(schema), ...defaults};
+  const answers = doc.kind === "response" ? doc.answers : {...defaults, ...profileAnswers(schema)};
   answerReaders = schema.fields.map(field => drawAnswer(field, Object.hasOwn(answers, field.id) ? answers[field.id] : undefined));
   $("answer-fields").querySelectorAll("[data-growing]").forEach(grow);
   answerActions();

@@ -241,6 +241,11 @@ function openSession(bytes, meta) {
   return new DocumentSession({
     decode:b=>JSON.parse(core.decode_json(b)),encode:d=>core.encode(JSON.stringify(d)),
     encodeForAir:d=>core.encode_for_air(JSON.stringify(d)),
+    readStarter(hex) {
+      try { return JSON.parse(core.starter_read(hex)); } catch { return null; }
+    },
+    cardOf: spec => core.starter_card(JSON.stringify(spec)),
+    unbindStation:core.unbind_station, formInfo:raw=>JSON.parse(core.form_info(raw)),
     account:b=>JSON.parse(core.inspect(b)),patch:(raw,c)=>core.edit_frame(raw,JSON.stringify(c)),complete:b=>core.edit_admitted(b)
   },bytes,meta);
 }
@@ -1050,9 +1055,9 @@ function finishDraw(ops) {
 
 
 // ---- Insert actions that are not a canvas tool ------------------------------
-function insertAction(kind) {
+async function insertAction(kind) {
   if (!admitted) return;
-  if (!state.editing) setEditMode(true);
+  if (!state.editing && !await enterDesigner()) return;
   if (kind === "schematic") {
     showLibrary("parts");
     $("circuit-tools").open = true;
@@ -2291,7 +2296,7 @@ function onDown(ev) {
   if (animation?.locked || !admitted || ev.button !== 0 || ev.target.closest("button, input, select")) return;
   if ((!state.editing || state.viewOnly) && !ev.altKey && pageNav.activateAt(state.view?.links, ...point(ev, false))) return;
   if (!state.doc) return;
-  if (cardForm.active) { if (state.editing) cardForm.place(point(ev, false)); return; }
+  if (cardForm.active) { cardForm.place(point(ev, false)); return; }
   if (!state.editing) {
     if (ev.altKey && overMap(point(ev,false))) state.drag = {kind:"pan",cx:ev.clientX,cy:ev.clientY,pan:{...state.mapPan}};
     return;
@@ -4416,8 +4421,8 @@ async function loadArtLibrary() {
 }
 // Art is unsigned app-bundled drawing commands, not V1 symbol IDs: it is copied
 // into the drawing as one movable group at the middle of the page.
-function insertArt(bytes, item) {
-  if (!state.editing) setEditMode(true);
+async function insertArt(bytes, item) {
+  if (!state.editing && !await enterDesigner()) return;
   if (!state.doc || !admitted) return;
   const art = JSON.parse(state.api.decode_json(bytes));
   const ops = (art.chunks || []).filter(c => c.type === "D").flatMap(c => c.ops || []);
@@ -4451,12 +4456,12 @@ function suggestLibraryTab() {
     button.setAttribute("aria-pressed", String(button.dataset.libJump === want));
   }
 }
-function showLibrary(section, { picked = true } = {}) {
+async function showLibrary(section, { picked = true } = {}) {
   showDock("library-browser");
   const root = $("library-browser");
   root.dataset.lib = section;
   if (picked) state.libTabPicked = true;
-  if (["symbols", "map", "parts", "art"].includes(section) && !state.editing && admitted) setEditMode(true);
+  if (["symbols", "map", "parts", "art"].includes(section) && !state.editing && admitted && !await enterDesigner()) return;
   for (const button of document.querySelectorAll(".lib-tabs [data-lib-jump]")) button.setAttribute("aria-pressed", String(button.dataset.libJump === section));
   if (section === "parts") {
     renderPartsTree();
@@ -5248,9 +5253,10 @@ async function saveLocalFile({ copy = false } = {}) {
   const native = /Android/i.test(navigator.userAgent) && (window.__TAURI_INTERNALS__?.invoke || window.__TAURI__?.core?.invoke);
   let write = writeFileBytes;
   try {
-    let bytes = state.received ? session.encode() : session.designBytes();
+    const design = !cardForm.active && !state.reply && session.changed;
+    let bytes = state.received && !design ? session.encode() : session.designBytes({ blankStation: design });
     if (copy && session.changed) {
-      const doc = session.model;
+      const doc = JSON.parse(state.api.decode_json(bytes));
       if (doc.version === 1) {
         doc.grammar = doc.version = 2;
         doc.form = "file";
@@ -5339,9 +5345,26 @@ function applyMapView() {
   drawOverlay();
 }
 
+async function enterDesigner(proposed) {
+  const session = state.session;
+  const scrub = session.needsScrub(state.receivedViaTransport, station().call);
+  if (scrub || proposed) {
+    if (session.signed && !await confirmUnsignedEdit() || session !== state.session) return false;
+    try {
+      session.startDesign(proposed ?? session.model, { scrub, confirmEdit: () => true });
+    } catch { return false; }
+    cardForm.close();
+    restoreEntry();
+    state.unsaved ||= session.changed;
+    refresh();
+  }
+  setEditMode(true);
+  return true;
+}
+
 function setEditMode(editing) {
   state.editing = editing;
-  $("qso-form").inert = !editing;
+  $("qso-form").inert = !editing && !cardForm?.active;
   state.drag = state.draft = null;
   state.points = [];
   state.penOut = [];
@@ -5392,7 +5415,7 @@ function clearView() {
 
 async function resetView() {
   if (state.received) {
-    const opening = openBytes(state.received, $("name").textContent, {autoplay: false, report: state.receivedReport, meta: state.session.originalMeta, transportSender: state.transportSender});
+    const opening = openBytes(state.received, $("name").textContent, {autoplay: false, report: state.receivedReport, meta: state.session.originalMeta, receivedViaTransport: state.receivedViaTransport, transportSender: state.transportSender});
     const expected = state.received;
     await opening;
     if (state.doc && state.received === expected) setStatus("Showing the file as it was received.");
@@ -5547,8 +5570,9 @@ function receivedInfo() {
   } catch { /* A partial receipt may have no reply reference. */ }
 }
 
-function setReceived(bytes, report, transportSender) {
+function setReceived(bytes, report, transportSender, receivedViaTransport = false) {
   state.received = bytes;
+  state.receivedViaTransport = receivedViaTransport;
   state.receivedReport = report;
   state.transportSender = transportSender;
   $("received-card").hidden = $("reply-card").hidden = !receivedInfo();
@@ -5573,7 +5597,7 @@ function setReplyMode(reply) {
   layoutControls();
 }
 
-export async function openBytes(bytes, name, {autoplay = true, report, transportSender, meta, reply = null, draft = false} = {}) {
+export async function openBytes(bytes, name, {autoplay = true, report, transportSender, receivedViaTransport = transportSender != null, meta, reply = null, draft = false} = {}) {
   checkInputSize(bytes.byteLength);
   state.unsaved = draft;
   cardForm.close();
@@ -5585,7 +5609,7 @@ export async function openBytes(bytes, name, {autoplay = true, report, transport
   state.session=openSession(bytes, meta);
   admitted = state.api.edit_admitted(bytes);
   state.bytes = state.session.original();
-  setReceived(reply || draft ? null : state.bytes, report, transportSender);
+  setReceived(reply || draft ? null : state.bytes, report, transportSender, receivedViaTransport);
   $("save-original").disabled = !state.received;
   state.displayBytes = state.bytes;
   state.dirty = false;
@@ -5624,7 +5648,7 @@ export async function openBytes(bytes, name, {autoplay = true, report, transport
   suggestLibraryTab();
   if (admitted) cardForm.restore(state.doc);
   if (cardForm.active) {
-    setEditMode(true);
+    setEditMode(false);
     showLibrary("templates", { picked: false });
   }
   if (autoplay) player.autoplay();
@@ -5958,8 +5982,12 @@ function outgoingCall() {
   return station().call || (state.reply ? "" : $("radio-call").value);
 }
 
+function designProfile() {
+  const localDesign = state.session?.scrubbed || (state.received && !state.receivedViaTransport && !state.session?.changed);
+  return localDesign && !state.reply ? station() : undefined;
+}
 function outgoingBytes() {
-  return admitted && state.session ? state.session.airBytes(outgoingCall()) : null;
+  return admitted && state.session ? state.session.airBytes(outgoingCall(), designProfile()) : null;
 }
 
 function updateSize() {
@@ -5993,8 +6021,7 @@ function layoutControls() {
   else $("bytes").before($("document-actions"));
   updateSize();
 }
-function showTools(enterEditor) {
-  if (enterEditor) setEditMode(true);
+function showTools() {
   $("draw-panel").hidden = $("tool-palette").hidden = false;
   document.body.classList.add("tools-shown");
   if (!state.editing) $("tool-hint").textContent = "Choose Edit to use the drawing tools.";
@@ -6030,8 +6057,8 @@ const OP_CHUNKS = { D: "Goes into the drawing at the page centre, or into the se
 // Non-drawing commands append to the first chunk of their kind, creating it
 // when the card has none, so a card can carry audio, animation and records
 // built from scratch in the editor.
-function insertRecord(ops, type, name) {
-  if (!state.editing && admitted) setEditMode(true);
+async function insertRecord(ops, type, name) {
+  if (!state.editing && admitted && !await enterDesigner()) return;
   if (!state.doc || !admitted) return;
   snapshot();
   let chunk = state.doc.chunks.find(c => c.type === type);
@@ -6042,9 +6069,9 @@ function insertRecord(ops, type, name) {
   chunk.ops.push(...ops);
   refresh(`Edited. Added ${name} to the card’s ${{ A: "animation", u: "audio", r: "records" }[type]}.`);
 }
-function insertCommands(ops, name = "command") {
+async function insertCommands(ops, name = "command") {
   for (const op of ops) normalizeTable(op);
-  if (!state.editing && admitted) setEditMode(true);
+  if (!state.editing && admitted && !await enterDesigner()) return;
   if (!state.doc || !admitted) return;
   const target = state.selected.length === 1 ? resolve(state.doc, state.selected[0]) : null;
   if (target?.op?.[0] === "PUSH") {
@@ -6060,8 +6087,8 @@ function insertCommands(ops, name = "command") {
   if (tool !== "select") markTool();
 }
 
-function openInserter() {
-  if (!state.editing && admitted) setEditMode(true);
+async function openInserter() {
+  if (!state.editing && admitted && !await enterDesigner()) return;
   showDock("tree-panel");
   $("advanced-tree").open = true;
   $("op-inserter").open = true;
@@ -6074,7 +6101,7 @@ function bindMenus() {
   const closeAll = except => menus.forEach(menu => { if (menu !== except) menu.open = false; });
   for (const menu of menus) {
     menu.addEventListener("toggle", () => { if (menu.open) { closeAll(menu); syncMenu(menu); } });
-    menu.addEventListener("click", event => {
+    menu.addEventListener("click", async event => {
       const item = event.target.closest("button");
       if (!item) return;
       menu.open = false;
@@ -6083,7 +6110,7 @@ function bindMenus() {
       else if (item.dataset.libJump) showLibrary(item.dataset.libJump);
       else if (item.hasAttribute("data-op-inserter")) openInserter();
       else if (item.dataset.useTool) {
-        if (!state.editing && admitted) setEditMode(true);
+        if (!state.editing && admitted && !await enterDesigner()) return;
         chooseTool(item.dataset.useTool);
         const group = item.dataset.flyout && document.querySelector(`#tools .tool-group[data-group="${item.dataset.flyout}"]`);
         if (group) openFlyout(group);
@@ -6128,7 +6155,7 @@ async function main() {
   updateCommands();
   updateFileActions();
   narrow.addEventListener("change", layoutControls);
-  $("mode").onclick = () => setEditMode(!state.editing);
+  $("mode").onclick = () => state.editing ? setEditMode(false) : enterDesigner();
   $("palette-edit").onclick = () => $("mode").click();
   $("palette-commands").onclick = openInserter;
   $("open").addEventListener("click", () => $("file").click());
@@ -6154,7 +6181,7 @@ async function main() {
     onClose() {
       if (state.reply) return;
       if (cardForm.active) { cardForm.close(); refresh(); }
-      showTools(false);
+      showTools();
     },
     async commit(index,chunk){
       snapshot();
@@ -6234,18 +6261,20 @@ async function main() {
   cardForm = qsoCards(state.api, {
     changeLook: () => pickCard(true),
     layoutControls,
-    profile: station, outgoingCall,
+    profile: station, designProfile, outgoingCall,
     availability(ok) { fieldsValid = ok; updateFileActions(); },
-    received: () => !!state.received && !state.reply,
-    async unlock(bytes, name, draft) {
-      await openBytes(bytes, name, { draft, meta: draft ? undefined : state.session.meta });
-      showTools(true);
+    async unlock(doc, label) {
+      const name = state.received ? "Custom card" : label;
+      if (!await enterDesigner(doc)) return;
+      $("received-card").hidden = $("reply-card").hidden = true;
+      $("name").textContent = $("filename").value = name;
+      showTools();
     },
     openSession, currentSession:()=>state.session,
     display(bytes,session) {
       const typing = document.activeElement;
       clearView();
-      setEditMode(true);
+      setEditMode(false);
       // Keep focus and the cursor in the form field being typed in.
       if (typing && typing !== document.activeElement && $("qso-form").contains(typing)) {
         const [from, to] = [typing.selectionStart, typing.selectionEnd];
@@ -6300,13 +6329,14 @@ async function main() {
   }
   radioCall.addEventListener("input", senderChanged);
   window.addEventListener("storage", senderChanged);
-  bindQrScanner(confirmReplace, openBytes);
+  const openReceipt = (bytes, name, options) => openBytes(bytes, name, { ...options, receivedViaTransport: true });
+  bindQrScanner(confirmReplace, openReceipt);
   updateRadio = radioControls({
     setAudioAvailable: sendChoices.setAudioAvailable,
     canSend: () => admitted && fieldsValid,
     review: details => review({...details, sourceName: $("name").textContent}),
     getBytes: outgoingBytes,
-    validate: bytes => state.api.decode_json(bytes), open: openBytes, stopPlayback: player.pause,
+    validate: bytes => state.api.decode_json(bytes), open: openReceipt, stopPlayback: player.pause,
   });
   function sendCard(method) {
     const missing = cardForm.missing();
@@ -6338,8 +6368,6 @@ async function main() {
     for (const field of missing) markNeedsValue(field);
     if (missing.length || index !== -1) {
       missing[0]?.scrollIntoView({ block: "center" });
-      // A received card's form is read-only until Edit; open it so the field can be filled.
-      if (missing.some(field => $("qso-form").contains(field)) && $("qso-form").inert && !$("mode").disabled) setEditMode(true);
       missing[0]?.focus({ preventScroll: true });
       return;
     }

@@ -5541,7 +5541,7 @@ function receivedInfo() {
 function setReceived(bytes, report) {
   state.received = bytes;
   state.receivedReport = report;
-  $("reply-card").hidden = !receivedInfo();
+  $("received-card").hidden = $("reply-card").hidden = !receivedInfo();
 }
 
 function setReplyMode(reply) {
@@ -5795,6 +5795,7 @@ function seek(time) {
 }
 
 function onKey(ev) {
+  if (ev.defaultPrevented) return;
   if(!state.editing || animation?.locked || document.querySelector("dialog[open]") || document.body.classList.contains("reviewing-send"))return;
   if (!cardForm || cardForm.active || state.reply) return;
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName) || ev.target.isContentEditable ||
@@ -6150,19 +6151,30 @@ async function main() {
     snapshot, refresh, inspectDetail, markTool, drawOverlay, setStatus,
   });
   const picker = createTemplatePicker(state.api);
-  $("reply-card").onclick = async () => {
+  async function composeReply(relation) {
     const parentBytes = state.received;
     const info = receivedInfo();
     if (!info || !await confirmReplace() || state.received !== parentBytes) return;
     try {
       const api = state.api, profile = station();
       const template = defaultReplyTemplate(api, parentBytes, { defaults: profile.replies, starred: starredFamilies() });
-      const { bytes, name } = buildReply(api, parentBytes, info, profile, { template, report: state.receivedReport });
+      const { bytes, name } = buildReply(api, parentBytes, info, profile, { template, report: state.receivedReport, relation });
       const kind = replyKind(api, bytes);
       const allowedIds = kind === "form" ? [] : replyTemplates(api, parentBytes);
       await openBytes(bytes, name, { autoplay: false, reply: { parentBytes, info, kind, allowedIds } });
     } catch (error) { setStatus(String(error.message || error)); }
-  };
+  }
+  $("reply-card").onclick = () => composeReply("reply");
+  const receivedButton = $("received-card");
+  receivedButton.onclick = () => composeReply("ack");
+  window.addEventListener("keydown", ev => {
+    if (ev.defaultPrevented || ev.repeat || (ev.key !== "a" && ev.key !== "A") || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const focus = document.activeElement;
+    if (focus?.isContentEditable || focus?.closest("input, textarea, select, dialog, [role=dialog]")) return;
+    if (!receivedButton.getClientRects().length || getComputedStyle(receivedButton).visibility !== "visible") return;
+    ev.preventDefault();
+    receivedButton.click();
+  });
   function pickCard(change = false) {
     picker.open({
       allowedIds: change ? state.reply?.allowedIds : undefined,

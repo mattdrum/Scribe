@@ -179,7 +179,7 @@ function starterReply(api, layout, { spec, original }, sender, profile, report) 
   return JSON.parse(api.decode_json(bytes));
 }
 
-export function buildReply(api, parentBytes, info, profile, { template, report, starred = [] } = {}) {
+export function buildReply(api, parentBytes, info, profile, { template, report, starred = [], relation = "reply" } = {}) {
   if (info.error || !info.reply_ref) throw Error(info.error || "Missing parent reply reference.");
   const parent = JSON.parse(api.decode_json(parentBytes));
   const looks = replyLooks(api, parent);
@@ -190,7 +190,10 @@ export function buildReply(api, parentBytes, info, profile, { template, report, 
   const sender = info.sender || spec?.slots?.call;
   const form = !spec && template === undefined && formReply(api, parent, profile);
   const doc = form || starterReply(api, layout, looks, sender, profile, report);
-  doc.chunks.splice(1, 0, { type: "p", data: { $hex: info.reply_ref } });
+  const ref = info.reply_ref;
+  // The top three bits of the first REF byte encode the relation.
+  const refHex = relation === "ack" ? (parseInt(ref.slice(0, 2), 16) | 0x80).toString(16) + ref.slice(2) : ref;
+  doc.chunks.splice(1, 0, { type: "p", data: { $hex: refHex } });
   const call = normalizeCall(profile.call);
   if (call) {
     doc.caps |= 32; // Records capability on the new card.

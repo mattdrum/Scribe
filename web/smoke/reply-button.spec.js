@@ -5,7 +5,7 @@ test.use({ serviceWorkers: "block" });
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem("scribe.station.v1", JSON.stringify({ call: "K4TST", grid: "FN31", send: "file" }));
+    localStorage.setItem("scribe.station.v1", JSON.stringify({ call: "DEMO2", grid: "FN31", send: "file" }));
     Object.defineProperty(navigator, "canShare", { value: () => false });
   });
   await page.goto("/");
@@ -16,7 +16,7 @@ async function qsl(page) {
   return page.evaluate(async () => {
     const api = await (await import("/core.js")).loadCore();
     return [...api.starter_card(JSON.stringify({ template: 2, by_ref: true, slots: {
-      call: "W1AW", their_call: "K2XYZ", rst_s: "59", rst_r: "57", qth: "Example Ridge",
+      call: "DEMO1", their_call: "DEMO2", rst_s: "59", rst_r: "57", qth: "Example Ridge",
     } }))];
   });
 }
@@ -39,18 +39,74 @@ async function checkActions(page, action) {
   await expect(page.locator("#save")).toBeHidden();
 }
 
+for (const trigger of ["click", "a", "A"]) {
+  test(`Received via ${trigger} prepares an acknowledgment and waits for Send`, async ({ page }) => {
+    const downloads = [];
+    page.on("download", download => downloads.push(download));
+    const parent = await qsl(page);
+    await openFile(page, parent);
+    const received = page.locator("#received-card");
+    await expect(received).toBeVisible();
+
+    if (trigger === "click") {
+      await received.click();
+    } else {
+      const qth = page.locator('[data-slot="qth"]');
+      await qth.press("End");
+      await qth.press("a");
+      await expect(qth).toHaveValue("Example Ridgea");
+      await expect(received).toBeVisible();
+      await expect(page.locator("#replace-dialog")).toBeHidden();
+      await page.locator("#view").focus();
+      await page.keyboard.press(trigger);
+      await page.locator("#replace-discard").click();
+    }
+
+    await expect(page.locator("body")).toHaveClass(/\breply-mode\b/);
+    await checkActions(page, "Change card");
+    await expect(received).toBeHidden();
+    await expect(page.locator("#reply-card")).toBeHidden();
+    await expect(page.getByLabel("Your callsign")).toHaveValue("DEMO2");
+    await expect(page.getByLabel("Contact callsign")).toHaveValue("DEMO1");
+    await expect(page.getByLabel("Signal report received")).toHaveValue("59");
+    await expect(page.locator('[data-slot="qth"]')).toHaveValue("Example Ridge");
+    await expect(page.locator("#qr-dialog[open]")).toHaveCount(0);
+    expect(downloads).toHaveLength(0);
+
+    const next = page.waitForEvent("download");
+    await page.locator("#send-card").click();
+    const sent = [...await readFile(await (await next).path())];
+    const result = await page.evaluate(async ({ parent, sent }) => {
+      const api = await import("/pkg/scribe_preview.js");
+      const core = await api.default();
+      // inspect() exposes the frame table. Use the core REF inspector for entry kinds.
+      function refs(bytes) {
+        const input = core.scribe_in(bytes.length);
+        new Uint8Array(core.memory.buffer).set(bytes, input);
+        const ptr = core.scribe_refs(bytes.length, 1);
+        const length = new DataView(core.memory.buffer).getUint32(ptr, true);
+        return JSON.parse(new TextDecoder().decode(new Uint8Array(core.memory.buffer, ptr + 4, length)));
+      }
+      return { entries: refs(sent).entries, parentId: refs(parent).id4 };
+    }, { parent, sent });
+    expect(result.entries).toEqual([expect.objectContaining({ kind: "ack", target: result.parentId })]);
+    await expect(page.locator("#qr-dialog")).toBeHidden();
+    expect(downloads).toHaveLength(1);
+  });
+}
+
 test("Reply fills the QSL from the station and parent, and card taps focus its fields", async ({ page }) => {
   await openFile(page, await qsl(page));
   await reply(page);
   await checkActions(page, "Change card");
-  await expect(page.getByLabel("Your callsign")).toHaveValue("K4TST");
-  await expect(page.getByLabel("Contact callsign")).toHaveValue("W1AW");
+  await expect(page.getByLabel("Your callsign")).toHaveValue("DEMO2");
+  await expect(page.getByLabel("Contact callsign")).toHaveValue("DEMO1");
   await expect(page.getByLabel("Signal report received")).toHaveValue("59");
   await expect(page.getByLabel("Signal report sent")).toHaveValue("");
   await expect(page.locator('[data-slot="qth"]')).toHaveValue("Example Ridge");
   await expect(page.locator("#bytes")).toContainText(" · QR max 2.9 KB");
 
-  const ink = page.locator("#picture path").filter({ has: page.locator("title", { hasText: /^W1AW$/ }) });
+  const ink = page.locator("#picture path").filter({ has: page.locator("title", { hasText: /^DEMO1$/ }) });
   await ink.first().click();
   await expect(page.getByLabel("Contact callsign")).toBeFocused();
   await page.locator("#picture svg.recv").click({ position: { x: 2, y: 2 } });
@@ -61,7 +117,7 @@ test("a measured report is used only for the received card that supplied it", as
   const bytes = await qsl(page);
   await page.evaluate(async data => {
     const { openBytes } = await import(document.querySelector('script[src*="app.js"]').src);
-    await openBytes(Uint8Array.from(data), "W1AW bulletin", { report: "55" });
+    await openBytes(Uint8Array.from(data), "DEMO1 bulletin", { report: "55" });
   }, bytes);
   await reply(page);
   await expect(page.getByLabel("Signal report sent")).toHaveValue("55");
@@ -98,7 +154,7 @@ test("Change card offers valid designs and sends the typed fields and parent ref
       expected: JSON.parse(api.reply_info(Uint8Array.from(parent))).reply_ref };
   }, { parent, sent });
   expect(result.ref).toBe(result.expected);
-  expect(result.spec).toMatchObject({ template: 1, slots: { their_call: "W1AW", rst_s: "56", qth: "Example Ridge" } });
+  expect(result.spec).toMatchObject({ template: 1, slots: { their_call: "DEMO1", rst_s: "56", qth: "Example Ridge" } });
 });
 
 test("an ICS 213 reply opens Fill form at the reply section", async ({ page }) => {
@@ -117,26 +173,28 @@ test("an ICS 213 reply opens Fill form at the reply section", async ({ page }) =
   await checkActions(page, "Fill form");
 });
 
-test("a truncated document has no Reply action", async ({ page }) => {
+test("a truncated document has no Reply or Received action", async ({ page }) => {
   const parent = await qsl(page);
   await openFile(page, parent);
   await expect(page.locator("#reply-card")).toBeVisible();
+  await expect(page.locator("#received-card")).toBeVisible();
   await openFile(page, parent.slice(0, -1), "partial.sbrd");
   await expect(page.locator("#reply-card")).toBeHidden();
+  await expect(page.locator("#received-card")).toBeHidden();
 });
 
 test("Customize opens the received design as a blank unsaved custom card", async ({ page }) => {
   const parent = await page.evaluate(async () => {
     const api = await (await import("/core.js")).loadCore();
     const card = api.starter_card(JSON.stringify({ template: 2, theme: 7, slots: {
-      call: "W1AW", their_call: "K2XYZ", grid: "FN31", rst_s: "59", greeting: "Field contact",
+      call: "DEMO1", their_call: "DEMO2", grid: "FN31", rst_s: "59", greeting: "Field contact",
     } }));
     const doc = JSON.parse(api.decode_json(card));
     doc.caps |= 32 | 1024 | 16384;
     doc.chunks.splice(1, 0, { type: "p", data: { $hex: "0001020304" } });
     doc.chunks.push({ type: "r", ops: [
-      ["META", [[1, "Field day"], [3, "W1AW"]]],
-      ["SIG", 1, "W1AW", { $hex: "00".repeat(32) }, { $hex: "00".repeat(64) }],
+      ["META", [[1, "Field day"], [3, "DEMO1"]]],
+      ["SIG", 1, "DEMO1", { $hex: "00".repeat(32) }, { $hex: "00".repeat(64) }],
     ] });
     return [...api.encode(JSON.stringify(doc))];
   });

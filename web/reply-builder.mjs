@@ -81,32 +81,43 @@ export function stampAuthor(api, bytes, call) {
 
 const replyFields = new Set(["reply", "replied_name", "replied_position", "replied_signature", "replied_datetime"]);
 
-function ics213Record(api, parent) {
+function replyFormRecord(api, parent) {
   const codec = formRecordCodec(raw => JSON.parse(api.form_info(raw)));
   for (const chunk of parent.chunks) {
     if (formRevision(chunk) !== 1) continue;
     const record = codec.read(chunk);
-    if (record.schema?.id === 1) return { codec, record };
+    if ([1, 9].includes(record.schema?.id)) return { codec, record };
   }
 }
 
 export function replyKind(api, parentBytes) {
-  return ics213Record(api, JSON.parse(api.decode_json(parentBytes))) ? "form" : "card";
+  return replyFormRecord(api, JSON.parse(api.decode_json(parentBytes))) ? "form" : "card";
 }
 
-function formReply(api, parent, profile) {
-  const form = ics213Record(api, parent);
+function formReply(api, parent, profile, sender) {
+  const form = replyFormRecord(api, parent);
   if (!form) return;
   const { codec, record } = form;
   const answers = new Map(record.meta.fields.map(row => [row.id, row.value]));
   const fields = new Map(record.schema.fields.map(field => [field.key, field.id]));
-  for (const key of replyFields) answers.delete(fields.get(key));
-  answers.set(fields.get("replied_name"), profile.name);
-  answers.set(fields.get("to"), answers.get(fields.get("from")));
-  answers.set(fields.get("from"), profile.name);
-  const subjectId = fields.get("subject");
-  const subject = answers.get(subjectId);
-  if (subject && !/^re:/i.test(subject)) answers.set(subjectId, "Re: " + subject);
+  if (record.schema.id === 9) {
+    const station = fields.get("station");
+    answers.set(fields.get("to"), answers.get(station)?.trim() || sender);
+    const call = normalizeCall(profile.call);
+    answers.set(station, call);
+    answers.set(fields.get("signature"), profile.name || call);
+    for (const key of ["number", "check", "text", "address", "city", "phone", "email", "received_from", "received_at", "sent_to", "sent_at"]) {
+      answers.delete(fields.get(key));
+    }
+  } else {
+    for (const key of replyFields) answers.delete(fields.get(key));
+    answers.set(fields.get("replied_name"), profile.name);
+    answers.set(fields.get("to"), answers.get(fields.get("from")));
+    answers.set(fields.get("from"), profile.name);
+    const subjectId = fields.get("subject");
+    const subject = answers.get(subjectId);
+    if (subject && !/^re:/i.test(subject)) answers.set(subjectId, "Re: " + subject);
+  }
   const header = parent.chunks.find(c => c.type === "H");
   const doc = JSON.parse(api.blank(header?.w ?? 640, header?.h ?? 800));
   doc.chunks.push(codec.write(record, answers));
@@ -128,8 +139,10 @@ function replyLooks(api, parent) {
   const family = source && familyOf(source);
   const original = addressed.includes(source) ? source : undefined;
   const families = original ? [family] : ["classic", "minimal"];
-  const custom = !parent.chunks.some(c => c.type === "x" && c.ext_id === 67) && !ics213Record(api, parent);
-  return { spec, original, family, custom, layouts: custom ? addressed : addressed.filter(t => families.includes(familyOf(t))) };
+  const contact = normalizeCall(spec?.slots?.their_call);
+  const cq = Boolean(spec) && (!contact || contact === "CQ");
+  const custom = !parent.chunks.some(c => c.type === "x" && c.ext_id === 67) && !replyFormRecord(api, parent);
+  return { spec, original, family, custom, cq, layouts: custom || cq ? addressed : addressed.filter(t => families.includes(familyOf(t))) };
 }
 
 export function replyTemplates(api, parentBytes) {
@@ -144,10 +157,10 @@ function customReplyLayout(layouts, defaults, starred) {
 
 export function defaultReplyTemplate(api, parentBytes, { defaults = {}, starred = [] } = {}) {
   const parent = JSON.parse(api.decode_json(parentBytes));
-  const { spec, family, layouts, custom } = replyLooks(api, parent);
-  if (custom) return customReplyLayout(layouts, defaults, starred)?.id;
+  const { spec, family, layouts, custom, cq } = replyLooks(api, parent);
+  if (custom || cq) return customReplyLayout(layouts, defaults, starred)?.id;
   if (!spec) {
-    if (defaults.ics213 === "qsl" && ics213Record(api, parent)) return layouts[0]?.id;
+    if (defaults.ics213 === "qsl" && replyFormRecord(api, parent)?.record.schema.id === 1) return layouts[0]?.id;
     return;
   }
   const id = defaults[family];
@@ -163,12 +176,12 @@ export async function chooseReplyLook({ api, parentBytes, picker, current }) {
   }));
 }
 
-function starterReply(api, layout, { spec, original }, sender, profile, report) {
+function starterReply(api, layout, { spec, original, cq }, sender, profile, report) {
   if (!layout) throw Error("Reply template is unavailable.");
   const parent = spec?.slots ?? {};
   const values = {
     call: normalizeCall(profile.call), name: profile.name, grid: profile.grid,
-    their_call: parent.call || sender, their_name: parent.name, their_grid: parent.grid,
+    their_call: cq ? sender : parent.call || sender, their_name: parent.name, their_grid: parent.grid,
     rst_s: typeof report === "string" ? report : undefined, rst_r: parent.rst_s,
     qth: parent.qth, park_ref: parent.park_ref, summit_ref: parent.summit_ref, venue: parent.venue,
     date: parent.date, utc: parent.utc, band: parent.band, mode: parent.mode, freq: parent.freq,
@@ -185,10 +198,10 @@ export function buildReply(api, parentBytes, info, profile, { template, report, 
   const looks = replyLooks(api, parent);
   const { spec, original, layouts } = looks;
   const layout = template !== undefined ? layouts.find(t => t.id === template)
-    : looks.custom ? customReplyLayout(layouts, profile.replies ?? {}, starred) : original ?? layouts[0];
+    : looks.custom || looks.cq ? customReplyLayout(layouts, profile.replies ?? {}, starred) : original ?? layouts[0];
   if (template !== undefined && !layout) throw Error("Reply template is not valid for this card.");
   const sender = info.sender || spec?.slots?.call;
-  const form = !spec && template === undefined && formReply(api, parent, profile);
+  const form = !spec && template === undefined && formReply(api, parent, profile, sender);
   const doc = form || starterReply(api, layout, looks, sender, profile, report);
   const ref = info.reply_ref;
   // The top three bits of the first REF byte encode the relation.

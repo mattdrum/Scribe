@@ -162,7 +162,7 @@ test("reply looks restrict the picker, validate the choice, and skip a single ch
   const result = await page.evaluate(async () => {
     const api = await (await import("/core.js")).loadCore();
     const { replyTemplates, chooseReplyLook, buildReply } = await import("/reply-builder.mjs");
-    const parentBytes = api.starter_card(JSON.stringify({ template: 1, by_ref: true, slots: {call: "W1AW"} }));
+    const parentBytes = api.starter_card(JSON.stringify({ template: 1, by_ref: true, slots: {call: "W1AW", their_call: "K4TST"} }));
     const ids = replyTemplates(api, parentBytes);
     const current = { template: 1, theme: 1 };
     let offered, initial;

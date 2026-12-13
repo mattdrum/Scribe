@@ -391,3 +391,20 @@ def test_authored_grammar2_form_renders_before_serialization():
     info = {}
     assert bytes(render_png(doc, info=info).get_data()) == bytes(render_png(alpha).get_data())
     assert not info["incomplete"]
+
+
+def test_grammar2_form_binding_follows_encoder_options():
+    from scribe.render import render_png
+    t = F.Chunk("T", tid=1, w=40, h=30, bg=0, ops=[("FONT", 2), ("TSIZE", 7), ("MOVE", (2, 12)), ("TEXT", (2, 20), "Hi")])
+    f = F.Chunk("F", tid=1, tcrc=F.template_crc(t), values=[])
+    doc = F.Doc([F.Chunk("H", w=40, h=30), t, f])
+    doc.grammar = 2
+    for fusion in (True, False):
+        for classes in (True, False):
+            got = F.decode(F.encode(doc, fusion=fusion, classes=classes))
+            tt = next(c for c in got if c.type == "T")
+            ff = next(c for c in got if c.type == "F")
+            assert ff.tcrc == tt.received_tcrc
+            info = {}
+            render_png(got, info=info)
+            assert not info["incomplete"]

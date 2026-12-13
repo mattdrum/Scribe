@@ -1568,7 +1568,7 @@ def set_caps(b: bytes, remove: int = ADVISORY_CAPS, add: int = 0) -> bytes:
     return b[:len(b) - len(raw)] + bytes([ver]) + bytes(w.b) + raw[r.p:]
 
 
-def _bind02(chunks):
+def _bind02(chunks, fusion=True, classes=True):
     """Authored F chunks carry the alpha template CRC. In grammar 2 the binding is the CRC of the
     grammar-2 template payload, so rewrite those F chunks (a copy; the caller's chunks are unchanged).
     Received chunks keep their carried binding."""
@@ -1582,7 +1582,7 @@ def _bind02(chunks):
         # A tid can be reused by a later T chunk, so match the template whose alpha CRC the F carries.
         for t in templates.get(c.tid, []) if c.type == "F" else []:
             alpha = template_crc(t)
-            new = template_crc(t, version=hdr02.GRAMMAR)
+            new = crc16(chunk_payload(t, version=hdr02.GRAMMAR, fusion=fusion, classes=classes))
             if c.tcrc == alpha and new != alpha:
                 c = copy.copy(c)
                 c.tcrc = new
@@ -1603,7 +1603,7 @@ def _canvas02(doc):
 
 def _encode02(doc, with_crc, header, compress, dict_bytes, dict_version, file, fusion, classes):
     canvas, chunks = _canvas02(doc)
-    chunks = _bind02(chunks)
+    chunks = _bind02(chunks, fusion, classes)
     bindings = {(c.tid, c.tcrc) for c in chunks if c.type == "F"}
     with_crc = with_crc and getattr(doc, "nocrc", False) is not True
     w = W(hdr02.GRAMMAR, fusion=fusion, classes=classes)

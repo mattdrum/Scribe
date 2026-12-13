@@ -17,8 +17,21 @@ pub(crate) fn global_use_id(id: u64) -> u64 {
         }
     }
     if (u64::from(UNDEFINED_LO)..u64::from(UNDEFINED_HI)).contains(&id) {
-        id.saturating_add(u64::from(UNDEFINED_BASE))
-    } else {
-        id
+        return id.saturating_add(u64::from(UNDEFINED_BASE));
     }
+    // An unmapped id is written as is. If that value decodes back to another id
+    // (a remap destination or the undefined escape range), it cannot be represented.
+    if alpha_use_id(id) != id {
+        USE_ALIAS.with(|f| f.set(true));
+    }
+    id
+}
+
+thread_local! {
+    static USE_ALIAS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// True (and clears the flag) if a USE id that cannot be represented was encoded since the last call.
+pub(crate) fn take_use_alias() -> bool {
+    USE_ALIAS.with(|f| f.replace(false))
 }

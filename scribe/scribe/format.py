@@ -659,6 +659,8 @@ def encode_ops(ops, w: W, pen: Pen = None):
                     global_id = a
                     if v02_tables.UNDEFINED_LO <= a < v02_tables.UNDEFINED_HI:
                         global_id += v02_tables.UNDEFINED_BASE
+                    elif _alpha_use_id(a) != a:
+                        raise ValueError(f"USE id {a} cannot be represented in grammar 2 without aliasing another symbol")
                 w.u(global_id)
             elif f == "u":
                 w.u(a)
@@ -1239,10 +1241,22 @@ def _template_encode_work(v, fuel, depth=0):
         raise ValueError("unsupported template operand")
 
 
-def template_crc(c: Chunk, *, fuel=None) -> int:
+def _alpha_use_id(global_id):
+    """Inverse of the grammar-2 USE id mapping (mirrors Rust alpha_use_id)."""
+    if global_id in v02_tables.LEGACY_OF_GLOBAL:
+        return v02_tables.LEGACY_OF_GLOBAL[global_id]
+    legacy = global_id - v02_tables.UNDEFINED_BASE
+    if v02_tables.UNDEFINED_LO <= legacy < v02_tables.UNDEFINED_HI:
+        return legacy
+    return global_id
+
+
+def template_crc(c: Chunk, *, fuel=None, version=None) -> int:
+    """CRC of the template payload. version=None keeps the alpha spelling; version=2 is the
+    grammar-2 payload, which is what a grammar-2 F chunk binds to."""
     if fuel is not None:
         _template_encode_work((c.tid, c.w, c.h, c.bg, c.ops), fuel)
-    payload = chunk_payload(c)
+    payload = chunk_payload(c) if version is None else chunk_payload(c, version=version)
     if fuel is not None:
         fuel.charge(len(payload))
     return crc16(payload)
@@ -1515,6 +1529,28 @@ def set_caps(b: bytes, remove: int = ADVISORY_CAPS, add: int = 0) -> bytes:
     return b[:len(b) - len(raw)] + bytes([ver]) + bytes(w.b) + raw[r.p:]
 
 
+def _bind02(chunks):
+    """Authored F chunks carry the alpha template CRC. In grammar 2 the binding is the CRC of the
+    grammar-2 template payload, so rewrite those F chunks (a copy; the caller's chunks are unchanged).
+    Received chunks keep their carried binding."""
+    import copy
+    templates = {}
+    for c in chunks:
+        if c.type == "T" and c.received_tcrc is None:
+            templates.setdefault(c.tid, c)
+    out = []
+    for c in chunks:
+        t = templates.get(c.tid) if c.type == "F" else None
+        if t is not None:
+            alpha = template_crc(t)
+            new = template_crc(t, version=hdr02.GRAMMAR)
+            if c.tcrc == alpha and new != alpha:
+                c = copy.copy(c)
+                c.tcrc = new
+        out.append(c)
+    return out
+
+
 def _canvas02(doc):
     canvas = getattr(doc, "canvas", None)
     if doc and doc[0].type == "H":
@@ -1527,6 +1563,7 @@ def _canvas02(doc):
 
 def _encode02(doc, with_crc, header, compress, dict_bytes, dict_version, file):
     canvas, chunks = _canvas02(doc)
+    chunks = _bind02(chunks)
     with_crc = with_crc and getattr(doc, "nocrc", False) is not True
     w = W()
     if header:

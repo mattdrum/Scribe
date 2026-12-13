@@ -2,6 +2,7 @@
 # One-time, archived, unsupported SCRIBE 0.1 to 0.2 converter.
 """Convert and verify a closed set of cards before publishing any replacements."""
 import argparse
+import hashlib
 from collections import Counter, defaultdict
 from copy import deepcopy
 from dataclasses import dataclass, field
@@ -314,7 +315,7 @@ class Batch:
     def _convert(self, card):
         doc = deepcopy(card.doc)
         doc.grammar, doc.nocrc = 2, False
-        templates, msg, signatures = {}, {}, []
+        templates, msg, signatures, hashes = {}, {}, [], []
         key = self.key or DEMO
         owner_needed = False
         moved_at = []
@@ -345,6 +346,12 @@ class Batch:
                         if op is None:
                             card.record_indices.append(None)
                             continue
+                    if op[0] == "HASH":
+                        if op[1] != 1 or op[2] != 0:
+                            raise ValueError("unsupported HASH algorithm or scope")
+                        if hashlib.sha256(stream[:start]).digest()[:len(op[3])] != bytes(op[3]):
+                            raise ValueError("alpha HASH does not match the stream prefix")
+                        hashes.append((c, len(ops)))
                     if op[0] == "SIG":
                         if checked_signature(key, stream[:start], op):
                             signatures.append((c, len(ops), start))
@@ -371,6 +378,14 @@ class Batch:
                 del doc[i]  # the palette travels in the header; no pass-zero carrier needed
                 break
         wire = encode(doc)
+        if hashes:
+            # HASH covers the stream prefix before its chunk, which conversion changes.
+            for chunk, j in hashes:
+                i = next(i for i, c in enumerate(doc) if c is chunk)
+                start = list(frames(wire))[i][1]
+                op = chunk.ops[j]
+                chunk.ops[j] = ("HASH", op[1], op[2], hashlib.sha256(F.as_stream(wire)[:start]).digest()[:len(op[3])])
+            wire = encode(doc)
         for chunk, j, _ in signatures:
             i = next(i for i, c in enumerate(doc) if c is chunk)
             start = list(frames(wire))[i][1]
@@ -383,6 +398,8 @@ class Batch:
             for op in c.ops:
                 if op[0] == "SIG" and not checked_signature(key, F.as_stream(wire)[:start], op):
                     raise ValueError("converted signature verification failed")
+                if op[0] == "HASH" and hashlib.sha256(F.as_stream(wire)[:start]).digest()[:len(op[3])] != bytes(op[3]):
+                    raise ValueError("converted HASH verification failed")
         full_keys = signatures and all(len(c.ops[j][3]) == 32 for c, j, _ in signatures)
         card.row["frames"], badge_diff = verify(self.binary, card.doc, card.raw, doc, got, wire,
                                                 templates, full_keys, owner_needed and not signatures)

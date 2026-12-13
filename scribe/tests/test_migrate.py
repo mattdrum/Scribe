@@ -291,3 +291,30 @@ def test_in_place_preserves_owner_and_failed_inputs(tmp_path):
     assert run.returncode == 0, run.stdout + run.stderr
     assert json.loads(report.read_text())["counts"]["already-0.2"] == 1
     assert not any(op[0] == "SIG" for c in F.decode((out / owner.name).read_bytes()) for op in c.ops)
+
+
+def test_hash_record_is_recomputed_over_the_converted_prefix(tmp_path):
+    import hashlib
+    src, out = tmp_path / "alpha", tmp_path / "converted"
+    src.mkdir()
+    prefix = F.encode(F.Doc([H, D, F.Chunk("r", ops=[("META", records.kv(records.META, TITLE="Hashed"))])]))
+    digest = hashlib.sha256(prefix).digest()[:8]
+    (src / "hashed.sbrd").write_bytes(F.as_file(prefix + F.frame_chunk(F.Chunk("r", ops=[("HASH", 1, 0, digest)]))))
+    bad = hashlib.sha256(b"other").digest()[:8]
+    (src / "bad.sbrd").write_bytes(F.as_file(prefix + F.frame_chunk(F.Chunk("r", ops=[("HASH", 1, 0, bad)]))))
+    report = tmp_path / "report.json"
+    run = cli("migrate.py", src, "--out", out, "--report", report)
+    result = json.loads(report.read_text())
+    rows = {Path(k).name: v for k, v in result["cards"].items()}
+    assert rows["hashed.sbrd"]["status"] == "pass", run.stdout + run.stderr
+    assert rows["bad.sbrd"]["status"] == "fail"
+    wire = (out / "hashed.sbrd").read_bytes()
+    stream = F.as_stream(wire)
+    doc = F.decode(wire)
+    sys.path.insert(0, str(TOOL))
+    from migrate import frames
+    found = [(op, start) for c, (_, start, _) in zip(doc, frames(wire)) for op in c.ops if op[0] == "HASH"]
+    assert len(found) == 1
+    op, start = found[0]
+    assert len(op[3]) == 8 and bytes(op[3]) != digest
+    assert bytes(op[3]) == hashlib.sha256(stream[:start]).digest()[:8]

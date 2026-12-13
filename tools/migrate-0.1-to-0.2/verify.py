@@ -27,6 +27,10 @@ def checker():
         cache = default
     build = subprocess.run(["cargo", "build", "--offline", "--locked", "--example", "migrate_check",
                             "--target-dir", cache], cwd=core, capture_output=True, text=True)
+    if build.returncode and "no matching package" in build.stderr:
+        # CI runs pytest before any cargo build, so the locked crates may not be cached yet.
+        build = subprocess.run(["cargo", "build", "--locked", "--example", "migrate_check",
+                                "--target-dir", cache], cwd=core, capture_output=True, text=True)
     if build.returncode:
         raise ValueError(f"Rust verifier build failed: {build.stderr[-1500:]}")
     return cache / "debug/examples/migrate_check"

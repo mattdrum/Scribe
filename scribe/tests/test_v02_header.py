@@ -181,23 +181,76 @@ def test_stream_scanners_honor_nocrc(nocrc, with_msg):
     assert chunkmap.has_crc(signed) is not nocrc
 
 
-def test_qr_split_refuses_nocrc_streams():
-    from scribe import qr
-    with pytest.raises(ValueError, match="NOCRC"):
-        qr.split_parts(F.encode(_two_chunk_doc(True)))
-
-
-def test_qr_parts_repeat_palette_and_merge_exact_bytes():
+@pytest.mark.parametrize("nocrc", [False, True])
+def test_qr_parts_repeat_palette_and_merge_exact_bytes(nocrc):
     from scribe import qr
     doc = _palette_card(2)
-    doc.extend(F.Chunk("D", ops=[("MOVE", (x, 7))] * 8) for x in range(8))
+    doc.nocrc = nocrc
+    doc.msg = {"from": "K2XYZ"}
+    doc.extend(F.Chunk("D", pass_=x, ops=[("MOVE", (x, 7))] * 8) for x in range(8))
     original = F.encode(doc, file=True)
     parts = qr.split_parts(original, "L", max_version=4)
     assert len(parts) >= 2
-    canvas = F.decode(original).canvas
+    decoded = F.decode(original)
+    drawing = []
     for part in parts:
-        assert F.decode(part).canvas == canvas
+        partial = F.decode(part)
+        assert partial.canvas == decoded.canvas and partial.msg == doc.msg
+        assert partial.nocrc == nocrc and partial[0].type == "q"
+        drawing.extend(partial[1:])
+    assert drawing == list(decoded)
     assert qr.merge_parts(reversed(parts)) == original
+
+
+def test_qr_merge_checks_repeated_folded_canvas_crc(monkeypatch):
+    from scribe import qr
+    from scribe.transport import chunkmap
+    original = F.encode(_palette_card(2))
+    end = chunkmap.header_len(original)
+    damaged = original[:end - 1] + bytes([original[end - 1] ^ 1]) + original[end:]
+    part, = qr.split_parts(original)
+    with pytest.raises(ValueError, match="stream header damaged"):
+        qr.merge_parts([damaged[:end] + F.as_stream(part)[end:]])
+    # Preserve a standalone scan so its decoder can warn and show surviving drawings.
+    monkeypatch.setattr(qr, "decode_image", lambda _: ([damaged], "test"))
+    assert qr.decode_images([None])[0] == F.as_file(damaged)
+
+
+def test_single_qr_with_nocrc_palette_scans_as_a_file():
+    from scribe import qr
+    original = F.encode(_two_chunk_doc(True), file=True)
+    codes, notes = qr.export(original)
+    assert len(codes) == 1 and not notes
+    assert qr.decode_images([qr.to_image(codes[0])])[0] == original
+
+
+@pytest.mark.parametrize("nocrc", [False, True])
+@pytest.mark.parametrize("lost", [0, 1])
+def test_salvage_with_a_gap_in_the_header(nocrc, lost):
+    from scribe.transport import Receiver, Sender, chunkmap, salvage_slot
+    doc = _palette_card(2)
+    doc.nocrc, doc.lite, doc.libset = nocrc, True, 0
+    doc.msg = {"subject": "x" * 100}
+    doc.append(F.Chunk("D", pass_=2, ops=[("END",)]))
+    stream = F.encode(doc)
+    sender = Sender(stream, mtu=30)
+    assert chunkmap.header_len(stream) > 2 * sender.s
+    receiver = Receiver(nack="off")
+    for i, packet in enumerate(sender.initial_packets()):
+        if i != lost:
+            receiver.feed(packet, now=i)
+    saved = salvage_slot(next(iter(receiver.slots.values())))
+    assert not saved.header_known and not saved.complete and saved.missing == [lost]
+    assert "PARTIAL" in saved.notice
+    partial = saved.doc()
+    if lost == 0:
+        assert not saved.chunks and not partial
+        assert "0 chunk(s) arrived whole" in saved.notice
+    else:
+        assert list(partial) == list(F.decode(stream))
+        assert partial.grammar == 2 and partial.nocrc == nocrc and partial.lite
+        assert partial.caps == 0 and partial.libset == F.DEFAULT_LIBSET
+        assert not hasattr(partial, "msg") and not hasattr(partial, "canvas")
 
 
 def test_salvage_keeps_header_palette_after_losing_first_drawing():

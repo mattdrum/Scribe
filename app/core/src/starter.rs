@@ -985,6 +985,21 @@ fn decode_received_hex(s: &str) -> Result<Vec<u8>, String> {
     decode_hex(s).ok_or_else(|| "invalid template reference".into())
 }
 
+/// The "call" slot of a received pack-1 reference, without requiring an
+/// editor round-trip (legacy references still carry a readable callsign).
+pub fn received_call(payload: &str) -> Option<String> {
+    let _request = crate::fuel::Scope::enter();
+    let raw = decode_received_hex(payload).ok()?;
+    let r = decode_ref(&raw).ok()?;
+    if r.pack_id != 1 {
+        return None;
+    }
+    match r.slots.get("call") {
+        Some(SlotVal::Text(call)) => Some(call.clone()),
+        _ => None,
+    }
+}
+
 /// Return editable fields for a losslessly round-trippable reference to the deployed pack.
 pub fn read_card(payload: &str) -> Result<Value, String> {
     let _request = crate::fuel::Scope::enter();

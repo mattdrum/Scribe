@@ -335,8 +335,8 @@ fn meta_author(chunks: &[Value]) -> Option<&str> {
 
 fn starter_call(chunks: &[Value]) -> Option<String> {
     let reference = chunks.iter().find(|c| c["type"] == "x" && c["ext_id"] == 67)?;
-    let card = crate::starter::read_card(reference.pointer("/data/$hex")?.as_str()?).ok()?;
-    let call = card.pointer("/slots/call")?.as_str()?.trim();
+    let call = crate::starter::received_call(reference.pointer("/data/$hex")?.as_str()?)?;
+    let call = call.trim();
     (!call.is_empty()).then(|| call.to_owned())
 }
 
@@ -449,6 +449,21 @@ mod tests {
         assert_eq!(info["sender"], "k2xyz/p");
         assert_eq!(info["sender_source"], "meta");
         assert_eq!(parsed_reply(&info).origin.as_deref(), Some("K2XYZ/P"));
+    }
+
+    #[test]
+    fn reply_to_legacy_starter_reference() {
+        let mut payload = vec![0, 1, 1, 1, 12];
+        payload.extend_from_slice(b"N0CALL");
+        let doc = json!({
+            "version": 1, "libset": 1, "caps": 0,
+            "chunks": [{"type": "x", "ext_id": 67, "data": {"$hex": hex_encode(&payload)}}]
+        });
+        let card = crate::encode_doc(&doc).unwrap();
+        let info = reply_info_json(&card);
+        assert_eq!(info["sender"], "N0CALL");
+        assert_eq!(info["sender_source"], "starter");
+        assert_eq!(parsed_reply(&info).origin.as_deref(), Some("N0CALL"));
     }
 
     #[test]

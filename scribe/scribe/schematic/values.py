@@ -125,8 +125,10 @@ def enc_text(w, t):
         w.u(0); w.str(t)
 
 
-def dec_text(r):
+def dec_text(r, *, fallback=False):
     k = r.u()
+    if fallback and k > len(PARTS):
+        return "?"
     return PARTS[k - 1] if k else r.str()
 
 
@@ -137,6 +139,8 @@ def enc_pinname(w, t):
         w.u(0); w.str(t)
 
 
-def dec_pinname(r):
+def dec_pinname(r, *, fallback=False):
     k = r.u()
+    if fallback and k > len(PINNAMES):
+        return "?"
     return PINNAMES[k - 1] if k else r.str()

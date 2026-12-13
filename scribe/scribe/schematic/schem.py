@@ -30,6 +30,7 @@ import math
 from .. import format as F
 from .symlib import REG, BY_NAME, ic_unpack
 from . import values as V
+from . import v02
 
 FL_IEC, FL_RKM, FL_HOP, FL_NOREF, FL_NOVAL, FL_EXT, FL_NETS, FL_WIRES = (1 << i for i in range(8))
 SIDES = {"n": (0, -1), "e": (1, 0), "s": (0, 1), "w": (-1, 0)}
@@ -112,6 +113,33 @@ class Part:
             if p[0] == name:
                 return i
         raise KeyError(f"{self.sym.name} has no pin {name!r}: {[p[0] for p in self.pins()]}")
+
+
+class _WirePart(Part):
+    """Use the core catalog's available bodies when resolving received pin references and NOEXT."""
+
+    def pins(self):
+        if isinstance(self.sym, CustomSym):
+            pins = self.sym.pin_list
+        else:
+            body = v02.library_body(self.sym.idx, "ieee", self.param)
+            pins = body["pins"] if body else ()
+        if not pins and self.sym.name == "ic" and self.param is not None:
+            return BY_NAME["ic"].pins(self.param)
+        return pins
+
+    def wire_box(self, style):
+        if isinstance(self.sym, CustomSym):
+            box, pins = self.sym.box, self.sym.pin_list
+        else:
+            body = v02.library_body(self.sym.idx, style, self.param)
+            box, pins = (body["box"], body["pins"]) if body else ((-16, -12, 16, 12), ())
+        if not pins and self.sym.name == "ic" and self.param is not None:
+            left, right, top, bottom, width = ic_unpack(self.param)
+            x, y = 8 * width, 8 * max(left, right, 1)
+            return (-x - 16 * bool(left), -y - 16 * bool(top),
+                    x + 16 * bool(right), y + 16 * bool(bottom))
+        return box
 
 
 class Schematic:
@@ -355,13 +383,15 @@ def _enc_symdef(cs):
     return w
 
 
-def _dec_symdef(r, *, table_work=None):
+def _dec_symdef(r, *, table_work=None, logical=False):
     idx, name, prefix = r.u(), r.str(), r.str()
     label = "nesw"[r.u8() & 3]
     box = tuple(r.s() for _ in range(4))
     pins = []
     for _ in range(r.u()):
         pn = r.str(); x, y = r.s() * 8, r.s() * 8
+        if logical and not (-(1 << 63) <= x < 1 << 63 and -(1 << 63) <= y < 1 << 63):
+            raise ValueError("pin coordinate out of range")
         pins.append((pn, x, y, _DIRS[r.u8() & 3]))
     n = r.u()
     ops = None
@@ -393,13 +423,44 @@ def _grid_add(value, delta):
 
 
 def decode(b: bytes, *, table_work=None, fuel=None) -> Schematic:
-    r = F.R(b, fuel=fuel)
-    ox, oy = r.s(), r.s()
-    step = r.u()
-    fl = r.u8()
-    ew, eh = r.u(), r.u()
-    if ew >= 1 << 63 or eh >= 1 << 63:
-        raise ValueError("integer does not fit")
+    return _read_scene(F.R(b, fuel=fuel), table_work, logical=isinstance(b, v02.LogicalBody))
+
+
+def convert_v02(r, *, unpack, table_work=None):
+    """Transcode placement and flags while the scene parser delimits the unchanged bytes."""
+    out = F.W()
+    scene = _read_scene(r, table_work, logical=True, out=out, unpack=unpack)
+    _admit_scene(scene)
+    return v02.LogicalBody(out.b) if unpack else bytes(out.b)
+
+
+def _read_scene(r, table_work, *, logical, out=None, unpack=False):
+    ox, oy, step = r.s(), r.s(), r.u()
+    if logical and not step:
+        raise ValueError("schematic render coordinate out of range")
+    compact = noext = False
+    if unpack:
+        fl, compact, noext = v02.read_flags(r)
+    else:
+        fl = r.u8()
+    if out is not None:
+        out.s(ox)
+        out.s(oy)
+        out.u(step)
+        if unpack:
+            out.u8(fl)
+        else:
+            out.u(v02.packed_flags(fl))
+    if noext:
+        extent_at = len(out.b)
+    else:
+        ew, eh = r.u(), r.u()
+        if not logical and (ew >= 1 << 63 or eh >= 1 << 63):
+            raise ValueError("integer does not fit")
+        if out is not None:
+            out.u(ew)
+            out.u(eh)
+    ext_start = r.p
     s = Schematic((ox, oy), step, "iec" if fl & FL_IEC else "ieee", bool(fl & FL_RKM), bool(fl & FL_HOP),
                   hide_ref=bool(fl & FL_NOREF), hide_val=bool(fl & FL_NOVAL))
     if fl & FL_EXT:
@@ -407,39 +468,67 @@ def decode(b: bytes, *, table_work=None, fuel=None) -> Schematic:
             tag, ln = r.u(), r.u()
             body = F.R(r.raw(ln), fuel=r.fuel)
             if tag == 1:
-                s.tsize = body.u()
+                try:
+                    size = body.u()
+                    if size or not logical:
+                        s.tsize = size
+                except F.ReceiveWorkLimit:
+                    raise
+                except ValueError:
+                    if not logical:
+                        raise
             elif tag == 2:
-                cs = _dec_symdef(body, table_work=table_work)
+                cs = _dec_symdef(body, table_work=table_work, logical=logical)
                 s.symdefs[cs.idx] = cs
             # other tags: skipped by length (forward compatible)
+    if out is not None:
+        out.raw(r.b[ext_start:r.p])
     n = r.u()
+    if out is not None:
+        out.u(n)
     px = py = 0
+    part_type = _WirePart if logical else Part
     for _ in range(n):
-        t = r.u(); o = r.u8()
-        px = _grid_add(px, r.s()); py = _grid_add(py, r.s())
+        if unpack:
+            t, o, dx, dy = v02.read_part(r, compact)
+            v02.write_long(out, t, o, dx, dy)
+        else:
+            t, o, dx, dy = r.u(), r.u8(), r.s(), r.s()
+            if out is not None:
+                v02.write_part(out, t, o, dx, dy)
+        tail = r.p
+        px, py = _grid_add(px, dx), _grid_add(py, dy)
         info = s.symdefs.get(t) or (REG[t] if t < len(REG) else None)
+        if info is None and logical:
+            # Both catalog additions and unassigned wire ids retain their identity.
+            info = CustomSym(t, "", box=(-16, -12, 16, 12),
+                             ops=[("RECT", (-16, -12), 32, 24)])
         if info is None:
             raise ValueError(f"unknown schematic symbol index {t} (library 9 v1 has {len(REG)}; "
                              f"the sender should include a tag-2 definition)")
         param = r.u() if o & 128 else None
-        p = Part(info.name, px, py, o & 3, bool(o & 4), flip=bool(o & 64), param=param,
-                 sym=info if isinstance(info, CustomSym) else None)
+        p = part_type(info.name, px, py, o & 3, bool(o & 4), flip=bool(o & 64), param=param, sym=info)
         if info.name == "ic":
-            p.pinnames = [V.dec_pinname(r) for _ in range(len(p.pins()))]
+            p.pinnames = [V.dec_pinname(r, fallback=logical) for _ in range(len(p.pins()))]
         vk = o >> 3 & 3
         if vk == 1:
             p.value = V.dec_num(r)
         elif vk == 2:
-            p.value = V.dec_text(r)
+            p.value = V.dec_text(r, fallback=logical)
         elif vk == 3:
-            p.value = (V.dec_num(r), V.dec_text(r))
+            p.value = (V.dec_num(r), V.dec_text(r, fallback=logical))
         if o & 32:
             v = r.u(); p.ref, p.unit = v >> 3, v & 7
         s.parts.append(p)
-    base, total = s.pin_base()
+        if out is not None:
+            out.raw(r.b[tail:r.p])
+    connections = r.p
     owner = []
     for i, p in enumerate(s.parts):
-        owner += [(i, j) for j in range(len(p.pins()))]
+        count = len(p.pins())
+        if logical:
+            r.charge(count + 1)
+        owner.extend((i, j) for j in range(count))
     if fl & FL_NETS:
         for _ in range(r.u()):
             h = r.u()
@@ -451,7 +540,9 @@ def decode(b: bytes, *, table_work=None, fuel=None) -> Schematic:
                 x = delta if prev is None else prev + 1 + delta
                 if x > (1 << 64) - 1:
                     raise ValueError("schematic net pin index out of range")
-                pins.append(owner[x]); prev = x
+                if not logical or x < len(owner):
+                    pins.append(owner[x])
+                prev = x
             s.nets.append((name, pins))
     if fl & FL_WIRES:
         cur = (0, 0)
@@ -464,9 +555,12 @@ def decode(b: bytes, *, table_work=None, fuel=None) -> Schematic:
                     cur = (_grid_add(cur[0], r.s()), _grid_add(cur[1], r.s())); pts.append(cur)
             else:
                 if h & 2:
-                    i, j = owner[r.u()]
-                    x, y = s.parts[i].pin_grid(j)
-                    st = (_grid_add(x, 0), _grid_add(y, 0))
+                    pin = r.u()
+                    st = cur
+                    if not logical or pin < len(owner):
+                        i, j = owner[pin]
+                        x, y = s.parts[i].pin_grid(j)
+                        st = (_grid_add(x, 0), _grid_add(y, 0))
                 else:
                     st = (_grid_add(cur[0], r.s()), _grid_add(cur[1], r.s()))
                 pts = [st]
@@ -479,8 +573,32 @@ def decode(b: bytes, *, table_work=None, fuel=None) -> Schematic:
             s.wires.append(pts)
             if pts:
                 cur = pts[-1]
+    if out is not None:
+        out.raw(r.b[connections:r.end])
+    if noext:
+        size = F.W()
+        for cells in _missing_extent(s):
+            if cells >= 1 << 64:
+                raise ValueError("SCHEM NOEXT extent out of range")
+            size.u(cells)
+        r.charge(len(out.b))
+        out.b[extent_at:extent_at] = size.b
     return s
 
+
+def _missing_extent(scene):
+    # Round the symbol-relative edge before adding its integral grid position.
+    right = bottom = 0
+    for p in scene.parts:
+        box = p.wire_box(scene.style)
+        a = p.tf(box[0], box[1])
+        b = p.tf(box[2], box[3])
+        right = max(right, p.x + math.ceil(max(a[0], b[0]) / 8))
+        bottom = max(bottom, p.y + math.ceil(max(a[1], b[1]) / 8))
+    for wire in scene.wires:
+        for x, y in wire:
+            right, bottom = max(right, x), max(bottom, y)
+    return right + 1, bottom + 1
 
 
 def _admit_render_int(value):
@@ -490,7 +608,10 @@ def _admit_render_int(value):
 
 def admit(body: bytes, *, table_work=None, fuel=None):
     """Check structural and projected integer limits without routing or emitting ops."""
-    scene = decode(body, table_work=table_work, fuel=fuel)
+    _admit_scene(decode(body, table_work=table_work, fuel=fuel))
+
+
+def _admit_scene(scene):
     step = float(scene.step)
     sx, sy = (float(v) for v in scene.origin)
     # Match the emitter's width check where that projection is defined.

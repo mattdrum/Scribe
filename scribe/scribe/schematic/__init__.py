@@ -24,13 +24,18 @@ def _enc(w, a):
     if not isinstance(body, (bytes, bytearray)):
         from .schem import encode as _e
         body = _e(body)
+    if w.version == F.hdr02.GRAMMAR:
+        from .schem import convert_v02
+        body = convert_v02(F.R(body), unpack=False)
     w.raw(bytes(body))
 
 
-def _dec(r, *, table_work=None):
-    from .schem import admit
-    body = bytes(r.raw(r.end - r.p))
+def _dec(r, *, table_work=None, v02=False):
+    from .schem import admit, convert_v02
     try:
+        if v02:
+            return [convert_v02(r, unpack=True, table_work=table_work)]
+        body = bytes(r.raw(r.end - r.p))
         admit(body, table_work=table_work, fuel=r.fuel)
     except F.ReceiveWorkLimit:
         raise

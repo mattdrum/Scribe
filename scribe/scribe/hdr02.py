@@ -406,8 +406,6 @@ def write_header(w, doc, canvas, nocrc):
         if not isinstance(ops, list):
             raise ValueError("invalid canvas palette")
         n = _uint(canvas.get("npal", len(ops)), 64, "invalid npal")
-        if "ops" in canvas and n != len(ops):
-            raise ValueError("canvas palette count mismatch")
         w.u(n)
     if byte & MSG:
         data = encode_message(doc.msg)

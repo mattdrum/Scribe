@@ -10,11 +10,13 @@ encoder turns them into pen-relative deltas and the decoder reconstructs
 absolute values.  encode(decode(b)) == b is a tested invariant.
 """
 from __future__ import annotations
+from collections.abc import Sequence
 from dataclasses import dataclass, field
+from itertools import chain
 import struct
 import threading
 
-from . import hdr02, v02_tables
+from . import hdr02, v02_ops, v02_tables
 
 FILE_MAGIC = b"\x89SCRB\r\n\x1a"   # file form only (PNG-style): 89 53 43 52 42 0D 0A 1A. Never sent on the air.
 CORE_VERSION = 1
@@ -46,9 +48,14 @@ def unzz(u: int) -> int:
 
 class W:
     """Byte writer."""
-    def __init__(self, version=CORE_VERSION):
+    def __init__(self, version=CORE_VERSION, *, fusion=True, classes=True):
         self.b = bytearray()
         self.version = version
+        self.fusion = fusion
+        self.classes = classes
+
+    def child(self):
+        return W(self.version, fusion=self.fusion, classes=self.classes)
 
     def u8(self, v):
         assert 0 <= v < 256, v
@@ -639,102 +646,132 @@ def _single_dec(layout, n, r, pen):
 
 def encode_ops(ops, w: W, pen: Pen = None):
     pen = pen or Pen()
-    v02 = w.version == hdr02.GRAMMAR
-    for op in ops:
-        name = op[0]
-        code, fields = BY_NAME[name]
-        w.u8(v02_tables.V02_OF_ALPHA[code] if v02 else code)
-        args = op[1:]
-        if name in CODEC:                      # registered, length-prefixed op
-            sub = W(w.version)
-            CODEC[name][0](sub, args)
-            w.u(len(sub.b))
-            w.raw(bytes(sub.b))
-            continue
-        assert len(args) == len(fields), (op, fields)
-        for index, (f, a) in enumerate(zip(fields, args)):
-            if v02 and name == "USE" and index == 0:
-                global_id = v02_tables.GLOBAL_OF_LEGACY.get(a)
-                if global_id is None:
-                    global_id = a
-                    if v02_tables.UNDEFINED_LO <= a < v02_tables.UNDEFINED_HI:
-                        global_id += v02_tables.UNDEFINED_BASE
-                w.u(global_id)
-            elif f == "u":
-                w.u(a)
-            elif f == "s":
-                w.s(a)
-            elif f == "b":
-                w.u8(a)
-            elif f == "str":
-                w.str(a)
-            elif f == "P":
-                w.s(a[0] - pen.x)
-                w.s(a[1] - pen.y)
-                pen.x, pen.y = a
-            elif f in ("C3", "Q2", "S2"):
-                _single(LAYOUTS[f][0], w, pen, a)
-            elif f == "L":
-                _enc_chain(w, pen, [(p,) for p in a], L_PT)
-            elif f in ("LC3", "LQ2", "LS2"):
-                _enc_chain(w, pen, a, LAYOUTS[f][0])
-            elif f == "ulist":
-                w.u(len(a))
-                for v in a:
-                    w.u(v)
-            elif f == "stops":
-                w.u(len(a))
-                for off, paint in a:
-                    w.u8(off)
-                    w.u(paint)
-            elif f == "TBL":
-                flags, colw, rowh, cells = a
-                nrows = len(cells)
-                w.u8(flags)
-                w.u(len(colw))
-                w.u(nrows)
-                w.u(rowh)
-                for c in colw:
-                    w.u(c)
-                for row in cells:
-                    assert len(row) == len(colw)
-                    for cell in row:
-                        if isinstance(cell, tuple):      # ("F", fid)
-                            w.u(cell[1] << 1 | 1)
-                        else:
-                            d = cell.encode()
-                            w.u(len(d) << 1)
-                            w.raw(d)
-            elif f == "ops":
-                sub = W(w.version)
-                encode_ops(a, sub, Pen())
-                w.u(len(sub.b))
-                w.raw(sub.b)
-            elif f == "NOTES":
-                # (dt, note, vel, dur); velocity sent only when it changes (note bit7 flag)
-                w.u(len(a))
-                pv = 100
-                for dt, note, vel, dur in a:
-                    w.u(dt)
-                    if vel != pv:
-                        w.u8(note | 0x80); w.u8(vel); pv = vel
-                    else:
-                        w.u8(note)
-                    w.u(dur)
-            elif f == "keys":
-                w.u(len(a))
-                pt = pv = 0
-                for t, v in a:
-                    w.u(t - pt)
-                    w.s(v - pv)
-                    pt, pv = t, v
-            else:
-                enc_field(w, f, a)
-        if name == "SHIFT":
-            pen.shift = args[0]
-        elif name == "USE" or name == "OBJ":
-            pass
+    if w.version == hdr02.GRAMMAR:
+        _encode_list02((), ops, w, pen)
+    else:
+        for name, *args in ops:
+            w.u8(BY_NAME[name][0])
+            _encode_fields(name, args, w, pen)
     return w
+
+
+def _encode_list02(palette, drawing, w, pen):
+    if not isinstance(drawing, Sequence):
+        drawing = tuple(drawing)
+    pages = iter(v02_ops.class_pages(chain(palette, drawing)) if w.classes else ())
+    page = npal = 0
+    for segment, ops in enumerate((palette, drawing)):
+        pos = count = 0
+        while pos < len(ops):
+            name, *args = ops[pos]
+            code, size = v02_ops.fusion(ops, pos) if w.fusion else (None, 1)
+            if code is None:
+                code = v02_tables.V02_OF_ALPHA[BY_NAME[name][0]]
+            if name == "USE":
+                dest = next(pages, 0)
+                if dest != page:
+                    w.u8(v02_ops.CLASS)
+                    w.u(dest)
+                    page = dest
+                    count += 1
+                g = v02_ops.global_id(args[0])
+                if g < page * 128:
+                    code, args[0] = v02_ops.USEG, g
+                else:
+                    args[0] = g - page * 128
+            w.u8(code)
+            _encode_fields(name, args, w, pen)
+            for op in ops[pos + 1:pos + size]:
+                _encode_fields(op[0], op[1:], w, pen)
+            pos += size
+            count += 1
+        if segment == 0:
+            npal = count
+    return npal
+
+
+def _encode_fields(name, args, w, pen):
+    fields = BY_NAME[name][1]
+    if name in CODEC:                      # registered, length-prefixed op
+        sub = w.child()
+        CODEC[name][0](sub, args)
+        w.u(len(sub.b))
+        w.raw(bytes(sub.b))
+        return
+    assert len(args) == len(fields), (name, args, fields)
+    for f, a in zip(fields, args):
+        if f == "u":
+            w.u(a)
+        elif f == "s":
+            w.s(a)
+        elif f == "b":
+            w.u8(a)
+        elif f == "str":
+            w.str(a)
+        elif f == "P":
+            w.s(a[0] - pen.x)
+            w.s(a[1] - pen.y)
+            pen.x, pen.y = a
+        elif f in ("C3", "Q2", "S2"):
+            _single(LAYOUTS[f][0], w, pen, a)
+        elif f == "L":
+            _enc_chain(w, pen, [(p,) for p in a], L_PT)
+        elif f in ("LC3", "LQ2", "LS2"):
+            _enc_chain(w, pen, a, LAYOUTS[f][0])
+        elif f == "ulist":
+            w.u(len(a))
+            for v in a:
+                w.u(v)
+        elif f == "stops":
+            w.u(len(a))
+            for off, paint in a:
+                w.u8(off)
+                w.u(paint)
+        elif f == "TBL":
+            flags, colw, rowh, cells = a
+            nrows = len(cells)
+            w.u8(flags)
+            w.u(len(colw))
+            w.u(nrows)
+            w.u(rowh)
+            for c in colw:
+                w.u(c)
+            for row in cells:
+                assert len(row) == len(colw)
+                for cell in row:
+                    if isinstance(cell, tuple):      # ("F", fid)
+                        w.u(cell[1] << 1 | 1)
+                    else:
+                        d = cell.encode()
+                        w.u(len(d) << 1)
+                        w.raw(d)
+        elif f == "ops":
+            sub = w.child()
+            encode_ops(a, sub, Pen())
+            w.u(len(sub.b))
+            w.raw(sub.b)
+        elif f == "NOTES":
+            # (dt, note, vel, dur); velocity sent only when it changes (note bit7 flag)
+            w.u(len(a))
+            pv = 100
+            for dt, note, vel, dur in a:
+                w.u(dt)
+                if vel != pv:
+                    w.u8(note | 0x80); w.u8(vel); pv = vel
+                else:
+                    w.u8(note)
+                w.u(dur)
+        elif f == "keys":
+            w.u(len(a))
+            pt = pv = 0
+            for t, v in a:
+                w.u(t - pt)
+                w.s(v - pv)
+                pt, pv = t, v
+        else:
+            enc_field(w, f, a)
+    if name == "SHIFT":
+        pen.shift = args[0]
 
 
 _NEST = threading.local()
@@ -762,6 +799,7 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
     drawing = []
     v02 = version == hdr02.GRAMMAR
     remaining, leading = palette if palette is not None else (0, None)
+    page = 0
     while r.p < end:
         # Count wire ops, including a skippable op that produces no IR.
         ops = drawing
@@ -769,7 +807,18 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
             ops = leading
             remaining -= 1
         code = r.u8()
+        if v02 and code == v02_ops.CLASS:
+            page = r.u()
+            continue
+        if v02 and code in v02_tables.FUSED:
+            names = v02_tables.FUSED[code]
+            r.charge(len(names) - 1)
+            for name in names:
+                ops.append(_decode_fields(name, BY_NAME[name][1], r, pen, version, skipped, table_work, page))
+            continue
         alpha_code = v02_tables.ALPHA_OF_V02.get(code) if v02 else code
+        if v02 and code == v02_ops.USEG:
+            alpha_code = BY_NAME["USE"][0]
         if alpha_code not in BY_CODE:
             # Unknown skippable ops carry a length prefix in both grammars.
             skippable = (v02_tables.SKIPPABLE_LO <= code <= v02_tables.SKIPPABLE_HI
@@ -793,7 +842,6 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
             error = ScribeReject if v02 else ValueError
             raise error(f"unknown opcode 0x{code:02x} at {r.p-1} (reserved; stream invalid)")
         name, fields = BY_CODE[alpha_code]
-        args = []
         if name in CODEC:
             n = r.u()
             if r.p + n > end:
@@ -801,7 +849,7 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
             body = r.raw(n)
             try:
                 if name == "SCHEM":
-                    args = CODEC[name][1](R(body, fuel=r.fuel), table_work=table_work)
+                    args = CODEC[name][1](R(body, fuel=r.fuel), table_work=table_work, v02=v02)
                 else:
                     args = CODEC[name][1](R(body, fuel=r.fuel))
             except (DecodeSchematicLimit, ReceiveWorkLimit, DecodeTextLimit, DecodeTextArithmetic):
@@ -812,89 +860,93 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                 continue
             ops.append((name, *args))
             continue
-        for f in fields:
-            if f == "u":
-                args.append(r.u())
-            elif f == "s":
-                args.append(r.s())
-            elif f == "b":
-                args.append(r.u8())
-            elif f == "str":
-                args.append(r.str())
-            elif f == "P":
-                x = _checked_i64(pen.x + r.s())
-                y = _checked_i64(pen.y + r.s())
-                pen.x, pen.y = x, y
-                args.append((x, y))
-            elif f in ("C3", "Q2", "S2"):
-                lay, n = LAYOUTS[f]
-                args.append(_single_dec(lay, n, r, pen))
-            elif f == "L":
-                args.append([g[0] for g in _dec_chain(r, pen, L_PT, 1)])
-            elif f in ("LC3", "LQ2", "LS2"):
-                lay, n = LAYOUTS[f]
-                args.append(_dec_chain(r, pen, lay, n))
-            elif f == "ulist":
-                args.append(tuple(r.u() for _ in range(r.u())))
-            elif f == "stops":
-                args.append([(r.u8(), r.u()) for _ in range(r.u())])
-            elif f == "TBL":
-                flags = r.u8()
-                ncols, nrows, rowh = r.u(), r.u(), r.u()
-                _charge_table_work(table_work, ncols, nrows)
-                r.charge(ncols * nrows + ncols + nrows)
-                colw = [r.u() for _ in range(ncols)]
-                cells = []
-                for _ in range(nrows):
-                    row = []
-                    for _ in range(ncols):
-                        h = r.u()
-                        if h & 1:
-                            row.append(("F", h >> 1))
-                        else:
-                            row.append(r.raw(h >> 1).decode())
-                    cells.append(row)
-                args.append((flags, colw, rowh, cells))
-            elif f == "ops":
-                body = r.raw(r.u())
-                args.append(decode_ops(R(body, fuel=r.fuel), len(body), Pen(), version, skipped, table_work=table_work))
-            elif f == "NOTES":
-                ns = []
-                pv = 100
-                for _ in range(r.u()):
-                    dt = r.u()
-                    nb = r.u8()
-                    if nb & 0x80:
-                        pv = r.u8()
-                    ns.append((dt, nb & 0x7F, pv, r.u()))
-                args.append(ns)
-            elif f == "keys":
-                ks = []
-                pt = pv = 0
-                for _ in range(r.u()):
-                    pt = _checked_i64(pt + _checked_i64(r.u()))
-                    pv = _checked_i64(pv + r.s())
-                    ks.append((pt, pv))
-                args.append(ks)
-            else:
-                args.append(dec_field(r, f))
-        if v02 and name == "USE":
-            global_id = args[0]
-            legacy_id = global_id - v02_tables.UNDEFINED_BASE
-            if global_id in v02_tables.LEGACY_OF_GLOBAL:
-                args[0] = v02_tables.LEGACY_OF_GLOBAL[global_id]
-            elif v02_tables.UNDEFINED_LO <= legacy_id < v02_tables.UNDEFINED_HI:
-                args[0] = legacy_id
-        if name == "TIMELINE" and _timeline_ms(args[0]) is None:
-            raise DecodeArithmeticLimit("decoded arithmetic is outside supported bounds")
-        if name == "SHIFT":
-            if args[0] >= 1 << 32:
-                raise DecodeArithmeticLimit("decoded arithmetic is outside supported bounds")
-            pen.shift = args[0]
-        ops.append((name, *args))
+        use_page = 0 if v02 and code == v02_ops.USEG else page
+        ops.append(_decode_fields(name, fields, r, pen, version, skipped, table_work, use_page))
     if remaining:
         raise ValueError("read past end")
     return drawing
+
+
+def _decode_fields(name, fields, r, pen, version, skipped, table_work, page):
+    args = []
+    for i, f in enumerate(fields):
+        if version == hdr02.GRAMMAR and name == "USE" and i == 0:
+            g = 128 * page + r.u()
+            if g >= 1 << 64:
+                raise DecodeArithmeticLimit("decoded arithmetic is outside supported bounds")
+            args.append(v02_ops.alpha_id(g))
+        elif f == "u":
+            args.append(r.u())
+        elif f == "s":
+            args.append(r.s())
+        elif f == "b":
+            args.append(r.u8())
+        elif f == "str":
+            args.append(r.str())
+        elif f == "P":
+            x = _checked_i64(pen.x + r.s())
+            y = _checked_i64(pen.y + r.s())
+            pen.x, pen.y = x, y
+            args.append((x, y))
+        elif f in ("C3", "Q2", "S2"):
+            lay, n = LAYOUTS[f]
+            args.append(_single_dec(lay, n, r, pen))
+        elif f == "L":
+            args.append([g[0] for g in _dec_chain(r, pen, L_PT, 1)])
+        elif f in ("LC3", "LQ2", "LS2"):
+            lay, n = LAYOUTS[f]
+            args.append(_dec_chain(r, pen, lay, n))
+        elif f == "ulist":
+            args.append(tuple(r.u() for _ in range(r.u())))
+        elif f == "stops":
+            args.append([(r.u8(), r.u()) for _ in range(r.u())])
+        elif f == "TBL":
+            flags = r.u8()
+            ncols, nrows, rowh = r.u(), r.u(), r.u()
+            _charge_table_work(table_work, ncols, nrows)
+            r.charge(ncols * nrows + ncols + nrows)
+            colw = [r.u() for _ in range(ncols)]
+            cells = []
+            for _ in range(nrows):
+                row = []
+                for _ in range(ncols):
+                    h = r.u()
+                    if h & 1:
+                        row.append(("F", h >> 1))
+                    else:
+                        row.append(r.raw(h >> 1).decode())
+                cells.append(row)
+            args.append((flags, colw, rowh, cells))
+        elif f == "ops":
+            body = r.raw(r.u())
+            args.append(decode_ops(R(body, fuel=r.fuel), len(body), Pen(), version, skipped, table_work=table_work))
+        elif f == "NOTES":
+            ns = []
+            pv = 100
+            for _ in range(r.u()):
+                dt = r.u()
+                nb = r.u8()
+                if nb & 0x80:
+                    pv = r.u8()
+                ns.append((dt, nb & 0x7F, pv, r.u()))
+            args.append(ns)
+        elif f == "keys":
+            ks = []
+            pt = pv = 0
+            for _ in range(r.u()):
+                pt = _checked_i64(pt + _checked_i64(r.u()))
+                pv = _checked_i64(pv + r.s())
+                ks.append((pt, pv))
+            args.append(ks)
+        else:
+            args.append(dec_field(r, f))
+    if name == "TIMELINE" and _timeline_ms(args[0]) is None:
+        raise DecodeArithmeticLimit("decoded arithmetic is outside supported bounds")
+    if name == "SHIFT":
+        if args[0] >= 1 << 32:
+            raise DecodeArithmeticLimit("decoded arithmetic is outside supported bounds")
+        pen.shift = args[0]
+    return (name, *args)
 
 
 # ------------------------------------------------- generic field types
@@ -1047,8 +1099,8 @@ def dec_field(r, f):
 
 # ---------------------------------------------------------- chunk framing
 
-def chunk_payload(c: Chunk, *, version=CORE_VERSION) -> bytes:
-    w = W(version)
+def chunk_payload(c: Chunk, *, version=CORE_VERSION, fusion=True, classes=True) -> bytes:
+    w = W(version, fusion=fusion, classes=classes)
     if c.type == "H":
         w.u(c.w); w.u(c.h); w.u(c.bg)
         encode_ops(c.ops, w)
@@ -1366,7 +1418,8 @@ def compute_caps(doc, advisory=None) -> int:
 def write_header(w, doc):
     """Write the selected grammar's stream header without the file magic."""
     if getattr(doc, "grammar", None) == hdr02.GRAMMAR:
-        canvas, _ = _canvas02(doc)
+        canvas, chunks = _canvas02(doc)
+        canvas, _ = _prepare_palette02(canvas, chunks, w.fusion, w.classes)
         hdr02.write_header(w, doc, canvas, getattr(doc, "nocrc", False) is True)
         return
     v = getattr(doc, "version", CORE_VERSION)
@@ -1521,8 +1574,39 @@ def _canvas02(doc):
     return canvas, doc
 
 
-def _encode02(doc, with_crc, header, compress, dict_bytes, dict_version, file):
+def _prepare_palette02(canvas, chunks, fusion, classes):
+    """Encode the folded drawing once, so its wire count is available to the header."""
+    if canvas is None:
+        return None, None
+    if not isinstance(canvas, dict):
+        raise ValueError("invalid canvas")
+    n = canvas.get("npal", 0)
+    if type(n) is not int or not 0 <= n < 1 << 64:
+        raise ValueError("invalid npal")
+    if "ops" in canvas and not isinstance(canvas["ops"], list):
+        raise ValueError("invalid canvas palette")
+    first = next((c for c in chunks if c.type == "D" and c.pass_ == 0), None)
+    payload = None
+    if first is None:
+        if n or canvas.get("ops"):
+            raise ValueError("missing drawing for canvas palette")
+    else:
+        if "ops" in canvas:
+            palette, drawing = canvas["ops"], first.ops
+        else:
+            if n > len(first.ops):
+                raise ValueError("canvas palette overruns drawing")
+            palette, drawing = first.ops[:n], first.ops[n:]
+        w = W(hdr02.GRAMMAR, fusion=fusion, classes=classes)
+        n = _encode_list02(palette, drawing, w, Pen())
+        payload = bytes(w.b)
+    return dict(canvas, npal=n), payload
+
+
+def _encode02(doc, with_crc, header, compress, dict_bytes, dict_version, file, fusion, classes):
     canvas, chunks = _canvas02(doc)
+    canvas, first_drawing = _prepare_palette02(canvas, chunks, fusion, classes)
+    bindings = {(c.tid, c.tcrc) for c in chunks if c.type == "F"}
     with_crc = with_crc and getattr(doc, "nocrc", False) is not True
     w = W()
     if header:
@@ -1531,35 +1615,37 @@ def _encode02(doc, with_crc, header, compress, dict_bytes, dict_version, file):
         hdr02.write_header(w, doc, canvas, not with_crc)
     for c in chunks:
         typ = c.type
-        if typ == "D":
-            draw = W(hdr02.GRAMMAR)
-            pen = Pen()
-            if c.pass_:
-                typ = "L"
-                if type(c.pass_) is not int or not 0 <= c.pass_ < 256:
-                    raise ValueError(f"byte out of range: {c.pass_}")
-                draw.u8(c.pass_)
-            elif canvas is not None:
-                if "ops" in canvas:
-                    encode_ops(canvas["ops"], draw, pen)
-                elif canvas.get("npal", 0) > len(c.ops):
-                    raise ValueError("canvas palette overruns drawing")
-                canvas = None
-            encode_ops(c.ops, draw, pen)
-            payload = bytes(draw.b)
+        if typ == "D" and not c.pass_:
+            if first_drawing is None:
+                draw = W(hdr02.GRAMMAR, fusion=fusion, classes=classes)
+                encode_ops(c.ops, draw)
+                payload = bytes(draw.b)
+            else:
+                payload, first_drawing = first_drawing, None
         else:
             if typ in ("H", "L"):
                 raise ValueError("invalid logical chunk for grammar 2")
-            payload = chunk_payload(c, version=hdr02.GRAMMAR)
+            if typ == "D":
+                typ = "L"
+                if type(c.pass_) is not int or not 0 <= c.pass_ < 256:
+                    raise ValueError(f"byte out of range: {c.pass_}")
+            payload = chunk_payload(c, version=hdr02.GRAMMAR, fusion=fusion, classes=classes)
+            if typ == "T" and bindings and c.received_tcrc is not None:
+                canonical = crc16(payload)
+                if canonical != c.received_tcrc and (
+                    (c.tid, c.received_tcrc) in bindings or (c.tid, canonical) in bindings
+                ):
+                    raise ValueError("canonical encoding would change a form binding; "
+                                     "edit the received template with its receipt")
         w.raw(_pack_payload(typ, payload, compress, dict_bytes, dict_version, with_crc))
-    if canvas is not None and (canvas.get("npal") or canvas.get("ops")):
-        raise ValueError("missing drawing for canvas palette")
     return bytes(w.b)
 
 
-def encode(doc, with_crc=True, header=True, compress=None, dict_bytes=None, dict_version=1, file=None) -> bytes:
+def encode(doc, with_crc=True, header=True, compress=None, dict_bytes=None, dict_version=1, file=None, *,
+           fusion=True, classes=True) -> bytes:
     """Write a SCRIBE stream.
     doc.grammar == 2 selects grammar-2 framing. header=False emits bare chunks for measurements.
+    fusion and classes independently enable grammar-2 fused opcodes and CLASS page selection.
     file=True: prepend the 8-byte file magic (file form); None = whatever the document was read as.
     compress: None (raw for grammar 2, carried cmode for alpha), "robust" (per chunk, whichever of raw or
     plain zstd is smaller; survives a dictionary mismatch), "dict" (per chunk, also consider zstd+dict)."""
@@ -1568,7 +1654,7 @@ def encode(doc, with_crc=True, header=True, compress=None, dict_bytes=None, dict
     if file is None:
         file = getattr(doc, "form", "stream") == "file"
     if getattr(doc, "grammar", None) == hdr02.GRAMMAR:
-        return _encode02(doc, with_crc, header, compress, dict_bytes, dict_version, file)
+        return _encode02(doc, with_crc, header, compress, dict_bytes, dict_version, file, fusion, classes)
     w = W()
     if header:
         write_header(w, doc)

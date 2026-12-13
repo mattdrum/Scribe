@@ -17,7 +17,7 @@ import { stampAuthor } from "./reply-builder.mjs";
 import { emptyRequired, requiredFields } from "./send-check.mjs";
 import { radioControls } from "./radio/receiver.js";
 import { createTemplatePicker } from "./template-picker.mjs";
-import { qsoCards } from "./qso-cards.js";
+import { families, familyOf, qsoCards } from "./qso-cards.js";
 import { bindStation, station } from "./station.mjs";
 import { OP_GROUPS, MORE_GROUPS, findEntry } from "./op-inserter.js";
 import { documentSolids, documentGradients, planPaints, resolvePaint, parseHex, cssOf } from "./document-colors.js";
@@ -6463,10 +6463,20 @@ async function main() {
   const first = catalog.find((item) => item.id === "qsl") || catalog[0];
   if (first) await openSample(first, { onlyIfEmpty: true });
   else if (!state.doc) newDrawing();
+  const { templates } = JSON.parse(state.api.starter_palette());
+  const replyChoices = Object.entries(families).flatMap(([key, label]) => {
+    const designs = templates.filter(t => familyOf(t) === key);
+    return designs.length >= 2
+      ? [{ key, label, options: designs.map(t => ({ value: String(t.id), label: t.label })) }]
+      : [];
+  });
+  replyChoices.push({ key: "ics213", label: "ICS 213", options: [
+    { value: "", label: "Same form" }, { value: "qsl", label: "QSL card" },
+  ] });
   bindStation(saved => {
     radioCall.value = saved.call;
     radioCall.dispatchEvent(new Event("input"));
-  }, { firstRun: true });
+  }, { firstRun: true, replyChoices });
 }
 
 if ("serviceWorker" in navigator) {

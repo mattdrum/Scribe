@@ -46,6 +46,31 @@ test("first-run station setup saves a profile or can be skipped", async ({ brows
   }
 });
 
+test("My station saves and reloads default reply card choices", async ({ page }) => {
+  await page.goto("/");
+  const dialog = page.locator(".station-dialog");
+  async function openStation() {
+    await expect(dialog).toBeAttached();
+    await page.locator("#menubar summary").filter({ hasText: /^File$/ }).click();
+    await page.getByRole("button", { name: "My station…", exact: true }).click();
+    await dialog.getByText("Default reply card", { exact: true }).click();
+  }
+  await openStation();
+  const classic = dialog.getByLabel(/^Classic QSL/);
+  const ics = dialog.getByLabel(/^ICS 213/);
+  await expect(classic.locator("option:checked")).toHaveText("Sender's card");
+  await expect(ics.locator("option:checked")).toHaveText("Same form");
+  await classic.selectOption("2");
+  await ics.selectOption({ label: "QSL card" });
+  await dialog.getByRole("button", { name: "Save station" }).click();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("scribe.station.v1")).replies))
+    .toEqual({ classic: "2", ics213: "qsl" });
+  await page.reload();
+  await openStation();
+  await expect(classic).toHaveValue("2");
+  await expect(ics).toHaveValue("qsl");
+});
+
 test("station profile prefills callsigns for a new QSO card", async ({page}) => {
   await page.addInitScript(() => {
     localStorage.setItem("scribe.station.v1", JSON.stringify({call:"K4TST",name:"Pat",grid:"FN31xx",send:"qr"}));

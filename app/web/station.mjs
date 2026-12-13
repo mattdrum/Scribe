@@ -1,11 +1,16 @@
 // Shared, device-local identity. The profile is applied only to a fresh draft.
 const KEY = "scribe.station.v1";
 const fields = ["call", "name", "qth", "grid"];
+const replyKeys = ["classic", "minimal", "contest", "pota", "sota", "dx", "sat", "holiday", "swl", "ft8", "eyeball", "ics213"];
 function normalize(data) {
   const profile = Object.fromEntries(fields.map(key => [
     key, typeof data?.[key] === "string" ? data[key].slice(0, key === "grid" ? 4 : 100) : "",
   ]));
   profile.send = ["audio", "qr", "file"].includes(data?.send) ? data.send : "audio";
+  profile.replies = Object.fromEntries(replyKeys.flatMap(key => {
+    const value = data?.replies?.[key];
+    return typeof value === "string" && value.length <= 40 ? [[key, value]] : [];
+  }));
   return profile;
 }
 export function station() {
@@ -36,7 +41,7 @@ export function profileAnswers(schema) {
   }
   return answers;
 }
-export function bindStation(onSave, { firstRun } = {}) {
+export function bindStation(onSave, { firstRun, replyChoices } = {}) {
   const dialog = document.createElement("dialog");
   dialog.className = "station-dialog";
   dialog.setAttribute("aria-labelledby", "station-title");
@@ -59,9 +64,33 @@ export function bindStation(onSave, { firstRun } = {}) {
   const form = dialog.querySelector("form");
   const status = form.querySelector("[role=status]");
   const secondary = form.querySelector("[type=button]");
+  const replySelects = new Map();
+  if (replyChoices) {
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = "Default reply card";
+    details.append(summary);
+    for (const choice of replyChoices) {
+      const label = document.createElement("label");
+      const select = document.createElement("select");
+      select.add(new Option(choice.key === "ics213" ? "Same form" : "Sender's card", ""));
+      for (const option of choice.options) {
+        if (option.value !== "") select.add(new Option(option.label, option.value));
+      }
+      label.append(choice.label, select);
+      details.append(label);
+      replySelects.set(choice.key, select);
+    }
+    status.before(details);
+  }
   function open(setup = false) {
     const current = station();
     for (const key of [...fields, "send"]) form.elements[key].value = current[key];
+    for (const [key, select] of replySelects) {
+      select.value = current.replies[key] ?? "";
+      if (select.selectedIndex < 0) select.selectedIndex = 0;
+      select.dataset.initialValue = select.value;
+    }
     status.textContent = "";
     secondary.textContent = setup ? "Skip" : "Cancel";
     dialog.showModal();
@@ -83,7 +112,13 @@ export function bindStation(onSave, { firstRun } = {}) {
     const data = Object.fromEntries(fields.map(key => [key, form.elements[key].value.trim()]));
     let saved;
     try {
-      saved = saveStation({ ...data, send: form.elements.send.value });
+      const replies = station().replies;
+      for (const [key, select] of replySelects) {
+        if (select.value === select.dataset.initialValue) continue;
+        if (select.value) replies[key] = select.value;
+        else delete replies[key];
+      }
+      saved = saveStation({ ...data, send: form.elements.send.value, replies });
     } catch (error) { status.textContent = error.message; return; }
     dialog.close();
     onSave?.(saved);

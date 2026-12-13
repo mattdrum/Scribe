@@ -2332,7 +2332,7 @@ function onDown(ev) {
     const quick = repeat && previous.t != null && ev.timeStamp - previous.t <= 300;
     const cycling = repeat && ids.length > 1;
     const additive = ev.shiftKey || ev.ctrlKey || ev.metaKey || state.multiPick;
-    if (!cycling && startHandleDrag([hitX, hitY], p)) return;
+    if (!cycling && !state.multiPick && startHandleDrag([hitX, hitY], p)) return;
     const table = !state.viewOnly && selectedTable();
     if (quick && !additive) {
       const t = table || (ids[0] && tableInfo(ids[0]));

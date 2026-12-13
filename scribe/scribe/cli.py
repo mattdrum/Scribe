@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """SCRIBE command line (`python scribe.py ...` or `python -m scribe ...`).
-  scribe encode in.svg out.sbrd [--chunk 160] [--robust|--compress dict]
-  scribe pack in.sbrd out.sbrd [--robust|--compress dict]   recompress per chunk
+  scribe encode in.svg out.sbrd [--chunk 160] [--compress none|robust|dict] (default robust)
+  scribe pack in.sbrd out.sbrd [--compress none|robust|dict]   recompress per chunk
   scribe render in.sbrd out.png [--w 1280 --h 1024] [--t 1.0] [--templates dir]
   scribe svg in.sbrd out.svg                      SCRIBE -> SVG
   scribe dump in.sbrd                             chunk summary + ops
@@ -86,7 +86,7 @@ def main():
     ap.add_argument("--robust", action="store_true",
                     help="per-chunk min(raw, plain zstd); survives a dictionary mismatch")
     ap.add_argument("--compress", choices=["none", "robust", "dict"], default=None,
-                    help="per-chunk compression: robust = no dictionary, dict = also try zstd+dict")
+                    help="per-chunk compression (default robust): none = raw, robust = no dictionary, dict = also try zstd+dict")
     ap.add_argument("--id-len", type=int, choices=[4, 5, 6, 8], default=8, help="id: ID length in bytes")
     a = ap.parse_args()
     a.cmd = {"gpx2vr": "gpx2sbrd", "kml2vr": "kml2sbrd", "vr2gpx": "sbrd2gpx", "vr2kml": "sbrd2kml"}.get(a.cmd, a.cmd)
@@ -96,9 +96,10 @@ def main():
         return b if a.stream else as_file(b)
 
     def _compress():
-        if a.robust:
+        # 0.2 decision (d): the Python tools compress by default; --compress none writes raw.
+        if a.robust or a.compress is None:
             return "robust"
-        return a.compress
+        return None if a.compress == "none" else a.compress
     if a.cmd == "encode":
         import warnings
         with warnings.catch_warnings():

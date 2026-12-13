@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { test, expect } from "@playwright/test";
 import { pickTool } from "./tool-helper.mjs";
 
@@ -12,6 +13,112 @@ async function blank(page) {
   await expect(page.locator("#status")).toContainText("New drawing");
 }
 const drag = (page, x1, y1, x2, y2) => page.locator("#view").dragTo(page.locator("#view"), { sourcePosition: { x: x1, y: y1 }, targetPosition: { x: x2, y: y2 } });
+
+const qslCard = "../../samples/gallery/qsl_card/qsl_card.sbrd";
+
+async function editFile(page, path) {
+  await blank(page);
+  const file = new URL(path, import.meta.url);
+  await page.locator("#file").setInputFiles(fileURLToPath(file));
+  await expect(page.locator("#name")).toHaveText(file.pathname.split("/").pop());
+  await page.getByRole("button", { name: "Edit", exact: true }).first().click();
+  await page.locator("#zoom-level").selectOption("1");
+}
+
+const selection = page => page.locator("#overlay rect.sel").evaluate(el => {
+  const { x, y, width, height } = el.getBBox();
+  return { x, y, width, height };
+});
+
+test("map label clicks select each W1QTH pin and frame its marker", async ({ page }) => {
+  await editFile(page, "./fixtures/map-pins.sbrd");
+  const pins = page.locator(".layer-row", { hasText: "Pin: W1QTH" });
+  await expect(pins).toHaveCount(2);
+  // Layers are front to back. Each label is east of its marker.
+  for (const [index, x, y, markerX] of [[1, 166, 96, 128], [0, 322, 184, 272]]) {
+    await page.locator("#picture svg.recv").click({ position: { x, y } });
+    await expect(pins.nth(index)).toHaveAttribute("aria-selected", "true");
+    const frame = await selection(page);
+    expect(frame.x).toBeLessThan(markerX);
+    expect(frame.x + frame.width).toBeGreaterThan(x);
+    expect(frame.y).toBeLessThan(y);
+    expect(frame.y + frame.height).toBeGreaterThan(y);
+    await expect(page.locator("#overlay .handle")).toHaveCount(9);
+  }
+  await page.locator("#picture svg.recv").click({ position: { x: 128, y: 96 } });
+  await expect(pins.nth(1)).toHaveAttribute("aria-selected", "true");
+});
+
+test("the globe's southeast handle resizes it over a table", async ({ page }) => {
+  await editFile(page, qslCard);
+  const snap = page.getByRole("button", { name: "Snap on/off", exact: true });
+  if (await snap.getAttribute("aria-pressed") === "true") await snap.click();
+  const table = page.locator(".layer-row", { hasText: "Table 2×6" });
+  const globe = page.locator(".layer-row", { hasText: "Symbol: globe" });
+  await table.locator(".layer-name").click();
+  const tableBefore = await selection(page);
+  await globe.locator(".layer-name").click();
+  const picture = page.locator("#picture svg.recv");
+  const move = async (x, y, dx, dy) => {
+    const origin = await picture.boundingBox();
+    await page.mouse.move(origin.x + x, origin.y + y);
+    await page.mouse.down();
+    await page.mouse.move(origin.x + x + dx, origin.y + y + dy, { steps: 4 });
+    await page.mouse.up();
+  };
+  await move(590, 46, -110, 242);
+  const before = await selection(page);
+  expect(before).toMatchObject({ x: 444, y: 252, width: 72, height: 72 });
+  await move(512, 320, 40, 30);
+  await expect(globe).toHaveAttribute("aria-selected", "true");
+  const after = await selection(page);
+  expect(after.width).toBeGreaterThan(before.width);
+  expect(after.height).toBeGreaterThan(before.height);
+  await table.locator(".layer-name").click();
+  expect(await selection(page)).toEqual(tableBefore);
+});
+
+test("the K2XYZ frame encloses the painted glyphs at both zoom levels", async ({ page }) => {
+  await editFile(page, qslCard);
+  await page.locator(".layer-row", { hasText: "Text: K2XYZ" }).first().locator(".layer-name").click();
+  // The front run has WIDTH 16, which paints an 8-unit round stroke.
+  const glyphs = page.locator('#picture svg.recv path[stroke-width="8"][stroke-linecap="round"]');
+  await expect(glyphs).toHaveCount(1);
+  for (const zoom of ["1", "2"]) {
+    await page.locator("#zoom-level").selectOption(zoom);
+    const ink = await glyphs.evaluate(el => {
+      const r = el.getBoundingClientRect(), scale = el.getScreenCTM().a;
+      const pen = Number(el.getAttribute("stroke-width")) * scale / 2;
+      return { left: r.left - pen, top: r.top - pen, right: r.right + pen, bottom: r.bottom + pen, scale };
+    });
+    expect(ink.scale).toBeCloseTo(Number(zoom));
+    const frame = await page.locator("#overlay rect.sel").evaluate(el => el.getBoundingClientRect().toJSON());
+    for (const edge of ["left", "top", "right", "bottom"]) expect(frame[edge]).toBeCloseTo(ink[edge], 1);
+  }
+});
+
+test("dragging the centre of a small QSL label moves it at 100% zoom", async ({ page }) => {
+  await editFile(page, qslCard);
+  const snap = page.getByRole("button", { name: "Snap on/off", exact: true });
+  if (await snap.getAttribute("aria-pressed") === "true") await snap.click();
+  const label = page.locator(".layer-row", { hasText: "Text: SCRIBE" });
+  await label.locator(".layer-name").click();
+  const before = await selection(page);
+  const frame = await page.locator("#overlay rect.sel").boundingBox();
+  expect(frame.height).toBeLessThan(22);
+  const x = frame.x + frame.width / 2, y = frame.y + frame.height / 2;
+  const dx = 32, dy = 24;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y + dy, { steps: 4 });
+  await page.mouse.up();
+  await expect(label).toHaveAttribute("aria-selected", "true");
+  const after = await selection(page);
+  expect(after.x).toBeCloseTo(before.x + dx);
+  expect(after.y).toBeCloseTo(before.y + dy);
+  expect(after.width).toBeCloseTo(before.width);
+  expect(after.height).toBeCloseTo(before.height);
+});
 
 test("table tool: grid picker, drag to size, type in cells, add rows and columns", async ({ page }) => {
   await blank(page);

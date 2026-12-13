@@ -18,6 +18,9 @@ export function snapGeometry(doc, { skip = new Set() } = {}) {
   for (const [id, box] of all) {
     if (id.includes(".b") || skip.has(id)) continue;
     const ops = sliceOf(doc, id);
+    // Map pins snap by their tip (pinTargets), not by the corners of their marker-and-label box.
+    const draws = ops.filter(op => !["PUSH", "POP", "TRANSLATE", "ROTATE", "SCALE", "MATRIX", "OBJ"].includes(op[0]) && !/^(TSIZE|TALIGN|TCOLOR|FONT|WIDTH|STROKE|FILL|LBOX|XOP)$/.test(op[0]));
+    if (draws.length && draws.every(op => op[0] === "GEOMARK")) continue;
     const tr = ops.find(op => op[0] === "TRANSLATE");
     const ox = tr ? tr[1] : 0, oy = tr ? tr[2] : 0;
     const rot = ops.find(op => op[0] === "ROTATE");

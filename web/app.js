@@ -3,7 +3,7 @@ import {arrowPath, circlePath} from "./shape-tools.mjs";
 import { installSnap } from "./editor-snap.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
-import { measureProjections, sampleTrack } from "./model.js";
+import { measureProjections, sampleTrack, setInkMeasurer, sourceOf } from "./model.js";
 import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
 import { DocumentSession } from "./document-session.mjs";
 import {drawingText, reviewTransmission, showDrawingText} from "./send-review.mjs";
@@ -477,6 +477,73 @@ function receiver(bytes, time) {
   return JSON.parse(state.api.receiver_view(bytes, time, yaw, pitch, zoom, state.page));
 }
 
+// Measure receiver paths in drawing units. Cache runs across pointer moves,
+// zooms and document clones. Their local ink depends only on the drawing ops
+// and, for a pin, the symbol library in force.
+function receiverInkMeasurer(api) {
+  const runs = new WeakMap();
+  let pins = new WeakMap(), pinFrame;
+  const host = document.createElement("div");
+  host.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;overflow:hidden";
+  host.setAttribute("aria-hidden", "true");
+  document.body.append(host);
+  return (ops, owner, source, matrix) => {
+    // Pin symbols can be redefined by an edit elsewhere in the drawing.
+    if (source && pinFrame !== state.displayBytes) { pins = new WeakMap(); pinFrame = state.displayBytes; }
+    const byOp = source ? pins : runs;
+    owner = sourceOf(owner) || owner;
+    const cache = byOp.get(owner) || new Map();
+    byOp.set(owner, cache);
+    const linear = matrix?.slice(0, 4);
+    const key = JSON.stringify([ops, linear]);
+    if (cache.has(key)) return cache.get(key);
+    const doc = blankDoc();
+    doc.chunks[0].bg = 0;
+    doc.chunks[1].ops = ops;
+    // Custom palette slots live in the header; without them custom-coloured pins are not painted.
+    const paletteDoc = source || state.doc;
+    const headerOps = paletteDoc?.chunks?.find(c => c.type === "H")?.ops || [];
+    doc.chunks[0].ops = headerOps.filter(op => ["COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"].includes(op[0]));
+    if (source) {
+      doc.libset = source.libset;
+      doc.libs = source.libs;
+      doc.chunks.splice(1, 0, ...source.chunks.filter(c => c.type === "S"));
+    }
+    let box = null;
+    try {
+      host.innerHTML = api.svg(api.encode(JSON.stringify(doc)));
+      const paths = [...host.querySelectorAll("svg > path:not(.scribe-notice)")];
+      // An azimuthal MAPVIEW also paints its circular paper behind the pin.
+      if (ops[0][0] === "MAPVIEW" && ops[0][8] === 2) paths.shift();
+      const transformed = linear && (linear[0] !== 1 || linear[1] || linear[2] || linear[3] !== 1);
+      const group = transformed && document.createElementNS(svgNS, "g");
+      if (group) host.querySelector("svg").append(group);
+      const scale = group ? Math.sqrt(Math.abs(linear[0] * linear[3] - linear[1] * linear[2])) : 1;
+      for (const path of paths) {
+        if (group) {
+          group.replaceChildren(path);
+          path.setAttribute("transform", `matrix(${linear.join(" ")} 0 0)`);
+        }
+        const { x, y, width, height } = (group || path).getBBox();
+        const pen = Number(path.getAttribute("stroke-width"));
+        const r = pen ? Math.max(0.5, pen * scale) / 2 : 0;
+        const left = Math.min(box?.x ?? Infinity, x - r), top = Math.min(box?.y ?? Infinity, y - r);
+        const right = Math.max(box ? box.x + box.w : -Infinity, x + width + r);
+        const bottom = Math.max(box ? box.y + box.h : -Infinity, y + height + r);
+        box = { x: left, y: top, w: right - left, h: bottom - top };
+      }
+    } catch {
+      // A received extension may be drawable but unavailable to the local encoder.
+      box = null;
+    } finally {
+      host.replaceChildren();
+    }
+    if (cache.size >= 8) cache.delete(cache.keys().next().value);
+    cache.set(key, box);
+    return box;
+  };
+}
+
 function paintFrame(info) {
   $("picture").innerHTML = info.svg;
   const svg = $("picture").querySelector("svg");
@@ -667,8 +734,11 @@ function drawOverlay() {
   const w = Number(svg.getAttribute("width")) || 1;
   const h = Number(svg.getAttribute("height")) || 1;
   overlay.setAttribute("viewBox", `0 0 ${w} ${h}`);
-  overlay.style.width = `${svg.clientWidth}px`;
-  overlay.style.height = `${svg.clientHeight}px`;
+  const picture = svg.getBoundingClientRect(), view = $("view"), stage = view.getBoundingClientRect();
+  overlay.style.width = `${picture.width}px`;
+  overlay.style.height = `${picture.height}px`;
+  overlay.style.left = `${picture.left - stage.left - view.clientLeft + view.scrollLeft}px`;
+  overlay.style.top = `${picture.top - stage.top - view.clientTop + view.scrollTop}px`;
   const parts = [];
   if (state.tool === "wire") circuit?.drawPins(parts);
   if (snapUI) parts.push(...snapUI.overlayParts());
@@ -770,8 +840,6 @@ function drawOverlay() {
       }
     } else parts.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="draft"/>`);
   }
-  overlay.style.left = `${$("picture").offsetLeft}px`;
-  overlay.style.top = `${$("picture").offsetTop}px`;
   overlay.innerHTML = `<g transform="${mapTransform()}">${parts.join("")}</g>`;
 }
 
@@ -781,11 +849,12 @@ const HANDLE_PX = 5.5, HANDLE_HIT_PX = 11, HANDLE_MIN_FRAME_PX = 40, ROT_PX = 26
 function overlayScale() {
   const svg = $("picture").querySelector("svg");
   const w = Number(svg?.getAttribute("width")) || 1;
-  return (svg?.clientWidth || w) / w * (state.mapZoom || 1);
+  return (svg?.getBoundingClientRect().width || w) / w * (state.mapZoom || 1);
 }
 // A tiny symbol still gets a frame big enough to grab each handle separately.
 function handlePoints(box, scale = 1) {
-  const minW = HANDLE_MIN_FRAME_PX / scale;
+  const kinds = state.selected.length === 1 ? objectKinds(state.selected[0]) : [];
+  const minW = kinds.length === 1 && kinds[0] === "text" ? 0 : HANDLE_MIN_FRAME_PX / scale;
   const padX = Math.max(0, (minW - box.w) / 2), padY = Math.max(0, (minW - box.h) / 2);
   const x = box.x - padX, y = box.y - padY, w = box.w + padX * 2, h = box.h + padY * 2, cx = x + w / 2, cy = y + h / 2;
   return {
@@ -795,17 +864,26 @@ function handlePoints(box, scale = 1) {
   };
 }
 
-function hitHandle(p) {
-  if (state.selected.length !== 1 || !state.doc) return null;
-  const box = boxes(state.doc).get(state.selected[0]);
-  if (!box) return null;
+function startHandleDrag(at, p) {
+  if (state.viewOnly || state.selected.length !== 1) return false;
+  const id = state.selected[0], box = boxes(state.doc).get(id);
+  if (!box) return false;
   const scale = overlayScale();
+  const frame = handlePoints(box, scale);
+  const [left, top] = frame.nw, [right, bottom] = frame.se;
   let best = null, bestDistance = HANDLE_HIT_PX / scale;
-  for (const [name, pt] of Object.entries(handlePoints(box, scale))) {
-    const distance = Math.hypot(pt[0] - p[0], pt[1] - p[1]);
+  // Leave room to move small text from inside. On and outside the frame, keep the full hit radius.
+  if (at[0] > left && at[0] < right && at[1] > top && at[1] < bottom) {
+    bestDistance = Math.min(bestDistance, (right - left) / 3, (bottom - top) / 3);
+  }
+  for (const [name, pt] of Object.entries(frame)) {
+    const distance = Math.hypot(pt[0] - at[0], pt[1] - at[1]);
     if (distance <= bestDistance) { best = name; bestDistance = distance; }
   }
-  return best;
+  if (!best) return false;
+  state.drag = { kind: best === "rot" ? "rot" : "resize", id, handle: best, p,
+    ops: clone(sliceOf(id)), box, before: clone(state.doc) };
+  return true;
 }
 
 function inspectDetail(id, placement = null) {
@@ -2209,6 +2287,8 @@ function onDown(ev) {
   if (state.tool==="arrow" && state.draft?.kind==="bend") {
     finishDraw(lineOps(state.draft.a,state.draft.b,true,p));return;
   }
+  // Sticky placement tools still let the user grab the handles of what was just placed.
+  if (state.tool !== "select" && !state.points.length && !state.draft && startHandleDrag(point(ev, false), p)) return;
   // With the Table tool still active, a press inside the selected table can start a move.
   if (state.tool === "table" && !state.viewOnly) {
     const table = selectedTable(), q = point(ev, false);
@@ -2217,16 +2297,6 @@ function onDown(ev) {
       state.tableCell = cell;
       state.drag = { kind: "move", id: table.id, p, before: clone(state.doc), origin: p,
         previous: state.nudges.get(table.id) || { dx: 0, dy: 0 }, next: table.id, cell, cycle: null };
-      return;
-    }
-  }
-  // Sticky placement tools still let the user grab the handles of what was just placed.
-  if (state.tool !== "select" && !state.viewOnly && !state.points.length && !state.draft) {
-    const handle = hitHandle(point(ev, false));
-    if (handle) {
-      const id = state.selected[0];
-      state.drag = { kind: handle === "rot" ? "rot" : "resize", id, handle, p,
-        ops: clone(sliceOf(id)), box: boxes(state.doc).get(id), before: clone(state.doc) };
       return;
     }
   }
@@ -2251,10 +2321,8 @@ function onDown(ev) {
     }
     const [hitX, hitY] = point(ev, false);
     const stacked = hitStack(state.nudges.size ? previewDoc(false) : state.doc, hitX, hitY, state.hidden, HIT_PX / overlayScale()).filter(onPage).filter(id => !isLocked(id));
-    // Letters win over the shape they sit on; a repeat click walks down the rest of the stack.
-    const isText = id => { try { return objectKinds(id).includes("text"); } catch { return false; } };
-    let ids = stacked; // r7: topmost object first (drawing order), no text-first reorder
-    ids = [...ids.filter(id => !isBackdrop(id)), ...ids.filter(isBackdrop)]; // r7: page background last
+    // Keep front-to-back drawing order, with the page background last.
+    const ids = [...stacked.filter(id => !isBackdrop(id)), ...stacked.filter(isBackdrop)];
     if (ev.altKey && ids.length) {
       // Alt-click picks the next object down the stack under the pointer.
       const at = ids.indexOf(state.selected[0]);
@@ -2267,7 +2335,9 @@ function onDown(ev) {
       previous.ids === ids.join() && ids.includes(state.selected[0]);
     // r7: a second tap within 300 ms at the same spot on a table edits the cell; a slower one cycles layers.
     const quick = repeat && previous.t != null && ev.timeStamp - previous.t <= 300;
+    const cycling = repeat && ids.length > 1;
     const additive = ev.shiftKey || ev.ctrlKey || ev.metaKey || state.multiPick;
+    if (!cycling && !state.multiPick && startHandleDrag([hitX, hitY], p)) return;
     const table = !state.viewOnly && selectedTable();
     if (quick && !additive) {
       const t = table || (ids[0] && tableInfo(ids[0]));
@@ -2290,14 +2360,14 @@ function onDown(ev) {
       const tol = HIT_PX / overlayScale();
       const col = columnEdgeAt(table, hitX, hitY, tol);
       const row = col < 0 ? rowEdgeAt(table, hitX, hitY, tol) : 0;
-      if ((col >= 0 || row) && !(repeat && ids.length > 1)) {
+      if ((col >= 0 || row) && !cycling) {
         closeCellEditor(true);
         state.drag = { kind: col >= 0 ? "tablecol" : "tablerow", id: table.id, col, row, p: [hitX, hitY],
           w0: col >= 0 ? table.op[2][1][col] : 0, h0: table.op[2][2], before: clone(state.doc) };
         return;
       }
       const cell = cellAt(table, hitX, hitY);
-      if (cell && ids.includes(table.id) && !(repeat && ids.length > 1)) {
+      if (cell && ids.includes(table.id) && !cycling) {
         state.tableCell = cell;
         state.drag = { kind: "move", id: table.id, p, before: clone(state.doc), origin: p,
           previous: state.nudges.get(table.id) || { dx: 0, dy: 0 }, next: table.id, cell,
@@ -2306,7 +2376,7 @@ function onDown(ev) {
       }
     }
     // A single click on a cell of a table that isn't selected yet selects it and enters the cell.
-    const topTable = !state.viewOnly && !table && ids[0] && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey && tableInfo(ids[0]);
+    const topTable = !state.viewOnly && !cycling && !table && ids[0] && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey && tableInfo(ids[0]);
     const topCell = topTable && cellAt(topTable, hitX, hitY);
     if (topCell) {
       selectOnly(topTable.id);
@@ -2314,20 +2384,6 @@ function onDown(ev) {
       state.drag = { kind: "move", id: topTable.id, p, before: clone(state.doc), origin: p,
         previous: state.nudges.get(topTable.id) || { dx: 0, dy: 0 }, next: topTable.id, cell: topCell,
         cycle: { x: ev.clientX, y: ev.clientY, ids: ids.join(), t: ev.timeStamp } };
-      return;
-    }
-    const handle = !state.viewOnly && !(repeat && ids.length > 1) && hitHandle([hitX, hitY]);
-    if (handle) {
-      const id = state.selected[0];
-      state.drag = {
-        kind: handle === "rot" ? "rot" : "resize",
-        id,
-        handle,
-        p,
-        ops: clone(sliceOf(id)),
-        box: boxes(state.doc).get(id),
-        before: clone(state.doc),
-      };
       return;
     }
     const detail = partAt(state.schematics.targets, hitX, hitY);
@@ -5974,6 +6030,7 @@ async function main() {
   $("open").addEventListener("click", () => $("file").click());
   setStatus("Loading the preview engine…");
   state.api = await loadCore();
+  setInkMeasurer(receiverInkMeasurer(state.api));
   animation = animationPane($("animation-pane"), {
     model: () => state.doc, player, paint:seek, canvas:$("view"),
     change(edit) {

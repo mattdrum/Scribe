@@ -1,0 +1,432 @@
+#!/usr/bin/env python3
+# One-time, archived, unsupported SCRIBE 0.1 to 0.2 converter.
+"""Convert and verify a closed set of cards before publishing any replacements."""
+import argparse
+from collections import Counter, defaultdict
+from copy import deepcopy
+from dataclasses import dataclass, field
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+sys.dont_write_bytecode = True
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scribe"))
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from scribe import format as F, hdr02, records, refs, tiles
+from verify import checker, verify
+
+DEMO = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
+CLASSES = ("pass", "fail", "skip-invalid", "already-0.2", "needs-owner-resign")
+ROLES = {"TITLE": "subject", "AUTHOR": "from", "CREATED": "time"}
+FIXTURES = ("conformance/invalid", "conformance/truncated", "app/core/tests/fuzz_regressions")
+
+
+def frames(wire):
+    """Offsets into the exact stream covered by Ed25519, including compressed records."""
+    stream = F.as_stream(wire)
+    r = F.R(stream)
+    header = F.Doc()
+    F.read_header(r, header, policy="best-effort")
+    while r.more():
+        start = r.p
+        typ = chr(r.u8() & 127)
+        r.raw(r.u())
+        if not getattr(header, "nocrc", False):
+            r.raw(2)
+        yield typ, start, stream[start:r.p]
+
+
+def decode(wire):
+    receipt = []
+    doc = F.decode(wire, policy="best-effort", report=receipt)
+    for typ, state in receipt:
+        if state not in {"ok", "unknown-skipped", "unknown-critical", "library-update-refused"}:
+            raise ValueError(f"{typ}: {state}")
+    if doc.undecodable or any(w.startswith("Skipped ") for w in doc.warnings):
+        raise ValueError("incomplete decode")
+    return doc
+
+
+def encode(doc):
+    return F.encode(doc, compress="robust", with_crc=True)
+
+
+def binding(c):
+    return c.tid, c.received_tcrc
+
+
+def checked_signature(key, prefix, op):
+    _, alg, _, kid, sig = op
+    pub = key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    if kid not in (pub, records.key_id(pub)):
+        return False
+    try:
+        if alg != 1:
+            raise ValueError("unsupported signature algorithm")
+        key.public_key().verify(sig, prefix)
+    except InvalidSignature:
+        raise ValueError("invalid signature over signed stream prefix") from None
+    return True
+
+
+def meta_size(op):
+    return len(F.chunk_payload(F.Chunk("r", ops=[op]))) if op else 0
+
+
+def move_meta(op, msg, kept):
+    remaining = []
+    for k, value in op[1]:
+        name = records.META[1].get(k)
+        role = ROLES.get(name)
+        if role:
+            candidate = {**msg, role: value}
+            try:
+                decoded, _ = hdr02.decode_message(hdr02.encode_message(candidate))
+                if decoded != candidate or role in msg:
+                    raise ValueError("no lossless header representation")
+            except ValueError:
+                kept[name] += 1
+            else:
+                msg.update(candidate)
+                continue
+        remaining.append((k, value))
+    return ("META", remaining) if remaining or not op[1] else None
+
+
+def rewrite_refs(data, lookup):
+    # Change only the ID octets. A decode/re-encode could canonicalize unrelated
+    # origin, selector or extension bytes and change the meaning of inherited origins.
+    buf = bytearray(data)
+    r = F.R(data)
+    while r.more():
+        flags = r.u8()
+        if flags >> 5 == refs.REL_EXT:
+            r.u()
+        start = r.p
+        old = bytes(r.raw(refs.ID_LENS[(flags >> 3) & 3]))
+        buf[start:r.p] = lookup(old)
+        if flags & 4:
+            r.raw(r.u())
+        if flags & 2:
+            r.raw(r.u())
+    return bytes(buf)
+
+
+@dataclass
+class Card:
+    path: Path
+    raw: bytes = b""
+    doc: F.Doc | None = None
+    wire: bytes | None = None
+    row: dict = field(default_factory=lambda: {"status": "fail", "notes": [], "meta_kept": Counter()})
+
+    def note(self, text):
+        if text not in self.row["notes"]:
+            self.row["notes"].append(text)
+
+
+class Batch:
+    def __init__(self, binary, destinations, in_place, key=None):
+        self.binary, self.key = binary, key
+        self.destinations = destinations
+        self.in_place = in_place
+        self.parents = defaultdict(list)
+        self.templates = {}
+        self.providers = defaultdict(list)
+        self.active = set()
+
+    def index(self, card):
+        if any(card.path.is_relative_to(ROOT / sub) for sub in FIXTURES):
+            card.row.update(status="skip-invalid", reason="deliberate decoder fixture")
+            return
+        card.raw = card.path.read_bytes()
+        try:
+            doc = decode(card.raw)
+            if doc.version == 2:
+                card.row["status"] = "already-0.2"
+                return
+            if doc.version != 1:
+                raise ValueError("not an alpha card")
+            has_marker = any(typ == "q" for typ, _, _ in frames(card.raw))
+            digest = None if has_marker else refs.full_digest(card.raw)
+        except ValueError as error:
+            card.row.update(status="skip-invalid", reason=str(error))
+            return
+
+        # Alpha receivers skip unknown ancillary chunks. Preserve their opaque
+        # payloads and positions using the grammar-2 decoder's forwarding path.
+        for i, (typ, _, frame) in enumerate(frames(card.raw)):
+            if typ not in F.CHUNK_TYPES and typ.islower():
+                doc.insert(i, decode(b"\x02\x00" + frame)[0])
+        card.doc = doc
+        if digest is not None:
+            for n in refs.ID_LENS:
+                self.parents[digest[:n]].append(card)
+        else:
+            from scribe.qr import _read_part
+            try:
+                marker = _read_part(card.raw)
+            except ValueError:
+                # Some alpha extension demos used q for an opaque, pre-QR chunk.
+                marker = None
+            if marker:
+                raise ValueError("QR sequence member requires reassembly before migration")
+            card.note("opaque q chunk preserved; alpha has no complete message identity")
+        for c, (_, _, frame) in zip(doc, frames(card.raw), strict=True):
+            if c.type != "T":
+                continue
+            template = F.Doc([c])
+            template.grammar = 2
+            wire = encode(template)
+            new = decode(wire)[0]
+            old_key = binding(c)
+            self.providers[old_key].append(card)
+            other = self.templates.get(old_key)
+            if other and F.chunk_payload(other[0]) != F.chunk_payload(c):
+                self.templates[old_key] = False  # An ambiguous 16-bit receipt.
+            elif other is None:
+                self.templates[old_key] = (c, new, frame, next(frames(wire))[2])
+
+    def parent_id(self, card, old):
+        parents = self.parents.get(old, [])
+        if not parents:
+            card.note(f"dangling as before: {old.hex()}")
+            return old
+        ids = set()
+        for parent in parents:
+            self.convert(parent)
+            if not self.available(parent):
+                raise ValueError(f"parent failed verification: {parent.path}")
+            ids.add(refs.message_id(parent.wire, len(old)))
+        if len(ids) != 1:
+            raise ValueError(f"ambiguous parent ID {old.hex()}")
+        return ids.pop()
+
+    def available(self, card):
+        return card.wire is not None and (
+            card.row["status"] == "pass" or not self.in_place
+        )
+
+    def resolve_template(self, card, old):
+        pair = self.templates.get(old)
+        if pair is False:
+            raise ValueError(f"ambiguous template receipt {old}")
+        if pair is None:
+            card.note(f"open: template missing (tid {old[0]}, CRC {old[1]:04x})")
+            return None
+        providers = self.providers[old]
+        if any(p is card for p in providers):
+            return pair
+        for provider in providers:
+            if provider.path not in self.active:
+                self.convert(provider)
+                if self.available(provider):
+                    return pair
+        raise ValueError(f"no verified template provider for {old}")
+
+    def convert(self, card):
+        if card.doc is None or card.wire is not None or "reason" in card.row:
+            return
+        if card.path in self.active:
+            raise ValueError("cyclic parent references")
+        self.active.add(card.path)
+        try:
+            self._convert(card)
+            dest = self.destinations.get(card.path)
+            if dest is not None and self.available(card):
+                if dest == card.path and card.path.read_bytes() != card.raw:
+                    raise ValueError("input changed during verification")
+                publish(dest, card.wire, card.path.stat().st_mode & 0o777)
+        except Exception as error:
+            card.wire = None
+            card.row.update(status="fail", reason=str(error) or type(error).__name__)
+        finally:
+            self.active.remove(card.path)
+
+    def _convert(self, card):
+        doc = deepcopy(card.doc)
+        doc.grammar, doc.nocrc = 2, False
+        templates, msg, signatures = {}, {}, []
+        key = self.key or DEMO
+        owner_needed = False
+        moved_at = []
+        meta_bytes = 0
+        stream = F.as_stream(card.raw)
+        for c, (_, start, _) in zip(doc, frames(card.raw), strict=True):
+            if c.type == "T":
+                c.received_tcrc = F.crc16(F.chunk_payload(c, version=2))
+            elif c.type == "F":
+                old = (c.tid, c.tcrc)
+                pair = self.resolve_template(card, old)
+                if pair is not None:
+                    templates[old] = pair
+                    c.tcrc = pair[1].received_tcrc
+            elif c.type == "p":
+                c.data = rewrite_refs(c.data, lambda old: self.parent_id(card, old))
+            elif c.type == "r":
+                ops = []
+                for op in c.ops:
+                    if op[0] == "META":
+                        original = op
+                        before = len(msg)
+                        op = move_meta(op, msg, card.row["meta_kept"])
+                        if len(msg) != before:
+                            moved_at.append(start)
+                            meta_bytes += meta_size(original) - meta_size(op)
+                        if op is None:
+                            continue
+                    if op[0] == "SIG":
+                        if checked_signature(key, stream[:start], op):
+                            signatures.append((c, len(ops), start))
+                        elif self.key:
+                            raise ValueError("alpha signature does not match the supplied key")
+                        else:
+                            card.note("needs owner re-sign")
+                            owner_needed = True
+                            continue
+                    ops.append(op)
+                c.ops = ops
+        if self.key and not signatures:
+            raise ValueError("no alpha signature verified with the supplied key")
+        if msg:
+            if any(start <= max(moved_at) for _, _, start in signatures):
+                raise ValueError("design question: moving unsigned META would extend signature coverage")
+            doc.msg = msg
+            card.row["meta_moved"] = list(msg)
+            card.row["alpha_meta_bytes_removed"] = meta_bytes
+        for i, c in enumerate(doc):
+            if c.type == "H":
+                doc.canvas = dict(w=c.w, h=c.h, bg=c.bg, ops=c.ops)
+                del doc[i]
+                if c.ops and not any(ch.type == "D" and ch.pass_ == 0 for ch in doc):
+                    doc.insert(i, F.Chunk("D"))
+                break
+        wire = encode(doc)
+        for chunk, j, _ in signatures:
+            i = next(i for i, c in enumerate(doc) if c is chunk)
+            start = list(frames(wire))[i][1]
+            op = chunk.ops[j]
+            chunk.ops[j] = records.sign_stream(F.as_stream(wire)[:start], key, op[2], len(op[3]) == 32)
+            wire = encode(doc)
+        got = decode(wire)
+        for c, (_, start, _) in zip(got, frames(wire), strict=True):
+            for op in c.ops:
+                if op[0] == "SIG" and not checked_signature(key, F.as_stream(wire)[:start], op):
+                    raise ValueError("converted signature verification failed")
+        full_keys = signatures and all(len(c.ops[j][3]) == 32 for c, j, _ in signatures)
+        card.row["frames"], badge_diff = verify(self.binary, card.doc, card.raw, doc, got, wire,
+                                                templates, full_keys, owner_needed and not signatures)
+        if badge_diff:
+            card.note("Rust default pixels differ only by the removed signature badge")
+        card.row["status"] = "needs-owner-resign" if owner_needed else "pass"
+        card.row.update(alpha_bytes=len(card.raw), converted_bytes=len(wire),
+                        signatures_verified=len(signatures))
+        card.wire = wire
+
+
+def inputs(paths):
+    if not paths:
+        names = subprocess.check_output(["git", "-C", ROOT, "ls-files", "-z", "--", "*.sbrd"])
+        return [ROOT / os.fsdecode(n) for n in names.split(b"\0") if n]
+    files = set()
+    for p in map(Path, paths):
+        files.update(p.rglob("*.sbrd") if p.is_dir() else [p])
+    return sorted({p.resolve() for p in files})
+
+
+def display(path):
+    return str(path.relative_to(ROOT) if path.is_relative_to(ROOT) else path)
+
+
+def publish(path, data, mode=None):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+        tmp = Path(f.name)
+        try:
+            f.write(data)
+            f.flush()
+            if mode is not None:
+                os.fchmod(f.fileno(), mode)
+            os.replace(tmp, path)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+def run(paths, out=None, in_place=False, report=None, key=None, protected=()):
+    files = inputs(paths)
+    if set(files).intersection(protected):
+        raise ValueError("private key cannot be used as a card")
+    if not files:
+        raise ValueError("no input cards")
+    out = Path(out).resolve() if out else None
+    if out and out.is_relative_to(ROOT) and not in_place:
+        raise ValueError("--out inside the repository requires --in-place")
+    destinations = {}
+    if out or in_place:
+        external = [p.parent for p in files if not p.is_relative_to(ROOT)]
+        base = Path(os.path.commonpath(external)) if external else ROOT
+        for p in files:
+            relative = p.relative_to(ROOT if p.is_relative_to(ROOT) else base)
+            dest = (out / relative).resolve() if out else p
+            if out and not dest.is_relative_to(out):
+                raise ValueError(f"output path escapes --out: {dest}")
+            if dest in protected:
+                raise ValueError("output would replace the private key")
+            if dest in destinations.values() or (dest in files and not (in_place and dest == p)):
+                raise ValueError(f"output collision: {dest}")
+            destinations[p] = dest
+    if report:
+        report = Path(report).resolve()
+        if report.is_relative_to(ROOT) or report in files or report in destinations.values():
+            raise ValueError("report must be outside the repository and distinct from card paths")
+    tiles.configure(online=False)  # Verification uses the local receiver assets on both sides.
+    batch = Batch(checker(), destinations, in_place, key)
+    cards = [Card(p) for p in files]
+    for c in cards:
+        try:
+            batch.index(c)
+        except Exception as error:
+            c.row["reason"] = str(error) or type(error).__name__
+    for c in cards:
+        batch.convert(c)
+    rows = {display(c.path): c.row for c in cards}
+    counts = Counter(row["status"] for row in rows.values())
+    kept = sum((row["meta_kept"] for row in rows.values()), Counter())
+    result = dict(counts={k: counts[k] for k in CLASSES}, cards=rows, meta_kept=kept,
+                  alpha_meta_bytes_removed=sum(row.get("alpha_meta_bytes_removed", 0) for row in rows.values()),
+                  core_fixes=["Python renderer consumes the folded grammar-2 canvas.",
+                              "Shared SCHEM catalog includes output and bidirectional port variants."])
+    if report is None:
+        fd, name = tempfile.mkstemp(prefix="scribe-migration-", suffix=".json", dir="/tmp")
+        os.close(fd)
+        report = Path(name)
+    publish(report, (json.dumps(result, indent=2) + "\n").encode())
+    print(", ".join(f"{k} {counts[k]}" for k in CLASSES), f"({report})")
+    for status in ("fail", "skip-invalid", "needs-owner-resign"):
+        first = next((c for c in cards if c.row["status"] == status), None)
+        if first:
+            print(status, display(first.path), first.row.get("reason", "needs owner re-sign"))
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("paths", nargs="*")
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--in-place", action="store_true")
+    parser.add_argument("--report", type=Path)
+    args = parser.parse_args()
+    try:
+        return int(bool(run(**vars(args))["counts"]["fail"]))
+    except (ValueError, OSError) as error:
+        parser.exit(1, f"{error}\n")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

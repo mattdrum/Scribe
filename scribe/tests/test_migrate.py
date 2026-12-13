@@ -1,0 +1,153 @@
+"""End-to-end regression cases for the archived converter."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+import pytest
+
+from scribe import format as F, records, refs
+from scribe.render import render_png
+
+ROOT = Path(__file__).resolve().parents[2]
+TOOL = ROOT / "tools/migrate-0.1-to-0.2"
+H = F.Chunk("H", w=48, h=32, bg=1)
+D = F.Chunk("D", ops=[("FILL", 4), ("RECT", (1, 2), 12, 8)])
+
+
+def cli(program, *args):
+    python = os.environ.get("SCRIBE_PYTHON", sys.executable)
+    return subprocess.run([python, TOOL / program, *args], capture_output=True, text=True, cwd=ROOT)
+
+
+def signed(key):
+    prefix = F.encode(F.Doc([H, D]))
+    op = records.sign_stream(prefix, key, "K2XYZ", full_key=True)
+    return F.as_file(prefix + F.frame_chunk(F.Chunk("r", ops=[op])))
+
+
+def test_convert_batch(tmp_path):
+    src, out = tmp_path / "alpha", tmp_path / "converted"
+    src.mkdir()
+    parent = F.encode(F.Doc([H, D]), file=True)
+    child = F.encode(F.Doc([H, refs.ref_chunk([refs.Ref("reply", refs.message_id(parent, 6))])]))
+    t = F.Chunk("T", tid=7, w=48, h=32, bg=1, ops=[("FONT", 0), ("TSIZE", 8), ("FIELD", (0, 16), 0)])
+    meta = records.kv(records.META, TITLE="A card", AUTHOR="K2XYZ", CREATED=2345, LANG="en")
+    kept = records.kv(records.META, AUTHOR="K2XYZ 🌙")
+    demo = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
+    for name, wire in {
+        "parent": parent, "child": child, "template": F.encode([t]),
+        "fill": F.encode([F.Chunk("F", tid=7, tcrc=F.template_crc(t), values=["FN31pr"])]),
+        "meta": F.encode([H, F.Chunk("r", ops=[("META", meta)])]),
+        "kept": F.encode([H, F.Chunk("r", ops=[("META", kept)])]), "demo": signed(demo),
+    }.items():
+        (src / f"{name}.sbrd").write_bytes(wire)
+    report = tmp_path / "report.json"
+    run = cli("migrate.py", src, "--out", out, "--report", report)
+    assert run.returncode == 0, run.stdout + run.stderr
+    result = json.loads(report.read_text())
+    assert result["counts"]["pass"] == 7
+    assert result["meta_kept"] == {"AUTHOR": 1}
+
+    def wire(name):
+        return (out / f"{name}.sbrd").read_bytes()
+
+    plain = F.decode(wire("parent"))
+    assert (plain.grammar, plain.form, plain.nocrc) == (2, "file", False)
+    assert render_png(plain).get_height() == H.h
+    assert F.decode(wire("child")).form == "stream"
+    assert refs.refs_of(F.decode(wire("child")))[0].id == refs.message_id(wire("parent"), 6)
+    fill, template = F.decode(wire("fill"))[0], F.decode(wire("template"))[0]
+    assert fill.values == ["FN31pr"]
+    assert fill.tcrc == template.received_tcrc != F.template_crc(t)
+    doc = F.decode(wire("meta"))
+    assert doc.msg == {"from": "K2XYZ", "subject": "A card", "time": 2345}
+    assert doc[0].ops == [("META", records.kv(records.META, LANG="en"))]
+    assert F.decode(wire("kept"))[0].ops == [("META", kept)]
+    check_signed(wire("demo"), demo)
+
+
+def check_signed(wire, key):
+    r = F.R(F.as_stream(wire))
+    F.read_header(r, F.Doc())
+    while r.more():
+        start = r.p
+        typ = r.u8() & 127
+        r.raw(r.u())
+        r.raw(2)
+        if typ == ord("r"):
+            op = F.decode(wire)[-1].ops[0]
+            assert op[:3] == ("SIG", 1, "K2XYZ")
+            key.public_key().verify(op[4], r.b[:start])
+            return
+    pytest.fail("missing signature")
+
+
+@pytest.mark.parametrize("pem", [False, True])
+def test_owner_resign(tmp_path, pem):
+    key = Ed25519PrivateKey.generate()
+    src, private, out = tmp_path / "owner.sbrd", tmp_path / "key", tmp_path / "out"
+    original = signed(key)
+    src.write_bytes(original)
+    private.write_bytes(Ed25519PrivateKey.generate().private_bytes_raw())
+    run = cli("resign.py", "--key", private, src, "--out", out)
+    assert run.returncode != 0 and "does not match" in run.stdout
+    assert not out.exists()
+    if pem:
+        private.write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                              serialization.NoEncryption()))
+    else:
+        private.write_bytes(key.private_bytes_raw())
+    run = cli("resign.py", "--key", private, src, "--out", out)
+    assert run.returncode == 0, run.stdout + run.stderr
+    check_signed((out / src.name).read_bytes(), key)
+    assert src.read_bytes() == original
+
+
+def test_dry_run(tmp_path):
+    sample = ROOT / "scribe/samples/qsl.sbrd"
+    schematic = ROOT / "scribe/samples/schematic/opamp_filter_schem_netlist.sbrd"
+
+    def snapshot():
+        names = subprocess.check_output(["git", "ls-files", "-z", "--cached", "--others",
+                                         "--exclude-standard"], cwd=ROOT)
+        paths = {ROOT / os.fsdecode(name) for name in names.split(b"\0") if name}
+        paths.update(p for base in (ROOT / "scribe", TOOL, ROOT / "app/core/target")
+                     for p in base.rglob("*") if p.is_file())
+        return {p: p.lstat().st_mtime_ns for p in paths}
+
+    before = snapshot()
+    run = cli("migrate.py", sample, schematic, "--report", tmp_path / "report.json")
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert snapshot() == before
+    run = cli("migrate.py", sample, "--out", ROOT)
+    assert run.returncode != 0 and "requires --in-place" in run.stderr
+
+
+def test_in_place_preserves_owner_and_failed_inputs(tmp_path):
+    src, out = tmp_path / "src", tmp_path / "out"
+    src.mkdir()
+    owner, damaged, plain = [src / (n + ".sbrd") for n in ("owner", "damaged", "plain")]
+    original = signed(Ed25519PrivateKey.generate())
+    owner.write_bytes(original)
+    # Valid CRC but a different signed prefix. Never re-sign it with the demo key.
+    demo = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
+    sig = F.decode(signed(demo))[-1]
+    bad = F.encode(F.Doc([H])) + F.frame_chunk(sig)
+    damaged.write_bytes(bad)
+    plain.write_bytes(F.encode(F.Doc([H, D])))
+    report = tmp_path / "report.json"
+    run = cli("migrate.py", src, "--in-place", "--report", report)
+    assert run.returncode == 1
+    result = json.loads(report.read_text())
+    assert result["counts"]["needs-owner-resign"] == result["counts"]["fail"] == result["counts"]["pass"] == 1
+    assert F.decode(plain.read_bytes()).grammar == 2
+    assert damaged.read_bytes() == bad
+    assert owner.read_bytes() == original
+    run = cli("migrate.py", owner, plain, "--out", out, "--report", report)
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert json.loads(report.read_text())["counts"]["already-0.2"] == 1
+    assert not any(op[0] == "SIG" for c in F.decode((out / owner.name).read_bytes()) for op in c.ops)

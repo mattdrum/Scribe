@@ -141,3 +141,47 @@ def test_grammar2_writer_computes_caps_when_unset():
     assert F.decode(F.encode(doc)).caps == expected
     with pytest.raises(F.ScribeReject):
         F.decode(F.encode(doc), supported=0, policy="reject")
+
+
+def _two_chunk_doc(nocrc):
+    doc = F.Doc([F.Chunk("H", w=40, h=30), F.Chunk("D", ops=[("END",)]), F.Chunk("D", pass_=1, ops=[("END",)])])
+    doc.grammar, doc.nocrc, doc.caps = 2, nocrc, 0
+    doc.msg = {"from": "K2XYZ"}
+    return doc
+
+
+@pytest.mark.parametrize("nocrc", [False, True])
+def test_stream_scanners_honor_nocrc(nocrc):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from scribe import records
+    from scribe.transport import chunkmap
+    doc = _two_chunk_doc(nocrc)
+    prefix = F.encode(doc)
+    sig = records.sign_stream(prefix, Ed25519PrivateKey.from_private_bytes(bytes(range(32))), "W1AW", full_key=True)
+    doc.append(F.Chunk("r", ops=[sig]))
+    signed = F.encode(doc)
+    assert signed.startswith(prefix)
+    assert records.verify_stream(signed, {}) == [("W1AW", True)]
+    head, spans = chunkmap.spans(signed)
+    assert [t for _, _, t in spans] == ["D", "L", "r"] and spans[-1][1] == len(signed)
+    assert chunkmap.header_len(signed) == head == spans[0][0]
+    assert chunkmap.has_crc(signed) is not nocrc
+
+
+def test_qr_split_refuses_nocrc_streams():
+    from scribe import qr
+    with pytest.raises(ValueError, match="NOCRC"):
+        qr.split_parts(F.encode(_two_chunk_doc(True)))
+
+
+def test_qr_shrink_uses_the_stream_grammar():
+    from scribe import qr
+    ops = [("NOP",)] * 60
+    raw = F._frame("r", F.chunk_payload(F.Chunk("r", ops=ops), version=2))
+    pieces = qr._shrink("r", raw, 24, 2)
+    assert len(pieces) > 1
+    got = []
+    for _, piece in pieces:
+        r = F.R(piece); r.u8(); n = r.u()
+        got += F.parse_payload("r", r.raw(n), version=2).ops
+    assert got == ops

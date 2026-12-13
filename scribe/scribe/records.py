@@ -280,13 +280,15 @@ def verify_stream(stream: bytes, pubkeys):
     if stream[:len(FILE_MAGIC)] == FILE_MAGIC:       # signatures cover the stream form, so either form verifies
         stream = stream[len(FILE_MAGIC):]
     r = R(stream)
-    read_header(r, Doc(), policy="best-effort")
+    doc = Doc()
+    read_header(r, doc, policy="best-effort")
+    crc_width = 0 if getattr(doc, "nocrc", False) else 2      # grammar 2 NOCRC: chunks carry no CRC
     res = []
     while r.more():
         start = r.p
-        t = chr(r.u8()); n = r.u(); p = r.raw(n); r.raw(2)
+        t = chr(r.u8()); n = r.u(); p = r.raw(n); r.raw(crc_width)
         if t == "r":
-            for op in parse_payload(t, p).ops:
+            for op in parse_payload(t, p, version=doc.version).ops:
                 if op[0] == "SIG":
                     _, alg, signer, kid, sig = op
                     if alg != 1:

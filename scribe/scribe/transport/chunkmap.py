@@ -2,7 +2,13 @@
 Used by the sender to compute chunk-boundary pointers and by the receiver to salvage whole chunks from a
 partly received message. Mirrors scribe.format; nothing here interprets chunk contents."""
 from __future__ import annotations
-from ..format import ReceiveWorkLimit, crc16
+from .. import hdr02
+from ..format import R, ReceiveWorkLimit, crc16
+
+
+def has_crc(b) -> bool:
+    """False only for a grammar-2 stream whose byte 0 sets NOCRC (its chunks carry no CRC-16)."""
+    return not (len(b) > 0 and hdr02.is_v02(b[0]) and b[0] & hdr02.NOCRC)
 
 
 def _uv(b: bytes, p: int, end: int, fuel=None):
@@ -28,6 +34,11 @@ def header_len(b: bytes, end: int | None = None, *, fuel=None) -> int | None:
     try:
         if fuel is not None:
             fuel.charge(1)
+        if end >= 1 and hdr02.is_v02(b[0]):
+            r = R(bytes(b[:end]))
+            byte = r.u8()
+            hdr02.read_header(r, byte)
+            return r.p
         if end < 1 or b[0] >= 0x80 or b[0] == 0:
             return None
         p = 1
@@ -53,7 +64,7 @@ def header_len(b: bytes, end: int | None = None, *, fuel=None) -> int | None:
         return None
 
 
-def chunk_at(b, p: int, end: int | None = None, avail=None, *, fuel=None):
+def chunk_at(b, p: int, end: int | None = None, avail=None, *, fuel=None, crc=True):
     """Read one candidate chunk; a supplied ledger charges scans and CRC before doing the work.
 
     Returns (status, typ, stop); status is 'ok', 'crc', or 'short'.
@@ -67,7 +78,7 @@ def chunk_at(b, p: int, end: int | None = None, avail=None, *, fuel=None):
             return "short", None, p
         t = b[p] & 0x7F
         n, q = _uv_av(b, p + 1, end, avail, fuel)
-        stop = q + n + 2
+        stop = q + n + (2 if crc else 0)
         if stop > end:
             return "short", chr(t), stop
         if avail:
@@ -78,7 +89,7 @@ def chunk_at(b, p: int, end: int | None = None, avail=None, *, fuel=None):
         if fuel is not None:
             fuel.charge(stop - p)
         view = memoryview(b)
-        if crc16(view[p:stop - 2]) != int.from_bytes(view[stop - 2:stop], "big"):
+        if crc and crc16(view[p:stop - 2]) != int.from_bytes(view[stop - 2:stop], "big"):
             return "crc", chr(t), stop
         return "ok", chr(t), stop
     except ReceiveWorkLimit:
@@ -116,7 +127,7 @@ def spans(stream: bytes):
     out = []
     p = h
     while p < len(stream):
-        st, t, stop = chunk_at(stream, p)
+        st, t, stop = chunk_at(stream, p, crc=has_crc(stream))
         if st != "ok":
             return None
         out.append((p, stop, t))

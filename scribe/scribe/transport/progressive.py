@@ -87,7 +87,8 @@ def salvage(shards: dict, k: int, s: int | None, tail: int | None, ptrs: dict | 
         for st in sorted(starts):
             p = st
             while p < total and p not in found:
-                status, typ, stop = chunkmap.chunk_at(buf, p, total, avail, fuel=fuel)
+                status, typ, stop = chunkmap.chunk_at(buf, p, total, avail, fuel=fuel,
+                                                      crc=not pre or chunkmap.has_crc(buf))
                 if status == "ok":
                     # Independent resyncs can overlap; count even the overlap in the output.
                     used = guard.add_bytes(used, stop - p)

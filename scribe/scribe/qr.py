@@ -101,6 +101,9 @@ def _split(stream: bytes):
     r = F.R(stream)
     doc = F.Doc()
     F.read_header(r, doc, F.ALL_CAPS, "best-effort")
+    if getattr(doc, "nocrc", False):
+        # QR parts are checked chunk by chunk, so they need the chunk CRCs.
+        raise ValueError("a NOCRC stream cannot be split into QR parts; encode it with chunk CRCs")
     head = stream[:r.p]
     chunks = []
     while r.more():

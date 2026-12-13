@@ -1,11 +1,26 @@
 // Shared, device-local identity. The profile is applied only to a fresh draft.
 const KEY = "scribe.station.v1";
 const fields = ["call", "name", "qth", "grid"];
+function normalize(data) {
+  const profile = Object.fromEntries(fields.map(key => [
+    key, typeof data?.[key] === "string" ? data[key].slice(0, key === "grid" ? 4 : 100) : "",
+  ]));
+  profile.send = ["audio", "qr", "file"].includes(data?.send) ? data.send : "audio";
+  return profile;
+}
 export function station() {
   try {
-    const data = JSON.parse(localStorage.getItem(KEY)) || {};
-    return Object.fromEntries(fields.map(key => [key, typeof data[key] === "string" ? data[key].slice(0, 100) : ""]));
-  } catch { return {}; }
+    return normalize(JSON.parse(localStorage.getItem(KEY)));
+  } catch { return normalize(); }
+}
+export function saveStation(data) {
+  const profile = normalize(data);
+  localStorage.setItem(KEY, JSON.stringify(profile));
+  return profile;
+}
+export function hasStation() {
+  try { return localStorage.getItem(KEY) !== null; }
+  catch { return false; }
 }
 const aliases = {
   call: "call", callsign: "call", operator_call: "call", my_call: "call",
@@ -31,7 +46,7 @@ export function bindStation(onSave) {
         <label>Callsign<input name="call" maxlength="24" autocomplete="off"></label>
         <label>Operator name<input name="name" maxlength="100" autocomplete="name"></label>
         <label>Location (QTH)<input name="qth" maxlength="100"></label>
-        <label>Grid square<input name="grid" maxlength="12"></label>
+        <label>Grid square<input name="grid" maxlength="4"></label>
       </div>
       <p role="status"></p><div class="actions"><button class="primary">Save station</button><button type="button">Cancel</button></div>
     </form>`;
@@ -48,10 +63,11 @@ export function bindStation(onSave) {
   form.onsubmit = event => {
     event.preventDefault();
     const data = Object.fromEntries(fields.map(key => [key, form.elements[key].value.trim()]));
+    let saved;
     try {
-      localStorage.setItem(KEY, JSON.stringify(data));
+      saved = saveStation({ ...data, send: station().send });
     } catch (error) { status.textContent = error.message; return; }
     dialog.close();
-    onSave?.(data);
+    onSave?.(saved);
   };
 }

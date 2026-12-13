@@ -13,7 +13,7 @@ const contactFields = ["Callsign", "UTC", "Band", "Mode", "Sent", "Received"];
 
 // These layouts already ship in starter pack 1. A card carries its reference,
 // field values, and any ordinary drawing chunks the operator adds above it.
-export function qsoCards(api, { display, unlock, blank, openSession, currentSession, availability }) {
+export function qsoCards(api, { display, unlock, blank, openSession, currentSession, availability, profile }) {
   const palette = JSON.parse(api.starter_palette());
   const layouts = palette.templates;
   const picker = document.getElementById("qso-layout");
@@ -149,6 +149,12 @@ export function qsoCards(api, { display, unlock, blank, openSession, currentSess
 
     document.body.classList.add("qso-mode");
     spec = restored || { template: layout.id, slots: carriedSlots || {}, overrides: {} };
+    if (!restored) {
+      const station = profile?.();
+      for (const name of ["call", "name", "grid"]) {
+        if (layout.slots.includes(name) && station?.[name] && !spec.slots[name]) spec.slots[name] = station[name];
+      }
+    }
     options();
     additions = doc?.chunks.slice(2) || [];
     libraryHeader = doc && {libset: doc.libset, libs: doc.libs, caps: doc.caps};

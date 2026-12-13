@@ -9,6 +9,17 @@ async function save(page) {
   return readFileSync(await (await next).path());
 }
 
+test("station profile prefills callsigns for a new QSO card", async ({page}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("scribe.station.v1", JSON.stringify({call:"K4TST",name:"Pat",grid:"EM86xx",send:"qr"}));
+  });
+  await page.goto("/");
+  await page.locator("#qso-library > summary").click();
+  await page.getByLabel("Card design").selectOption("5");
+  await expect(page.getByLabel("Your callsign", {exact:true})).toHaveValue("K4TST");
+  await expect(page.locator("#radio-call")).toHaveValue("K4TST");
+});
+
 test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({page}, info) => {
   await page.goto("/");
   await page.locator("#qso-library > summary").click();

@@ -1366,7 +1366,7 @@ pub fn chunk_account(bytes: &[u8]) -> Vec<(char, usize)> {
             break;
         }
         let Some(size) = r.p.checked_sub(start) else { break };
-        out.push((char::from(tb), size));
+        out.push((char::from(tb & 0x7f), size));
     }
     out
 }

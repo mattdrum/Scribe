@@ -117,7 +117,7 @@ test("changing R1, moving it and undoing restores the received QRP file", async 
   await page.getByLabel("Component grid X",{exact:true}).fill("32");
   await edit.click();
   const after = await saved(page);
-  const inspect = bytes => JSON.parse(core.schematic_info(JSON.parse(core.decode_json(bytes)).chunks[1].ops.at(-1)[1].$hex));
+  const inspect = bytes => JSON.parse(core.schematic_info(JSON.parse(core.decode_json(bytes)).chunks.find(c=>c.type==="D").ops.at(-1)[1].$hex));
   expect(inspect(after).parts[i].grid).toEqual([32,14]);
   expect(inspect(after).nets).toEqual(scene.nets);
   expect(await page.locator("#picture svg.recv").innerHTML()).not.toBe(picture);
@@ -163,7 +163,8 @@ test("place and wire all 31 QRP parts from scratch and reopen the result", async
   const bytes = await saved(page);
   const built = JSON.parse(core.decode_json(bytes)).chunks.flatMap(c=>c.ops || []).find(op=>op[0]==="SCHEM");
   expect(built).toEqual(command);
-  expect(bytes.length).toBeLessThanOrEqual(Math.ceil(qrp.length*1.1));
+  // New drawings are still written as alpha by the editor (slice 6 moves it to 0.2); the shipped QRP is now the smaller 0.2 file.
+  expect(bytes.length).toBeLessThanOrEqual(Math.ceil(qrp.length*1.25));
   await page.locator("#file").setInputFiles({name:"bench-qrp.sbrd",mimeType:"application/octet-stream",buffer:bytes});
   await expect(partRows(page)).toHaveCount(31);
   expect(await saved(page)).toEqual(bytes);

@@ -1497,8 +1497,9 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
     let mut seen = 0usize;
     let op_version = if v02 { hdr02::GRAMMAR } else { version };
     let mut complete_parse = version == CORE_VERSION && header_error.is_none();
-    // Frame editing still consumes alpha CRC frames with an explicit pass byte.
-    let mut editor_framed = complete_parse && !v02;
+    // Grammar 2 receipts are admitted too: the editor rewrites them by re-encoding the
+    // whole document (document-session.mjs) instead of splicing alpha frames.
+    let mut editor_framed = complete_parse;
     let mut inflate_left = stream_inflate_budget(body.len());
     while r.more() {
         if !fuel::charge(1) {

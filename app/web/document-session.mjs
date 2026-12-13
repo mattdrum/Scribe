@@ -39,7 +39,11 @@ function join(parts) {
 
 function content(doc) {
   // Session labels and decoder notices have no wire representation.
-  return [doc.form, doc.version, doc.caps, doc.libset, doc.libs, doc.chunks];
+  // cmode and dict_version say how a chunk was stored, not what it draws: a compressed
+  // receipt is written back raw by the 0.2 encoder.
+  const chunks = doc.chunks.map?.(({ cmode, dict_version, ...rest }) => rest) ?? doc.chunks;
+  return [doc.form, doc.version, doc.caps, doc.libset, doc.libs, chunks,
+    doc.grammar ?? null, doc.canvas ?? null, doc.msg ?? null, doc.nocrc ?? null];
 }
 
 function header(doc) {
@@ -130,8 +134,11 @@ function bindReadback(working, received) {
 }
 
 function rewrite(codec, entry, draft) {
-  const { bytes, doc } = entry,
-    table = codec.account(bytes);
+  const { bytes, doc } = entry;
+  // Grammar 2 has no alpha frame layout (canvas in the stream header, no pass byte on the
+  // first drawing chunk, compressed frames), so write the whole edited document again.
+  if (draft.grammar === 2 || doc.grammar === 2) return codec.encode(draft);
+  const table = codec.account(bytes);
   const originalHeader = bytes.subarray(0, table.header_bytes);
   const start = same(header(doc), header(draft))
     ? originalHeader
@@ -143,7 +150,7 @@ function rewrite(codec, entry, draft) {
   for (const frame of table.chunks) {
     const raw = bytes.subarray(offset, offset + frame.bytes);
     offset += frame.bytes;
-    if (raw.length !== frame.bytes || raw[0] !== frame.type.charCodeAt(0))
+    if (raw.length !== frame.bytes || (raw[0] & 127) !== frame.type.charCodeAt(0))
       throw Error("Incomplete source frame.");
     if (doc.chunks[frames.length]?.type === String.fromCharCode(raw[0] & 127)) {
       extras.push(pending.splice(0));
@@ -325,7 +332,7 @@ export class DocumentSession {
     if (
       old.doc.reject ||
       old.doc.undecodable?.length ||
-      old.doc.version !== 1 ||
+      ![1, 2].includes(old.doc.version) ||
       !this.#codec.complete(old.bytes)
     )
       throw Error(

@@ -97,18 +97,17 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
   expect(compact.chunks.map(c=>c.type)).toEqual(["H","x","D"]);
   expect(compact.chunks[1].ext_id).toBe(67);
   expect(compact.chunks[2].ops).toContainEqual(["USE",132,[0,0],16]);
-  await page.locator("#new").tap();
   await page.locator("#file").setInputFiles({name:"contact.sbrd",mimeType:"application/octet-stream",buffer:original});
+  await expect(page.locator("#name")).toHaveText("contact.sbrd");
   await expect(call).toHaveValue("K2XYZ");
   await expect(report).toHaveValue("599");
   expect(await save(page)).toEqual(original);
   await expect(svg).toBeVisible();
   expect(await svg.innerHTML()).toBe(artwork);
-  await page.getByRole("button", {name:"Edit", exact:true}).tap();
   await page.locator("#change-look").click();
   await expect(page.locator('[data-theme-id="13"]')).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("dialog", { name: "Choose a card look" }).getByRole("button", { name: "Cancel" }).click();
-  await page.getByRole("button",{name:"Open template in editor"}).tap();
+  await page.getByRole("button",{name:"Customize"}).tap();
   await expect(page.locator("#tools")).toBeVisible();
   const expanded = await describe(await save(page));
   expect(expanded.chunks.some(c=>c.ext_id===67)).toBe(false);
@@ -133,9 +132,8 @@ test("every listed QSO layout can be themed, saved and reopened", async ({page})
     await pickLook(page, { template: id, theme: 13 });
     await page.getByLabel("Your callsign", {exact:true}).fill("TEST" + id);
     const bytes = await save(page);
-    await page.locator("#new").tap();
     await page.locator("#file").setInputFiles({name:"bench.sbrd",mimeType:"application/octet-stream",buffer:bytes});
-    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await expect(page.locator("#name")).toHaveText("bench.sbrd");
     await page.locator("#change-look").click();
     await expect(page.locator(`[data-template-id="${id}"]`)).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("dialog", { name: "Choose a card look" }).getByRole("button", { name: "Cancel" }).click();
@@ -189,8 +187,8 @@ test("search the library and save user-entered multi-contact rows", async ({page
   for (const [i,value] of ["W1AW","1430","20 m","CW","579","599"].entries())
     await row.locator("input").nth(i).fill(value);
   const bytes = await save(page);
-  await page.locator("#new").click();
   await page.locator("#file").setInputFiles({name:"multi.sbrd",mimeType:"application/octet-stream",buffer:bytes});
+  await expect(page.locator("#name")).toHaveText("multi.sbrd");
   await expect(row.getByLabel("Callsign")).toHaveValue("W1AW");
   await expect(page.getByLabel("Your callsign",{exact:true})).toBeEmpty();
   expect(await save(page)).toEqual(bytes);

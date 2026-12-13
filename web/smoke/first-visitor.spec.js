@@ -130,7 +130,7 @@ for (const mobile of [false,true]) {
     expect(await saved(page)).toEqual(hero);
     await pickLook(page, { template: 5 });
     const compact = await saved(page);
-    await page.locator("#fill-form").click();
+    await pickLook(page, { template: 5, change: true });
     await expect(dialog).toHaveCount(0);
     await expect(page.locator("#qso-form")).toBeVisible();
     await expect(page.locator("#qso-form :focus")).toHaveCount(1);

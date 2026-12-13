@@ -80,6 +80,7 @@ test("New drawing and template open return to Select and drop an unfinished poly
   await page.keyboard.press("p");
   await page.locator(".lib-tabs [data-lib-jump=templates]").click();
   await pickLook(page, { template: 1 });
+  await page.locator("#replace-discard").click();
   await expect.poll(tool).toBe("select");
 });
 

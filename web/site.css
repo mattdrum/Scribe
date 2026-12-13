@@ -422,14 +422,6 @@ dialog.qr-dialog { min-width: 0; }
 
 #qso-form label { display: grid; gap: .25rem; margin: .5rem 0; }
 #qso-form button { margin: .25rem .2rem .25rem 0; }
-body.app.qso-mode main.app-shell { grid-template-columns: minmax(250px,330px) minmax(0,1fr); }
-.qso-mode .side > section:not(#library-browser):not(#browser-radio),
-.qso-mode #sample-library, .qso-mode #draw-panel, .qso-mode #jump-draw, .qso-mode #overlay, .qso-mode #save-new, .qso-mode #save-view { display: none; }
-@media (max-width: 860px) {
-  body.app.qso-mode main.app-shell { grid-template-columns: 1fr; }
-}
-
-#qso-form details img { display: block; width: 100%; margin: .5rem 0; }
 #template-cost { display: block; margin: .6rem 0; font-variant-numeric: tabular-nums; }
 
 :root[data-palette] { --amber: var(--brand-ink); --amber-dim: var(--brand-ink); --bar: #0c100d; --control: #121814; --on-accent: #16201a; }
@@ -578,11 +570,8 @@ body.app:not(.card-edit) #draw-panel > :not(summary, #tools, #tool-hint) { displ
   #tool-palette { grid-area: palette; }
   main.app-shell > .stage-wrap { grid-area: stage; }
   main.app-shell > .dock, body.app:not(.card-edit) main.app-shell > aside.dock { grid-area: dock; display: flex; border-left: 1px solid var(--line); border-right: 0; }
-  body.app.qso-mode main.app-shell, body.app main.app-shell:has(> #tool-palette[hidden]) { grid-template-columns: 0 minmax(0, 1fr) minmax(300px, 360px); }
+  body.app main.app-shell:has(> #tool-palette[hidden]) { grid-template-columns: 0 minmax(0, 1fr) minmax(300px, 360px); }
 }
-.qso-mode #tool-palette, .qso-mode .dock .tree-panel, .qso-mode .dock #props-panel, .qso-mode .dock #libraries-panel,
-.qso-mode .dock .lib-tabs, .qso-mode #menubar .mb-menu:nth-child(4) { display: none; }
-.qso-mode main.app-shell > .dock { display: flex !important; }
 
 @media (max-width: 860px) {
   body.app main.app-shell { display: flex; flex-direction: column; }
@@ -596,7 +585,7 @@ body.app:not(.card-edit) #draw-panel > :not(summary, #tools, #tool-hint) { displ
   .color-chips { margin: 0 .3rem 0 .6rem; }
   #palette-pop { position: fixed; left: .5rem; bottom: 4rem; top: auto; }
   main.app-shell > .dock { order: 4; }
-  body.app.card-edit main.app-shell:has(> #tool-palette:not([hidden])), body.app.tools-shown main.app-shell:has(> #tool-palette:not([hidden])) { padding-bottom: 58px; }
+  body.app:is(.card-edit, .tools-shown):not(.qso-mode) main.app-shell:has(> #tool-palette:not([hidden])) { padding-bottom: 58px; }
   /* On phones the bottom tool bar appears once Edit is chosen. */
   body.app:not(.card-edit):not(.tools-shown) #tool-palette { display: none !important; }
   .mb-list { position: fixed; left: .5rem; top: auto; }
@@ -616,7 +605,26 @@ body.app:not(.card-edit) #draw-panel > :not(summary, #tools, #tool-hint) { displ
   body.app main.app-shell > #menubar { grid-area: menu; }
   body.app main.app-shell > .stage-wrap { grid-area: stage; min-width: 0; }
   body.app main.app-shell > .dock { grid-area: dock; display: flex; position: sticky; top: 0; max-height: 100vh; overflow-y: auto; border-left: 1px solid var(--line); }
-  body.app.qso-mode main.app-shell { grid-template-columns: minmax(0, 1fr) minmax(250px, 300px); }
+}
+
+#fill-bar { display: none; }
+body.app.qso-mode { padding-bottom: 3.5rem; }
+.qso-mode #fill-bar {
+  position: fixed; inset: auto 0 0; z-index: 20; height: 3.5rem;
+  display: flex; align-items: center; justify-content: center; gap: .5rem;
+  background: var(--bg-2); border-top: 1px solid var(--line);
+}
+#fill-bar #send-menu { inset: auto auto 100% 0; }
+.qso-mode :is(#mode, #editing-banner, #new, #open, #export, #tool-palette, #menubar, #draw-panel,
+  #statusbar, #page-nav, #timeline, #overlay, #document-text, #reset-view),
+.qso-mode .dock > :not(#library-browser),
+.qso-mode #library-browser > :not(#qso-library),
+.qso-mode #qso-library > :not(#qso-form) { display: none !important; }
+@media (min-width: 700px) {
+  body.app.qso-mode main.app-shell {
+    grid-template: "dock stage" minmax(0, 1fr) / minmax(250px, 330px) minmax(0, 1fr);
+  }
+  body.app.qso-mode main.app-shell > .dock { border-left: 0; border-right: 1px solid var(--line); }
 }
 /* In view mode the palette shows the tools greyed out with one Edit button. */
 #palette-edit { display: none; width: 100%; margin-bottom: 6px; font-size: .78rem; padding: .3rem .1rem; }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SCRIBE · Editor</title>
+  <title>SCRIBE · Designer</title>
   <meta name="description" content="Open a SCRIBE file and edit the picture the receiver draws.">
   <meta name="theme-color" content="#19262B">
   <link rel="icon" type="image/x-icon" sizes="16x16 24x24 32x32 48x48 64x64 256x256" href="favicon.ico">
@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="SCRIBE · Editor">
+  <meta property="og:title" content="SCRIBE · Designer">
   <meta property="og:description" content="Open a SCRIBE card, edit the drawing or try a local QUILL replay.">
   <meta property="og:image" content="https://mattdrum.github.io/Scribe/media/scribe-social-wide.png">
   <meta property="og:image:width" content="1200">
@@ -38,7 +38,7 @@
     <a class="brand" href="./"><img src="icon.svg" width="32" height="32" alt="">SCRIBE<small>pre-alpha</small></a>
     <div id="document-actions">
     <div class="row file-row">
-      <button id="mode" type="button" title="Edit this card" disabled>Edit</button><span id="editing-banner" hidden>Editing</span>
+      <button id="mode" type="button" title="Edit this card" disabled>Edit</button><span id="editing-banner" hidden>Designer</span>
       <button id="new-card" type="button" class="primary">New card</button>
       <button id="new" type="button">New</button>
       <button id="open" type="button">Open</button>
@@ -519,8 +519,9 @@
       <details class="panel" id="browser-radio" open>
         <summary>FM / Rattlegram radio</summary>
         <p>On the receiving device, choose Listen and allow microphone access. On the sending device, enter your callsign, hold the radio’s push-to-talk button, then play the bulletin. Release PTT when playback finishes.</p>
-        <label for="radio-call">Transmitting callsign</label>
-        <input id="radio-call" placeholder="Your callsign" autocomplete="off">
+        <label for="radio-call">Transmitting callsign
+          <input id="radio-call" placeholder="Your callsign" autocomplete="off">
+        </label>
         <button id="radio-send" type="button">Play bulletin</button>
         <button id="listen" type="button" aria-pressed="false">Listen</button>
         <p id="rx-status" role="status"></p>
@@ -575,6 +576,10 @@
       </details>
     </aside>
   </main>
+  <div id="fill-bar">
+    <button id="change-look" type="button">Change look</button>
+    <button id="customize" type="button" title="Open in Designer">Customize</button>
+  </div>
   <section id="send-review" aria-labelledby="send-review-title" hidden>
   <h2 id="send-review-title" tabindex="-1">Review before sending</h2>
   <p id="review-source"></p><p id="review-info"></p>

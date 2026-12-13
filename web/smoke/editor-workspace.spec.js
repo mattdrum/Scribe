@@ -330,12 +330,11 @@ test("Share hands over the .sbrd file, saving it when the browser cannot share f
   await expect(page.locator("#menubar").getByRole("button", { name: "Share…" })).toBeVisible();
 });
 
-test("Fill form data on a QSL template opens the card's own fields, not an ICS form", async ({ page }) => {
+test("choosing a QSL template opens the card's own fields", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 850 });
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
   await pickLook(page, { template: 1 });
-  await page.locator("#fill-form").click();
   await expect(page.getByRole("dialog", { name: "Form data entry" })).toHaveCount(0);
   await expect(page.locator("#qso-form")).toBeInViewport();
   await expect(page.locator("#qso-form :focus")).toHaveCount(1);
@@ -609,16 +608,16 @@ test("the selection description sits off the selected object", async ({ page }) 
   expect(boxesOverlap(sel, pop)).toBeFalsy();
 });
 
-test("Fill form data on Classic QSL keeps the example collapsed so the fields are reachable", async ({ page }) => {
+test("Classic QSL shows the preview beside the first field", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 850 });
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
   await pickLook(page, { template: 1 });
-  await page.locator("#fill-form").click();
-  const example = page.locator("#qso-form details").filter({ has: page.locator("summary", { hasText: "Filled example" }) });
-  await expect(example).toHaveCount(1);
-  await expect(example).not.toHaveJSProperty("open", true);
   const call = page.locator("#qso-form input").first();
+  const preview = page.locator("#picture svg.recv");
+  await expect(preview).toBeInViewport();
+  const field = await call.boundingBox();
+  expect((await preview.boundingBox()).x).toBeGreaterThanOrEqual(field.x + field.width);
   await expect(call).toBeFocused();
   await expect(call).toBeInViewport();
 });

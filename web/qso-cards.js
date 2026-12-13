@@ -21,13 +21,20 @@ const contactFields = ["Callsign", "UTC", "Band", "Mode", "Sent", "Received"];
 
 // These layouts already ship in starter pack 1. A card carries its reference,
 // field values, and any ordinary drawing chunks the operator adds above it.
-export function qsoCards(api, { display, unlock, changeLook, openSession, currentSession, availability, profile }) {
+export function qsoCards(api, { display, unlock, changeLook, layoutControls, openSession, currentSession, availability, profile }) {
   const palette = JSON.parse(api.starter_palette());
   const layouts = palette.templates;
   const form = document.getElementById("qso-form");
+  const designerTitle = document.title;
+  const sendControl = document.getElementById("send-control");
+  const unlockButton = document.getElementById("customize");
+  document.getElementById("change-look").onclick = changeLook;
+  unlockButton.onclick = () => {
+    if (update()) unlock(make(true), layout.label);
+  };
   const fields = new Map();
-  let session, layout, spec, additions, kept, libraryHeader, pending, message, unlockButton, placeButton, removeButton;
-  let cost, refreshTheme;
+  let session, layout, spec, additions, kept, libraryHeader, pending, message, placeButton, removeButton;
+  let cost, setAccent;
 
   function costs(compact) {
     const expanded = make(true);
@@ -74,18 +81,25 @@ export function qsoCards(api, { display, unlock, changeLook, openSession, curren
     return b;
   }
   function valid(ok) {
-    if (unlockButton) unlockButton.disabled = !ok;
+    unlockButton.disabled = !ok;
     if (placeButton) placeButton.disabled = !ok;
     if (removeButton) removeButton.disabled = !ok || !additions?.length;
     availability(ok);
   }
   function close() {
+    if (spec) {
+      document.getElementById("export").before(sendControl);
+      const radioCall = document.getElementById("radio-call");
+      if (form.contains(radioCall)) document.getElementById("radio-send").before(radioCall.closest("label"));
+      document.body.classList.remove("qso-mode");
+      document.title = designerTitle;
+      layoutControls();
+    }
     pending = null;
     spec = session = null;
     document.getElementById("choose-look").hidden = false;
     form.replaceChildren();
     fields.clear();
-    document.body.classList.remove("qso-mode");
     valid(true);
   }
   function make(expanded,apply=false) {
@@ -138,6 +152,9 @@ export function qsoCards(api, { display, unlock, changeLook, openSession, curren
     session = restored ? currentSession() : null;
 
     document.body.classList.add("qso-mode");
+    document.title = "SCRIBE · Fill";
+    layoutControls();
+    document.getElementById("fill-bar").prepend(sendControl);
     spec = restored || { template: layout.id, slots: carriedSlots || {}, overrides: {} };
     if (!restored) {
       setTheme(theme);
@@ -147,28 +164,14 @@ export function qsoCards(api, { display, unlock, changeLook, openSession, curren
       }
     }
     document.getElementById("choose-look").hidden = true;
-    button("Change look", changeLook).id = "change-look";
     const refAt = doc ? doc.chunks.findIndex(c => c.type === "x" && c.ext_id === 67) : -1;
     const rest = doc ? doc.chunks.slice(refAt + 1) : [];
     additions = rest.filter(c => c.type === "D");
     kept = {caps: (doc?.caps ?? 0) & (32 | 16384), before: doc ? doc.chunks.slice(1, refAt) : [], after: rest.filter(c => c.type !== "D")};
     libraryHeader = doc && {libset: doc.libset, libs: doc.libs, caps: doc.caps};
-    const help = document.createElement("p");
-    help.textContent = "The base artwork is locked. Fill in the contact. Tap Place symbol, then tap the card. Open the template in the editor to change the base artwork.";
-    form.append(help);
-    const example = document.createElement("details");
-    example.open = false;
-    const caption = document.createElement("summary"); caption.textContent = "Filled example";
-    const image = document.createElement("img");
-    image.alt = layout.label+" with fictional contact details";
-    example.append(caption,image); form.append(example);
     cost = document.createElement("output"); cost.id = "template-cost"; form.append(cost);
     const titles = { call: "Your callsign", their_call: "Contact callsign", rst_s: "Signal report sent", rst_r: "Signal report received" };
     const names = [...new Set([...Object.keys(titles), ...layout.slots])].filter(n => layout.slots.includes(n));
-    const preview = document.createElement("a");
-    preview.href = "#view";
-    preview.textContent = "View card";
-    form.append(preview);
     for (const name of names) {
       const s = palette.slots.find(s => s.name === name);
       // Some recipes also name companion records such as equipment, outside the typed slots.
@@ -183,12 +186,8 @@ export function qsoCards(api, { display, unlock, changeLook, openSession, curren
     }
     const accent = field("Custom accent color", document.createElement("input"));
     accent.type = "color";
-    const setAccent = () => { accent.value = spec.overrides.accent || palette.themes.find(t => t.id === (spec.theme ?? layout.default_theme)).accent; };
-    refreshTheme = () => {
-      image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(exampleSvg(api, layout, spec.theme));
-      setAccent();
-    };
-    refreshTheme();
+    setAccent = () => { accent.value = spec.overrides.accent || palette.themes.find(t => t.id === (spec.theme ?? layout.default_theme)).accent; };
+    setAccent();
     accent.oninput = () => { spec.overrides.accent = accent.value; update(); };
     button("Use theme accent", () => { delete spec.overrides.accent; setAccent(); update(); });
     const symbol = field("Library symbol", document.createElement("select"));
@@ -206,9 +205,6 @@ export function qsoCards(api, { display, unlock, changeLook, openSession, curren
     message = document.createElement("p");
     message.setAttribute("role", "status");
     form.append(message);
-    unlockButton = button("Open template in editor", () => {
-      if (update()) unlock(make(true), layout.label);
-    });
     removeButton.disabled = !additions.length;
     if (restored) costs(session.encode());
     if (!restored) {
@@ -228,7 +224,7 @@ export function qsoCards(api, { display, unlock, changeLook, openSession, curren
       if (change && spec && layout.id === design.id) {
         if (theme !== (spec.theme ?? layout.default_theme)) {
           setTheme(theme);
-          refreshTheme();
+          setAccent();
           update();
         }
         return;

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { pickLook } from "./picker-helper.mjs";
+import { pickTool } from "./tool-helper.mjs";
 
 const dialog = page => page.getByRole("dialog", { name: "Choose a card look" });
 async function open(page) {
@@ -76,7 +77,7 @@ test("Use this opens the fields and Change look carries the callsign", async ({ 
   await expect(form).toBeVisible();
   await expect(page.locator("#qso-layout")).toHaveCount(0);
   await expect(form.getByRole("combobox", { name: "Theme", exact: true })).toHaveCount(0);
-  await expect(form.getByRole("button", { name: "Change look" })).toBeVisible();
+  await expect(page.locator("#fill-bar").getByRole("button", { name: "Change look" })).toBeVisible();
   const call = form.getByLabel("Your callsign");
   await expect(call).toBeFocused();
   await call.fill("K4TST");
@@ -89,6 +90,71 @@ test("Use this opens the fields and Change look carries the callsign", async ({ 
   await pickLook(page, { template: 5, theme: 13, change: true });
   await expect(remove).toBeEnabled();
   await expect(call).toHaveValue("K4TST");
+});
+
+test("Fill shows the live card, validates Send, and opens Designer from Customize", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("scribe.station.v1", JSON.stringify({ call: "K4TST" })));
+  await open(page);
+  await pickLook(page, { template: 5 });
+  await expect(page.locator("body")).toHaveClass(/\bqso-mode\b/);
+  for (const selector of ["#menubar", "#tool-palette", ".dock-tabs", "#statusbar", "#page-nav", "#mode", "#new", "#open", "#export"]) {
+    await expect(page.locator(selector)).toBeHidden();
+  }
+  const bar = page.locator("#fill-bar");
+  await expect(bar).toBeInViewport();
+  const picture = page.locator("#picture svg.recv");
+  await expect(picture).toBeVisible();
+  await expect(page.locator("#qso-form")).not.toContainText(/base artwork is locked|Filled example/i);
+  const contact = page.getByLabel("Contact callsign");
+  const before = await picture.innerHTML();
+  await contact.fill("W1AW");
+  await expect.poll(() => picture.innerHTML()).not.toBe(before);
+  await contact.clear();
+  await bar.locator("#send-card").click();
+  await expect(contact).toHaveAttribute("aria-invalid", "true");
+  await expect(contact).toBeFocused();
+  await expect(bar.locator("#send-menu")).toBeHidden();
+  await bar.getByRole("button", { name: "Customize" }).click();
+  await expect(page.locator("body")).not.toHaveClass(/\bqso-mode\b/);
+  await expect(page.locator("#tool-palette")).toBeVisible();
+  await expect(page.locator("header.top #send-control")).toBeVisible();
+});
+
+test("Cancel on Use this keeps the unsaved drawing", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes");
+  await page.locator("#new").click();
+  await pickTool(page, "text");
+  await page.locator("#label").fill("KEEP ME");
+  await page.locator("#picture svg.recv").click({ position: { x: 80, y: 70 } });
+  const layers = page.locator("#layers");
+  await expect(layers).toContainText("Text: KEEP ME");
+  await pickLook(page, { template: 5 });
+  const replace = page.locator("#replace-dialog");
+  await expect(replace).toBeVisible();
+  await replace.getByRole("button", { name: "Cancel" }).click();
+  await expect(replace).toBeHidden();
+  await expect(page.locator("body")).not.toHaveClass(/\bqso-mode\b/);
+  await expect(layers).toContainText("Text: KEEP ME");
+});
+
+test("Fill keeps a missing transmitting callsign reachable on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem("scribe.station.v1", "{}"));
+  await open(page);
+  await pickLook(page, { template: 5 });
+  await page.getByLabel("Your callsign", { exact: true }).fill("K4TST");
+  await page.getByLabel("Contact callsign").fill("W1AW");
+  await expect(page.locator(".dock-tabs")).toBeHidden();
+  await page.locator("#fill-bar #send-card").click();
+  const transmitter = page.getByLabel("Transmitting callsign");
+  await expect(transmitter).toBeInViewport();
+  await expect(transmitter).toBeFocused();
+  await expect(transmitter).toHaveAttribute("aria-invalid", "true");
+  await transmitter.fill("K4TST");
+  await expect(transmitter).not.toHaveAttribute("aria-invalid");
+  await page.getByRole("button", { name: "Customize" }).click();
+  await expect(page.locator("#browser-radio #radio-call")).toHaveValue("K4TST");
 });
 
 test("reply looks restrict the picker, validate the choice, and skip a single choice", async ({ page }) => {

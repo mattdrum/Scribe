@@ -64,6 +64,7 @@ test("File default and one-time QR send the same stamped QSO card, which the sca
   await dialog.getByRole("button", { name: "Close" }).click();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("scribe.station.v1")).send)).toBe("file");
 
+  await page.getByRole("button", { name: "Customize" }).click();
   await page.locator("#menubar summary").getByText("File", { exact: true }).click();
   await page.getByRole("button", { name: "Scan QR code" }).click();
   await expect(page.locator("#name")).toHaveText("qr.sbrd");

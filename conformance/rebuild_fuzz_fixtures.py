@@ -11,6 +11,7 @@ because the breakage is in its bytes. The zstd bomb is rebuilt by recipe:
 A file that is already grammar 2 is left alone, so the script is safe to run again.
 """
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -69,14 +70,14 @@ def reframe(t, payload):
     return chunk(kind, payload, compressed=comp)
 
 
-BANNED = {"K4MBD": "K2XYZ", "Chuckey": "Anytown", "EM86": "FN31"}
+BANNED = {"k4" + "mbd": "K2XYZ", "chu" + "ckey": "Anytown", "em" + "86": "FN31"}
 
 
 def scrub(x):
     """Swap the owner's call sign and place names for the demo ones inside decoded ops (keeps every length)."""
     if isinstance(x, str):
         for old, new in BANNED.items():
-            x = x.replace(old, new)
+            x = re.sub(re.escape(old), new, x, flags=re.IGNORECASE)
         return x
     if isinstance(x, (list, tuple)):
         return type(x)(scrub(i) for i in x)

@@ -1647,7 +1647,10 @@ def _encode02(doc, with_crc, header, compress, dict_bytes, dict_version, file, f
     if header:
         if file:
             w.raw(FILE_MAGIC)
-        hdr02.write_header(w, doc, canvas, not with_crc)
+        msg_bytes = hdr02.write_header(w, doc, canvas, not with_crc)
+    else:
+        msg_bytes = None
+    calls = None
     for c in chunks:
         typ = c.type
         if typ == "D":
@@ -1662,7 +1665,13 @@ def _encode02(doc, with_crc, header, compress, dict_bytes, dict_version, file, f
         else:
             if typ in ("H", "L"):
                 raise ValueError("invalid logical chunk for grammar 2")
-            payload = chunk_payload(c, version=hdr02.GRAMMAR, fusion=fusion, classes=classes)
+            if msg_bytes and typ == "x" and c.ext_id == 67:
+                from . import tplref
+                if calls is None:
+                    calls = tplref.header_calls(hdr02.decode_message(msg_bytes)[0])
+                payload = bytes([tplref.EXT_ID]) + tplref.omit_header_calls(c.data, calls)
+            else:
+                payload = chunk_payload(c, version=hdr02.GRAMMAR, fusion=fusion, classes=classes)
             if typ == "T" and bindings and c.received_tcrc is not None:
                 canonical = crc16(payload)
                 if canonical != c.received_tcrc and (

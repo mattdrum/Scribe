@@ -100,6 +100,27 @@ def rust_core():
     return decode, encode
 
 
+@pytest.mark.parametrize("payload,trimmed", [
+    # Legacy positional slots followed by a field whose extent this registry cannot read.
+    ("000503010a4b3258595a0c0857314157feaabb", "0005020c0857314157feaabb"),
+    # Keyed call, an explicit empty contact, and an opaque field (ID 201).
+    ("08050306054b3258595a3200a60602aabb", "0805023200a60602aabb"),
+])
+def test_header_call_omission_preserves_other_fields(payload, trimmed, rust_core):
+    from scribe import tplref
+
+    decode, encode = rust_core
+    chunk = F.Chunk("x", ext_id=tplref.EXT_ID, data=bytes.fromhex(payload))
+    doc = F.Doc([chunk])
+    doc.grammar = 2
+    bare = F.encode(doc)
+    rust = decode(bare)
+    doc.msg = rust["msg"] = {"from": "K2XYZ", "to": [{"call": "K2XYZ"}]}
+    wire = F.encode(doc)
+    assert F.decode(wire)[0].data.hex() == trimmed
+    assert encode(rust) == wire
+
+
 @pytest.mark.parametrize("path", SAMPLES, ids=lambda p: str(p.relative_to(ROOT)))
 def test_sample_matches_rust(path, rust_core):
     decode, encode = rust_core

@@ -513,8 +513,7 @@ fn header_count(r: &mut R) -> Result<usize, ReadError> {
     Ok(count)
 }
 
-fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
-    let mut r = R::new(data);
+fn read_ref_header(r: &mut R) -> Result<(u8, TplRef), ReadError> {
     let flags = r.u8()?;
     if flags & 0xf0 != 0 && flags & 8 == 0 {
         return Err(ReadError("reserved TPLREF flag bits set".into()));
@@ -538,13 +537,13 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     }
     let mut switches = Vec::new();
     if flags & 32 != 0 {
-        for _ in 0..header_count(&mut r)? {
+        for _ in 0..header_count(r)? {
             switches.push((r.u()?, r.u()?));
         }
     }
     let mut header_ext = Vec::new();
     if flags & 128 != 0 {
-        for _ in 0..header_count(&mut r)? {
+        for _ in 0..header_count(r)? {
             let key = r.u()?;
             let length = r.size()?;
             let body = r.raw(length)?;
@@ -554,8 +553,14 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
             header_ext.push((key, hex(body)));
         }
     }
-    let mut received = Vec::new();
-    let mut slots = HashMap::new();
+    Ok((flags, TplRef { template, style, theme, overrides, pack_id, switches, lib_version, header_ext,
+        slots: HashMap::new(), received: Vec::new() }))
+}
+
+fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
+    let mut r = R::new(data);
+    let (flags, mut reference) = read_ref_header(&mut r)?;
+    let TplRef { received, slots, .. } = &mut reference;
     if flags & 8 != 0 {
         let expanded = crate::short_slots::decode_list(&mut r)?;
         for field in keyed_slots::decode(&mut R::new(&expanded))? {
@@ -599,7 +604,68 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
             slots.insert(slot.name.into(), value);
         }
     }
-    Ok(TplRef { received, template, style, theme, overrides, slots, pack_id, switches, lib_version, header_ext })
+    Ok(reference)
+}
+
+// T1 is fixed by slot name. Non-callsign To entries contribute no binding.
+fn header_calls(msg: &Value) -> impl Iterator<Item = (u64, &'static str, &str)> + Clone {
+    let contact = msg["to"].as_array().and_then(|to| to.iter().find_map(|v| v["call"].as_str()));
+    [(1, "call", msg["from"].as_str()), (12, "their_call", contact)]
+        .into_iter().filter_map(|(id, name, value)| Some((id, name, value?)))
+}
+
+pub(crate) fn omit_header_calls(raw: &[u8], msg: &Value) -> Result<Option<Vec<u8>>, ReadError> {
+    let calls = header_calls(msg);
+    if calls.clone().next().is_none() { return Ok(None); }
+    let mut r = R::new(raw);
+    let (flags, _) = read_ref_header(&mut r)?;
+    let prefix = raw.get(..r.p).ok_or_else(|| ReadError("invalid template header".into()))?;
+    let mut w = W::new();
+    w.raw(prefix);
+    if flags & 8 != 0 {
+        let ordinary = crate::short_slots::decode_list(&mut r)?;
+        let mut fields = keyed_slots::decode(&mut R::new(&ordinary))?;
+        let mut changed = false;
+        for (id, _, call) in calls {
+            let mut occurrences = fields.iter().filter(|f| f.slot_id == id);
+            // The last value wins. Keep opaque entries carrying the same slot ID.
+            if occurrences.next_back().is_some_and(|f| f.value == WireValue::Bytes(call.as_bytes()))
+                && occurrences.all(|f| matches!(f.value, WireValue::Bytes(b) if std::str::from_utf8(b).is_ok())) {
+                fields.retain(|field| field.slot_id != id);
+                changed = true;
+            }
+        }
+        if !changed { return Ok(None); }
+        let ordinary = keyed_slots::encode(&fields)?;
+        let block = crate::short_slots::smallest(&ordinary)
+            .unwrap_or_else(|_| crate::short_slots::keyed_count(ordinary));
+        w.raw(&block);
+    } else {
+        let count = r.u()?;
+        let mut spans = Vec::new();
+        let mut omit = Vec::new();
+        let mut end = r.p;
+        for _ in 0..count {
+            let start = r.p;
+            let id = r.u8()?;
+            let Some(slot) = slot_of(id) else { break };
+            let value = dec_value(&mut r, slot.typ, false)?;
+            if let Some((_, _, call)) = calls.clone().find(|(sid, _, _)| *sid == u64::from(id)) {
+                spans.push((id, start, r.p));
+                omit.retain(|&sid| sid != id);
+                if matches!(value, SlotVal::Text(text) if text == call) { omit.push(id); }
+            }
+        }
+        if omit.is_empty() { return Ok(None); }
+        spans.retain(|(id, _, _)| omit.contains(id));
+        w.u(count.saturating_sub(spans.len() as u64));
+        for (_, start, next) in spans {
+            w.raw(raw.get(end..start).ok_or_else(|| ReadError("invalid slot extent".into()))?);
+            end = next;
+        }
+        w.raw(raw.get(end..).ok_or_else(|| ReadError("invalid slot extent".into()))?);
+    }
+    Ok(Some(w.b))
 }
 
 fn qso_text_bytes(q: &Qso) -> usize {
@@ -855,10 +921,15 @@ fn fallback_chunk(r: &TplRef, title: &str, rows: &[Value]) -> Result<(Value, Str
 
 /// Replace ext-67 chunks with the expanded template, or with a text list when the pack is absent.
 pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) -> Vec<Value> {
+    expand_with_message(chunks, notices, &Value::Null)
+}
+
+pub fn expand_with_message(chunks: &mut Vec<Value>, notices: &mut Vec<String>, msg: &Value) -> Vec<Value> {
     let mut extras = Vec::new();
     let _request = crate::fuel::Scope::enter();
+    let calls = header_calls(msg);
     let mut out = Vec::with_capacity(crate::read::cap(chunks.len().saturating_add(2)));
-    for c in chunks.drain(..) {
+    'chunks: for c in chunks.drain(..) {
         if !crate::fuel::charge(1) {
             notices.push(crate::fuel::EXHAUSTED.into());
             break;
@@ -876,7 +947,7 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) -> Vec<Value> 
                 continue;
             }
         };
-        let r = match decode_ref(&raw) {
+        let mut r = match decode_ref(&raw) {
             Ok(r) => r,
             Err(e) => {
                 notices.push(format!("A template reference could not be read ({e})."));
@@ -884,6 +955,12 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) -> Vec<Value> 
                 continue;
             }
         };
+        for (id, name, value) in calls.clone() {
+            if !r.received.iter().any(|entry| entry.0 == id) {
+                if let Err(err) = expansion_charge(value.len()) { notices.push(err); break 'chunks; }
+                r.slots.insert(name.into(), SlotVal::Text(value.into()));
+            }
+        }
         let pk = (r.pack_id == 1).then(pack).transpose();
         let (alias, theme, title, notice) = match pk {
             Ok(Some(pk)) => resolve(&r, pk),

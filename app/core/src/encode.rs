@@ -1270,6 +1270,7 @@ fn encode_document(doc: &Value, options: EncoderOptions) -> Result<Vec<u8>, Stri
     let caps = if doc["caps"].is_null() { 0 } else { u_of(&doc["caps"])? };
     let mut chunks = chunks.as_slice();
     let nocrc = v02 && doc["nocrc"] == true;
+    let mut message = None;
     if v02 {
         let mut canvas = doc.get("canvas");
         // Accept a leading logical H when migrating a decoded alpha document.
@@ -1279,7 +1280,10 @@ fn encode_document(doc: &Value, options: EncoderOptions) -> Result<Vec<u8>, Stri
             chunks = rest;
         }
         let libset = if doc["libset"].is_null() { hdr02::DEFAULT_LIBSET } else { u_of(&doc["libset"])? };
-        hdr02::write_header(&mut w, doc, caps, libset, canvas, nocrc)?;
+        let entries = hdr02::write_header(&mut w, doc, caps, libset, canvas, nocrc)?;
+        if let Some(entries) = entries.filter(|_| chunks.iter().any(|c| c["type"] == "x" && c["ext_id"] == 67)) {
+            message = Some(hdr02::decode_message(&entries, &mut Vec::new()).map_err(|e| e.to_string())?);
+        }
     } else {
         w.u8(if doc["version"].is_null() { 1 } else { byte_of(&doc["version"])? });
         w.u(caps);
@@ -1327,9 +1331,16 @@ fn encode_document(doc: &Value, options: EncoderOptions) -> Result<Vec<u8>, Stri
         if !v02 && cmode != 0 {
             return Err(format!("compressed chunk {typ} is not re-encoded (cmode {cmode})"));
         }
-        let (tb, payload) = match (v02, typ) {
-            (true, "D") => drawing02(c, options)?,
-            (true, "H" | "L") => return Err("invalid logical chunk for grammar 2".into()),
+        let (tb, payload) = match (v02, typ, message.as_ref()) {
+            (true, "D", _) => drawing02(c, options)?,
+            (true, "x", Some(msg)) if c["ext_id"] == 67 && c["data"].get("$hex").is_some() => {
+                let raw = hex_bytes(&c["data"])?;
+                let trimmed = crate::starter::omit_header_calls(&raw, msg).unwrap_or(None);
+                let mut payload = vec![67];
+                payload.extend(trimmed.unwrap_or(raw));
+                (b'x', payload)
+            }
+            (true, "H" | "L", _) => return Err("invalid logical chunk for grammar 2".into()),
             _ => (typ.as_bytes().first().copied().unwrap_or(b'?'), chunk_payload_for_grammar(c, v02.then_some(options))?),
         };
         if typ == "T" {

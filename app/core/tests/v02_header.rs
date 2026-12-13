@@ -37,6 +37,20 @@ fn header_vectors() {
                 .extend(expect.as_object().unwrap().clone());
             let doc = decode(&bytes, Policy::Reject).unwrap_or_else(|e| panic!("{name}: {e}"));
             assert_eq!(doc.value, expected, "{name}");
+            if let Some(slots) = v.get("render_slots") {
+                let card = scribe_core::starter::card(&json!({"template":5,"slots":slots})).unwrap();
+                let explicit = decode(&card, Policy::Reject).unwrap().value["chunks"][1].clone();
+                let plain = encode_doc(&json!({"grammar":2, "chunks":[explicit]})).unwrap();
+                assert_eq!(scribe_core::render_doc(&bytes, 0.0, 0).svg,
+                           scribe_core::render_doc(&plain, 0.0, 0).svg, "{name}");
+                if name == "tplref-header-calls" {
+                    let payload = expected["chunks"][0]["data"]["$hex"].as_str().unwrap();
+                    assert_eq!(scribe_core::starter::read_card(payload).unwrap()["slots"], json!({}));
+                    let mut authored = expected.clone();
+                    authored["chunks"][0] = explicit;
+                    assert_eq!(encode_doc(&authored).unwrap(), bytes);
+                }
+            }
             if name.ends_with("bad-header-crc") {
                 let error = refs::inspect(&bytes, true).unwrap_err();
                 assert_eq!(error.0, expected["warnings"][0].as_str().unwrap(), "{name}");

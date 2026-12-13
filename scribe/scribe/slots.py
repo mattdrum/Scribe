@@ -482,18 +482,21 @@ def decode_fields(fields):
     return out, unknown
 
 
-def decode_alpha_slots(r: R) -> tuple[dict, list]:
+def decode_alpha_slots(r: R, *, spans=None) -> tuple[dict, list]:
     """-> (known slots by name, [slot ids this receiver does not know]). A slot id this registry lacks ends the list
     (its length is unknown), so ids are only ever appended after every older id has been issued."""
     n = r.u()
     out, unknown = {}, []
     for _ in range(n):
+        start = r.p
         sid = r.u8()
         if sid not in SLOTS:
             unknown.append(sid)
             break
         name, t, _l, _e = SLOTS[sid]
         out[name] = _dec_value(r, t)
+        if spans is not None and name in ("call", "their_call"):
+            spans.append((sid, start, r.p))
     return out, unknown
 
 

@@ -19,15 +19,15 @@
 
 `kv` keys are `(index << 1) | is_string` (§12). `META` indexes 0–9 are `TITLE` … `KEYWORDS` (keys 1, 3, 4, 7, 9, 11, 13, 14, 17, 19). **`TO` takes the next core index, 10, as a string: key `(10 << 1) | 1` = 21 = `0x15`.** No opcode, chunk, capability bit or library is added.
 
-The value is one `str` (tstr, §2) holding the entries separated by single spaces, in the order the author wrote them. Example, `TO` = `K4MBD @ScribeNet CQ DX`:
+The value is one `str` (tstr, §2) holding the entries separated by single spaces, in the order the author wrote them. Example, `TO` = `K2XYZ @ScribeNet CQ DX`, as the reference encoder writes it (it picks the shorter of raw UTF-8 and STX1):
 
 ```
-15  2c  4b 34 4d 42 44 20 40 53 63 72 69 62 65 4e 65 74 20 43 51 20 44 58
-^   ^   K  4  M  B  D     @  S  c  r  i  b  e  N  e  t     C  Q     D  X
-key tstr header (22 << 1 | 0 = raw UTF-8, 22 bytes)
+15  29  4c 8c 7b 69 67 dc 07 3b fb cd 80 44 9b b0 07 7a f9 fe 95 7f
+^   ^   K  2  X  Y  Z     @  S  c  r  i  b  e  N  e  t     C  Q     D  X
+key tstr header (20 << 1 | 1 = STX1 coded, 20 bytes; raw would be 23)
 ```
 
-Added to an existing `META` record this costs 23 bytes (1 key byte + 22). In a card with no `META` record, a new `META` holding only `TO` adds the `A0` opcode, the kv count and the pair: 1 + 1 + 23 = 25 bytes in the `r` chunk. If that also needs a new `r` chunk, add its type, length and CRC-16 (4 bytes).
+Added to an existing `META` record this costs 22 bytes (1 key byte + 21). In a card with no `META` record, a new `META` holding only `TO` adds the `A0` opcode, the kv count and the pair: 1 + 1 + 22 = 24 bytes in the `r` chunk. If that also needs a new `r` chunk, add its type, length and CRC-16 (4 bytes).
 
 Rules:
 
@@ -42,11 +42,11 @@ Tokens are split on spaces. A `CQ` token takes the next token as its target only
 
 | Entry | Form | Matches when |
 |---|---|---|
-| Callsign | `[A-Z0-9/]`, e.g. `K4MBD`, `W1AW/4` | equals my callsign (portable prefixes and suffixes ignored on both sides) |
+| Callsign | `[A-Z0-9/]`, e.g. `K2XYZ`, `W1AW/4` | equals my callsign (portable prefixes and suffixes ignored on both sides) |
 | Group | `@` + 1–24 of letters, digits, `-`, `_`, e.g. `@Everyone`, `@ScribeNet`, `@ARES-TN` | I joined that group (`@Everyone` is general traffic, never a match) |
 | CQ | `CQ` | always |
 | CQ DX | `CQ DX` | my country differs from the sender's country |
-| CQ grid | `CQ` + 2, 4 or 6 Maidenhead characters, e.g. `CQ EM`, `CQ EM86`, `CQ EM86ab` | my grid starts with it |
+| CQ grid | `CQ` + 2, 4 or 6 Maidenhead characters, e.g. `CQ FM`, `CQ FM18`, `CQ FM18ab` | my grid starts with it |
 | CQ zone | `CQ Z1` … `CQ Z40` | equals my CQ zone |
 | CQ continent | `CQ` + `NA SA EU AF AS OC AN` | equals my continent |
 | CQ state | `CQ` + USPS two-letter state or DC code, e.g. `CQ TN` | equals my state |
@@ -85,15 +85,15 @@ The form fields themselves stay as they are. If nothing parses, no `TO` is writt
 
 ## 7. Byte cost and budgets
 
-Measured with the reference encoder (`scribe/format.py`, `Writer.str`), added to an existing `META` record:
+Measured with the reference encoder (`scribe/format.py`, `Writer.str`), added to an existing `META` record. STX1 sometimes codes a list shorter than raw, so the cost depends on the exact text:
 
 | `TO` value | Added bytes |
 |---|---:|
-| `K4MBD` | 7 |
+| `K2XYZ` | 7 |
 | `CQ DX` | 7 |
 | `@ScribeNet` | 12 |
-| `K4MBD @ScribeNet` | 18 |
-| `K4MBD @ScribeNet CQ DX CQ EM86` | 32 |
+| `K2XYZ @ScribeNet` | 15 |
+| `K2XYZ @ScribeNet CQ DX CQ FM18` | 32 |
 
 About 7 bytes for one callsign, as estimated earlier. When `TO` is absent no byte is written, so every existing card keeps its exact bytes and the 1,281 slot budgets are unaffected.
 
@@ -103,8 +103,8 @@ REF relations (reply, quote, annotate, supersede, ack, forward, root) link a car
 
 ## 9. Test-vector plan (vectors written after acceptance)
 
-1. `TO` = `K4MBD`: exact bytes, key `0x15`.
-2. `TO` = `K4MBD @ScribeNet CQ DX CQ EM86`: several entries of each kind.
+1. `TO` = `K2XYZ`: exact bytes, key `0x15`.
+2. `TO` = `K2XYZ @ScribeNet CQ DX CQ FM18`: several entries of each kind.
 3. `TO` = `@Everyone`: STX1-coded string chosen by the encoder.
 4. Signed card with `TO` before `SIG`: verifies; one changed `TO` byte fails.
 5. Card with no `TO`: bytes identical to today's card.

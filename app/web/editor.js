@@ -5,7 +5,7 @@ import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
 import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
 import { DocumentSession } from "./document-session.mjs";
-import { blankDoc, declareSymbolLibrary, hitStack, nudge, removeIds, resolve, measureProjections, boxes } from "./editor-model.mjs";
+import { blankDoc, newDrawingDoc, declareSymbolLibrary, hitStack, nudge, removeIds, resolve, measureProjections, boxes } from "./editor-model.mjs";
 import {bindStarterLibrary, starterSpec, previewStarter} from "./starter-library.mjs";
 export {previewStarter};
 // View/Edit for the same SCRIBE document. The drawing is the decoded op list;
@@ -376,17 +376,16 @@ function openSession(bytes) {
   return new DocumentSession({decode:api.docOf,encode:api.encode,account:api.frameTable,patch:api.patchFrame,
     complete:raw=>editor.sourceAdmitted && api.editAdmitted(raw)},bytes);
 }
-function blank(w,h){const doc=blankDoc(w,h);delete doc.names;return doc;}
 function startDocument(doc,bytes=api.encode(doc)){
   editor.session=openSession(bytes);editor.doc=editor.session.model;editor.originalVerified=null;
 }
 function newDocument() {
-  startDocument(blank(800,500));
+  startDocument(newDrawingDoc());
   editor.sourceAdmitted = true;
   editor.dirty = true;
 
   editor.hidden = new Set();
-  editor.layer = 1;
+  editor.layer = 0;
   editor.underBytes = null;
   editor.draft = editor.selected = null;
   if (!api.current) api.current = { bytes: new Uint8Array(), extra: null, name: "drawing", view: null };
@@ -807,11 +806,11 @@ function spawn(rel) {
   const parentName = api.current?.name || "message";
   editor.thread.push({ rel: "opened", name: parentName, id: state.id4, bytes, extra: api.current?.extra ?? null });
   const h = editor.doc.canvas || editor.doc.chunks.find((c) => c.type === "H") || editor.doc.chunks.find((c) => c.type === "T") || { w: 800, h: 500 };
-  const doc = blank(h.w, h.h);
+  const doc = newDrawingDoc(h.w, h.h);
   doc.chunks.push({ type: "p", data: { $hex: record }, ops: [], cmode: 0 });
   startDocument(doc);
   editor.dirty = true;
-  editor.layer = 1;
+  editor.layer = 0;
   editor.underBytes = rel === 2 ? bytes : null;
   $("dim-readout").textContent = "";
   if (api.current) {

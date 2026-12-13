@@ -32,7 +32,7 @@ import {cardPlayback} from "./card-playback.mjs";
 import { DEFAULT_PLACE, boundsFor, fmtDeg, gridToLatLon, latLonToGrid, mapCentre, searchPlaces } from "./map-tools.mjs";
 import { cellAt, cellRect, columnEdgeAt, deleteCol, deleteRow, insertCol, insertRow, normalizeTable, resizeTo, rowEdgeAt, tableData } from "./table-tools.mjs";
 import {
-  LIB2, LIB5, LIB10, airtime, appendOps, blankDoc, boxes, buildTree, clone, convertRepeats,
+  LIB2, LIB5, LIB10, airtime, appendOps, blankDoc, newDrawingDoc, boxes, buildTree, clone, convertRepeats,
   declareSymbolLibrary, defaultMap, dimHex, drawingPages, duplicateIds, filterHidden, findMap, groupIds, hitStack, hitsIn, lonLat,
   makeSymbol, nextUserId, nudge, objectOps, pageSize, pngSize, removeIds, reorder, repeatedKeys,
   resolve, scaleSelection, setRotate, setTranslate, summary, symbolsInUse, span, toHex, ungroup, userSymbolIds,
@@ -5381,7 +5381,20 @@ function markLocallyEdited(doc) {
 function saveNewFile() {
   if (!state.doc) return;
   let bytes=state.session.encode();
-  if(state.session.changed){const copy=state.session.model;markLocallyEdited(copy);bytes=state.session.preview(copy);}
+  if (state.session.changed) {
+    const copy = state.session.model;
+    if (copy.version === 1) {
+      // A newly written copy uses the 0.2 canvas and template payloads.
+      // The encoder rebinds alpha field checksums to the new template payloads.
+      copy.grammar = copy.version = 2;
+      copy.form = "file";
+      for (const chunk of copy.chunks) if (chunk.type === "T") delete chunk.tcrc;
+      bytes = state.api.encode(JSON.stringify(copy));
+    } else {
+      markLocallyEdited(copy);
+      bytes = state.session.preview(copy);
+    }
+  }
   const name = drawingFilename(state.session.changed ? "-edited.sbrd" : "-copy.sbrd");
   const saved = state.session.changed ? "Saved the edited copy. The received file is unchanged." : "Saved the original bytes.";
   const androidTauri = Boolean(window.__TAURI_INTERNALS__?.invoke || window.__TAURI__?.core?.invoke) && /Android/i.test(navigator.userAgent);
@@ -5633,8 +5646,10 @@ async function newDrawing() {
   clearView();
   state.receipt = null;
   state.loadNotice = "";
-  state.doc = blankDoc(800, 500);
-  state.session=openSession(state.api.encode(JSON.stringify(state.doc)));state.doc=state.session.model;state.doc.names={};
+  // Open the authored bytes so the session and the editor start with the same canvas model.
+  state.session = openSession(state.api.encode(JSON.stringify(newDrawingDoc())));
+  state.doc = state.session.model;
+  state.doc.names = {};
   setReceived(null);
   admitted = true;
   state.libTabPicked = false;

@@ -49,6 +49,15 @@ export function blankDoc(w = 800, h = 500) {
   };
 }
 
+export function newDrawingDoc(w = 800, h = 500) {
+  const { chunks: [header, drawing], ...doc } = blankDoc(w, h);
+  return {
+    ...doc, grammar: 2, version: 2, nocrc: false,
+    canvas: { w, h, bg: header.bg, npal: 0, ops: [] },
+    chunks: [drawing],
+  };
+}
+
 export function pageSize(doc) {
   const chunks = doc.chunks || [];
   const h = doc.canvas || chunks.find((c) => c.type === "H") || chunks.find((c) => c.type === "T");

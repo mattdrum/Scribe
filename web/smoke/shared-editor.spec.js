@@ -13,6 +13,19 @@ import {
   frame,
 } from "./shared-editor-fixtures.js";
 
+const fileMagic = Buffer.from("89534352420d0a1a", "hex");
+const encode = doc => Buffer.from(core.encode(JSON.stringify(doc)));
+const compressed = Buffer.concat([fileMagic, Buffer.from(
+  JSON.parse(readFileSync(new URL("../../spec/vectors/v02-header.json", import.meta.url)))
+    .find(vector => vector.name === "receive-compressed-canvas").hex, "hex",
+)]);
+
+function expectGrammar2(bytes) {
+  expect(bytes.subarray(0, 8)).toEqual(fileMagic);
+  expect(bytes[8] & 7).toBe(2);
+  expect(decode(bytes).grammar).toBe(2);
+}
+
 for (const host of ["Pages", "Web", "Desktop", "Android"]) {
   const bundled = host !== "Pages",
     mobile = host === "Android";
@@ -98,6 +111,35 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
       await box.fill(String(value));
       await box.press("Tab");
     }
+    test("New writes grammar 2 and reopening a compressed card preserves its bytes", async ({page}) => {
+      if (bundled) await page.goto("http://127.0.0.1:4187/#workspace");
+      await page.locator(bundled ? "#newdoc" : "#new").click();
+      const blank = await saved(page);
+      expectGrammar2(blank);
+      expect(decode(blank).canvas).toMatchObject({ w: 800, h: 500 });
+
+      await open(page, compressed, "compressed.sbrd");
+      const reopened = await saved(page);
+      expectGrammar2(reopened);
+      expect(decode(reopened).chunks[0].cmode).toBe(1);
+      expect(reopened).toEqual(compressed);
+    });
+
+    if (!bundled) test("Save as new writes an edited alpha copy as grammar 2", async ({page}) => {
+      const alpha = encode({ form: "file", version: 1, caps: 1, libset: 1, chunks: [
+        { type: "H", w: 480, h: 300, bg: 2, ops: [] },
+        { type: "D", pass: 0, ops: [["MOVE", [20, 20]], ["LINE", [50, 50]]] },
+      ] });
+      await open(page, alpha, "alpha.sbrd");
+      expect(await saved(page)).toEqual(alpha);
+      await editMode(page);
+      await page.locator("#paper-colour").selectOption("4");
+      const copy = await saved(page, "#save-new");
+      expectGrammar2(copy);
+      expect(decode(copy).canvas.bg).toBe(4);
+      expect(await saved(page, "#save-original")).toEqual(alpha);
+    });
+
     test("rotating Yagi interpolates in View and Preview, preserves originals and edits V1 rotation", async ({page}) => {
       const bytes = readFileSync(new URL("../../app/web/examples/model_yagi/model_yagi.sbrd", import.meta.url));
       await open(page, bytes, "model_yagi.sbrd");

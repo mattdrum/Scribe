@@ -432,8 +432,13 @@ mod tests {
 
     #[test]
     fn reply_to_starter_with_meta_fallback_precedence() {
-        let mut card = crate::starter::card(&json!({
+        let authored = crate::starter::card(&json!({
             "template": 1, "slots": {"call": "W1AW"}, "by_ref": true,
+        })).unwrap();
+        let reference = crate::decode(&authored, crate::Policy::Reject).unwrap().value["chunks"][0].clone();
+        // META and starter slots are sender fallbacks for alpha receipts.
+        let mut card = crate::encode_doc(&json!({
+            "form": "file", "version": 1, "libset": 1, "chunks": [reference],
         })).unwrap();
         let info = reply_info_json(&card);
         assert_eq!(info["sender"], "W1AW");

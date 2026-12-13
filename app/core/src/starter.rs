@@ -1213,7 +1213,7 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
     if by_ref {
         let payload = encode_ref(spec, template, theme)?;
         let doc = json!({
-            "form": "file", "version": 1, "caps": 1, "libset": 1, "libs": [],
+            "form": "file", "grammar": 2, "version": 2, "caps": 1, "libset": 1, "libs": [],
             "chunks": [
                 {"type": "H", "w": w, "h": h, "bg": bg, "ops": [], "cmode": 0},
                 {"type": "x", "ext_id": 67, "data": {"$hex": hex(&payload)}, "ops": [], "cmode": 0}
@@ -1255,7 +1255,7 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
         }
     }
     let doc = json!({
-        "form": "file", "version": 1, "caps": 1, "libset": 1, "libs": [],
+        "form": "file", "grammar": 2, "version": 2, "caps": 1, "libset": 1, "libs": [],
         "chunks": [
             {"type": "H", "w": w, "h": h, "bg": bg, "ops": header, "cmode": 0},
             {"type": "D", "pass": 0, "ops": ops, "cmode": 0}

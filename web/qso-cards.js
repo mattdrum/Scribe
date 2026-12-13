@@ -120,23 +120,18 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
     const bytes = api.starter_card(JSON.stringify({...spec, slots, by_ref: !expanded}));
     const doc = JSON.parse(api.decode_json(bytes));
     if (libraryHeader) Object.assign(doc, structuredClone(libraryHeader));
-    // Regeneration writes an alpha starter card; keep a received grammar-2 canvas palette in its header.
-    if (kept.palette) { const h = doc.chunks.find(c => c.type === "H"); if (h && !h.ops.length) h.ops = structuredClone(kept.palette); }
+    // An expanded starter supplies its own palette. A compact card can carry a received palette.
+    if (kept.palette && !doc.canvas.ops.length) doc.canvas.ops = structuredClone(kept.palette);
     // Edits to a filled card keep its reply link and author.
     doc.caps |= kept.caps;
-    doc.chunks.splice(1, 0, ...structuredClone(kept.before));
+    doc.chunks.unshift(...structuredClone(kept.before));
     for (const chunk of additions) {
       for (const op of chunk.ops) if (op[0] === "USE") declareSymbolLibrary(doc, op[1]);
       doc.chunks.push(chunk);
     }
     doc.chunks.push(...structuredClone(kept.after));
     if (blank) doc.caps &= ~(1024 | 16384 | 131072); // SIG/HASH, REF and starter reference
-    // A received grammar-2 card stays grammar 2, keeping its message header.
-    if (kept.grammar2 && doc.chunks[0]?.type === "H") {
-      const [h, ...rest] = doc.chunks;
-      Object.assign(doc, { grammar: 2, version: 2, nocrc: false, chunks: rest, canvas: { w: h.w, h: h.h, bg: h.bg, npal: 0, ops: h.ops } });
-      if (kept.msg && !blank) doc.msg = structuredClone(kept.msg);
-    }
+    if (kept.msg && !blank) doc.msg = structuredClone(kept.msg);
     doc.chunks = doc.chunks.filter(c => {
       if (c.type === "p") return !blank;
       if (c.type !== "r") return true;
@@ -205,7 +200,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
     const refAt = doc ? doc.chunks.findIndex(c => c.type === "x" && c.ext_id === 67) : -1;
     const rest = doc ? doc.chunks.slice(refAt + 1) : [];
     additions = rest.filter(c => c.type === "D");
-    kept = carriedRecords ?? {caps: (doc?.caps ?? 0) & (32 | 16384), palette: doc?.canvas?.ops?.length ? doc.canvas.ops : undefined, grammar2: doc?.grammar === 2, msg: doc?.msg, before: doc ? doc.chunks.slice(doc.canvas ? 0 : 1, refAt) : [], after: rest.filter(c => c.type !== "D")};
+    kept = carriedRecords ?? {caps: (doc?.caps ?? 0) & (32 | 16384), palette: doc?.canvas?.ops, msg: doc?.msg, before: doc ? doc.chunks.slice(doc.chunks[0]?.type === "H" ? 1 : 0, refAt) : [], after: rest.filter(c => c.type !== "D")};
     libraryHeader = doc && {libset: doc.libset, libs: doc.libs, caps: doc.caps};
     cost = document.createElement("output"); cost.id = "template-cost"; form.append(cost);
     const titles = { call: "Your callsign", their_call: "Contact callsign", rst_s: "Signal report sent", rst_r: "Signal report received" };
@@ -274,7 +269,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
       const carriedSlots = change && spec ? Object.fromEntries(
         design.slots.filter(name => name in spec.slots).map(name => [name, spec.slots[name]])
       ) : null;
-      choose(design, { theme, carriedSlots, carriedRecords: change && (kept?.before.length || kept?.after.length || kept?.grammar2) ? { ...kept, palette: undefined } : undefined });
+      choose(design, { theme, carriedSlots, carriedRecords: change && (kept?.before.length || kept?.after.length || kept?.msg) ? { ...kept, palette: undefined } : undefined });
     },
     focusField(target) {
       const text = target.closest("text")?.textContent ?? target.closest("path")?.querySelector("title")?.textContent;
@@ -310,7 +305,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
         const layout = layouts.find(t => t.id === restored.template);
         if (!layout) return;
         const made = JSON.parse(api.decode_json(api.starter_card(JSON.stringify(restored))));
-        const [generated, encodedRef] = [made.canvas || made.chunks[0], made.chunks.find(c => c.type === "x" && c.ext_id === 67)];
+        const [generated, encodedRef] = [made.canvas, made.chunks.find(c => c.type === "x" && c.ext_id === 67)];
         // Keep the received card in the receiver when JS numbers cannot preserve a header varint.
         if (encodedRef.data.$hex !== ref.data.$hex) return;
         if (!head || ["w", "h", "bg"].every(key => head[key] === generated[key])) choose(layout, { restored: bindHeaderCalls(restored, doc.msg), doc });

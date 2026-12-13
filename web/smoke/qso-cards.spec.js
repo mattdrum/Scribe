@@ -11,7 +11,7 @@ async function save(page) {
 
 test("station profile prefills callsigns for a new QSO card", async ({page}) => {
   await page.addInitScript(() => {
-    localStorage.setItem("scribe.station.v1", JSON.stringify({call:"K4TST",name:"Pat",grid:"EM86xx",send:"qr"}));
+    localStorage.setItem("scribe.station.v1", JSON.stringify({call:"K4TST",name:"Pat",grid:"FN31xx",send:"qr"}));
   });
   await page.goto("/");
   await page.locator("#qso-library > summary").click();

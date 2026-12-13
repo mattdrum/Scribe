@@ -296,12 +296,14 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
       return missing.map(name => fields.get(name));
     },
     restore(doc) {
-      const head = doc.canvas || doc.chunks[0];
       const at = doc.chunks.findIndex(c => c.type === "x" && c.ext_id === 67), ref = doc.chunks[at];
+      // An on-air trimmed by-reference card may carry no canvas; the template supplies it.
+      const canvasFree = !doc.canvas && at === 0;
+      const head = doc.canvas || (canvasFree ? null : doc.chunks[0]);
       const records = c => c.type === "r" && c.ops.every(op => ["META", "SIG", "HASH"].includes(op[0]));
-      const headed = doc.canvas ? at >= 0 : head?.type === "H" && !head.ops.length && at >= 1;
+      const headed = doc.canvas ? at >= 0 : canvasFree || (head?.type === "H" && !head.ops.length && at >= 1);
       if (doc.form !== "file" || !headed ||
-          doc.chunks.slice(doc.canvas ? 0 : 1, at).some(c => c.type !== "p" && !records(c)) ||
+          doc.chunks.slice(doc.canvas || canvasFree ? 0 : 1, at).some(c => c.type !== "p" && !records(c)) ||
           doc.chunks.slice(at + 1).some(c => c.type !== "D" && c.type !== "p" && !records(c))) return;
       try {
         const restored = JSON.parse(api.starter_read(ref.data.$hex));
@@ -311,7 +313,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
         const [generated, encodedRef] = [made.canvas || made.chunks[0], made.chunks.find(c => c.type === "x" && c.ext_id === 67)];
         // Keep the received card in the receiver when JS numbers cannot preserve a header varint.
         if (encodedRef.data.$hex !== ref.data.$hex) return;
-        if (["w", "h", "bg"].every(key => head[key] === generated[key])) choose(layout, { restored: bindHeaderCalls(restored, doc.msg), doc });
+        if (!head || ["w", "h", "bg"].every(key => head[key] === generated[key])) choose(layout, { restored: bindHeaderCalls(restored, doc.msg), doc });
       } catch { /* Other references open in the regular receiver. */ }
     },
     place(point) {

@@ -375,9 +375,7 @@ class Batch:
         for i, c in enumerate(doc):
             if c.type == "H":
                 doc.canvas = dict(w=c.w, h=c.h, bg=c.bg, ops=c.ops)
-                del doc[i]
-                if c.ops and not any(ch.type == "D" and ch.pass_ == 0 for ch in doc):
-                    doc.insert(i, F.Chunk("D"))
+                del doc[i]  # the palette travels in the header; no pass-zero carrier needed
                 break
         wire = encode(doc)
         for chunk, j, _ in signatures:

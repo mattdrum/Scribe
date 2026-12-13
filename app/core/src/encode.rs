@@ -1155,18 +1155,19 @@ pub(crate) fn encode_doc_in_scope(doc: &Value) -> Result<Vec<u8>, String> {
             let mut c = c.clone();
             if c.get("type").and_then(Value::as_str) == Some("F") && c.get("received_tcrc").is_none() {
                 let tid = c.get("tid").and_then(Value::as_u64);
-                let t = chunks.iter().find(|t| {
+                // A tid can be reused by a later T chunk, so match the template whose alpha CRC the F carries.
+                for t in chunks.iter().filter(|t| {
                     t.get("type").and_then(Value::as_str) == Some("T")
                         && t.get("tid").and_then(Value::as_u64) == tid
                         && t.get("received_tcrc").is_none()
-                });
-                if let Some(t) = t {
+                }) {
                     let alpha = u64::from(crc16(&chunk_payload_for_grammar(t, false)?));
                     let new = u64::from(crc16(&chunk_payload_for_grammar(t, true)?));
                     if c.get("tcrc").and_then(Value::as_u64) == Some(alpha) && new != alpha {
                         if let Some(slot) = c.get_mut("tcrc") {
                             *slot = json!(new);
                         }
+                        break;
                     }
                 }
             }

@@ -37,6 +37,7 @@ function walkOps(doc, fn) {
       }
     }
   };
+  walk(doc?.canvas?.ops);
   for (const chunk of doc?.chunks || []) walk(chunk.ops);
 }
 

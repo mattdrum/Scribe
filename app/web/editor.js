@@ -85,7 +85,7 @@ export function bind(coreApi) {
     const session = editor.session;
     if (!session) return;
     const {openFreehand} = await import("./freehand/dialog.mjs");
-    const header = session.model.chunks.find(c => c.type === "H");
+    const header = session.model.chunks.find(c => c.type === "H") ?? (session.model.canvas && { type: "H", w: session.model.canvas.w, h: session.model.canvas.h });
     if (!header || session !== editor.session) return;
     openFreehand({
       width: header.w, height: header.h, encode: api.encode,
@@ -806,7 +806,7 @@ function spawn(rel) {
   if (!record) return;
   const parentName = api.current?.name || "message";
   editor.thread.push({ rel: "opened", name: parentName, id: state.id4, bytes, extra: api.current?.extra ?? null });
-  const h = editor.doc.chunks.find((c) => c.type === "H") || { w: 800, h: 500 };
+  const h = editor.doc.canvas || editor.doc.chunks.find((c) => c.type === "H") || editor.doc.chunks.find((c) => c.type === "T") || { w: 800, h: 500 };
   const doc = blank(h.w, h.h);
   doc.chunks.push({ type: "p", data: { $hex: record }, ops: [], cmode: 0 });
   startDocument(doc);

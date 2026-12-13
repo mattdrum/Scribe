@@ -256,7 +256,13 @@ def assemble(text: str) -> bytes:
         name, vals = _parse_op(line)
         cur.append(tuple([name] + vals))
     _normalise(doc)
-    return F.encode(doc, header=header)
+    compress = None
+    if getattr(doc, "grammar", None) == 2:
+        # Grammar-2 encoding is raw unless asked. A listing that records zstd chunks was disassembled from
+        # a compressed card, so choose per chunk between raw and zstd as the Python tools do (robust).
+        modes = {getattr(c, "cmode", 0) for c in doc}
+        compress = "dict" if 2 in modes else "robust" if 1 in modes else None
+    return F.encode(doc, header=header, compress=compress)
 
 
 def _normalise(doc):

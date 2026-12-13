@@ -24,7 +24,13 @@ from scribe import themes as TH  # noqa: E402
 from scribe import tplref as TR  # noqa: E402
 from scribe.asm import disassemble  # noqa: E402
 from scribe.builder import Builder  # noqa: E402
-from scribe.format import decode, encode  # noqa: E402
+from scribe.format import decode, to_grammar2  # noqa: E402
+from scribe.format import encode as _encode  # noqa: E402
+
+
+def encode(doc, file=False):
+    """The committed starter files are 0.2 messages, robust-compressed like every tool-made card."""
+    return _encode(to_grammar2(doc), compress="robust", file=file)
 from scribe.render import render_png, surface_to_pil  # noqa: E402
 
 SPEC = ROOT / "spec" / "starter"

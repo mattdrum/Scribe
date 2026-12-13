@@ -28,10 +28,10 @@ Whole `.sbrd` files. The drawn sample sends every rule, label and cell as drawin
 
 | form | drawn sample | form record sample | payload | saved |
 |---|---:|---:|---:|---:|
-| ics213 → ics213_form | 700 | 255 | 158 | 63% |
-| ics205 → ics205_form | 535 | 294 | 263 | 45% |
-| ics214 → ics214_form | 533 | 235 | 204 | 55% |
-| skywarn → skywarn_report | 386 | 439 | 137 | -14% |
+| ics213 → ics213_form | 525 | 253 | 158 | 51% |
+| ics205 → ics205_form | 489 | 288 | 263 | 41% |
+| ics214 → ics214_form | 480 | 233 | 204 | 51% |
+| skywarn → skywarn_report | 368 | 429 | 137 | -17% |
 
 `skywarn_report` is larger than the old `skywarn` card on purpose: it adds a map, the NWS zone outline (28 points) and three markers, and its form carries 17 fields against the card's 7 rows. Its form payload alone is the column to compare.
 

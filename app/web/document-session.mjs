@@ -39,19 +39,26 @@ function join(parts) {
 
 function content(doc) {
   // Session labels and decoder notices have no wire representation.
-  return [doc.form, doc.version, doc.caps, doc.libset, doc.libs, doc.chunks];
+  // cmode and dict_version say how a chunk was stored, not what it draws: a compressed
+  // receipt is written back raw by the 0.2 encoder.
+  const chunks = doc.chunks.map?.(({ cmode, dict_version, ...rest }) => rest) ?? doc.chunks;
+  return [doc.form, doc.version, doc.caps, doc.libset, doc.libs, chunks,
+    doc.grammar ?? null,
+    // npal counts the palette ops on the wire; the encoder recalculates it.
+    doc.canvas ? (({ npal, ...rest }) => rest)(doc.canvas) : doc.canvas ?? null,
+    doc.msg ?? null, doc.nocrc ?? null];
 }
 
 function header(doc) {
   return [doc.form, doc.version, doc.caps, doc.libset, doc.libs];
 }
 
-function framePayload(raw) {
+function framePayload(raw, nocrc = false) {
   let i = 1;
   while (raw[i++] & 128) {
     /* length of a receiver-admitted frame */
   }
-  return raw.subarray(i, -2);
+  return nocrc ? raw.subarray(i) : raw.subarray(i, -2);
 }
 
 function crc16(bytes) {
@@ -129,9 +136,39 @@ function bindReadback(working, received) {
   for (const k of Object.keys(working)) bindReadback(working[k], received[k]);
 }
 
+// Grammar-2 receipts bind each F to the CRC of its template's logical payload. Re-encoding a
+// changed T gives the new CRC; F chunks that carried the previous CRC follow it.
+function refreshTemplates02(codec, doc, draft) {
+  const mapping = matchChunks(doc.chunks, draft.chunks);
+  for (const [j, c] of draft.chunks.entries()) {
+    if (c.type !== "T") continue;
+    const before = doc.chunks[mapping[j]];
+    // Even a logically unchanged T can re-encode with a different spelling (fused opcodes),
+    // so always refresh its checksum; an identical re-encoding keeps the same value.
+    const one = codec.encode({ ...draft, chunks: [c] });
+    const prev = before?.tcrc;
+    c.tcrc = crc16(framePayload(one.subarray(codec.account(one).header_bytes), draft.nocrc === true));
+    if (before && prev !== c.tcrc)
+      for (const f of draft.chunks) {
+        if (f.type !== "F" || f.tid !== before.tid) continue;
+        if (f.tcrc === c.tcrc)
+          throw Error(
+            "The edited template checksum collides with an unrelated form.",
+          );
+        if (f.tcrc === prev) f.tcrc = c.tcrc;
+      }
+  }
+}
+
 function rewrite(codec, entry, draft) {
-  const { bytes, doc } = entry,
-    table = codec.account(bytes);
+  const { bytes, doc } = entry;
+  // Grammar 2 has no alpha frame layout (canvas in the stream header, no pass byte on the
+  // first drawing chunk, compressed frames), so write the whole edited document again.
+  if (draft.grammar === 2 || doc.grammar === 2) {
+    refreshTemplates02(codec, doc, draft);
+    return codec.encode(draft);
+  }
+  const table = codec.account(bytes);
   const originalHeader = bytes.subarray(0, table.header_bytes);
   const start = same(header(doc), header(draft))
     ? originalHeader
@@ -143,7 +180,7 @@ function rewrite(codec, entry, draft) {
   for (const frame of table.chunks) {
     const raw = bytes.subarray(offset, offset + frame.bytes);
     offset += frame.bytes;
-    if (raw.length !== frame.bytes || raw[0] !== frame.type.charCodeAt(0))
+    if (raw.length !== frame.bytes || (raw[0] & 127) !== frame.type.charCodeAt(0))
       throw Error("Incomplete source frame.");
     if (doc.chunks[frames.length]?.type === String.fromCharCode(raw[0] & 127)) {
       extras.push(pending.splice(0));
@@ -325,7 +362,7 @@ export class DocumentSession {
     if (
       old.doc.reject ||
       old.doc.undecodable?.length ||
-      old.doc.version !== 1 ||
+      ![1, 2].includes(old.doc.version) ||
       !this.#codec.complete(old.bytes)
     )
       throw Error(

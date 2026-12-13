@@ -1,6 +1,6 @@
 {
  "form": "file",
- "version": 1,
+ "version": 2,
  "caps": 3,
  "libset": 1,
  "libs": [],
@@ -13,7 +13,7 @@
    "ops": [],
    "cmode": 0,
    "tid": 1,
-   "tcrc": 10532,
+   "tcrc": 56117,
    "values": [
     "K2QRP",
     "2026-12-02",
@@ -23,5 +23,8 @@
     "59"
    ]
   }
- ]
+ ],
+ "grammar": 2,
+ "nocrc": false,
+ "lite": false
 }

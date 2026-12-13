@@ -13,7 +13,7 @@ from pathlib import Path
 import re
 
 from scribe.asm import assemble
-from scribe.format import Pen, W, decode, encode, encode_ops, frame_chunk
+from scribe.format import Chunk, Pen, W, decode, encode, encode_ops
 
 SOURCE = Path(__file__).resolve().parents[1] / "docs/media/readme-v2/front-art/showcase.scribe-asm"
 STYLE = {"STROKE", "FILL", "WIDTH", "FONT", "TSIZE", "TALIGN", "TCOLOR", "CAPJOIN", "DASH", "ALPHA"}
@@ -126,15 +126,18 @@ def compact_palette(header, tagged):
 def pack(source):
     base = assemble(source)
     doc = decode(base, policy="reject")
-    if [c.type for c in doc] != ["H", "D", "r"]:
-        raise ValueError("showcase must have H, D and r chunks")
-    h, d, r = doc
+    if [c.type for c in doc] != ["D", "r"]:
+        raise ValueError("showcase must have a canvas and D and r chunks")
+    d, r = doc
+    canvas = doc.canvas
     before = groups(source, d.ops)
-    header, after = compact_palette(h, list(simplify(before)))
-    doc[:] = [header, replace(d, ops=[op for op, _ in after]), r]
+    header, after = compact_palette(Chunk("H", ops=canvas["ops"], w=canvas["w"], h=canvas["h"], bg=canvas["bg"]),
+                                    list(simplify(before)))
+    doc.canvas = dict(w=header.w, h=header.h, bg=header.bg, ops=header.ops)
+    doc[:] = [replace(d, ops=[op for op, _ in after]), r]
     result = encode(doc, compress="robust")
     decoded = decode(result, policy="reject")
-    if any(frame_chunk(c, cmode=0) != frame_chunk(a, cmode=0) for c,a in zip(decoded,doc)) or len(decoded) != len(doc):
+    if encode(decoded) != encode(doc):      # uncompressed forms agree exactly
         raise ValueError("compressed showcase failed exact logical round trip")
     if len(result) > 20_000:
         raise ValueError(f"showcase exceeds 20,000 B: {len(result):,} B")
@@ -153,17 +156,13 @@ def contributions(tagged):
 
 def report(base, result, before, after):
     print("Exact on-disk bytes (raw → compressed):")
-    for typ, n, m in zip(("H", "D", "r"), decode(base), decode(result)):
-        print(f"  {typ}: {len(frame_chunk(n)):,} → {len(frame_chunk(m)):,}")
-    for data in (base, result):
-        sizes = sum(len(frame_chunk(c)) for c in decode(data))
-        print(f"  file/version header: {len(data)-sizes} B; total: {len(data):,} B")
+    print(f"  file: {len(base):,} → {len(result):,} B")
     print("Exact uncompressed D op contributions (before → after):")
     left,right = contributions(before),contributions(after)
     for group in left:
         print(f"  {group}: {left[group]:,} → {right[group]:,} B")
     print(f"  total D ops: {sum(left.values()):,} → {sum(right.values()):,} B (excludes pass and frame)")
-    print("  hero: 0 → 0 B (separate 1,014 B file, not embedded)")
+    print("  hero: 0 → 0 B (separate file, not embedded)")
 
 
 def main():

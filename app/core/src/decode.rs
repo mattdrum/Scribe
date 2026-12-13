@@ -1497,8 +1497,9 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
     let mut seen = 0usize;
     let op_version = if v02 { hdr02::GRAMMAR } else { version };
     let mut complete_parse = version == CORE_VERSION && header_error.is_none();
-    // Frame editing still consumes alpha CRC frames with an explicit pass byte.
-    let mut editor_framed = complete_parse && !v02;
+    // Grammar 2 receipts are admitted too: the editor rewrites them by re-encoding the
+    // whole document (document-session.mjs) instead of splicing alpha frames.
+    let mut editor_framed = complete_parse;
     let mut inflate_left = stream_inflate_budget(body.len());
     while r.more() {
         if !fuel::charge(1) {
@@ -1633,6 +1634,10 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
         }
     }
     editor_framed &= !r.more() && undec.is_empty();
+    // A grammar-2 edit re-encodes the whole document, which would drop skipped unknown ops.
+    if v02 && skipped_ops.count != 0 {
+        editor_framed = false;
+    }
     complete_parse &= !r.more() && unknown == 0 && optional == 0 && skipped_ops.count == 0;
     if skipped_ops.count != 0 {
         let mut codes = skipped_ops.sample.iter().map(|c| format!("0x{c:02x}")).collect::<Vec<_>>().join(", ");

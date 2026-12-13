@@ -21,7 +21,18 @@ function join(parts) {
 export function stampAuthor(api, bytes, call) {
   call = normalizeCall(call);
   if (!call) return bytes;
-  const records = JSON.parse(api.decode_json(bytes)).chunks.filter(chunk => chunk.type === "r");
+  const doc = JSON.parse(api.decode_json(bytes));
+  if (doc.grammar === 2) {
+    // 0.2 carries the sender as the message header From; META AUTHOR is dropped.
+    // A signature covers the header, so a signed card keeps its bytes.
+    const signed = doc.chunks.some(chunk => chunk.ops?.some(op => op[0] === "SIG"));
+    if (signed || doc.msg?.from === call) return bytes;
+    // Only the header changes: write the new header and keep every chunk frame verbatim,
+    // so received template spellings and their F bindings stay as they were.
+    const header = api.encode(JSON.stringify({ ...doc, msg: { ...doc.msg, from: call }, chunks: [] }));
+    return join([header, bytes.subarray(JSON.parse(api.inspect(bytes)).header_bytes)]);
+  }
+  const records = doc.chunks.filter(chunk => chunk.type === "r");
   let found = false;
   const changed = new Map();
   for (const [index, record] of records.entries()) {
@@ -118,7 +129,7 @@ function formReply(api, parent, profile, sender) {
     const subject = answers.get(subjectId);
     if (subject && !/^re:/i.test(subject)) answers.set(subjectId, "Re: " + subject);
   }
-  const header = parent.chunks.find(c => c.type === "H");
+  const header = parent.canvas || parent.chunks.find(c => c.type === "H") || parent.chunks.find(c => c.type === "T");
   const doc = JSON.parse(api.blank(header?.w ?? 640, header?.h ?? 800));
   doc.chunks.push(codec.write(record, answers));
   return doc;

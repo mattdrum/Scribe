@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 import re
 import tempfile
+from types import SimpleNamespace
 
 from scribe.asm import assemble, dis_ops
 from scribe.builder import Builder
@@ -152,9 +153,10 @@ def refresh(source):
         if slug == "route":
             # MAPVIEW clips receiver-rendered land geometry. Preserve the native map
             # and its waypoint/route records instead of flattening an SVG export.
-            header, drawing, refs = doc
+            drawing, refs = doc
+            header = SimpleNamespace(**doc.canvas)
             remap = {o[1] + 1: panel.color(tuple(o[2:])) for o in header.ops if o[0] == "COLOR"}
-            if len(remap) != len(header.ops) or [c.type for c in doc] != ["H", "D", "r"]:
+            if len(remap) != len(header.ops) or [c.type for c in doc] != ["D", "r"]:
                 raise ValueError("route: unexpected chunk or palette")
             draw_ops = [("FILL", remap[header.bg]), ("STROKE", 0),
                         ("RECT", (0, 0), header.w, header.h)]
@@ -185,7 +187,7 @@ def refresh(source):
                font=0, size=24, width=2, tcolor="#9cbfb2", align="l")
     draw_board(panel)
     ops.extend(dis_ops(panel.cur.ops, ""))
-    palette = "\n".join(dis_ops(panel.pal.ops, "")) + "\n"
+    palette = "\n".join(dis_ops(panel.pal.ops, "  ")) + "\n"        # inside the header canvas
     source = replace_block(source, "gallery palette", palette)
     source = replace_block(source, "gallery tiles", "\n".join(ops) + "\n")
     source = replace_block(source, "route records", "\n".join(records) + "\n")

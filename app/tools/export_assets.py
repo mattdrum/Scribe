@@ -49,6 +49,8 @@ def canon(o):
         return {"$prec": [o.coord, o.ele, o.time, o.datum]}
     if isinstance(o, (list, tuple)):
         return [canon(x) for x in o]
+    if isinstance(o, dict):
+        return {k: canon(v) for k, v in o.items()}
     raise TypeError(type(o))
 
 
@@ -78,7 +80,7 @@ def chunk_json(c: F.Chunk):
 
 
 def doc_json(doc, reject):
-    return {
+    d = {
         "form": doc.form,
         "version": doc.version,
         "caps": doc.caps,
@@ -87,8 +89,21 @@ def doc_json(doc, reject):
         "warnings": list(doc.warnings),
         "undecodable": canon(doc.undecodable),
         "reject": reject,
-        "chunks": [chunk_json(c) for c in doc],
+        # Unknown lower-case chunks are skipped by the reference (SPEC 3.2); 0.2 keeps them as
+        # placeholders, and the Rust comparison drops them, so they are left out of the golden.
+        "chunks": [chunk_json(c) for c in doc
+                   if not (c.type.islower() and c.type not in ("u", "r", "x", "p"))],
     }
+    if getattr(doc, "grammar", None) == 2:
+        # Grammar-2 documents carry the stream header fields the Rust decoder reports too.
+        d["grammar"] = 2
+        d["nocrc"] = bool(doc.nocrc)
+        d["lite"] = bool(doc.lite)
+        if getattr(doc, "canvas", None) is not None:
+            d["canvas"] = canon(doc.canvas)
+        if getattr(doc, "msg", None) is not None:
+            d["msg"] = canon(doc.msg)
+    return d
 
 
 def regen_qsl():

@@ -1,5 +1,5 @@
-; SCRIBE assembly (235 bytes)
-.scribe {'version': 1, 'caps': 0, 'libset': 1, 'form': 'file'}  ; caps: none
-.chunk H {'w': 680, 'h': 440, 'bg': 17}
-COLOR 16, 255, 253, 248  ; #fffdf8
+; SCRIBE assembly (233 bytes)
+.scribe {'version': 2, 'caps': 0, 'libset': 1, 'grammar': 2, 'form': 'file'}  ; caps: none
+.canvas 680 440 17
+  COLOR 16, 255, 253, 248  ; #fffdf8
 .chunk x {'ext_id': 68, 'data': hex'01010000a805b803020504041a000c204b3258595a05000bbd23f72d25080606a0380223e20101001952ced948acc31d823d1aaaf606903a00355df5d0297633d48d414c77a2b394a169a6920713395d0f7e0de806803c002d5aaa2a3bda03c472f0e6bba51ba2b6a6fc84fdf6568006b0400a2bd205000b121c664f202fa504000c20464e34322e27f20106b04500374ebe000a25be615440ccf4446013e9d617f6c204d113471cc53ca006804b0623de0127a402001506ef1d80f29dadabbffa0dbe270e000b5307e998fc'}

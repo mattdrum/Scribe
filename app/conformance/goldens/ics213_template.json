@@ -1,6 +1,6 @@
 {
  "form": "file",
- "version": 1,
+ "version": 2,
  "caps": 3,
  "libset": 1,
  "libs": [],
@@ -605,12 +605,15 @@
      "ICS 213  |  sent via SCRIBE"
     ]
    ],
-   "cmode": 0,
+   "cmode": 1,
    "w": 640,
    "h": 800,
    "bg": 0,
    "tid": 2,
-   "tcrc": 21769
+   "tcrc": 59921
   }
- ]
+ ],
+ "grammar": 2,
+ "nocrc": false,
+ "lite": false
 }

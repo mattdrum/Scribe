@@ -1,30 +1,30 @@
 {
- "description": "the second chunk claims 5000 payload bytes and the file ends first: parsing stops, the first chunk is kept",
+ "description": "a second chunk claims 5000 payload bytes and the file ends first: parsing stops, the first chunk is kept",
  "expect": {
   "strict": {
    "outcome": "ok",
-   "chunk_types": "H"
+   "chunk_types": "D"
   },
   "best_effort": {
    "outcome": "ok",
-   "chunk_types": "H"
+   "chunk_types": "D"
   }
  },
  "strict": {
   "outcome": "ok",
   "form": "file",
-  "version": 1,
+  "version": 2,
   "caps": 1,
-  "chunk_types": "H",
+  "chunk_types": "D",
   "undecodable": 0,
   "notices": false
  },
  "best_effort": {
   "outcome": "ok",
   "form": "file",
-  "version": 1,
+  "version": 2,
   "caps": 1,
-  "chunk_types": "H",
+  "chunk_types": "D",
   "undecodable": 0,
   "notices": false
  }

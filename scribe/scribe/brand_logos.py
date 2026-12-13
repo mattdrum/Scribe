@@ -62,10 +62,11 @@ def source_ops(name: str) -> tuple[list[tuple], list[tuple], int, int]:
     """Return (color ops, draw ops, width, height) remapped onto overlay slots."""
     stem = BRAND[name]
     doc = F.decode(_brand_path(stem).read_bytes())
-    header, draw = doc[0], next(c for c in doc if c.type == "D")
-    colors = [_remap_op(op) for op in header.ops if op[0] in _DEFINE]
+    draw = next(c for c in doc if c.type == "D")
+    canvas = doc.canvas
+    colors = [_remap_op(op) for op in canvas["ops"] if op[0] in _DEFINE]
     ops = [_remap_op(op) for op in draw.ops]
-    return colors, ops, header.w, header.h
+    return colors, ops, canvas["w"], canvas["h"]
 
 
 def placement_ops(name: str, x: int = 0, y: int = 0, w: int = 128, h: int = 128) -> list[tuple]:
@@ -86,11 +87,11 @@ def card(name: str) -> F.Doc:
     b = Builder(w, h, bg=0)
     for op in placement_ops(name, 0, 0, w, h):
         b.cur.add(*op)
-    return b.build()
+    return F.to_grammar2(b.build())
 
 
 def card_bytes(name: str) -> bytes:
-    return F.encode(card(name), file=True)
+    return F.encode(card(name), compress="robust", file=True)
 
 
 def inventory() -> list[dict]:

@@ -29,7 +29,7 @@ export const mesh = encode(geometry);
 // Use the same signed receipt that the device tester downloads from this PR.
 export const signed = read("./fixtures/W1QTH-signed-mesh.sbrd");
 const signedChecksum = read("./fixtures/W1QTH-signed-mesh.sbrd.sha256").toString("ascii").split(/\s+/)[0];
-assert.equal(signed.length, 164);
+assert.equal(signed.length, 161);
 assert.equal(createHash("sha256").update(signed).digest("hex"), signedChecksum);
 const symbols = blankDoc(480, 300);
 symbols.chunks[0].bg = 2;

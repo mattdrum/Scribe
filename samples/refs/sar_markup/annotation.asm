@@ -1,9 +1,9 @@
-; SCRIBE assembly (149 bytes)
-.scribe {'version': 1, 'caps': 96, 'libset': 1, 'form': 'file'}  ; caps: records geo
-.chunk H {'w': 640, 'h': 460, 'bg': 0}
-COLOR 16, 208, 0, 0  ; #d00000
-COLOR 17, 122, 0, 0  ; #7a0000
-.chunk p {'data': hex'44e13aae59054b3258595a'}  ; REF: annotate K2XYZ #e13aae59
+; SCRIBE assembly (145 bytes)
+.scribe {'version': 2, 'caps': 96, 'libset': 1, 'grammar': 2, 'form': 'file'}  ; caps: records geo
+.canvas 640 460 0
+  COLOR 16, 208, 0, 0  ; #d00000
+  COLOR 17, 122, 0, 0  ; #7a0000
+.chunk p {'data': hex'44aa2d2a3d054b3258595a'}  ; REF: annotate K2XYZ #aa2d2a3d
 .chunk D {'pass_': 0}
 STROKE 17
 WIDTH 5

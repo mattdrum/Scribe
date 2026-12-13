@@ -52,7 +52,7 @@ test("a static chart shows its data without playback controls", async ({ page })
 test("reset clears a map zoom and keeps the received file", async ({ page }) => {
   await page.goto("/");
   await page.locator('#samples button[data-id="ham"]').click();
-  await expect(page.locator("#bytes")).toContainText("456 bytes");
+  await expect(page.locator("#bytes")).toContainText("380 bytes");
   await expect(page.locator("#picture svg")).toBeVisible();
   const box = await page.locator("#picture svg").boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -68,7 +68,7 @@ test("reset clears a map zoom and keeps the received file", async ({ page }) => 
   await expect(page.locator("#reset-view")).toBeHidden();
   await page.locator("#clear-adjustments").click();
   await expect(page.locator("#status")).toContainText("View adjustments cleared");
-  await expect(page.locator("#bytes")).toContainText("456 bytes");
+  await expect(page.locator("#bytes")).toContainText("380 bytes");
   await expect.poll(() => page.locator("#picture svg").evaluate(el => el.querySelector(".map-view")?.getAttribute("transform") || "")).toBe("");
 });
 
@@ -155,7 +155,7 @@ test("frame export writes png, jpeg, svg and pdf", async ({ page }) => {
 test("a map wheel zoom leaves the verification chip in the page", async ({ page }) => {
   await page.goto("/");
   await page.locator('#samples button[data-id="ham"]').click();
-  await expect(page.locator("#bytes")).toContainText("456 bytes");
+  await expect(page.locator("#bytes")).toContainText("380 bytes");
   const view = page.locator("#view");
   const box = await view.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + 80);

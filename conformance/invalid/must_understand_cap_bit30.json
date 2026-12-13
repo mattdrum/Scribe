@@ -6,7 +6,7 @@
   },
   "best_effort": {
    "outcome": "ok",
-   "chunk_types": "HD",
+   "chunk_types": "D",
    "notices": true
   }
  },
@@ -16,9 +16,9 @@
  "best_effort": {
   "outcome": "ok",
   "form": "file",
-  "version": 1,
+  "version": 2,
   "caps": 1073741824,
-  "chunk_types": "HD",
+  "chunk_types": "D",
   "undecodable": 0,
   "notices": true
  }

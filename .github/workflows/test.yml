@@ -112,6 +112,8 @@ jobs:
           python conformance/freeze/check_animation_tracks.py app/core/target/debug/examples/render_cli app/web/scribe_core.wasm
       - name: Template cards stay within their alpha slots-only budgets
         run: python tools/check_slot_budgets.py
+      - name: No-growth size ledger (D16)
+        run: python tools/size_ledger.py --check
       - name: Exchange fixture bytes, references and channel timelines
         run: |
           python tools/check_exchange_fixtures.py

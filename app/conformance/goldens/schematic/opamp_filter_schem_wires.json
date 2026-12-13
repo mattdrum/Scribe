@@ -1,6 +1,6 @@
 {
  "form": "file",
- "version": 1,
+ "version": 2,
  "caps": 4097,
  "libset": 1,
  "libs": [],
@@ -8,14 +8,6 @@
  "undecodable": [],
  "reject": null,
  "chunks": [
-  {
-   "type": "H",
-   "ops": [],
-   "cmode": 0,
-   "w": 680,
-   "h": 230,
-   "bg": 2
-  },
   {
    "type": "D",
    "ops": [
@@ -66,8 +58,18 @@
      }
     ]
    ],
-   "cmode": 0,
+   "cmode": 1,
    "pass": 0
   }
- ]
+ ],
+ "grammar": 2,
+ "nocrc": false,
+ "lite": false,
+ "canvas": {
+  "w": 680,
+  "h": 230,
+  "bg": 2,
+  "npal": 0,
+  "ops": []
+ }
 }

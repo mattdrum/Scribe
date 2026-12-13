@@ -1,20 +1,20 @@
 {
- "description": "map.sbrd cut at byte 162 of 820",
+ "description": "map.sbrd cut at byte 240 of 663",
  "strict": {
   "outcome": "ok",
   "form": "file",
-  "version": 1,
+  "version": 2,
   "caps": 1,
-  "chunk_types": "H",
+  "chunk_types": "D",
   "undecodable": 0,
   "notices": false
  },
  "best_effort": {
   "outcome": "ok",
   "form": "file",
-  "version": 1,
+  "version": 2,
   "caps": 1,
-  "chunk_types": "H",
+  "chunk_types": "D",
   "undecodable": 0,
   "notices": false
  }

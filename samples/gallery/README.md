@@ -15,28 +15,12 @@ field-only messages; the PNG is what a receiver renders once it has cached the m
 
 |  |  |
 |---|---|
-| ![model_tree](model_tree/model_tree.gif)<br>**model_tree**: Rotating lathed tree (268 B) | ![model_tower](model_tower/model_tower.gif)<br>**model_tower**: ROHN 25G tower, 4 x 10 ft, dimensioned (731 B) |
-| ![model_tower_equip](model_tower_equip/model_tower_equip.gif)<br>**model_tower_equip**: ROHN 25G tower whose Model row is an equipment-dictionary code (PARAM 26) (733 B) | ![model_yagi](model_yagi/model_yagi.gif)<br>**model_yagi**: DK7ZB 3-element 2 m Yagi, dimensioned (535 B) |
-| ![model_ground_plane](model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m ground-plane vertical, dimensioned (454 B) | ![model_satellite](model_satellite/model_satellite.gif)<br>**model_satellite**: Satellite body and panels (205 B) |
-| ![model_house](model_house/model_house.gif)<br>**model_house**: Simple house (204 B) | ![song_sync](song_sync/song_sync.gif)<br>**song_sync**: Original phrase, picture synced to the first note (196 B) |
-| ![anim_progress](anim_progress/anim_progress.gif)<br>**anim_progress**: Staged progress marks (249 B) | ![anim_radar](anim_radar/anim_radar.gif)<br>**anim_radar**: PPI sweep (163 B) |
-
-## Audio (click the picture to play the MP3)
-
-The receiver synthesizes these from a few bytes of notes; the MP3s are what that synthesizer
-produces. The `.mid` files are standard MIDI exports of the same notes.
-
-[![audio_cw](audio_cw/audio_cw_roll.png)](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/audio_cw/audio_cw.mp3)
-
-**audio_cw**: CW identification (181 B). [Play MP3](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/audio_cw/audio_cw.mp3)
-
-[![audio_jingle](audio_jingle/audio_jingle_roll.png)](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/audio_jingle/audio_jingle.mp3)
-
-**audio_jingle**: General MIDI jingle (Jingle Bells, public domain) (393 B). [Play MP3](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/audio_jingle/audio_jingle.mp3) · [MIDI](audio_jingle/audio_jingle.mid)
-
-[![song_sync](song_sync/song_sync_roll.png)](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/song_sync/song_sync.mp3)
-
-**song_sync**: Original phrase, picture synced to the first note (196 B). [Play MP3](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/song_sync/song_sync.mp3) · [MIDI](song_sync/song_sync.mid)
+| ![model_tree](model_tree/model_tree.gif)<br>**model_tree**: Rotating lathed tree (237 B) | ![model_tower](model_tower/model_tower.gif)<br>**model_tower**: ROHN 25G tower, 4 x 10 ft, dimensioned (529 B) |
+| ![model_tower_equip](model_tower_equip/model_tower_equip.gif)<br>**model_tower_equip**: ROHN 25G tower whose Model row is an equipment-dictionary code (PARAM 26) (531 B) | ![model_yagi](model_yagi/model_yagi.gif)<br>**model_yagi**: DK7ZB 3-element 2 m Yagi, dimensioned (448 B) |
+| ![model_ground_plane](model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m ground-plane vertical, dimensioned (355 B) | ![model_ground_plane](model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m ground-plane vertical, dimensioned (355 B) |
+| ![model_satellite](model_satellite/model_satellite.gif)<br>**model_satellite**: Satellite body and panels (195 B) | ![model_house](model_house/model_house.gif)<br>**model_house**: Simple house (195 B) |
+| ![song_sync](song_sync/song_sync.gif)<br>**song_sync**: Original phrase, picture synced to the first note (178 B) | ![anim_progress](anim_progress/anim_progress.gif)<br>**anim_progress**: Staged progress marks (192 B) |
+| ![anim_radar](anim_radar/anim_radar.gif)<br>**anim_radar**: PPI sweep (149 B) |  |
 
 ## Dimensioned models (real designs, real sizes)
 
@@ -48,9 +32,9 @@ Design sources and calculations are in [DIMENSIONS.md](DIMENSIONS.md).
 
 | 3D, rotating | Drawing view |
 |---|---|
-| ![model_yagi](model_yagi/model_yagi.gif)<br>**model_yagi**: DK7ZB 3-element 2 m Yagi (6 mm elements, 145 MHz, 50 Ω). 535 B | ![model_yagi_drawing](model_yagi/model_yagi_drawing.png)<br>**model_yagi_drawing**: 592 B |
-| ![model_tower](model_tower/model_tower.gif)<br>**model_tower**: ROHN 25G tower, four 10 ft sections. 731 B | ![model_tower_drawing](model_tower/model_tower_drawing.png)<br>**model_tower_drawing**: 809 B |
-| ![model_ground_plane](model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m quarter-wave ground plane, four radials at 45°. 454 B | ![model_ground_plane_drawing](model_ground_plane/model_ground_plane_drawing.png)<br>**model_ground_plane_drawing**: 535 B |
+| ![model_yagi](model_yagi/model_yagi.gif)<br>**model_yagi**: DK7ZB 3-element 2 m Yagi (6 mm elements, 145 MHz, 50 Ω). 448 B | ![model_yagi_drawing](model_yagi/model_yagi_drawing.png)<br>**model_yagi_drawing**: 507 B |
+| ![model_tower](model_tower/model_tower.gif)<br>**model_tower**: ROHN 25G tower, four 10 ft sections. 529 B | ![model_tower_drawing](model_tower/model_tower_drawing.png)<br>**model_tower_drawing**: 596 B |
+| ![model_ground_plane](model_ground_plane/model_ground_plane.gif)<br>**model_ground_plane**: 2 m quarter-wave ground plane, four radials at 45°. 355 B | ![model_ground_plane_drawing](model_ground_plane/model_ground_plane_drawing.png)<br>**model_ground_plane_drawing**: 428 B |
 
 ## All samples
 
@@ -60,78 +44,79 @@ does not include audio.
 
 | Sample | .sbrd | PNG | SVG+brotli | Also | What it is |
 |---|---:|---:|---:|---|---|
-| ![](qsl_template/thumb.png) [qsl_template](qsl_template/qsl_template.png) | 480 | 1654 | 72 | — | Cached QSL template (T chunk) |
-| ![](winlink_template/thumb.png) [winlink_template](winlink_template/winlink_template.png) | 254 | 1499 | 100 | — | Cached Winlink-style ICS-213 template |
-| ![](qsl_fields/thumb.png) [qsl_fields](qsl_fields/qsl_fields.png) | 51 | 98686 | — | fields | Field-only QSL, 6 values |
-| ![](winlink_fields/thumb.png) [winlink_fields](winlink_fields/winlink_fields.png) | 124 | 35084 | — | fields | Field-only form message |
-| ![](qsl_card/thumb.png) [qsl_card](qsl_card/qsl_card.png) | 528 | 98912 | 1008 | — | QSL card, K2XYZ, Michael, Newington, FN42 |
-| ![](qsl_plain/thumb.png) [qsl_plain](qsl_plain/qsl_plain.png) | 272 | 30646 | 495 | — | Print-friendly QSL variant |
-| ![](ics213/thumb.png) [ics213](ics213/ics213.png) | 700 | 61231 | 638 | — | ICS-213 general message |
-| ![](ics205/thumb.png) [ics205](ics205/ics205.png) | 535 | 66193 | 768 | — | ICS-205 radio plan |
-| ![](ics214/thumb.png) [ics214](ics214/ics214.png) | 533 | 57118 | 635 | — | ICS-214 activity log |
-| ![](ics213_form/thumb.png) [ics213_form](ics213_form/ics213_form.png) | 255 | 71109 | 12936 | — | ICS-213 as a form record (ext 68): the same message, values only; the receiver draws the form |
-| ![](ics205_form/thumb.png) [ics205_form](ics205_form/ics205_form.png) | 294 | 87284 | 16384 | — | ICS-205 as a form record: six channel rows, frequencies typed |
-| ![](ics214_form/thumb.png) [ics214_form](ics214_form/ics214_form.png) | 235 | 59544 | 11877 | — | ICS-214 as a form record: six activity-log rows |
-| ![](skywarn_report/thumb.png) [skywarn_report](skywarn_report/skywarn_report.png) | 439 | 83813 | 82905 | — | SKYWARN report form on a map with NWS zone TNZ042 (places dictionary codes) |
-| ![](welfare_message/thumb.png) [welfare_message](welfare_message/welfare_message.png) | 135 | 50157 | 10111 | — | ARRL radiogram, WELFARE: Safe and Well and ARL texts from the phrase book |
-| ![](station_card/thumb.png) [station_card](station_card/station_card.png) | 548 | 72345 | 1036 | — | Station card with a 15-item equipment list (dictionary codes) and QSOs |
-| ![](fieldday_setup/thumb.png) [fieldday_setup](fieldday_setup/fieldday_setup.png) | 486 | 48424 | 903 | — | Field Day plan: three stations, each an equipment list from the dictionary |
-| ![](pota_spot/thumb.png) [pota_spot](pota_spot/pota_spot.png) | 156 | 39470 | 21074 | — | POTA spot: park pin on a map plus a lexicon-coded spot line (US-2942 as a 5-byte reference) |
-| ![](holiday_qsl/thumb.png) [holiday_qsl](holiday_qsl/holiday_qsl.png) | 311 | 14415 | 465 | — | Holiday QSL greeting: '73 and Merry Christmas', 'Happy New Year 2027 de' as lexicon terms |
-| ![](weather_map/thumb.png) [weather_map](weather_map/weather_map.png) | 349 | 297325 | 2819 | — | Southeast surface sketch and an APRS weather record |
-| ![](skywarn/thumb.png) [skywarn](skywarn/skywarn.png) | 386 | 34562 | 540 | — | SKYWARN spotter card |
-| ![](net_roster/thumb.png) [net_roster](net_roster/net_roster.png) | 355 | 42775 | 684 | — | Net check-in roster |
-| ![](contest_log/thumb.png) [contest_log](contest_log/contest_log.png) | 466 | 32565 | 520 | — | Contest lines plus ADIF QSO records |
-| ![](aprs_card/thumb.png) [aprs_card](aprs_card/aprs_card.png) | 295 | 29760 | 563 | — | APRS position card |
-| ![](sat_pass/thumb.png) [sat_pass](sat_pass/sat_pass.png) | 299 | 302536 | 2786 | — | ISS TLE and a receiver-computed ground track |
-| ![](band_plan/thumb.png) [band_plan](band_plan/band_plan.png) | 394 | 49397 | 634 | — | HF digital watering-hole memory aid |
-| ![](propagation/thumb.png) [propagation](propagation/propagation.png) | 224 | 25383 | 540 | — | Line chart of an illustrative MUF |
-| ![](antenna_polar/thumb.png) [antenna_polar](antenna_polar/antenna_polar.png) | 354 | 32724 | 574 | — | Dipole figure-8, polar |
-| ![](smith_chart/thumb.png) [smith_chart](smith_chart/smith_chart.png) | 359 | 46416 | 666 | — | Smith-chart skeleton |
-| ![](schem_dipole/thumb.png) [schem_dipole](schem_dipole/schem_dipole.png) | 190 | 9536 | 577 | — | Dipole feed |
-| ![](schem_efhw/thumb.png) [schem_efhw](schem_efhw/schem_efhw.png) | 217 | 12494 | 838 | — | EFHW and 49:1 unun |
-| ![](schem_qrp/thumb.png) [schem_qrp](schem_qrp/schem_qrp.png) | 415 | 36202 | 2417 | — | QRP CW transmitter, from the reference example |
-| ![](schem_crystal/thumb.png) [schem_crystal](schem_crystal/schem_crystal.png) | 235 | 13819 | 885 | — | Crystal radio |
-| ![](schem_regen/thumb.png) [schem_regen](schem_regen/schem_regen.png) | 330 | 30557 | 1820 | — | One-tube regen, from the reference example |
-| ![](schem_superhet/thumb.png) [schem_superhet](schem_superhet/schem_superhet.png) | 257 | 18865 | 922 | — | Superhet block diagram |
-| ![](schem_opamp/thumb.png) [schem_opamp](schem_opamp/schem_opamp.png) | 355 | 25527 | 1306 | — | CW audio filter, from the reference example |
-| ![](schem_psu/thumb.png) [schem_psu](schem_psu/schem_psu.png) | 244 | 16119 | 1075 | — | Regulator supply |
-| ![](schem_555/thumb.png) [schem_555](schem_555/schem_555.png) | 280 | 20322 | 1065 | — | 555 keyer, simplified |
-| ![](schem_esp32/thumb.png) [schem_esp32](schem_esp32/schem_esp32.png) | 266 | 19095 | 910 | — | ESP32 wiring sketch |
-| ![](schem_logic/thumb.png) [schem_logic](schem_logic/schem_logic.png) | 220 | 11522 | 698 | — | NAND SR latch |
-| ![](schem_pcb/thumb.png) [schem_pcb](schem_pcb/schem_pcb.png) | 228 | 15754 | 754 | — | Board-level block diagram |
-| ![](map_sar/thumb.png) [map_sar](map_sar/map_sar.png) | 286 | 387130 | 2751 | — | Search sector, rings, grid |
-| ![](map_ares/thumb.png) [map_ares](map_ares/map_ares.png) | 265 | 502473 | 2723 | — | Served-agency map |
-| ![](map_repeater/thumb.png) [map_repeater](map_repeater/map_repeater.png) | 216 | 531545 | 2721 | — | Repeater rings and a bearing |
-| ![](map_rover/thumb.png) [map_rover](map_rover/map_rover.png) | 279 | 522579 | 2727 | — | Rover route with geodesic legs |
-| ![](map_hike/thumb.png) [map_hike](map_hike/map_hike.png) | 477 | 33937 | 6693 | — | Track plus an elevation chart |
-| ![](map_fieldday/thumb.png) [map_fieldday](map_fieldday/map_fieldday.png) | 276 | 448949 | 2715 | — | Field Day site and a declination diagram |
-| ![](map_aeqd/thumb.png) [map_aeqd](map_aeqd/map_aeqd.png) | 274 | 106714 | 19361 | — | Azimuthal equidistant centred on FN42 |
-| ![](model_tree/thumb.png) [model_tree](model_tree/model_tree.png) | 268 | 17324 | 1569 | [gif](model_tree/model_tree.gif), [mp4](model_tree/model_tree.mp4) | Rotating lathed tree |
-| ![](model_tower/thumb.png) [model_tower](model_tower/model_tower.png) | 731 | 52897 | 8394 | [gif](model_tower/model_tower.gif), [mp4](model_tower/model_tower.mp4), [drawing](model_tower/model_tower_drawing.png) | ROHN 25G tower, 4 x 10 ft, dimensioned |
-| ![](model_tower_equip/thumb.png) [model_tower_equip](model_tower_equip/model_tower_equip.png) | 733 | 54305 | 8845 | [gif](model_tower_equip/model_tower_equip.gif), [mp4](model_tower_equip/model_tower_equip.mp4) | ROHN 25G tower whose Model row is an equipment-dictionary code (PARAM 26) |
-| ![](model_yagi/thumb.png) [model_yagi](model_yagi/model_yagi.png) | 535 | 55917 | 8184 | [gif](model_yagi/model_yagi.gif), [mp4](model_yagi/model_yagi.mp4), [drawing](model_yagi/model_yagi_drawing.png) | DK7ZB 3-element 2 m Yagi, dimensioned |
-| ![](model_ground_plane/thumb.png) [model_ground_plane](model_ground_plane/model_ground_plane.png) | 454 | 39287 | 6422 | [gif](model_ground_plane/model_ground_plane.gif), [mp4](model_ground_plane/model_ground_plane.mp4), [drawing](model_ground_plane/model_ground_plane_drawing.png) | 2 m ground-plane vertical, dimensioned |
-| ![](model_satellite/thumb.png) [model_satellite](model_satellite/model_satellite.png) | 205 | 7487 | 1085 | [gif](model_satellite/model_satellite.gif), [mp4](model_satellite/model_satellite.mp4) | Satellite body and panels |
-| ![](model_house/thumb.png) [model_house](model_house/model_house.png) | 204 | 9194 | 544 | [gif](model_house/model_house.gif), [mp4](model_house/model_house.mp4) | Simple house |
-| ![](audio_cw/thumb.png) [audio_cw](audio_cw/audio_cw.png) | 181 | 13609 | 255 | [mp3](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/audio_cw/audio_cw.mp3), [wav](audio_cw/audio_cw.wav) | CW identification |
-| ![](audio_jingle/thumb.png) [audio_jingle](audio_jingle/audio_jingle.png) | 393 | 19852 | 325 | [mp3](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/audio_jingle/audio_jingle.mp3), [mid](audio_jingle/audio_jingle.mid), [wav](audio_jingle/audio_jingle.wav) | General MIDI jingle (Jingle Bells, public domain) |
-| ![](song_sync/thumb.png) [song_sync](song_sync/song_sync.png) | 196 | 8385 | 496 | [mp3](https://raw.githubusercontent.com/mattdrum/Scribe/main/samples/gallery/song_sync/song_sync.mp3), [mid](song_sync/song_sync.mid), [gif](song_sync/song_sync.gif), [mp4](song_sync/song_sync.mp4), [wav](song_sync/song_sync.wav) | Original phrase, picture synced to the first note |
-| ![](anim_progress/thumb.png) [anim_progress](anim_progress/anim_progress.png) | 249 | 7000 | 225 | [gif](anim_progress/anim_progress.gif), [mp4](anim_progress/anim_progress.mp4) | Staged progress marks |
-| ![](anim_radar/thumb.png) [anim_radar](anim_radar/anim_radar.png) | 163 | 21637 | 310 | [gif](anim_radar/anim_radar.gif), [mp4](anim_radar/anim_radar.mp4) | PPI sweep |
-| ![](chart_bars/thumb.png) [chart_bars](chart_bars/chart_bars.png) | 152 | 9600 | 490 | — | Bar chart |
-| ![](chart_scatter/thumb.png) [chart_scatter](chart_scatter/chart_scatter.png) | 159 | 10829 | 754 | — | Scatter chart |
-| ![](chart_pie/thumb.png) [chart_pie](chart_pie/chart_pie.png) | 289 | 27750 | 494 | — | Pie composed from PIE primitives |
-| ![](chart_spark/thumb.png) [chart_spark](chart_spark/chart_spark.png) | 125 | 10256 | 360 | — | Sparkline (a small line chart) |
-| ![](vcard_card/thumb.png) [vcard_card](vcard_card/vcard_card.png) | 228 | 13789 | 279 | — | vCard record |
-| ![](schedule_card/thumb.png) [schedule_card](schedule_card/schedule_card.png) | 304 | 22518 | 462 | — | Schedule record |
-| ![](links_page/thumb.png) [links_page](links_page/links_page.png) | 251 | 17401 | 1505 | — | QR symbol and LINK regions |
-| ![](newsletter/thumb.png) [newsletter](newsletter/newsletter.png) | 349 | 23528 | 288 | p1 | Two-page note |
-| ![](astro_log/thumb.png) [astro_log](astro_log/astro_log.png) | 368 | 22642 | 481 | — | Observing log |
-| ![](mismatch_demo/thumb.png) [mismatch_demo](mismatch_demo/mismatch_demo.png) | 200 | 27258 | 2531 | — | Newer symbol-library version, still rendered |
-| ![](signed_message/thumb.png) [signed_message](signed_message/signed_message.png) | 289 | 21436 | 304 | — | Ed25519 over the picture, published demo key |
+| ![](qsl_template/thumb.png) [qsl_template](qsl_template/qsl_template.png) | 435 | 1654 | 72 | — | Cached QSL template (T chunk) |
+| ![](winlink_template/thumb.png) [winlink_template](winlink_template/winlink_template.png) | 198 | 1499 | 100 | — | Cached Winlink-style ICS-213 template |
+| ![](qsl_fields/thumb.png) [qsl_fields](qsl_fields/qsl_fields.png) | 50 | 98686 | 2181 | — | Field-only QSL, 6 values |
+| ![](winlink_fields/thumb.png) [winlink_fields](winlink_fields/winlink_fields.png) | 123 | 35084 | 2181 | — | Field-only form message |
+| ![](qsl_card/thumb.png) [qsl_card](qsl_card/qsl_card.png) | 491 | 98912 | 1008 | — | QSL card, K2XYZ, Michael, Newington, FN42 |
+| ![](qsl_plain/thumb.png) [qsl_plain](qsl_plain/qsl_plain.png) | 251 | 30646 | 495 | — | Print-friendly QSL variant |
+| ![](ics213/thumb.png) [ics213](ics213/ics213.png) | 525 | 61231 | 638 | — | ICS-213 general message |
+| ![](ics205/thumb.png) [ics205](ics205/ics205.png) | 489 | 66193 | 768 | — | ICS-205 radio plan |
+| ![](ics214/thumb.png) [ics214](ics214/ics214.png) | 480 | 57118 | 635 | — | ICS-214 activity log |
+| ![](ics213_form/thumb.png) [ics213_form](ics213_form/ics213_form.png) | 253 | 71109 | 12936 | — | ICS-213 as a form record (ext 68): the same message, values only; the receiver draws the form |
+| ![](ics205_form/thumb.png) [ics205_form](ics205_form/ics205_form.png) | 288 | 87284 | 16384 | — | ICS-205 as a form record: six channel rows, frequencies typed |
+| ![](ics214_form/thumb.png) [ics214_form](ics214_form/ics214_form.png) | 233 | 59544 | 11877 | — | ICS-214 as a form record: six activity-log rows |
+| ![](skywarn_report/thumb.png) [skywarn_report](skywarn_report/skywarn_report.png) | 429 | 83813 | 82905 | — | SKYWARN report form on a map with NWS zone TNZ042 (places dictionary codes) |
+| ![](welfare_message/thumb.png) [welfare_message](welfare_message/welfare_message.png) | 133 | 50157 | 10111 | — | ARRL radiogram, WELFARE: Safe and Well and ARL texts from the phrase book |
+| ![](station_card/thumb.png) [station_card](station_card/station_card.png) | 522 | 72345 | 1036 | — | Station card with a 15-item equipment list (dictionary codes) and QSOs |
+| ![](fieldday_setup/thumb.png) [fieldday_setup](fieldday_setup/fieldday_setup.png) | 446 | 48424 | 903 | — | Field Day plan: three stations, each an equipment list from the dictionary |
+| ![](pota_spot/thumb.png) [pota_spot](pota_spot/pota_spot.png) | 151 | 39470 | 21074 | — | POTA spot: park pin on a map plus a lexicon-coded spot line (US-2942 as a 5-byte reference) |
+| ![](holiday_qsl/thumb.png) [holiday_qsl](holiday_qsl/holiday_qsl.png) | 162 | 14415 | 465 | — | Holiday QSL greeting: '73 and Merry Christmas', 'Happy New Year 2027 de' as lexicon terms |
+| ![](weather_map/thumb.png) [weather_map](weather_map/weather_map.png) | 332 | 297325 | 2819 | — | Southeast surface sketch and an APRS weather record |
+| ![](skywarn/thumb.png) [skywarn](skywarn/skywarn.png) | 368 | 34562 | 540 | — | SKYWARN spotter card |
+| ![](net_roster/thumb.png) [net_roster](net_roster/net_roster.png) | 338 | 42775 | 684 | — | Net check-in roster |
+| ![](contest_log/thumb.png) [contest_log](contest_log/contest_log.png) | 377 | 32565 | 520 | — | Contest lines plus ADIF QSO records |
+| ![](aprs_card/thumb.png) [aprs_card](aprs_card/aprs_card.png) | 276 | 29760 | 563 | — | APRS position card |
+| ![](sat_pass/thumb.png) [sat_pass](sat_pass/sat_pass.png) | 282 | 302536 | 2786 | — | ISS TLE and a receiver-computed ground track |
+| ![](band_plan/thumb.png) [band_plan](band_plan/band_plan.png) | 342 | 49397 | 634 | — | HF digital watering-hole memory aid |
+| ![](propagation/thumb.png) [propagation](propagation/propagation.png) | 209 | 25383 | 540 | — | Line chart of an illustrative MUF |
+| ![](antenna_polar/thumb.png) [antenna_polar](antenna_polar/antenna_polar.png) | 330 | 32724 | 574 | — | Dipole figure-8, polar |
+| ![](smith_chart/thumb.png) [smith_chart](smith_chart/smith_chart.png) | 327 | 46416 | 666 | — | Smith-chart skeleton |
+| ![](schem_dipole/thumb.png) [schem_dipole](schem_dipole/schem_dipole.png) | 171 | 9536 | 577 | — | Dipole feed |
+| ![](schem_efhw/thumb.png) [schem_efhw](schem_efhw/schem_efhw.png) | 199 | 12494 | 838 | — | EFHW and 49:1 unun |
+| ![](schem_qrp/thumb.png) [schem_qrp](schem_qrp/schem_qrp.png) | 357 | 36202 | 2417 | — | QRP CW transmitter, from the reference example |
+| ![](schem_crystal/thumb.png) [schem_crystal](schem_crystal/schem_crystal.png) | 208 | 13819 | 885 | — | Crystal radio |
+| ![](schem_regen/thumb.png) [schem_regen](schem_regen/schem_regen.png) | 287 | 30557 | 1820 | — | One-tube regen, from the reference example |
+| ![](schem_superhet/thumb.png) [schem_superhet](schem_superhet/schem_superhet.png) | 233 | 18865 | 922 | — | Superhet block diagram |
+| ![](schem_opamp/thumb.png) [schem_opamp](schem_opamp/schem_opamp.png) | 304 | 25527 | 1306 | — | CW audio filter, from the reference example |
+| ![](schem_psu/thumb.png) [schem_psu](schem_psu/schem_psu.png) | 222 | 16119 | 1075 | — | Regulator supply |
+| ![](schem_555/thumb.png) [schem_555](schem_555/schem_555.png) | 253 | 20322 | 1065 | — | 555 keyer, simplified |
+| ![](schem_esp32/thumb.png) [schem_esp32](schem_esp32/schem_esp32.png) | 241 | 19095 | 910 | — | ESP32 wiring sketch |
+| ![](schem_logic/thumb.png) [schem_logic](schem_logic/schem_logic.png) | 205 | 11522 | 698 | — | NAND SR latch |
+| ![](schem_pcb/thumb.png) [schem_pcb](schem_pcb/schem_pcb.png) | 207 | 15754 | 754 | — | Board-level block diagram |
+| ![](map_sar/thumb.png) [map_sar](map_sar/map_sar.png) | 269 | 387130 | 2751 | — | Search sector, rings, grid |
+| ![](map_ares/thumb.png) [map_ares](map_ares/map_ares.png) | 250 | 502473 | 2723 | — | Served-agency map |
+| ![](map_repeater/thumb.png) [map_repeater](map_repeater/map_repeater.png) | 201 | 531545 | 2721 | — | Repeater rings and a bearing |
+| ![](map_rover/thumb.png) [map_rover](map_rover/map_rover.png) | 261 | 522579 | 2727 | — | Rover route with geodesic legs |
+| ![](map_hike/thumb.png) [map_hike](map_hike/map_hike.png) | 398 | 33937 | 6693 | — | Track plus an elevation chart |
+| ![](map_fieldday/thumb.png) [map_fieldday](map_fieldday/map_fieldday.png) | 258 | 448949 | 2715 | — | Field Day site and a declination diagram |
+| ![](map_aeqd/thumb.png) [map_aeqd](map_aeqd/map_aeqd.png) | 249 | 106714 | 19361 | — | Azimuthal equidistant centred on FN42 |
+| ![](model_tree/thumb.png) [model_tree](model_tree/model_tree.png) | 237 | 17324 | 1569 | [gif](model_tree/model_tree.gif), [mp4](model_tree/model_tree.mp4) | Rotating lathed tree |
+| ![](model_tower/thumb.png) [model_tower](model_tower/model_tower.png) | 529 | 52897 | 8394 | [gif](model_tower/model_tower.gif), [mp4](model_tower/model_tower.mp4), [drawing](model_tower/model_tower_drawing.png) | ROHN 25G tower, 4 x 10 ft, dimensioned |
+| ![](model_tower_equip/thumb.png) [model_tower_equip](model_tower_equip/model_tower_equip.png) | 531 | 54305 | 8845 | [gif](model_tower_equip/model_tower_equip.gif), [mp4](model_tower_equip/model_tower_equip.mp4) | ROHN 25G tower whose Model row is an equipment-dictionary code (PARAM 26) |
+| ![](model_yagi/thumb.png) [model_yagi](model_yagi/model_yagi.png) | 448 | 55917 | 8184 | [gif](model_yagi/model_yagi.gif), [mp4](model_yagi/model_yagi.mp4), [drawing](model_yagi/model_yagi_drawing.png) | DK7ZB 3-element 2 m Yagi, dimensioned |
+| ![](model_ground_plane/thumb.png) [model_ground_plane](model_ground_plane/model_ground_plane.png) | 355 | 39287 | 6422 | [gif](model_ground_plane/model_ground_plane.gif), [mp4](model_ground_plane/model_ground_plane.mp4), [drawing](model_ground_plane/model_ground_plane_drawing.png) | 2 m ground-plane vertical, dimensioned |
+| ![](model_ground_plane/thumb.png) [model_ground_plane](model_ground_plane/model_ground_plane.png) | 355 | 39287 | 6422 | [gif](model_ground_plane/model_ground_plane.gif), [mp4](model_ground_plane/model_ground_plane.mp4), [drawing](model_ground_plane/model_ground_plane_drawing.png) | 2 m ground-plane vertical, dimensioned |
+| ![](model_satellite/thumb.png) [model_satellite](model_satellite/model_satellite.png) | 195 | 7487 | 1085 | [gif](model_satellite/model_satellite.gif), [mp4](model_satellite/model_satellite.mp4) | Satellite body and panels |
+| ![](model_house/thumb.png) [model_house](model_house/model_house.png) | 195 | 9194 | 544 | [gif](model_house/model_house.gif), [mp4](model_house/model_house.mp4) | Simple house |
+| ![](audio_cw/thumb.png) [audio_cw](audio_cw/audio_cw.png) | 163 | 13609 | 255 | — | CW identification |
+| ![](audio_jingle/thumb.png) [audio_jingle](audio_jingle/audio_jingle.png) | 347 | 19852 | 325 | — | General MIDI jingle (Jingle Bells, public domain) |
+| ![](song_sync/thumb.png) [song_sync](song_sync/song_sync.png) | 178 | 8385 | 496 | [gif](song_sync/song_sync.gif), [mp4](song_sync/song_sync.mp4) | Original phrase, picture synced to the first note |
+| ![](anim_progress/thumb.png) [anim_progress](anim_progress/anim_progress.png) | 192 | 7000 | 225 | [gif](anim_progress/anim_progress.gif), [mp4](anim_progress/anim_progress.mp4) | Staged progress marks |
+| ![](anim_radar/thumb.png) [anim_radar](anim_radar/anim_radar.png) | 149 | 21637 | 310 | [gif](anim_radar/anim_radar.gif), [mp4](anim_radar/anim_radar.mp4) | PPI sweep |
+| ![](chart_bars/thumb.png) [chart_bars](chart_bars/chart_bars.png) | 137 | 9600 | 490 | — | Bar chart |
+| ![](chart_scatter/thumb.png) [chart_scatter](chart_scatter/chart_scatter.png) | 144 | 10829 | 754 | — | Scatter chart |
+| ![](chart_pie/thumb.png) [chart_pie](chart_pie/chart_pie.png) | 262 | 27750 | 494 | — | Pie composed from PIE primitives |
+| ![](chart_spark/thumb.png) [chart_spark](chart_spark/chart_spark.png) | 113 | 10256 | 360 | — | Sparkline (a small line chart) |
+| ![](vcard_card/thumb.png) [vcard_card](vcard_card/vcard_card.png) | 208 | 13789 | 279 | — | vCard record |
+| ![](schedule_card/thumb.png) [schedule_card](schedule_card/schedule_card.png) | 287 | 22518 | 462 | — | Schedule record |
+| ![](links_page/thumb.png) [links_page](links_page/links_page.png) | 201 | 17401 | 1505 | — | QR symbol and LINK regions |
+| ![](newsletter/thumb.png) [newsletter](newsletter/newsletter.png) | 317 | 23528 | 288 | — | Two-page note |
+| ![](astro_log/thumb.png) [astro_log](astro_log/astro_log.png) | 355 | 22642 | 481 | — | Observing log |
+| ![](mismatch_demo/thumb.png) [mismatch_demo](mismatch_demo/mismatch_demo.png) | 184 | 27258 | 2531 | — | Newer symbol-library version, still rendered |
+| ![](signed_message/thumb.png) [signed_message](signed_message/signed_message.png) | 271 | 21436 | 304 | — | Ed25519 over the picture, published demo key |
 
-70 samples. Byte counts are the `.sbrd` stream only. The map PNGs include receiver-side imagery that is not in those bytes, and the SVG+brotli column is the vectors alone.
+71 samples. Byte counts are the `.sbrd` stream only. The map PNGs include receiver-side imagery that is not in those bytes, and the SVG+brotli column is the vectors alone.
 
 ## Imagery credits
 

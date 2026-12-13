@@ -1,12 +1,12 @@
-; SCRIBE assembly (163 bytes)
-.scribe {'version': 1, 'caps': 5, 'libset': 1, 'form': 'file'}  ; caps: text anim
-.chunk H {'w': 360, 'h': 360, 'bg': 17}
-COLOR 16, 2, 20, 12  ; #02140c
-COLOR 17, 5, 46, 22  ; #052e16
-COLOR 18, 34, 197, 94  ; #22c55e
-COLOR 19, 22, 101, 52  ; #166534
-COLORA 20, 34, 197, 94, 85
-COLOR 21, 187, 247, 208  ; #bbf7d0
+; SCRIBE assembly (149 bytes)
+.scribe {'version': 2, 'grammar': 2, 'caps': 5, 'libset': 1, 'form': 'file'}  ; caps: text anim
+.canvas 360 360 17
+  COLOR 16, 2, 20, 12  ; #02140c
+  COLOR 17, 5, 46, 22  ; #052e16
+  COLOR 18, 34, 197, 94  ; #22c55e
+  COLOR 19, 22, 101, 52  ; #166534
+  COLORA 20, 34, 197, 94, 85
+  COLOR 21, 187, 247, 208  ; #bbf7d0
 .chunk D {'pass_': 0}
 FILL 18
 STROKE 19

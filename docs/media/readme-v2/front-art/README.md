@@ -37,10 +37,9 @@ PYTHONPATH=scribe python tools/build_readme_front_art.py --check
 ```
 
 The published showcase uses existing plain-zstd chunks and lossless op packing.
-With the six-label board inset, the native file packs from 60,325 B to 19,948 B
-(52 B below the 20,000 B cap). The 11 B file/version header and 82 B route chunk
-are unchanged; the canvas/header chunk goes from 1,240 B to 748 B and the drawing
-chunk from 58,992 B to 19,107 B. The raw and packed PNGs compare byte-for-byte
+With the six-label board inset, the native file packs from 57,441 B to 19,711 B
+(289 B below the 20,000 B cap). The 82 B route chunk is unchanged; the palette
+travels in the header canvas and the drawing chunk packs to 19,116 B. The raw and packed PNGs compare byte-for-byte
 at both 1160 × 760 and 4640 × 3040. Run `PYTHONPATH=scribe python tools/slim_readme_showcase.py --measure`
 to reproduce the breakdown. See the [lossless packing review](../../../review/SHOWCASE_LOSSLESS.md)
 for per-element measurements and PNG hashes.

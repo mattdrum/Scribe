@@ -1,10 +1,10 @@
-; SCRIBE assembly (393 bytes)
-.scribe {'version': 1, 'caps': 9, 'libset': 1, 'form': 'file'}  ; caps: text audio
-.chunk H {'w': 520, 'h': 180, 'bg': 17}
-COLOR 16, 255, 253, 248  ; #fffdf8
-COLOR 17, 29, 53, 87  ; #1d3557
-COLOR 18, 255, 210, 63  ; #ffd23f
-COLOR 19, 26, 26, 26  ; #1a1a1a
+; SCRIBE assembly (347 bytes)
+.scribe {'version': 2, 'grammar': 2, 'caps': 9, 'libset': 1, 'form': 'file'}  ; caps: text audio
+.canvas 520 180 17
+  COLOR 16, 255, 253, 248  ; #fffdf8
+  COLOR 17, 29, 53, 87  ; #1d3557
+  COLOR 18, 255, 210, 63  ; #ffd23f
+  COLOR 19, 26, 26, 26  ; #1a1a1a
 .chunk D {'pass_': 0}
 FILL 17
 STROKE 18
@@ -29,7 +29,7 @@ TEXT (20, 80), 'Jingle Bells, public domain.'
 TSIZE 12
 TEXT (20, 110), 'Glockenspiel, bass and tambourine are General MIDI numbers.'
 TEXT (20, 136), 'The receiver synthesizes them. No samples are in the file.'
-.chunk u {}
+.chunk u {'cmode': 1}
 TEMPO 160
 PROGRAM 0, 9
 PROGRAM 1, 32

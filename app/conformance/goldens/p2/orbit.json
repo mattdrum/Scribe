@@ -1,6 +1,6 @@
 {
  "form": "file",
- "version": 1,
+ "version": 2,
  "caps": 97,
  "libset": 1,
  "libs": [],
@@ -8,36 +8,6 @@
  "undecodable": [],
  "reject": null,
  "chunks": [
-  {
-   "type": "H",
-   "ops": [
-    [
-     "COLOR",
-     16,
-     214,
-     40,
-     40
-    ],
-    [
-     "COLOR",
-     17,
-     29,
-     53,
-     87
-    ],
-    [
-     "COLOR",
-     18,
-     102,
-     102,
-     102
-    ]
-   ],
-   "cmode": 0,
-   "w": 320,
-   "h": 192,
-   "bg": 2
-  },
   {
    "type": "D",
    "ops": [
@@ -161,5 +131,37 @@
    ],
    "cmode": 0
   }
- ]
+ ],
+ "grammar": 2,
+ "nocrc": false,
+ "lite": false,
+ "canvas": {
+  "w": 320,
+  "h": 192,
+  "bg": 2,
+  "npal": 1,
+  "ops": [
+   [
+    "COLOR",
+    16,
+    214,
+    40,
+    40
+   ],
+   [
+    "COLOR",
+    17,
+    29,
+    53,
+    87
+   ],
+   [
+    "COLOR",
+    18,
+    102,
+    102,
+    102
+   ]
+  ]
+ }
 }

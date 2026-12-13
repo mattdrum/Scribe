@@ -128,6 +128,7 @@ def test_dry_run(tmp_path):
 
 
 def test_in_place_preserves_owner_and_failed_inputs(tmp_path):
+    pytest.importorskip("cairosvg")  # the owner card's signature-badge raster check needs it
     src, out = tmp_path / "src", tmp_path / "out"
     src.mkdir()
     owner, damaged, plain = [src / (n + ".sbrd") for n in ("owner", "damaged", "plain")]

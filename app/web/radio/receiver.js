@@ -1,8 +1,7 @@
 import init, { BulletinReceiver, ListenActivity, transmit_frames } from "./bulletin.js";
 import { createListenActivity } from "../listen-activity.mjs";
-import { checkInputSize, checkUtf8Size, fetchBytes, prefixInputBytes } from "../receive-input.mjs";
+import { checkInputSize, checkUtf8Size, fetchBytes, FILE_MAGIC, hasFileMagic, prefixInputBytes } from "../receive-input.mjs";
 
-const FILE_MAGIC = Uint8Array.of(137, 83, 67, 82, 66, 13, 10, 26);
 const FM_WASM_LIMIT = 1 << 20;
 const FM_FRAME_LIMIT = 170;
 const FM_CALL_LIMIT = 16; // Fixed native receive buffer, including terminator.
@@ -24,7 +23,7 @@ export function checkFmFrame(data) {
 }
 
 /** Listen locally. Received bulletins are offered separately from the current drawing. */
-export function radioControls({ getBytes, validate, open, stopPlayback, review, onText, chat, canSend, sendCard, prepareSend }) {
+export function radioControls({ getBytes, validate, open, stopPlayback, review, onText, chat, canSend, setAudioAvailable, prepareSend }) {
   const button = document.querySelector("#listen"),
     status = document.querySelector("#rx-status");
   const received = document.querySelector("#rx-open");
@@ -56,16 +55,16 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
     const document = canSend() ? getBytes() : null;
     function fits(bytes) {
       if (!bytes) return false;
-      const header = FILE_MAGIC.every((byte,i) => bytes[i] === byte) ? FILE_MAGIC.length : 0;
+      const header = hasFileMagic(bytes) ? FILE_MAGIC.length : 0;
       return bytes.length - header + 1 + suffixBytes <= 64 * (85 - 5);
     }
     const reason = active?.listening ? "Stop listening before playing a bulletin" :
       !document ? "Open a valid card and complete its fields" : callProblem || (!fits(document) ? "The card exceeds 64 bulletin frames" : "");
     send.disabled = Boolean(reason);
     send.dataset.reason = reason;
-    if (sendCard) {
-      sendCard.disabled = Boolean(active?.listening || !document || full && callProblem ||
-        !fits(full && prepareSend ? prepareSend(document) : document));
+    if (setAudioAvailable) {
+      setAudioAvailable(!(active?.listening || !document || full && callProblem ||
+        !fits(full && prepareSend ? prepareSend(document) : document)));
     }
     if (chat) {
       const raw = new TextEncoder().encode(chat.input.value);
@@ -109,7 +108,7 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
     activity.show();
     stopPlayback();
     send.disabled = true;
-    if (sendCard) sendCard.disabled = true;
+    setAudioAvailable?.(false);
     button.textContent = "Stop listening";
     button.setAttribute("aria-pressed", "true");
     status.textContent = "Starting microphone…";
@@ -211,7 +210,7 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
     let session;
     const control = isText ? chat.send : send;
     control.disabled = true;
-    if (sendCard) sendCard.disabled = true;
+    setAudioAvailable?.(false);
     reviewing = true;
     try {
       let bytes = isText ? null : getBytes();

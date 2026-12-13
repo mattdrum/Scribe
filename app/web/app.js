@@ -12,7 +12,7 @@ import { createPageNav } from "./pages.mjs";
 import {cardPlayback} from "./card-playback.mjs";
 import * as editor from "./editor.js";
 import * as fm from "./fm.js";
-import { boundedCaptureSize, checkInputSize, checkUtf8Size, fetchBytes, fetchJson, MAX_INPUT_BYTES, readBase64Bytes, readFileBytes } from "./receive-input.mjs";
+import { scanQrCamera, checkInputSize, checkUtf8Size, fetchBytes, fetchJson, MAX_INPUT_BYTES, readBase64Bytes, readFileBytes } from "./receive-input.mjs";
 
 const $ = (id) => document.getElementById(id);
 let core = null;
@@ -33,7 +33,7 @@ function paintAnimationFrame(seconds) {
   applyPan();
 }
 const player = cardPlayback($("playback"), paintAnimationFrame, showOpenError);
-let camTimer = null;
+let camera;
 let desktop = null, updateRadio;
 const replay = replaySession();
 const monitor = createMonitor(replay, {review: reviewSend, viewOf, decode: docOf, readText: readDrawingText});
@@ -543,40 +543,25 @@ async function openExample(item, navigate = true, { startup = false } = {}) {
 }
 
 async function scan() {
-  const video = $("video");
-  const box = $("cam");
-  box.hidden = false;
-  const stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 960 } },
-  });
-  video.srcObject = stream;
-  const canvas = $("camc");
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  camTimer = setInterval(() => {
-    const size = boundedCaptureSize(video.videoWidth, video.videoHeight);
-    if (!size || !window.jsQR) return;
-    const [width, height] = size;
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
+  closeCam();
+  const session = camera = new AbortController();
+  $("cam").hidden = false;
+  try {
+    const bytes = await scanQrCamera($("video"), session.signal);
+    if (bytes && camera === session) {
+      checkInputSize(bytes.length, inputLimit());
+      await openBytes(bytes, "qr", null, { transferComplete: true });
     }
-    ctx.drawImage(video, 0, 0, width, height);
-    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const code = window.jsQR(img.data, img.width, img.height);
-    if (code && code.binaryData && code.binaryData.length) {
-      closeCam();
-      try {
-        checkInputSize(code.binaryData.length, inputLimit());
-        openBytes(Uint8Array.from(code.binaryData), "qr", null, { transferComplete: true }).catch(showOpenError);
-      } catch (err) { showOpenError(err); }
-    }
-  }, 250);
+  } catch (error) {
+    if (camera === session) showOpenError(error);
+  } finally {
+    if (camera === session) closeCam();
+  }
 }
 
 function closeCam() {
-  clearInterval(camTimer);
-  const v = $("video");
-  if (v.srcObject) v.srcObject.getTracks().forEach((t) => t.stop());
+  camera?.abort();
+  camera = null;
   $("cam").hidden = true;
 }
 
@@ -630,7 +615,7 @@ $("paste").onclick = async () => {
   } catch (err) { showOpenError(err); }
 };
 $("scan").onclick = () => {
-  if (canReplace()) scan().catch(err => { closeCam(); showOpenError(err); });
+  if (canReplace()) scan();
 };
 $("camclose").onclick = closeCam;
 $("reset-view").onclick = async () => {

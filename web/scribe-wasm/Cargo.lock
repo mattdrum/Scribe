@@ -587,6 +587,7 @@ name = "scribe_preview"
 version = "0.1.0"
 dependencies = [
  "gif",
+ "qrcode",
  "resvg",
  "scribe_core",
  "serde_json",

@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>NSCameraUsageDescription</key>
+    <string>SCRIBE uses the camera when you scan a card’s QR code.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>SCRIBE uses the microphone when you choose Listen to receive FM bulletins from a radio or speaker.</string>
     <key>UILaunchScreen</key>

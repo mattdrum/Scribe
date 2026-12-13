@@ -91,6 +91,9 @@ for (const name of ["listen-activity.mjs","shape-tools.mjs","editor-model.mjs","
 }
 writeFileSync(join(dist,"model.js"),'export * from "./editor-model.mjs";\n');
 copyFileSync(join(root, "app/web/receive-input.mjs"), join(dist, "receive-input.mjs"));
+copyFileSync(join(web, "send-choices.mjs"), join(dist, "send-choices.mjs"));
+mkdirSync(join(dist, "vendor"));
+copyFileSync(join(root, "app/web/vendor/jsQR.js"), join(dist, "vendor/jsQR.js"));
 copyFileSync(join(root, "app/web/basemap.js"), join(dist, "basemap.js"));
 
 cpSync(join(root,"app/web/freehand"),join(dist,"freehand"),{recursive:true});

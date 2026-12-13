@@ -12,6 +12,7 @@ import {createMonitor} from "./quill-monitor.mjs";
 import {replaySession} from "./quill-replay.mjs";
 import { circuitEditor, editComponent } from "./circuit-editor.js";
 import { schematicRows, placeSchematics, partAt, describePart } from "./schematic-inspector.js";
+import { bindSendChoices, bindQrScanner, showCardQr } from "./send-choices.mjs";
 import { stampAuthor } from "./reply-builder.mjs";
 import { emptyRequired, requiredFields } from "./send-check.mjs";
 import { radioControls } from "./radio/receiver.js";
@@ -38,7 +39,7 @@ import { mountFontPicker, DEFAULT_NEW_FONT } from "./outline-fonts.js";
 
 const showMapDetail = mapDetail();
 let exporting = false;
-let cardForm, updateRadio, animation;
+let cardForm, updateRadio, sendChoices, animation;
 let admitted = false, fieldsValid = true;
 const $ = (id) => document.getElementById(id);
 const pageNav = createPageNav(showPage);
@@ -629,6 +630,7 @@ function updateFileActions() {
   $("export-gif").disabled = !valid || !state.view?.timeline?.duration_ms || exporting;
   $("export-webm").disabled = $("export-gif").disabled || !webmType();
   updateRadio?.();
+  sendChoices?.update();
 }
 function clearNeedsValue({ currentTarget: field }) {
   if (!field.value.trim()) return;
@@ -5186,21 +5188,21 @@ function exportFile() {
 // Share hands the .sbrd file to the system share sheet (mail, chat, Nearby
 // Share and so on). Browsers without file sharing save the file instead so it
 // can be attached by hand.
-async function shareCard() {
-  if (!state.bytes) return;
+async function shareCard(bytes = state.bytes, silent = false) {
+  if (!bytes) return;
   const name = drawingFilename(".sbrd");
-  const file = new File([state.bytes], name, { type: "application/octet-stream" });
+  const file = new File([bytes], name, { type: "application/octet-stream" });
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: name });
-      setStatus(`Shared ${name}.`);
+      if (!silent) setStatus(`Shared ${name}.`);
     } catch (error) {
-      if (error?.name !== "AbortError") setStatus(`Could not share: ${error?.message || error}. Use Save instead.`);
+      if (!silent && error?.name !== "AbortError") setStatus(`Could not share: ${error?.message || error}. Use Save instead.`);
     }
     return;
   }
-  downloadBytes(name, state.bytes);
-  setStatus(`This browser cannot share files directly, so ${name} was saved. Attach it to an email or message, or send it by radio.`);
+  downloadBytes(name, bytes);
+  if (!silent) setStatus(`This browser cannot share files directly, so ${name} was saved. Attach it to an email or message, or send it by radio.`);
 }
 
 const svgNS = "http://www.w3.org/2000/svg";
@@ -6075,19 +6077,32 @@ async function main() {
     panel.scrollIntoView({block: "start"});
   };
   $("quill-chat-panel").append(monitor.panel);
-  const sendCard = $("send-card"), radioCall = $("radio-call");
+  const radioCall = $("radio-call");
+  let stamped;
+  function stampedBytes(call) {
+    if (!call) return state.bytes;
+    if (!stamped || stamped.source !== state.bytes || stamped.call !== call) {
+      stamped = { source: state.bytes, call, bytes: stampAuthor(state.api, state.bytes, call) };
+    }
+    return stamped.bytes;
+  }
+  const outgoingBytes = () => stampedBytes(station().call || radioCall.value);
+  sendChoices = bindSendChoices(sendCard, () => admitted && fieldsValid ? outgoingBytes() : null);
+  radioCall.addEventListener("input", sendChoices.update);
+  window.addEventListener("storage", updateFileActions);
+  bindQrScanner(confirmReplace, openBytes);
   updateRadio = radioControls({
-    sendCard,
+    setAudioAvailable: sendChoices.setAudioAvailable,
     canSend: () => admitted && fieldsValid,
     review: details => review({...details, sourceName: $("name").textContent}),
     getBytes() {
       if ($("save").disabled) throw Error("Correct the invalid card fields before transmitting.");
-      return stampAuthor(state.api, state.bytes, station().call);
+      return stampedBytes(station().call);
     },
-    prepareSend: bytes => station().call ? bytes : stampAuthor(state.api, bytes, radioCall.value),
+    prepareSend: bytes => station().call ? bytes : stampedBytes(radioCall.value),
     validate: bytes => state.api.decode_json(bytes), open: openBytes, stopPlayback: player.pause,
   });
-  sendCard.onclick = () => {
+  function sendCard(method) {
     const missing = cardForm.missing();
     if (!radioCall.value.trim()) {
       $("browser-radio").open = true;
@@ -6115,8 +6130,10 @@ async function main() {
       missing[0]?.focus({ preventScroll: true });
       return;
     }
-    updateRadio.send({ review: false });
-  };
+    if (method === "audio") updateRadio.send({ review: false });
+    else if (method === "file") shareCard(outgoingBytes(), true);
+    else showCardQr(state.api, outgoingBytes());
+  }
   if (!$("radio-call").value) { $("radio-call").value = station().call; updateRadio?.(); }
   buildTools();
   $("finish-points").addEventListener("click", finishPoly);
@@ -6158,7 +6175,7 @@ async function main() {
     } catch (err) { setStatus(String(err.message || err)); }
   }
   $("save").addEventListener("click", exportFile);
-  $("share").addEventListener("click", shareCard);
+  $("share").addEventListener("click", () => shareCard());
   $("export").addEventListener("click", exportFile);
   for (const kind of ["gif", "webm"]) {
     $("export-" + kind).addEventListener("click", () => exportAnimation(kind));

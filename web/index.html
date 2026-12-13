@@ -44,7 +44,15 @@
       <input id="file" type="file" accept=".sbrd,application/octet-stream" hidden>
       <button id="save" type="button">Save</button>
       <button id="share" type="button" title="Share the .sbrd file by email, chat or another app">Share</button>
-      <button id="send-card" class="primary" type="button" title="Send this card" disabled>Send</button>
+      <div id="send-control">
+        <button id="send-card" class="primary" type="button" title="Send this card" disabled>Send</button>
+        <button id="send-as" class="primary" type="button" title="Send as…" data-disabled-title="Send as…" aria-label="Send as…" aria-haspopup="menu" aria-controls="send-menu" aria-expanded="false" disabled>▾</button>
+        <div id="send-menu" class="mb-list" role="menu" aria-label="Send as…" hidden>
+          <button type="button" role="menuitem" data-send="audio">Audio</button>
+          <button type="button" role="menuitem" data-send="qr">QR code</button>
+          <button type="button" role="menuitem" data-send="file">File</button>
+        </div>
+      </div>
       <button class="primary" id="export" type="button">Export .sbrd</button>
     </div>
     <p class="airtime" id="airtime">—</p>
@@ -71,6 +79,7 @@
         <button type="button" data-cmd="save-new">Save as new .sbrd</button>
         <button type="button" data-cmd="share">Share…</button>
         <button type="button" data-station>My station…</button>
+        <button type="button" id="scan-qr">Scan QR code</button>
         <hr><button type="button" data-cmd="export-png">Export page PNG</button>
         <button type="button" data-cmd="export-svg">Export page SVG</button>
         <button type="button" data-cmd="export-jpeg">Export page JPEG</button>
@@ -576,6 +585,17 @@
   <select id="review-pages" aria-label="Page to review" hidden></select><div id="review-picture"></div><p id="review-text" dir="auto"></p>
   <div class="actions"><button type="button" id="review-back">Back</button><button class="primary" type="button" id="review-confirm">Confirm send</button></div>
 </section>
+  <dialog id="qr-dialog" class="mini-dialog qr-dialog" aria-labelledby="qr-title">
+    <h3 id="qr-title">QR code</h3>
+    <canvas id="card-qr" aria-label="Card QR code"></canvas>
+    <form method="dialog"><button>Close</button></form>
+  </dialog>
+  <dialog id="scan-dialog" class="mini-dialog qr-dialog" aria-labelledby="scan-title">
+    <h3 id="scan-title">Scan QR code</h3>
+    <video playsinline muted autoplay></video>
+    <form method="dialog"><button>Close</button></form>
+  </dialog>
+  <script src="vendor/jsQR.js" defer></script>
   <script type="module" src="app.js"></script>
   <script>
   (function () {

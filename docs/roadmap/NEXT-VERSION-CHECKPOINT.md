@@ -114,3 +114,7 @@ Source: draft [#79](https://github.com/mattdrum/Scribe/pull/79)
 ## Map page
 
 - Offline Map page for web and Android from closed #105: plot received waypoints, routes, tracks, areas and form locations with receipt history; forward originals byte for byte or send a summary card linking to sources. Proposal and its five open questions: docs/editor/MAP_PAGE_PROPOSAL.md on branch of #105. A per-entry source link in summary cards, if needed, is an additive ADR. Starting to retain received cards verbatim earlier keeps history available.
+
+## Addressing (META TO)
+
+- Carry the `META TO` addressee list in the QUILL frame header, so a station can tell a card is not for it before it finishes decoding (deferred from proposed ADR 0054).

@@ -39,15 +39,15 @@ From and Callsign share `META AUTHOR`: the author is the station that sent the c
 
 ### TO bytes
 
-Example, `TO` = `K2XYZ @SCRIBENET CQ DX`, as the reference encoder writes it (it picks the shorter of raw UTF-8 and STX1):
+Example, `TO` = `K2XYZ SCRIBENET CQ DX` (shown as `K2XYZ @SCRIBENET CQ DX`), as the reference encoder writes it (it picks the shorter of raw UTF-8 and STX1):
 
 ```
-15  27  4c 8c 7b 69 67 db e0 a5 7b a1 1c 12 1f 55 d5 a7 ba 4a e0
+15  23  4c 8c 7b 72 d1 69 26 2f 32 85 5d d7 f5 c2 57 8c f0
 ^   ^
-key tstr header (19 << 1 | 1 = STX1 coded, 19 bytes; raw would be 23)
+key tstr header (17 << 1 | 1 = STX1 coded, 17 bytes; raw would be 22)
 ```
 
-Added to an existing `META` record this costs 21 bytes. In a card with no `META` record, a new `META` holding only `TO` adds the `A0` opcode, the kv count and the pair: 23 bytes in the `r` chunk, plus 4 bytes if a new `r` chunk is needed.
+Added to an existing `META` record this costs 19 bytes. In a card with no `META` record, a new `META` holding only `TO` adds the `A0` opcode, the kv count and the pair: 21 bytes in the `r` chunk, plus 4 bytes if a new `r` chunk is needed.
 
 ## 3. TO entry grammar
 
@@ -56,7 +56,7 @@ Tokens are split on spaces. A `CQ` token takes the next token as its target only
 | Entry | Form | Matches "To you" when |
 |---|---|---|
 | Callsign | e.g. `K2XYZ`, `W1AW/4`, `VE3/K2XYZ` | equals my callsign (portable prefixes and suffixes ignored on both sides) |
-| Group | `@` + 1–24 of letters, digits, `-`, `_`, e.g. `@EVERYONE`, `@SCRIBENET`, `@ARES-TN` | I joined that group (`@EVERYONE` is general traffic, never a match) |
+| Group | 1–12 of `A–Z`, `0–9`, `-`, stored without `@`, e.g. `EVERYONE`, `SCRIBENET`, `ARES-TN` (shown as `@EVERYONE`, `@SCRIBENET`, `@ARES-TN`) | I joined that group (`EVERYONE` is general traffic, never a match) |
 | CQ | `CQ` | no: general traffic |
 | CQ DX | `CQ DX` | my country differs from the sender's country |
 | CQ grid | `CQ` + 2, 4 or 6 Maidenhead characters, e.g. `CQ FM`, `CQ FM18`, `CQ FM18ab` | my grid starts with it |
@@ -64,7 +64,9 @@ Tokens are split on spaces. A `CQ` token takes the next token as its target only
 | CQ continent | `CQ` + `NA SA EU AF AS OC AN` | equals my continent |
 | CQ state | `CQ` + USPS two-letter state or DC code, e.g. `CQ TN` | equals my state |
 
-A 2-character grid prefix uses field letters A–R only, which separates it from `DX` and from most state codes. Several targets are several entries (`CQ DX CQ EU`). An empty `TO` counts as absent. An entry a reader cannot parse is kept and shown as written, never matches, and is not an error.
+A 2-character grid prefix uses field letters A–R only, which separates it from `DX` and from most state codes. Several targets are several entries (`CQ DX CQ EU`).
+
+**Groups and the `@`.** The `@` is display-only: encoders strip it on entry and receivers show it in front of a group name. A stored token is read as a group when it has no `/`, is not `CQ`, and either contains `-` or contains no digit; otherwise it is a callsign. So `SCRIBENET` and `ARES-TN` are groups and `K2XYZ` is a callsign. A group name that has a digit and no hyphen (such as `NET1`) would read as a callsign, so a group name that contains a digit must also contain a hyphen. An empty `TO` counts as absent. An entry a reader cannot parse is kept and shown as written, never matches, and is not an error.
 
 ## 4. Canonical formats
 
@@ -74,7 +76,7 @@ Encoders normalize on entry. Receivers compare case-insensitively and never reje
 |---|---|
 | Callsign | Upper case; slashes kept, so prefixes and suffixes stay: `W1AW/P`, `VE3/K2XYZ` |
 | Maidenhead grid | `AA00aa00`: field letters upper case, subsquare letters lower case, e.g. `FM18ab`. A `GRID` record stores the packed value, so this governs text forms: CQ grid targets and text fields |
-| @group | Upper case, e.g. `@SCRIBENET` |
+| Group | Upper case `A–Z`, `0–9` and `-`, at most 12 characters, stored without the `@`, e.g. `SCRIBENET` |
 | CQ and CQ targets | Upper case, except grid subsquare letters, which follow the grid rule |
 | Date/time | UTC. `CREATED` is Unix minutes, which is UTC by definition. Header displays add `Z` |
 | Lat/lon | Decimal degrees, 5 decimal places (about 1.1 m), matching `GEO` and form `latlon` (1e-5 degrees) |
@@ -117,7 +119,7 @@ Encoders normalize on entry. Receivers compare case-insensitively and never reje
 ## 8. Receiver behaviour
 
 1. Receive shows every card it hears. The header never hides a card.
-2. A card is marked **To you** if its To lists my callsign, a group I joined, or a CQ whose target matches me. General traffic (no To, plain `CQ`, or only `@EVERYONE`) is not marked.
+2. A card is marked **To you** if its To lists my callsign, a group I joined, or a CQ whose target matches me. General traffic (no To, plain `CQ`, or only `EVERYONE`, shown `@EVERYONE`) is not marked.
 3. "To you" drives sorting (marked cards first), the one-tap "To me" filter, and alerts.
 4. **DX** compares countries by callsign prefix. The sender's country comes from `META AUTHOR`, otherwise from the callsign the transport reports. If either country is unknown, `CQ DX` does not match. The prefix table ships with every receiver.
 5. My callsign, grid, CQ zone, continent, state and joined groups are set under My station. Zone, continent and state can be filled in from the grid and edited.
@@ -132,9 +134,9 @@ Measured with the reference encoder (`scribe/format.py`), added to an existing `
 |---|---:|
 | `TO` = `K2XYZ` | 7 |
 | `TO` = `CQ DX` | 7 |
-| `TO` = `@SCRIBENET` | 10 |
-| `TO` = `K2XYZ @SCRIBENET` | 14 |
-| `TO` = `K2XYZ @SCRIBENET CQ DX CQ FM18` | 31 |
+| `TO` = `SCRIBENET` (shown `@SCRIBENET`) | 8 |
+| `TO` = `K2XYZ SCRIBENET` | 12 |
+| `TO` = `K2XYZ SCRIBENET CQ DX CQ FM18` | 29 |
 | `PRIORITY` (any level) | 2 |
 
 From, Date/time, Subject, Location and Reply-to reuse records that cards already carry, so they add nothing when present. When no new header value is written, no byte changes, so every existing card keeps its exact bytes and the 1,281 slot budgets are unaffected.
@@ -142,12 +144,12 @@ From, Date/time, Subject, Location and Reply-to reuse records that cards already
 ## 10. Test-vector plan (vectors written after acceptance)
 
 1. `TO` = `K2XYZ`: exact bytes, key `0x15`.
-2. `TO` = `K2XYZ @SCRIBENET CQ DX CQ FM18`: several entries of each kind.
-3. `TO` = `@EVERYONE`, and `PRIORITY` = 3: keys `0x15` and `0x18`.
+2. `TO` = `K2XYZ SCRIBENET CQ DX CQ FM18`: several entries of each kind.
+3. `TO` = `EVERYONE`, and `PRIORITY` = 3: keys `0x15` and `0x18`.
 4. Full header: AUTHOR, CREATED, TITLE, TO, MESSAGE, PRIORITY, GRID and a REF reply entry, signed; one changed header byte fails verification.
 5. Card with no header additions: bytes identical to today's card.
 6. Old-reader check: new keys skipped, card renders as before.
-7. Normalization: `w1aw/p` → `W1AW/P`, `ve3/k2xyz` → `VE3/K2XYZ`, `fm18AB` → `FM18ab`, `@scribenet` → `@SCRIBENET`, `cq dx` → `CQ DX`.
+7. Normalization: `w1aw/p` → `W1AW/P`, `ve3/k2xyz` → `VE3/K2XYZ`, `fm18AB` → `FM18ab`, `@scribenet` → `SCRIBENET`, `cq dx` → `CQ DX`.
 8. Matching table: callsign with suffix, joined and unjoined group, mixed-case group, `CQ`, `CQ DX` same and different country, unknown country, grid prefixes of 2, 4 and 6, `CQ Z4`, `CQ EU`, `CQ TN`, unparsable entry.
 9. Duplicate role: first used.
 10. Send from ICS 213 and radiogram tagged fields; ICS 214 `op_to` ignored. Reply swaps To/From, adds `Re: ` once, keeps Location.

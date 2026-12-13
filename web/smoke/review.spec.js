@@ -1,3 +1,4 @@
+import { expectAirSize } from "./air-size.mjs";
 import { test, expect } from "@playwright/test";
 import { openAdvanced } from "./tool-helper.mjs";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
@@ -17,8 +18,8 @@ const gallery = file("../../app/web/examples/");
 
 async function opened(page) {
   await page.goto("/");
-  const bytes = readFileSync(new URL("../samples/landing-qsl.sbrd", import.meta.url)).length;
-  await expect(page.locator("#bytes")).toHaveText(`${bytes} bytes`);
+  await expect(page.locator("#name")).toHaveText("QSL card");
+  await expectAirSize(page);
 }
 
 async function load(page, name, buffer) {
@@ -340,13 +341,14 @@ test("the site samples and every catalog example open without browser errors", a
   for (const sample of JSON.parse(readFileSync(file("../samples.json")))) {
     await page.locator(`#samples button[data-id="${sample.id}"]`).click();
     await expect(page.locator("#name")).toHaveText(sample.title);
-    await expect(page.locator("#bytes")).toHaveText(readFileSync(file("../../"+sample.path)).length.toLocaleString("en-US")+" bytes");
+    await expectAirSize(page);
   }
   for (const item of JSON.parse(readFileSync(join(gallery,"catalog.json")))) {
     const input = readFileSync(join(gallery,item.file));
     await load(page,item.id,input);
     await expect(page.locator("#picture svg")).toBeVisible();
-    await expect(page.locator("#bytes")).toHaveText(input.length.toLocaleString("en-US")+" bytes");
+    if (core.edit_admitted(input)) await expectAirSize(page);
+    else await expect(page.locator("#export")).toBeDisabled();
   }
   expect(errors).toEqual([]);
 });

@@ -135,7 +135,7 @@ export function bind(coreApi) {
 export function onOpened() {
   if (!api.current) return;
   setMode("view");
-  editor.session=openSession(api.current.bytes, api.current.meta);
+  editor.session=openSession(api.current.bytes, api.current.meta, api.current.transferComplete === true);
   editor.originalVerified=api.current.view?.verified;
   try {
     editor.doc = editor.session.model;
@@ -155,7 +155,7 @@ export function onOpened() {
   $("save-original").disabled=!editor.sourceAdmitted;
   signatureStatus();
   measureProjections(editor.doc,api.current.view);
-  paintAccount(api.current.bytes, state);
+  paintAccount();
   paintLayers();
   paintThread(state);
   paintOverlay();
@@ -372,9 +372,9 @@ function setMode(mode) {
   if (mode === "edit" && !editor.doc) newDocument();
 }
 
-function openSession(bytes, meta) {
-  return new DocumentSession({decode:api.docOf,encode:api.encode,account:api.frameTable,patch:api.patchFrame,
-    complete:raw=>editor.sourceAdmitted && api.editAdmitted(raw)},bytes,meta);
+export function openSession(bytes, meta, transferComplete = true) {
+  return new DocumentSession({decode:api.docOf,encode:api.encode,encodeForAir:api.encodeForAir,account:api.frameTable,patch:api.patchFrame,
+    complete:raw=>transferComplete && api.editAdmitted(raw)},bytes,meta);
 }
 function startDocument(doc,bytes=api.encode(doc),meta){
   editor.session=openSession(bytes, meta);editor.doc=editor.session.model;editor.originalVerified=null;
@@ -645,7 +645,7 @@ function displayDoc() {
 }
 
 export function fileBytes(){return editor.session?.encode()??api.current?.bytes??new Uint8Array();}
-export function sendBytes(){return editor.session?.sendBytes() ?? fileBytes();}
+export function sendBytes(){return editor.sourceAdmitted ? editor.session?.airBytes(api.transmittingCall()) : null;}
 export function metadata(){return editor.session?.meta;}
 export function originalBytes(){return editor.session?.original()??fileBytes();}
 export function previewBytes(){return editor.hidden.size && editor.session ? editor.session.preview(displayDoc()) : fileBytes();}
@@ -693,7 +693,7 @@ function refresh(confirmed=false){
     api.show(api.current.view, bytes);
   }
   const state = inspectReferences(saved, editor.sourceAdmitted);
-  paintAccount(saved, state);
+  paintAccount();
   paintLayers();
   paintThread(state);
   paintOverlay();
@@ -827,22 +827,24 @@ function spawn(rel) {
 
 async function share() {
   const bytes = sendBytes();
+  if (!bytes) return;
   const name = ((api.current && api.current.name) || "scribe").replace(/\.sbrd$/, "") + ".sbrd";
   const file = new File([bytes], name, { type: "application/vnd.scribe" });
   if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: name }); return; } catch (_) { /* fall through to save */ }
+    try { await navigator.share({ files: [file], title: name }); return; } catch (error) { if (error.name === "AbortError") return; }
   }
-  api.download(name, new Blob([bytes], { type: "application/vnd.scribe" }));
+  await api.writeDocumentFile(name, bytes, "application/vnd.scribe");
 }
 
-function paintAccount(bytes, state) {
-  if (!bytes || !bytes.length) { $("bytes").textContent = "—"; $("chunks").innerHTML = ""; return; }
-  // Byte inventory is presentation only; never walk unverified outer framing.
-  const rows = state?.id4 ? account(bytes) : ["Unverified byte inventory"];
-  const total = bytes.length;
-  $("bytes").textContent = total + " bytes on the air";
+export function paintAccount() {
+  const bytes = sendBytes();
+  $("share").disabled = !bytes;
   const ul = $("chunks");
-  ul.innerHTML = "";
+  ul.replaceChildren();
+  $("bytes").textContent = bytes ? bytes.length + " bytes on the air" : "—";
+  if (!bytes) return;
+  const table = api.frameTable(bytes);
+  const rows = [`header ${table.header_bytes} B`, ...table.chunks.map(row => `${row.type} ${row.bytes} B`)];
   for (const row of rows) {
     const li = document.createElement("li");
     li.textContent = row;
@@ -864,6 +866,7 @@ function paintOverlay() {
   $("redo").disabled = !editing() || !editor.session?.canRedo;
   $("del").disabled = !editor.selected || !editor.sourceAdmitted;
   for (const id of ["mode", "add-layer", "fill-form", "png", "svg", "share"]) $(id).disabled = !editor.sourceAdmitted;
+  $("share").disabled = !sendBytes();
   for (const tool of $("tool-row").children) {
     tool.disabled = !editing() || !editor.sourceAdmitted;
     if (!editing()) tool.dataset.reason = "Choose Edit to use the drawing tools";
@@ -991,29 +994,6 @@ function distSeg(p, a, b) {
   t = Math.max(0, Math.min(1, t));
   return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
 }
-function account(bytes) {
-  const rows = [];
-  let p = bytes[0] === 0x89 ? 8 : 0;
-  const i = { n: p };
-  const head = i.n;
-  i.n += 1;
-  readU(bytes, i);
-  const libset = readU(bytes, i);
-  if (libset === 0) {
-    const n = readU(bytes, i);
-    for (let k = 0; k < n; k++) { readU(bytes, i); readU(bytes, i); i.n += 2; }
-  }
-  rows.push(`header ${i.n - head + (p === 8 ? 8 : 0)} B`);
-  while (i.n < bytes.length) {
-    const s = i.n;
-    const typ = String.fromCharCode(bytes[i.n++] & 0x7f);
-    const n = readU(bytes, i);
-    i.n += n + 2;
-    rows.push(`${typ} ${i.n - s} B`);
-  }
-  return rows;
-}
-
 let lookupTimer = 0;
 let lookupGen = 0;
 function onLookup() {

@@ -22,7 +22,14 @@ let current = null; // { bytes, extra, view, name, page }
 const pageNav = createPageNav(showPage);
 let preparedCard = null;
 const sendable = () => Boolean(preparedCard || (current?.transferComplete && editor.hasValidCard()));
-const sendingBytes = () => preparedCard?.bytes ?? editor.sendBytes();
+function sendingBytes() {
+  if (!preparedCard) return editor.sendBytes();
+  preparedCard.session ??= editor.openSession(preparedCard.bytes);
+  return preparedCard.session.airBytes(transmittingCall());
+}
+function transmittingCall() {
+  return station().call || $(nativeRadio ? "fm-call" : "radio-call").value;
+}
 let catalog = [];
 let renderedFrameBytes;
 function paintAnimationFrame(seconds) {
@@ -268,10 +275,13 @@ function refsOf(bytes, transferComplete = false) {
   return JSON.parse(new TextDecoder().decode(pull(core.scribe_refs(push(bytes), transferComplete ? 1 : 0))));
 }
 function encode(doc) {
+  return writeDocument(doc, core.scribe_encode);
+}
+function writeDocument(doc, writer) {
   const text = JSON.stringify(doc);
   checkUtf8Size(text, inputLimit());
   const json = new TextEncoder().encode(text);
-  const raw = pull(core.scribe_encode(push(json)));
+  const raw = pull(writer(push(json)));
   const head = new TextDecoder().decode(raw.subarray(0, Math.min(4, raw.length)));
   if (head.startsWith("ERR:")) throw new Error(new TextDecoder().decode(raw));
   return raw;
@@ -652,6 +662,17 @@ $("spice").onclick = () => {
   if (!netlist) return;
   download((current.name || "scribe") + ".cir", new Blob([netlist], { type: "text/plain" }));
 };
+function androidDocumentHost() {
+  const host = window.__TAURI_INTERNALS__?.invoke ? window.__TAURI_INTERNALS__ : window.__TAURI__?.core;
+  return host?.invoke && /Android/i.test(navigator.userAgent) ? host : null;
+}
+async function writeDocumentFile(name, bytes, type) {
+  const host = androidDocumentHost();
+  if (!host) return download(name, new Blob([bytes], {type}));
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return host.invoke("save_android_document", {name, bytes: btoa(binary)});
+}
 async function saveDocument(original=false) {
   const button = $("save"), result = $("file-save-result");
   if (button.disabled) return;
@@ -659,17 +680,10 @@ async function saveDocument(original=false) {
     const bytes = original ? editor.originalBytes() : editor.fileBytes();
     if (!bytes || !current) return;
     const name = (original ? "original-" : "") + ((current && current.name) || "scribe").replace(/\.sbrd$/i, "") + ".sbrd";
-    const host = window.__TAURI_INTERNALS__?.invoke ? window.__TAURI_INTERNALS__ : window.__TAURI__?.core;
-    const native = host?.invoke && /Android/i.test(navigator.userAgent);
     button.disabled = true;
     const meta = original ? {} : editor.metadata();
-    const saved = await saveCardFiles(name, bytes, meta, async (filename, data, type) => {
-      if (!native) return download(filename, new Blob([data], {type}));
-      let binary = "";
-      for (let i = 0; i < data.length; i += 8192) binary += String.fromCharCode(...data.subarray(i, i + 8192));
-      return host.invoke("save_android_document", {name: filename, bytes: btoa(binary)});
-    });
-    if (native) result.textContent = saved ? "Saved " + name : "Save cancelled.";
+    const saved = await saveCardFiles(name, bytes, meta, writeDocumentFile);
+    if (androidDocumentHost()) result.textContent = saved ? "Saved " + name : "Save cancelled.";
   } catch (error) { result.textContent = error.message || String(error); }
   finally { button.disabled = false; }
 }
@@ -707,7 +721,7 @@ function updateQuillSend() {
   if (calls.includes(selected)) select.value = selected;
   if (!calls.length) select.add(new Option("No station heard", ""));
   const active = replay.state.active;
-  $("quill-submit").disabled = !active || !calls.length || !sendable();
+  $("quill-submit").disabled = !active || !calls.length || !sendable() || !sendingBytes();
   $("quill-submit").textContent = active ? "Review simulated card" : "QUILL send unavailable";
   $("quill-start").hidden = Boolean(desktop);
   $("quill-start").disabled = active;
@@ -730,7 +744,7 @@ $("quill-submit").onclick = async () => {
     if (!bytes?.length) return;
     const approved = await reviewSend({bytes, call: station().call || "Local station",
       mode: "QUILL replay · To " + target, action: "Simulate send"});
-    if (!approved) return;
+    if (!approved || bytes !== sendingBytes()) return;
     replay.simulate({type:"card", station:target, title:source.name, bytes}, generation);
     $("quill-send-result").textContent = "Simulated card sent to " + target + " · " + bytes.length + " bytes";
   } catch (error) { $("quill-send-result").textContent = error.message; }
@@ -767,7 +781,8 @@ editor.bind({
     showDestination("radio");
     startDocumentReview();
   },
-  ready: () => Boolean(core), docOf, refsOf, encode, frameTable, patchFrame, formInfo:raw=>JSON.parse(new TextDecoder().decode(pull(core.scribe_form_info(push(raw))))), editAdmitted:bytes=>Boolean(core.scribe_edit_admitted(push(bytes))), dimMove, cardOf, installRegion, viewOf, show, applyPan, download, enterDocument, canReplace,
+  transmittingCall, encodeForAir: doc => writeDocument(doc, core.scribe_encode_for_air),
+  ready: () => Boolean(core), docOf, refsOf, encode, frameTable, patchFrame, formInfo:raw=>JSON.parse(new TextDecoder().decode(pull(core.scribe_form_info(push(raw))))), editAdmitted:bytes=>Boolean(core.scribe_edit_admitted(push(bytes))), dimMove, cardOf, installRegion, viewOf, show, applyPan, download, writeDocumentFile, enterDocument, canReplace,
 });
 
 let drag = null;
@@ -846,11 +861,13 @@ function applyStation(data) {
   for (const input of [$("radio-call"), $("fm-call")]) {
     if (!input.value || input.value === previousStation.call) input.value = data.call || "";
   }
+  if (current) editor.paintAccount();
   updateRadio?.();
   if (nativeRadio) fm.updateAirtime();
   previousStation = data;
   editor.previewStarter();
 }
+$(nativeRadio ? "fm-call" : "radio-call").addEventListener("input", () => { if (current) editor.paintAccount(); });
 applyStation(station());
 bindStation(applyStation);
 

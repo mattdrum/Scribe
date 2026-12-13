@@ -24,7 +24,7 @@ export function boundedCore(mod) {
     if (transportSender != null) checkUtf8Size(transportSender);
     return mod.reply_info(bytes, transportSender);
   };
-  for (const name of ["encode", "starter_card", "command_sizes"]) {
+  for (const name of ["encode", "encode_for_air", "starter_card", "command_sizes"]) {
     api[name] = (text) => {
       checkUtf8Size(text);
       return mod[name](text);

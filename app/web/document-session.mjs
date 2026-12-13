@@ -1,3 +1,4 @@
+import { cleanAirContent } from "./card-privacy.mjs";
 import { libraryMeta, splitMetadata } from "./card-metadata.mjs";
 import { formRevision, revisionNotice } from "./form-record.mjs";
 // Shared wire-document transaction used by Pages and the packaged browser, desktop and Android shells.
@@ -137,9 +138,9 @@ function bindReadback(working, received) {
   for (const k of Object.keys(working)) bindReadback(working[k], received[k]);
 }
 
-// Grammar-2 receipts bind each F to the CRC of its template's logical payload. Re-encoding a
+// Receipts bind each F to the CRC of its template's logical payload. Re-encoding a
 // changed T gives the new CRC; F chunks that carried the previous CRC follow it.
-function refreshTemplates02(codec, doc, draft) {
+function refreshTemplateBindings(codec, doc, draft) {
   const mapping = matchChunks(doc.chunks, draft.chunks);
   for (const [j, c] of draft.chunks.entries()) {
     if (c.type !== "T") continue;
@@ -161,19 +162,19 @@ function refreshTemplates02(codec, doc, draft) {
   }
 }
 
-function rewrite(codec, entry, draft) {
+function rewrite(codec, entry, draft, airFrames) {
   const { bytes, doc } = entry;
   // Grammar 2 has no alpha frame layout (canvas in the stream header, no pass byte on the
   // first drawing chunk, compressed frames), so write the whole edited document again.
   if (draft.grammar === 2 || doc.grammar === 2) {
-    refreshTemplates02(codec, doc, draft);
+    refreshTemplateBindings(codec, doc, draft);
     return codec.encode(draft);
   }
   const table = codec.account(bytes);
   const originalHeader = bytes.subarray(0, table.header_bytes);
-  const start = same(header(doc), header(draft))
+  const start = airFrames?.header ?? (same(header(doc), header(draft))
     ? originalHeader
-    : codec.encode({ ...draft, chunks: [] });
+    : codec.encode({ ...draft, chunks: [] }));
   let offset = table.header_bytes;
   const frames = [],
     pending = [],
@@ -216,7 +217,7 @@ function rewrite(codec, entry, draft) {
     if (src && same(before, c)) return src;
     c.cmode = 0;
     delete c.dict_version;
-    if (!src) return encodeOne(c);
+    if (!src) return airFrames?.chunks[j] ?? encodeOne(c);
     const changes =
       c.ops && before.ops
         ? { ...c, _editorSources: sourceOrder(before.ops, c.ops) }
@@ -299,12 +300,55 @@ export class DocumentSession {
   get meta() {
     return { ...this.#entry.meta };
   }
-  // An untouched receipt may still carry old META. Signed bytes stay exact on send.
-  sendBytes() {
+  // Local design saves keep library metadata in the companion.
+  designBytes() {
     const entry = this.#entry;
     if (entry.design === entry.doc || this.#originalSigned) return this.encode();
-    entry.sendBytes ??= rewrite(this.#codec, entry, clone(entry.design));
-    return entry.sendBytes.slice();
+    entry.designBytes ??= rewrite(this.#codec, entry, clone(entry.design));
+    return entry.designBytes.slice();
+  }
+  // Cache by transaction and transmitting call. A changed field, undo or new receipt
+  // selects its own entry. Transport code only reads the returned snapshot.
+  airBytes(call = "") {
+    const entry = this.#entry;
+    call = call.trim().toUpperCase();
+    if (entry.air?.call === call) return entry.air.bytes;
+    let bytes = null;
+    try { bytes = this.#airSnapshot(call); }
+    catch { /* An unencodable derivative cannot be transmitted. Exact save remains available. */ }
+    entry.air = { call, bytes };
+    return bytes;
+  }
+
+  #airSnapshot(call) {
+    const entry = this.#entry;
+    if (this.signed) {
+      // A retained integrity record on an edited receipt no longer covers its content.
+      return entry.bytes === this.#original ? entry.bytes.slice() : null;
+    }
+    if (!this.#codec.complete(entry.bytes)) return null;
+    const draft = this.model;
+    cleanAirContent(draft, call);
+    draft.form = "file"; // FM removes the file envelope when building its frames.
+    // The alpha frame writer below needs the original T/F bindings to patch
+    // opaque frames. Canonicalize a separate copy for WASM in that case.
+    const hasForms = draft.chunks.some(chunk => chunk.type === "F");
+    const canonical = draft.grammar !== 2 && hasForms ? clone(draft) : draft;
+    if (hasForms) refreshTemplateBindings(this.#codec, entry.doc, canonical);
+    let bytes = this.#codec.encodeForAir(canonical);
+    if (draft.grammar !== 2) {
+      const table = this.#codec.account(bytes);
+      let offset = table.header_bytes;
+      const header = bytes.subarray(0, offset);
+      const chunks = table.chunks.map(frame => {
+        const start = offset;
+        offset += frame.bytes;
+        return bytes.subarray(start, offset);
+      });
+      bytes = rewrite(this.#codec, entry, draft, {header, chunks});
+    }
+    checkInputSize(bytes.length);
+    return bytes;
   }
   get selection() {
     return this.#entry.selection;
@@ -332,10 +376,9 @@ export class DocumentSession {
     return same(content(this.#entry.design), content(doc));
   }
   get signed() {
-    return (
-      this.#entry.doc.chunks?.some((c) => c.ops?.some((o) => o[0] === "SIG")) ??
-      false
-    );
+    const entry = this.#entry;
+    if (entry.bytes === this.#original) return this.#originalSigned;
+    return entry.signed ??= splitMetadata(entry.doc).signed;
   }
   get canUndo() {
     return this.#past.length > 0;

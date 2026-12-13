@@ -16,7 +16,7 @@ import {replaySession} from "./quill-replay.mjs";
 import { circuitEditor, editComponent } from "./circuit-editor.js";
 import { schematicRows, placeSchematics, partAt, describePart } from "./schematic-inspector.js";
 import { bindSendChoices, bindQrScanner, showCardQr, QR_LIMIT } from "./send-choices.mjs";
-import { buildReply, defaultReplyTemplate, replyKind, replyTemplates, setHeaderFrom } from "./reply-builder.mjs";
+import { buildReply, defaultReplyTemplate, replyKind, replyTemplates } from "./reply-builder.mjs";
 import { emptyRequired, requiredFields } from "./send-check.mjs";
 import { radioControls } from "./radio/receiver.js";
 import { createTemplatePicker, starredFamilies } from "./template-picker.mjs";
@@ -28,7 +28,7 @@ import { fitStroke, wrap as wrapStroke } from "./freehand/fit.mjs";
 import { mapDetail } from "./basemap.js";
 import { createPageNav } from "./pages.mjs";
 import { downloadBytes, writeFileBytes, formatBytes, loadCore } from "./core.js";
-import { MAX_INPUT_BYTES, checkInputSize, fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
+import { FILE_MAGIC, hasFileMagic, MAX_INPUT_BYTES, checkInputSize, fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
 import { animatedGif, checkRasterSize, recordWebm, webmType } from "./animation.js";
 import {cardPlayback} from "./card-playback.mjs";
 import { DEFAULT_PLACE, boundsFor, fmtDeg, gridToLatLon, latLonToGrid, mapCentre, searchPlaces } from "./map-tools.mjs";
@@ -240,6 +240,7 @@ function openSession(bytes, meta) {
   const core=state.api;
   return new DocumentSession({
     decode:b=>JSON.parse(core.decode_json(b)),encode:d=>core.encode(JSON.stringify(d)),
+    encodeForAir:d=>core.encode_for_air(JSON.stringify(d)),
     account:b=>JSON.parse(core.inspect(b)),patch:(raw,c)=>core.edit_frame(raw,JSON.stringify(c)),complete:b=>core.edit_admitted(b)
   },bytes,meta);
 }
@@ -636,17 +637,6 @@ function showBytes(bytes) {
   const missingGlyph = info.notices?.some(note => note.includes("outside the Hershey set"));
   showDrawingText($("document-text"), missingGlyph ? drawingText(state.doc) : "");
   pageNav.show(info, state.page);
-  updateSize();
-  const air = airtime(state.bytes.length);
-  $("airtime").textContent = `${air.seconds.toFixed(2)} s on the air · ${air.data} frame${air.data === 1 ? "" : "s"} · mode ${air.mode}`;
-  const body = $("chunks");
-  body.innerHTML = "";
-  const rows = [{ type: "header", bytes: account.header_bytes }].concat(account.chunks || []);
-  for (const row of rows) {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `<td>${row.type}</td><td>${row.bytes}</td>`;
-    body.append(tr);
-  }
   const extra = $("extra-fields");
   const rowsToShow = info.extra_fields || [];
   extra.hidden = !rowsToShow.length;
@@ -703,6 +693,8 @@ function updateFileActions() {
   $("save").disabled = !state.bytes || !fieldsValid;
   $("export-gif").disabled = !valid || !state.view?.timeline?.duration_ms || exporting;
   $("export-webm").disabled = $("export-gif").disabled || !webmType();
+  $("share").disabled = $("export").disabled = !valid || !outgoingBytes();
+  updateSize();
   updateRadio?.();
   sendChoices?.update();
 }
@@ -5256,7 +5248,7 @@ async function saveLocalFile({ copy = false } = {}) {
   const native = /Android/i.test(navigator.userAgent) && (window.__TAURI_INTERNALS__?.invoke || window.__TAURI__?.core?.invoke);
   let write = writeFileBytes;
   try {
-    let bytes = state.received ? session.encode() : session.sendBytes();
+    let bytes = state.received ? session.encode() : session.designBytes();
     if (copy && session.changed) {
       const doc = session.model;
       if (doc.version === 1) {
@@ -5300,7 +5292,7 @@ async function saveLocalFile({ copy = false } = {}) {
 // Share hands the .sbrd file to the system share sheet (mail, chat, Nearby
 // Share and so on). Browsers without file sharing save the file instead so it
 // can be attached by hand.
-async function shareCard(bytes = state.session?.sendBytes(), silent = false) {
+async function shareCard(bytes = outgoingBytes(), silent = false) {
   if (!bytes) return;
   const name = drawingFilename(".sbrd");
   const file = new File([bytes], name, { type: "application/octet-stream" });
@@ -5962,10 +5954,34 @@ function bindDockTabs() {
   });
   showDock(state.dockTab || "library-browser");
 }
+function outgoingCall() {
+  return station().call || (state.reply ? "" : $("radio-call").value);
+}
+
+function outgoingBytes() {
+  return admitted && state.session ? state.session.airBytes(outgoingCall()) : null;
+}
+
 function updateSize() {
   if (!state.bytes) return;
   const filling = document.body.matches(".qso-mode, .reply-mode");
-  $("bytes").textContent = formatBytes(state.bytes.length, filling) + (filling ? " · QR max " + formatBytes(QR_LIMIT, true) : "");
+  const bytes = outgoingBytes();
+  $("bytes").textContent = bytes ? formatBytes(bytes.length, filling) + (filling ? " · QR max " + formatBytes(QR_LIMIT, true) : "") : "—";
+  const body = $("chunks");
+  body.replaceChildren();
+  $("airtime").textContent = "";
+  if (!bytes) return;
+  const call = $("radio-call").value.trim();
+  const suffix = call.indexOf("/");
+  const extra = suffix < 0 ? 0 : new TextEncoder().encode(call.slice(suffix)).length;
+  const air = airtime(bytes.length + (hasFileMagic(bytes) ? 0 : FILE_MAGIC.length) + extra);
+  $("airtime").textContent = `${air.seconds.toFixed(2)} s on the air · ${air.data} frame${air.data === 1 ? "" : "s"} · mode ${air.mode}`;
+  const account = JSON.parse(state.api.inspect(bytes));
+  for (const row of [{type: "header", bytes: account.header_bytes}, ...(account.chunks || [])]) {
+    const tr = body.insertRow();
+    tr.insertCell().textContent = row.type;
+    tr.insertCell().textContent = row.bytes;
+  }
 }
 function layoutControls() {
   const filling = document.body.matches(".qso-mode, .reply-mode");
@@ -6218,7 +6234,7 @@ async function main() {
   cardForm = qsoCards(state.api, {
     changeLook: () => pickCard(true),
     layoutControls,
-    profile: station,
+    profile: station, outgoingCall,
     availability(ok) { fieldsValid = ok; updateFileActions(); },
     received: () => !!state.received && !state.reply,
     async unlock(bytes, name, draft) {
@@ -6277,33 +6293,24 @@ async function main() {
   };
   $("quill-chat-panel").append(monitor.panel);
   const radioCall = $("radio-call");
-  let stamped;
-  function stampedBytes(call) {
-    if (!state.bytes) return state.bytes;
-    if (!stamped || stamped.source !== state.bytes || stamped.call !== call) {
-      stamped = { source: state.bytes, call, bytes: setHeaderFrom(state.api, state.session.sendBytes(), call) };
-    }
-    return stamped.bytes;
+  sendChoices = bindSendChoices(sendCard, () => fieldsValid ? outgoingBytes() : null);
+  function senderChanged() {
+    cardForm.updateCost();
+    updateFileActions();
   }
-  const outgoingBytes = () => stampedBytes(station().call || (!state.reply && radioCall.value));
-  sendChoices = bindSendChoices(sendCard, () => admitted && fieldsValid ? outgoingBytes() : null);
-  radioCall.addEventListener("input", sendChoices.update);
-  window.addEventListener("storage", updateFileActions);
+  radioCall.addEventListener("input", senderChanged);
+  window.addEventListener("storage", senderChanged);
   bindQrScanner(confirmReplace, openBytes);
   updateRadio = radioControls({
     setAudioAvailable: sendChoices.setAudioAvailable,
     canSend: () => admitted && fieldsValid,
     review: details => review({...details, sourceName: $("name").textContent}),
-    getBytes() {
-      if ($("save").disabled) throw Error("Correct the invalid card fields before transmitting.");
-      return stampedBytes(station().call);
-    },
-    prepareSend: bytes => state.reply || station().call ? bytes : stampedBytes(radioCall.value),
+    getBytes: outgoingBytes,
     validate: bytes => state.api.decode_json(bytes), open: openBytes, stopPlayback: player.pause,
   });
   function sendCard(method) {
     const missing = cardForm.missing();
-    if (!radioCall.value.trim()) {
+    if (method === "audio" && !radioCall.value.trim()) {
       if (cardForm.active) $("qso-form").prepend(radioCall.closest("label"));
       else if (state.reply) $("fill-bar").prepend(radioCall.closest("label"));
       else {
@@ -6386,7 +6393,10 @@ async function main() {
   }
   $("save").addEventListener("click", () => saveLocalFile());
   $("share").addEventListener("click", () => shareCard());
-  $("export").addEventListener("click", () => downloadBytes(drawingFilename(".sbrd"), state.session.sendBytes()));
+  $("export").addEventListener("click", () => {
+    const bytes = outgoingBytes();
+    if (bytes) downloadBytes(drawingFilename(".sbrd"), bytes);
+  });
   for (const kind of ["gif", "webm"]) {
     $("export-" + kind).addEventListener("click", () => exportAnimation(kind));
   }

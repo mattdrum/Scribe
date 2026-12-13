@@ -207,3 +207,77 @@ def trim_for_air(doc, *, header=True):
     _palette(canvas, out)
     _grids(out, canvas, msg, drawn)
     return out
+
+
+def encode_for_air(source, *, compress=None):
+    """Clean and size-trim a tool's outgoing SCRIBE bytes, preserving signed receipts exactly."""
+    receipt = F.receive_bytes(source)
+    doc = F.decode(receipt)
+    nested = {"SYMDEF", "PATTERN", "REPEAT"}
+
+    def signed(ops):
+        return any(op[0] in {"SIG", "HASH"} or op[0] in nested and signed(op[-1]) for op in ops)
+
+    canvas = getattr(doc, "canvas", {})
+    if signed(canvas.get("ops", ())) or any(signed(chunk.ops) for chunk in doc):
+        return receipt
+
+    out = copy(doc)
+    msg = dict(getattr(doc, "msg", {}))
+    msg.pop("subject", None)
+    if "unknown" in msg:
+        msg["unknown"] = [entry for entry in msg["unknown"] if entry["tag"] != 48]
+        if not msg["unknown"]:
+            del msg["unknown"]
+    if msg:
+        out.msg = msg
+    elif hasattr(out, "msg"):
+        del out.msg
+    sender = msg.get("from", "").strip().upper()
+    loc = msg.get("loc", {}).get("grid")
+    grid = records.grid_int(loc) if loc else None
+    keys = records.VCARD[0]
+
+    def cleaned(ops):
+        for op in ops:
+            if op[0] == "META":
+                continue
+            if op[0] == "VCARD":
+                fields = [(key, value) for key, value in op[1]
+                          if key != keys["NOTE"]
+                          and not (key == keys["CALL"] and sender and value.strip().upper() == sender)
+                          and not (key == keys["GRID"] and value == grid)]
+                if not fields:
+                    continue
+                op = ("VCARD", fields)
+            elif op[0] in nested:
+                op = (*op[:-1], list(cleaned(op[-1])))
+            yield op
+
+    if canvas:
+        out.canvas = dict(canvas, ops=list(cleaned(canvas.get("ops", ()))))
+    out.clear()
+    for chunk in doc:
+        ch = copy(chunk)
+        ch.ops = list(cleaned(chunk.ops))
+        if ch.type != "r" or ch.ops or not chunk.ops:
+            out.append(ch)
+    # A received fill references the CRC of its template payload. Cleaning a
+    # template body, or normalizing its wire spelling, can change that CRC.
+    fills = [ch for ch in out if ch.type == "F"]
+    for ch in out:
+        if not fills or ch.type != "T":
+            continue
+        previous = ch.received_tcrc
+        checksum = F.crc16(F.chunk_payload(ch, version=doc.version))
+        if previous == checksum:
+            continue
+        for fill in fills:
+            if fill.tid == ch.tid and fill.tcrc == checksum:
+                raise ValueError("air template checksum collides with an unrelated form")
+        for fill in fills:
+            if fill.tid == ch.tid and fill.tcrc == previous:
+                fill.tcrc = checksum
+        ch.received_tcrc = checksum
+    # Both candidates in the compression/size comparison must already be clean.
+    return F.encode(out, file=True, trim=True, compress=compress)

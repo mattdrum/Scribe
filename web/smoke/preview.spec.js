@@ -1,3 +1,4 @@
+import { expectAirSize } from "./air-size.mjs";
 import { test, expect } from "@playwright/test";
 import { pickTool, openAdvanced } from "./tool-helper.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -10,8 +11,8 @@ async function drawn(page) {
 
 test("loads a bundled document", async ({ page }) => {
   await page.goto("/");
-  const bytes = readFileSync(new URL("../samples/landing-qsl.sbrd", import.meta.url)).length;
-  await expect(page.locator("#bytes")).toHaveText(`${bytes} bytes`);
+  await expect(page.locator("#name")).toHaveText("QSL card");
+  await expectAirSize(page);
   await expect(page.locator("#chunks")).toContainText("D");
   expect(await drawn(page)).toBeGreaterThan(5);
   await expect(page.locator("#tree")).toContainText("W1AW");
@@ -57,7 +58,7 @@ test("the bundled basemap opens without a basemap server", async ({ page }) => {
   await page.goto("/");
   await page.locator('#samples button[data-id="ham"]').click();
   await expect(page.locator("#picture .map-base-0").first()).toBeAttached();
-  await expect(page.locator("#bytes")).toContainText("380 bytes");
+  await expectAirSize(page);
   expect(await drawn(page)).toBeGreaterThan(5);
 });
 

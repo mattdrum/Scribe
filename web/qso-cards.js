@@ -29,7 +29,7 @@ const contactFields = ["Callsign", "UTC", "Band", "Mode", "Sent", "Received"];
 
 // These layouts already ship in starter pack 1. A card carries its reference,
 // field values, and any ordinary drawing chunks the operator adds above it.
-export function qsoCards(api, { display, unlock, received, changeLook, layoutControls, openSession, currentSession, availability, profile }) {
+export function qsoCards(api, { display, unlock, received, changeLook, layoutControls, openSession, currentSession, availability, profile, outgoingCall }) {
   const palette = JSON.parse(api.starter_palette());
   const layouts = palette.templates;
   const form = document.getElementById("qso-form");
@@ -42,12 +42,17 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
   };
   const fields = new Map();
   let session, layout, spec, additions, kept, libraryHeader, libraryMeta, pending, message, placeButton, removeButton;
-  let cost, setAccent;
+  let cost, setAccent, expandedSession;
 
-  function costs(compact) {
-    const expanded = make(true);
-    const describe = b => b.length+" bytes · "+airtime(b.length).seconds.toFixed(2)+" s";
-    cost.textContent = "By reference "+describe(compact)+" / Expanded "+describe(expanded);
+  function updateCost() {
+    if (!spec || !expandedSession) return;
+    const call = outgoingCall();
+    const describe = bytes => bytes ? bytes.length + " bytes · " + airtime(bytes.length).seconds.toFixed(2) + " s" : "—";
+    cost.textContent = "By reference " + describe(session.airBytes(call)) + " / Expanded " + describe(expandedSession.airBytes(call));
+  }
+  function costs() {
+    expandedSession = openSession(make(true));
+    updateCost();
   }
   function contacts() {
     const host = document.createElement("div");
@@ -103,7 +108,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
       layoutControls();
     }
     pending = null;
-    spec = session = null;
+    spec = session = expandedSession = null;
     document.getElementById("choose-look").hidden = false;
     form.replaceChildren();
     fields.clear();
@@ -136,6 +141,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
       if (c.type === "p") return !blank;
       if (c.type !== "r") return true;
       c.ops = c.ops.filter(op => {
+        if (op[0] === "VCARD") return !blank;
         if (op[0] !== "META") return false; // SIG and HASH cover the received bytes.
         if (blank) op[1] = op[1].filter(([key]) => key !== 3);
         return op[1].length > 0;
@@ -158,7 +164,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
         else delete spec.slots[name];
       }
       const compact = make(false, { apply: true });
-      costs(compact);
+      costs();
       display(compact,session);
       message.textContent = "";
       valid(true);
@@ -241,7 +247,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
     message.setAttribute("role", "status");
     form.append(message);
     removeButton.disabled = !additions.length;
-    if (restored) costs(session.encode());
+    if (restored) costs();
     if (!restored) {
       document.getElementById("filename").value = layout.label;
       update();
@@ -252,7 +258,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
     else spec.theme = theme;
   }
   return {
-    close,
+    close, updateCost,
     get label() { return layout?.label; },
     current() { return spec && { template: layout.id, theme: spec.theme ?? layout.default_theme }; },
     start(design, theme, change = false) {
@@ -296,7 +302,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
       // An on-air trimmed by-reference card may carry no canvas; the template supplies it.
       const canvasFree = !doc.canvas && at === 0;
       const head = doc.canvas || (canvasFree ? null : doc.chunks[0]);
-      const records = c => c.type === "r" && c.ops.every(op => ["META", "SIG", "HASH"].includes(op[0]));
+      const records = c => c.type === "r" && c.ops.every(op => ["META", "SIG", "HASH", "VCARD"].includes(op[0]));
       const headed = doc.canvas ? at >= 0 : canvasFree || (head?.type === "H" && !head.ops.length && at >= 1);
       if (doc.form !== "file" || !headed ||
           doc.chunks.slice(doc.canvas || canvasFree ? 0 : 1, at).some(c => c.type !== "p" && !records(c)) ||

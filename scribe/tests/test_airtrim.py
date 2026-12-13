@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from scribe import format as F, records, render, tplref
+from scribe.airtrim import encode_for_air
 from test_v02_encoder import rust_core
 
 
@@ -91,3 +92,58 @@ def test_sample_trim(path, rust_core):
     if before is None:
         pytest.skip("original sample has no renderable canvas")
     assert pixels(trimmed) == before
+
+
+@pytest.mark.parametrize("sender", [None, "K2XYZ", "W1AW"])
+@pytest.mark.parametrize("location", [None, "FN31pr", "FN31"])
+def test_air_contact_matches_only_present_header_values(sender, location):
+    fields = records.kv(records.VCARD, CALL="k2xyz", GRID=records.grid_int("FN31pr"),
+                        NOTE="local", FN="Operator")
+    doc = card(F.Chunk("r", ops=[("META", [(7, "private")]), ("VCARD", fields)]),
+               F.Chunk("D", ops=[("REPEAT", 2, 0, 0, 0,
+                                 [("TEXT", (1, 10), "Subject"), ("META", [(7, "nested")])])]))
+    doc.msg = {"subject": "  sUbJeCt ", "message": "Keep"}
+    if sender:
+        doc.msg["from"] = sender
+    if location:
+        doc.msg["loc"] = {"grid": location}
+    wire = F.encode(doc)
+    got = F.decode(encode_for_air(wire))
+    expected = records.kv(records.VCARD, CALL=None if sender == "K2XYZ" else "k2xyz",
+                          GRID=None if location == "FN31pr" else records.grid_int("FN31pr"), FN="Operator")
+    assert got[0].ops == [("VCARD", expected)]
+    assert got[1].ops[0][-1] == [("TEXT", (1, 10), "Subject")]
+    assert got.msg == {key: value for key, value in doc.msg.items() if key != "subject"}
+
+
+@pytest.mark.parametrize("record", [("HASH", 1, 0, bytes(32)), ("SIG", 1, "K2XYZ", bytes(32), bytes(64))])
+def test_signed_air_keeps_supplied_framing(record):
+    doc = card(F.Chunk("r", ops=[("META", [(7, "private" * 64)]), record]))
+    doc.msg = {"subject": "Carried"}
+    wire = F.encode(doc, file=True, compress="robust")
+    assert encode_for_air(wire) == wire
+
+
+def test_required_cleanup_can_produce_a_larger_air_snapshot():
+    doc = card(F.Chunk("r", ops=[("VCARD", records.kv(records.VCARD, NOTE="private"))]),
+               F.Chunk("D", ops=[("MOVE", (1, 10))] * 128))
+    doc.msg = {"subject": "Not drawn"}
+    receipt = F.encode(doc, compress="robust")
+    air = encode_for_air(receipt)
+    assert len(air) > len(receipt)
+    got = F.decode(air)
+    assert not hasattr(got, "msg")
+    assert [ch.type for ch in got] == ["D"]
+    assert got[0].ops == doc[1].ops
+
+
+def test_air_cleanup_preserves_bound_template_fields_and_drawn_subject():
+    template = F.Chunk("T", tid=1, w=32, h=32, ops=[
+        ("META", [(7, "local")]), ("TEXT", (1, 10), "Field report")])
+    fill = F.Chunk("F", tid=1, tcrc=F.template_crc(template))
+    doc = card(template, fill)
+    doc.msg = {"subject": " FIELD   report "}
+    got = F.decode(encode_for_air(F.encode(doc)))
+    assert not hasattr(got, "msg")
+    assert got[0].ops == [("TEXT", (1, 10), "Field report")]
+    assert got[1].tcrc == got[0].received_tcrc

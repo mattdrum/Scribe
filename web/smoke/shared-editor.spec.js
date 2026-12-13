@@ -160,7 +160,7 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
       await open(page, received, "Form binding.sbrd");
       expect(await saved(page)).toEqual(received);
       if (!bundled) {
-        expect(await saved(page, "#export")).toEqual(received);
+        expect(await saved(page, "#export")).toEqual(Buffer.concat([fileMagic, received]));
         expect(await saved(page, "#save-new")).toEqual(received);
       } else {
         // Capture the File handed to the OS, without launching a real share.
@@ -180,7 +180,7 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
         await page.locator("#share").click();
         await expect
           .poll(() => page.evaluate(() => window.sharedReceipt))
-          .toEqual([...received]);
+          .toEqual([...fileMagic, ...received]);
       }
       await open(page, signed, "W1QTH.sbrd");
       expect(frame(signed).verified).toBe(true);

@@ -1,3 +1,4 @@
+import { expectAirSize } from "./air-size.mjs";
 import { pickLook } from "./picker-helper.mjs";
 import {test, expect} from "@playwright/test";
 import { openAdvanced } from "./tool-helper.mjs";
@@ -8,7 +9,8 @@ test.use({serviceWorkers: "block"});
 async function visit(page, width, height) {
   await page.setViewportSize({width, height});
   await page.goto("/");
-  await expect(page.locator("#bytes")).toHaveText(hero.length + " bytes");
+  await expect(page.locator("#name")).toHaveText("QSL card");
+  await expectAirSize(page);
 }
 async function saved(page) {
   const event = page.waitForEvent("download");

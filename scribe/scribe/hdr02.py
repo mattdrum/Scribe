@@ -417,7 +417,6 @@ def write_header(w, doc, canvas, nocrc):
         ops = canvas.get("ops", [])
         if not isinstance(ops, list):
             raise ValueError("invalid canvas palette")
-<<<<<<< HEAD
         supplied = _uint(canvas.get("npal", 0), 64, "invalid npal")
         if "ops" not in canvas and supplied:
             raise ValueError("canvas palette count mismatch")
@@ -425,13 +424,6 @@ def write_header(w, doc, canvas, nocrc):
         count = F._encode_list02(ops, palette, F.Pen())
         w.u(count)
         w.raw(palette.b)
-=======
-        # The emitted count is the number of retained ops: a decoded skippable
-        # palette op is dropped, so the received wire count may be larger.
-        n = len(ops)
-        w.u(n)
-        F.encode_ops(ops, w)
->>>>>>> feat/v02-slice2-tables
     if byte & MSG:
         data = encode_message(doc.msg)
         w.u(len(data))

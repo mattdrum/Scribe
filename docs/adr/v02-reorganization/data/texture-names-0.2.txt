@@ -1,0 +1,142 @@
+# SCRIBE texture library: slug list (DRAFT, 2026-12-07)
+# For the 3D model catalog and the object-library design record: use these slugs.
+# One registry. The id is the ADR 0017 TEXTURE preset id (op 0x26 in the 0.2 full re-sort map,
+# data/opcode-map-0.2.csv). ADR 0017 already assigns 1-100. This draft assigns 101-127, which
+# ADR 0017 marks "reserved core", so every id here fits in 1 byte.
+# Slugs are never renamed or reused. An alias is another name for the same id.
+# Columns: id  slug  category  lite16  status  description
+#   lite16 = L  -> in the proposed Lite subset of 16
+#   status = adr0017 (already in ADR 0017) | new (proposed here)
+
+# --- geometric tilings (built-in, fg/bg colours, adjustable size, angle, line width) ---
+63   tile-honeycomb      tiling    L  adr0017  honeycomb cell outlines (alias: honeycomb)
+101  tile-checker        tiling    L  new      checkerboard of filled squares
+14   tile-brick          tiling    L  adr0017  running-bond brick (alias: brick-running)
+102  tile-triangle       tiling       new      equilateral-triangle grid
+103  tile-square-grid    tiling    L  new      square grid lines (id 23 tile-square is grout tiles, kept separate)
+104  tile-wave           tiling       new      parallel sine waves
+105  tile-zigzag         tiling       new      parallel zigzag lines
+96   tile-scales         tiling       adr0017  overlapping fish-scale arcs (alias: scales)
+106  tile-diamond        tiling       new      diamond (rhombus) grid
+107  tile-basketweave    tiling       new      basket-weave blocks
+
+# --- map and terrain (USGS topographic conventions, public domain) ---
+53   map-woods           map       L  adr0017  woodland (alias: forest)
+108  map-scrub           map          new      shrubland
+94   map-orchard         map          adr0017  orchard, regular rows of small tree symbols (alias: orchard)
+109  map-vineyard        map          new      vineyard, parallel rows of dots or ticks
+52   map-marsh           map       L  adr0017  marsh or swamp, blue tufts (alias: marsh)
+110  map-mangrove        map          new      mangrove
+111  map-inundation      map          new      land subject to inundation
+27   map-sand            map       L  adr0017  sand or mud, fine stipple (alias: sand)
+112  map-mud             map          new      mud flat, horizontal dashed lines
+26   map-gravel          map          adr0017  gravel, small irregular stones (alias: gravel)
+30   map-rock            map          adr0017  exposed rock (alias: rock)
+76   map-dunes           map          adr0017  sand dunes, wind ripples (alias: dunes)
+75   map-cracked-earth   map          adr0017  dry cracked earth (alias: cracked-earth)
+43   map-grass           map          adr0017  grassland (alias: grass)
+113  map-cropland        map          new      cropland, parallel furrows
+114  map-water           map       L  new      open water, blue horizontal wave lines
+32   map-glacier         map          adr0017  glacier and permanent snowfield (alias: ice)
+54   map-urban           map       L  adr0017  built-up area (alias: urban)
+55   map-contours        map          adr0017  contour-style lines (alias: contours)
+
+# --- search-and-rescue sector shading (common practice; no single standard) ---
+115  sar-unsearched      sar          new      open, outline only
+116  sar-assigned        sar          new      single diagonal hatch (/)
+117  sar-searched        sar       L  new      diagonal crosshatch (x)
+118  sar-cleared         sar          new      dense horizontal lines
+58   stipple             map       L  adr0017  seeded random stipple; SAR POA: dense amount = high, sparse = low
+
+# --- drafting section lining (ANSI Y14.2M-1979 Table 3 and ISO 128-50 conventions) ---
+60   section-general     section   L  adr0017  cast and malleable iron, general use for all materials: 45 deg lines
+88   section-steel       section   L  adr0017  steel: paired 45 deg lines
+89   section-brass       section      adr0017  bronze, brass, copper and compositions (alias: section-bronze)
+119  section-aluminum    section      new      magnesium, aluminum and aluminum alloys
+120  section-white-metal section      new      white metal, zinc, lead, babbitt and alloys
+93   section-concrete    section   L  adr0017  concrete: stipple with small triangles
+121  section-masonry     section      new      brick and masonry in section
+92   section-earth       section   L  adr0017  earth
+91   section-insulation  section      adr0017  thermal / batt insulation, loops
+122  section-wood-across section      new      wood across grain, growth rings
+123  section-wood-along  section      new      wood with grain, wavy lines
+124  section-glass       section      new      marble, slate, glass, porcelain
+125  section-liquid      section      new      water and other liquids, horizontal wavy lines
+90   section-rubber      section      adr0017  rubber, plastic, electrical insulation
+126  section-cork        section      new      cork, felt, fabric, leather, fibre
+127  section-windings    section      new      electric windings, electromagnets, resistance
+
+# --- existing hatch and gradient tools (not library rows) ---
+57   crosshatch          hatch     L  adr0017  two crossing line sets (alias)
+
+# NOTES
+# section-steel (88) is in ADR 0017's extended tier; this draft proposes the core tier (tier flag only).
+# stipple (58) uses the TEXTURE seed field (ADR 0017 bit 0), so every renderer draws the same dots.
+# Dropped for lack of 1-byte ids (can use 128+ at 2 B later): houndstooth, lava, tailings,
+#   intermittent water, salt pans, sar-searched-twice, sar-restricted, sound insulation,
+#   section rock, section sand, titanium.
+
+# --- Lite subset (16) ---
+# tilings:  tile-honeycomb 63, tile-checker 101, tile-brick 14, tile-square-grid 103
+# map:      map-woods 53, map-marsh 52, map-sand 27, map-water 114, map-urban 54
+# sar:      sar-searched 117
+# section:  section-general 60, section-steel 88, section-concrete 93, section-earth 92
+# other:    stipple 58, crosshatch 57
+
+# --- 3D material textures used by the 3D model catalog (import3d/catalog/catalog.json, face-group defaults) ---
+# Added 2026-12-07 after the catalog steering note. Every texture value the catalog uses is an ADR 0017 preset,
+# so each is listed here under its ADR 0017 id. No new ids were needed; 101-127 stay as assigned above.
+# Columns: id  slug  category  lite16  status  catalog-uses  description
+6    bark                 material        adr0017                uses=15   tree bark
+44   leaves               material        adr0017                uses=10   leaf canopy
+84   pine-needles         material        adr0017                uses=5    pine needles
+1    oak                  material        adr0017                uses=52   oak wood
+3    walnut               material        adr0017                uses=6    walnut wood
+5    end-grain            material        adr0017                uses=1    end grain of wood
+67   plank-floor          material        adr0017                uses=6    plank floor
+11   galvanized           material        adr0017                uses=62   galvanized steel
+7    brushed              material        adr0017                uses=77   brushed metal
+8    polished             material        adr0017                uses=8    polished metal
+39   mesh                 material        adr0017                uses=5    wire mesh
+47   chain-link           material        adr0017                uses=1    chain-link fence
+86   safety-stripes       material        adr0017                uses=1    yellow/black safety stripes
+22   concrete             material        adr0017                uses=12   concrete surface (not the section hatch section-concrete 93)
+19   slate                material        adr0017                uses=20   slate
+25   stucco               material        adr0017                uses=19   stucco
+72   limestone-block      material        adr0017                uses=1    limestone blocks
+30   rock                 material        adr0017                uses=12   alias of map-rock (ADR 0017 rock)
+33   weave-plain          material        adr0017                uses=33   plain weave fabric
+37   burlap               material        adr0017                uses=6    burlap
+87   rubber-mat           material        adr0017                uses=22   rubber mat
+38   carbon-fiber         material        adr0017                uses=3    carbon fibre weave
+99   leather              material        adr0017                uses=1    leather
+31   snow                 material        adr0017                uses=4    snow
+27   sand                 material        adr0017                uses=3    alias of map-sand
+43   grass                material        adr0017                uses=4    alias of map-grass
+32   ice                  material        adr0017                uses=1    alias of map-glacier
+40   water-ripple         material        adr0017                uses=4    water ripples
+62   clouds               material        adr0017                uses=7    clouds
+43   map-grass            map             listed above           uses=1    grassland (already listed above)
+124  section-glass        section         new, listed above      uses=71   glass in section (already listed above)
+89   section-brass        section         adr0017, listed above  uses=1    brass in section (already listed above)
+127  section-windings     section         new, listed above      uses=1    windings in section (already listed above)
+
+# --- plain colour names used by the catalog as face-group defaults (NOT textures) ---
+# These are colour references, resolved to a COLOR paint slot (or a standard palette entry), not to a TEXTURE id.
+-    silver               colour                 uses=183
+-    black                colour                 uses=140
+-    white                colour                 uses=136
+-    red                  colour                 uses=83
+-    gray                 colour                 uses=69
+-    navy                 colour                 uses=55
+-    yellow               colour                 uses=31
+-    aqua                 colour                 uses=13
+-    green                colour                 uses=10
+-    blue                 colour                 uses=6
+-    maroon               colour                 uses=4
+-    olive                colour                 uses=3
+-    lime                 colour                 uses=1
+-    teal                 colour                 uses=1
+
+# Catalog check (2026-12-07): catalog.json has 47 distinct face-group default values: 33 texture slugs (all
+# resolve to a TEXTURE id in this file) and 14 plain colour names. No catalog value is left unresolved.

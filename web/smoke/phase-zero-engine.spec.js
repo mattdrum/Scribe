@@ -146,3 +146,35 @@ test("the grammar-2 canvas palette defines document colours", () => {
       "assert.equal(resolvePaint(q, 17).hex, '#0b1d51');",
   ], { cwd: root });
 });
+
+test("adding a canvas colour to a grammar-2 card passes readback", () => {
+  execFileSync(process.execPath, [
+    "--input-type=module",
+    "-e",
+    "import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';" +
+      "import { DocumentSession } from './app/web/document-session.mjs';" +
+      "import { codecs } from './docs/editor/audit-scripts/codecs.mjs';" +
+      "const c = codecs.App;" +
+      "const s = new DocumentSession(c, readFileSync('samples/gallery/qsl_card/qsl_card.sbrd'));" +
+      "const draft = structuredClone(s.model);" +
+      "draft.canvas.ops.push(['COLOR', 60, 1, 2, 3]);" +
+      "s.update(draft, { confirmEdit: () => true });" +
+      "assert.deepEqual(s.model.canvas.ops.at(-1), ['COLOR', 60, 1, 2, 3]);",
+  ], { cwd: root });
+});
+
+test("a grammar-2 receipt with skipped unknown ops is not editable", () => {
+  execFileSync(process.execPath, [
+    "--input-type=module",
+    "-e",
+    "import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';" +
+      "import { codecs } from './docs/editor/audit-scripts/codecs.mjs';" +
+      "const c = codecs.App;" +
+      "const q = c.decode(readFileSync('samples/gallery/qsl_card/qsl_card.sbrd'));" +
+      "const b = Buffer.from(c.encode({ ...q, nocrc: true, canvas: { ...q.canvas, npal: 0, ops: [] }, chunks: [{ type: 'D', pass: 0, ops: [['RECT', [0, 0], 10, 10]] }] }));" +
+      "const m = Buffer.concat([b.subarray(0, 40), Buffer.from([b[40] + 3]), b.subarray(41), Buffer.from('b0017b', 'hex')]);" +
+      "assert.match(JSON.stringify(c.decode(m).warnings), /Skipped 1 unknown/);" +
+      "assert.equal(c.complete(b), true);" +
+      "assert.equal(c.complete(m), false);",
+  ], { cwd: root });
+});

@@ -43,7 +43,10 @@ function content(doc) {
   // receipt is written back raw by the 0.2 encoder.
   const chunks = doc.chunks.map?.(({ cmode, dict_version, ...rest }) => rest) ?? doc.chunks;
   return [doc.form, doc.version, doc.caps, doc.libset, doc.libs, chunks,
-    doc.grammar ?? null, doc.canvas ?? null, doc.msg ?? null, doc.nocrc ?? null];
+    doc.grammar ?? null,
+    // npal counts the palette ops on the wire; the encoder recalculates it.
+    doc.canvas ? (({ npal, ...rest }) => rest)(doc.canvas) : doc.canvas ?? null,
+    doc.msg ?? null, doc.nocrc ?? null];
 }
 
 function header(doc) {

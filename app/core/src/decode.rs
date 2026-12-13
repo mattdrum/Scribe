@@ -1634,6 +1634,10 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
         }
     }
     editor_framed &= !r.more() && undec.is_empty();
+    // A grammar-2 edit re-encodes the whole document, which would drop skipped unknown ops.
+    if v02 && skipped_ops.count != 0 {
+        editor_framed = false;
+    }
     complete_parse &= !r.more() && unknown == 0 && optional == 0 && skipped_ops.count == 0;
     if skipped_ops.count != 0 {
         let mut codes = skipped_ops.sample.iter().map(|c| format!("0x{c:02x}")).collect::<Vec<_>>().join(", ");

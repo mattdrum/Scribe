@@ -1,7 +1,7 @@
 //! Stream framing shared by the decoder and receipt scanners. The message
 //! block is bounded separately, so a bad entry cannot consume a chunk.
 use crate::decode::{read_ops, SkippedOps, MAX_TABLE_WORK};
-use crate::encode::{parse_hex, write_ops, W};
+use crate::encode::{parse_hex, write_palette, W};
 use crate::read::{crc16, hex_encode, ReadError, R};
 use serde_json::{json, Map, Value};
 
@@ -560,18 +560,7 @@ pub(crate) fn write_header(
         for k in ["w", "h", "bg"] {
             w.u(c[k].as_u64().ok_or("invalid canvas")?);
         }
-        let ops = c
-            .get("ops")
-            .map(|v| v.as_array().ok_or("invalid canvas palette"))
-            .transpose()?;
-        // The emitted count is the number of retained ops: a decoded skippable
-        // palette op is dropped, so the received wire count may be larger.
-        if let Some(count) = c.get("npal") {
-            count.as_u64().ok_or("invalid npal")?;
-        }
-        let n = ops.map_or(0, Vec::len) as u64;
-        w.u(n);
-        if ops.is_some() { write_ops(w, c)?; }
+        write_palette(w, c)?;
     }
     if let Some(msg) = msg {
         let entries = encode_message(msg)?;

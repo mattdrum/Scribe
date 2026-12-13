@@ -3,7 +3,7 @@
 //! SCRIBE encoder. Field layout follows `scribe/scribe/format.py` so a decoded
 //! document re-encodes to the same bytes as the Python reference.
 
-use crate::decode::{known_code, EditorReader, Pen};
+use crate::decode::{code_of, EditorReader, Pen};
 use crate::read::{crc16, R};
 use crate::{hdr02, stx, v02_tables, v02_tables_ext};
 use serde_json::{json, Value};
@@ -61,18 +61,29 @@ fn with_authoring_json_at_limit<const N: usize, T>(
     use_values(values)
 }
 
+/// Optional shorter spellings for grammar 2. Both are enabled by default.
+#[derive(Clone, Copy, Debug)]
+pub struct EncoderOptions {
+    pub fusion: bool,
+    pub classes: bool,
+}
+
+impl Default for EncoderOptions {
+    fn default() -> Self { Self { fusion: true, classes: true } }
+}
+
 pub(crate) struct W {
     pub(crate) b: Vec<u8>,
     metered: bool,
-    v02: bool,
+    options: Option<EncoderOptions>,
 }
 
 impl W {
     pub(crate) fn new() -> Self {
-        Self { b: Vec::new(), metered: crate::fuel::authoring(), v02: false }
+        Self { b: Vec::new(), metered: crate::fuel::authoring(), options: None }
     }
-    fn metered() -> Self { Self::for_ops(false) }
-    fn for_ops(v02: bool) -> Self { Self { b: Vec::new(), metered: true, v02 } }
+    fn metered() -> Self { Self::for_ops(None) }
+    fn for_ops(options: Option<EncoderOptions>) -> Self { Self { b: Vec::new(), metered: true, options } }
     fn charge(&self, units: usize) -> bool { !self.metered || crate::fuel::charge(units) }
     fn admit_write(&self, bytes: usize) -> bool {
         if self.metered && self.b.len().saturating_add(bytes) > crate::fuel::MAX_INPUT_BYTES {
@@ -126,7 +137,7 @@ pub(crate) fn zz(v: i64) -> u64 {
     u64::from_ne_bytes(((v << 1) ^ (v >> 63)).to_ne_bytes())
 }
 
-fn pack_delta_nibbles(a: i64, b: i64) -> u8 {
+pub(crate) fn pack_delta_nibbles(a: i64, b: i64) -> u8 {
     let nibble = |v| u8::try_from(v & 0xf).expect("masked four-bit delta");
     nibble(a) << 4 | nibble(b)
 }
@@ -488,7 +499,7 @@ fn enc_one(w: &mut W, pen: &mut Pen, f: &str, a: &Value) -> Result<(), String> {
         }
         "TBL" => enc_table(w, a)?,
         "ops" => {
-            let mut iw = W::for_ops(w.v02);
+            let mut iw = W::for_ops(w.options);
             let mut ip = Pen { x: 0, y: 0, shift: 0 };
             enc_ops(&mut iw, &mut ip, a)?;
             w.u(iw.b.len() as u64);
@@ -876,7 +887,11 @@ fn enc_codec(w: &mut W, name: &str, args: &[Value]) -> Result<(), String> {
     match name {
         "SCHEM" => {
             let b = hex_bytes(args.get(0).ok_or("missing encoding operand")?)?;
-            w.raw(&b);
+            if w.options.is_some() {
+                crate::schem::encode_v2(&b, w).map_err(|e| format!("invalid schematic body: {e}"))?;
+            } else {
+                w.raw(&b);
+            }
         }
         "WPT" => enc_wpt(w, args)?,
         "ROUTE" => enc_route(w, args)?,
@@ -903,21 +918,10 @@ fn enc_codec(w: &mut W, name: &str, args: &[Value]) -> Result<(), String> {
     Ok(())
 }
 
-fn code_of(name: &str) -> Option<(u8, &'static [&'static str])> {
-    for c in 0..=255u8 {
-        if let Some((n, f)) = known_code(c) {
-            if n == name {
-                return Some((c, f));
-            }
-        }
-    }
-    None
-}
-
 impl W {
     fn code_of(&self, name: &str) -> Option<(u8, &'static [&'static str])> {
         let (alpha_code, fields) = code_of(name)?;
-        let code = if self.v02 {
+        let code = if self.options.is_some() {
             u8::try_from(*v02_tables::V02_OF_ALPHA.get(usize::from(alpha_code))?).ok()?
         } else {
             alpha_code
@@ -926,11 +930,122 @@ impl W {
     }
 }
 
-fn enc_ops(w: &mut W, pen: &mut Pen, ops: &Value) -> Result<(), String> {
-    let ops = ops.as_array().ok_or("ops")?;
-    for op in ops {
-        enc_op(w, pen, op)?;
+fn op_name(op: &Value) -> Option<&str> { op.get(0)?.as_str() }
+
+fn global_operand(global: u64, page: u64) -> (u8, u64) {
+    // Encoder pages come exclusively from global / 128.
+    match global.checked_sub(page << 7) {
+        Some(local) => (v02_tables_ext::USE, local),
+        None => (v02_tables_ext::USEG, global),
     }
+}
+
+fn uleb_len(v: u64) -> usize {
+    let bits = u64::BITS.saturating_sub(v.leading_zeros()).max(1);
+    usize::try_from(bits.div_ceil(7)).expect("at most ten bytes")
+}
+
+/// Cheapest page for each successive USE. For a given destination all
+/// switches have the same cost, so only the cheapest prior state competes
+/// with staying put. Record one switch decision per cell and one source per row.
+fn class_pages<'a>(ops: impl Iterator<Item = &'a Value>) -> Result<Vec<u64>, String> {
+    let mut globals = Vec::new();
+    let mut pages = std::collections::BTreeSet::from([0]);
+    for op in ops.filter(|op| op_name(op) == Some("USE")) {
+        let g = v02_tables_ext::global_use_id(u_of(op.get(1).ok_or("missing USE id")?)?);
+        pages.insert(g >> 7);
+        globals.push(g);
+    }
+    if pages.len() == 1 { return Ok(Vec::new()); }
+    let pages: Vec<_> = pages.into_iter().collect();
+    let cells = globals.len().saturating_mul(pages.len());
+    check_encoder_work(cells)?;
+    let mut costs = vec![usize::MAX; pages.len()];
+    *costs.first_mut().ok_or("missing page zero")? = 0;
+    let mut switches = Vec::with_capacity(cells);
+    let mut sources = Vec::with_capacity(globals.len());
+    let mut cheapest = 0;
+    for &g in &globals {
+        sources.push(cheapest);
+        let prior = *costs.get(cheapest).ok_or("missing predecessor")?;
+        let mut lowest_cost = usize::MAX;
+        for (index, (&page, cost)) in pages.iter().zip(&mut costs).enumerate() {
+            let switched = prior.saturating_add(1).saturating_add(uleb_len(page));
+            switches.push(switched < *cost);
+            let (_, operand) = global_operand(g, page);
+            *cost = switched.min(*cost).saturating_add(uleb_len(operand));
+            if *cost < lowest_cost {
+                cheapest = index;
+                lowest_cost = *cost;
+            }
+        }
+    }
+    for ((page, row), source) in globals.iter_mut().rev()
+        .zip(switches.rchunks_exact(pages.len())).zip(sources.into_iter().rev())
+    {
+        *page = *pages.get(cheapest).ok_or("missing class page")?;
+        if *row.get(cheapest).ok_or("missing class decision")? { cheapest = source; }
+    }
+    Ok(globals)
+}
+
+fn fusion(ops: &[Value]) -> Option<(u8, usize)> {
+    for len in [3, 2] {
+        if let Some(prefix) = ops.get(..len) {
+            for &(code, names) in &v02_tables::FUSED {
+                if names.len() == len && prefix.iter().zip(names).all(|(op, &name)| op_name(op) == Some(name)) {
+                    return Some((code, len));
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Encode one independent op list and return its top-level wire opcode count.
+fn enc_list(
+    w: &mut W, pen: &mut Pen, mut ops: &[Value], mut sizes: Option<&mut Vec<u32>>,
+) -> Result<u64, String> {
+    let pages = if w.options.is_some_and(|o| o.classes) {
+        class_pages(ops.iter())?
+    } else { Vec::new() };
+    let mut plan = pages.into_iter();
+    let mut page = 0;
+    let mut count = 0u64;
+    while let Some(first) = ops.first() {
+        let mut start = w.b.len();
+        if op_name(first) == Some("USE") {
+            if let Some(next) = plan.next().filter(|next| *next != page) {
+                w.u8(v02_tables_ext::CLASS);
+                w.u(next);
+                page = next;
+                count = count.saturating_add(1);
+            }
+        }
+        let fused = w.options.filter(|o| o.fusion).and_then(|_| fusion(ops));
+        let len = if let Some((code, len)) = fused {
+            w.u8(code);
+            len
+        } else { 1 };
+        let (group, rest) = ops.split_at_checked(len).ok_or("short fused group")?;
+        for op in group {
+            enc_base(w, pen, op, fused.is_none(), page)?;
+            if let Some(sizes) = sizes.as_deref_mut() {
+                check_encoder_work(1)?;
+                let size = w.b.len().saturating_sub(start);
+                sizes.push(u32::try_from(size).map_err(|_| "command size exceeds u32")?);
+                w.b.clear();
+                start = 0;
+            }
+        }
+        count = count.saturating_add(1);
+        ops = rest;
+    }
+    Ok(count)
+}
+
+fn enc_ops(w: &mut W, pen: &mut Pen, ops: &Value) -> Result<(), String> {
+    enc_list(w, pen, ops.as_array().ok_or("ops")?, None)?;
     Ok(())
 }
 
@@ -943,25 +1058,29 @@ pub fn command_sizes(ops: &Value) -> Result<Vec<u32>, String> {
 pub fn command_sizes_for_grammar(ops: &Value, grammar: u8) -> Result<Vec<u32>, String> {
     let _author = crate::fuel::AuthorScope::enter();
     admit_author_value(ops)?;
-    let mut w = W::for_ops(grammar == hdr02::GRAMMAR);
-    let mut pen = Pen { x: 0, y: 0, shift: 0 };
-    ops.as_array().ok_or("ops")?.iter().map(|op| {
-        w.b.clear();
-        enc_op(&mut w, &mut pen, op)?;
-        check_encoder_work(1)?;
-        u32::try_from(w.b.len()).map_err(|_| "command size exceeds u32".into())
-    }).collect()
+    let mut w = W::for_ops((grammar == hdr02::GRAMMAR).then(EncoderOptions::default));
+    let mut sizes = Vec::new();
+    enc_list(&mut w, &mut Pen::new(), ops.as_array().ok_or("ops")?, Some(&mut sizes))?;
+    Ok(sizes)
 }
 
 fn enc_op(w: &mut W, pen: &mut Pen, op: &Value) -> Result<(), String> {
+    enc_base(w, pen, op, true, 0)
+}
+
+fn enc_base(w: &mut W, pen: &mut Pen, op: &Value, write_code: bool, page: u64) -> Result<(), String> {
     let op = op.as_array().ok_or("op")?;
-    let name = op.get(0).ok_or("missing encoding operand")?.as_str().ok_or("op name")?;
-    check_encoder_work(32)?; // Bounded opcode table scan.
+    let name = op.first().ok_or("missing encoding operand")?.as_str().ok_or("op name")?;
+    check_encoder_work(32)?; // Per-base-op authoring budget, including fused entries.
     let (code, fields) = w.code_of(name).ok_or_else(|| format!("unknown op {name}"))?;
-    w.u8(code);
+    let symbol = if w.options.is_some() && name == "USE" {
+        let g = v02_tables_ext::global_use_id(u_of(op.get(1).ok_or("missing USE id")?)?);
+        Some(global_operand(g, page))
+    } else { None };
+    if write_code { w.u8(symbol.map_or(code, |(c, _)| c)); }
     let args = op.get(1..).ok_or("missing op arguments")?;
     if fields == ["!"] {
-        let mut sub = W::for_ops(w.v02);
+        let mut sub = W::for_ops(w.options);
         enc_codec(&mut sub, name, args)?;
         w.u(sub.b.len() as u64);
         w.raw(&sub.b);
@@ -971,8 +1090,8 @@ fn enc_op(w: &mut W, pen: &mut Pen, op: &Value) -> Result<(), String> {
         return Err(format!("{name} short"));
     }
     for (index, (f, a)) in fields.iter().zip(args.iter()).enumerate() {
-        if w.v02 && name == "USE" && index == 0 {
-            w.u(v02_tables_ext::global_use_id(u_of(a)?));
+        if let Some((_, operand)) = symbol.filter(|_| index == 0) {
+            w.u(operand);
         } else if *f == "str" && a.as_object().and_then(|o| o.get("$raw")).is_some() {
             let s = a["$raw"].as_str().unwrap_or("");
             let d = s.as_bytes();
@@ -988,17 +1107,30 @@ fn enc_op(w: &mut W, pen: &mut Pen, op: &Value) -> Result<(), String> {
     Ok(())
 }
 
-pub(crate) fn write_ops(w: &mut W, c: &Value) -> Result<(), String> {
+pub(crate) fn write_palette(w: &mut W, canvas: &Value) -> Result<(), String> {
+    let ops = canvas.get("ops").map(|v| v.as_array().ok_or("invalid canvas palette")).transpose()?;
+    let supplied = canvas.get("npal").map(|v| v.as_u64().ok_or("invalid npal")).transpose()?;
+    if ops.is_none() && supplied.unwrap_or(0) != 0 {
+        return Err("canvas palette count mismatch".into());
+    }
+    let mut palette = W::for_ops(w.options);
+    let count = enc_list(&mut palette, &mut Pen::new(), ops.map(Vec::as_slice).unwrap_or_default(), None)?;
+    w.u(count);
+    w.raw(&palette.b);
+    Ok(())
+}
+
+fn write_ops(w: &mut W, c: &Value) -> Result<(), String> {
     enc_ops(w, &mut Pen::new(), &c["ops"])
 }
 
 fn chunk_payload(c: &Value) -> Result<Vec<u8>, String> {
-    chunk_payload_for_grammar(c, false)
+    chunk_payload_for_grammar(c, None)
 }
 
-fn chunk_payload_for_grammar(c: &Value, v02: bool) -> Result<Vec<u8>, String> {
+fn chunk_payload_for_grammar(c: &Value, options: Option<EncoderOptions>) -> Result<Vec<u8>, String> {
     let typ = c["type"].as_str().unwrap_or("");
-    let mut w = W::for_ops(v02);
+    let mut w = W::for_ops(options);
     match typ {
         "H" => {
             w.u(u_of(&c["w"])?);
@@ -1052,9 +1184,9 @@ fn chunk_payload_for_grammar(c: &Value, v02: bool) -> Result<Vec<u8>, String> {
 }
 
 /// Write a logical D as either a pass-zero D or a later L.
-fn drawing02(chunk: &Value) -> Result<(u8, Vec<u8>), String> {
+fn drawing02(chunk: &Value, options: EncoderOptions) -> Result<(u8, Vec<u8>), String> {
     let pass = byte_of(&chunk["pass"])?;
-    let mut drawing = W::for_ops(true);
+    let mut drawing = W::for_ops(Some(options));
     let letter = if pass == 0 {
         b'D'
     } else {
@@ -1107,10 +1239,15 @@ pub(crate) fn write_libset(w: &mut W, doc: &Value, libset: u64) -> Result<(), St
 
 /// Encode a decoded document JSON object to file-form `.sbrd` bytes.
 pub fn encode_doc(doc: &Value) -> Result<Vec<u8>, String> {
+    encode_doc_with_options(doc, EncoderOptions::default())
+}
+
+/// Encode with independent fusion and CLASS choices for grammar-2 op lists.
+pub fn encode_doc_with_options(doc: &Value, options: EncoderOptions) -> Result<Vec<u8>, String> {
     let _author = crate::fuel::AuthorScope::enter();
     admit_author_value(doc)?;
     v02_tables_ext::take_use_alias();
-    let out = encode_doc_in_scope(doc);
+    let out = encode_document(doc, options);
     if v02_tables_ext::take_use_alias() && doc["grammar"] == 2 {
         return Err("USE id cannot be represented in grammar 2 without aliasing another symbol".into());
     }
@@ -1119,8 +1256,12 @@ pub fn encode_doc(doc: &Value) -> Result<Vec<u8>, String> {
 
 /// Serialize already-admitted, bounded expansion data using the caller's ledger.
 pub(crate) fn encode_doc_in_scope(doc: &Value) -> Result<Vec<u8>, String> {
+    encode_document(doc, EncoderOptions::default())
+}
+
+fn encode_document(doc: &Value, options: EncoderOptions) -> Result<Vec<u8>, String> {
     let v02 = doc["grammar"] == hdr02::GRAMMAR;
-    let mut w = W::for_ops(v02);
+    let mut w = W::for_ops(v02.then_some(options));
     let form = doc["form"].as_str().unwrap_or("file");
     if form == "file" {
         w.raw(FILE_MAGIC);
@@ -1161,8 +1302,8 @@ pub(crate) fn encode_doc_in_scope(doc: &Value) -> Result<Vec<u8>, String> {
                         && t.get("tid").and_then(Value::as_u64) == tid
                         && t.get("received_tcrc").is_none()
                 }) {
-                    let alpha = u64::from(crc16(&chunk_payload_for_grammar(t, false)?));
-                    let new = u64::from(crc16(&chunk_payload_for_grammar(t, true)?));
+                    let alpha = u64::from(crc16(&chunk_payload_for_grammar(t, None)?));
+                    let new = u64::from(crc16(&chunk_payload_for_grammar(t, Some(options))?));
                     if c.get("tcrc").and_then(Value::as_u64) == Some(alpha) && new != alpha {
                         if let Some(slot) = c.get_mut("tcrc") {
                             *slot = json!(new);
@@ -1186,11 +1327,10 @@ pub(crate) fn encode_doc_in_scope(doc: &Value) -> Result<Vec<u8>, String> {
         if !v02 && cmode != 0 {
             return Err(format!("compressed chunk {typ} is not re-encoded (cmode {cmode})"));
         }
-        let (tb, payload) = if v02 && typ == "D" {
-            drawing02(c)?
-        } else {
-            if v02 && matches!(typ, "H" | "L") { return Err("invalid logical chunk for grammar 2".into()); }
-            (typ.as_bytes().first().copied().unwrap_or(b'?'), chunk_payload_for_grammar(c, v02)?)
+        let (tb, payload) = match (v02, typ) {
+            (true, "D") => drawing02(c, options)?,
+            (true, "H" | "L") => return Err("invalid logical chunk for grammar 2".into()),
+            _ => (typ.as_bytes().first().copied().unwrap_or(b'?'), chunk_payload_for_grammar(c, v02.then_some(options))?),
         };
         if typ == "T" {
             if let (Some(tid),Some(original)) = (c["tid"].as_u64(),c["tcrc"].as_u64()) {

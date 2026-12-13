@@ -63,3 +63,36 @@ pub(crate) const USE_LEGACY: [(u32, u32); 89] = [
     (550, 1560), (551, 1561), (552, 1562), (553, 3212), (554, 1563), (555, 1564),
     (556, 1565), (557, 3213), (558, 1550), (559, 1566), (560, 5130),
 ];
+
+/// Fused shortcuts 0xE0.. (D5): each expands to this fixed run of base ops, fields concatenated in order.
+pub(crate) const FUSED: [(u8, &[&str]); 12] = [
+    (0xE0, &["COLOR", "COLOR"]),
+    (0xE1, &["TCOLOR", "TEXT"]),
+    (0xE2, &["FILL", "STROKE"]),
+    (0xE3, &["FONT", "TSIZE"]),
+    (0xE4, &["TALIGN", "TCOLOR", "TEXT"]),
+    (0xE5, &["WIDTH", "FONT", "TSIZE"]),
+    (0xE6, &["FILL", "STROKE", "RECT"]),
+    (0xE7, &["WIDTH", "TSIZE"]),
+    (0xE8, &["P_MOVE", "P_LINE"]),
+    (0xE9, &["COLOR", "COLOR", "COLOR"]),
+    (0xEA, &["MOVE", "LINE"]),
+    (0xEB, &["FILL", "STROKE", "WIDTH"]),
+];
+/// SCHEM v2 (D7): wire index of each legacy schematic type (0..145); wire 0..30 are the hot types.
+pub(crate) const SCHEM_WIRE_OF_LEGACY: [u16; 145] = [
+    2, 1, 12, 4, 16, 19, 8, 45, 0, 9, 28, 46, 10, 11, 31, 47,
+    22, 32, 48, 36, 5, 49, 37, 50, 51, 52, 53, 54, 20, 55, 56, 7,
+    57, 21, 58, 59, 60, 61, 62, 63, 64, 65, 66, 13, 67, 68, 69, 70,
+    71, 72, 73, 74, 75, 76, 77, 78, 38, 79, 80, 81, 39, 82, 83, 84,
+    85, 86, 87, 26, 88, 89, 90, 29, 91, 92, 93, 94, 95, 96, 33, 97,
+    98, 99, 100, 101, 102, 15, 23, 103, 104, 105, 106, 107, 108, 109, 3, 40,
+    30, 6, 110, 111, 112, 113, 114, 27, 18, 115, 116, 117, 41, 118, 119, 120,
+    121, 122, 123, 25, 14, 42, 124, 125, 126, 127, 34, 43, 44, 128, 129, 24,
+    130, 131, 17, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144,
+    35,
+];
+/// Default value kind of each hot type (0 none, 1 number, 2 text, 3 number and text).
+pub(crate) const SCHEM_HOT_DVK: [u8; 31] = [0, 1, 1, 1, 3, 1, 2, 1, 2, 0, 2, 0, 1, 0, 2, 2, 2, 2, 0, 2, 1, 1, 0, 2, 2, 0, 2, 1, 1, 1, 2];
+/// Wire indices below this are assigned in the catalog (types without a legacy index have no art yet).
+pub(crate) const SCHEM_WIRE_ASSIGNED: u16 = 807;

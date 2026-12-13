@@ -995,48 +995,77 @@ pub(crate) fn read_ops(
     let _guard = NestGuard;
     let mut pen = Pen::new();
     let mut ops = Vec::new();
+    let mut reader = OpReader { version, page: 0, skipped, table_work, header_palette: count.is_some() };
     // Every wire op consumes at least one byte, including a skipped codec.
     for _ in 0..count.unwrap_or(end.saturating_sub(r.p)) {
         if r.p >= end {
             if count.is_some() { return Err(ReadError("read past end".into())); }
             break;
         }
-        if let Some(value) = decode_step(r, end, version, &mut pen, skipped, table_work, count.is_some())? {
-            ops.push(value);
-        }
+        reader.step(r, end, &mut pen, |op| ops.push(op))?;
     }
     Ok(ops)
 }
 
-fn decode_step(r: &mut R, end: usize, version: u8, pen: &mut Pen, skipped: &mut SkippedOps, table_work: &mut usize, header_palette: bool) -> Result<Option<Value>, ReadError> {
+type OpFields = &'static [&'static str];
+
+pub(crate) fn code_of(name: &str) -> Option<(u8, OpFields)> {
+    use std::{collections::HashMap, sync::LazyLock};
+    static BY_NAME: LazyLock<HashMap<&str, (u8, OpFields)>> = LazyLock::new(|| {
+        (0..=u8::MAX).filter_map(|code| {
+            known_code(code).map(|(name, fields)| (name, (code, fields)))
+        }).collect()
+    });
+    BY_NAME.get(name).copied()
+}
+
+struct OpReader<'a> {
+    header_palette: bool,
+    version: u8,
+    page: u64,
+    skipped: &'a mut SkippedOps,
+    table_work: &'a mut usize,
+}
+
+impl OpReader<'_> {
+    fn step(&mut self, r: &mut R, end: usize, pen: &mut Pen, mut emit: impl FnMut(Value)) -> Result<(), ReadError> {
         let code = r.u8()?;
-        let v02 = version == hdr02::GRAMMAR;
-        let alpha_code = if v02 {
-            v02_tables::ALPHA_OF_V02.get(usize::from(code)).and_then(|&c| u8::try_from(c).ok())
+        let v02 = self.version == hdr02::GRAMMAR;
+        let schema = if v02 {
+            if code == v02_tables_ext::CLASS {
+                self.page = r.u()?;
+                return Ok(());
+            }
+            if let Some((_, names)) = code.checked_sub(0xe0).and_then(|i| v02_tables::FUSED.get(usize::from(i))) {
+                // u8() charged the first opcode. Charge the rest as in the plain spelling.
+                if !fuel::charge(names.len().saturating_sub(1)) {
+                    return Err(ReadError(fuel::EXHAUSTED.into()));
+                }
+                for &name in *names {
+                    let (_, fields) = code_of(name).ok_or_else(|| ReadError("unknown fused base op".into()))?;
+                    emit(self.fields(r, pen, name, fields, self.page)?);
+                }
+                return Ok(());
+            }
+            let base = if code == v02_tables_ext::USEG { v02_tables_ext::USE } else { code };
+            v02_tables::ALPHA_OF_V02.get(usize::from(base)).and_then(|&c| u8::try_from(c).ok()).and_then(known_code)
         } else {
-            Some(code)
+            known_code(code)
         };
-        let Some((name, fields)) = alpha_code.and_then(known_code) else {
+        let Some((name, fields)) = schema else {
             let skippable = if v02 {
                 (v02_tables::SKIPPABLE_LO..=v02_tables::SKIPPABLE_HI).contains(&code)
             } else {
-                version > CORE_VERSION
+                self.version > CORE_VERSION
             };
             if skippable {
                 match r.size() {
-                    Ok(nn) if nn <= end.saturating_sub(r.p) => {
-                        let _ = r.raw(nn)?;
-                        skipped.push(code);
-                        return Ok(None);
-                    }
-                    // A header has no chunk boundary at which to resume decoding.
-                    _ if header_palette => return Err(ReadError("invalid palette op length".into())),
-                    _ => {
-                        r.p = end;
-                        skipped.push(code);
-                        return Ok(None);
-                    }
+                    Ok(nn) if nn <= end.saturating_sub(r.p) => { r.raw(nn)?; }
+                    _ if self.header_palette => return Err(ReadError("invalid palette op length".into())),
+                    _ => r.p = end,
                 }
+                self.skipped.push(code);
+                return Ok(());
             }
             return Err(ReadError(format!("{UNKNOWN_OPCODE} 0x{code:02x} at {} (reserved; stream invalid)", r.p.saturating_sub(1))));
         };
@@ -1046,27 +1075,38 @@ fn decode_step(r: &mut R, end: usize, version: u8, pen: &mut Pen, skipped: &mut 
                 return Err(ReadError("op length overruns its chunk".into()));
             }
             let body = r.raw(nlen)?;
-            match dec_codec(name, &mut R::new(body), table_work) {
-                Ok(args) => return Ok(Some(op(name,args))),
+            let args = if v02 && name == "SCHEM" {
+                let alpha = crate::schem::decode_v2(body, self.table_work)
+                    .map_err(|e| ReadError(format!("{SCHEM_ERR}: {e}")))?;
+                Ok(vec![hexv(&alpha)?])
+            } else {
+                dec_codec(name, &mut R::new(body), self.table_work)
+            };
+            match args {
+                Ok(args) => emit(op(name, args)),
                 Err(e) if local_payload_error(&e) => return Err(e),
-                Err(_) => {
-                    skipped.push(code);
-                    return Ok(None);
-                }
+                Err(_) => self.skipped.push(code),
             }
+        } else {
+            let page = if v02 && code == v02_tables_ext::USEG { 0 } else { self.page };
+            emit(self.fields(r, pen, name, fields, page)?);
         }
+        Ok(())
+    }
+
+    fn fields(&mut self, r: &mut R, pen: &mut Pen, name: &str, fields: OpFields, page: u64) -> Result<Value, ReadError> {
         let mut args = Vec::with_capacity(crate::read::cap(fields.len()));
         for (index, f) in fields.iter().enumerate() {
-            let arg = if v02 && name == "USE" && index == 0 {
-                {
-                    let wire = r.u()?;
-                    if v02_tables_ext::unknown_wire_use_aliases(wire) {
-                        return Err(ReadError(format!("USE id {wire} cannot be represented in the alpha IR without aliasing another symbol")));
-                    }
-                    Value::from(v02_tables_ext::alpha_use_id(wire))
+            let arg = if self.version == hdr02::GRAMMAR && name == "USE" && index == 0 {
+                let operand = r.u()?;
+                let global = page.checked_mul(128).and_then(|base| base.checked_add(operand))
+                    .ok_or_else(|| ReadError(ARITH_ERR.into()))?;
+                if v02_tables_ext::unknown_wire_use_aliases(global) {
+                    return Err(ReadError(format!("USE id {global} cannot be represented in the alpha IR without aliasing another symbol")));
                 }
+                Value::from(v02_tables_ext::alpha_use_id(global))
             } else {
-                field_one(r, pen, f, version, skipped, table_work)?
+                field_one(r, pen, f, self.version, self.skipped, self.table_work)?
             };
             args.push(arg);
         }
@@ -1080,7 +1120,8 @@ fn decode_step(r: &mut R, end: usize, version: u8, pen: &mut Pen, skipped: &mut 
                 pen.shift = u32::try_from(s).map_err(|_| ReadError(ARITH_ERR.into()))?;
             }
         }
-        Ok(Some(op(name, args)))
+        Ok(op(name, args))
+    }
 }
 
 /// Re-read a single operation under the new coordinate context before reusing its exact spelling.
@@ -1088,7 +1129,10 @@ pub(crate) struct EditorReader { skipped: SkippedOps, table: usize }
 impl EditorReader {
     pub fn new() -> Self { Self { skipped: SkippedOps::default(), table: MAX_TABLE_WORK } }
     pub fn next(&mut self, r: &mut R, pen: &mut Pen) -> Result<Option<Value>, String> {
-        decode_step(r,r.end,CORE_VERSION,pen,&mut self.skipped,&mut self.table,false).map_err(|e|e.0)
+        let mut value = None;
+        OpReader { header_palette: false, version: CORE_VERSION, page: 0, skipped: &mut self.skipped, table_work: &mut self.table }
+            .step(r, r.end, pen, |op| value = Some(op)).map_err(|e| e.0)?;
+        Ok(value)
     }
 }
 

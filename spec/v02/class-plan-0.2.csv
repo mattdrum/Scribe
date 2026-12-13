@@ -1,0 +1,17 @@
+class,class_id_(first_page),pages,first_global_id,last_global_id,symbols,tier_A,tier_B,tier_C,legacy_ids,spare_ids_in_window,note
+equip,1,6,128,895,371,119,149,103,3,397,"Equipment, packaging and vehicle marks"
+safety,7,5,896,1535,302,97,121,84,0,338,"ISO 7010, GHS and UN hazard marks"
+map,12,5,1536,2175,265,124,24,117,31,375,"USGS, recreation, geologic and cartographic points"
+naut,17,4,2176,2687,229,58,75,96,0,283,Nautical chart and semaphore
+test,21,4,2688,3199,196,79,53,64,0,316,Test equipment and bench tools
+ems,25,4,3200,3711,195,72,33,90,14,317,Emergency management and medical
+way,29,4,3712,4223,193,83,42,68,0,319,"Public information, transport and access"
+wx,33,4,4224,4735,171,60,75,36,5,341,WMO weather
+astro,37,3,4736,5119,132,59,3,70,1,252,Astronomy and astrophotography
+ham,40,3,5120,5503,131,75,21,35,11,253,"Ham station, antennas, operating"
+avia,43,3,5504,5887,115,36,30,49,0,269,Aeronautical charts
+tech,46,3,5888,6271,100,31,12,57,0,284,Welding and fluid power
+care,49,2,6272,6527,63,10,18,35,0,193,Recycling and laundry care
+rc,51,2,6528,6783,57,12,11,34,0,199,RC and models
+logo,53,2,6784,7039,54,7,33,14,0,202,Brand and organization logos (text fallback)
+elec,55,2,7040,7295,29,28,1,0,24,227,Schematic-adjacent pictorials and circuit bodies

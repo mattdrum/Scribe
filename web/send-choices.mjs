@@ -1,8 +1,9 @@
 import { FILE_MAGIC, hasFileMagic, prefixInputBytes, scanQrCamera } from "./receive-input.mjs";
 import { station } from "./station.mjs";
+import { formatBytes } from "./core.js";
 
 const $ = id => document.getElementById(id);
-const QR_LIMIT = 2953; // §17, version 40-L, one byte-mode segment.
+export const QR_LIMIT = 2953; // §17, version 40-L, one byte-mode segment.
 const tooLarge = "Too large for one QR code";
 
 export function bindSendChoices(send, getBytes) {
@@ -16,8 +17,10 @@ export function bindSendChoices(send, getBytes) {
   }
   function update() {
     const bytes = getBytes();
-    const oversized = bytes && bytes.length + (hasFileMagic(bytes) ? 0 : FILE_MAGIC.length) > QR_LIMIT;
+    const size = bytes ? bytes.length + (hasFileMagic(bytes) ? 0 : FILE_MAGIC.length) : 0;
+    const oversized = size > QR_LIMIT;
     items.qr.disabled = !bytes || oversized;
+    items.qr.textContent = oversized ? `QR: ${formatBytes(size, true)} of ${formatBytes(QR_LIMIT, true)} max` : "QR code";
     items.qr.dataset.disabledTitle = oversized ? tooLarge : "";
     items.file.disabled = toggle.disabled = !bytes;
     updateDefault();

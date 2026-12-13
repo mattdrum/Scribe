@@ -1070,7 +1070,14 @@ impl OpReader<'_> {
                 return Err(ReadError("op length overruns its chunk".into()));
             }
             let body = r.raw(nlen)?;
-            match dec_codec(name, &mut R::new(body), self.table_work) {
+            let args = if v02 && name == "SCHEM" {
+                let alpha = crate::schem::decode_v2(body, self.table_work)
+                    .map_err(|e| ReadError(format!("{SCHEM_ERR}: {e}")))?;
+                Ok(vec![hexv(&alpha)?])
+            } else {
+                dec_codec(name, &mut R::new(body), self.table_work)
+            };
+            match args {
                 Ok(args) => emit(op(name, args)),
                 Err(e) if local_payload_error(&e) => return Err(e),
                 Err(_) => self.skipped.push(code),

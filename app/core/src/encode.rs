@@ -137,7 +137,7 @@ pub(crate) fn zz(v: i64) -> u64 {
     u64::from_ne_bytes(((v << 1) ^ (v >> 63)).to_ne_bytes())
 }
 
-fn pack_delta_nibbles(a: i64, b: i64) -> u8 {
+pub(crate) fn pack_delta_nibbles(a: i64, b: i64) -> u8 {
     let nibble = |v| u8::try_from(v & 0xf).expect("masked four-bit delta");
     nibble(a) << 4 | nibble(b)
 }
@@ -887,7 +887,11 @@ fn enc_codec(w: &mut W, name: &str, args: &[Value]) -> Result<(), String> {
     match name {
         "SCHEM" => {
             let b = hex_bytes(args.get(0).ok_or("missing encoding operand")?)?;
-            w.raw(&b);
+            if w.options.is_some() {
+                crate::schem::encode_v2(&b, w).map_err(|e| format!("invalid schematic body: {e}"))?;
+            } else {
+                w.raw(&b);
+            }
         }
         "WPT" => enc_wpt(w, args)?,
         "ROUTE" => enc_route(w, args)?,

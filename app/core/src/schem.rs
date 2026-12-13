@@ -21,6 +21,8 @@ fn spend(n: usize) -> Result<(), ReadError> {
 #[allow(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 pub mod editor;
 mod labels;
+mod v2;
+use v2::Conversion;
 
 struct LibSym {
     encoded_len: usize,
@@ -172,7 +174,18 @@ pub(crate) fn read_with_ink(hex: &str, ink: u64) -> Result<Schematic, String> {
 #[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn validate(raw: &[u8], table_work: &mut usize) -> Result<(), ReadError> {
     let _scope = crate::fuel::Scope::enter();
-    expand_with_budget(&mut R::new(raw), false, false, 1, table_work).map(|_| ())
+    expand_with_budget(&mut R::new(raw), false, false, 1, table_work, Conversion::ValidateAlpha).map(|_| ())
+}
+
+pub(crate) fn decode_v2(raw: &[u8], table_work: &mut usize) -> Result<Vec<u8>, ReadError> {
+    let mut alpha = crate::encode::W::new();
+    expand_with_budget(&mut R::new(raw), false, false, 1, table_work, Conversion::Unpack(&mut alpha))?;
+    Ok(alpha.b)
+}
+
+pub(crate) fn encode_v2(raw: &[u8], out: &mut crate::encode::W) -> Result<(), ReadError> {
+    let mut table_work = crate::decode::MAX_TABLE_WORK;
+    expand_with_budget(&mut R::new(raw), false, false, 1, &mut table_work, Conversion::Pack(out)).map(|_| ())
 }
 
 #[deny(clippy::arithmetic_side_effects)]
@@ -232,17 +245,18 @@ fn local_definition(bytes: &[u8], table_work: &mut usize) -> Result<(u64, LibSym
 #[deny(clippy::arithmetic_side_effects)]
 fn expand_mode(r: &mut R, autoroute: bool, export_spice: bool, ink: u64) -> Result<Schematic, ReadError> {
     let mut table_work = crate::decode::MAX_TABLE_WORK;
-    expand_with_budget(r, autoroute, export_spice, ink, &mut table_work)
+    expand_with_budget(r, autoroute, export_spice, ink, &mut table_work, Conversion::Logical)
 }
 
 #[deny(clippy::arithmetic_side_effects)]
-fn expand_with_budget(r: &mut R, autoroute: bool, export_spice: bool, ink: u64, table_work: &mut usize) -> Result<Schematic, ReadError> {
+fn expand_with_budget(r: &mut R, autoroute: bool, export_spice: bool, ink: u64, table_work: &mut usize, mut conversion: Conversion) -> Result<Schematic, ReadError> {
     let ox = r.s()?;
     let oy = r.s()?;
-    let step = r.u()? as f64;
+    let step = r.u()?;
     let flag_at = r.p;
-    let fl = r.u8()?;
-    let (ew, eh) = (r.i()?, r.i()?);
+    let flags = conversion.header(r, ox, oy, step)?;
+    let fl = flags.alpha;
+    let step = step as f64;
     let extent_end = r.p;
     let style = if fl & 1 != 0 { "iec" } else { "ieee" };
     let mut label_size = (1.2*step).round_ties_even().max(1.0);
@@ -264,7 +278,10 @@ fn expand_with_budget(r: &mut R, autoroute: bool, export_spice: bool, ink: u64, 
         }
     }
     let count_at = r.p;
+    conversion.copy(r.b, extent_end, count_at)?;
     let nparts = r.size()?;
+    if let Some(w) = conversion.output() { w.u(nparts as u64); }
+    let mut copy_from = r.p;
     let mut records = Vec::new();
     let lib = lib();
     struct Part {
@@ -292,11 +309,11 @@ fn expand_with_budget(r: &mut R, autoroute: bool, export_spice: bool, ink: u64, 
     let mut py = 0i64;
     for i in 0..nparts {
         spend(1)?;
-        let ty = r.u()?;
-        let orientation = r.p;
-        let o = r.u8()?;
-        px = grid_add(px, r.s()?)?;
-        py = grid_add(py, r.s()?)?;
+        conversion.copy(r.b, copy_from, r.p)?;
+        let v2::Placement { ty, orientation_at: orientation, o, dx, dy } = conversion.part(r, flags.compact)?;
+        copy_from = r.p;
+        px = grid_add(px, dx)?;
+        py = grid_add(py, dy)?;
         let xy_end = r.p;
         let param = if o & 128 != 0 { Some(r.u()?) } else { None };
         let local = symdefs.get(&ty);
@@ -458,7 +475,28 @@ fn expand_with_budget(r: &mut R, autoroute: bool, export_spice: bool, ink: u64, 
             wires.extend(crate::route::route_metered(&gparts, &nets).map_err(|e| ReadError(e.into()))?);
         }
     }
-    let _ = (ew, eh);
+    conversion.copy(r.b, copy_from, r.end)?;
+    if let Some(at) = flags.missing_extent_at {
+        // A grid position is integral, so the symbol edge can be rounded before
+        // translation. This keeps single-cell offsets even for grids above 2^53.
+        let mut right = 0_i128;
+        let mut bottom = 0_i128;
+        for p in &parts {
+            spend(1)?;
+            let a = tf_xy(p.bbox.0, p.bbox.1, p.rot, p.mirror);
+            let b = tf_xy(p.bbox.2, p.bbox.3, p.rot, p.mirror);
+            let dx = checked_render_int((a.0.max(b.0) / 8.0).ceil())?;
+            let dy = checked_render_int((a.1.max(b.1) / 8.0).ceil())?;
+            right = right.max(i128::from(p.x).saturating_add(i128::from(dx)));
+            bottom = bottom.max(i128::from(p.y).saturating_add(i128::from(dy)));
+        }
+        for &(x, y) in wires.iter().flatten() {
+            spend(1)?;
+            right = right.max(i128::from(x));
+            bottom = bottom.max(i128::from(y));
+        }
+        conversion.insert_extent(at, [right, bottom])?;
+    }
     // emit drawing ops
     let mut ops = vec![
         op("PUSH", vec![]),

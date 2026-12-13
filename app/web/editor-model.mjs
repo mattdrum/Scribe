@@ -50,7 +50,7 @@ export function blankDoc(w = 800, h = 500) {
 }
 
 export function pageSize(doc) {
-  const h = (doc.chunks || []).find((c) => c.type === "H");
+  const h = doc.canvas || (doc.chunks || []).find((c) => c.type === "H");
   return { w: (h && h.w) || 800, h: (h && h.h) || 500 };
 }
 

@@ -80,3 +80,38 @@ test("a signed engine command requests a confirmation and keeps the verified ori
   expect(await page.evaluate(() => window.proof.undo())).toBe(true);
   expect(await page.evaluate(() => window.proof.snapshot())).toEqual(original);
 });
+
+test("editing a grammar-2 template recalculates its checksum and rebinds the forms that used it", () => {
+  execFileSync(process.execPath, [
+    "--input-type=module",
+    "-e",
+    "import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';" +
+      "import { DocumentSession } from './app/web/document-session.mjs';" +
+      "import { codecs } from './docs/editor/audit-scripts/codecs.mjs';" +
+      "const c = codecs.Pages, load = (n) => c.decode(readFileSync('scribe/samples/' + n));" +
+      "const t = load('qsl_template.sbrd'), f = load('qsl_fields.sbrd');" +
+      "for (const chunks of [t.chunks, [...f.chunks, ...t.chunks]]) {" +
+      "  const s = new DocumentSession(c, c.encode({ ...f, chunks }));" +
+      "  const draft = structuredClone(s.model);" +
+      "  draft.chunks.find((x) => x.type === 'T').ops.push(['RECT', [0, 0], 10, 10]);" +
+      "  s.update(draft, { confirmEdit: () => true });" +
+      "  const [nt] = s.model.chunks.filter((x) => x.type === 'T');" +
+      "  assert.notEqual(nt.tcrc, t.chunks[0].tcrc);" +
+      "  for (const x of s.model.chunks) if (x.type === 'F') assert.equal(x.tcrc, nt.tcrc);" +
+      "}",
+  ], { cwd: root });
+});
+
+test("pageSize reads the grammar-2 canvas", () => {
+  execFileSync(process.execPath, [
+    "--input-type=module",
+    "-e",
+    "import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';" +
+      "import { pageSize } from './app/web/editor-model.mjs';" +
+      "import { codecs } from './docs/editor/audit-scripts/codecs.mjs';" +
+      "const q = codecs.Pages.decode(readFileSync('scribe/samples/qsl.sbrd'));" +
+      "assert.deepEqual(pageSize(q), { w: q.canvas.w, h: q.canvas.h });" +
+      "assert.notDeepEqual(pageSize(q), { w: 800, h: 500 });" +
+      "assert.deepEqual(pageSize({ chunks: [{ type: 'H', w: 320, h: 240 }] }), { w: 320, h: 240 });",
+  ], { cwd: root });
+});

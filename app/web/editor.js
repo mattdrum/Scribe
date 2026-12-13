@@ -85,7 +85,7 @@ export function bind(coreApi) {
     const session = editor.session;
     if (!session) return;
     const {openFreehand} = await import("./freehand/dialog.mjs");
-    const header = session.model.chunks.find(c => c.type === "H");
+    const header = session.model.chunks.find(c => c.type === "H") ?? (session.model.canvas && { type: "H", w: session.model.canvas.w, h: session.model.canvas.h });
     if (!header || session !== editor.session) return;
     openFreehand({
       width: header.w, height: header.h, encode: api.encode,

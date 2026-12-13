@@ -4,6 +4,19 @@ use serde_json::Value;
 const QRP: &[u8] = include_bytes!("../../../scribe/samples/schematic/qrp_tx_schem_netlist.sbrd");
 
 #[test]
+fn folded_canvas_preserves_drawing_source_index() {
+    let sample = decode(QRP, Policy::Reject).unwrap().value;
+    let schematic = sample["chunks"].as_array().unwrap().iter()
+        .filter_map(|c| c["ops"].as_array()).flatten().find(|op| op[0] == "SCHEM").unwrap();
+    let doc = serde_json::json!({"grammar": 2, "canvas": {"w": 400, "h": 300, "bg": 0},
+        "chunks": [{"type": "D", "pass": 0, "ops": [schematic]}]});
+    let bytes = scribe_core::encode_doc(&doc).unwrap();
+    let view = render_doc(&bytes, 0.0, 0);
+    assert!(!view.components.is_empty());
+    assert!(view.components.iter().all(|part| part["source"] == serde_json::json!([0, 0])));
+}
+
+#[test]
 fn qrp_parts_and_rendered_labels_match_reference_values() {
     let doc = decode(QRP, Policy::Reject).unwrap().value;
     let command = doc["chunks"].as_array().unwrap().iter()

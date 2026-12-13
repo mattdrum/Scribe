@@ -42,7 +42,7 @@ PART     byte0 [src] msgid(2, BE) idx k [varint] payload...    [crc8]     overhe
 CONTROL  byte0 [src] msgid(2) ...
 ```
 
-PART flags: bit2 `P` = varint present. Data shard (`idx < k`): the varint, when present, is the byte offset of the first chunk boundary inside this shard (the stream header counts as the boundary at offset 3 in shard 0); absent means no chunk starts in this shard. Parity shard (`idx >= k`): the varint is always present and is `pad = k*s - L`
+PART flag `P` (bit 2) signals a varint. For a data shard (`idx < k`), its value is the offset within the shard of the first chunk that starts there. The first chunk in a stream starts immediately after its complete header. The sender omits the varint when the shard contains no chunk start. For a parity shard (`idx >= k`), the varint is always present and is `pad = k*s - L`
 (0 <= pad < k), which gives a receiver the message length L from any parity packet. Shards are balanced: s = ceil(L/k), so only the last data shard is shorter, by pad bytes. Varints are LEB128 like the core.
 
 * `msgid`: 16 bits chosen by the sender (random or counter). Receiver key = (src tag or sender link address, msgid, k).
@@ -99,11 +99,11 @@ Sender (`Sender.on_control`):
 
 ## 6. Progressive render
 
-SCRIBE chunks are self-framed (type, length, payload, CRC-16) and ordered coarse to fine. With the chunk-boundary pointers in the PART header, a receiver holding any subset of data shards (`progressive.salvage`):
+SCRIBE chunks carry a type, length, payload and a CRC-16 unless grammar 2 sets NOCRC. A receiver holding a subset of data shards uses `progressive.salvage` for a partial render.
 
-1. finds every chunk that lies wholly inside received bytes, re-synchronising after each gap from the next shard's pointer;
-2. verifies each chunk's CRC-16, builds a clean stream (header + intact chunks; default header if shard 0 is missing) and decodes it with the core `best-effort` policy;
-3. appends a notice to the document's warnings, which the reference renderer shows as a banner: "PARTIAL: 8 of 10 fragments received. 2 missing (#3, #7; about 20% of the data). 7 chunk(s) arrived whole, 2 cut by a gap. Rendering available data. Repair requested or more packets needed." This is the mismatch policy of the format: render what is available, state what is missing.
+1. When byte 0 is available, the receiver finds whole chunks using the PART boundary pointers to resume after gaps. Without byte 0 it reports a partial transfer with zero recoverable chunks.
+2. It verifies each carried CRC-16 and prefixes the recovered frames with the complete stream header when available. For a partial header it uses the received grammar, zero caps and the default libset. Grammar 2 retains NOCRC and LITE. The core decodes this stream with the `best-effort` policy.
+3. It appends a notice to the document's warnings, which the reference renderer shows as a banner: "PARTIAL: 8 of 10 fragments received. 2 missing (#3, #7; about 20% of the data). 7 chunk(s) arrived whole, 2 cut by a gap. Rendering available data. Repair requested or more packets needed."
 
 The transport cannot know *where on the canvas* a lost chunk would have drawn, so it states what fraction of the data is missing and which chunks were cut. A mesh-aware encoder should emit chunks of about one shard (60 to 120 B), most important first: a lost fragment then costs at most one or two chunks. Chunking costs about 4 to 5 bytes per chunk; the `--chunk` option of `scribe encode` already does this.
 

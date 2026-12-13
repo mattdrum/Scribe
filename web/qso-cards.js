@@ -1,5 +1,6 @@
 import { airtime, LIB2, declareSymbolLibrary, objectOps } from "./model.js";
 import { emptyRequired, requiredFields } from "./send-check.mjs";
+import { signatureWarning } from "./document-session.mjs";
 
 export const families = {classic:"Classic QSL", minimal:"Minimal QSL", contest:"Contest", pota:"Parks on the Air",
   sota:"Summits on the Air", dx:"DX", sat:"Satellite", holiday:"Holiday", swl:"Shortwave listener",
@@ -252,6 +253,8 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
         }
         return;
       }
+      // Changing the layout of a signed card removes its signature: ask first.
+      if (change && spec && (session ?? currentSession?.())?.signed && globalThis.confirm(signatureWarning) !== true) return;
       const carriedSlots = change && spec ? Object.fromEntries(
         design.slots.filter(name => name in spec.slots).map(name => [name, spec.slots[name]])
       ) : null;

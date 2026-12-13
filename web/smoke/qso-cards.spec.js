@@ -291,3 +291,23 @@ test("search the library and save user-entered multi-contact rows", async ({page
   await expect(page.getByLabel("Your callsign",{exact:true})).toBeEmpty();
   expect(await save(page)).toEqual(bytes);
 });
+
+test("dismissing the signature warning keeps a signed card's layout when changing designs", async ({ page }) => {
+  await page.goto("/");
+  const original = await openStarterWithRecord(page, { type: "r", ops: [
+    ["SIG", 1, "W1AW", { $hex: "00".repeat(32) }, { $hex: "00".repeat(64) }],
+  ] }, 1024);
+  const svg = page.locator("#picture svg.recv");
+  const displayed = await svg.innerHTML();
+  let asked = 0;
+  page.on("dialog", async dialog => {
+    asked++;
+    expect(dialog.message()).toContain("Editing invalidates this document’s signature");
+    await dialog.dismiss();
+  });
+  await pickLook(page, { template: 1, change: true });
+  expect(asked).toBe(1);
+  expect(await svg.innerHTML()).toBe(displayed);
+  expect(await save(page)).toEqual(original);
+  await expect(page.getByLabel("Your callsign", { exact: true })).toHaveValue("W1AW");
+});

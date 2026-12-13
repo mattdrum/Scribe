@@ -86,6 +86,67 @@ def check_signed(wire, key):
     pytest.fail("missing signature")
 
 
+def test_record_selector_follows_log_across_chunks(tmp_path):
+    title = ("META", records.kv(records.META, TITLE="Logbook"))
+    logs = [("QSO", records.kv(records.QSO, CALL=call)) for call in ("K2XYZ", "W1AW")]
+    parent = F.encode([H, F.Chunk("r", ops=[title]), F.Chunk("r", ops=logs)])
+    old_id = refs.message_id(parent)
+    # Non-minimal first index, non-minimal count, and an opaque trailing byte.
+    def entries(parent_id, selector):
+        flags = (refs.REL["supersede"] << 5) | 2
+        return bytes([flags]) + parent_id + selector + refs.encode_entries([refs.Ref("reply", parent_id)])
+
+    child_refs = entries(old_id, bytes([6, refs.K_REC, 0x81, 0, 0x81, 0, 0xfe]))
+    (tmp_path / "child.sbrd").write_bytes(F.encode([H, F.Chunk("p", data=child_refs)]))
+    (tmp_path / "parent.sbrd").write_bytes(parent)
+    out, report = tmp_path / "out", tmp_path / "report.json"
+    run = cli("migrate.py", tmp_path, "--out", out, "--report", report)
+    assert run.returncode == 0, run.stdout + run.stderr
+    converted = (out / "parent.sbrd").read_bytes()
+    child = F.decode((out / "child.sbrd").read_bytes())
+    new_id = refs.message_id(converted)
+    assert child[0].data == entries(new_id, bytes([5, refs.K_REC, 0, 0x81, 0, 0xfe]))
+    first, count = refs.refs_of(child)[0].target.a
+    selected = refs._flat(F.decode(converted), "r")[first:first + count]
+    assert [c.ops[i] for c, i in selected] == [logs[0]]
+    assert json.loads(report.read_text())["cards"][str(tmp_path / "child.sbrd")]["record_selectors_remapped"] == 1
+
+
+@pytest.mark.parametrize(("fields", "reason"), [
+    ({"TITLE": "Logbook"}, "removed META"),
+    ({"TITLE": "Logbook", "LANG": "en"}, "selects different ops"),
+])
+def test_record_selector_over_migrated_meta_fails(tmp_path, fields, reason):
+    parent = F.encode([H, F.Chunk("r", ops=[("META", records.kv(records.META, **fields))])])
+    ref = refs.make_ref(parent, "reply", target=refs.sel_records(0))
+    child = tmp_path / "child.sbrd"
+    child.write_bytes(F.encode([H, refs.ref_chunk([ref])]))
+    (tmp_path / "parent.sbrd").write_bytes(parent)
+    out, report = tmp_path / "out", tmp_path / "report.json"
+    run = cli("migrate.py", tmp_path, "--out", out, "--report", report)
+    assert run.returncode == 1
+    row = json.loads(report.read_text())["cards"][str(child)]
+    assert row["status"] == "fail" and reason in row["reason"]
+    assert (out / "parent.sbrd").exists() and not (out / child.name).exists()
+
+
+def test_unaffected_record_selector_keeps_bytes(tmp_path):
+    ops = [("QSO", records.kv(records.QSO, CALL="W1AW")), ("META", records.kv(records.META, TITLE="Logbook"))]
+    parent = F.encode([H, F.Chunk("r", ops=ops)])
+    old_id = refs.message_id(parent)
+    # Preserve extended relation, origin, length and index encodings across the ID rewrite.
+    prefix = bytes([(refs.REL_EXT << 5) | 6, 0x80, 0])
+    suffix = b"\x84\x00W1AW\x84\x00" + bytes([refs.K_REC, 0x80, 0, 1])
+    (tmp_path / "parent.sbrd").write_bytes(parent)
+    (tmp_path / "child.sbrd").write_bytes(F.encode([H, F.Chunk("p", data=prefix + old_id + suffix)]))
+    out, report = tmp_path / "out", tmp_path / "report.json"
+    run = cli("migrate.py", tmp_path, "--out", out, "--report", report)
+    assert run.returncode == 0, run.stdout + run.stderr
+    new_id = refs.message_id((out / "parent.sbrd").read_bytes())
+    assert F.decode((out / "child.sbrd").read_bytes())[0].data == prefix + new_id + suffix
+    assert json.loads(report.read_text())["cards"][str(tmp_path / "child.sbrd")]["record_selectors_remapped"] == 0
+
+
 @pytest.mark.parametrize("pem", [False, True])
 def test_owner_resign(tmp_path, pem):
     key = Ed25519PrivateKey.generate()

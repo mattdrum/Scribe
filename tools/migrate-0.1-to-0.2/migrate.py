@@ -100,22 +100,49 @@ def move_meta(op, msg, kept):
 
 
 def rewrite_refs(data, lookup):
-    # Change only the ID octets. A decode/re-encode could canonicalize unrelated
-    # origin, selector or extension bytes and change the meaning of inherited origins.
-    buf = bytearray(data)
+    # Copy carried bytes, including non-minimal varints and inherited origins.
+    out = F.W()
     r = F.R(data)
     while r.more():
+        entry = r.p
         flags = r.u8()
         if flags >> 5 == refs.REL_EXT:
             r.u()
         start = r.p
         old = bytes(r.raw(refs.ID_LENS[(flags >> 3) & 3]))
-        buf[start:r.p] = lookup(old)
+        after_id = r.p
         if flags & 4:
             r.raw(r.u())
+        length_at = r.p
+        target = None
         if flags & 2:
-            r.raw(r.u())
-    return bytes(buf)
+            size = r.u()
+            payload = r.raw(size)
+            if not payload:
+                raise ValueError("empty reference selector")
+            if payload[0] == refs.K_REC:
+                selector = F.R(payload, pos=1)
+                first = selector.u()
+                after_first = selector.p
+                target = refs.sel_records(first, selector.u())
+        new_id, new_first = lookup(old, target)
+        out.raw(data[entry:start])
+        out.raw(new_id)
+        if target is None or new_first == first:
+            out.raw(data[after_id:r.p])
+            continue
+        # Keep the encoded count and any trailing selector extension verbatim.
+        replacement = F.W()
+        replacement.u8(refs.K_REC)
+        replacement.u(new_first)
+        replacement.raw(payload[after_first:])
+        out.raw(data[after_id:length_at])
+        if len(replacement.b) == size:
+            out.raw(data[length_at:r.p - size])
+        else:
+            out.u(len(replacement.b))
+        out.raw(replacement.b)
+    return bytes(out.b)
 
 
 @dataclass
@@ -124,11 +151,27 @@ class Card:
     raw: bytes = b""
     doc: F.Doc | None = None
     wire: bytes | None = None
+    record_indices: list[int | None] = field(default_factory=list)
     row: dict = field(default_factory=lambda: {"status": "fail", "notes": [], "meta_kept": Counter()})
 
     def note(self, text):
         if text not in self.row["notes"]:
             self.row["notes"].append(text)
+
+    def remap_records(self, target):
+        first, count = target.a
+        if first > len(self.record_indices):
+            raise ValueError(f"record selector starts outside parent {self.path}")
+        mapped = self.record_indices[first:first + count]
+        if not mapped:  # Empty selection or append at the end of the parent.
+            return sum(i is not None for i in self.record_indices[:first])
+        if None in mapped:
+            at = first + mapped.index(None)
+            chunk, index = refs._flat(self.doc, "r")[at]
+            raise ValueError(f"record selector covers removed {chunk.ops[index][0]} at index {at}")
+        if any(index != mapped[0] + offset for offset, index in enumerate(mapped)):
+            raise ValueError("record selector would become non-contiguous")
+        return mapped[0]
 
 
 class Batch:
@@ -193,20 +236,44 @@ class Batch:
             elif other is None:
                 self.templates[old_key] = (c, new, frame, next(frames(wire))[2])
 
-    def parent_id(self, card, old):
+    def resolve_ref(self, card, old, target):
         parents = self.parents.get(old, [])
         if not parents:
+            if target is not None:
+                raise ValueError(f"record selector cannot be verified: missing parent {old.hex()}")
             card.note(f"dangling as before: {old.hex()}")
-            return old
-        ids = set()
+            return old, None
+        resolutions = set()
         for parent in parents:
             self.convert(parent)
             if not self.available(parent):
                 raise ValueError(f"parent failed verification: {parent.path}")
-            ids.add(refs.message_id(parent.wire, len(old)))
-        if len(ids) != 1:
+            first = parent.remap_records(target) if target is not None else None
+            resolutions.add((refs.message_id(parent.wire, len(old)), first))
+        if len(resolutions) != 1:
             raise ValueError(f"ambiguous parent ID {old.hex()}")
-        return ids.pop()
+        return resolutions.pop()
+
+    def verify_record_refs(self, card, got):
+        def selected(doc, target):
+            first, count = target.a
+            return [c.ops[i] for c, i in refs._flat(doc, "r")[first:first + count]]
+
+        remapped = 0
+        for old, new in zip(refs.refs_of(card.doc), refs.refs_of(got), strict=True):
+            if old.target is None or old.target.kind != refs.K_REC:
+                continue
+            if new.target is None or new.target.kind != refs.K_REC:
+                raise ValueError("converted reference lost its record selector")
+            for parent in self.parents[old.id]:
+                if new.id != refs.message_id(parent.wire, len(old.id)):
+                    raise ValueError("converted record selector references a different parent")
+                before = selected(parent.doc, old.target)
+                after = selected(decode(parent.wire), new.target)
+                if before != after:
+                    raise ValueError(f"record selector selects different ops in {parent.path}")
+            remapped += old.target != new.target
+        return remapped
 
     def available(self, card):
         return card.wire is not None and (
@@ -257,6 +324,7 @@ class Batch:
         owner_needed = False
         moved_at = []
         meta_bytes = 0
+        next_record = 0
         stream = F.as_stream(card.raw)
         for c, (_, start, _) in zip(doc, frames(card.raw), strict=True):
             if c.type == "T":
@@ -268,7 +336,7 @@ class Batch:
                     templates[old] = pair
                     c.tcrc = pair[1].received_tcrc
             elif c.type == "p":
-                c.data = rewrite_refs(c.data, lambda old: self.parent_id(card, old))
+                c.data = rewrite_refs(c.data, lambda old, target: self.resolve_ref(card, old, target))
             elif c.type == "r":
                 ops = []
                 for op in c.ops:
@@ -280,6 +348,7 @@ class Batch:
                             moved_at.append(start)
                             meta_bytes += meta_size(original) - meta_size(op)
                         if op is None:
+                            card.record_indices.append(None)
                             continue
                     if op[0] == "SIG":
                         if checked_signature(key, stream[:start], op):
@@ -289,7 +358,10 @@ class Batch:
                         else:
                             card.note("needs owner re-sign")
                             owner_needed = True
+                            card.record_indices.append(None)
                             continue
+                    card.record_indices.append(next_record)
+                    next_record += 1
                     ops.append(op)
                 c.ops = ops
         if self.key and not signatures:
@@ -315,6 +387,7 @@ class Batch:
             chunk.ops[j] = records.sign_stream(F.as_stream(wire)[:start], key, op[2], len(op[3]) == 32)
             wire = encode(doc)
         got = decode(wire)
+        card.row["record_selectors_remapped"] = self.verify_record_refs(card, got)
         for c, (_, start, _) in zip(got, frames(wire), strict=True):
             for op in c.ops:
                 if op[0] == "SIG" and not checked_signature(key, F.as_stream(wire)[:start], op):

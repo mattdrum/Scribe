@@ -8,6 +8,13 @@ export default defineConfig({
   reporter: "line",
   use: {
     baseURL: "http://127.0.0.1:4173",
+    storageState: {
+      cookies: [],
+      origins: [{
+        origin: "http://127.0.0.1:4173",
+        localStorage: [{ name: "scribe.station.v1", value: "{}" }],
+      }],
+    },
     actionTimeout: 15000,
     navigationTimeout: 30000,
     launchOptions: {

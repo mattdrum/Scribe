@@ -418,6 +418,20 @@ body.app.qso-mode main.app-shell { grid-template-columns: minmax(250px,330px) mi
 }
 .appearance-dialog { color: var(--ink); background: var(--bg-2); border: 1px solid var(--line); }
 .appearance-dialog::backdrop { background: #10271f96; }
+.station-dialog {
+  width: min(28rem, calc(100% - 2rem));
+  max-height: 85dvh;
+  overflow: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+  color: var(--ink);
+  background: var(--bg-2);
+}
+.station-dialog::backdrop { background: #10271f96; }
+.station-dialog h2 { margin: 0 0 .75rem; }
+.station-dialog .actions { display: flex; gap: .5rem; margin-top: 1rem; }
+.station-dialog [role="status"]:empty { display: none; }
 .menu [data-appearance] { min-height: 40px; width: 100%; }
 .quill-monitor { --paper: var(--bg-2); font-family: ui-sans-serif,system-ui,sans-serif; }
 .quill-monitor .monitor-totals { gap: 0; }

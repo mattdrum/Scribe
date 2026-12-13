@@ -29,6 +29,10 @@ try {
   const page = await webview.page();
   // The redesigned editor's New control is #new (the old Workspace app used #newdoc).
   await expect(page.locator("#new, #newdoc").first()).toBeEnabled({timeout:60000});
+  await page.evaluate(() => {
+    if (localStorage.getItem("scribe.station.v1") === null) localStorage.setItem("scribe.station.v1", "{}");
+    document.querySelector(".station-dialog[open]")?.close();
+  });
   const base = new URL("./", page.url()).href;
   // Open the Yagi from the editor's Examples list; a cold WebView may need a retry.
   const edit = page.getByRole("button", {name:"Edit", exact:true});

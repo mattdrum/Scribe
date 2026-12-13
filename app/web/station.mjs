@@ -36,38 +36,57 @@ export function profileAnswers(schema) {
   }
   return answers;
 }
-export function bindStation(onSave) {
+export function bindStation(onSave, { firstRun } = {}) {
   const dialog = document.createElement("dialog");
+  dialog.className = "station-dialog";
   dialog.setAttribute("aria-labelledby", "station-title");
   dialog.innerHTML = `<h2 id="station-title">My station</h2>
-    <p>Save these details on this device to prefill new cards and matching form fields.</p>
     <form class="station-form">
       <div class="input-grid">
-        <label>Callsign<input name="call" maxlength="24" autocomplete="off"></label>
-        <label>Operator name<input name="name" maxlength="100" autocomplete="name"></label>
-        <label>Location (QTH)<input name="qth" maxlength="100"></label>
-        <label>Grid square<input name="grid" maxlength="4"></label>
+        <label>Callsign<input type="text" name="call" maxlength="24" autocomplete="off"></label>
+        <label>Operator name<input type="text" name="name" maxlength="100" autocomplete="name"></label>
+        <label>Location (QTH)<input type="text" name="qth" maxlength="100"></label>
+        <label>Grid square<input type="text" name="grid" maxlength="4" title="4-character grid, e.g. FN31"></label>
+        <label>Default send method<select name="send">
+          <option value="audio">Audio</option>
+          <option value="qr">QR code</option>
+          <option value="file">File</option>
+        </select></label>
       </div>
       <p role="status"></p><div class="actions"><button class="primary">Save station</button><button type="button">Cancel</button></div>
     </form>`;
   document.body.append(dialog);
   const form = dialog.querySelector("form");
   const status = form.querySelector("[role=status]");
-  for (const opener of document.querySelectorAll("[data-station]")) opener.onclick = () => {
+  const secondary = form.querySelector("[type=button]");
+  function open(setup = false) {
     const current = station();
-    for (const key of fields) form.elements[key].value = current[key] || "";
+    for (const key of [...fields, "send"]) form.elements[key].value = current[key];
     status.textContent = "";
+    secondary.textContent = setup ? "Skip" : "Cancel";
     dialog.showModal();
-  };
-  form.querySelector("[type=button]").onclick = () => dialog.close();
+  }
+  for (const opener of document.querySelectorAll("[data-station]")) opener.onclick = () => open();
+  function dismiss() {
+    try {
+      if (firstRun && !hasStation()) saveStation({});
+    } catch (error) { status.textContent = error.message; return; }
+    dialog.close();
+  }
+  secondary.onclick = dismiss;
+  dialog.addEventListener("cancel", event => {
+    event.preventDefault();
+    dismiss();
+  });
   form.onsubmit = event => {
     event.preventDefault();
     const data = Object.fromEntries(fields.map(key => [key, form.elements[key].value.trim()]));
     let saved;
     try {
-      saved = saveStation({ ...data, send: station().send });
+      saved = saveStation({ ...data, send: form.elements.send.value });
     } catch (error) { status.textContent = error.message; return; }
     dialog.close();
     onSave?.(saved);
   };
+  if (firstRun && !hasStation()) open(true);
 }

@@ -9,6 +9,42 @@ async function save(page) {
   return readFileSync(await (await next).path());
 }
 
+test("first-run station setup saves a profile or can be skipped", async ({ browser, baseURL }) => {
+  for (const action of ["Save station", "Skip"]) {
+    await test.step(action, async () => {
+      const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
+      try {
+        const page = await context.newPage();
+        await page.goto("/");
+        const dialog = page.locator(".station-dialog");
+        await expect(dialog).toBeVisible();
+        await expect(dialog).toHaveAccessibleName("My station");
+        if (action === "Save station") {
+          await dialog.getByLabel("Callsign").fill("K4NEW");
+          await dialog.getByLabel("Grid square").fill("FN31");
+          await dialog.getByLabel("Default send method").selectOption({ label: "QR code" });
+        }
+        await dialog.getByRole("button", { name: action, exact: true }).click();
+        await expect(dialog).toBeHidden();
+        if (action === "Save station") await expect(page.locator("#radio-call")).toHaveValue("K4NEW");
+        await page.reload();
+        await expect(dialog).toBeAttached();
+        await expect(dialog).toBeHidden();
+        if (action === "Save station") {
+          const profile = await page.evaluate(() => JSON.parse(localStorage.getItem("scribe.station.v1")));
+          expect(profile).toMatchObject({ call: "K4NEW", grid: "FN31", send: "qr" });
+          await page.locator("#menubar summary").getByText("File", { exact: true }).click();
+          await page.getByRole("button", { name: "My station…", exact: true }).click();
+          await expect(dialog).toBeVisible();
+          await expect(dialog.getByLabel("Callsign")).toHaveValue("K4NEW");
+        }
+      } finally {
+        await context.close();
+      }
+    });
+  }
+});
+
 test("station profile prefills callsigns for a new QSO card", async ({page}) => {
   await page.addInitScript(() => {
     localStorage.setItem("scribe.station.v1", JSON.stringify({call:"K4TST",name:"Pat",grid:"FN31xx",send:"qr"}));

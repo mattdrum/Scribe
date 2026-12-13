@@ -1,10 +1,10 @@
-; SCRIBE assembly (535 bytes)
-.scribe {'version': 1, 'caps': 17, 'libset': 1, 'form': 'file'}  ; caps: text 3d
-.chunk H {'w': 640, 'h': 480, 'bg': 17}
-COLOR 16, 251, 251, 247  ; #fbfbf7
-COLOR 17, 27, 27, 27  ; #1b1b1b
-COLOR 18, 85, 85, 85  ; #555555
-.chunk D {'pass_': 0}
+; SCRIBE assembly (428 bytes)
+.scribe {'version': 2, 'caps': 17, 'libset': 1, 'grammar': 2, 'form': 'file'}  ; caps: text 3d
+.canvas 640 480 17
+  COLOR 16, 251, 251, 247  ; #fbfbf7
+  COLOR 17, 27, 27, 27  ; #1b1b1b
+  COLOR 18, 85, 85, 85  ; #555555
+.chunk D {'pass_': 0, 'cmode': 1}
 M3_LATHE 1, 8, 3, 18, [(2, 0), (2, 478)]
 M3_WIRE 10, 18, 5, [[(0, 0, 0), (355, -355, 0)]]
 M3_WIRE 11, 18, 5, [[(0, 0, 0), (-355, -355, 0)]]

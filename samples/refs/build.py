@@ -26,7 +26,7 @@ from scribe import threadview as TV  # noqa: E402
 from scribe import tiles  # noqa: E402
 from scribe.asm import disassemble  # noqa: E402
 from scribe.builder import Builder  # noqa: E402
-from scribe.format import Doc, as_stream, decode, encode, frame_chunk  # noqa: E402
+from scribe.format import Doc, as_stream, chunk_payload, crc16, decode, encode, frame_chunk, to_grammar2  # noqa: E402
 from scribe.maps import MapBuilder  # noqa: E402
 from scribe.transport import wire  # noqa: E402
 
@@ -38,14 +38,14 @@ BYTES: dict = {}
 
 
 def stream(doc) -> bytes:
-    return encode(doc, file=False)
+    return encode(to_grammar2(doc), compress="robust", file=False)
 
 
 def save(folder: Path, name: str, doc_or_raw, note: str = ""):
     raw = doc_or_raw if isinstance(doc_or_raw, (bytes, bytearray)) else stream(doc_or_raw)
     raw = bytes(raw)
     folder.mkdir(parents=True, exist_ok=True)
-    f = encode(decode(raw, policy="best-effort"), file=True)
+    f = encode(decode(raw, policy="best-effort"), compress="robust", file=True)
     (folder / f"{name}.sbrd").write_bytes(f)
     (folder / f"{name}.asm").write_text(disassemble(f))
     BYTES[f"{folder.name}/{name}"] = dict(on_air=len(raw), file=len(f), id=RF.message_id(raw, 8).hex(), note=note)
@@ -179,6 +179,13 @@ def net_report_parts():
     return b, tmpl
 
 
+def fields_v2(b, tid, values):
+    """The fields chunk bound to the grammar-2 receipt (checksum) of its template chunk."""
+    c = b.fields_chunk(tid, values)
+    c.tcrc = crc16(chunk_payload(b.template_chunk(tid), version=2))
+    return c
+
+
 def correction():
     out = HERE / "correction"
     b, tmpl = net_report_parts()
@@ -186,12 +193,12 @@ def correction():
     templates = {tchunk.tid: tchunk}
     save(out, "template", tmpl, "the cached form; sent once, or built into the receiver")
     vals = ["Newington 2 m net", "K2XYZ", "2026-12-02", "71", "2 relays", "Closed 2100Z. 73"]      # 71: should be 17
-    rep_doc = Doc(); rep_doc.append(b.fields_chunk(5, vals))
+    rep_doc = Doc(); rep_doc.append(fields_v2(b, 5, vals))
     report = save(out, "report", rep_doc, "net report with a typo: 71 check-ins")
-    fix = Doc(); fix.append(b.fields_chunk(5, ["17"]))
+    fix = Doc(); fix.append(fields_v2(b, 5, ["17"]))
     fix_doc = RF.with_refs(fix, [RF.make_ref(report, "supersede", 4, target=RF.sel_fields(3, 1))])
     corr = save(out, "correction", fix_doc, "replaces field 3 only")
-    full = Doc(); full.append(b.fields_chunk(5, ["Newington 2 m net", "K2XYZ", "2026-12-02", "17", "2 relays", "Closed 2100Z. 73"]))
+    full = Doc(); full.append(fields_v2(b, 5, ["Newington 2 m net", "K2XYZ", "2026-12-02", "17", "2 relays", "Closed 2100Z. 73"]))
     resend = save(out, "resend_whole_report", full, "the report sent again, corrected, with no reference")
     BYTES["correction/summary"] = dict(report=len(report), correction=len(corr), resend=len(resend),
                                        ref_chunk=ref_chunk_bytes(fix_doc), saving=f"{1 - len(corr) / len(resend):.0%}")

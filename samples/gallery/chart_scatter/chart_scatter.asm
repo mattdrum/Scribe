@@ -1,10 +1,10 @@
-; SCRIBE assembly (159 bytes)
-.scribe {'version': 1, 'caps': 33, 'libset': 1, 'form': 'file'}  ; caps: text records
-.chunk H {'w': 560, 'h': 320, 'bg': 17}
-COLOR 16, 255, 253, 248  ; #fffdf8
-COLOR 17, 29, 53, 87  ; #1d3557
-COLOR 18, 255, 210, 63  ; #ffd23f
-COLOR 19, 26, 26, 26  ; #1a1a1a
+; SCRIBE assembly (144 bytes)
+.scribe {'version': 2, 'grammar': 2, 'caps': 33, 'libset': 1, 'form': 'file'}  ; caps: text records
+.canvas 560 320 17
+  COLOR 16, 255, 253, 248  ; #fffdf8
+  COLOR 17, 29, 53, 87  ; #1d3557
+  COLOR 18, 255, 210, 63  ; #ffd23f
+  COLOR 19, 26, 26, 26  ; #1a1a1a
 .chunk D {'pass_': 0}
 FILL 17
 STROKE 18

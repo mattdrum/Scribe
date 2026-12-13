@@ -1,14 +1,14 @@
-; SCRIBE assembly (393 bytes)
-.scribe {'version': 1, 'caps': 97, 'libset': 1, 'form': 'file'}  ; caps: text records geo
-.chunk H {'w': 640, 'h': 460, 'bg': 17}
-COLOR 16, 255, 253, 248  ; #fffdf8
-COLOR 17, 29, 53, 87  ; #1d3557
-COLOR 18, 255, 210, 63  ; #ffd23f
-COLOR 19, 26, 26, 26  ; #1a1a1a
-COLORA 20, 245, 158, 11, 51
-COLOR 21, 180, 83, 9  ; #b45309
-COLOR 22, 208, 0, 0  ; #d00000
-COLOR 23, 122, 0, 0  ; #7a0000
+; SCRIBE assembly (372 bytes)
+.scribe {'version': 2, 'caps': 97, 'libset': 1, 'grammar': 2, 'form': 'file'}  ; caps: text records geo
+.canvas 640 460 17
+  COLOR 16, 255, 253, 248  ; #fffdf8
+  COLOR 17, 29, 53, 87  ; #1d3557
+  COLOR 18, 255, 210, 63  ; #ffd23f
+  COLOR 19, 26, 26, 26  ; #1a1a1a
+  COLORA 20, 245, 158, 11, 51
+  COLOR 21, 180, 83, 9  ; #b45309
+  COLOR 22, 208, 0, 0  ; #d00000
+  COLOR 23, 122, 0, 0  ; #7a0000
 .chunk D {'pass_': 0}
 FILL 17
 STROKE 18

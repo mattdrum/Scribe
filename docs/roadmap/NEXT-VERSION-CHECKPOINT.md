@@ -125,3 +125,12 @@ Source: draft [#79](https://github.com/mattdrum/Scribe/pull/79)
 - Add the one-tap Received acknowledgement button.
 - Add a received-card store in `web/` and use `web/history-threads.mjs` to group cards for the history list and thread view.
 - Normalize grid or latitude/longitude input in the Fill location field.
+
+## 0.2 conversion leftovers (Slice 5)
+
+- Gallery cards holiday_qsl and pota_spot embed time-dependent data, so their generators do not reproduce the committed cards. They were converted by the migrator, not regenerated. Make the generators deterministic.
+- The sfsim sample outputs were converted but not regenerated.
+- README cost baselines still quote the old LZHUF sizes (no LZHUF tool on the build box); re-measure them where the tool exists.
+- The gallery hero generator text (Demo Ops) differs from the committed hero (Michael), and the schematic.png and schematic.svg gallery outputs drift between machines (these were already so on main).
+- `tools/build_starter.py` deletes samples/starter/art and regenerates the badge even when nothing changed, and docs/wiki/Starter-Pack.md is a stub on main.
+- Turn on `reject_alpha` once nothing should read 0.1 cards.

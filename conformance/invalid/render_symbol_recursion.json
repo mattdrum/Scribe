@@ -3,7 +3,7 @@
  "expect": {
   "best_effort": {
    "outcome": "ok",
-   "chunk_types": "HD"
+   "chunk_types": "D"
   },
   "render": {
    "limit_notice": true
@@ -12,18 +12,18 @@
  "strict": {
   "outcome": "ok",
   "form": "file",
-  "version": 1,
+  "version": 2,
   "caps": 0,
-  "chunk_types": "HD",
+  "chunk_types": "D",
   "undecodable": 0,
   "notices": false
  },
  "best_effort": {
   "outcome": "ok",
   "form": "file",
-  "version": 1,
+  "version": 2,
   "caps": 0,
-  "chunk_types": "HD",
+  "chunk_types": "D",
   "undecodable": 0,
   "notices": false
  },

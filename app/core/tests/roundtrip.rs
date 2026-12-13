@@ -36,6 +36,10 @@ fn samples_round_trip() {
         };
         match encode_doc(&doc.value) {
             Ok(out) if out == bytes => {}
+            // Python tools ship samples with robust compression; the 0.2 reference writer emits raw
+            // frames, so a compressed sample re-encodes to different (larger) bytes. It still has to
+            // decode to the same document, and re-encoding that must be stable.
+            Ok(out) if compressed_round_trip_ok(&bytes, &out) => {}
             Ok(out) => {
                 let mut i = 0;
                 while i < out.len() && i < bytes.len() && out[i] == bytes[i] {
@@ -149,8 +153,11 @@ sys.stdout.buffer.write(F.encode(doc, file=True))
                 .iter()
                 .filter(|c| {
                     let t = c["type"].as_str().unwrap_or("");
-                    // Python keeps unknown critical chunks and drops unknown ancillary ones.
-                    known.contains(&t) || t.chars().next().map(|ch| ch.is_ascii_uppercase()).unwrap_or(false)
+                    // Alpha: Python keeps unknown critical chunks and drops unknown ancillary ones.
+                    // Grammar 2: Python keeps the unknown ancillary ones as placeholders too.
+                    filtered["grammar"] == 2
+                        || known.contains(&t)
+                        || t.chars().next().map(|ch| ch.is_ascii_uppercase()).unwrap_or(false)
                 })
                 .cloned()
                 .collect();
@@ -168,4 +175,33 @@ sys.stdout.buffer.write(F.encode(doc, file=True))
         }
     }
     assert!(bad.is_empty(), "{} failures\n{}", bad.len(), bad.join("\n"));
+}
+
+/// True when the input holds a compressed chunk and its raw re-encoding decodes to the same
+/// document apart from the compression flags, and encoding that again gives the same bytes back.
+fn compressed_round_trip_ok(bytes: &[u8], out: &[u8]) -> bool {
+    let strip = |v: &Value| -> Value {
+        let mut v = v.clone();
+        if let Some(cs) = v["chunks"].as_array_mut() {
+            for c in cs {
+                if let Some(o) = c.as_object_mut() {
+                    o.remove("cmode");
+                    o.remove("dict_version");
+                }
+            }
+        }
+        v
+    };
+    let Ok(a) = decode(bytes, Policy::BestEffort) else { return false };
+    let compressed = a.value["chunks"]
+        .as_array()
+        .is_some_and(|cs| cs.iter().any(|c| c["cmode"].as_u64().unwrap_or(0) != 0));
+    if !compressed {
+        return false;
+    }
+    let Ok(b) = decode(out, Policy::BestEffort) else { return false };
+    if strip(&a.value) != strip(&b.value) {
+        return false;
+    }
+    encode_doc(&b.value).is_ok_and(|again| again == out)
 }

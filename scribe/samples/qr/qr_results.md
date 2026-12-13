@@ -1,10 +1,10 @@
 | Sample | file form | ECC L | ECC M | ECC Q | ECC H | scan round trip |
 |---|---|---|---|---|---|---|
-| QSL template | 461 B | v15 | v17 | v20 | v23 | all OK |
-| QSL card (full) | 496 B | v15 | v17 | v21 | v24 | all OK |
-| QRP TX schematic (netlist) | 313 B | v11 | v13 | v16 | v19 | all OK |
-| QRP TX schematic (with wires) | 343 B | v12 | v14 | v17 | v20 | all OK |
-| Ham map (AEQD, FN42ab) | 460 B | v15 | v17 | v20 | v23 | all OK |
-| 3D tree animation | 772 B | v19 | v22 | v27 | v31 | all OK |
-| Tree + Jingle Bells (picture, animation, audio) | 1462 B | v27 | v32 | v38 | 2 codes (v29, v34) | all OK |
-| SAR map with 540-fix track | 2420 B | v36 | 2 codes (v15, v39) | does not fit | does not fit | all OK |
+| QSL template | 378 B | v13 | v15 | v18 | v20 | all OK |
+| QSL card (full) | 416 B | v13 | v16 | v19 | v22 | all OK |
+| QRP TX schematic (netlist) | 267 B | v10 | v12 | v15 | v17 | all OK |
+| QRP TX schematic (with wires) | 297 B | v11 | v13 | v16 | v18 | all OK |
+| Ham map (AEQD, FN42ab) | 380 B | v13 | v15 | v18 | v20 | all OK |
+| 3D tree animation | 640 B | v17 | v20 | v24 | v28 | all OK |
+| Tree + Jingle Bells (picture, animation, audio) | 889 B | v21 | v24 | v29 | v33 | all OK |
+| SAR map with 540-fix track | 1956 B | v33 | v37 | 2 codes (v18, v40) | does not fit | all OK |

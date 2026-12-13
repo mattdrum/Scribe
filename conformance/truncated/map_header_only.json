@@ -1,9 +1,9 @@
 {
- "description": "map.sbrd cut at byte 11 of 820",
+ "description": "map.sbrd cut at byte 146 of 663",
  "strict": {
   "outcome": "ok",
   "form": "file",
-  "version": 1,
+  "version": 2,
   "caps": 1,
   "chunk_types": "",
   "undecodable": 0,
@@ -12,7 +12,7 @@
  "best_effort": {
   "outcome": "ok",
   "form": "file",
-  "version": 1,
+  "version": 2,
   "caps": 1,
   "chunk_types": "",
   "undecodable": 0,

@@ -1,6 +1,6 @@
 {
  "form": "file",
- "version": 1,
+ "version": 2,
  "caps": 289,
  "libset": 1,
  "libs": [],
@@ -8,36 +8,6 @@
  "undecodable": [],
  "reject": null,
  "chunks": [
-  {
-   "type": "H",
-   "ops": [
-    [
-     "COLOR",
-     16,
-     241,
-     250,
-     238
-    ],
-    [
-     "COLOR",
-     17,
-     29,
-     53,
-     87
-    ],
-    [
-     "COLOR",
-     18,
-     69,
-     123,
-     157
-    ]
-   ],
-   "cmode": 0,
-   "w": 320,
-   "h": 200,
-   "bg": 2
-  },
   {
    "type": "D",
    "ops": [
@@ -156,7 +126,7 @@
      "https://qrz.com/db/N1VEC"
     ]
    ],
-   "cmode": 0,
+   "cmode": 1,
    "pass": 0
   },
   {
@@ -182,5 +152,37 @@
    ],
    "cmode": 0
   }
- ]
+ ],
+ "grammar": 2,
+ "nocrc": false,
+ "lite": false,
+ "canvas": {
+  "w": 320,
+  "h": 200,
+  "bg": 2,
+  "npal": 1,
+  "ops": [
+   [
+    "COLOR",
+    16,
+    241,
+    250,
+    238
+   ],
+   [
+    "COLOR",
+    17,
+    29,
+    53,
+    87
+   ],
+   [
+    "COLOR",
+    18,
+    69,
+    123,
+    157
+   ]
+  ]
+ }
 }

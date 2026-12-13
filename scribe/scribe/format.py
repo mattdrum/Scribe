@@ -454,6 +454,43 @@ CHUNK_TYPES = {"H": "header", "D": "draw", "S": "symbols", "T": "template",
                "p": "reference (REF, refs.py)"}
 
 
+def to_grammar2(doc):
+    """Make a built (alpha-shaped) document a grammar-2 one: the header chunk becomes the stream-header canvas, and
+    the META title, author and creation time move into the message header (as migrate.py does for old cards)."""
+    from . import records
+    doc.grammar = 2
+    for i, c in enumerate(doc):
+        if c.type == "H":
+            doc.canvas = dict(w=c.w, h=c.h, bg=c.bg, ops=c.ops)
+            del doc[i]
+            break
+    if any(op[0] == "SIG" for c in doc if c.type == "r" for op in c.ops):
+        return doc      # moving records ahead of a signature would change what it covers
+    roles = {"TITLE": "subject", "AUTHOR": "from", "CREATED": "time"}
+    msg = dict(getattr(doc, "msg", {}))
+    for c in doc:
+        if c.type != "r":
+            continue
+        ops = []
+        for op in c.ops:
+            if op[0] == "META":
+                kept = []
+                for k, value in op[1]:
+                    role = roles.get(records.META[1].get(k))
+                    if role and role not in msg:
+                        msg[role] = value
+                    else:
+                        kept.append((k, value))
+                if not kept and op[1]:
+                    continue
+                op = ("META", kept)
+            ops.append(op)
+        c.ops = ops
+    if msg:
+        doc.msg = msg
+    return doc
+
+
 def is_critical(t: str) -> bool:
     return t.isupper()
 

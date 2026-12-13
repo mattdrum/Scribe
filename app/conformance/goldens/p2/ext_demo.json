@@ -1,6 +1,6 @@
 {
  "form": "file",
- "version": 1,
+ "version": 2,
  "caps": 2049,
  "libset": 1,
  "libs": [],
@@ -8,29 +8,6 @@
  "undecodable": [],
  "reject": "unknown must-understand extension op 901",
  "chunks": [
-  {
-   "type": "H",
-   "ops": [
-    [
-     "COLOR",
-     16,
-     248,
-     249,
-     250
-    ],
-    [
-     "COLOR",
-     17,
-     42,
-     157,
-     143
-    ]
-   ],
-   "cmode": 0,
-   "w": 240,
-   "h": 120,
-   "bg": 17
-  },
   {
    "type": "D",
    "ops": [
@@ -89,5 +66,30 @@
     "$hex": "0066757475726520637269746963616c206368756e6b"
    }
   }
- ]
+ ],
+ "grammar": 2,
+ "nocrc": false,
+ "lite": false,
+ "canvas": {
+  "w": 240,
+  "h": 120,
+  "bg": 17,
+  "npal": 1,
+  "ops": [
+   [
+    "COLOR",
+    16,
+    248,
+    249,
+    250
+   ],
+   [
+    "COLOR",
+    17,
+    42,
+    157,
+    143
+   ]
+  ]
+ }
 }

@@ -464,6 +464,43 @@ fn round_trip(bytes: &[u8]) -> Result<Option<usize>, String> {
     ))
 }
 
+/// A grammar-2 sample: encode it again and decode; canvas and chunk ops must survive.
+fn round_trip_v02(bytes: &[u8]) -> Result<usize, String> {
+    let doc = decode(bytes, Policy::BestEffort)
+        .map_err(|e| e.to_string())?
+        .value;
+    let wire = encode_doc(&doc)?;
+    let got = decode(&wire, Policy::BestEffort)
+        .map_err(|e| e.to_string())?
+        .value;
+    if got["grammar"] != 2 || got["undecodable"] != json!([]) {
+        return Err(format!(
+            "grammar {} undecodable {}",
+            got["grammar"], got["undecodable"]
+        ));
+    }
+    if doc["canvas"].is_object() {
+        for field in ["w", "h", "bg", "ops"] {
+            if got["canvas"][field] != doc["canvas"][field] {
+                return Err(format!("canvas {field} differs"));
+            }
+        }
+    }
+    let before = doc["chunks"].as_array().unwrap();
+    let after = got["chunks"].as_array().unwrap();
+    if before.len() != after.len() {
+        return Err(format!("{} chunks became {}", before.len(), after.len()));
+    }
+    for (i, (a, b)) in before.iter().zip(after).enumerate() {
+        for key in ["type", "pass", "ops"] {
+            if a[key] != b[key] {
+                return Err(format!("chunk {i} {} {key} differs", a["type"]));
+            }
+        }
+    }
+    Ok(count_schem(&doc["chunks"]) + count_schem(&doc["canvas"]))
+}
+
 #[test]
 fn every_convertible_sample_round_trips() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -485,7 +522,18 @@ fn every_convertible_sample_round_trips() {
                 schem_cards += usize::from(n > 0);
                 schem_ops += n;
             }
-            Ok(None) => already_v02.push(path.to_string()),
+            Ok(None) => {
+                // Slice 5 converted every sample to grammar 2: check the 0.2 round trip instead.
+                match round_trip_v02(&fs::read(file).unwrap()) {
+                    Ok(n) => {
+                        passed += 1;
+                        schem_cards += usize::from(n > 0);
+                        schem_ops += n;
+                    }
+                    Err(e) => failures.push(format!("{path}: {e}")),
+                }
+                already_v02.push(path.to_string());
+            }
             Err(e) => failures.push(format!("{path}: {e}")),
         }
     }

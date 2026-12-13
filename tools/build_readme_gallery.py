@@ -22,7 +22,8 @@ sys.path.insert(0, str(ROOT / "scribe"))
 from PIL import Image
 from scribe import forms, hershey, records, refs, render, textlayout, tiles
 from scribe.builder import Builder
-from scribe.format import FILE_MAGIC, Chunk, compute_caps, decode, encode, frame_chunk
+from scribe.format import FILE_MAGIC, Chunk, as_stream, compute_caps, decode, to_grammar2
+from scribe.format import encode as _encode
 from scribe.maps import MapBuilder
 from scribe.schematic import schem_op
 from scribe.schematic.examples import opamp_filter
@@ -122,6 +123,11 @@ def position():
     return b.build()
 
 
+def encode(doc, file=None):
+    """README examples are 0.2 messages, robust-compressed like every tool-made card."""
+    return _encode(to_grammar2(doc), compress="robust", file=file)
+
+
 def schematic():
     s, title, (w, h), _ = opamp_filter()
     b = heading("700 Hz CW audio filter", "SCHEMATIC", max(w+35, 640), h+119)
@@ -145,10 +151,13 @@ def signed():
     line_block(b, 24, 101, SIGNED, size=15)
     b.text(24, 164, "TEST SIGNATURE  /  NOT PROOF OF AUTHORITY", align="l", size=13, width=1, tcolor=TEAL)
     doc = b.build()
+    doc = to_grammar2(doc)
     doc.caps = compute_caps(doc) | 1024
-    stream = encode(doc, file=False)
+    prefix = as_stream(_encode(doc, compress="robust", file=False))    # the signature covers everything before its chunk
     key = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))  # published fixture key
-    result = FILE_MAGIC + stream + frame_chunk(Chunk("r", ops=[records.sign_stream(stream, key, "WA4XAB", full_key=True)]))
+    doc.append(Chunk("r", ops=[records.sign_stream(prefix, key, "WA4XAB", full_key=True)]))
+    result = _encode(doc, compress="robust", file=True)
+    assert as_stream(result).startswith(prefix)
     assert records.verify_stream(result, {}) == [("WA4XAB", True)]
     return result
 

@@ -1,31 +1,33 @@
 {
- "description": "one payload byte of the H chunk changed: that chunk is skipped, the D chunk still decodes",
+ "description": "one byte of the stream header (canvas) changed, header CRC left alone: the decoder keeps the chunks and says the header is damaged (SPEC 3.1)",
  "expect": {
   "strict": {
    "outcome": "ok",
-   "chunk_types": "D"
+   "chunk_types": "D",
+   "notices": true
   },
   "best_effort": {
    "outcome": "ok",
-   "chunk_types": "D"
+   "chunk_types": "D",
+   "notices": true
   }
  },
  "strict": {
   "outcome": "ok",
   "form": "file",
-  "version": 1,
+  "version": 2,
   "caps": 1,
   "chunk_types": "D",
   "undecodable": 0,
-  "notices": false
+  "notices": true
  },
  "best_effort": {
   "outcome": "ok",
   "form": "file",
-  "version": 1,
+  "version": 2,
   "caps": 1,
   "chunk_types": "D",
   "undecodable": 0,
-  "notices": false
+  "notices": true
  }
 }

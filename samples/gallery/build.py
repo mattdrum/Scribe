@@ -31,7 +31,13 @@ from scribe import records as RC  # noqa: E402
 from scribe.asm import disassemble  # noqa: E402
 from scribe.audio import SR as SAMPLE_RATE, render_audio, write_wav  # noqa: E402
 from scribe.builder import Builder  # noqa: E402
-from scribe.format import Chunk, Doc, compute_caps, decode, encode, frame_chunk  # noqa: E402
+from scribe.format import Chunk, Doc, as_stream, compute_caps, decode, to_grammar2  # noqa: E402
+from scribe.format import encode as _encode  # noqa: E402
+
+
+def encode(doc, file=None):
+    """Gallery samples are 0.2 messages, robust-compressed like every tool-made card."""
+    return _encode(to_grammar2(doc), compress="robust", file=file)
 from scribe import maps  # noqa: E402
 from scribe.maps import MapBuilder  # noqa: E402
 from scribe.render import render_png, surface_to_pil  # noqa: E402
@@ -1041,19 +1047,15 @@ def signed_message():
     b.text(20, 108, "The picture stays readable. The signature is not encryption.", size=13, width=1)
     b.text(20, 146, CALL, size=22, font=1, tcolor="#1d3557", width=2)
     doc = b.build()
+    doc = to_grammar2(doc)
     doc.caps = compute_caps(doc) | 1024
-    blob = encode(doc, file=False)
+    blob = as_stream(_encode(doc, compress="robust", file=False))      # the signature covers everything before its chunk
     priv = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))  # published demo key
     doc.append(Chunk("r", ops=[RC.sign_stream(blob, priv, CALL, full_key=True)]))
-    return as_file_bytes(doc, blob)
+    result = _encode(doc, compress="robust", file=True)
+    assert as_stream(result).startswith(blob)
+    return result
 
-
-def as_file_bytes(doc, prefix):
-    """File form whose stream prefix is exactly `prefix` (so a signature over prefix holds)."""
-    from scribe.format import FILE_MAGIC
-    extra = b"".join(frame_chunk(c) for c in doc if c.type == "r" and any(op[0] == "SIG" for op in c.ops))
-    # doc's earlier chunks were encoded into prefix; append only the signature chunk
-    return FILE_MAGIC + prefix + extra
 
 
 # ---------------------------------------------------------------- README hero
@@ -1414,10 +1416,14 @@ def build_templates():
         if folder.exists():
             shutil.rmtree(folder)
         folder.mkdir(parents=True)
+        tchunk = next(c for c in tmpl if c.type == "T")
+        receipt = next(c for c in decode(encode(tmpl)) if c.type == "T").received_tcrc   # the checksum a 0.2 receiver computes
+        for c in fields:
+            if c.type == "F":
+                c.tcrc = receipt
         raw = encode(fields, file=True)
         (folder / f"{name}.sbrd").write_bytes(raw)
         (folder / f"{name}.asm").write_text(disassemble(raw))
-        tchunk = next(c for c in tmpl if c.type == "T")
         decoded = decode(raw)
         png = folder / f"{name}.png"
         render_png(decoded, png, templates={tchunk.tid: tchunk})

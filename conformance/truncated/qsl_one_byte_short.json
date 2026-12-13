@@ -1,20 +1,20 @@
 {
- "description": "qsl.sbrd cut at byte 495 of 496",
+ "description": "qsl.sbrd cut at byte 415 of 416",
  "strict": {
   "outcome": "ok",
   "form": "file",
-  "version": 1,
+  "version": 2,
   "caps": 1,
-  "chunk_types": "H",
+  "chunk_types": "",
   "undecodable": 0,
   "notices": false
  },
  "best_effort": {
   "outcome": "ok",
   "form": "file",
-  "version": 1,
+  "version": 2,
   "caps": 1,
-  "chunk_types": "H",
+  "chunk_types": "",
   "undecodable": 0,
   "notices": false
  }

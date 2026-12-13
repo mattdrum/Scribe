@@ -1,8 +1,8 @@
-; SCRIBE assembly (156 bytes)
-.scribe {'version': 1, 'caps': 65, 'libset': 1, 'form': 'file'}  ; caps: text geo
-.chunk H {'w': 480, 'h': 300, 'bg': 17}
-COLOR 16, 238, 243, 234  ; #eef3ea
-COLOR 17, 193, 18, 31  ; #c1121f
+; SCRIBE assembly (151 bytes)
+.scribe {'version': 2, 'caps': 65, 'libset': 1, 'grammar': 2, 'form': 'file'}  ; caps: text geo
+.canvas 480 300 17
+  COLOR 16, 238, 243, 234  ; #eef3ea
+  COLOR 17, 193, 18, 31  ; #c1121f
 .chunk D {'pass_': 0}
 MAPVIEW (10, 10), 460, 220, 4050000, -9200000, 2950000, -7300000, 0, 18
 FILL 18

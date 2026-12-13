@@ -10,7 +10,7 @@ class CompletenessPages(unittest.TestCase):
         data = (root / "f04-multipage.sbrd").read_bytes()
         self.assertEqual(asm.assemble((root / "f04-multipage.asm").read_text()), data)
         doc = F.decode(data)
-        self.assertEqual(len(doc), 7)
+        self.assertEqual(len(doc), 6)
         self.assertEqual([(c.page, c.title) for c in doc if c.type == "G"], [(9, "Chart"), (4, "Notes")])
         draw = [c.ops for c in doc if c.type == "D"]
         self.assertIn(["Paper lamps", "7"], next(op[2][3] for op in draw[0] if op[0] == "TABLE"))

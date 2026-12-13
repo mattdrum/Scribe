@@ -4,18 +4,18 @@
  "strict": {
   "outcome": "ok",
   "form": "file",
-  "version": 1,
+  "version": 2,
   "caps": 1,
-  "chunk_types": "HDDD",
+  "chunk_types": "DDD",
   "undecodable": 0,
   "notices": false
  },
  "best_effort": {
   "outcome": "ok",
   "form": "file",
-  "version": 1,
+  "version": 2,
   "caps": 1,
-  "chunk_types": "HDDD",
+  "chunk_types": "DDD",
   "undecodable": 0,
   "notices": false
  },

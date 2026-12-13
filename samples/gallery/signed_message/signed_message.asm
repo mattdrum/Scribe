@@ -1,10 +1,10 @@
-; SCRIBE assembly (289 bytes)
-.scribe {'version': 1, 'caps': 1025, 'libset': 1, 'form': 'file'}  ; caps: text crypto
-.chunk H {'w': 520, 'h': 200, 'bg': 17}
-COLOR 16, 255, 253, 248  ; #fffdf8
-COLOR 17, 29, 53, 87  ; #1d3557
-COLOR 18, 255, 210, 63  ; #ffd23f
-COLOR 19, 26, 26, 26  ; #1a1a1a
+; SCRIBE assembly (271 bytes)
+.scribe {'version': 2, 'caps': 1025, 'libset': 1, 'grammar': 2, 'form': 'file'}  ; caps: text crypto
+.canvas 520 200 17
+  COLOR 16, 255, 253, 248  ; #fffdf8
+  COLOR 17, 29, 53, 87  ; #1d3557
+  COLOR 18, 255, 210, 63  ; #ffd23f
+  COLOR 19, 26, 26, 26  ; #1a1a1a
 .chunk D {'pass_': 0}
 FILL 17
 STROKE 18
@@ -32,4 +32,4 @@ TSIZE 22
 TCOLOR 18
 TEXT (20, 146), 'K2XYZ'
 .chunk r {}
-SIG 1, 'K2XYZ', hex'03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8', hex'cd8d266b10e63f5c9f7e42b4a0cb5b84d2db728a94211cd5453a53809dcfbb9bc09d19305d98a5d040025058f4f08ded3190a1401ad784397a1e4c911b5e000f'
+SIG 1, 'K2XYZ', hex'03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8', hex'c6552da516271cddb74e88f38f06a361dd6d1bb55d6365a3773b11fb0d6f61338917cea93bb84f775f97e079e9ec8949d959c5d2910f19ed11294e42e3bb7202'

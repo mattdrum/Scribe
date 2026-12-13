@@ -125,6 +125,42 @@ test("a truncated document has no Reply action", async ({ page }) => {
   await expect(page.locator("#reply-card")).toBeHidden();
 });
 
+test("Customize opens the received design as a blank unsaved custom card", async ({ page }) => {
+  const parent = await page.evaluate(async () => {
+    const api = await (await import("/core.js")).loadCore();
+    const card = api.starter_card(JSON.stringify({ template: 2, theme: 7, slots: {
+      call: "W1AW", their_call: "K2XYZ", grid: "FN31", rst_s: "59", greeting: "Field contact",
+    } }));
+    const doc = JSON.parse(api.decode_json(card));
+    doc.caps |= 32 | 1024 | 16384;
+    doc.chunks.splice(1, 0, { type: "p", data: { $hex: "0001020304" } });
+    doc.chunks.push({ type: "r", ops: [
+      ["META", [[1, "Field day"], [3, "W1AW"]]],
+      ["SIG", 1, "W1AW", { $hex: "00".repeat(32) }, { $hex: "00".repeat(64) }],
+    ] });
+    return [...api.encode(JSON.stringify(doc))];
+  });
+  await openFile(page, parent);
+  await page.locator("#customize").click();
+  await expect(page.locator("#tools")).toBeVisible();
+  await expect(page.locator("#reply-card")).toBeHidden();
+  await expect(page.locator("#save-original")).toBeDisabled();
+  await page.locator("#new").click();
+  await page.locator("#replace-cancel").click();
+  const download = page.waitForEvent("download");
+  await page.locator("#save").click();
+  const saved = await readFile(await (await download).path());
+  const result = await page.evaluate(async bytes => {
+    const api = await (await import("/core.js")).loadCore();
+    const decode = b => JSON.parse(api.decode_json(b)).chunks;
+    const chunks = decode(Uint8Array.from(bytes));
+    const blank = decode(api.starter_card(JSON.stringify({ template: 2, theme: 7, slots: {}, by_ref: false })));
+    return { layoutMatches: JSON.stringify(chunks.filter(c => c.type !== "r")) === JSON.stringify(blank),
+      records: chunks.filter(c => c.type === "r").flatMap(c => c.ops) };
+  }, [...saved]);
+  expect(result).toEqual({ layoutMatches: true, records: [["META", [[1, "Field day"]]]] });
+});
+
 test("Reply asks before replacing edits to the parent", async ({ page }) => {
   await openFile(page, await qsl(page));
   const sent = page.getByLabel("Signal report sent");

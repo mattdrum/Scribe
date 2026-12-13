@@ -128,16 +128,24 @@ function replyLooks(api, parent) {
   const family = source && familyOf(source);
   const original = addressed.includes(source) ? source : undefined;
   const families = original ? [family] : ["classic", "minimal"];
-  return { spec, original, family, layouts: addressed.filter(t => families.includes(familyOf(t))) };
+  const custom = !parent.chunks.some(c => c.type === "x" && c.ext_id === 67) && !ics213Record(api, parent);
+  return { spec, original, family, custom, layouts: custom ? addressed : addressed.filter(t => families.includes(familyOf(t))) };
 }
 
 export function replyTemplates(api, parentBytes) {
   return replyLooks(api, JSON.parse(api.decode_json(parentBytes))).layouts.map(t => t.id);
 }
 
+function customReplyLayout(layouts, defaults, starred) {
+  return layouts.find(t => String(t.id) === String(defaults[familyOf(t)]))
+    ?? layouts.find(t => starred.includes(familyOf(t)))
+    ?? layouts.find(t => familyOf(t) === "classic");
+}
+
 export function defaultReplyTemplate(api, parentBytes, { defaults = {}, starred = [] } = {}) {
   const parent = JSON.parse(api.decode_json(parentBytes));
-  const { spec, family, layouts } = replyLooks(api, parent);
+  const { spec, family, layouts, custom } = replyLooks(api, parent);
+  if (custom) return customReplyLayout(layouts, defaults, starred)?.id;
   if (!spec) {
     if (defaults.ics213 === "qsl" && ics213Record(api, parent)) return layouts[0]?.id;
     return;
@@ -171,12 +179,13 @@ function starterReply(api, layout, { spec, original }, sender, profile, report) 
   return JSON.parse(api.decode_json(bytes));
 }
 
-export function buildReply(api, parentBytes, info, profile, { template, report } = {}) {
+export function buildReply(api, parentBytes, info, profile, { template, report, starred = [] } = {}) {
   if (info.error || !info.reply_ref) throw Error(info.error || "Missing parent reply reference.");
   const parent = JSON.parse(api.decode_json(parentBytes));
   const looks = replyLooks(api, parent);
   const { spec, original, layouts } = looks;
-  const layout = template === undefined ? original ?? layouts[0] : layouts.find(t => t.id === template);
+  const layout = template !== undefined ? layouts.find(t => t.id === template)
+    : looks.custom ? customReplyLayout(layouts, profile.replies ?? {}, starred) : original ?? layouts[0];
   if (template !== undefined && !layout) throw Error("Reply template is not valid for this card.");
   const sender = info.sender || spec?.slots?.call;
   const form = !spec && template === undefined && formReply(api, parent, profile);

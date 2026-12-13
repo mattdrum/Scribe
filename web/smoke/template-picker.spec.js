@@ -186,6 +186,6 @@ test("reply looks restrict the picker, validate the choice, and skip a single ch
   });
   expect(result).toEqual({
     ids: [1,2,3,4], offered: [1,2,3,4], initial: {template: 1, theme: 1}, chosen: 2, cancelled: null,
-    only: 1, template: 2, error: "Reply template is not valid for this card.", fallback: [1,2,3,4,5,6],
+    only: 1, template: 2, error: "Reply template is not valid for this card.", fallback: [1,2,3,4,5,6,9,10,11,12,13,14,15,16,17,18,25,26],
   });
 });

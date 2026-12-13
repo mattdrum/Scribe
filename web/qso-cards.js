@@ -21,7 +21,7 @@ const contactFields = ["Callsign", "UTC", "Band", "Mode", "Sent", "Received"];
 
 // These layouts already ship in starter pack 1. A card carries its reference,
 // field values, and any ordinary drawing chunks the operator adds above it.
-export function qsoCards(api, { display, unlock, changeLook, layoutControls, openSession, currentSession, availability, profile }) {
+export function qsoCards(api, { display, unlock, received, changeLook, layoutControls, openSession, currentSession, availability, profile }) {
   const palette = JSON.parse(api.starter_palette());
   const layouts = palette.templates;
   const form = document.getElementById("qso-form");
@@ -29,7 +29,8 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
   const unlockButton = document.getElementById("customize");
   document.getElementById("change-look").onclick = changeLook;
   unlockButton.onclick = () => {
-    if (update()) unlock(make(true), layout.label);
+    if (received()) unlock(make(true, { blank: true }), "Custom card", true);
+    else if (update()) unlock(make(true), layout.label);
   };
   const fields = new Map();
   let session, layout, spec, additions, kept, libraryHeader, pending, message, placeButton, removeButton;
@@ -100,15 +101,18 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
     fields.clear();
     valid(true);
   }
-  function make(expanded,apply=false) {
+  function make(expanded, { apply = false, blank = false } = {}) {
     // A blank DATE or UTC cell shows the current UTC date and time.
-    const now = new Date().toISOString(), slots = { ...spec.slots };
-    if (layout.slots.includes("date") && !slots.date) slots.date = now.slice(0, 10);
-    if (layout.slots.includes("utc") && !slots.utc) slots.utc = now.slice(11, 16).replace(":", "");
+    const slots = blank ? {} : { ...spec.slots };
+    if (!blank) {
+      const now = new Date().toISOString();
+      if (layout.slots.includes("date") && !slots.date) slots.date = now.slice(0, 10);
+      if (layout.slots.includes("utc") && !slots.utc) slots.utc = now.slice(11, 16).replace(":", "");
+    }
     const bytes = api.starter_card(JSON.stringify({...spec, slots, by_ref: !expanded}));
     const doc = JSON.parse(api.decode_json(bytes));
     if (libraryHeader) Object.assign(doc, structuredClone(libraryHeader));
-    // A reply link (REF) and author records ride along unchanged.
+    // Edits to a filled card keep its reply link and author.
     doc.caps |= kept.caps;
     doc.chunks.splice(1, 0, ...structuredClone(kept.before));
     for (const chunk of additions) {
@@ -116,6 +120,17 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
       doc.chunks.push(chunk);
     }
     doc.chunks.push(...structuredClone(kept.after));
+    if (blank) doc.caps &= ~(1024 | 16384 | 131072); // SIG/HASH, REF and starter reference
+    doc.chunks = doc.chunks.filter(c => {
+      if (c.type === "p") return !blank;
+      if (c.type !== "r") return true;
+      c.ops = c.ops.filter(op => {
+        if (op[0] !== "META") return false; // SIG and HASH cover the received bytes.
+        if (blank) op[1] = op[1].filter(([key]) => key !== 3);
+        return op[1].length > 0;
+      });
+      return c.ops.length > 0;
+    });
     const target = session ??= openSession(bytes);
     if(!apply)return target.preview(doc);
     target.update(doc);
@@ -128,7 +143,7 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
         if (input.value.trim()) spec.slots[name] = input.value.trim();
         else delete spec.slots[name];
       }
-      const compact = make(false,true);
+      const compact = make(false, { apply: true });
       costs(compact);
       display(compact,session);
       message.textContent = "";
@@ -254,10 +269,10 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
     restore(doc) {
       const [head] = doc.chunks;
       const at = doc.chunks.findIndex(c => c.type === "x" && c.ext_id === 67), ref = doc.chunks[at];
-      const metaOnly = c => c.type === "r" && c.ops.every(op => op[0] === "META");
+      const records = c => c.type === "r" && c.ops.every(op => ["META", "SIG", "HASH"].includes(op[0]));
       if (doc.form !== "file" || head?.type !== "H" || head.ops.length || at < 1 ||
-          doc.chunks.slice(1, at).some(c => c.type !== "p") ||
-          doc.chunks.slice(at + 1).some(c => c.type !== "D" && !metaOnly(c))) return;
+          doc.chunks.slice(1, at).some(c => c.type !== "p" && !records(c)) ||
+          doc.chunks.slice(at + 1).some(c => c.type !== "D" && c.type !== "p" && !records(c))) return;
       try {
         const restored = JSON.parse(api.starter_read(ref.data.$hex));
         const layout = layouts.find(t => t.id === restored.template);

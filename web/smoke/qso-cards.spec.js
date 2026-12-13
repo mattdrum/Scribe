@@ -80,6 +80,10 @@ test("station profile prefills callsigns for a new QSO card", async ({page}) => 
   await pickLook(page, { template: 5 });
   await expect(page.getByLabel("Your callsign", {exact:true})).toHaveValue("K4TST");
   await expect(page.locator("#radio-call")).toHaveValue("K4TST");
+  await expect(page.locator('#qso-form [data-slot="grid"]')).toHaveValue("FN31");
+  expect(await page.locator("#qso-form input").evaluateAll(inputs => inputs.every(input =>
+    input.type === (input.dataset.slot === "date" ? "date" :
+      input.getAttribute("aria-label") === "Custom accent color" ? "color" : "text")))).toBe(true);
 });
 
 test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({page}, info) => {
@@ -136,8 +140,8 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
   await expect(page.locator("#tools")).toBeVisible();
   const expanded = await describe(await save(page));
   expect(expanded.chunks.some(c=>c.ext_id===67)).toBe(false);
-  expect(expanded.chunks.flatMap(c=>c.ops).some(op=>op[0]==="TEXT" && String(op[2]).includes("K2XYZ"))).toBe(true);
-  expect(await svg.innerHTML()).toBe(artwork);
+  expect(expanded.chunks.flatMap(c=>c.ops)).toContainEqual(["USE",132,[0,0],16]);
+  expect(JSON.stringify(expanded.chunks)).not.toContain("K2XYZ");
 });
 
 test("every listed QSO layout can be themed, saved and reopened", async ({page}) => {

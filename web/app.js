@@ -5563,9 +5563,9 @@ function setReplyMode(reply) {
   layoutControls();
 }
 
-export async function openBytes(bytes, name, {autoplay = true, report, reply = null} = {}) {
+export async function openBytes(bytes, name, {autoplay = true, report, reply = null, draft = false} = {}) {
   checkInputSize(bytes.byteLength);
-  state.unsaved = false;
+  state.unsaved = draft;
   cardForm.close();
   setReplyMode(reply);
   setEditMode(false);
@@ -5575,7 +5575,7 @@ export async function openBytes(bytes, name, {autoplay = true, report, reply = n
   state.session=openSession(bytes);
   admitted = state.api.edit_admitted(bytes);
   state.bytes = state.session.original();
-  setReceived(reply ? null : state.bytes, report);
+  setReceived(reply || draft ? null : state.bytes, report);
   $("save-original").disabled = !state.received;
   state.displayBytes = state.bytes;
   state.dirty = false;
@@ -6186,7 +6186,13 @@ async function main() {
     changeLook: () => pickCard(true),
     layoutControls,
     profile: station,
-    availability(ok) { fieldsValid = ok; updateFileActions(); }, async unlock(bytes, name) { await openBytes(bytes, name); showTools(true); }, openSession, currentSession:()=>state.session,
+    availability(ok) { fieldsValid = ok; updateFileActions(); },
+    received: () => !!state.received && !state.reply,
+    async unlock(bytes, name, draft) {
+      await openBytes(bytes, name, { draft });
+      showTools(true);
+    },
+    openSession, currentSession:()=>state.session,
     display(bytes,session) {
       const typing = document.activeElement;
       clearView();

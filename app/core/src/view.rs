@@ -1067,7 +1067,7 @@ impl Interp {
         if !self.field_titles || self.fields.is_none() || !text.chars().all(xml_char) { return; }
         let paths = self.cmds.len().saturating_sub(first);
         if !self.spend(paths.saturating_mul(text.len()).saturating_mul(6)) { return; }
-        for cmd in &mut self.cmds[first..] {
+        for cmd in self.cmds.iter_mut().skip(first) {
             cmd.form_title = Some(text.to_owned());
         }
     }

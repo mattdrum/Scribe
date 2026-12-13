@@ -117,6 +117,27 @@ test("uses a valid family default, then a starred design, and keeps forms by def
   });
 });
 
+test("a full drawing uses a station reply design, then a starred family, then Classic", async ({ page }) => {
+  await page.goto("/");
+  const choices = await page.evaluate(async () => {
+    const api = await (await import("/core.js")).loadCore();
+    const { buildReply, defaultReplyTemplate, replyTemplates } = await import("/reply-builder.mjs");
+    const parent = api.starter_card(JSON.stringify({ template: 6, slots: { call: "W1AW" }, by_ref: false }));
+    const info = { reply_ref: JSON.parse(api.reply_info(parent)).reply_ref, sender: "W1AW" };
+    const allowed = replyTemplates(api, parent);
+    function choose(defaults, starred) {
+      const id = defaultReplyTemplate(api, parent, { defaults, starred });
+      const profile = { call: "K4TST", grid: "FN31", replies: defaults };
+      const { bytes } = buildReply(api, parent, info, profile, { starred });
+      const ref = JSON.parse(api.decode_json(bytes)).chunks.find(c => c.ext_id === 67);
+      const spec = JSON.parse(api.starter_read(ref.data.$hex));
+      return [id, allowed.includes(id), spec.template, spec.slots.their_call];
+    }
+    return [choose({ classic: "4" }, ["pota"]), choose({ classic: "999" }, ["pota"]), choose({}, [])];
+  });
+  expect(choices).toEqual([[4, true, 4, "W1AW"], [9, true, 9, "W1AW"], [1, true, 1, "W1AW"]]);
+});
+
 test("keeps activation and venue fields when changing reply designs", async ({ page }) => {
   await page.goto("/");
   const locations = await page.evaluate(async () => {

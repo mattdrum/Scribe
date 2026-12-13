@@ -20,12 +20,16 @@ pub(crate) fn is_v02(byte: u8) -> bool {
     byte & 7 == GRAMMAR
 }
 
+fn has_header_crc(flags: u8) -> bool {
+    flags & (MSG | CANVAS) != 0 && flags & NOCRC == 0
+}
+
 pub(crate) struct Header<'a> {
     pub caps: u64,
     pub libset: u64,
     pub canvas: Option<Value>,
     pub entries: Option<&'a [u8]>,
-    pub damaged: bool,
+    pub crc_error: Option<&'static str>,
     pub nocrc: bool,
     pub id_bytes: &'a [u8],
 }
@@ -95,15 +99,16 @@ pub(crate) fn read_header<'a>(
     };
     let end = r.p;
     let nocrc = flags & NOCRC != 0;
-    let damaged = if entries.is_some() && !nocrc {
-        let covered = r.b.get(..end).ok_or_else(|| ReadError(DAMAGED.into()))?;
-        let check = r.raw(2).map_err(|_| ReadError(DAMAGED.into()))?;
+    let crc_error = if has_header_crc(flags) {
+        let error = if entries.is_some() { DAMAGED } else { "stream header damaged" };
+        let covered = r.b.get(..end).ok_or_else(|| ReadError(error.into()))?;
+        let check = r.raw(2).map_err(|_| ReadError(error.into()))?;
         if !crate::fuel::charge(covered.len()) {
             return Err(ReadError(crate::fuel::EXHAUSTED.into()));
         }
-        crc16(covered).to_be_bytes() != check
+        (crc16(covered).to_be_bytes() != check).then_some(error)
     } else {
-        false
+        None
     };
     let id_bytes =
         r.b.get(start..end)
@@ -113,7 +118,7 @@ pub(crate) fn read_header<'a>(
         libset,
         canvas,
         entries,
-        damaged,
+        crc_error,
         nocrc,
         id_bytes,
     })
@@ -574,10 +579,10 @@ pub(crate) fn write_header(
         let entries = encode_message(msg)?;
         w.u(entries.len() as u64);
         w.raw(&entries);
-        if !nocrc {
-            let covered = w.b.get(start..).ok_or("invalid header start")?;
-            w.raw(&crc16(covered).to_be_bytes());
-        }
+    }
+    if has_header_crc(byte) {
+        let covered = w.b.get(start..).ok_or("invalid header start")?;
+        w.raw(&crc16(covered).to_be_bytes());
     }
     Ok(())
 }

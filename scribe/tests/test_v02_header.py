@@ -36,6 +36,14 @@ def test_v02_vector(vector):
                     "libs": [], "warnings": [], "undecodable": [], "chunks": [], **expected}
         doc = F.decode(wire)
         assert document_fields(doc) == expected
+        if name.endswith("bad-header-crc"):
+            with pytest.raises(refs.MessageIntegrityError) as error:
+                refs.message_id(wire)
+            assert str(error.value) == expected["warnings"][0]
+        if name == "canvas-nocrc":
+            doc.nocrc = False
+            assert refs.message_id(F.encode(doc), 8) == refs.message_id(wire, 8)
+            doc.nocrc = True
         if name == "receive-compressed-canvas":
             raw = F.encode(doc)
             expected["chunks"] = [dict(expected["chunks"][0], cmode=0)]
@@ -153,11 +161,14 @@ def _two_chunk_doc(nocrc):
 
 
 @pytest.mark.parametrize("nocrc", [False, True])
-def test_stream_scanners_honor_nocrc(nocrc):
+@pytest.mark.parametrize("with_msg", [False, True])
+def test_stream_scanners_honor_nocrc(nocrc, with_msg):
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     from scribe import records
     from scribe.transport import chunkmap
     doc = _two_chunk_doc(nocrc)
+    if not with_msg:
+        del doc.msg
     prefix = F.encode(doc)
     sig = records.sign_stream(prefix, Ed25519PrivateKey.from_private_bytes(bytes(range(32))), "W1AW", full_key=True)
     doc.append(F.Chunk("r", ops=[sig]))

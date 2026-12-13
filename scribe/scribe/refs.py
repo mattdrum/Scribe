@@ -9,7 +9,7 @@ ack, forward or thread root. Everything here is receiver-side logic; the wire co
                 (no file magic, no caps field, no CRCs; payload exactly as framed)
 
 Grammar 2 uses SCRIBE-ID2 and replaces the version and library prefix with all
-header bytes after caps through the last entry, excluding the header CRC.
+header bytes after caps, including any palette and message entries, excluding the header CRC.
 """
 from __future__ import annotations
 
@@ -51,8 +51,8 @@ def _canonical_spans(raw: bytes, with_crc: bool, fuel=None):
     v02 = hdr02.is_v02(version)
     if v02:
         header = hdr02.read_header(r, version)
-        if header.damaged:
-            raise MessageIntegrityError(hdr02.DAMAGED)
+        if header.crc_error:
+            raise MessageIntegrityError(header.crc_error)
         yield header.id_bytes
         with_crc = not version & hdr02.NOCRC
     else:

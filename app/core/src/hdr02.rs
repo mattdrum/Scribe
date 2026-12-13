@@ -564,14 +564,12 @@ pub(crate) fn write_header(
             .get("ops")
             .map(|v| v.as_array().ok_or("invalid canvas palette"))
             .transpose()?;
-        let count = c
-            .get("npal")
-            .map(|v| v.as_u64().ok_or("invalid npal"))
-            .transpose()?;
-        let n = ops.map_or(0, Vec::len) as u64;
-        if count.is_some_and(|count| count != n) {
-            return Err("canvas palette count mismatch".into());
+        // The emitted count is the number of retained ops: a decoded skippable
+        // palette op is dropped, so the received wire count may be larger.
+        if let Some(count) = c.get("npal") {
+            count.as_u64().ok_or("invalid npal")?;
         }
+        let n = ops.map_or(0, Vec::len) as u64;
         w.u(n);
         if ops.is_some() { write_ops(w, c)?; }
     }

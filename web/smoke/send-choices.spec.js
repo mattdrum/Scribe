@@ -6,7 +6,7 @@ test.use({ serviceWorkers: "block" });
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem("scribe.station.v1", JSON.stringify({ call: "N0SIM", send: "file" }));
+    localStorage.setItem("scribe.station.v1", JSON.stringify({ call: "K4TST", send: "file" }));
     Object.defineProperty(navigator, "canShare", { value: () => false });
   });
   await page.goto("/");
@@ -20,7 +20,7 @@ async function chooseQr(page) {
 }
 
 test("File default and one-time QR send the same stamped QSO card, which the scanner opens", async ({ page }) => {
-  await page.getByLabel("Contact callsign").fill("N1SIM");
+  await page.getByLabel("Contact callsign").fill("W1AW");
   const name = await page.locator("#filename").inputValue();
   const next = page.waitForEvent("download");
   await page.locator("#send-card").click();
@@ -34,7 +34,7 @@ test("File default and one-time QR send the same stamped QSO card, which the sca
     return chunks.filter(c => c.type === "r").flatMap(c => c.ops)
       .filter(op => op[0] === "META").flatMap(op => op[1]).filter(([key]) => key === 3);
   }, bytes);
-  expect(author).toEqual([[3, "N0SIM"]]);
+  expect(author).toEqual([[3, "K4TST"]]);
 
   await chooseQr(page);
   const dialog = page.getByRole("dialog", { name: "QR code", exact: true });
@@ -78,7 +78,7 @@ test("File default and one-time QR send the same stamped QSO card, which the sca
 
 test("QR refuses an empty required field before opening the dialog", async ({ page }) => {
   const contact = page.getByLabel("Contact callsign");
-  await contact.fill("N1SIM");
+  await contact.fill("W1AW");
   await contact.clear();
   await chooseQr(page);
   await expect(contact).toBeFocused();
@@ -87,6 +87,7 @@ test("QR refuses an empty required field before opening the dialog", async ({ pa
 });
 
 test("a card above both transport limits can still be sent by File", async ({ page }) => {
+  await expect(page.locator("#bytes")).toContainText(" · QR max 2.9 KB");
   const bytes = await page.evaluate(async () => {
     const api = await (await import("/core.js")).loadCore();
     const doc = JSON.parse(api.blank(240, 240));
@@ -99,9 +100,16 @@ test("a card above both transport limits can still be sent by File", async ({ pa
   await expect(page.locator("#name")).toHaveText("large.sbrd");
   await expect(page.locator("#send-card")).toBeEnabled();
   await page.getByRole("button", { name: "Send as…" }).click();
-  const qr = page.getByRole("menuitem", { name: "QR code" });
+  const qr = page.locator('#send-menu [data-send="qr"]');
   await expect(qr).toBeDisabled();
   await expect(qr).toHaveAttribute("title", "Too large for one QR code");
   await expect(page.getByRole("menuitem", { name: "Audio" })).toBeDisabled();
-  await expect(page.getByRole("menuitem", { name: "File" })).toBeEnabled();
+  const download = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "File" }).click();
+  const file = await readFile(await (await download).path());
+  const prefixBytes = file.subarray(1, 5).toString() === "SCRB" ? 0 : 8;
+  await expect(qr).toHaveText(`QR: ${((file.length + prefixBytes) / 1024).toFixed(1)} KB of 2.9 KB max`);
+  await pickLook(page, { template: 5 });
+  await expect(qr).toBeEnabled();
+  await expect(qr).toHaveText("QR code");
 });

@@ -8,6 +8,13 @@ const groups = [
 ];
 const starKey = "scribe.starred-families.v1";
 
+export function starredFamilies() {
+  try {
+    const keys = JSON.parse(localStorage.getItem(starKey));
+    return Array.isArray(keys) ? keys : [];
+  } catch { return []; }
+}
+
 export function createTemplatePicker(api, host = document.body) {
   const { templates, themes } = JSON.parse(api.starter_palette());
   const dialog = document.createElement("dialog");
@@ -169,7 +176,7 @@ export function createTemplatePicker(api, host = document.body) {
       const { allowedIds, current } = options;
       allowed = allowedIds ? templates.filter(t => allowedIds.includes(t.id)) : templates;
       layout = allowed.find(t => t.id === current?.template) ?? allowed[0];
-      try { starred = new Set(JSON.parse(localStorage.getItem(starKey)) || []); } catch { starred = new Set(); }
+      starred = new Set(starredFamilies());
       search.value = "";
       listFamilies();
       use.disabled = !layout;

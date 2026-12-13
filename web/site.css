@@ -608,19 +608,26 @@ body.app:not(.card-edit) #draw-panel > :not(summary, #tools, #tool-hint) { displ
 }
 
 #fill-bar { display: none; }
-body.app.qso-mode { padding-bottom: 3.5rem; }
-.qso-mode #fill-bar {
+body.app:is(.qso-mode, .reply-mode) { padding-bottom: 3.5rem; }
+:is(.qso-mode, .reply-mode) #fill-bar {
   position: fixed; inset: auto 0 0; z-index: 20; height: 3.5rem;
   display: flex; align-items: center; justify-content: center; gap: .5rem;
   background: var(--bg-2); border-top: 1px solid var(--line);
 }
 #fill-bar #send-menu { inset: auto auto 100% 0; }
-.qso-mode :is(#mode, #editing-banner, #new, #open, #export, #tool-palette, #menubar, #draw-panel,
+:is(.qso-mode, .reply-mode) :is(#mode, #editing-banner, #new, #open, #export, #tool-palette, #menubar, #draw-panel,
   #statusbar, #page-nav, #timeline, #overlay, #document-text, #reset-view),
 .qso-mode .dock > :not(#library-browser),
 .qso-mode #library-browser > :not(#qso-library),
 .qso-mode #qso-library > :not(#qso-form) { display: none !important; }
+.reply-mode header.top > :not(#bytes),
+.reply-mode :is(#customize, #template-cost),
+.reply-mode #qso-form button,
+.reply-mode #qso-form label:has(select, input[type=color]),
+.reply-mode:not(.qso-mode) main.app-shell > .dock { display: none !important; }
+.reply-mode #picture path:has(> title.scribe-form-text) { pointer-events: bounding-box; cursor: text; }
 @media (min-width: 700px) {
+  body.app.reply-mode:not(.qso-mode) main.app-shell { grid-template: "stage" minmax(0, 1fr) / minmax(0, 1fr); }
   body.app.qso-mode main.app-shell {
     grid-template: "dock stage" minmax(0, 1fr) / minmax(250px, 330px) minmax(0, 1fr);
   }

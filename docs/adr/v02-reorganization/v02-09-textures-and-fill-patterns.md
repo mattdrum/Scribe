@@ -299,7 +299,7 @@ Drawing a 3D lathe with a HATCH paint gives a flat black solid: `draw3d` uses `c
 DB M3PAINT = u len
              u target          3D id (a mesh id from M3_LATHE/EXTRUDE/MESH, or a group id from M3_PLACE/REPEAT)
              b head
-   bits 0–1  mode: 0 textured (model defaults), 1 plain, 2 override, 3 reserved
+   bits 0–1  mode: 0 textured (model defaults), 1 plain (neutral colour, no plan), 2 override, 3 plain with an explicit paint plan
    bits 2–3  granularity: 0 base, 1 group, 2 facet-RLE, 3 facet-sparse
    bits 4–5  projection: 0 inherit, 1 planar, 2 cylindrical, 3 box
    bit  6    smooth (Gouraud) shading
@@ -309,20 +309,21 @@ DB M3PAINT = u len
        bit 2 scale present   u scale×256
        bit 3 offset present  s os, s ot (texture-plane units)
        bit 4 rotation present s angle (in the texture plane)
-   [paint plan]  if mode = override (or when a library model ships its defaults): see §8.4
+   [paint plan]  present if and only if mode is 2 (override) or 3 (plain with plan), or the op is a library model's defaults block; absent in modes 0 and 1: see §8.4
    [group map]   optional, see §8.5
 ```
 
 Binding: an M3PAINT applies to its `target` id for later draws. Inside a library model it carries the model's defaults. A card's M3PAINT on the same target overrides it (later wins, as for paint slots).
 
 Costs (framing included): code 1 + len 1 + target 1 + head 1 = **4 B** plus plan and parameters.
-- Mode only (textured / plain toggle, no plan): **4 B**.
+- Mode only (textured / plain toggle, mode 0 or 1, no plan): **4 B**.
+- Plain with one explicit colour (mode 3, base granularity): 4 + 1 = **5 B** plus the paint's own slot.
 - Override one group: 4 + group plan 3 = **7 B**.
 
 ### 8.3 Modes
 
 - **textured** (default when a model ships textures): use the model's default paint per face group. A face with no group default uses the object's own paint (the `u paint` of M3_LATHE/EXTRUDE/MESH or the M3_PLACE override).
-- **plain**: ignore all textures. Plain paint = explicit paint in this M3PAINT's plan, else the model's neutral colour (a library field), else standard grey (192, 192, 192). Lambert (or Gouraud) shading is still applied. Use: printing, e-ink, "show shape only".
+- **plain** (modes 1 and 3): ignore all textures. Mode 3 carries an explicit paint plan, and the plain paint is the paint that plan gives (a plan can still name several groups). Mode 1 carries no plan: the paint is the model's neutral colour (a library field), else standard grey (192, 192, 192). Lambert (or Gouraud) shading is still applied. Use: printing, e-ink, "show shape only".
 - **override**: the plan in this op replaces paints as listed; unlisted groups or faces keep what they had.
 
 Editor behaviour (proposal): a **Plain / Textured** toggle sends mode 1 or 0 (4 B). A paint-bucket click on a face fills that face's **group** (group form, one pair), not one facet, unless the user picks "this facet only".
@@ -330,6 +331,8 @@ Editor behaviour (proposal): a **Plain / Textured** toggle sends mode 1 or 0 (4 
 ### 8.4 Paint plan: three granularities (owned by this record)
 
 The object-library design record (0.2 study folder, `import3d/library/`) will reference this encoding. At 17:35 that folder held prototype code only (`prims.py`, `recipes.py`, `recipes_more.py`, `prim_cost.py`) and no design record yet. Its recipes already use named face groups with a default texture slug or colour (for example `legs: galvanized`), and `prims.py` proposes a native primitive op M3_PRIM whose faces carry group names. See §8.5.
+
+Presence rule: the plan body follows the head (and the optional projection bytes) only when mode is 2 or 3 or the op is a library model's defaults block. Otherwise the bytes after the head and projection are the optional group map (§8.5), so a decoder never has to guess. Granularity bits are ignored in modes 0 and 1.
 
 Plan body (granularity from head bits 2–3):
 
@@ -411,14 +414,14 @@ Then apply projection scale, offset and rotation (same integer order as PFX §3.
 
 Cylindrical seam: a face that crosses ±π is unwrapped by adding 2π to negative θ when the face's θ range exceeds π. The texture period around the cylinder should divide the circumference; if it does not, the seam shows, and the encoder should pick a scale that fits (documented, not enforced).
 
-Interpolation: perspective-correct. For each vertex, weight `a_i = λ_i / w_i` with `w_i = (d + z_i)/d`; `(s, t) = Σ a_i (s_i, t_i) / Σ a_i`.
+Interpolation: perspective-correct when the camera distance d (M3_CAMERA) is non-zero, affine when d = 0 (orthographic). For each vertex, weight `a_i = λ_i / w_i` with `w_i = (d + z_i)/d` for d ≠ 0 and `w_i = 1` for d = 0 (no division by d); `(s, t) = Σ a_i (s_i, t_i) / Σ a_i`.
 
 Sampling: the normative rule evaluates the texture's integer field `F` at `(s, t)` in Q16.16. (The prototype samples a pre-rasterised tile by nearest lookup; that is prototype-only.)
 
 **Shading combined with paint:**
 `out = paint_rgb × shade`, per channel, `shade` in Q8.8, round half up: `(c · shade_q8 + 128) >> 8`.
 - Flat: `shade = ambient + (1 − ambient) · max(0, n·L)`, two-sided (normal flipped toward the viewer), as §13.
-- **Smooth (Gouraud)**, head bit 6: vertex normal = sum of the normals of faces sharing that vertex **within the same instance**; normalised; flipped toward the viewer; `shade_v` per vertex; interpolated perspective-correct as above. Vertices are shared when their positions are equal (exact integer model coordinates).
+- **Smooth (Gouraud)**, head bit 6: vertex normal = sum of the normals of faces sharing that vertex **within the same instance**; normalised; flipped toward the viewer; `shade_v` per vertex; interpolated with the same weights as above (perspective-correct for d ≠ 0, affine for d = 0). Vertices are shared when their positions are equal (exact integer model coordinates).
 - Wire primitives (M3_WIRE) have no texture; they keep their solid colour.
 
 ### 8.8 Deterministic painter's-sort tie-break

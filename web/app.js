@@ -6209,7 +6209,7 @@ async function main() {
   const first = catalog.find((item) => item.id === "qsl") || catalog[0];
   if (first) await openSample(first, { onlyIfEmpty: true });
   else if (!state.doc) newDrawing();
-  bindStation(saved => { $("radio-call").value = saved.call; }, { firstRun: true });
+  bindStation(saved => { $("radio-call").value = saved.call; updateRadio?.(); }, { firstRun: true });
 }
 
 if ("serviceWorker" in navigator) {

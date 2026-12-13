@@ -15,6 +15,18 @@ Syntax (one op per line, ';' starts a comment):
       CIRCLE (0, 0), 8
     }
 
+Grammar 2 adds 'grammar': 2 to .scribe, with optional 'nocrc': True and
+'lite': True flags. A .msg directive carries the message fields as a Python
+dict, including unknown entries as {'tag': N, 'hex': '...'} (the framed entry
+bytes after the tag). Put .msg before .canvas or any chunks.
+
+    .scribe {'version': 2, 'grammar': 2, 'caps': 0, 'libset': 1, 'nocrc': True}
+    .msg {'to': [{'call': 'W1AW'}], 'from': 'K2XYZ', 'unknown': [{'tag': 10, 'hex': 'ab'}]}
+    .canvas 320 256 2                     ; width, height, background
+      COLOR 16, 255, 204, 0               ; palette op count comes from this list
+    .chunk D {'pass_': 0}
+    RECT (10, 20), 100, 50
+
 Arguments are Python literals: integers, (x, y) points (absolute coordinates; the
 encoder makes them relative), lists, 'strings', hex'0a1b' bytes. Record fields can
 use names: META [('TITLE', 'QSL'), ...]. A string written {'raw': '...'} is sent
@@ -99,6 +111,11 @@ def disassemble(b: bytes, header=True) -> str:
     out = ["; SCRIBE assembly (%d bytes)" % len(b)]
     if header:
         hd = {"version": doc.version, "caps": doc.caps, "libset": doc.libset}
+        if getattr(doc, "grammar", None) == 2:
+            hd["grammar"] = doc.grammar
+            for flag in ("nocrc", "lite"):
+                if getattr(doc, flag):
+                    hd[flag] = True
         if doc.form == "file":
             hd["form"] = "file"
         if doc.libset == 0:
@@ -106,6 +123,12 @@ def disassemble(b: bytes, header=True) -> str:
         names = [n for n, (bit, _) in F.CAPS.items() if doc.caps & bit]
         out.append(".scribe " + "{" + ", ".join(f"'{k}': {_lit(v)}" for k, v in hd.items()) + "}"
                    + "  ; caps: " + (" ".join(names) or "none"))
+        if hasattr(doc, "msg"):
+            out.append(f".msg {doc.msg!r}")
+        if hasattr(doc, "canvas"):
+            canvas = doc.canvas
+            out.append(f".canvas {canvas['w']} {canvas['h']} {canvas['bg']}")
+            out += dis_ops(canvas["ops"], "  ")
     for c in doc:
         hdr = {k: getattr(c, k) for k in CHUNK_FIELDS.get(c.type, ())}
         if c.type not in F.CHUNK_TYPES:
@@ -148,12 +171,15 @@ def _fix(v):
 
 def _strip_comment(line):
     out, q = [], None
-    for i, ch in enumerate(line):
+    escaped = False
+    for ch in line:
         if q:
             out.append(ch)
-            if ch == "\\":
-                continue
-            if ch == q and line[i - 1] != "\\":
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == q:
                 q = None
         elif ch in "'\"":
             q = ch; out.append(ch)
@@ -195,6 +221,17 @@ def assemble(text: str) -> bytes:
             if rest:
                 for k, v in _fix(_eval(rest)).items():
                     setattr(doc, k, tuple(tuple(x) for x in v) if k == "libs" else v)
+            continue
+        directive, _, rest = line.partition(" ")
+        if directive in (".msg", ".canvas"):
+            if not header or getattr(doc, "grammar", None) != 2 or cur is not None:
+                raise SyntaxError(f"{directive} must follow a grammar-2 .scribe header and precede chunk or palette ops")
+            if directive == ".msg":
+                doc.msg = ast.literal_eval(rest)
+            else:
+                w, h, bg = map(int, rest.split())
+                cur = []
+                doc.canvas = dict(w=w, h=h, bg=bg, ops=cur)
             continue
         if line.startswith(".chunk"):
             _, t, rest = line.split(" ", 2) if line.count(" ") >= 2 else (*line.split(" "), "{}")

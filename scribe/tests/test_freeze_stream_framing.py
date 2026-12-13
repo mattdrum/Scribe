@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parents[2] / "conformance/freeze"
 def test_complete_stream_boundaries(case):
     data = bytes.fromhex(case["stream_hex"])
     r = R(data)
-    assert r.u8() in (1, 2)
+    version = r.u8()
+    assert version in (1, 2)
     r.u()
     assert r.u() in (1, 2)
     types = []
@@ -27,6 +28,10 @@ def test_complete_stream_boundaries(case):
         with pytest.raises(ScribeReject, match="must-understand"):
             decode(data)
         return
+    if version == 2:
+        # The alpha freeze used 2 as an unassigned version. Exercise its
+        # forward-compatibility rule with today's unassigned version byte.
+        data = bytes([3]) + data[1:]
     report = []
     doc = decode(data, report=report)
     if case["name"] == "reserved_e0_v1":

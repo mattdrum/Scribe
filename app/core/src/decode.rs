@@ -1,7 +1,7 @@
 //! SCRIBE stream decoder. The JSON shape matches `app/tools/export_assets.py`.
 
 
-use crate::fuel;
+use crate::{fuel, hdr02};
 use crate::read::{crc16, hex_encode, R, ReadError};
 use crate::stx;
 use serde_json::{json, Map, Number, Value};
@@ -63,7 +63,7 @@ pub(crate) struct Pen {
 }
 
 impl Pen {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self { x: 0, y: 0, shift: 0 }
     }
 }
@@ -383,7 +383,7 @@ fn dec_field(r: &mut R, f: &str) -> Result<Value, ReadError> {
 }
 
 #[derive(Default)]
-struct SkippedOps {
+pub(crate) struct SkippedOps {
     count: usize,
     sample: Vec<u8>,
 }
@@ -974,6 +974,13 @@ pub(crate) fn schematic_body(bytes: &[u8], table_work: &mut usize) -> Result<Vec
 }
 
 fn decode_ops(r: &mut R, end: usize, version: u8, skipped: &mut SkippedOps, table_work: &mut usize) -> Result<Vec<Value>, ReadError> {
+    read_ops(r, end, version, skipped, table_work, None)
+}
+
+pub(crate) fn read_ops(
+    r: &mut R, end: usize, version: u8, skipped: &mut SkippedOps, table_work: &mut usize,
+    count: Option<usize>,
+) -> Result<Vec<Value>, ReadError> {
     // SPEC 21: bounded nesting, so a hostile chunk cannot overflow the stack.
     let depth = NEST.with(|d| d.get());
     if depth >= MAX_NEST_DEPTH {
@@ -983,7 +990,12 @@ fn decode_ops(r: &mut R, end: usize, version: u8, skipped: &mut SkippedOps, tabl
     let _guard = NestGuard;
     let mut pen = Pen::new();
     let mut ops = Vec::new();
-    while r.p < end {
+    // Every wire op consumes at least one byte, including a skipped codec.
+    for _ in 0..count.unwrap_or(end.saturating_sub(r.p)) {
+        if r.p >= end {
+            if count.is_some() { return Err(ReadError("read past end".into())); }
+            break;
+        }
         if let Some(value) = decode_step(r, end, version, &mut pen, skipped, table_work)? {
             ops.push(value);
         }
@@ -1051,7 +1063,7 @@ impl EditorReader {
     }
 }
 
-fn parse_payload(t: &str, p: &[u8], version: u8, skipped: &mut SkippedOps, table_work: &mut usize) -> Result<Value, ReadError> {
+fn parse_payload(t: &str, p: &[u8], pass_zero: bool, version: u8, skipped: &mut SkippedOps, table_work: &mut usize) -> Result<Value, ReadError> {
     let mut r = R::new(p);
     let mut m = Map::new();
     m.insert("type".into(), Value::String(t.into()));
@@ -1066,7 +1078,7 @@ fn parse_payload(t: &str, p: &[u8], version: u8, skipped: &mut SkippedOps, table
             decode_ops(&mut r, p.len(), version, skipped, table_work)?
         }
         "D" => {
-            m.insert("pass".into(), jn(r.u8()? as i64));
+            m.insert("pass".into(), jn(if pass_zero { 0 } else { i64::from(r.u8()?) }));
             decode_ops(&mut r, p.len(), version, skipped, table_work)?
         }
         "T" => {
@@ -1187,8 +1199,9 @@ fn check_libs(libset: u64, libs: &Value) -> Vec<String> {
     out
 }
 
-fn find_xopm(ops: &Value) -> Option<u64> {
-    let arr = ops.as_array()?;
+fn find_xopm(ops: &Value) -> Option<u64> { find_xopm_in(ops.as_array()?) }
+
+fn find_xopm_in(arr: &[Value]) -> Option<u64> {
     for opv in arr {
         let Some(a) = opv.as_array() else { continue };
         let Some(name) = a.first().and_then(|v| v.as_str()) else { continue };
@@ -1314,6 +1327,11 @@ const ALL_CAPS: u64 = (1 << 15) - 1;
 const IGNORABLE_CLASS: u64 = ((1 << 30) - 1) & !((1 << 14) - 1);
 
 pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
+    decode_with_options(data, policy, false)
+}
+
+/// Decode with an explicit migration policy. Ordinary callers still accept alpha.
+pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> Result<Doc, DecErr> {
     if data.len() > fuel::MAX_INPUT_BYTES {
         return Err(DecErr::Damaged("input exceeds the SCRIBE receive limit".into()));
     }
@@ -1329,7 +1347,11 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
         ("stream", data)
     };
     let mut r = R::new(body);
-    let version = r.u8().map_err(|e| DecErr::Damaged(e.0))?;
+    let byte = r.u8().map_err(|e| DecErr::Damaged(e.0))?;
+    let v02 = hdr02::is_v02(byte);
+    if reject_alpha && byte == 1 { return Err(DecErr::Reject("old format (0.1)".into())); }
+    // Slice 1 retains the alpha opcode grammar, including its reserved-code rule.
+    let version = if v02 { CORE_VERSION } else { byte };
     let mut warn = Vec::new();
     let mut effective = policy;
     if version > CORE_VERSION {
@@ -1340,19 +1362,26 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
     } else if version < CORE_VERSION {
         warn.push(format!("Core version {version} (this decoder: {CORE_VERSION})."));
     }
-    let caps = r.u().map_err(|e| DecErr::Damaged(e.0))?;
-    let libset = r.u().map_err(|e| DecErr::Damaged(e.0))?;
+    let mut skipped_ops = SkippedOps::default();
+    let mut table_work = MAX_TABLE_WORK;
     let mut libs = Vec::new();
-    if libset == 0 {
-        let n = r.size().map_err(|e| DecErr::Damaged(e.0))?;
-        for _ in 0..n {
-            let id = r.u().map_err(|e| DecErr::Damaged(e.0))?;
-            let ver = r.u().map_err(|e| DecErr::Damaged(e.0))?;
-            let h = r.raw(2).map_err(|e| DecErr::Damaged(e.0))?;
-            if !fuel::charge(64) { return Err(DecErr::Damaged(fuel::EXHAUSTED.into())); }
-            libs.push(json!([id, ver, { "$hex": hex_encode(h) }]));
-        }
-    }
+    let header = hdr02::read_header(&mut r, byte, |id, ver, h| {
+        if !fuel::charge(64) { return Err(ReadError(fuel::EXHAUSTED.into())); }
+        libs.push(json!([id, ver, {"$hex":hex_encode(h)}]));
+        Ok(())
+    }, &mut skipped_ops, &mut table_work).map_err(|e| DecErr::Damaged(e.0))?;
+    let (caps, libset) = (header.caps, header.libset);
+    let msg = if header.crc_error.is_some() { None } else if let Some(entries) = header.entries {
+        let mut notices = Vec::new();
+        let msg = hdr02::decode_message(entries, &mut notices).ok();
+        if msg.is_some() { warn.extend(notices); }
+        msg
+    } else { None };
+    if fuel::denied() { return Err(DecErr::Damaged(fuel::EXHAUSTED.into())); }
+    let header_error = header.crc_error.or_else(|| {
+        (header.entries.is_some() && msg.is_none()).then_some(hdr02::DAMAGED)
+    });
+    if let Some(error) = header_error { warn.push(error.into()); }
     let libs_v = Value::Array(libs);
     let missing = caps & !ALL_CAPS; // unknown bits handled below; known-but-we-support-all so missing known = 0
     let known_missing = caps & ALL_CAPS & !ALL_CAPS;
@@ -1385,13 +1414,17 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
         ));
     }
     warn.extend(check_libs(libset, &libs_v));
+    if effective == Policy::Reject {
+        if let Some(xm) = header.canvas.as_ref().and_then(|c| find_xopm(&c["ops"])) {
+            return Err(DecErr::Reject(format!("unknown must-understand extension op {xm}")));
+        }
+    }
     let mut undec = Vec::new();
-    let mut skipped_ops = SkippedOps::default();
-    let mut table_work = MAX_TABLE_WORK;
     let mut chunks = Vec::new();
     let mut seen = 0usize;
-    let mut complete_parse = version == CORE_VERSION;
-    let mut editor_framed = complete_parse;
+    let mut complete_parse = version == CORE_VERSION && header_error.is_none();
+    // Frame editing still consumes alpha CRC frames with an explicit pass byte.
+    let mut editor_framed = complete_parse && !v02;
     let mut inflate_left = stream_inflate_budget(body.len());
     while r.more() {
         if !fuel::charge(1) {
@@ -1408,18 +1441,19 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
             let typ_b = r.u8().map_err(|e| DecErr::Damaged(e.0))?;
             let compressed = typ_b & 0x80 != 0;
             let t = (typ_b & 0x7f) as char;
-            let t = t.to_string();
+            let pass_zero = v02 && t == 'D';
+            let later_pass = v02 && t == 'L';
+            let t = if later_pass { "D".into() } else { t.to_string() };
             let nlen = r.size().map_err(|e| DecErr::Damaged(e.0))?;
             let mut payload = std::borrow::Cow::Borrowed(r.raw(nlen).map_err(|e| DecErr::Damaged(e.0))?);
-            let crc_b = r.raw(2).map_err(|e| DecErr::Damaged(e.0))?;
-            let got = u16::from_be_bytes(crc_b.try_into().map_err(|_| DecErr::Damaged("short checksum".into()))?);
-            let covered = body.get(start..r.p.saturating_sub(2))
-                .ok_or_else(|| DecErr::Damaged("invalid frame boundary".into()))?;
-            if !fuel::charge(covered.len()) {
-                return Err(DecErr::Damaged(fuel::EXHAUSTED.into()));
-            }
-            if got != crc16(covered) {
-                return Ok(None);
+            if !header.nocrc {
+                let covered = body.get(start..r.p)
+                    .ok_or_else(|| DecErr::Damaged("invalid frame boundary".into()))?;
+                let crc_b = r.raw(2).map_err(|e| DecErr::Damaged(e.0))?;
+                if !fuel::charge(covered.len()) {
+                    return Err(DecErr::Damaged(fuel::EXHAUSTED.into()));
+                }
+                if crc_b != crc16(covered).to_be_bytes() { return Ok(None); }
             }
             let mut cmode = 0u64;
             let mut dver = 0u64;
@@ -1477,34 +1511,13 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
                     }
                 }
             }
-            if !chunk_types(&t) {
-                if critical(&t) && effective == Policy::Reject {
-                    return Err(DecErr::Reject(format!("unknown must-understand chunk type '{t}'")));
-                }
-                // Unknown types, critical or ancillary, keep their raw payload so the editor can write
-                // the file back byte for byte (tests/roundtrip.rs). The SPEC 3.2 "skip" is a rule for
-                // what the picture shows, not for what the editor may drop: rendering ignores them, and
-                // the conformance summary leaves unknown lower-case chunks out of the list.
-                let mut c = match parse_payload(&t, &payload, version, &mut skipped_ops, &mut table_work) {
-                Ok(c) => c,
-                // SPEC 21: the chunk is framed correctly, so only it is lost (as in the Python reference)
-                Err(e) if local_payload_error(&e) => {
-                    let reason = format!("Chunk '{t}' could not be decoded: {}", e.0);
-                    undec.push(json!([t, reason.clone()]));
-                    warn.push(reason);
-                    return Ok(None);
-                }
-                Err(e) => return Err(DecErr::Damaged(e.0)),
-            };
-                if let Some(obj) = c.as_object_mut() {
-                    obj.insert("cmode".into(), nu(cmode));
-                    if dver != 0 {
-                        obj.insert("dict_version".into(), nu(dver));
-                    }
-                }
-                return Ok(Some(c));
+            if (v02 && t == "H") || (later_pass && payload.first().copied().unwrap_or(0) == 0) {
+                return Err(DecErr::Reject("invalid grammar-2 chunk".into()));
             }
-            let mut c = match parse_payload(&t, &payload, version, &mut skipped_ops, &mut table_work) {
+            if !chunk_types(&t) && critical(&t) && effective == Policy::Reject {
+                return Err(DecErr::Reject(format!("unknown must-understand chunk type '{t}'")));
+            }
+            let mut c = match parse_payload(&t, &payload, pass_zero, version, &mut skipped_ops, &mut table_work) {
                 Ok(c) => c,
                 // SPEC 21: the chunk is framed correctly, so only it is lost (as in the Python reference)
                 Err(e) if local_payload_error(&e) => {
@@ -1555,9 +1568,9 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
         }
         warn.push(format!("Skipped {} unknown op(s) ({codes}) from a newer core version.", skipped_ops.count));
     }
-    let value = json!({
+    let mut value = json!({
         "form": form,
-        "version": version,
+        "version": if v02 { hdr02::GRAMMAR } else { version },
         "caps": caps,
         "libset": libset,
         "libs": libs_v,
@@ -1566,6 +1579,15 @@ pub fn decode(data: &[u8], policy: Policy) -> Result<Doc, DecErr> {
         "reject": Value::Null,
         "chunks": chunks,
     });
+    if let Some(fields) = value.as_object_mut().filter(|_| v02) {
+        fields.insert("grammar".into(), json!(hdr02::GRAMMAR));
+        fields.insert("nocrc".into(), json!(header.nocrc));
+        fields.insert("lite".into(), json!(byte & hdr02::LITE != 0));
+        if let Some(canvas) = header.canvas {
+            fields.insert("canvas".into(), canvas);
+        }
+        if let Some(msg) = msg { fields.insert("msg".into(), msg); }
+    }
     Ok(Doc { value, complete_parse, editor_framed })
 }
 

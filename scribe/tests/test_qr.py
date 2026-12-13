@@ -101,7 +101,8 @@ def test_parts_of_different_sets_do_not_mix():
         Q.merge_parts([a[0], b[0]])
 
 
-def test_oversized_records_chunk_is_cut_at_record_boundaries():
+@pytest.mark.parametrize("nocrc", [False, True])
+def test_oversized_records_chunk_is_cut_at_record_boundaries(nocrc):
     # records are independent ops, so an r chunk may be dealt over several codes
     from scribe.builder import Builder
     from scribe import maps
@@ -109,7 +110,10 @@ def test_oversized_records_chunk_is_cut_at_record_boundaries():
     m = maps.MapBuilder(b)
     for i in range(60):
         m.waypoint(36.19 + i * 1e-3, -82.7, f"WP{i:02d}", "pin")
-    raw = F.encode(b.build(include=("H", "r")))
+    doc = b.build(include=("H", "r"))
+    if nocrc:
+        doc.grammar, doc.nocrc = 2, True
+    raw = F.encode(doc)
     parts = Q.split_parts(raw, "L", max_version=6)
     assert len(parts) > 1
     back = decode(Q.merge_parts(parts))
@@ -190,7 +194,7 @@ def test_cli_table_encode_scan_and_sequence(tmp_path):
 
 def test_qr_part_marker_crc_is_checked_before_index(monkeypatch):
     parts = Q.split_parts(load("ham_map"), "M")
-    head, chunks = Q._split(F.as_stream(parts[0]))
+    head, chunks, _ = Q._split(F.as_stream(parts[0]))
     # Simulate an ordinary bad scan changing one bit of the marker CRC.
     marker = chunks[0][1]
     damaged = marker[:-1] + bytes([marker[-1] ^ 1])
@@ -210,7 +214,7 @@ def test_qr_merge_checks_every_crc_valid_canvas():
     def canvas(width):
         return next(raw for kind, raw in Q._split(F.as_stream(F.encode(Builder(width, 100).build())))[1] if kind == "H")
 
-    head, _ = Q._split(F.as_stream(F.encode(F.Doc())))
+    head, _, _ = Q._split(F.as_stream(F.encode(F.Doc())))
     first = F.FILE_MAGIC + head + Q._part_chunk(1, 2, 0) + canvas(100)
     second = F.FILE_MAGIC + head + Q._part_chunk(2, 2, 0) + canvas(100)
     assert Q.merge_parts([second, first]) == F.FILE_MAGIC + head + canvas(100)

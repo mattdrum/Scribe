@@ -56,11 +56,11 @@ New ops: CLASS, USEG, PINSIZE (map pin size), ANCHOR, LEAD, GAUGE, FLAG, LBOX. R
 **D3. One skippable block, 0xB0 to 0xDF.** Every op in that block is `code u len body`. A decoder that does not know a code in the block skips it by its length, in every grammar version. Codes outside the block that a decoder does not know make the stream invalid, as in v1. All later additions go into the block's free slots (15 reserved), so the "!" special case in the registry goes away. The 12 draft codes from pending ADRs (CDIV, SSTYLE, LSTYLE, TFX, TEXTURE, LOGREC, LOGBATCH, DIAGRAM, CHARTX, PRIM, MATH, ALT) become reservations at the codes shown in the plan; those ADRs are rebased onto them before merge. Registered ops in the block receive the pen, so `P` fields in them are deltas and move the pen like core ops (WPT and the others can use this later for a further saving, not counted here).
 
 **D4. Framing diet.**
-- Byte 0 = `grammar (bits 0 to 2) | MSG (0x08, D18) | NOCRC (0x10) | LIBSET (0x20) | CANVAS (0x40) | LITE (0x80)` (LITE: see D14). Then `u caps`. File/stream auto-detection: file form = the exact 8-byte magic `89 53 43 52 42 0D 0A 1A` (replaces the alpha sentence "a version byte is always < 0x80"). Then `u caps`. The libset is sent only when it is not the default (flag LIBSET). The header is 2 bytes instead of 3.
-- CANVAS puts `u W, u H, u bg, u npal` in the header and moves the palette ops (the old `H` chunk body) to the start of the first pass-0 drawing chunk; the `H` chunk disappears. `npal` is the number of those leading ops.
+- Byte 0 = `grammar (bits 0 to 2) | MSG (0x08, D18) | NOCRC (0x10) | LIBSET (0x20) | CANVAS (0x40) | LITE (0x80)` (LITE: see D14). Then `u caps`. File/stream auto-detection: file form = the exact 8-byte magic `89 53 43 52 42 0D 0A 1A` (replaces the alpha sentence "a version byte is always < 0x80"). Then `u caps`. The libset is sent only when it is not the default (flag LIBSET). The minimal header is 2 bytes instead of 3.
+- CANVAS puts `u W, u H, u bg, u npal` in the header, immediately followed by `npal` top-level wire ops encoded with a fresh pen. This replaces the alpha `H` chunk. The first `D` is an ordinary drawing chunk with its own fresh pen. A palette-only canvas needs no drawing chunk.
 - A pass-0 drawing chunk is letter `D` with no pass byte. Pass 1 and up use a new letter `L` with the pass byte. (Critical, upper case, as `D`.)
-- NOCRC drops the 2-byte chunk CRC. **Default: CRC stays on.** NOCRC is for carriers that already protect integrity (QUILL objects). Q3.
-- Message ID: domain tag `SCRIBE-ID2`; the preimage is the header bytes after `caps`, then every chunk as `type u len payload`, as today. All message ids change; a reference to an alpha id is dangling by design.
+- NOCRC omits the stream header CRC and all chunk CRCs. **Default: CRC stays on.** NOCRC is for carriers that already protect integrity (QUILL objects). Q3.
+- Message ID: domain tag `SCRIBE-ID2`; the preimage is the header bytes after `caps` excluding the header CRC, then every chunk as `type u len payload`, as today. All message ids change; a reference to an alpha id is dangling by design.
 
 **D5. Fused ops (recommend 12, not 16).** Twelve one-byte shortcuts, E0 to EB, each a fixed run of at most 3 base ops. A fused op is only a shorter spelling; the encoder may always write the plain ops and the decoder expands. The set: COLOR+COLOR, TCOLOR+TEXT, FILL+STROKE, FONT+TSIZE, TALIGN+TCOLOR+TEXT, WIDTH+FONT+TSIZE, FILL+STROKE+RECT, WIDTH+TSIZE, P_MOVE+P_LINE, COLOR+COLOR+COLOR, MOVE+LINE, FILL+STROKE+WIDTH. Four codes (EC to EF) stay spare. This **deviates from the "16 pairs" in the request** on purpose: the unconstrained top 16 includes several long project-specific macros (5 to 13 base ops) that fit the corpus, not the format. Limited to 3 base ops, 12 give median 15 B after compression, 16 give 16 B. Extra codes buy almost nothing. Matthew's call (Q5).
 
@@ -116,11 +116,12 @@ Matthew approved doing the one-time 0.2 conversion now, before more content is m
 *Where it sits.* Byte 0 changes slightly. The grammar version uses bits 0 to 2 (value 2; eight versions is plenty before and after 1.0). Bit 3 is a new flag, **MSG** (0x08): the card carries a message header. The other bits stay as in D4: NOCRC 0x10, LIBSET 0x20, CANVAS 0x40, LITE 0x80. The stream header becomes:
 
 ```
-byte0  u caps  [libset if LIBSET]  [W H bg npal if CANVAS]  [u hlen, entries (hlen bytes), crc16 if MSG and not NOCRC]
+byte0  u caps  [libset if LIBSET]  [u W, u H, u bg, u npal, palette ops (npal ops) if CANVAS]  [u hlen, entries (hlen bytes) if MSG]  [crc16 if (MSG or CANVAS) and not NOCRC]
 ```
 
-- No MSG flag means 0 bytes and the card is byte for byte what D4 gives. The 1,281 budgets are untouched either way, because they measure TPLREF payloads only.
-- When MSG is set and CRC is on, a CRC-16 (the same algorithm as chunk CRCs) covers the whole stream header from byte 0 to the last entry. That way a damaged To or From can't misroute a card without anyone noticing. With NOCRC (QUILL objects) the 2 bytes are left out.
+- With MSG clear, the sender omits both hlen and the entries. The 1,281 budgets are untouched either way, because they measure TPLREF payloads only.
+- Decided Dec 13: the canvas header carries the CRC too (2 B, same as alpha's H chunk CRC). When MSG or CANVAS is set and NOCRC is clear, one CRC-16 covers byte 0 through the last header byte, including any palette and message entries. With both flags clear or with NOCRC set, the sender omits the CRC.
+- On a CRC mismatch, the receiver keeps the canvas and continues decoding chunks. With MSG set it drops the entries and warns `message header damaged`. A canvas-only header warns `stream header damaged`. Message ID admission fails with the same text.
 - The message ID preimage (D4) already starts at the bytes after caps, so it covers the message header. The header CRC is left out of the preimage, just as chunk CRCs are. SIG and HASH cover every stream byte before their record, so they sign the header too, and no placement rule is needed any more.
 - Lite cards may carry the header.
 
@@ -159,7 +160,7 @@ byte0  u caps  [libset if LIBSET]  [W H bg npal if CANVAS]  [u hlen, entries (hl
 | 50 | Location: lat/lon, `s lat·1e5, s lon·1e5` | core | about 10 |
 | 51 | To: @group, UTF-8 fallback (longer than 12 characters, or characters outside base 40) | UTF-8 | 2 + text |
 
-Header block overhead: 1 byte (hlen) plus 2 bytes of CRC (1 byte with NOCRC). Examples:
+For the examples below, hlen takes 1 byte. A card with MSG alone adds 2 more bytes for the CRC unless NOCRC is set. A card with CANVAS already carries that CRC when enabled.
 - To `K2XYZ` only: 6 + 3 = **9 B** (0054 in XOP form: 13 B).
 - To `K2XYZ @SCRIBENET CQ DX`: 16 + 3 = **19 B** (0054: 24 B).
 - A typical reply (To, From, Date/time): 17 + 3 = **20 B**. The converter counts the META bytes this replaces, so the real net change gets measured rather than guessed.

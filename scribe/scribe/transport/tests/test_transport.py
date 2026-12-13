@@ -385,13 +385,30 @@ def test_progressive_complete_message_has_no_notice():
     assert sv.complete and sv.notice == "" and sv.stream == b
 
 
-def test_progressive_without_first_fragment_assumes_header():
+def test_progressive_partial_alpha_header_keeps_the_drawing_pass():
+    from scribe import format as F
+    draw = F.Chunk("D", pass_=3, ops=[("FILL", 1), ("RECT", (4, 5), 20, 10)])
+    doc = F.Doc([draw])
+    doc.libset = 0
+    doc.libs = ((1, 1, b"ab"),)
+    stream = F.encode(doc)
+    # The explicit alpha library list ends at byte 8. Lose its four-byte entry.
+    shards = [stream[i:i + 4] for i in range(0, len(stream), 4)]
+    saved = salvage({i: s for i, s in enumerate(shards) if i != 1},
+                    len(shards), 4, len(shards[-1]), {2: 0})
+    assert not saved.header_known and "PARTIAL" in saved.notice
+    assert saved.stream == bytes([F.CORE_VERSION, 0, F.DEFAULT_LIBSET]) + stream[8:]
+    assert list(saved.doc()) == [draw]
+
+
+def test_progressive_without_first_fragment_has_no_recoverable_chunks():
     b = chunked_stream()
     s = Sender(b, "meshcore", msgid=23)
     sh = {i: s.shards[i] for i in range(1, s.k)}
     sv = salvage(sh, s.k, s.s, s.tail, {i: p for i, p in enumerate(s.ptrs) if p is not None})
     assert not sv.header_known and "header not received" in sv.notice
-    assert sv.doc() is not None
+    assert not sv.complete and "PARTIAL" in sv.notice
+    assert not sv.chunks and not sv.doc()
 
 
 # ------------------------------------------------------------------------------------------ airtime

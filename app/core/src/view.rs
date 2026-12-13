@@ -3058,12 +3058,17 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
         Value::Array(chunks) => Some(chunks),
         _ => None,
     }).unwrap_or_default();
-    // Attach source addresses to the renderer's private copy before templates
-    // expand. Symbol calls and repeats carry these addresses into each placement.
+    // Tag received chunk indices before inserting the folded canvas or expanding templates.
     for (ci, chunk) in chunks.iter_mut().enumerate() {
         if !fuel::charge(1) { break; }
         if let Some(ops) = chunk.get_mut("ops").and_then(Value::as_array_mut) {
             tag_sources(ops, ci, &mut 0, &format!("c{ci}.o"));
+        }
+    }
+    if let Some(mut canvas) = doc.get_mut("canvas").map(Value::take) {
+        if let Some(fields) = canvas.as_object_mut() {
+            fields.insert("type".into(), json!("H"));
+            chunks.insert(0, canvas);
         }
     }
     let mut extra_notices = Vec::new();

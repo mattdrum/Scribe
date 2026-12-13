@@ -5,7 +5,7 @@
 
 use crate::decode::{known_code, EditorReader, Pen};
 use crate::read::{crc16, R};
-use crate::stx;
+use crate::{hdr02, stx};
 use serde_json::Value;
 
 const FILE_MAGIC: &[u8] = b"\x89SCRB\r\n\x1a";
@@ -207,7 +207,7 @@ fn hex_bytes(v: &Value) -> Result<Vec<u8>, String> {
     parse_hex(s)
 }
 
-fn parse_hex(s: &str) -> Result<Vec<u8>, String> {
+pub(crate) fn parse_hex(s: &str) -> Result<Vec<u8>, String> {
     if !crate::fuel::charge(s.len()) { return Err(encoder_work_error()); }
     if s.len() % 2 != 0 {
         return Err("odd hex".into());
@@ -968,9 +968,8 @@ fn enc_op(w: &mut W, pen: &mut Pen, op: &Value) -> Result<(), String> {
     Ok(())
 }
 
-fn write_ops(w: &mut W, c: &Value) -> Result<(), String> {
-    let mut pen = Pen { x: 0, y: 0, shift: 0 };
-    enc_ops(w, &mut pen, &c["ops"])
+pub(crate) fn write_ops(w: &mut W, c: &Value) -> Result<(), String> {
+    enc_ops(w, &mut Pen::new(), &c["ops"])
 }
 
 fn chunk_payload(c: &Value) -> Result<Vec<u8>, String> {
@@ -1028,14 +1027,31 @@ fn chunk_payload(c: &Value) -> Result<Vec<u8>, String> {
     Ok(w.b)
 }
 
+/// Write a logical D as either a pass-zero D or a later L.
+fn drawing02(chunk: &Value) -> Result<(u8, Vec<u8>), String> {
+    let pass = byte_of(&chunk["pass"])?;
+    let mut drawing = W::metered();
+    let letter = if pass == 0 {
+        b'D'
+    } else {
+        drawing.u8(pass);
+        b'L'
+    };
+    write_ops(&mut drawing, chunk)?;
+    Ok((letter, drawing.b))
+}
+
 fn frame(typ: u8, payload: &[u8]) -> Result<Vec<u8>, String> {
+    frame_with_crc(typ, payload, true)
+}
+
+fn frame_with_crc(typ: u8, payload: &[u8], crc: bool) -> Result<Vec<u8>, String> {
     let mut w = W::metered();
     w.u8(typ);
     w.u(payload.len() as u64);
     w.raw(payload);
     check_encoder_work(w.b.len())?;
-    let crc = crc16(&w.b);
-    w.raw(&crc.to_be_bytes());
+    if crc { w.raw(&crc16(&w.b).to_be_bytes()); }
     Ok(w.b)
 }
 
@@ -1043,6 +1059,26 @@ fn encoder_work_error() -> String { crate::fuel::active_exhausted().into() }
 
 fn check_encoder_work(units: usize) -> Result<(), String> {
     if crate::fuel::charge(units) { Ok(()) } else { Err(encoder_work_error()) }
+}
+
+pub(crate) fn write_libset(w: &mut W, doc: &Value, libset: u64) -> Result<(), String> {
+    w.u(libset);
+    if libset == 0 {
+        let libs = doc["libs"].as_array().map(Vec::as_slice).unwrap_or_default();
+        w.u(libs.len() as u64);
+        for lib in libs {
+            check_encoder_work(1)?;
+            let lib = lib.as_array().ok_or("lib")?;
+            w.u(u_of(lib.first().ok_or("missing encoding operand")?)?);
+            w.u(u_of(lib.get(1).ok_or("missing encoding operand")?)?);
+            let h = hex_bytes(lib.get(2).ok_or("missing encoding operand")?)?;
+            if h.len() < 2 {
+                return Err("lib hash".into());
+            }
+            w.raw(h.get(..2).ok_or("lib hash")?);
+        }
+    }
+    Ok(())
 }
 
 /// Encode a decoded document JSON object to file-form `.sbrd` bytes.
@@ -1059,26 +1095,27 @@ pub(crate) fn encode_doc_in_scope(doc: &Value) -> Result<Vec<u8>, String> {
     if form == "file" {
         w.raw(FILE_MAGIC);
     }
-    w.u8(if doc["version"].is_null() { 1 } else { byte_of(&doc["version"])? });
-    w.u(if doc["caps"].is_null() { 0 } else { u_of(&doc["caps"])? });
-    let libset = if doc["libset"].is_null() { 0 } else { u_of(&doc["libset"])? };
-    w.u(libset);
-    if libset == 0 {
-        let libs = doc["libs"].as_array().map(Vec::as_slice).unwrap_or_default();
-        w.u(libs.len() as u64);
-        for lib in libs {
-            check_encoder_work(1)?;
-            let lib = lib.as_array().ok_or("lib")?;
-            w.u(u_of(lib.get(0).ok_or("missing encoding operand")?)?);
-            w.u(u_of(lib.get(1).ok_or("missing encoding operand")?)?);
-            let h = hex_bytes(lib.get(2).ok_or("missing encoding operand")?)?;
-            if h.len() < 2 {
-                return Err("lib hash".into());
-            }
-            w.raw(h.get(..2).ok_or("lib hash")?);
-        }
-    }
     let chunks = doc["chunks"].as_array().ok_or("chunks")?;
+    let v02 = doc["grammar"] == hdr02::GRAMMAR;
+    let caps = if doc["caps"].is_null() { 0 } else { u_of(&doc["caps"])? };
+    let mut chunks = chunks.as_slice();
+    let nocrc = v02 && doc["nocrc"] == true;
+    if v02 {
+        let mut canvas = doc.get("canvas");
+        // Accept a leading logical H when migrating a decoded alpha document.
+        if let Some((h, rest)) = chunks.split_first().filter(|(c, _)| c["type"] == "H") {
+            if canvas.is_some() { return Err("two canvases".into()); }
+            canvas = Some(h);
+            chunks = rest;
+        }
+        let libset = if doc["libset"].is_null() { hdr02::DEFAULT_LIBSET } else { u_of(&doc["libset"])? };
+        hdr02::write_header(&mut w, doc, caps, libset, canvas, nocrc)?;
+    } else {
+        w.u8(if doc["version"].is_null() { 1 } else { byte_of(&doc["version"])? });
+        w.u(caps);
+        let libset = if doc["libset"].is_null() { 0 } else { u_of(&doc["libset"])? };
+        write_libset(&mut w, doc, libset)?;
+    }
     // A decoded T carries the checksum of its received payload. Canonical
     // spelling must never change which F records are admitted by the receiver.
     let bindings: std::collections::HashSet<_> = chunks.iter()
@@ -1086,12 +1123,17 @@ pub(crate) fn encode_doc_in_scope(doc: &Value) -> Result<Vec<u8>, String> {
         .filter_map(|c| Some((c["tid"].as_u64()?,c["tcrc"].as_u64()?))).collect();
     for c in chunks {
         let typ = c["type"].as_str().unwrap_or("?");
-        let tb = typ.as_bytes().first().copied().unwrap_or(b'?');
         let cmode = c.get("cmode").and_then(|v| v.as_u64()).unwrap_or(0);
-        if cmode != 0 {
+        // The 0.2 reference writer defaults to raw frames for logical chunks.
+        if !v02 && cmode != 0 {
             return Err(format!("compressed chunk {typ} is not re-encoded (cmode {cmode})"));
         }
-        let payload = chunk_payload(c)?;
+        let (tb, payload) = if v02 && typ == "D" {
+            drawing02(c)?
+        } else {
+            if v02 && matches!(typ, "H" | "L") { return Err("invalid logical chunk for grammar 2".into()); }
+            (typ.as_bytes().first().copied().unwrap_or(b'?'), chunk_payload(c)?)
+        };
         if typ == "T" {
             if let (Some(tid),Some(original)) = (c["tid"].as_u64(),c["tcrc"].as_u64()) {
                 let canonical = u64::from(crc16(&payload));
@@ -1101,7 +1143,7 @@ pub(crate) fn encode_doc_in_scope(doc: &Value) -> Result<Vec<u8>, String> {
             }
         }
         check_encoder_work(1)?;
-        w.raw(&frame(tb, &payload)?);
+        w.raw(&frame_with_crc(tb, &payload, !nocrc)?);
     }
     check_encoder_work(1)?;
     Ok(w.b)
@@ -1115,28 +1157,14 @@ pub use editor::edit_frame;
 pub fn chunk_account(bytes: &[u8]) -> Vec<(char, usize)> {
     let _scope = crate::fuel::Scope::enter();
     if bytes.len() > crate::fuel::MAX_INPUT_BYTES { return Vec::new(); }
-    let mut r = R::new(bytes);
-    if bytes.len() >= 8 && bytes.starts_with(FILE_MAGIC) {
-        r.p = 8;
-    }
-    let _ = r.u8();
-    let _ = r.u();
-    let libset = r.u().unwrap_or(0);
-    if libset == 0 {
-        if let Ok(n) = r.u() {
-            for _ in 0..n {
-                if r.u().is_err() || r.u().is_err() || r.raw(2).is_err() {
-                    return Vec::new();
-                }
-            }
-        }
-    }
+    let mut r = R::new(bytes.strip_prefix(FILE_MAGIC).unwrap_or(bytes));
+    let Ok(with_crc) = hdr02::skip_stream_header(&mut r) else { return Vec::new() };
     let mut out = Vec::new();
     while r.p < r.end {
         let start = r.p;
         let Ok(tb) = r.u8() else { break };
         let Ok(n) = r.size() else { break };
-        if r.raw(n).is_err() || r.raw(2).is_err() {
+        if r.raw(n).is_err() || (with_crc && r.raw(2).is_err()) {
             break;
         }
         let Some(size) = r.p.checked_sub(start) else { break };

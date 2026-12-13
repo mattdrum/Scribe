@@ -183,7 +183,7 @@ def test_geo_cap_and_default_header():
 def test_unknown_map_ops_skipped_by_length(monkeypatch):
     """A decoder that predates a map op (newer stream, core > decoder) skips it by its length prefix."""
     doc = S3.sar_map().build()
-    doc.version = 2
+    doc.version = 3
     by = encode(doc)
     for name in ("MGRID", "MRINGS", "MWPT"):
         monkeypatch.delitem(F.BY_CODE, F.BY_NAME[name][0] if isinstance(F.BY_NAME[name], tuple) else F.BY_NAME[name])

@@ -221,27 +221,21 @@ pub fn inspect(bytes: &[u8], complete: bool) -> Result<ReceiptReferences, ReadEr
     };
     let mut r = R::new(raw);
     let version = r.u8()?;
-    if !(1..0x80).contains(&version) {
+    let v02 = crate::hdr02::is_v02(version);
+    if !v02 && !(1..0x80).contains(&version) {
         return Err(ReadError("invalid SCRIBE version byte".into()));
     }
-    let carried_caps = r.u()?;
-    let library_start = r.p;
-    if r.u()? == 0 {
-        let count = r.size()?;
-        if count > (raw.len().saturating_sub(r.p)) / 4 {
-            return Err(ReadError("short library list".into()));
-        }
-        for _ in 0..count {
-            r.u()?;
-            r.u()?;
-            r.raw(2)?;
-        }
-    }
-
+    let header = crate::hdr02::scan_header(&mut r, version)?;
+    if let Some(error) = header.crc_error { return Err(ReadError(error.into())); }
+    let carried_caps = header.caps;
     let mut hash = Sha256::new();
-    hash.update(ID_DOMAIN);
-    hash.update([version]);
-    hash.update(raw.get(library_start..r.p).ok_or_else(|| ReadError("invalid library frame".into()))?);
+    if v02 {
+        hash.update(b"SCRIBE-ID2");
+    } else {
+        hash.update(ID_DOMAIN);
+        hash.update([version]);
+    }
+    hash.update(header.id_bytes);
     let mut framed_refs = Vec::new();
     let mut seen = 0usize;
     while r.more() {
@@ -257,11 +251,10 @@ pub fn inspect(bytes: &[u8], complete: bool) -> Result<ReceiptReferences, ReadEr
         let len = r.size()?;
         let data = r.raw(len)?;
         let carried = raw.get(start..r.p).ok_or_else(|| ReadError("invalid chunk frame".into()))?;
-        let checksum: [u8; 2] = r.raw(2)?.try_into().map_err(|_| ReadError("short checksum".into()))?;
         if !crate::fuel::charge(carried.len().saturating_add(carried.len())) {
             return Err(ReadError(crate::fuel::EXHAUSTED.into()));
         }
-        if crc16(carried) != u16::from_be_bytes(checksum) {
+        if !header.nocrc && crc16(carried).to_be_bytes() != r.raw(2)? {
             return Err(ReadError("chunk CRC failed".into()));
         }
         if typ & 0x7f == b'q' {
@@ -365,8 +358,12 @@ pub fn reply_info_json(bytes: &[u8]) -> Value {
     let Some(chunks) = doc.value.get("chunks").and_then(Value::as_array) else {
         return error("decoded card has no chunk list".into());
     };
-    let (sender, source) = meta_author(chunks).map(|s| (s.to_owned(), "meta"))
-        .or_else(|| starter_call(chunks).map(|s| (s, "starter"))).unzip();
+    let (sender, source) = if doc.value.get("grammar").and_then(Value::as_u64) == Some(2) {
+        doc.value.pointer("/msg/from").and_then(Value::as_str).map(|s| (s.to_owned(), "header")).unzip()
+    } else {
+        meta_author(chunks).map(|s| (s.to_owned(), "meta"))
+            .or_else(|| starter_call(chunks).map(|s| (s, "starter"))).unzip()
+    };
     if fuel::denied() || !fuel::charge(sender.as_ref().map_or(0, |s| s.len().saturating_mul(6))) {
         return error(fuel::EXHAUSTED.into());
     }

@@ -276,15 +276,17 @@ def sign_stream(stream: bytes, priv, signer: str, full_key=False):
 def verify_stream(stream: bytes, pubkeys):
     """Find SIG records and verify them. pubkeys: {key_id or pub: pub}. -> list of (signer, ok)."""
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-    from .format import R, Doc, read_header, parse_payload, FILE_MAGIC
+    from .format import R, Doc, ReceiveFuel, read_header, parse_payload, FILE_MAGIC
     if stream[:len(FILE_MAGIC)] == FILE_MAGIC:       # signatures cover the stream form, so either form verifies
         stream = stream[len(FILE_MAGIC):]
-    r = R(stream)
-    read_header(r, Doc(), policy="best-effort")
+    r = R(stream, fuel=ReceiveFuel())
+    doc = Doc()
+    read_header(r, doc, policy="best-effort")
+    crc_width = 0 if getattr(doc, "nocrc", False) else 2      # grammar 2 NOCRC: chunks carry no CRC
     res = []
     while r.more():
         start = r.p
-        t = chr(r.u8()); n = r.u(); p = r.raw(n); r.raw(2)
+        t = chr(r.u8()); n = r.u(); p = r.raw(n); r.raw(crc_width)
         if t == "r":
             for op in parse_payload(t, p).ops:
                 if op[0] == "SIG":

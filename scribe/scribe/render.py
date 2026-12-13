@@ -476,6 +476,11 @@ class Interpreter:
                             self.orbits[op[1]] = op
             elif c.type == "G":
                 self.pages[c.page] = c.title
+        canvas = getattr(doc, "canvas", None)
+        if canvas is not None and not self.w:
+            # Grammar 2 folds the canvas into the stream header (doc.canvas) instead of an H chunk.
+            self.begin(F.Chunk("H", ops=list(canvas.get("ops") or ()), w=canvas.get("w", 0),
+                               h=canvas.get("h", 0), bg=canvas.get("bg", 0)))
         for c in doc:
             self.budget.fuel.charge(1)
             if c.type == "H" and not self.w:

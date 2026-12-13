@@ -133,10 +133,13 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
     });
     const target = session ??= openSession(bytes);
     if(!apply)return target.preview(doc);
-    target.update(doc);
+    let declined = false;
+    target.update(doc, { confirmEdit: message => { const ok = globalThis.confirm(message) === true; declined = !ok; return ok; } });
+    if (declined) throw Object.assign(Error("Edit canceled."), { declined: true });
     return target.encode();
   }
   function update() {
+    const previous = structuredClone(spec.slots);
     try {
       for (const [name, input] of fields) {
         if (input.validity.badInput) throw Error("Complete the " + input.labels[0].textContent + " field.");
@@ -150,6 +153,13 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
       valid(true);
       return true;
     } catch (error) {
+      if (error.declined) {
+        spec.slots = previous;
+        for (const [name, input] of fields) input.value = previous[name] ?? "";
+        message.textContent = "";
+        valid(true);
+        return false;
+      }
       pending = null;
       valid(false);
       const text = String(error.message || error).replace(/^ERR:/, ""), bad = /"(\w+)": invalid (\w+) value/.exec(text);
@@ -245,7 +255,7 @@ export function qsoCards(api, { display, unlock, received, changeLook, layoutCon
       const carriedSlots = change && spec ? Object.fromEntries(
         design.slots.filter(name => name in spec.slots).map(name => [name, spec.slots[name]])
       ) : null;
-      choose(design, { theme, carriedSlots, carriedRecords: change && kept?.before.length ? kept : undefined });
+      choose(design, { theme, carriedSlots, carriedRecords: change && (kept?.before.length || kept?.after.length) ? kept : undefined });
     },
     focusField(target) {
       const text = target.closest("text")?.textContent ?? target.closest("path")?.querySelector("title")?.textContent;

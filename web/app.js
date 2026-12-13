@@ -6561,7 +6561,7 @@ async function main() {
   else if (!state.doc) newDrawing();
   const { templates } = JSON.parse(state.api.starter_palette());
   const replyChoices = Object.entries(families).flatMap(([key, label]) => {
-    const designs = templates.filter(t => familyOf(t) === key);
+    const designs = templates.filter(t => familyOf(t) === key && t.slots.includes("call") && t.slots.includes("their_call"));
     return designs.length >= 2
       ? [{ key, label, options: designs.map(t => ({ value: String(t.id), label: t.label })) }]
       : [];

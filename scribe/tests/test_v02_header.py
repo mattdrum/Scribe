@@ -99,7 +99,7 @@ def test_invalid_wire_chunks_and_palette_boundaries():
     canvas = bytes.fromhex("52 00 10 10 00 01")
     assert F.decode(canvas).warnings == ("missing canvas palette",)
     with pytest.raises(F.ScribeReject, match="^unknown must-understand extension op 7$"):
-        F.decode(canvas + bytes.fromhex("44 03 0f 07 00"))
+        F.decode(canvas + bytes.fromhex("44 03 05 07 00"))
     with pytest.raises(F.ScribeReject, match=r"^old format \(0\.1\)$"):
         F.decode(F.as_file(b"\x01\x00\x01"), reject_alpha=True)
 

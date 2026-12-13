@@ -6,11 +6,10 @@
 
 A single QR carries the **file form** (8-byte magic + stream), so a scanned code is a complete `.sbrd`.
 
-A sequence reuses the chunk mechanism of SPEC section 3: chunks are self-delimiting and CRC-checked, so they are
-simply dealt out to the QR codes. Each code is itself a valid SCRIBE file (magic, header, the canvas `H` chunk, and some of
-the other chunks), plus one ancillary `q` chunk `u index, u total, u2 set-id` that older decoders skip. A part
-therefore renders on its own (partial picture, like a lost SSTV line); `merge_parts` stitches any complete set
-back together, in any scan order, into the original stream byte for byte (except the repeated H chunks).
+Each part repeats the complete stream header, which carries the grammar-2 canvas and palette.
+For alpha streams it also repeats the canvas H chunk. Each part adds a q marker (index, total,
+set ID) and its share of the framed chunks. It can be rendered on its own. merge_parts
+accepts parts in any order and emits one header and one copy of any repeated alpha canvas.
 """
 from __future__ import annotations
 
@@ -98,7 +97,7 @@ def to_image(qr, scale: int = 8, border: int = 4, dark="black", light="white"):
 # ----------------------------------------------------------------------------- raw chunk handling
 def _split(stream: bytes):
     """stream form -> (header bytes, [raw chunk bytes]); chunks are cut by their own framing, not decoded"""
-    r = F.R(stream)
+    r = F.R(stream, fuel=F.ReceiveFuel())
     doc = F.Doc()
     F.read_header(r, doc, F.ALL_CAPS, "best-effort")
     if getattr(doc, "nocrc", False):

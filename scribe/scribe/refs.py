@@ -108,7 +108,7 @@ def canonical(b: bytes, with_crc: bool = True) -> bytes:
     The explicit CRC-free mode is for trusted locally encoded measurements only.
     """
     try:
-        return b"".join(_canonical_spans(F.as_stream(F.receive_bytes(b)), with_crc))
+        return b"".join(_canonical_spans(F.as_stream(F.receive_bytes(b)), with_crc, F.ReceiveFuel()))
     except ValueError as e:
         if isinstance(e, MessageIntegrityError):
             raise

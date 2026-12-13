@@ -51,8 +51,6 @@ def _sample_document(path):
         if c.type == "H":
             doc.canvas = dict(w=c.w, h=c.h, bg=c.bg, ops=c.ops)
             doc.pop(i)
-            if c.ops and not any(ch.type == "D" and ch.pass_ == 0 for ch in doc):
-                doc.insert(i, F.Chunk("D"))
             break
     return doc
 
@@ -112,8 +110,6 @@ def test_sample_matches_rust(path, rust_core):
     for i, c in enumerate(chunks):
         if c["type"] == "H":
             rust["canvas"] = chunks.pop(i)
-            if c["ops"] and not any(ch["type"] == "D" and ch["pass"] == 0 for ch in chunks):
-                chunks.insert(i, {"type": "D", "pass": 0, "ops": []})
             break
     doc = _sample_document(path)
     # The alpha readers differ on unknown ancillary chunks (roundtrip.rs).
@@ -148,16 +144,16 @@ def test_nested_options(fusion, classes):
     assert F.encode(doc, fusion=fusion, classes=classes) == F.encode(doc)
 
 
-def test_inline_palette_shares_page_and_pen():
+def test_palette_and_drawing_have_independent_page_plans_and_pens():
     symbol = ("USE", 128, (4, 2), 1)
-    doc = F.Doc([F.Chunk("D", ops=[symbol] * 3)])
+    doc = F.Doc([F.Chunk("D", ops=[symbol] * 2)])
     doc.grammar, doc.nocrc = 2, True
-    doc.canvas = dict(w=8, h=8, bg=0, npal=1)
-    wire = bytes.fromhex("52000808000244115a28590008040159000000015900000001")
+    doc.canvas = dict(w=8, h=8, bg=0, ops=[symbol] * 3)
+    wire = bytes.fromhex("5200080800045a28590008040159000000015900000001440c598028080401598028000001")
     assert F.encode(doc) == wire
     got = F.decode(wire)
-    assert got.canvas == dict(w=8, h=8, bg=0, npal=2, ops=[symbol])
-    assert got[0].ops == [symbol, symbol]
+    assert got.canvas == dict(doc.canvas, npal=4)
+    assert got[0].ops == doc[0].ops
     assert F.encode(got) == wire
 
 

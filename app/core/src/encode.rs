@@ -1002,55 +1002,50 @@ fn fusion(ops: &[Value]) -> Option<(u8, usize)> {
     None
 }
 
-/// One list, optionally divided at the canvas boundary. Report the first
-/// segment's wire count and attribute each wire opcode to its first base op.
+/// Encode one independent op list and return its top-level wire opcode count.
 fn enc_list(
-    w: &mut W, pen: &mut Pen, palette: &[Value], drawing: &[Value], mut sizes: Option<&mut Vec<u32>>,
+    w: &mut W, pen: &mut Pen, mut ops: &[Value], mut sizes: Option<&mut Vec<u32>>,
 ) -> Result<u64, String> {
     let pages = if w.options.is_some_and(|o| o.classes) {
-        class_pages(palette.iter().chain(drawing))?
+        class_pages(ops.iter())?
     } else { Vec::new() };
     let mut plan = pages.into_iter();
     let mut page = 0;
-    let mut npal = 0;
-    for (segment, mut ops) in [palette, drawing].into_iter().enumerate() {
-        let mut count = 0u64;
-        while let Some(first) = ops.first() {
-            let mut start = w.b.len();
-            if op_name(first) == Some("USE") {
-                if let Some(next) = plan.next().filter(|next| *next != page) {
-                    w.u8(v02_tables_ext::CLASS);
-                    w.u(next);
-                    page = next;
-                    count = count.saturating_add(1);
-                }
+    let mut count = 0u64;
+    while let Some(first) = ops.first() {
+        let mut start = w.b.len();
+        if op_name(first) == Some("USE") {
+            if let Some(next) = plan.next().filter(|next| *next != page) {
+                w.u8(v02_tables_ext::CLASS);
+                w.u(next);
+                page = next;
+                count = count.saturating_add(1);
             }
-            let fused = w.options.filter(|o| o.fusion).and_then(|_| fusion(ops));
-            let len = if let Some((code, len)) = fused {
-                w.u8(code);
-                len
-            } else { 1 };
-            let (group, rest) = ops.split_at_checked(len).ok_or("short fused group")?;
-            for op in group {
-                enc_base(w, pen, op, fused.is_none(), page)?;
-                if let Some(sizes) = sizes.as_deref_mut() {
-                    check_encoder_work(1)?;
-                    let size = w.b.len().saturating_sub(start);
-                    sizes.push(u32::try_from(size).map_err(|_| "command size exceeds u32")?);
-                    w.b.clear();
-                    start = 0;
-                }
-            }
-            count = count.saturating_add(1);
-            ops = rest;
         }
-        if segment == 0 { npal = count; }
+        let fused = w.options.filter(|o| o.fusion).and_then(|_| fusion(ops));
+        let len = if let Some((code, len)) = fused {
+            w.u8(code);
+            len
+        } else { 1 };
+        let (group, rest) = ops.split_at_checked(len).ok_or("short fused group")?;
+        for op in group {
+            enc_base(w, pen, op, fused.is_none(), page)?;
+            if let Some(sizes) = sizes.as_deref_mut() {
+                check_encoder_work(1)?;
+                let size = w.b.len().saturating_sub(start);
+                sizes.push(u32::try_from(size).map_err(|_| "command size exceeds u32")?);
+                w.b.clear();
+                start = 0;
+            }
+        }
+        count = count.saturating_add(1);
+        ops = rest;
     }
-    Ok(npal)
+    Ok(count)
 }
 
 fn enc_ops(w: &mut W, pen: &mut Pen, ops: &Value) -> Result<(), String> {
-    enc_list(w, pen, &[], ops.as_array().ok_or("ops")?, None)?;
+    enc_list(w, pen, ops.as_array().ok_or("ops")?, None)?;
     Ok(())
 }
 
@@ -1065,7 +1060,7 @@ pub fn command_sizes_for_grammar(ops: &Value, grammar: u8) -> Result<Vec<u32>, S
     admit_author_value(ops)?;
     let mut w = W::for_ops((grammar == hdr02::GRAMMAR).then(EncoderOptions::default));
     let mut sizes = Vec::new();
-    enc_list(&mut w, &mut Pen::new(), &[], ops.as_array().ok_or("ops")?, Some(&mut sizes))?;
+    enc_list(&mut w, &mut Pen::new(), ops.as_array().ok_or("ops")?, Some(&mut sizes))?;
     Ok(sizes)
 }
 
@@ -1112,9 +1107,21 @@ fn enc_base(w: &mut W, pen: &mut Pen, op: &Value, write_code: bool, page: u64) -
     Ok(())
 }
 
+pub(crate) fn write_palette(w: &mut W, canvas: &Value) -> Result<(), String> {
+    let ops = canvas.get("ops").map(|v| v.as_array().ok_or("invalid canvas palette")).transpose()?;
+    let supplied = canvas.get("npal").map(|v| v.as_u64().ok_or("invalid npal")).transpose()?;
+    if ops.is_none() && supplied.unwrap_or(0) != 0 {
+        return Err("canvas palette count mismatch".into());
+    }
+    let mut palette = W::for_ops(w.options);
+    let count = enc_list(&mut palette, &mut Pen::new(), ops.map(Vec::as_slice).unwrap_or_default(), None)?;
+    w.u(count);
+    w.raw(&palette.b);
+    Ok(())
+}
+
 fn write_ops(w: &mut W, c: &Value) -> Result<(), String> {
-    let mut pen = Pen { x: 0, y: 0, shift: 0 };
-    enc_ops(w, &mut pen, &c["ops"])
+    enc_ops(w, &mut Pen::new(), &c["ops"])
 }
 
 fn chunk_payload(c: &Value) -> Result<Vec<u8>, String> {
@@ -1176,21 +1183,18 @@ fn chunk_payload_for_grammar(c: &Value, options: Option<EncoderOptions>) -> Resu
     Ok(w.b)
 }
 
-/// Encode a pass-zero D and count the wire opcodes in its folded palette.
-fn pass_zero_payload(chunk: &Value, canvas: Option<&Value>, options: EncoderOptions) -> Result<(Vec<u8>, u64), String> {
+/// Write a logical D as either a pass-zero D or a later L.
+fn drawing02(chunk: &Value, options: EncoderOptions) -> Result<(u8, Vec<u8>), String> {
+    let pass = byte_of(&chunk["pass"])?;
     let mut drawing = W::for_ops(Some(options));
-    let ops = chunk["ops"].as_array().ok_or("ops")?.as_slice();
-    let (palette, body) = match canvas {
-        Some(c) if c.get("ops").is_some() => (c["ops"].as_array().ok_or("invalid canvas palette")?.as_slice(), ops),
-        Some(c) => {
-            let count = c.get("npal").map(|n| n.as_u64().ok_or("invalid npal")).transpose()?.unwrap_or(0);
-            let n = usize::try_from(count).map_err(|_| "canvas palette overruns drawing")?;
-            ops.split_at_checked(n).ok_or("canvas palette overruns drawing")?
-        }
-        None => (&[][..], ops),
+    let letter = if pass == 0 {
+        b'D'
+    } else {
+        drawing.u8(pass);
+        b'L'
     };
-    let npal = enc_list(&mut drawing, &mut Pen::new(), palette, body, None)?;
-    Ok((drawing.b, npal))
+    write_ops(&mut drawing, chunk)?;
+    Ok((letter, drawing.b))
 }
 
 fn frame(typ: u8, payload: &[u8]) -> Result<Vec<u8>, String> {
@@ -1251,16 +1255,15 @@ pub(crate) fn encode_doc_in_scope(doc: &Value) -> Result<Vec<u8>, String> {
 }
 
 fn encode_document(doc: &Value, options: EncoderOptions) -> Result<Vec<u8>, String> {
-    let mut w = W::metered();
+    let v02 = doc["grammar"] == hdr02::GRAMMAR;
+    let mut w = W::for_ops(v02.then_some(options));
     let form = doc["form"].as_str().unwrap_or("file");
     if form == "file" {
         w.raw(FILE_MAGIC);
     }
     let chunks = doc["chunks"].as_array().ok_or("chunks")?;
-    let v02 = doc["grammar"] == hdr02::GRAMMAR;
     let caps = if doc["caps"].is_null() { 0 } else { u_of(&doc["caps"])? };
     let mut chunks = chunks.as_slice();
-    let mut first_drawing = None;
     let nocrc = v02 && doc["nocrc"] == true;
     if v02 {
         let mut canvas = doc.get("canvas");
@@ -1271,23 +1274,7 @@ fn encode_document(doc: &Value, options: EncoderOptions) -> Result<Vec<u8>, Stri
             chunks = rest;
         }
         let libset = if doc["libset"].is_null() { hdr02::DEFAULT_LIBSET } else { u_of(&doc["libset"])? };
-        let mut header_canvas = None;
-        if let Some(c) = canvas {
-            // Prepare the folded chunk once: only its wire count belongs in the header.
-            let supplied = c.get("npal").map(|n| n.as_u64().ok_or("invalid npal")).transpose()?.unwrap_or(0);
-            let npal = if let Some(first) = chunks.iter().find(|ch| ch["type"] == "D" && byte_of(&ch["pass"]) == Ok(0)) {
-                let (bytes, count) = pass_zero_payload(first, Some(c), options)?;
-                first_drawing = Some(bytes);
-                count
-            } else if supplied != 0 || c.get("ops").map(|v| v.as_array().ok_or("invalid canvas palette"))
-                .transpose()?.is_some_and(|a| !a.is_empty()) {
-                return Err("missing drawing for canvas palette".into());
-            } else { 0 };
-            header_canvas = Some(serde_json::json!({
-                "w":c["w"].as_u64(), "h":c["h"].as_u64(), "bg":c["bg"].as_u64(), "npal":npal
-            }));
-        }
-        hdr02::write_header(&mut w, doc, caps, libset, header_canvas.as_ref(), nocrc)?;
+        hdr02::write_header(&mut w, doc, caps, libset, canvas, nocrc)?;
     } else {
         w.u8(if doc["version"].is_null() { 1 } else { byte_of(&doc["version"])? });
         w.u(caps);
@@ -1307,14 +1294,7 @@ fn encode_document(doc: &Value, options: EncoderOptions) -> Result<Vec<u8>, Stri
             return Err(format!("compressed chunk {typ} is not re-encoded (cmode {cmode})"));
         }
         let (tb, payload) = match (v02, typ) {
-            (true, "D") if byte_of(&c["pass"])? == 0 => {
-                let payload = match first_drawing.take() {
-                    Some(bytes) => bytes,
-                    None => pass_zero_payload(c, None, options)?.0,
-                };
-                (b'D', payload)
-            }
-            (true, "D") => (b'L', chunk_payload_for_grammar(c, Some(options))?),
+            (true, "D") => drawing02(c, options)?,
             (true, "H" | "L") => return Err("invalid logical chunk for grammar 2".into()),
             _ => (typ.as_bytes().first().copied().unwrap_or(b'?'), chunk_payload_for_grammar(c, v02.then_some(options))?),
         };
@@ -1342,14 +1322,13 @@ pub fn chunk_account(bytes: &[u8]) -> Vec<(char, usize)> {
     let _scope = crate::fuel::Scope::enter();
     if bytes.len() > crate::fuel::MAX_INPUT_BYTES { return Vec::new(); }
     let mut r = R::new(bytes.strip_prefix(FILE_MAGIC).unwrap_or(bytes));
-    let Ok(byte) = r.u8() else { return Vec::new() };
-    let Ok(header) = hdr02::read_header(&mut r, byte, |_,_,_| Ok(())) else { return Vec::new() };
+    let Ok(with_crc) = hdr02::skip_stream_header(&mut r) else { return Vec::new() };
     let mut out = Vec::new();
     while r.p < r.end {
         let start = r.p;
         let Ok(tb) = r.u8() else { break };
         let Ok(n) = r.size() else { break };
-        if r.raw(n).is_err() || (!header.nocrc && r.raw(2).is_err()) {
+        if r.raw(n).is_err() || (with_crc && r.raw(2).is_err()) {
             break;
         }
         let Some(size) = r.p.checked_sub(start) else { break };

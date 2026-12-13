@@ -225,7 +225,7 @@ pub fn inspect(bytes: &[u8], complete: bool) -> Result<ReceiptReferences, ReadEr
     if !v02 && !(1..0x80).contains(&version) {
         return Err(ReadError("invalid SCRIBE version byte".into()));
     }
-    let header = crate::hdr02::read_header(&mut r, version, |_,_,_| Ok(()))?;
+    let header = crate::hdr02::scan_header(&mut r, version)?;
     if header.damaged { return Err(ReadError(crate::hdr02::DAMAGED.into())); }
     let carried_caps = header.caps;
     let mut hash = Sha256::new();

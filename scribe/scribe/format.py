@@ -12,7 +12,6 @@ absolute values.  encode(decode(b)) == b is a tested invariant.
 from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from itertools import chain
 import struct
 import threading
 
@@ -647,7 +646,7 @@ def _single_dec(layout, n, r, pen):
 def encode_ops(ops, w: W, pen: Pen = None):
     pen = pen or Pen()
     if w.version == hdr02.GRAMMAR:
-        _encode_list02((), ops, w, pen)
+        _encode_list02(ops, w, pen)
     else:
         for name, *args in ops:
             w.u8(BY_NAME[name][0])
@@ -655,39 +654,36 @@ def encode_ops(ops, w: W, pen: Pen = None):
     return w
 
 
-def _encode_list02(palette, drawing, w, pen):
-    if not isinstance(drawing, Sequence):
-        drawing = tuple(drawing)
-    pages = iter(v02_ops.class_pages(chain(palette, drawing)) if w.classes else ())
-    page = npal = 0
-    for segment, ops in enumerate((palette, drawing)):
-        pos = count = 0
-        while pos < len(ops):
-            name, *args = ops[pos]
-            code, size = v02_ops.fusion(ops, pos) if w.fusion else (None, 1)
-            if code is None:
-                code = v02_tables.V02_OF_ALPHA[BY_NAME[name][0]]
-            if name == "USE":
-                dest = next(pages, 0)
-                if dest != page:
-                    w.u8(v02_ops.CLASS)
-                    w.u(dest)
-                    page = dest
-                    count += 1
-                g = v02_ops.global_id(args[0])
-                if g < page * 128:
-                    code, args[0] = v02_ops.USEG, g
-                else:
-                    args[0] = g - page * 128
-            w.u8(code)
-            _encode_fields(name, args, w, pen)
-            for op in ops[pos + 1:pos + size]:
-                _encode_fields(op[0], op[1:], w, pen)
-            pos += size
-            count += 1
-        if segment == 0:
-            npal = count
-    return npal
+def _encode_list02(ops, w, pen):
+    if not isinstance(ops, Sequence):
+        ops = tuple(ops)
+    pages = iter(v02_ops.class_pages(ops) if w.classes else ())
+    page = 0
+    pos = count = 0
+    while pos < len(ops):
+        name, *args = ops[pos]
+        code, size = v02_ops.fusion(ops, pos) if w.fusion else (None, 1)
+        if code is None:
+            code = v02_tables.V02_OF_ALPHA[BY_NAME[name][0]]
+        if name == "USE":
+            dest = next(pages, 0)
+            if dest != page:
+                w.u8(v02_ops.CLASS)
+                w.u(dest)
+                page = dest
+                count += 1
+            g = v02_ops.global_id(args[0])
+            if g < page * 128:
+                code, args[0] = v02_ops.USEG, g
+            else:
+                args[0] = g - page * 128
+        w.u8(code)
+        _encode_fields(name, args, w, pen)
+        for op in ops[pos + 1:pos + size]:
+            _encode_fields(op[0], op[1:], w, pen)
+        pos += size
+        count += 1
+    return count
 
 
 def _encode_fields(name, args, w, pen):
@@ -778,7 +774,7 @@ _NEST = threading.local()
 
 
 def decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=None, *,
-               table_work=None, palette=None):
+               table_work=None, count=None):
     # SPEC 21: the depth counts every nested op body, also one reached through an op codec (a SCHEM
     # custom symbol), so no path can recurse without bound.
     depth = getattr(_NEST, "depth", 0)
@@ -786,26 +782,23 @@ def decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=No
         raise NestingTooDeep(f"op bodies nest deeper than {MAX_NEST_DEPTH} levels")
     _NEST.depth = depth + 1
     try:
-        return _decode_ops(r, end, pen, version, skipped, table_work, palette)
+        return _decode_ops(r, end, pen, version, skipped, table_work, count)
     finally:
         _NEST.depth = depth
 
 
 def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=None,
-                table_work=None, palette=None):
+                table_work=None, count=None):
     if table_work is None:
         table_work = [MAX_TABLE_WORK]
     pen = pen or Pen()
-    drawing = []
     v02 = version == hdr02.GRAMMAR
-    remaining, leading = palette if palette is not None else (0, None)
     page = 0
-    while r.p < end:
-        # Count wire ops, including a skippable op that produces no IR.
-        ops = drawing
-        if remaining:
-            ops = leading
-            remaining -= 1
+    ops = []
+    # The header counts top-level wire ops, including ones skipped by a codec.
+    while r.p < end and count != 0:
+        if count is not None:
+            count -= 1
         code = r.u8()
         if v02 and code == v02_ops.CLASS:
             page = r.u()
@@ -834,7 +827,9 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                     continue
                 except ReceiveWorkLimit:
                     raise
-                except Exception:
+                except Exception as exc:
+                    if count is not None:
+                        raise ValueError("invalid palette op length") from exc
                     r.p = end
                     if skipped is not None:
                         skipped.append(code)
@@ -862,9 +857,9 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
             continue
         use_page = 0 if v02 and code == v02_ops.USEG else page
         ops.append(_decode_fields(name, fields, r, pen, version, skipped, table_work, use_page))
-    if remaining:
+    if count:
         raise ValueError("read past end")
-    return drawing
+    return ops
 
 
 def _decode_fields(name, fields, r, pen, version, skipped, table_work, page):
@@ -1130,7 +1125,7 @@ def chunk_payload(c: Chunk, *, version=CORE_VERSION, fusion=True, classes=True) 
 
 
 def parse_payload(t: str, p: bytes, version=CORE_VERSION, skipped=None, *, table_work=None, fuel=None,
-                  palette=None) -> Chunk:
+                  pass_zero=False) -> Chunk:
     r = R(receive_bytes(p), fuel=fuel)
     p = r.b
     c = Chunk(t)
@@ -1138,8 +1133,8 @@ def parse_payload(t: str, p: bytes, version=CORE_VERSION, skipped=None, *, table
         c.w, c.h, c.bg = r.u(), r.u(), r.u()
         c.ops = decode_ops(r, len(p), version=version, skipped=skipped, table_work=table_work)
     elif t == "D":
-        c.pass_ = r.u8() if palette is None else 0
-        c.ops = decode_ops(r, len(p), version=version, skipped=skipped, table_work=table_work, palette=palette)
+        c.pass_ = 0 if pass_zero else r.u8()
+        c.ops = decode_ops(r, len(p), version=version, skipped=skipped, table_work=table_work)
     elif t == "T":
         # Compute from the received logical payload, not normalized operations.
         r.charge(len(p))
@@ -1418,8 +1413,7 @@ def compute_caps(doc, advisory=None) -> int:
 def write_header(w, doc):
     """Write the selected grammar's stream header without the file magic."""
     if getattr(doc, "grammar", None) == hdr02.GRAMMAR:
-        canvas, chunks = _canvas02(doc)
-        canvas, _ = _prepare_palette02(canvas, chunks, w.fusion, w.classes)
+        canvas, _ = _canvas02(doc)
         hdr02.write_header(w, doc, canvas, getattr(doc, "nocrc", False) is True)
         return
     v = getattr(doc, "version", CORE_VERSION)
@@ -1444,7 +1438,8 @@ def write_libset(w, doc, libset, *, v02=False):
             w.raw(hint[:2] if v02 else hint)
 
 
-def read_header(r, doc, supported=ALL_CAPS, policy="reject", caps_rule="classed", *, reject_alpha=False):
+def read_header(r, doc, supported=ALL_CAPS, policy="reject", caps_rule="classed", *,
+                reject_alpha=False, skipped=None, table_work=None):
     """caps_rule "classed" (SPEC 3.1.1, default): an unknown bit is ignorable when its index is 14..29 and
     must-understand otherwise. "legacy" is the behaviour before 3.1.1: every unknown bit is must-understand
     (kept so the compatibility tests can play an old receiver)."""
@@ -1460,7 +1455,7 @@ def read_header(r, doc, supported=ALL_CAPS, policy="reject", caps_rule="classed"
         doc.nocrc = bool(byte & hdr02.NOCRC)
         doc.lite = bool(byte & hdr02.LITE)
         libs = []
-        header = hdr02.read_header(r, byte, libs)
+        header = hdr02.read_header(r, byte, libs, skipped=skipped, table_work=table_work)
         doc.caps, doc.libset, doc.libs = header.caps, header.libset, tuple(libs)
         if header.canvas is not None:
             doc.canvas = header.canvas
@@ -1512,6 +1507,10 @@ def read_header(r, doc, supported=ALL_CAPS, policy="reject", caps_rule="classed"
                     f"that content is skipped. Upgrade recommended.")
     from .libs import check_libset
     warn += check_libset(doc)              # library mismatch never rejects
+    if effective == "reject" and getattr(doc, "canvas", None) is not None:
+        xm = _find_xopm(doc.canvas["ops"])
+        if xm is not None:
+            raise ScribeReject(f"unknown must-understand extension op {xm}")
     doc.warnings = tuple(warn)
     return effective
 
@@ -1574,61 +1573,29 @@ def _canvas02(doc):
     return canvas, doc
 
 
-def _prepare_palette02(canvas, chunks, fusion, classes):
-    """Encode the folded drawing once, so its wire count is available to the header."""
-    if canvas is None:
-        return None, None
-    if not isinstance(canvas, dict):
-        raise ValueError("invalid canvas")
-    n = canvas.get("npal", 0)
-    if type(n) is not int or not 0 <= n < 1 << 64:
-        raise ValueError("invalid npal")
-    if "ops" in canvas and not isinstance(canvas["ops"], list):
-        raise ValueError("invalid canvas palette")
-    first = next((c for c in chunks if c.type == "D" and c.pass_ == 0), None)
-    payload = None
-    if first is None:
-        if n or canvas.get("ops"):
-            raise ValueError("missing drawing for canvas palette")
-    else:
-        if "ops" in canvas:
-            palette, drawing = canvas["ops"], first.ops
-        else:
-            if n > len(first.ops):
-                raise ValueError("canvas palette overruns drawing")
-            palette, drawing = first.ops[:n], first.ops[n:]
-        w = W(hdr02.GRAMMAR, fusion=fusion, classes=classes)
-        n = _encode_list02(palette, drawing, w, Pen())
-        payload = bytes(w.b)
-    return dict(canvas, npal=n), payload
-
-
 def _encode02(doc, with_crc, header, compress, dict_bytes, dict_version, file, fusion, classes):
     canvas, chunks = _canvas02(doc)
-    canvas, first_drawing = _prepare_palette02(canvas, chunks, fusion, classes)
     bindings = {(c.tid, c.tcrc) for c in chunks if c.type == "F"}
     with_crc = with_crc and getattr(doc, "nocrc", False) is not True
-    w = W()
+    w = W(hdr02.GRAMMAR, fusion=fusion, classes=classes)
     if header:
         if file:
             w.raw(FILE_MAGIC)
         hdr02.write_header(w, doc, canvas, not with_crc)
     for c in chunks:
         typ = c.type
-        if typ == "D" and not c.pass_:
-            if first_drawing is None:
-                draw = W(hdr02.GRAMMAR, fusion=fusion, classes=classes)
-                encode_ops(c.ops, draw)
-                payload = bytes(draw.b)
-            else:
-                payload, first_drawing = first_drawing, None
-        else:
-            if typ in ("H", "L"):
-                raise ValueError("invalid logical chunk for grammar 2")
-            if typ == "D":
+        if typ == "D":
+            draw = w.child()
+            if c.pass_:
                 typ = "L"
                 if type(c.pass_) is not int or not 0 <= c.pass_ < 256:
                     raise ValueError(f"byte out of range: {c.pass_}")
+                draw.u8(c.pass_)
+            encode_ops(c.ops, draw)
+            payload = bytes(draw.b)
+        else:
+            if typ in ("H", "L"):
+                raise ValueError("invalid logical chunk for grammar 2")
             payload = chunk_payload(c, version=hdr02.GRAMMAR, fusion=fusion, classes=classes)
             if typ == "T" and bindings and c.received_tcrc is not None:
                 canonical = crc16(payload)
@@ -1690,21 +1657,21 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
     doc = Doc()
     doc.form = form
     effective = policy
+    from .notice import SkippedOps
+    skipped_ops = SkippedOps()
+    table_work = [MAX_TABLE_WORK]
     if header:
-        effective = read_header(r, doc, supported, policy, caps_rule, reject_alpha=reject_alpha)
+        effective = read_header(r, doc, supported, policy, caps_rule, reject_alpha=reject_alpha,
+                                skipped=skipped_ops, table_work=table_work)
     v02 = getattr(doc, "grammar", None) == hdr02.GRAMMAR
     op_version = doc.version
-    pending_palette = getattr(doc, "canvas", {}).get("npal")
     if v02:
         with_crc = not doc.nocrc
     warn = list(doc.warnings)
     refused_library_update = False
     undec = []
-    from .notice import SkippedOps
-    skipped_ops = SkippedOps()
     seen = 0
     inflate_left = stream_inflate_budget(len(b))
-    table_work = [MAX_TABLE_WORK]
     while r.more():
         seen += 1
         if seen > MAX_CHUNKS:
@@ -1717,9 +1684,6 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
             compressed = typ_b & CHUNK_COMP_FLAG
             t = chr(typ_b & 0x7F)
             pass_zero = v02 and t == "D"
-            palette_count = pending_palette if pass_zero else None
-            if pass_zero:
-                pending_palette = None
             later_pass = v02 and t == "L"
             if later_pass:
                 t = "D"
@@ -1778,21 +1742,15 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                 if report is not None:
                     report.append((t, "unknown-critical" if is_critical(t) else "unknown-skipped"))
                 continue
-            leading = []
-            palette = (palette_count or 0, leading) if pass_zero else None
             c = parse_payload(t, p, version=op_version, skipped=skipped_ops, table_work=table_work,
-                              fuel=fuel, palette=palette)
+                              fuel=fuel, pass_zero=pass_zero)
             c.cmode, c.dict_version = cmode, dver
             if effective == "reject":
-                xm = _find_xopm(leading)
-                if xm is None:
-                    xm = _find_xopm(c.ops)
+                xm = _find_xopm(c.ops)
                 if xm is not None:
                     raise ScribeReject(f"unknown must-understand extension op {xm}")
                 if t == "X":
                     raise ScribeReject(f"unknown must-understand extension chunk {c.ext_id}")
-            if palette_count is not None:
-                doc.canvas["ops"] = leading
             doc.append(c)
             if not v02 and t == "x" and c.ext_id == 69:
                 # Keep the ancillary bytes for forwarding, without interpreting the object.
@@ -1826,8 +1784,6 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
             break
     if skipped_ops.count:
         warn.append(skipped_ops.message())
-    if pending_palette:
-        warn.append("missing canvas palette")
     doc.receive_work_left = fuel.remaining
     doc.receive_stx_left = fuel.stx_remaining
     doc.warnings = tuple(warn)

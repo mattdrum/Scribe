@@ -1,6 +1,7 @@
 //! Stream framing shared by the decoder and receipt scanners. The message
 //! block is bounded separately, so a bad entry cannot consume a chunk.
-use crate::encode::{parse_hex, W};
+use crate::decode::{read_ops, SkippedOps, MAX_TABLE_WORK};
+use crate::encode::{parse_hex, write_palette, W};
 use crate::read::{crc16, hex_encode, ReadError, R};
 use serde_json::{json, Map, Value};
 
@@ -22,11 +23,22 @@ pub(crate) fn is_v02(byte: u8) -> bool {
 pub(crate) struct Header<'a> {
     pub caps: u64,
     pub libset: u64,
-    pub canvas: Option<[u64; 4]>,
+    pub canvas: Option<Value>,
     pub entries: Option<&'a [u8]>,
     pub damaged: bool,
     pub nocrc: bool,
     pub id_bytes: &'a [u8],
+}
+
+/// Advance a stream cursor past the complete header and report whether chunks carry CRCs.
+pub fn skip_stream_header(r: &mut R) -> Result<bool, ReadError> {
+    let byte = r.u8()?;
+    Ok(!scan_header(r, byte)?.nocrc)
+}
+
+pub(crate) fn scan_header<'a>(r: &mut R<'a>, byte: u8) -> Result<Header<'a>, ReadError> {
+    let mut table_work = MAX_TABLE_WORK;
+    read_header(r, byte, |_, _, _| Ok(()), &mut SkippedOps::default(), &mut table_work)
 }
 
 /// The cursor starts immediately after byte 0, relative to the stream (no magic).
@@ -34,6 +46,8 @@ pub(crate) fn read_header<'a>(
     r: &mut R<'a>,
     byte: u8,
     mut library: impl FnMut(u64, u64, &[u8]) -> Result<(), ReadError>,
+    skipped: &mut SkippedOps,
+    table_work: &mut usize,
 ) -> Result<Header<'a>, ReadError> {
     let flags = if is_v02(byte) { byte } else { 0 };
     let caps = r.u()?;
@@ -53,7 +67,20 @@ pub(crate) fn read_header<'a>(
         }
     }
     let canvas = if flags & CANVAS != 0 {
-        Some([r.u()?, r.u()?, r.u()?, r.u()?])
+        let (w, h, bg, npal) = (r.u()?, r.u()?, r.u()?, r.u()?);
+        if npal > r.end.saturating_sub(r.p) as u64 {
+            return Err(ReadError("read past end".into()));
+        }
+        let count = usize::try_from(npal).map_err(|_| ReadError("read past end".into()))?;
+        // Admit the retained op list before materializing it, including during header scans.
+        if !crate::fuel::charge(count.saturating_mul(64)) {
+            return Err(ReadError(crate::fuel::EXHAUSTED.into()));
+        }
+        let ops = read_ops(r, r.end, GRAMMAR, skipped, table_work, Some(count))?;
+        Some(Value::Object(Map::from_iter([
+            ("w".into(), w.into()), ("h".into(), h.into()), ("bg".into(), bg.into()),
+            ("npal".into(), npal.into()), ("ops".into(), Value::Array(ops)),
+        ])))
     } else {
         None
     };
@@ -528,19 +555,7 @@ pub(crate) fn write_header(
         for k in ["w", "h", "bg"] {
             w.u(c[k].as_u64().ok_or("invalid canvas")?);
         }
-        let ops = c
-            .get("ops")
-            .map(|v| v.as_array().ok_or("invalid canvas palette"))
-            .transpose()?;
-        let count = c
-            .get("npal")
-            .map(|v| v.as_u64().ok_or("invalid npal"))
-            .transpose()?;
-        let n = ops.map_or(0, Vec::len) as u64;
-        if ops.is_some() && count.is_some_and(|count| count != n) {
-            return Err("canvas palette count mismatch".into());
-        }
-        w.u(count.unwrap_or(n));
+        write_palette(w, c)?;
     }
     if let Some(msg) = msg {
         let entries = encode_message(msg)?;

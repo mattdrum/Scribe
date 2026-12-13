@@ -185,6 +185,8 @@ def export_schem(path: Path):
             for p in range(0, 9):
                 if p != base:
                     params.append(p)
+        if info.name == "port":
+            params.extend((1, 2))  # Output and bidirectional ports have the same indexed pin.
         styles = {}
         for style in ("ieee", "iec"):
             styles[style] = {}

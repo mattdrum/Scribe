@@ -355,3 +355,39 @@ def test_grammar2_form_binding_follows_a_reused_template_id():
     fs = [c.tcrc for c in got if c.type == "F"]
     assert fs == [F.template_crc(a, version=2), F.template_crc(b, version=2)]
     assert F.template_crc(b) != F.template_crc(b, version=2)
+
+
+def test_unknown_wire_use_id_on_a_legacy_id_is_rejected():
+    def varint(n):
+        out = bytearray()
+        while True:
+            b = n & 0x7F
+            n >>= 7
+            if n:
+                out.append(b | 0x80)
+            else:
+                out.append(b)
+                return bytes(out)
+
+    def wire(i):
+        body = bytes([0x59]) + varint(i) + bytes.fromhex("0a0a64")
+        return bytes.fromhex("5200281e000044") + bytes([len(body)]) + body
+
+    for i in (134, 300, 560):
+        with pytest.raises(F.ScribeReject, match="aliasing"):
+            F.decode(wire(i))
+    for i, want in ((700, 700), (128, 133), (640, 640), (16583, 199)):
+        got = [op for c in F.decode(wire(i)) for op in c.ops]
+        assert got == [("USE", want, (5, 5), 100)]
+
+
+def test_authored_grammar2_form_renders_before_serialization():
+    from scribe.render import render_png
+    t = F.Chunk("T", tid=1, w=40, h=30, bg=0, ops=[("TSIZE", 12), ("MOVE", (2, 12)), ("TEXT", (2, 20), "Hi")])
+    f = F.Chunk("F", tid=1, tcrc=F.template_crc(t), values=[])
+    doc = F.Doc([F.Chunk("H", w=40, h=30), t, f])
+    doc.grammar = 2
+    alpha = F.Doc([F.Chunk("H", w=40, h=30), t, f])
+    info = {}
+    assert bytes(render_png(doc, info=info).get_data()) == bytes(render_png(alpha).get_data())
+    assert not info["incomplete"]

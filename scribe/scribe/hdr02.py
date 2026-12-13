@@ -24,13 +24,17 @@ def is_v02(byte):
     return byte & 7 == GRAMMAR
 
 
+def _has_header_crc(byte):
+    return bool(byte & (MSG | CANVAS)) and not byte & NOCRC
+
+
 @dataclass
 class Header:
     caps: int
     libset: int
     canvas: dict | None
     entries: bytes | None
-    damaged: bool
+    crc_error: str | None
     id_bytes: memoryview
 
 
@@ -58,25 +62,26 @@ def read_header(r, byte, libraries=None, *, skipped=None, table_work=None):
         r.charge(64 * count)
         canvas["ops"] = F.decode_ops(r, r.end, count=count, skipped=skipped, table_work=table_work)
     entries = None
-    damaged = False
+    crc_error = None
     view = memoryview(r.b)
-    end = r.p
-    if byte & MSG:
-        try:
+    error = DAMAGED if byte & MSG else "stream header damaged"
+    try:
+        if byte & MSG:
             n = r.u()
             if n > MAX_HEADER:
                 raise ValueError(DAMAGED)
             entries = r.raw(n)
-            end = r.p
-            if not byte & NOCRC:
-                checksum = r.raw(2)
-                r.charge(end)
-                damaged = F.crc16(view[:end]).to_bytes(2, "big") != checksum
-        except F.ReceiveWorkLimit:
-            raise
-        except ValueError as exc:
-            raise ValueError(DAMAGED) from exc
-    return Header(caps, libset, canvas, entries, damaged, view[start:end])
+        end = r.p
+        if _has_header_crc(byte):
+            checksum = r.raw(2)
+            r.charge(end)
+            if F.crc16(view[:end]).to_bytes(2, "big") != checksum:
+                crc_error = error
+    except F.ReceiveWorkLimit:
+        raise
+    except ValueError as exc:
+        raise ValueError(error) from exc
+    return Header(caps, libset, canvas, entries, crc_error, view[start:end])
 
 
 def _text(value):
@@ -420,5 +425,5 @@ def write_header(w, doc, canvas, nocrc):
         data = encode_message(doc.msg)
         w.u(len(data))
         w.raw(data)
-        if not nocrc:
-            w.raw(F.crc16(w.b[start:]).to_bytes(2, "big"))
+    if _has_header_crc(byte):
+        w.raw(F.crc16(w.b[start:]).to_bytes(2, "big"))

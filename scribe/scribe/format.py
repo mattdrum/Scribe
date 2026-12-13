@@ -1389,8 +1389,8 @@ def read_header(r, doc, supported=ALL_CAPS, policy="reject", caps_rule="classed"
         doc.caps, doc.libset, doc.libs = header.caps, header.libset, tuple(libs)
         if header.canvas is not None:
             doc.canvas = header.canvas
-        if header.damaged:
-            warn.append(hdr02.DAMAGED)
+        if header.crc_error:
+            warn.append(header.crc_error)
         elif header.entries is not None:
             try:
                 doc.msg, notices = hdr02.decode_message(header.entries, r.fuel)

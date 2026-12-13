@@ -248,3 +248,22 @@ test("editing a grammar-2 starter card keeps its custom canvas palette", async (
   }, saved);
   expect(kept).toBe(true);
 });
+
+test("sending a grammar-2 card stamps the station callsign as the message header From", () => {
+  execFileSync(process.execPath, [
+    "--input-type=module",
+    "-e",
+    "import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';" +
+      "import { stampAuthor } from './web/dist/reply-builder.mjs';" +
+      "import { codecs } from './docs/editor/audit-scripts/codecs.mjs';" +
+      "const c = codecs.Pages;" +
+      "const api = { decode_json: (b) => JSON.stringify(c.decode(b)), encode: (d) => c.encode(JSON.parse(d)), inspect: (b) => JSON.stringify(c.account(b)), edit_frame: () => { throw Error('alpha edit_frame used'); } };" +
+      "const card = readFileSync('samples/gallery/qsl_card/qsl_card.sbrd');" +
+      "const out = c.decode(stampAuthor(api, card, 'n0test'));" +
+      "assert.equal(out.msg.from, 'N0TEST');" +
+      "assert.equal(out.msg.subject, c.decode(card).msg.subject);" +
+      "assert.ok(!JSON.stringify(out.chunks).includes('[3,'));" +
+      "const signed = readFileSync('samples/gallery/signed_message/signed_message.sbrd');" +
+      "assert.deepEqual(Buffer.from(stampAuthor(api, signed, 'N0TEST')), signed);",
+  ], { cwd: root });
+});

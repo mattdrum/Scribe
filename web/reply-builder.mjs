@@ -21,7 +21,15 @@ function join(parts) {
 export function stampAuthor(api, bytes, call) {
   call = normalizeCall(call);
   if (!call) return bytes;
-  const records = JSON.parse(api.decode_json(bytes)).chunks.filter(chunk => chunk.type === "r");
+  const doc = JSON.parse(api.decode_json(bytes));
+  if (doc.grammar === 2) {
+    // 0.2 carries the sender as the message header From; META AUTHOR is dropped.
+    // A signature covers the header, so a signed card keeps its bytes.
+    const signed = doc.chunks.some(chunk => chunk.ops?.some(op => op[0] === "SIG"));
+    if (signed || doc.msg?.from === call) return bytes;
+    return api.encode(JSON.stringify({ ...doc, msg: { ...doc.msg, from: call } }));
+  }
+  const records = doc.chunks.filter(chunk => chunk.type === "r");
   let found = false;
   const changed = new Map();
   for (const [index, record] of records.entries()) {

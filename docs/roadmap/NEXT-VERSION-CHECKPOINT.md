@@ -70,6 +70,7 @@ Source: draft [#158](https://github.com/mattdrum/Scribe/pull/158)
 - Desktop station layout (`desktop_workspace`) in the Tauri apps: deferred. The desktop, Android and iOS apps now embed the website editor (`web/dist`, #158); it has the OS open-file and Android save hooks, and the Examples gallery and custom forms, but not the desktop station layout.
 - Custom forms page in the new editor (#158): deferred. It is the old Workspace page copied as is, so its header still says "Workspace" and links to the old #editor/#templates/#listen views.
 - Two-file examples `qsl_fields` and `winlink_fields` (#158): deferred. The new editor opens only the main file, not their separate template file.
+- Add §17 multi-symbol QR export and reassembly when the Rust core supports sequences. The editor currently sends one screen symbol (up to 2,953 file bytes at level L).
 
 ## ADIF to QSO report
 

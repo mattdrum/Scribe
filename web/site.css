@@ -23,6 +23,10 @@ a:hover { color: var(--ink); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+:root .needs-value, :root .form-paper .needs-value:focus {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
+}
 
 .top {
   display: flex;
@@ -288,6 +292,16 @@ body.app .meta { margin: 0; overflow: auto; max-height: 34%; }
 .editor-side { scrollbar-color: var(--muted) var(--bg-2); scrollbar-gutter: stable; overflow-y: scroll; }
 .tool-shortcuts { margin: 0; }
 .file-row { margin: 0; }
+#send-control { display: inline-flex; position: relative; }
+#send-card { border-radius: .4rem 0 0 .4rem; }
+#send-as { border-radius: 0 .4rem .4rem 0; padding-inline: .45rem; }
+#send-menu { position: absolute; top: 100%; left: auto; right: 0; min-width: 7rem; }
+#send-menu[hidden] { display: none; }
+.top:has(#send-menu:not([hidden])) { z-index: 35; }
+dialog.qr-dialog { min-width: 0; }
+.qr-dialog canvas, .qr-dialog video { display: block; width: min(80vw, 68vh, 32rem); margin-bottom: .6rem; }
+.qr-dialog canvas { image-rendering: pixelated; }
+.qr-dialog video { max-height: 68vh; object-fit: contain; }
 .airtime { margin: 0; font-family: ui-monospace, monospace; color: var(--muted); font-size: 0.78rem; }
 .menu { position: relative; margin-left: auto; font-family: ui-sans-serif, system-ui, sans-serif; }
 .menu summary { cursor: pointer; color: var(--muted); }
@@ -982,3 +996,5 @@ html.startup-phone #startup .startup-phone { display: block; }
 
 /* The font picker sits in the options bar; no extra vertical margin there. */
 #draw-panel .font-picker { margin: 0; }
+/* The header row is full at 1280px; let the airtime line shorten instead of wrapping the bar. */
+.top .airtime { flex: 1 1 8rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

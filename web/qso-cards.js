@@ -1,4 +1,5 @@
 import { airtime, LIB2, declareSymbolLibrary, objectOps } from "./model.js";
+import { emptyRequired, requiredFields } from "./send-check.mjs";
 
 const families = {classic:"Classic QSL", minimal:"Minimal QSL", contest:"Contest", pota:"Parks on the Air",
   sota:"Summits on the Air", dx:"DX", sat:"Satellite", holiday:"Holiday", swl:"Shortwave listener",
@@ -19,7 +20,7 @@ export function qsoCards(api, { display, unlock, blank, openSession, currentSess
   const picker = document.getElementById("qso-layout");
   const form = document.getElementById("qso-form");
   const fields = new Map();
-  let session, layout, spec, additions, libraryHeader, pending, message, unlockButton, placeButton, removeButton;
+  let session, layout, spec, additions, kept, libraryHeader, pending, message, unlockButton, placeButton, removeButton;
   let carriedSlots = null;
 
   const search = document.getElementById("template-search");
@@ -110,10 +111,14 @@ export function qsoCards(api, { display, unlock, blank, openSession, currentSess
     const bytes = api.starter_card(JSON.stringify({...spec, slots, by_ref: !expanded}));
     const doc = JSON.parse(api.decode_json(bytes));
     if (libraryHeader) Object.assign(doc, structuredClone(libraryHeader));
+    // A reply link (REF) and author records ride along unchanged.
+    doc.caps |= kept.caps;
+    doc.chunks.splice(1, 0, ...structuredClone(kept.before));
     for (const chunk of additions) {
       for (const op of chunk.ops) if (op[0] === "USE") declareSymbolLibrary(doc, op[1]);
       doc.chunks.push(chunk);
     }
+    doc.chunks.push(...structuredClone(kept.after));
     const target = session ??= openSession(bytes);
     if(!apply)return target.preview(doc);
     target.update(doc);
@@ -156,7 +161,10 @@ export function qsoCards(api, { display, unlock, blank, openSession, currentSess
       }
     }
     options();
-    additions = doc?.chunks.slice(2) || [];
+    const refAt = doc ? doc.chunks.findIndex(c => c.type === "x" && c.ext_id === 67) : -1;
+    const rest = doc ? doc.chunks.slice(refAt + 1) : [];
+    additions = rest.filter(c => c.type === "D");
+    kept = {caps: (doc?.caps ?? 0) & (32 | 16384), before: doc ? doc.chunks.slice(1, refAt) : [], after: rest.filter(c => c.type !== "D")};
     libraryHeader = doc && {libset: doc.libset, libs: doc.libs, caps: doc.caps};
     const help = document.createElement("p");
     help.textContent = "The base artwork is locked. Fill in the contact and choose a theme. Tap Place symbol, then tap the card. Open the template in the editor to change the base artwork.";
@@ -237,10 +245,23 @@ export function qsoCards(api, { display, unlock, blank, openSession, currentSess
   return {
     close,
     get active() { return !!spec; },
+    missing() {
+      if (!spec) return [];
+      const names = new Map([...fields].map(([name, input]) => [input, name]));
+      const required = requiredFields({ kind: "template", slots: layout.slots });
+      const missing = emptyRequired(
+        [...form.querySelectorAll("input")].map(input => ({ name: names.get(input), value: input.value })),
+        required,
+      );
+      return missing.map(name => fields.get(name));
+    },
     restore(doc) {
-      const [head, ref, ...rest] = doc.chunks;
-      if (doc.form !== "file" || head?.type !== "H" || head.ops.length || ref?.type !== "x" || ref.ext_id !== 67 ||
-          rest.some(c => c.type !== "D")) return;
+      const [head] = doc.chunks;
+      const at = doc.chunks.findIndex(c => c.type === "x" && c.ext_id === 67), ref = doc.chunks[at];
+      const metaOnly = c => c.type === "r" && c.ops.every(op => op[0] === "META");
+      if (doc.form !== "file" || head?.type !== "H" || head.ops.length || at < 1 ||
+          doc.chunks.slice(1, at).some(c => c.type !== "p") ||
+          doc.chunks.slice(at + 1).some(c => c.type !== "D" && !metaOnly(c))) return;
       try {
         const restored = JSON.parse(api.starter_read(ref.data.$hex));
         const layout = layouts.find(t => t.id === restored.template);

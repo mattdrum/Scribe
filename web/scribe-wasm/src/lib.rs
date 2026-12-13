@@ -9,6 +9,26 @@ use scribe_core::{with_authoring_json, MAX_INPUT_BYTES};
 use serde_json::{json, Value};
 use wasm_bindgen::prelude::*;
 
+/// Section 17 screen symbol, returned as a row-major square (1 = dark).
+#[wasm_bindgen]
+pub fn qr_modules(bytes: &[u8]) -> Result<Vec<u8>, String> {
+    use qrcode::{bits::Bits, types::Mode, Color, EcLevel, QrCode, Version};
+    for number in 1..=40 {
+        let version = Version::Normal(number);
+        let mut bits = Bits::new(version);
+        let header = 4 + Mode::Byte.length_bits_count(version);
+        let capacity = bits.max_len(EcLevel::L).map_err(|e| e.to_string())?;
+        if bytes.len() > (capacity - header) / 8 {
+            continue;
+        }
+        bits.push_byte_data(bytes).map_err(|e| e.to_string())?;
+        bits.push_terminator(EcLevel::L).map_err(|e| e.to_string())?;
+        let code = QrCode::with_bits(bits, EcLevel::L).map_err(|e| e.to_string())?;
+        return Ok(code.into_colors().into_iter().map(|c| u8::from(c == Color::Dark)).collect());
+    }
+    Err("Too large for one QR code".into())
+}
+
 pub struct Rgba {
     pub width: u32,
     pub height: u32,

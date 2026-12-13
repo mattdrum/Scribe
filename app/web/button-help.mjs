@@ -71,11 +71,12 @@ function describe(button) {
       button.hasAttribute("data-open-file") ? "Wait for the reader to load" : "Open a valid card and complete the required fields") :
     original || drawing[button.dataset.tool] || action || label;
   const keys = shortcut || button.dataset.shortcut;
-  const title = (button.disabled ? label + " — " : "") + explanation + (keys ? " (" + keys + ")" : "");
+  const title = button.disabled && button.dataset.disabledTitle ||
+    (button.disabled ? label + " — " : "") + explanation + (keys ? " (" + keys + ")" : "");
   previous.set(button, {original, title});
   if (button.title !== title) button.title = title;
   button.setAttribute("aria-disabled", String(button.disabled));
-  if (button.disabled) button.setAttribute("aria-description", explanation);
+  if (button.disabled) button.setAttribute("aria-description", button.dataset.disabledTitle || explanation);
   else button.removeAttribute("aria-description");
 }
 function collect(node, pending) {
@@ -92,4 +93,4 @@ new MutationObserver(records => {
     for (const node of record.addedNodes) collect(node, pending);
   }
   pending.forEach(describe);
-}).observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:["disabled", "data-reason", "aria-label", "title"]});
+}).observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:["disabled", "data-reason", "data-disabled-title", "aria-label", "title"]});

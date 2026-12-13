@@ -996,3 +996,5 @@ html.startup-phone #startup .startup-phone { display: block; }
 
 /* The font picker sits in the options bar; no extra vertical margin there. */
 #draw-panel .font-picker { margin: 0; }
+/* The header row is full at 1280px; let the airtime line shorten instead of wrapping the bar. */
+.top .airtime { flex: 1 1 8rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -13,6 +13,7 @@ import { circuitEditor, editComponent } from "./circuit-editor.js";
 import { schematicRows, placeSchematics, partAt, describePart } from "./schematic-inspector.js";
 import { radioControls } from "./radio/receiver.js";
 import { qsoCards } from "./qso-cards.js";
+import { station } from "./station.mjs";
 import { OP_GROUPS, MORE_GROUPS, findEntry } from "./op-inserter.js";
 import { documentSolids, documentGradients, planPaints, resolvePaint, parseHex, cssOf } from "./document-colors.js";
 import { fitStroke, wrap as wrapStroke } from "./freehand/fit.mjs";
@@ -5926,6 +5927,7 @@ async function main() {
     snapshot, refresh, inspectDetail, markTool, drawOverlay, setStatus,
   });
   cardForm = qsoCards(state.api, {
+    profile: station,
     availability(ok) { fieldsValid = ok; updateFileActions(); }, blank: newDrawing, async unlock(bytes, name) { await openBytes(bytes, name); showTools(true); }, openSession, currentSession:()=>state.session,
     display(bytes,session) {
       const typing = document.activeElement;
@@ -5977,6 +5979,7 @@ async function main() {
     },
     validate: bytes => state.api.decode_json(bytes), open: openBytes, stopPlayback: player.pause,
   });
+  if (!$("radio-call").value) { $("radio-call").value = station().call; updateRadio?.(); }
   buildTools();
   $("finish-points").addEventListener("click", finishPoly);
   $("cancel-points").addEventListener("click", cancelPoints);

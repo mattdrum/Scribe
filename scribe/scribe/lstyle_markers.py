@@ -85,6 +85,32 @@ def _slice(points, t0, t1):
     return out
 
 
+def _clip_half(points, origin, normal):
+    """Sutherland-Hodgman clip of a closed polygon to dot(P - origin, normal) >= 0."""
+    out = []
+    if not points:
+        return out
+    side = [g.dot(g.sub(p, origin), normal) for p in points]
+    for i, p in enumerate(points):
+        j = (i + 1) % len(points)
+        q, sp, sq = points[j], side[i], side[j]
+        if sp >= 0:
+            out.append(p)
+        if (sp >= 0) != (sq >= 0):
+            out.append(g.lerp(p, q, sp / (sp - sq)))
+    return out
+
+
+def _clip_band(spine, points, lo, hi):
+    if lo > 0:
+        x, y, tx, ty = spine.at(lo)
+        points = _clip_half(points, (x, y), (tx, ty))
+    if hi < spine.length:
+        x, y, tx, ty = spine.at(hi)
+        points = _clip_half(points, (x, y), (-tx, -ty))
+    return points
+
+
 def trim_pieces(spine, pieces, ends):
     """Clip generated pieces to the inset carrier. Dashes, gradients and width
     profiles keep the distance domain of the full path."""
@@ -94,6 +120,16 @@ def trim_pieces(spine, pieces, ends):
     a, b = start, spine.length - end
     out, joined = [], False
     for p in pieces:
+        if p.filled and p.start != p.end and not spine.closed:
+            # Continuous filled bands are clipped to the surviving interval.
+            lo, hi = max(a, p.start), min(b, p.end)
+            pts = _clip_band(spine, p.points, lo, hi) if lo < hi else []
+            keep = len(pts) >= 3
+            if keep:
+                out.append(replace(p, points=pts, start=lo, end=hi,
+                                   continues=p.continues and joined and lo == p.start))
+            joined = keep and hi == p.end
+            continue
         if p.start == p.end or p.closed or p.filled:
             keep = a <= (p.start + p.end) / 2 <= b
             if keep:

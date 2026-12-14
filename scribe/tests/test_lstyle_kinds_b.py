@@ -187,3 +187,10 @@ def test_pathgrad_on_filled_road_bands_runs_along_the_path():
     root = etree.fromstring(svgio.to_svg(doc).encode())
     axes = root.xpath("//*[local-name()='linearGradient']")
     assert axes and all(a.get("y1") == a.get("y2") and a.get("x1") != a.get("x2") for a in axes)
+
+
+def test_pathgrad_middle_stop_reaches_variable_rails():
+    fields = {"pathgrad": [[0, 5], [128, 6], [255, 5]]}
+    pieces = kinds.geometry(103, g.Spine.polyline([(0, 0), (100, 0)]), fields)
+    assert len(pieces) > 2 and all(p.end - p.start < 2 for p in pieces)
+    assert all(q.continues for q in pieces[1:] if q.start > 0)

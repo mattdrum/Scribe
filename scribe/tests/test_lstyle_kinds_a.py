@@ -298,3 +298,12 @@ def test_zero_length_dashes_draw_dots_when_caps_show_them():
         assert rgba(card(styled)) == rgba(card(native))
     assert rgba(card([("STROKE", 1), ("WIDTH", 3), ("CAPJOIN", 1), ("LSTYLE", 1),
                       ("DASH", [0, 6]), *line])) != rgba(card([("STROKE", 1), *line]))
+
+
+def test_pathgrad_keeps_the_twin_lead_central_band_opacity():
+    ops = [("STROKE", 1), ("WIDTH", 3), ("SSTYLE", 1, {"kind": 72, "pathgrad": [[0, 3], [255, 5]]}),
+           ("LSTYLE", 16320), ("MOVE", (2, 14)), ("LINE", (96, 14)), ("P_END", 2)]
+    root = etree.fromstring(svgio.to_svg(card(ops)).encode())
+    gradients = root.xpath("//*[local-name()='linearGradient']")
+    faded = [g for g in gradients if g.xpath("./*[local-name()='stop']/@stop-opacity") == ["0.25", "0.25"]]
+    assert gradients and len(faded) * 3 == len(gradients)

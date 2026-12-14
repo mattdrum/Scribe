@@ -572,9 +572,19 @@ class _Art(_Drawing):
             j = floor(t)
             return level(j % knots if knots else j, t-j, knots)
 
-        points = g.offset_curve(self.sp, distance, self.zoom, cuts).points
-        self.emit(points, 0, length, closed=self.sp.closed, colour=colour,
-                  weight=weight, opacity=opacity)
+        if not self.breaks:
+            points = g.offset_curve(self.sp, distance, self.zoom, cuts).points
+            self.emit(points, 0, length, closed=self.sp.closed, colour=colour,
+                      weight=weight, opacity=opacity)
+            return
+        # Along-path paint stops split the strand, keeping centreline distances.
+        bounds = [0., *self.breaks, length]
+        for a, b in zip(bounds, bounds[1:]):
+            sub = _section(self.sp, a, b)
+            local = [s - a for s in cuts if a < s < b]
+            points = g.offset_curve(sub, lambda s, a=a: distance(s + a), self.zoom, local).points
+            self.emit(points, a, b, continues=a > 0, colour=colour,
+                      weight=weight, opacity=opacity)
 
     def sine(self):
         kind = self.kind
@@ -586,6 +596,7 @@ class _Art(_Drawing):
             if self.sp.closed or not self.pp or len(self.pieces) == before:
                 continue
             piece = self.pieces[-1]
+            first = next(p for p in self.pieces[before:] if p.start == 0)
             # Derivative of the displaced curve P(s) + d(s) N(s).
             def tangent(c, t, s):
                 u = (s-self.mv)/self.pp + self.p["PH"]
@@ -593,7 +604,7 @@ class _Art(_Drawing):
                 d = self.ps*(value + separation)
                 _, axis, normal, dn, _ = _curve_frame(c, t)
                 return g.unit(g.add(g.add(axis, g.mul(dn, d)), g.mul(normal, self.ps*slope/self.pp)))
-            piece.start_tangent = tangent(self.sp.cubics[0], 0, 0)
+            first.start_tangent = tangent(self.sp.cubics[0], 0, 0)
             piece.end_tangent = tangent(self.sp.cubics[-1], 1, self.sp.length)
 
     def rough_stroke(self, seed, period, amplitude, offset, colour, weight, opacity):

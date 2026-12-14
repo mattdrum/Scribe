@@ -232,3 +232,15 @@ def test_inset_keeps_the_dash_phase_of_the_full_path():
     inset = dashes(record(1, 0, 16, inset=20))
     assert len(inset) > 3
     assert all(d in base for d in inset[1:-1])
+
+
+def test_marker_insets_clip_continuous_road_bands():
+    marks = {"start_type": 1, "end_type": 17, "mflags": 16, "inset": 20}
+    paths = drawing(card(116, marks, LINE))
+    bands = [p for p in paths if p.filled and len(p.points) >= 4]
+    edges = [p for p in paths if not p.filled and len(p.points) == 2]
+    assert bands and edges
+    band_x = [x for p in bands for x, _ in p.points]
+    stroke_x = [x for p in edges for x, _ in p.points]
+    assert min(band_x) == pytest.approx(min(stroke_x), abs=1e-6)
+    assert max(band_x) == pytest.approx(max(stroke_x), abs=1e-6)

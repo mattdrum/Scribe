@@ -1675,7 +1675,8 @@ def _bind02(chunks, fusion=True, classes=True):
             try:
                 alpha = template_crc(t)
             except RequiresGrammar2:
-                continue  # a native template already uses its grammar-2 binding
+                # A native template is bound to its default grammar-2 payload.
+                alpha = crc16(chunk_payload(t, version=hdr02.GRAMMAR))
             new = crc16(chunk_payload(t, version=hdr02.GRAMMAR, fusion=fusion, classes=classes))
             if c.tcrc == alpha and new != alpha:
                 c = copy.copy(c)

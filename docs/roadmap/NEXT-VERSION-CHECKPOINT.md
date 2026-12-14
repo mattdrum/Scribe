@@ -148,3 +148,14 @@ Moved from Slice 6a to Slice 6b. These still ship in 0.2:
 - Regenerate samples, ids and signatures with the trims (demo key only).
 - Tester clip at the end of Slice 6.
 - Android WebView empty-card check on a device (the debug APK and adb were not available locally).
+
+
+## 0.2 Slice 6c (still in 0.2)
+
+Left after Slice 6b:
+- Custom-form app UI for ext 68 rev 3: role picker in the Custom forms editor, send the record with the drawing at Review & send, receive/reopen/reply (roles)/export (CSV/JSON).
+- Compression option (a): C zstd in the core with Python/native/WASM byte parity (spike and go/no-go).
+- Regenerate samples, ids and signatures with the trims (demo key only), refresh refs, QR samples, ledger and goldens; then the tester clip.
+- Android WebView empty-card check on a device.
+- Desktop (Tauri) open of `.scribe-bundle` is unverified locally (offline Tauri test blocked).
+- Station groups and state for To-you matching are stored in the station profile but have no editor UI yet.

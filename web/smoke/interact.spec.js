@@ -53,6 +53,8 @@ test("a static chart shows its data without playback controls", async ({ page })
 test("reset clears a map zoom and keeps the received file", async ({ page }) => {
   await page.goto("/");
   await page.locator('#samples button[data-id="ham"]').click();
+  // The startup sample may still be showing; wait until the ham sample is the open document.
+  await expect(page.locator('#samples button[data-id="ham"]')).toHaveAttribute("aria-pressed", "true");
   await expectAirSize(page);
   await expect(page.locator("#picture svg")).toBeVisible();
   const box = await page.locator("#picture svg").boundingBox();
@@ -163,6 +165,8 @@ test("frame export writes png, jpeg, svg and pdf", async ({ page }) => {
 test("a map wheel zoom leaves the verification chip in the page", async ({ page }) => {
   await page.goto("/");
   await page.locator('#samples button[data-id="ham"]').click();
+  // The startup sample may still be showing; wait until the ham sample is the open document.
+  await expect(page.locator('#samples button[data-id="ham"]')).toHaveAttribute("aria-pressed", "true");
   await expectAirSize(page);
   const view = page.locator("#view");
   const box = await view.boundingBox();

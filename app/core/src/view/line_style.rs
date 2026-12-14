@@ -1,0 +1,331 @@
+use super::*;
+use kinds_a::{stroke_sections, Options, Piece};
+use linegeom::{Spine, StyleLimit, StyleResult};
+
+#[derive(Clone)]
+pub(super) struct Selected {
+    pub kind: u64,
+    pub fields: Arc<Value>,
+}
+#[derive(Default, Clone)]
+pub(super) struct LineState {
+    budget: linegeom::PictureBudget,
+    moving: Rc<Vec<Selected>>,
+}
+
+pub(super) enum Outline {
+    Path,
+    Rect(Pt, f64, f64, f64),
+    Ellipse(Pt, f64, f64),
+    Arc {
+        center: Pt,
+        r: f64,
+        start: f64,
+        sweep: f64,
+        pie: bool,
+    },
+}
+impl Outline {
+    fn spines(self, segs: &[Seg], zoom: f64) -> StyleResult<Vec<Spine>> {
+        let spine = match self {
+            Self::Path => return Ok(linegeom::path_spines(segs)),
+            Self::Rect(Pt(x, y), w, h, r) => linegeom::rect(x, y, w, h, r, zoom)?,
+            Self::Ellipse(Pt(x, y), rx, ry) => linegeom::ellipse(x, y, rx, ry, zoom)?,
+            Self::Arc {
+                center: Pt(x, y),
+                r,
+                start,
+                sweep,
+                pie: true,
+            } => linegeom::pie(x, y, r, start, sweep, zoom)?,
+            Self::Arc {
+                center,
+                r,
+                start,
+                sweep,
+                ..
+            } => Spine::new(
+                linegeom::arc(center, Pt(r, r), start, sweep, zoom)?,
+                false,
+                center,
+            ),
+        };
+        Ok(vec![spine])
+    }
+}
+fn solid([r, g, b, a]: [u8; 4]) -> Paint {
+    Paint::Solid(r, g, b, a)
+}
+
+impl Interp {
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn styled_shape(
+        &mut self,
+        selection: &Selected,
+        outline: Outline,
+        segs: &[Seg],
+        dsegs: &[Seg],
+        fill: &Option<Paint>,
+        stroke: &Paint,
+        evenodd: bool,
+    ) -> StyleResult<()> {
+        let fields = selection.fields.as_ref();
+        let m = self.st.m;
+        let [a, b, c, d, _, _] = m;
+        let zoom = ((a + d).hypot(b - c) + (a - d).hypot(b + c)) / 2.;
+        let opts = Options {
+            width: self.st.width / 2.,
+            zoom: zoom.max(1.),
+            seconds: self.t,
+            track: self.st.line_track,
+            dashoff: self.st.dashoff,
+        };
+        let sc = mscale(m);
+        let packed = fields["capjoin"]
+            .as_u64()
+            .and_then(|n| u8::try_from(n).ok())
+            .unwrap_or(self.st.capjoin);
+        let (cap, join) = linegeom::capjoin(packed);
+        let packed = cap | (join << 2);
+        // A tone may name a PATTERN slot that no fill has realized yet.
+        for refer in fields["tones"].as_array().into_iter().flatten().map(nu) {
+            if let Some(slot) = refer
+                .checked_sub(1)
+                .filter(|s| matches!(self.slots.get(s), Some(Slot::Pat { .. })))
+            {
+                self.realize_pattern(slot);
+            }
+        }
+        let tones: Vec<_> = fields["tones"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|v| self.shape_paint(nu(v), dsegs, opts.width * sc * 2.))
+            .collect();
+        let rgba = |refer| {
+            let (r, g, b, a) = self.color_of(refer);
+            [
+                r,
+                g,
+                b,
+                f64_u8((f64::from(a) * self.st.alpha / 255.).round_ties_even()),
+            ]
+        };
+        let profile = kinds_a::pairs(fields, "profile");
+        let stops: Vec<_> = fields["pathgrad"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|p| (nbyte(&p[0]), rgba(nu(&p[1]))))
+            .collect();
+        let mut glow_color = rgba(self.st.stroke);
+        glow_color[3] = f64_u8((self.st.alpha * 80. / 255.).floor());
+        let gl = &fields["glow"];
+        if let Some(p) = gl[1].as_u64() {
+            glow_color = rgba(p);
+        }
+        let glow = linegeom::glow(0., nbyte(&gl[0]), glow_color, Some(glow_color))?;
+        let mut layers: Vec<Vec<Cmd>> = glow.iter().map(|_| Vec::new()).collect();
+        let mut main = Vec::new();
+        let mut state = self.line_state.clone();
+        if opts.seconds != 0.
+            && (opts.track.is_some() || fields["motion"].as_i64().unwrap_or(0) != 0)
+            && !state.moving.iter().any(|s| {
+                s.kind == selection.kind
+                    && (Arc::ptr_eq(&s.fields, &selection.fields)
+                        || s.fields.is_null() && fields.is_null())
+            })
+        {
+            state.budget.add_animation(1, 0)?;
+            Rc::make_mut(&mut state.moving).push(selection.clone());
+        }
+        let group = Rc::new(());
+        let cmd = |segs, fill, stroke, width, evenodd| Cmd {
+            styled: Some(Rc::clone(&group)),
+            segs,
+            fill,
+            stroke,
+            width,
+            evenodd,
+            capjoin: packed,
+            dash: Arc::default(),
+            dashoff: 0.,
+            clips: self.st.clips.clone(),
+            cls: self.mark.clone(),
+            form_title: None,
+        };
+        let path = |points: &[Pt], closed| tf_segs(m, &self.poly(points, closed));
+        for spine in outline.spines(segs, opts.zoom)? {
+            let len = spine.length();
+            let pieces = kinds_a::geometry(selection.kind, spine.clone(), fields, opts, &mut state.budget)?;
+            let piece_paint = |p: &Piece| -> StyleResult<Option<Paint>> {
+                let mut paint =
+                    linegeom::tone(&tones, p.index, Some(stroke.clone()), p.gap)?.flatten();
+                if paint.is_some() && !stops.is_empty() {
+                    let first = linegeom::pathgrad(&stops, p.start, len, [0; 4])?;
+                    let last = linegeom::pathgrad(&stops, p.end, len, [0; 4])?;
+                    let a = *p.points.first().expect("drawable piece");
+                    let b = *p.points.last().expect("drawable piece");
+                    if first != last && a != b {
+                        let fade = |[r, g, b, alpha]: [u8; 4]| {
+                            [
+                                r,
+                                g,
+                                b,
+                                f64_u8((f64::from(alpha) * p.opacity).round_ties_even()),
+                            ]
+                        };
+                        return Ok(Some(Paint::Lin {
+                            a: apply(m, a),
+                            b: apply(m, b),
+                            stops: vec![(0., fade(first).into()), (1., fade(last).into())],
+                        }));
+                    }
+                    paint = Some(solid(first));
+                }
+                if let Some(Paint::Solid(_, _, _, alpha)) = &mut paint {
+                    *alpha = f64_u8((f64::from(*alpha) * p.opacity).round_ties_even());
+                }
+                Ok(paint)
+            };
+            for chain in pieces.chunk_by(|_, next| next.continues) {
+                let paints = chain
+                    .iter()
+                    .map(piece_paint)
+                    .collect::<StyleResult<Vec<_>>>()?;
+                if paints.iter().all(Option::is_none) {
+                    continue;
+                }
+                let widths = chain
+                    .iter()
+                    .map(|p| {
+                        if profile.is_empty() {
+                            return Ok((p.width, p.width));
+                        }
+                        let w = |s| {
+                            linegeom::width_profile(&profile, s, len, opts.width)
+                                .map(|w| w * p.width / opts.width.max(0.5))
+                        };
+                        Ok((w(p.start)?, w(p.end)?))
+                    })
+                    .collect::<StyleResult<Vec<_>>>()?;
+                if let [p] = chain {
+                    let (w0, w1) = *widths.first().unwrap();
+                    let w = (w0 + w1) / 2.;
+                    let square_dot = !p.filled
+                        && p.start == p.end
+                        && packed & 3 == 2
+                        && p.points.len() >= 2
+                        && p
+                            .points
+                            .first()
+                            .is_some_and(|first| p.points.iter().all(|q| q == first));
+                    if let (true, Some(&Pt(x, y))) = (square_dot, p.points.first()) {
+                        // Cairo strokes no zero-length segment with square caps, so
+                        // fill the square the two caps would cover.
+                        let (_, Pt(tx, ty)) = spine.at(p.start);
+                        let square = |half: f64| {
+                            path(
+                                &[
+                                    Pt(x + (tx - ty) * half, y + (ty + tx) * half),
+                                    Pt(x + (tx + ty) * half, y + (ty - tx) * half),
+                                    Pt(x - (tx - ty) * half, y - (ty + tx) * half),
+                                    Pt(x - (tx + ty) * half, y - (ty - tx) * half),
+                                ],
+                                true,
+                            )
+                        };
+                        for (layer, &(extra, col)) in layers.iter_mut().zip(&glow) {
+                            layer.push(cmd(square((w + extra) / 2.), Some(solid(col)), None, 0., false));
+                        }
+                        let paint = paints.into_iter().next().flatten();
+                        main.push(cmd(square(w / 2.), paint, None, 0., false));
+                        continue;
+                    }
+                    let segs = path(&p.points, p.closed);
+                    for (layer, &(extra, col)) in layers.iter_mut().zip(&glow) {
+                        layer.push(cmd(
+                            segs.clone(),
+                            None,
+                            Some(solid(col)),
+                            ((if p.filled { 0. } else { w }) + extra) * sc,
+                            false,
+                        ));
+                    }
+                    let paint = paints.into_iter().next().flatten();
+                    let (fill, stroke) = if p.filled {
+                        (paint, None)
+                    } else {
+                        (None, paint)
+                    };
+                    main.push(cmd(segs, fill, stroke, w * sc, false));
+                } else {
+                    let sections = |extra| -> StyleResult<Vec<Vec<Seg>>> {
+                        Ok(stroke_sections(chain, &widths, extra, packed, opts.zoom)?
+                            .into_iter()
+                            .map(|p| path(&p, true))
+                            .collect())
+                    };
+                    for (layer, &(extra, col)) in layers.iter_mut().zip(&glow) {
+                        layer.push(cmd(
+                            sections(extra)?.into_iter().flatten().collect(),
+                            Some(solid(col)),
+                            None,
+                            0.,
+                            false,
+                        ));
+                    }
+                    let paint = if paints.array_windows().any(|[a, b]| a != b) {
+                        Some(Paint::Sections(
+                            sections(4. / opts.zoom)?.into_iter().zip(paints).collect(),
+                        ))
+                    } else {
+                        paints.into_iter().next().flatten()
+                    };
+                    main.push(cmd(
+                        sections(0.)?.into_iter().flatten().collect(),
+                        paint,
+                        None,
+                        0.,
+                        false,
+                    ));
+                }
+            }
+        }
+        let mut staged = Vec::new();
+        if fill.is_some() {
+            staged.push(cmd(dsegs.to_vec(), fill.clone(), None, 0., evenodd));
+        }
+        staged.extend(layers.into_iter().flatten());
+        staged.extend(main);
+        if self
+            .cmds
+            .len()
+            .saturating_add(self.extra_cmds)
+            .saturating_add(staged.len())
+            > MAX_CMDS
+        {
+            return Err(StyleLimit(
+                "Line style shapes per picture exceeds 100000.".into(),
+            ));
+        }
+        let work = staged.iter().fold(0usize, |n, c| {
+            let bands = if let Some(Paint::Sections(bands)) = &c.fill {
+                bands
+                    .iter()
+                    .fold(0usize, |n, (path, _)| n.saturating_add(path.len()))
+            } else {
+                0
+            };
+            n.saturating_add(c.segs.len())
+                .saturating_add(bands)
+                .saturating_add(1)
+        });
+        if !self.spend(work) {
+            return Err(StyleLimit(fuel::EXHAUSTED.into()));
+        }
+        self.line_state = state;
+        self.cmds.extend(staged);
+        Ok(())
+    }
+}

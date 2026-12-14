@@ -7,6 +7,9 @@ use crate::geom::*;
 use crate::fuel;
 mod texture_paint;
 mod paintfx;
+mod line_style;
+use line_style::{LineState, Outline, Selected};
+use crate::lstyle::{geom as linegeom, kinds_a};
 use paintfx::Pfx;
 use texture_paint::{Bounds, TextureBudget};
 use crate::hershey;
@@ -62,6 +65,7 @@ fn finite_paint(paint: &Option<Paint>) -> bool {
         Some(Paint::Lin { a, b, stops }) => point(a) && point(b) && stops.iter().all(|(o, _)| o.is_finite()),
         Some(Paint::Rad { c, r, stops }) => point(c) && r.is_finite() && stops.iter().all(|(o, _)| o.is_finite()),
         Some(Paint::Hatch { spacing, width, .. }) => spacing.is_finite() && width.is_finite(),
+        Some(Paint::Sections(bands)) => bands.iter().all(|(path, paint)| finite_path(path) && finite_paint(paint)),
         _ => true,
     }
 }
@@ -171,7 +175,7 @@ pub(crate) enum Slot {
     Pat { tw: f64, th: f64, ops: Arc<[Value]> },
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub(crate) enum Paint {
     Solid(u8, u8, u8, u8),
     Lin { a: Pt, b: Pt, stops: Vec<(f64, (u8, u8, u8, u8))> },
@@ -180,6 +184,7 @@ pub(crate) enum Paint {
     Texture { x: i32, y: i32, w: u32, h: u32, png: Arc<[u8]> },
     Pat(u64),
     Affine(Box<Paint>, Mat),
+    Sections(Vec<(Vec<Seg>, Option<Paint>)>),
 }
 
 #[derive(Clone)]
@@ -219,6 +224,8 @@ pub(crate) struct St {
     pub tcolor: u64,
     pub capjoin: u8,
     pub dash: Arc<[f64]>,
+    selected: Option<Selected>,
+    line_track: Option<f64>,
     dash_before_style: Option<Arc<[f64]>>,
     pub alpha: f64, // effective paint opacity
     local_alpha: f64,
@@ -241,7 +248,7 @@ impl St {
         Self {
             pfx: Arc::default(), paint_matrix: None,
             fill: 0, stroke: 1, width: 2.0, font: 0, tsize: 20.0, talign: 0, tcolor: 1,
-            capjoin: 0, dash: Arc::from([]), dash_before_style: None, alpha: 255.0, local_alpha: 255.0, object_opacity: 1.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
+            capjoin: 0, dash: Arc::from([]), dash_before_style: None, selected: None, line_track: None, alpha: 255.0, local_alpha: 255.0, object_opacity: 1.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
             clips: None, map: None, map_outer: None, hidden: false, rot3: (0.0, 0.0, 0.0), dim_view: None,
             mapopt: MapOpt::default(),
             lbox: None,
@@ -250,6 +257,7 @@ impl St {
 }
 
 struct Cmd {
+    styled: Option<Rc<()>>,
     form_title: Option<String>,
     segs: Vec<Seg>,
     fill: Option<Paint>,
@@ -383,7 +391,8 @@ enum ObjectUndo {
 }
 
 struct ObjectCheckpoint {
-    style_rows: Rc<HashMap<u64, Arc<[f64]>>>,
+    style_rows: Rc<HashMap<u64, Arc<Value>>>,
+    line_state: LineState,
     st: St,
     mark: Option<String>,
     // commands, rasters, tags, links, components, tile plans, attributions,
@@ -399,8 +408,8 @@ pub(crate) struct LBoxGroup {
 }
 
 pub(crate) struct Interp {
-    // Only the centreline dash is needed by the fallback renderer.
-    style_rows: Rc<HashMap<u64, Arc<[f64]>>>,
+    style_rows: Rc<HashMap<u64, Arc<Value>>>,
+    line_state: LineState,
     dimension_cache: Rc<RefCell<DimCache>>,
     object_depth: usize,
     object_failed: bool,
@@ -482,6 +491,7 @@ impl Interp {
         }
         Self {
             style_rows: Rc::default(),
+            line_state: LineState::default(),
             dimension_cache: Rc::default(),
             object_depth: 0,
             object_failed: false,
@@ -539,6 +549,7 @@ impl Interp {
         self.object_depth = self.object_depth.saturating_add(1);
         ObjectCheckpoint {
             style_rows: Rc::clone(&self.style_rows),
+            line_state: self.line_state.clone(),
             st: self.st.clone(), mark: self.mark.clone(),
             lengths: [self.cmds.len(), self.rasters.len(), self.tags.len(),
                       self.links.len(), self.components.len(), self.tile_plans.len(),
@@ -574,6 +585,7 @@ impl Interp {
                 }
             }
             self.style_rows = checkpoint.style_rows;
+            self.line_state = checkpoint.line_state;
             self.st = checkpoint.st;
             self.mark = checkpoint.mark;
             let [cmds, rasters, tags, links, components, plans, credits, labels, cities, refs, projections] = checkpoint.lengths;
@@ -670,6 +682,7 @@ impl Interp {
         let mut sub = Interp::new(0.0);
         if !self.spend(self.slots.len().saturating_add(self.syms.len())) { return; }
         sub.style_rows = Rc::clone(&self.style_rows);
+        sub.line_state = self.line_state.clone();
         sub.dimension_cache = Rc::clone(&self.dimension_cache);
         sub.texture_budget = Rc::clone(&self.texture_budget);
         sub.slots.clone_from(&self.slots);
@@ -696,6 +709,7 @@ impl Interp {
             self.object_undo.push(ObjectUndo::Pattern(slot));
         }
         self.style_rows = sub.style_rows;
+        self.line_state = sub.line_state;
         self.patterns.insert(slot, (tw, th, sub.cmds));
     }
 
@@ -713,6 +727,10 @@ impl Interp {
 
     #[deny(clippy::arithmetic_side_effects)]
     pub(crate) fn shape(&mut self, segs: Vec<Seg>, do_fill: bool, do_stroke: bool, evenodd: bool, open: bool) {
+        self.shape_outline(segs, do_fill, do_stroke, evenodd, open, Outline::Path);
+    }
+
+    fn shape_outline(&mut self, segs: Vec<Seg>, do_fill: bool, do_stroke: bool, evenodd: bool, open: bool, outline: Outline) {
         if self.st.hidden || segs.is_empty() || self.over_budget() {
             return;
         }
@@ -750,8 +768,21 @@ impl Interp {
             self.fail_object(BAD_GEOMETRY);
             return;
         }
+        if let (Some(selection), Some(stroke)) = (self.st.selected.clone(), sp.as_ref()) {
+            match self.styled_shape(&selection, outline, &segs, &dsegs, &fp, stroke, evenodd) {
+                Ok(()) => {
+                    if open && (self.st.markers.0 != 0 || self.st.markers.1 != 0) { self.markers(&segs); }
+                    return;
+                }
+                Err(limit) => {
+                    self.note_once(&limit.0);
+                    if fuel::denied() { return; }
+                }
+            }
+        }
         let has_stroke = sp.is_some();
         self.cmds.push(Cmd {
+            styled: None,
             form_title: None,
             segs: dsegs,
             fill: fp,
@@ -816,6 +847,7 @@ impl Interp {
         ];
         let saved_dash = self.st.dash.clone();
         let saved_cap = self.st.capjoin;
+        let saved_style = self.st.selected.take();
         let saved_markers = self.st.markers;
         self.st.markers = (0, 0, 0.0);
         self.st.dash = Arc::from([]);
@@ -861,9 +893,16 @@ impl Interp {
         self.st.dash = saved_dash;
         self.st.capjoin = saved_cap;
         self.st.markers = saved_markers;
+        self.st.selected = saved_style;
     }
 
     pub(crate) fn text_at(&mut self, x: f64, y: f64, s: &str, talign: Option<u8>, width_mul: f64) {
+        let style = self.st.selected.take();
+        self.text_at_inner(x, y, s, talign, width_mul);
+        self.st.selected = style;
+    }
+
+    fn text_at_inner(&mut self, x: f64, y: f64, s: &str, talign: Option<u8>, width_mul: f64) {
         if self.st.hidden || s.is_empty() || self.over_budget() {
             return;
         }
@@ -1165,11 +1204,17 @@ impl Interp {
 
     fn select_style(&mut self, kind: u64) {
         if let Some(dash) = self.st.dash_before_style.take() { self.st.dash = dash; }
-        if kind != 0 {
-            let dash = if let Some(row) = crate::lstyle::row_number(kind) {
-                self.style_rows.get(&row).cloned().unwrap_or_default()
-            } else { Self::base_dash(kind) };
-            self.st.dash_before_style = Some(std::mem::replace(&mut self.st.dash, dash));
+        self.st.selected = None;
+        if kind == 0 { return; }
+        let row = crate::lstyle::row_number(kind);
+        let fields = row.and_then(|r| self.style_rows.get(&r)).cloned();
+        let selected = if row.is_some() { fields.as_deref().map_or(0, |f| nu(&f["kind"])) } else { kind };
+        let dash = fields.as_deref().and_then(|f| f["dash"].as_array())
+            .map_or_else(|| Self::base_dash(selected), |d| d.iter().map(nf).collect());
+        self.st.dash_before_style = Some(std::mem::replace(&mut self.st.dash, dash));
+        if kinds_a::supported(selected) && (row.is_none() || fields.is_some())
+            && fields.as_ref().is_none_or(|f| f.get("unknown_mask").is_none() && f.get("unknown_pmask").is_none()) {
+            self.st.selected = Some(Selected { kind: selected, fields: fields.unwrap_or_else(|| Arc::new(Value::Null)) });
         }
     }
 
@@ -1192,10 +1237,7 @@ impl Interp {
                 self.set_slot(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Rad { cx: nf(a.get(2).unwrap_or(&Value::Null)), cy: nf(a.get(3).unwrap_or(&Value::Null)), r: nf(a.get(4).unwrap_or(&Value::Null)), stops });
             }
             "SSTYLE" => {
-                let fields = &op[2];
-                let dash = fields["dash"].as_array().map(|d| d.iter().map(nf).collect())
-                    .unwrap_or_else(|| Self::base_dash(nu(&fields["kind"])));
-                Rc::make_mut(&mut self.style_rows).insert(nu(&op[1]), dash);
+                Rc::make_mut(&mut self.style_rows).insert(nu(&op[1]), Arc::new(op[2].clone()));
             }
             "PFX" => self.define_pfx(op),
             "CONIC" => {
@@ -1318,7 +1360,7 @@ impl Interp {
             let mut render_object = || -> ObjectResult {
             self.lbox_before_op(ops, lb_i, lb_body);
             match name {
-                "OBJ_END" => self.st.dim_view = None,
+                "OBJ_END" => { self.st.dim_view = None; self.st.line_track = None; }
                 "NOP" | "END" | "TIMELINE" | "TRACK" => {
                     if name == "TIMELINE" || name == "TRACK" {
                         // recorded in the first pass
@@ -1335,6 +1377,9 @@ impl Interp {
                 "LSTYLE" => self.select_style(nu(&op[1])),
                 "DASH" => {
                     self.st.dash_before_style = None;
+                    if let Some(selection) = &mut self.st.selected {
+                        Arc::make_mut(&mut selection.fields)["dash"] = op[1].clone();
+                    }
                     self.st.dash = op[1].as_array().map(|d| d.iter().map(nf).collect()).unwrap_or_default();
                 }
                 "SHIFT" => {}
@@ -1367,18 +1412,19 @@ impl Interp {
                     let p = npt(a.get(1).unwrap_or(&Value::Null));
                     let (w, h) = (nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)));
                     let r = if name == "RRECT" { nf(a.get(4).unwrap_or(&Value::Null)) } else { 0.0 };
-                    self.shape(rrect_segs(p.0, p.1, w, h, r), true, true, false, false);
+                    self.shape_outline(rrect_segs(p.0, p.1, w, h, r), true, true, false, false, Outline::Rect(Pt(p.0, p.1), w, h, r));
                     cp = p;
                 }
                 "CIRCLE" => {
                     let p = npt(a.get(1).unwrap_or(&Value::Null));
                     let r = nf(a.get(2).unwrap_or(&Value::Null));
-                    self.shape(ellipse_segs(p.0, p.1, r, r), true, true, false, false);
+                    self.shape_outline(ellipse_segs(p.0, p.1, r, r), true, true, false, false, Outline::Ellipse(Pt(p.0, p.1), r, r));
                     cp = p;
                 }
                 "ELLIPSE" => {
                     let p = npt(a.get(1).unwrap_or(&Value::Null));
-                    self.shape(ellipse_segs(p.0, p.1, nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null))), true, true, false, false);
+                    let (rx, ry) = (nf(&op[2]), nf(&op[3]));
+                    self.shape_outline(ellipse_segs(p.0, p.1, rx, ry), true, true, false, false, Outline::Ellipse(Pt(p.0, p.1), rx, ry));
                     cp = p;
                 }
                 "ARC" | "PIE" => {
@@ -1390,13 +1436,14 @@ impl Interp {
                     let generated = usize::try_from(arcs).unwrap_or_default()
                         .saturating_add(if name == "ARC" { 1 } else { 3 });
                     if !self.spend(generated) { return Err(fuel::EXHAUSTED.into()); }
+                    let outline = Outline::Arc { center: Pt(p.0, p.1), r, start: nf(&op[3]) / 1024., sweep: nf(&op[4]) / 1024., pie: name == "PIE" };
                     if name == "ARC" {
-                        self.shape(arc_segs(p.0, p.1, r, a0, a1, true), false, true, false, true);
+                        self.shape_outline(arc_segs(p.0, p.1, r, a0, a1, true), false, true, false, true, outline);
                     } else {
                         let mut s = vec![Seg::M(p)];
                         s.extend(arc_segs(p.0, p.1, r, a0, a1, false));
                         s.push(Seg::Z);
-                        self.shape(s, true, true, false, false);
+                        self.shape_outline(s, true, true, false, false, outline);
                     }
                     cp = p;
                 }
@@ -1540,7 +1587,7 @@ impl Interp {
                     let oid = nu(a.get(1).unwrap_or(&Value::Null));
                     let p = npt(a.get(2).unwrap_or(&Value::Null));
                     let key_work = self.tracks.get(&oid).map_or(0, |props| {
-                        (0..=8).filter_map(|n| props.get(&n)).fold(0usize, |n, (_, keys)| n.saturating_add(keys.len()))
+                        (0..=9).filter_map(|n| props.get(&n)).fold(0usize, |n, (_, keys)| n.saturating_add(keys.len()))
                     });
                     if !self.spend(key_work) { return Err(fuel::EXHAUSTED.into()); }
                     let tick = self.t * 100.0;
@@ -1556,6 +1603,7 @@ impl Interp {
                     self.st.rot3.0 += val(6, 0.0);
                     self.st.rot3.1 += val(7, 0.0);
                     self.st.rot3.2 += val(8, 0.0);
+                    self.st.line_track = self.tracks.get(&oid).and_then(|m| m.get(&9)).map(|(e, k)| crate::maps::ease(*e, k, tick));
                     let (c, s) = (rot.cos(), rot.sin());
                     let mut m = self.st.m;
                     m = mul(m, [1.0, 0.0, 0.0, 1.0, p.0 + tx, p.1 + ty]);
@@ -1863,6 +1911,12 @@ impl Interp {
     }
 
     fn text_on_path(&mut self, segs: &[Seg], align: u8, offset: f64, s: &str) {
+        let style = self.st.selected.take();
+        self.text_on_path_inner(segs, align, offset, s);
+        self.st.selected = style;
+    }
+
+    fn text_on_path_inner(&mut self, segs: &[Seg], align: u8, offset: f64, s: &str) {
         if s.is_empty() {
             return;
         }
@@ -2203,6 +2257,7 @@ impl Interp {
                 segs.extend([Seg::M(p), Seg::L(Pt(p.0 + w, p.1 + h)),
                     Seg::M(Pt(p.0 + w, p.1)), Seg::L(Pt(p.0, p.1 + h))]);
                 self.cmds.push(Cmd {
+                    styled: None,
                     form_title: None,
                     segs: tf_segs(self.st.m, &segs),
                     fill: None,
@@ -2778,52 +2833,20 @@ fn clip_def(clip: &Clip, ids: &mut HashMap<*const Clip, usize>, defs: &mut Strin
 fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<Cmd>)>, rasters: &[Raster], tags: &[Tag]) -> (String, Option<&'static str>) {
     let mut notice = None;
     let mut defs = String::new();
-    let mut body = String::new();
     let mut gid = 0u32;
+    let mut clip_ids = HashMap::new();
     for (slot, (tw, th, cmds)) in patterns {
         if ![*tw, *th].into_iter().all(|d| d.is_finite() && d > 0.0) {
             notice = Some(BAD_SVG_ELEMENT);
             continue;
         }
-        let mut inner = String::new();
-        for c in cmds {
-            if let Err(reason) = validate_svg_path(c) {
-                notice = Some(reason);
-                continue;
-            }
-            let fill = paint_attr(&c.fill, &mut defs, &mut gid, true, patterns);
-            let stroke = paint_attr(&c.stroke, &mut defs, &mut gid, false, patterns);
-            let (cap, join) = capjoin(c.capjoin);
-            let sw = if c.stroke.is_some() { format!(" stroke-width=\"{}\"", fmt(c.width.max(0.5))) } else { String::new() };
-            inner.push_str(&format!("<path d=\"{}\"{fill}{stroke}{sw} stroke-linecap=\"{cap}\" stroke-linejoin=\"{join}\"/>", path_d(&c.segs)));
-        }
+        let inner = svg_paths(cmds, &mut defs, &mut gid, &mut clip_ids, &mut notice);
         defs.push_str(&format!(
             "<pattern id=\"pat{slot}\" width=\"{}\" height=\"{}\" patternUnits=\"userSpaceOnUse\">{inner}</pattern>",
             fmt(*tw), fmt(*th)
         ));
     }
-    let mut clip_ids = HashMap::new();
-    for c in cmds {
-        if c.segs.is_empty() { continue; }
-        if let Err(reason) = validate_svg_path(c) {
-            notice = Some(reason);
-            continue;
-        }
-        let clip_attr = c.clips.as_deref().map_or_else(String::new, |clip| {
-            let id = clip_def(clip, &mut clip_ids, &mut defs);
-            format!(" clip-path=\"url(#c{id})\"")
-        });
-        let fill = paint_attr(&c.fill, &mut defs, &mut gid, true, patterns);
-        let stroke = paint_attr(&c.stroke, &mut defs, &mut gid, false, patterns);
-        let (cap, join) = capjoin(c.capjoin);
-        let dash = if c.dash.is_empty() { String::new() } else { format!(" stroke-dasharray=\"{}\" stroke-dashoffset=\"{}\"", c.dash.iter().map(|d| fmt(*d)).collect::<Vec<_>>().join(" "), fmt(c.dashoff)) };
-        let rule = if c.evenodd { " fill-rule=\"evenodd\"" } else { "" };
-        let sw = if c.stroke.is_some() { format!(" stroke-width=\"{}\"", fmt(c.width.max(0.5))) } else { String::new() };
-        let class = c.cls.as_ref().map(|s| format!(" class=\"{s}\"")).unwrap_or_default();
-        let end = c.form_title.as_ref().map_or_else(|| "/>".to_owned(), |text|
-            format!("><title class=\"scribe-form-text\">{}</title></path>", xml_escape(text)));
-        body.push_str(&format!("<path d=\"{}\"{fill}{stroke}{sw} stroke-linecap=\"{cap}\" stroke-linejoin=\"{join}\"{dash}{rule}{clip_attr}{class}{end}", path_d(&c.segs)));
-    }
+    let body = svg_paths(cmds, &mut defs, &mut gid, &mut clip_ids, &mut notice);
     let mut under = String::new();
     for (i, im) in rasters.iter().enumerate() {
         if let Err(reason) = validate_svg_raster(im) {
@@ -2855,13 +2878,123 @@ fn to_svg(w: i32, h: i32, cmds: &[Cmd], patterns: &HashMap<u64, (f64, f64, Vec<C
     ), notice)
 }
 
+/// A styled shape composites its overlapping rails, glow and ink on a single
+/// transparent group, as in the reference receiver's object recording.
+fn svg_paths(
+    cmds: &[Cmd],
+    defs: &mut String,
+    gid: &mut u32,
+    clip_ids: &mut HashMap<*const Clip, usize>,
+    notice: &mut Option<&'static str>,
+) -> String {
+    let mut out = String::new();
+    for group in cmds.chunk_by(|a, b| match (&a.styled, &b.styled) {
+        (Some(a), Some(b)) => Rc::ptr_eq(a, b),
+        (None, None) => true,
+        _ => false,
+    }) {
+        let isolated = group.first().is_some_and(|c| c.styled.is_some());
+        if isolated {
+            out.push_str("<g style=\"isolation:isolate\">");
+        }
+        for c in group {
+            if c.segs.is_empty() {
+                continue;
+            }
+            if let Err(reason) = validate_svg_path(c) {
+                *notice = Some(reason);
+                continue;
+            }
+            let clip_attr = c.clips.as_deref().map_or_else(String::new, |clip| {
+                let id = clip_def(clip, clip_ids, defs);
+                format!(" clip-path=\"url(#c{id})\"")
+            });
+            out.push_str(&svg_cmd(c, defs, gid, &clip_attr));
+        }
+        if isolated {
+            out.push_str("</g>");
+        }
+    }
+    out
+}
+
+fn svg_cmd(c: &Cmd, defs: &mut String, gid: &mut u32, clip_attr: &str) -> String {
+    let number = if c.styled.is_some() {
+        |v: f64| v.to_string()
+    } else {
+        fmt
+    };
+    let miter = if c.styled.is_some() {
+        " stroke-miterlimit=\"3\""
+    } else {
+        ""
+    };
+    if let Some(Paint::Sections(bands)) = &c.fill {
+        let id = *gid;
+        *gid = gid.saturating_add(1);
+        defs.push_str(&format!(
+            "<clipPath id=\"ls{id}\"><path d=\"{}\"/></clipPath>",
+            path_numbers(&c.segs, number)
+        ));
+        let mut out = format!("<g{clip_attr}><g clip-path=\"url(#ls{id})\">");
+        for (path, paint) in bands {
+            let ink = paint_attr(paint, defs, gid, true, number);
+            out.push_str(&format!(
+                "<path d=\"{}\"{ink} shape-rendering=\"crispEdges\"/>",
+                path_numbers(path, number)
+            ));
+        }
+        out.push_str("</g></g>");
+        return out;
+    }
+    let fill = paint_attr(&c.fill, defs, gid, true, number);
+    let stroke = paint_attr(&c.stroke, defs, gid, false, number);
+    let (cap, join) = capjoin(c.capjoin);
+    let dash = if c.dash.is_empty() {
+        String::new()
+    } else {
+        format!(
+            " stroke-dasharray=\"{}\" stroke-dashoffset=\"{}\"",
+            c.dash.iter().map(|d| fmt(*d)).collect::<Vec<_>>().join(" "),
+            fmt(c.dashoff)
+        )
+    };
+    let rule = if c.evenodd {
+        " fill-rule=\"evenodd\""
+    } else {
+        ""
+    };
+    let sw = if c.stroke.is_some() {
+        format!(" stroke-width=\"{}\"", number(c.width.max(0.5)))
+    } else {
+        String::new()
+    };
+    let class = c
+        .cls
+        .as_ref()
+        .map(|s| format!(" class=\"{s}\""))
+        .unwrap_or_default();
+    let end = c.form_title.as_ref().map_or_else(
+        || "/>".to_owned(),
+        |text| {
+            format!(
+                "><title class=\"scribe-form-text\">{}</title></path>",
+                xml_escape(text)
+            )
+        },
+    );
+    format!("<path d=\"{}\"{fill}{stroke}{sw}{miter} stroke-linecap=\"{cap}\" stroke-linejoin=\"{join}\"{dash}{rule}{clip_attr}{class}{end}", path_numbers(&c.segs, number))
+}
+
 fn fmt(v: f64) -> String {
     if v.abs() < 1e-6 { return "0".into(); }
     let s = format!("{v:.3}");
     s.trim_end_matches('0').trim_end_matches('.').to_string()
 }
 
-fn path_d(segs: &[Seg]) -> String {
+fn path_d(segs: &[Seg]) -> String { path_numbers(segs, fmt) }
+
+fn path_numbers(segs: &[Seg], fmt: fn(f64) -> String) -> String {
     let mut s = String::new();
     for seg in segs {
         match *seg {
@@ -2889,7 +3022,7 @@ fn rgba(c: (u8, u8, u8, u8)) -> String {
     }
 }
 
-fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, patterns: &HashMap<u64, (f64, f64, Vec<Cmd>)>) -> String {
+fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, number: fn(f64) -> String) -> String {
     let attr = if fill { "fill" } else { "stroke" };
     let (p, matrix) = match p {
         Some(Paint::Affine(inner, m)) => (Some(inner.as_ref()), Some(m)),
@@ -2912,7 +3045,7 @@ fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, p
             }
             defs.push_str(&format!(
                 "<linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\"{} x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\">{st}</linearGradient>",
-                transform("gradientTransform"), fmt(a.0), fmt(a.1), fmt(b.0), fmt(b.1)
+                transform("gradientTransform"), number(a.0), number(a.1), number(b.0), number(b.1)
             ));
             format!(" {attr}=\"url(#{id})\"")
         }
@@ -2958,6 +3091,7 @@ fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, p
             defs.push_str(&format!(r#"<pattern id="{id}" x="{x}" y="{y}" width="{w}" height="{h}" patternUnits="userSpaceOnUse" viewBox="0 0 {w} {h}"><image width="{w}" height="{h}" image-rendering="pixelated" href="data:image/png;base64,{data}"/></pattern>"#));
             format!(" {attr}=\"url(#{id})\"")
         }
+        Some(Paint::Sections(_)) => unreachable!("emitted with its silhouette"),
         Some(Paint::Affine(..)) => unreachable!("affine paint unwrapped above"),
         Some(Paint::Pat(slot)) if matrix.is_some() => {
             let id = format!("g{gid}");
@@ -3802,6 +3936,7 @@ impl Interp {
     fn form_rect(&mut self, x: f64, y: f64, w: f64, h: f64, background: Option<(u8, u8, u8)>, rule: bool) {
         if !self.spend(8) { return; }
         self.cmds.push(Cmd {
+            styled: None,
             form_title: None,
             segs: rrect_segs(x, y, w, h, 0.0),
             fill: background.map(|(r, g, b)| Paint::Solid(r, g, b, 255)),
@@ -3857,6 +3992,7 @@ impl Interp {
         let form_title = Some(if s.chars().all(xml_char) { s.to_owned() } else { displayed.to_owned() });
         let (r, g, b) = color;
         self.cmds.push(Cmd {
+            styled: None,
             form_title, segs, fill: None, stroke: Some(Paint::Solid(r, g, b, 255)),
             width: 0.5, capjoin: 5, dash: Arc::from([]), dashoff: 0.0,
             evenodd: false, clips: None, cls: Some("scribe-form-strokes".into()),

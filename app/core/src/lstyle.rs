@@ -1,4 +1,6 @@
 //! Grammar-2 line styles. Keep the field order and fallback in sync with scribe/lstyle.py.
+pub mod geom;
+pub mod kinds_a;
 use crate::encode::{byte_of, i_of, parse_hex, u_of, W};
 use crate::read::{hex_encode, ReadError, R};
 use serde_json::{json, Map, Value};

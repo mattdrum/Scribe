@@ -4,10 +4,12 @@ segments by the interpreter so every backend draws the same thing."""
 from __future__ import annotations
 import math
 from contextlib import contextmanager
+from dataclasses import replace
 from itertools import chain, pairwise
 from . import format as F, hdr02
 from .format import DEFAULT_STATE, STD_PALETTE
 from .geom import PathState
+from . import linegeom, lstyle_kinds_a
 from . import hershey, lstyle, notice, outline, paintfx, raster, textlayout, textures
 from .r3d import Scene
 
@@ -216,7 +218,7 @@ class Budget:
     """One per render, shared with the interpreters that draw pattern tiles, so a tile cannot reset it."""
     __slots__ = ("steps", "cmds", "depth", "track_points", "resonance_work", "fuel",
                  "offscreen_pixels_left", "texture_evals_left", "texture_slots", "texture_ops",
-                 "moving_texture_slots", "pfx_ops")
+                 "moving_texture_slots", "pfx_ops", "line_budget", "moving_styles")
 
     def __init__(self):
         self.texture_evals_left = textures.EVAL_LIMIT
@@ -224,6 +226,8 @@ class Budget:
         self.texture_ops = set()
         self.pfx_ops = set()
         self.moving_texture_slots = set()
+        self.line_budget = linegeom.PictureBudget()
+        self.moving_styles = set()
         self.fuel = F.ReceiveFuel()
         self.offscreen_pixels_left = OFFSCREEN_PIXEL_LIMIT
         self.steps = self.cmds = self.depth = self.track_points = self.resonance_work = 0
@@ -1050,10 +1054,141 @@ class Interpreter:
             return
         self.be.clips = st["clips"]
         dsegs = tf_segs(m, segs)
+        style = st.get("line_style")
+        if sp and style and self.styled_shape(st, segs, dsegs, fp, sp, evenodd, kind, *style):
+            if open_ and any(st["markers"][:2]):
+                self.markers(st, dsegs, sp, mscale(m))
+            return
         self.be.draw(dsegs, fp, sp, st["width"] / 2 * mscale(m), st, evenodd,
                      kind=kind if (m == IDENT and not st["clips"] and not any(st["markers"][:2])) else None)
         if sp and open_ and any(st["markers"][:2]):
             self.markers(st, dsegs, sp, mscale(m))
+
+    def styled_shape(self, st, segs, dsegs, fp, sp, evenodd, shape, kind, fields):
+        """Expand in local units, then apply the same transform as the fill."""
+        m = st["m"]
+        width = st["width"] / 2
+        sc = mscale(m)
+        # Largest singular value bounds the device-space error under shear.
+        sx, sy = getattr(self.be, "sx", 1), getattr(self.be, "sy", 1)
+        a, b, c, d = m[0]*sx, m[1]*sy, m[2]*sx, m[3]*sy
+        zoom = max(1., (math.hypot(a+d, b-c) + math.hypot(a-d, b+c)) / 2)
+        ink = dict(st, dash=(), capjoin=fields.get("capjoin", st["capjoin"]), styled_path=True)
+        tones = [self.paint(ref, m, st["alpha"], st) for ref in fields.get("tones", ())]
+        def rgba(ref):
+            col = self.color_of(ref)
+            return (*col[:3], round(col[3] * st["alpha"]/255))
+
+        stops = [(offset, rgba(ref)) for offset, ref in fields.get("pathgrad", ())]
+        profile = fields.get("profile", ())
+        gl = fields.get("glow", (0,))
+        glow_ink = rgba(gl[1]) if len(gl) > 1 else (*self.color_of(st["stroke"])[:3], st["alpha"]*80//255)
+
+        def piece_paint(piece, length):
+            paint = linegeom.tone(tones, piece.index, sp, piece.gap)
+            if paint and stops:
+                first = linegeom.pathgrad(stops, piece.start, length, ())
+                last = linegeom.pathgrad(stops, piece.end, length, ())
+                if first != last and piece.points[0] != piece.points[-1]:
+                    if piece.opacity != 1:
+                        first, last = ((*c[:3], round(c[3]*piece.opacity)) for c in (first, last))
+                    return ("lin", apply(m, piece.points[0]), apply(m, piece.points[-1]),
+                            [(0., first), (1., last)])
+                paint = ("solid", first)
+            if paint and piece.opacity != 1 and paint[0] == "solid":
+                col = paint[1]
+                paint = ("solid", (*col[:3], round(col[3]*piece.opacity)))
+            return paint
+
+        def path(points, closed):
+            if not points:
+                return []
+            segs = [("M", apply(m, points[0]))]
+            segs.extend(("L", apply(m, p)) for p in points[1:])
+            if closed:
+                segs.append(("Z",))
+            return segs
+
+        # Stage across all subpaths. A limit on the last subpath must not
+        # leave the first one painted on top of the fallback.
+        try:
+            glow = linegeom.glow(0, gl[0], glow_ink, glow_ink)
+            passes = [[] for _ in range(len(glow)+1)]
+            budget = replace(self.budget.line_budget)
+            new_style = None
+            if self.t and (fields.get("motion") or st.get("line_track") is not None):
+                key = (kind, id(fields) if fields else 0)
+                if key not in self.budget.moving_styles:
+                    budget.add_animation(styles=1)
+                    new_style = key
+            for spine in lstyle_kinds_a.outline(segs, shape, zoom):
+                pieces = lstyle_kinds_a.geometry(kind, spine, fields, width, zoom, seconds=self.t,
+                                                 track=st.get("line_track"), dashoff=st.get("dashoff", 0),
+                                                 budget=budget, charge=self.spend)
+                for chain in lstyle_kinds_a.paint_chains(pieces):
+                    paints = [piece_paint(p, spine.length) for p in chain]
+                    if not any(paints):
+                        continue
+                    widths = [(p.width, p.width) for p in chain]
+                    if profile:
+                        widths = [tuple(linegeom.width_profile(profile, s, spine.length, width)
+                                        * p.width/max(.5, width) for s in (p.start, p.end)) for p in chain]
+                    if len(chain) > 1:
+                        # Joined boundaries keep a paint stop from creating
+                        # two end caps, even on a wide translucent understroke.
+                        for j, (extra, col) in enumerate(glow):
+                            polygons = lstyle_kinds_a.stroke_sections(chain, widths, extra, ink["capjoin"], zoom)
+                            combined = [seg for polygon in polygons for seg in path(polygon, True)]
+                            passes[j].append((combined, ("solid", col), None, 0))
+                        polygons = lstyle_kinds_a.stroke_sections(chain, widths, 0, ink["capjoin"], zoom)
+                        combined = [seg for polygon in polygons for seg in path(polygon, True)]
+                        paint = paints[0]
+                        if any(p != paint for p in paints[1:]):
+                            # Shade the antialiased silhouette once. The colour
+                            # bands meet without antialiasing internal edges.
+                            bands = lstyle_kinds_a.stroke_sections(chain, widths, 4/zoom, ink["capjoin"], zoom)
+                            paint = ("sections", [(path(poly, True), p) for poly, p in zip(bands, paints)])
+                            self.spend(sum(len(seg) for seg, _ in paint[1]))
+                        passes[-1].append((combined, paint, None, 0))
+                        continue
+                    piece = chain[0]
+                    seg = path(piece.points, piece.closed)
+                    paint = paints[0]
+                    w = sum(widths[0])/2
+                    square_dot = (not piece.filled and piece.start == piece.end
+                                  and ink["capjoin"] & 3 == 2 and len(piece.points) >= 2
+                                  and all(q == piece.points[0] for q in piece.points))
+                    if square_dot:
+                        # Cairo strokes no zero-length segment with square caps, so
+                        # fill the square the two caps would cover.
+                        (x, y), (_, _, tx, ty) = piece.points[0], spine.at(piece.start)
+                        def square(half):
+                            return path([(x + (tx-ty)*half, y + (ty+tx)*half),
+                                         (x + (tx+ty)*half, y + (ty-tx)*half),
+                                         (x - (tx-ty)*half, y - (ty+tx)*half),
+                                         (x - (tx+ty)*half, y - (ty-tx)*half)], True)
+                        for j, (extra, col) in enumerate(glow):
+                            passes[j].append((square((w+extra)/2), ("solid", col), None, 0))
+                        passes[-1].append((square(w/2), paint, None, 0))
+                        continue
+                    for j, (extra, col) in enumerate(glow):
+                        passes[j].append((seg, None, ("solid", col), ((0 if piece.filled else w)+extra)*sc))
+                    passes[-1].append((seg, paint if piece.filled else None,
+                                       None if piece.filled else paint, w*sc))
+        except lstyle.StyleLimit as exc:
+            if str(exc) not in self.warnings:
+                self.warnings.append(str(exc))
+            return False
+        self.budget.line_budget = budget
+        if new_style is not None:
+            self.budget.moving_styles.add(new_style)
+        if fp:
+            self.be.draw(dsegs, fp, None, 0, ink, evenodd)
+        for layer in passes:
+            for seg, fill, stroke, line_width in layer:
+                if self.draw_work(ink, len(seg)):
+                    self.be.draw(seg, fill, stroke, line_width, ink, False)
+        return True
 
     def markers(self, st, segs, sp, sc):
         ms, me, size = st["markers"]
@@ -1268,7 +1403,12 @@ class Interpreter:
                         self.define_style(op)
                     elif n == "LSTYLE":
                         plain, dash = lstyle.resolve(a[0], self.style_rows)
-                        st["plain_stroke"] = plain
+                        row = lstyle.row_number(a[0])
+                        fields_used = self.style_rows.get(row, {}) if row is not None else {}
+                        selected = fields_used.get("kind", 0) if row is not None else a[0]
+                        st.pop("line_style", None)
+                        if a[0] and not plain and selected in lstyle_kinds_a.CATALOGUE:
+                            st["line_style"] = (selected, fields_used)
                         st["dash"] = st.pop("dash_before_style", st["dash"])
                         if a[0]:
                             st["dash_before_style"] = st["dash"]
@@ -1284,6 +1424,9 @@ class Interpreter:
                         st[key] = a[0]
                         if n == "DASH":
                             st.pop("dash_before_style", None)
+                            if "line_style" in st:
+                                selected, row_fields = st["line_style"]
+                                st["line_style"] = (selected, dict(row_fields, dash=a[0]))
                     elif n == "ALPHA":
                         st["local_alpha"] = a[0]
                         st["alpha"] = int(a[0] * st["object_opacity"])
@@ -1326,10 +1469,11 @@ class Interpreter:
                         cp = a[0]
                         if not st["hidden"] and self.spend(count + (1 if n == "ARC" else 3)):
                             if n == "ARC":
-                                self.shape(st, arc_segs(x, y, r, a0, a1, segments=count), fill=False, open_=True)
+                                self.shape(st, arc_segs(x, y, r, a0, a1, segments=count), fill=False, open_=True,
+                                           kind=("arc", x, y, r, s0/1024, sw/1024))
                             else:
                                 segs = [("M", (x, y))] + arc_segs(x, y, r, a0, a1, move=False, segments=count) + [("Z",)]
-                                self.shape(st, segs)
+                                self.shape(st, segs, kind=("pie", x, y, r, s0/1024, sw/1024))
                     elif n.startswith("P_"):
                         if n == "P_END":
                             if path:
@@ -1480,12 +1624,13 @@ class Interpreter:
                         oid, (px, py) = a
                         tr = self.tracks.get(oid, {})
                         tick = self.t * 100
-                        b.fuel.charge(sum(len(tr[k][1]) for k in range(9) if k in tr))
+                        b.fuel.charge(sum(len(tr[k][1]) for k in range(10) if k in tr))
 
                         def val(p, d):
                             if p in tr:
                                 return _interp(tr[p][1], tick, tr[p][0])
                             return d
+                        st["line_track"] = val(9, None)
                         tx, ty = val(0, 0), val(1, 0)
                         turn = val(2, 0)
                         rot = turn / 1024 * 2 * math.pi
@@ -1510,6 +1655,7 @@ class Interpreter:
                             st["hidden"] = True
                         cp = (px, py)
                     elif n == "OBJ_END":
+                        st.pop("line_track", None)
                         st.pop("dim_view", None)
                     elif n in ("NOP", "END", "SYMDEF", "TIMELINE", "TRACK"):
                         if n == "SYMDEF":
@@ -2401,6 +2547,7 @@ class CairoBackend:
         c = self.ctx
         cairo = self.cairo
         c.set_line_width(max(width, 0.5))
+        c.set_miter_limit(3 if st.get("styled_path") else 10)
         c.set_line_cap([cairo.LINE_CAP_BUTT, cairo.LINE_CAP_ROUND, cairo.LINE_CAP_SQUARE][min(st["capjoin"] & 3, 2)])
         c.set_line_join([cairo.LINE_JOIN_MITER, cairo.LINE_JOIN_ROUND, cairo.LINE_JOIN_BEVEL][min((st["capjoin"] >> 2) & 3, 2)])
         # A nonempty all-zero dash array is a sticky Cairo error. Treat it as solid.
@@ -2426,9 +2573,19 @@ class CairoBackend:
         self._path(segs)
         if fp:
             c.set_fill_rule(self.cairo.FILL_RULE_EVEN_ODD if evenodd else self.cairo.FILL_RULE_WINDING)
-            c.set_source(textures.cairo_source(self, fp, c.fill_extents())
-                         if fp[0] in ("texture", "sampled") else self._src(fp))
-            c.fill_preserve()
+            if fp[0] == "sections":
+                c.save()
+                c.clip()
+                c.set_antialias(self.cairo.ANTIALIAS_NONE)
+                for section, paint in fp[1]:
+                    self._path(section)
+                    c.set_source(self._src(paint))
+                    c.fill()
+                c.restore()
+            else:
+                c.set_source(textures.cairo_source(self, fp, c.fill_extents())
+                             if fp[0] in ("texture", "sampled") else self._src(fp))
+                c.fill_preserve()
         if sp:
             self._stroke_style(width, st)
             c.set_source(textures.cairo_source(self, sp, c.stroke_extents())

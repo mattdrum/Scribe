@@ -1,0 +1,961 @@
+{
+  "description": "Python reference. Exact SHA-256, no parity exceptions. Canvas 128 x 64, opaque white, stroke slot ref 1, WIDTH 3 (1.5 units), zoom 1. Points hash concatenates each piece in paint order: uint32 little-endian vertex count then signed int64 little-endian x,y pairs rounded to 1/1024 (nearest, ties away from zero). No synthetic closing vertex for Z. RGBA8 in top-down row-major order from the decoded card. Time in seconds.",
+  "shapes": {
+    "s_curve": [
+      [
+        "MOVE",
+        [
+          16,
+          32
+        ]
+      ],
+      [
+        "P_CUBIC",
+        [
+          [
+            48,
+            -8
+          ],
+          [
+            80,
+            72
+          ],
+          [
+            112,
+            32
+          ]
+        ]
+      ],
+      [
+        "P_END",
+        2
+      ]
+    ],
+    "rect": [
+      [
+        "RECT",
+        [
+          22,
+          12
+        ],
+        84,
+        40
+      ]
+    ],
+    "circle": [
+      [
+        "CIRCLE",
+        [
+          64,
+          32
+        ],
+        21
+      ]
+    ],
+    "polygon": [
+      [
+        "MOVE",
+        [
+          15,
+          47
+        ]
+      ],
+      [
+        "POLYGON",
+        [
+          [
+            61,
+            12
+          ],
+          [
+            115,
+            36
+          ],
+          [
+            76,
+            52
+          ]
+        ]
+      ]
+    ]
+  },
+  "groups": {
+    "General": [
+      {
+        "kind": 0,
+        "name": "solid",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a44111101120330204043404fc001003f50500209c5",
+        "points_sha256": "e45d6d82372684a14a1874a523b431b3a2b02b542e2872b8c73735f304a31b63",
+        "rgba_sha256": "1fc6a977f6947a7d4594ed31f0a2875dfcc794a04034f3abcb762790b7f596eb"
+      },
+      {
+        "kind": 1,
+        "name": "long dash",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df010130204043404fc001003f505002a55e",
+        "points_sha256": "db3fea22888c6a9995cfaa0b141f7e7e4de2e88c5c6743cd29b2db95e16f720c",
+        "rgba_sha256": "bc05e88cfeb8ff417f41ded47e11d0145d61e0c079b740519df709c1beeb925b"
+      },
+      {
+        "kind": 2,
+        "name": "short dash",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df010230204043404fc001003f50500228fd",
+        "points_sha256": "671297bbcef01d3f9b637da5d0c94a2d7ce2a158cb009a427a805c24545d5328",
+        "rgba_sha256": "c684296ac8f9c7047b04a04d46d5f40d52ecd1c92069948ebdc7f19f5489676b"
+      },
+      {
+        "kind": 3,
+        "name": "dotted",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df010330204043404fc001003f505002539c",
+        "points_sha256": "04697e016046cce7f860c6c027049482d7e2d6171633e1d1a9eb5ea6c0dfa6d4",
+        "rgba_sha256": "a7d1aeffa10bed2d247e2d1db8a8a1ea3ce5cc767f383410ed8663552013d805"
+      },
+      {
+        "kind": 4,
+        "name": "dash-dot",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df010430204043404fc001003f505002239a",
+        "points_sha256": "4c1f11ec4cba9be759cfff4889de49baab10a1ada1253103869ac82b81c0b425",
+        "rgba_sha256": "cb213efa205b092af91f83ae0623e0aaf4ee65b1950477c2ac12060306fa5779"
+      },
+      {
+        "kind": 5,
+        "name": "dash-dot-dot",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df010530204043404fc001003f50500258fb",
+        "points_sha256": "c3962d7a33c8747530801370809f49282e91bc688fc8b685e1ba84c2e66cad11",
+        "rgba_sha256": "eeeead084b5e2ae4ba2feca301e72646575405424c83c5c948008145f3421a1f"
+      },
+      {
+        "kind": 6,
+        "name": "double line",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df010630204043404fc001003f505002d558",
+        "points_sha256": "567e3f71ea3d06afb7913de66e45645d1d683aec0b0046c851224fe60620deb8",
+        "rgba_sha256": "b550d238034a220b6009800fb1deeb40afb03cbf70bac5a24ce5ef39b8d3c383"
+      },
+      {
+        "kind": 7,
+        "name": "simple wavy",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df010730204043404fc001003f505002ae39",
+        "points_sha256": "c2019bc181317566b0fd7e4846af65721729819ab1de530d2320f5167533d816",
+        "rgba_sha256": "671ef92c30e370a1145fcaa95a9f32f08391459f2e8deb64a0d03910a6bf320b"
+      },
+      {
+        "kind": 8,
+        "name": "zigzag",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df010830204043404fc001003f5050023554",
+        "points_sha256": "6319a5a99577d938e0f47a8c9d6503e322ffb06ca71c246e1ee2cbcb2199f344",
+        "rgba_sha256": "df66b0d7b04e2dfd0e238d57f7ffad0d5a6484b48ffbe00699d1f319b13b52a4"
+      },
+      {
+        "kind": 9,
+        "name": "sine",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df010930204043404fc001003f5050024e35",
+        "points_sha256": "1f633917fc472c70b406914ef3b9c0e4f5838724a52c2bc08e7788f8d29566c6",
+        "rgba_sha256": "db65651b7232db3c3436d07e7de5c6c269b6c6a924112eb72af9ef733c337750"
+      }
+    ],
+    "Drafting and engineering": [
+      {
+        "kind": 10,
+        "name": "phantom line",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df010a30204043404fc001003f505002c396",
+        "points_sha256": "a636ee693b708eb04dc080a58c709cbc2e06c4ee05130b9cba5502f77a444eef",
+        "rgba_sha256": "789e73a95f735062098346303f4aecda46cfe3dc697ffcc651cb8a6f06104f18"
+      },
+      {
+        "kind": 11,
+        "name": "hidden line",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df010b30204043404fc001003f505002b8f7",
+        "points_sha256": "b7f91488c47665067a94acc64137646f71aacfd24b2d01874fddfc73884a8424",
+        "rgba_sha256": "4df18efc98361d75624c359b5714ef73f454958ebecf761b9df3dfe4358f345c"
+      },
+      {
+        "kind": 17,
+        "name": "ticks",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df011130204043404fc001003f50500263a9",
+        "points_sha256": "9070c61340bf62126e14f9f40532774b1f6d6d4ab7bdfb3d8f9f8d2dfdce5161",
+        "rgba_sha256": "83324e114e1aa4801fba519ca61ea07887154e22bd0b6a52a656114397ce1e70"
+      },
+      {
+        "kind": 18,
+        "name": "section edge (hatching)",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df011230204043404fc001003f505002ee0a",
+        "points_sha256": "0eb359ebc229562d1e5add09489fc144adc3c55d0d8ed1929163dcafaea43917",
+        "rgba_sha256": "d2a7d48f3bdb8a9db39c7f115b7524ad07a533fda99c818ad068040129e9824a"
+      },
+      {
+        "kind": 19,
+        "name": "crosses",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df011330204043404fc001003f505002956b",
+        "points_sha256": "f26870676c155f27adb9788cf600bea3c2349818b30d4f5a41f278fce87d38da",
+        "rgba_sha256": "441ebef95d5d28a618aaabaa0e8cb1dd23e9df4b9b118028cc7f86189a694782"
+      },
+      {
+        "kind": 49,
+        "name": "centre line",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df013130204043404fc001003f505002fe66",
+        "points_sha256": "caaf1ac860404144206fdece21e344fce8c419a7021101fae905b45c4d2dcdfe",
+        "rgba_sha256": "11de49debc3f3b36cdac2515565e4e5dcffd414ba9ebfce7bb1da05259811a9e"
+      },
+      {
+        "kind": 59,
+        "name": "triple line",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df013b30204043404fc001003f505002e3cf",
+        "points_sha256": "80865120d217f9aa5fa54fc3ea22a6fc770fc0d61b00ee2c8ea93c26bdc15f36",
+        "rgba_sha256": "e7b694d41a53fcc727a5da014eb0dc032ecf8dc016b1a9c437828d9d48c2ad5d"
+      },
+      {
+        "kind": 60,
+        "name": "break line (short break)",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df013c30204043404fc001003f50500293c9",
+        "points_sha256": "82e9aaa1078c7637af2a7c0556d317905a3bda97bf029368b5660bcfb7bf411d",
+        "rgba_sha256": "45130292308b93235fb9fe08d2837af88b0caf602955f239f3f0427106c12db5"
+      },
+      {
+        "kind": 61,
+        "name": "cutting plane",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df013d30204043404fc001003f505002e8a8",
+        "points_sha256": "0124f067a02f7fd501cf94d5712edfdf84ec7b39eae82e320ac0be777ef4ca64",
+        "rgba_sha256": "d85c0e19690f47abba7f6704e1ebb093b614b17fa2b9a24ac757c6a2929d1a39"
+      },
+      {
+        "kind": 62,
+        "name": "dimension line",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df013e30204043404fc001003f505002650b",
+        "points_sha256": "45e3b125c9a53ce7511b450b92573cadccb788b1d963398e9b6eeba11682f44a",
+        "rgba_sha256": "54eabdd778d27567ecadd8af98268e539f3ee3df5f3078cce6bc14572cd77524"
+      },
+      {
+        "kind": 63,
+        "name": "extension line",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df013f30204043404fc001003f5050021e6a",
+        "points_sha256": "770316d07d5d792f23463d882510c8a261597cdbce909a18a40ac2532bd5ed97",
+        "rgba_sha256": "716344ae095a8be4204638a219b1c0adc37c5b29a06dc91b3976f28220b81ce7"
+      },
+      {
+        "kind": 64,
+        "name": "leader line",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df014030204043404fc001003f505002f580",
+        "points_sha256": "fde4f05d1975111d073735e251d15c0d9b4dde55cb7cab44efc0b32a5d36e756",
+        "rgba_sha256": "447ac135389ac3c8ddcb05238354d58476c208542bcf11bfe753ab8cd47cbdca"
+      },
+      {
+        "kind": 65,
+        "name": "construction line",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df014130204043404fc001003f5050028ee1",
+        "points_sha256": "ada4520738715d7277a3872bcd88e6755dd1b51afe00311404d18c899e149be0",
+        "rgba_sha256": "d495ee9296380ed1fdea739a45a71a052dd3564501304fd6e27c676f371ea0a4"
+      },
+      {
+        "kind": 66,
+        "name": "piping: hot water supply",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df014230204043404fc001003f5050020342",
+        "points_sha256": "835d602af73f90af749b10558c22bdc1abe71786ba3fae35b1f0ce6ba0200ec5",
+        "rgba_sha256": "e68afc3abd6ad381e58b86479f5f22fb8be113db94eb2a2cb50ef01e5d3d6d77"
+      },
+      {
+        "kind": 67,
+        "name": "piping: cold water supply",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df014330204043404fc001003f5050027823",
+        "points_sha256": "724a4dd3ed6c6b2cde8729c4649a6ca78c240f6235f6fae1592effb68a616a05",
+        "rgba_sha256": "4b4f5db68e63a78ce3dbb8db3a4efd0909166d35d99573ff5ef3dd88c3fd6aa3"
+      },
+      {
+        "kind": 68,
+        "name": "piping: gas",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df014430204043404fc001003f5050020825",
+        "points_sha256": "d19c0acfb73c6f65a1427e47c51bd7c03a602687ef3839125e51cc188d0c1a3c",
+        "rgba_sha256": "3900df7f4f1e0abcc51aba30a2aaa63afde8253bfe7e66eede8367bc9b5a05c8"
+      },
+      {
+        "kind": 69,
+        "name": "piping: steam",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df014530204043404fc001003f5050027344",
+        "points_sha256": "b691aab1c3a6017380692f920639a14c7d5e36aedf66934dbb2527669ad6194c",
+        "rgba_sha256": "8d03d0af1f90abed90ebdd36aad51f99ffae58b5ab1248ae6d5253299a3a93a9"
+      },
+      {
+        "kind": 70,
+        "name": "piping: drain",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df014630204043404fc001003f505002fee7",
+        "points_sha256": "c1e20175fccf3ff14d40194c702e805a379f34af9b56d6de1121dd2c050ade17",
+        "rgba_sha256": "9c893f43c381c3f8185ee9888665247aa6fd239d6ba06501652177278b237a32"
+      },
+      {
+        "kind": 71,
+        "name": "HVAC duct",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df014730204043404fc001003f5050028586",
+        "points_sha256": "48247604736656c5db37f5302adae4c2fe15585a75d15701851867878a9c391d",
+        "rgba_sha256": "20a2766a4678539ff45067ef3e5d04accbe989dcdf5d250d8b048bc106592a94"
+      }
+    ],
+    "Electrical and RF": [
+      {
+        "kind": 39,
+        "name": "coax",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df012730204043404fc001003f50500233f6",
+        "points_sha256": "db3ecd48e0d2d29e447177e04200171346e710023cbd0828f2776b7da5a28835",
+        "rgba_sha256": "39f662282669a065457064729e6142c964a051d80a1136c39495f01a1b2616d2"
+      },
+      {
+        "kind": 40,
+        "name": "twisted pair",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df012830204043404fc001003f505002a89b",
+        "points_sha256": "423a1ca963726132fdbe0663d52754cc9de43a99349f7f35395ee5b644d7aaa8",
+        "rgba_sha256": "61fefd9c27bbc294550ab2cb175e7ba7e09d9f035078476ff1f5197584803311"
+      },
+      {
+        "kind": 41,
+        "name": "shielded cable",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df012930204043404fc001003f505002d3fa",
+        "points_sha256": "af7c8e10f9dbdb9f4183e17c7a79ce2290631370e8183bbf4cf9ff68de93a6d4",
+        "rgba_sha256": "0c0fce8d5bac7fe3308eb192607b1e4f6f40f419a6bc37b1208234ba1ab921c7"
+      },
+      {
+        "kind": 42,
+        "name": "bus (with slash)",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df012a30204043404fc001003f5050025e59",
+        "points_sha256": "bb20494e8777cbe19dd304165d6f4076f252bb22b906d72ff273f4e1c1d833a5",
+        "rgba_sha256": "0518253274fe41a4dbb3ce2ee608a7d25c331a2d512204c563ea9f4efdaeb068"
+      },
+      {
+        "kind": 43,
+        "name": "harness bundle",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df012b30204043404fc001003f5050022538",
+        "points_sha256": "7dacba594a9c3b9d9e5fd761a9eff7dc18c5f4f10b961bf26ede52229d337af0",
+        "rgba_sha256": "90c7cff3052f7f1af607839f9793af5596eaeed4c9536aba6d06cdc44a990aab"
+      },
+      {
+        "kind": 44,
+        "name": "fibre",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df012c30204043404fc001003f505002553e",
+        "points_sha256": "90265b615992b6cf3ffde9527feef45c44bdf94abee8f8b1d2bca873fd2aaf6f",
+        "rgba_sha256": "169a712bc9d3aba298c39c3fa7d823a9040a51a978f57edfcf6a1273621689ba"
+      },
+      {
+        "kind": 45,
+        "name": "ladder line",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df012d30204043404fc001003f5050022e5f",
+        "points_sha256": "37f71c84ddf473884ef8cb360ddd89916d7c1ddd018714859160fb03a0d400f5",
+        "rgba_sha256": "10c270d6092f814ee8aa728d88733852ab8b174a401167c00b83191f8b3dcff4"
+      },
+      {
+        "kind": 46,
+        "name": "spring",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df012e30204043404fc001003f505002a3fc",
+        "points_sha256": "c730a2a2b64bed630933da73584b7862efbd50dedbc46e9eca8381405ec10033",
+        "rgba_sha256": "09c13e74e72a53b745c91c2e3b501677740bc9229a695e8d65490c8eed26450c"
+      },
+      {
+        "kind": 47,
+        "name": "coil (inductor)",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df012f30204043404fc001003f505002d89d",
+        "points_sha256": "eecbd824f787f50d7eb70c29ca23b585d478c5800058596868db84545cca62f5",
+        "rgba_sha256": "782a95dcbe776f76687714be2609d8f4df8e1e48e8f26533b99b5b0684bbdaa7"
+      },
+      {
+        "kind": 48,
+        "name": "loops",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df013030204043404fc001003f5050028507",
+        "points_sha256": "1d88c88b46c850e0b2014d65d68666504444981ecd565774079e00111fbca7e8",
+        "rgba_sha256": "0311f2cd6aede7a4f481e0fc92e1f4589d1a2f88503a494e027d36e3c3164876"
+      },
+      {
+        "kind": 72,
+        "name": "twin-lead",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df014830204043404fc001003f5050021eeb",
+        "points_sha256": "738c235d61bf57cbe7b807e2a72fc0a4af4d98c813b76ab3e338b4728ef9546e",
+        "rgba_sha256": "dd8088ee54fd572173f5356ec1b46a1b950b09c1ef1e223f9c7d3c4b52852f05"
+      },
+      {
+        "kind": 73,
+        "name": "waveguide",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df014930204043404fc001003f505002658a",
+        "points_sha256": "3cdb2b2184955bec7bac9ec7f36de80a3d98c2f15d0a74da712a792fcf54af71",
+        "rgba_sha256": "bf49b328f363a0824c6d4f15c2af0f4bca263233eac5213e6c175e2517357ae7"
+      },
+      {
+        "kind": 74,
+        "name": "ground / earth",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df014a30204043404fc001003f505002e829",
+        "points_sha256": "b709a1c1c13642ec2018b6d714a7f7233e0c1d2e0a8c5a6f109ec5dde70a12f2",
+        "rgba_sha256": "8152c5c685a906df5f7ed4224915e0da5d3d6ef2fa9746ed244e70fdd0eb9dee"
+      },
+      {
+        "kind": 75,
+        "name": "high-voltage line",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df014b30204043404fc001003f5050029348",
+        "points_sha256": "e825e4eba20caf5b699081d1c9340b84b78754fe0f1dd31032e2dcec491c927a",
+        "rgba_sha256": "c850f6af078aee4a58d5fedc50d870d9be056f77302415ca36c433c917747152"
+      },
+      {
+        "kind": 76,
+        "name": "antenna element",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df014c30204043404fc001003f505002e34e",
+        "points_sha256": "e45d6d82372684a14a1874a523b431b3a2b02b542e2872b8c73735f304a31b63",
+        "rgba_sha256": "237871fe11af081b4761736cd2ae60eee192f1e8b706048540a37b50a1643dd0"
+      },
+      {
+        "kind": 77,
+        "name": "data link / wireless",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df014d30204043404fc001003f505002982f",
+        "points_sha256": "bc2ba2a68a9f6e99f1de85014deec4dcef667dcbcc1dcb3b51a0499c460ed436",
+        "rgba_sha256": "02b6a55da6319e772a577eaeb27d743cf1ebb6ae2853657d4283e0a83d896272"
+      },
+      {
+        "kind": 78,
+        "name": "conduit",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df014e30204043404fc001003f505002158c",
+        "points_sha256": "7930f22e070855b0c7473a52652b9de83bb9e77a164033ba46e0509519344e6a",
+        "rgba_sha256": "8de7099f119ed9c988295d3cd6444b0f2e86296576d0454084d949f6dd336155"
+      }
+    ],
+    "Waveforms": [
+      {
+        "kind": 50,
+        "name": "square",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df013230204043404fc001003f50500273c5",
+        "points_sha256": "273630975b208a038b6def268f375d2d3afd41a4cd0846a02dadd4ed5a67c520",
+        "rgba_sha256": "325b6fdaa67a4b84909cad6654f0622284cab2c71ffd41e6054c21a818e3c68c"
+      },
+      {
+        "kind": 51,
+        "name": "triangle",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df013330204043404fc001003f50500208a4",
+        "points_sha256": "ca5faf997728e4fa56ab589a8e7ec1178dfb92fb4dba7f6346aa1dc46c555711",
+        "rgba_sha256": "6919bf7406a0710492579cb3061bcc1681ab40ea98cbe9d00b2ca50a469e71d8"
+      },
+      {
+        "kind": 52,
+        "name": "sawtooth",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df013430204043404fc001003f50500278a2",
+        "points_sha256": "ab8e6562b65bb81798a5b367853492ee4d95e40186eb99b2b21f10ab68c1ac94",
+        "rgba_sha256": "cee72e445be91c24549f0974ec932a821978a2df6b3f919c7bf027aed1484a7c"
+      },
+      {
+        "kind": 53,
+        "name": "pulse train",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df013530204043404fc001003f50500203c3",
+        "points_sha256": "7962413536b0dc45246dd8f7cf26a22064c5722c92237352ab626014e13697d0",
+        "rgba_sha256": "8a2f37da4da05d4a3e3ebd831c30d1a6435c5c2ae96c3134a169fa86012fa83c"
+      },
+      {
+        "kind": 54,
+        "name": "damped sine",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df013630204043404fc001003f5050028e60",
+        "points_sha256": "09b79a35931812265e431146bf3db260fb98173cfade4b32c9b0ca8114daba7d",
+        "rgba_sha256": "e9ae18fb298cd75adbcba1fc2070e55c5cafb7e71cbf851462cd5bf6443c6b3f"
+      },
+      {
+        "kind": 55,
+        "name": "AM",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df013730204043404fc001003f505002f501",
+        "points_sha256": "ebeb4f769b71a8d2c863c1f7b2fc7afe80ddf98e84437ec47587d49fd906b356",
+        "rgba_sha256": "a1db5cba18d2fd8778621dc5a0115d1dade23ee7ca6d844b8222968f140f0d55"
+      },
+      {
+        "kind": 56,
+        "name": "FM",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df013830204043404fc001003f5050026e6c",
+        "points_sha256": "81bd1580f9b52064493828858c89b5fe59e3eb9680ba31285fbd6eb31d0c4828",
+        "rgba_sha256": "32f34324e283545ed455ba15b5a56fe33907d862c2e7680f3ef14b00b72e176c"
+      },
+      {
+        "kind": 57,
+        "name": "chirp / sweep",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df013930204043404fc001003f505002150d",
+        "points_sha256": "2414f23a6ace1c00e0a46070c179b505b40401916658f020ce9fe81c4463cfca",
+        "rgba_sha256": "d32a26dc81cae9e0ffbac22e27debac0d0ff8f3cbb1eef61bb62b287ee2a9d47"
+      },
+      {
+        "kind": 58,
+        "name": "noise",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df013a30204043404fc001003f50500298ae",
+        "points_sha256": "414e940730a20fcb8b6c17d4dab8359dcd4c99ab4d1486e822d750d1f4feefa6",
+        "rgba_sha256": "1d2860ee80e30489e60ffd38ecc45324efda464d2547984b61ecade7f194318d"
+      },
+      {
+        "kind": 79,
+        "name": "reverse sawtooth",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df014f30204043404fc001003f5050026eed",
+        "points_sha256": "2943f3d6b10fc2d1574ccf6374452de9e5a8702520c37743467c02b57e60b7ff",
+        "rgba_sha256": "1b4f34663ca35c2556d18b41c5c4dbb0b718183bbe9e2b9559b05af687448bfa"
+      },
+      {
+        "kind": 80,
+        "name": "half-wave rectified",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df015030204043404fc001003f5050023377",
+        "points_sha256": "2232dfbe71857ceb1970afca166791badb71e3ca76a8b30d6c5fa251fb12b782",
+        "rgba_sha256": "5937d43f61994d91a500ff530e890b675eeb03534f7ebe57d1187a497c5ade1b"
+      },
+      {
+        "kind": 81,
+        "name": "full-wave rectified",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df015130204043404fc001003f5050024816",
+        "points_sha256": "d1cf54dcaaf4d6c768c28497e2e58ba973573ebd231d9575121ffb2bc2baacfd",
+        "rgba_sha256": "48a663801b9f25fa6b78dbeb0f024839ccbf2dedd4a06d5aaed9a605bcbb23ce"
+      },
+      {
+        "kind": 82,
+        "name": "staircase",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df015230204043404fc001003f505002c5b5",
+        "points_sha256": "0bc457430bdc6f07b8195f05f7f1e29218ce67e5ce759d27e9384668cfd31c88",
+        "rgba_sha256": "c371fd8cf0cd87783b9a8a913c66cb708748d71c2cfe303d212d55d87b79aa8d"
+      },
+      {
+        "kind": 83,
+        "name": "exponential decay",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df015330204043404fc001003f505002bed4",
+        "points_sha256": "2f3e6574c548e2d94f1b42dd357b38594dad57deaadfd48651c7e20e9a211581",
+        "rgba_sha256": "2f09c155a7424b317ba5d1ac8ced939360e88b41c85ee7bcc5807590d47bca70"
+      },
+      {
+        "kind": 84,
+        "name": "exponential charge",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df015430204043404fc001003f505002ced2",
+        "points_sha256": "55ade7c639552f044a3efa96389ca07200dcc2cca9454d4e584f279eab507996",
+        "rgba_sha256": "46531c90e36027f5b6e5a7c94b44aa4da8aa13d5482a7d9d01f25d4f5be115ec"
+      },
+      {
+        "kind": 85,
+        "name": "PWM",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df015530204043404fc001003f505002b5b3",
+        "points_sha256": "8583ebcf19f36ff5ebda4b0402bc5d77317ec9c8b66b183531ee10fe9b50a87c",
+        "rgba_sha256": "cb54c41d4cff915273664938e936b4a32dc6258cff288f01f91e7c77d597601a"
+      },
+      {
+        "kind": 86,
+        "name": "Gaussian pulse",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df015630204043404fc001003f5050023810",
+        "points_sha256": "7bd6b1f641a08c6b77c49f604f592b3ddf2b79c43147bc4c9f0414978ba8f03f",
+        "rgba_sha256": "57f41319db45ed309b563b340ced068ec92995d17ce0d470b1adcb9ebc6a7cc6"
+      },
+      {
+        "kind": 87,
+        "name": "heartbeat / ECG",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df015730204043404fc001003f5050024371",
+        "points_sha256": "1900228450be77cbefabcc9ac5963db10351ab0bee7c7c8159baa9cc42d2121d",
+        "rgba_sha256": "c13dfbe4f135c4506486ec43ad60116e1b2e8c2fb4f272c05c86f828fe84edf0"
+      },
+      {
+        "kind": 88,
+        "name": "bit stream NRZ",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df015830204043404fc001003f505002d81c",
+        "points_sha256": "f728bdb4c7eb3a542058f6e9b1097f7ed764dc435d3d3671bd64e843df2e2e5d",
+        "rgba_sha256": "2ea1d5b9244f215ec79414cc0ae63dccc071d5115027361116691c3028735956"
+      },
+      {
+        "kind": 89,
+        "name": "bit stream Manchester",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df015930204043404fc001003f505002a37d",
+        "points_sha256": "0cc75cb12b617f0455c8a80cc8591dcac8fcb36d1c4392c59a1efada66159576",
+        "rgba_sha256": "fe460028ae712cf919f8e22a8ebb7b6ad7ce3e2f4143467227336fecfa2f90d2"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "kind": 3,
+      "name": "changed PS",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 12
+        }
+      },
+      "card_hex": "42008001400201de05014103010cdc22441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "755726d9b55a5fadb071b6d4c39828d4adf9de2166fa705cc54d8e00ad97eda4",
+      "rgba_sha256": "c75a639c3ec1b1a9c272b2815361160e543e87bf584b52fbc2508e7e851c42f5"
+    },
+    {
+      "kind": 17,
+      "name": "changed PP",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PP": 42
+        }
+      },
+      "card_hex": "42008001400201de05014111022ae0d6441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "c93b93d99dcb674c733a01f9a00e6e1e430139f070c75dbd68aacbd0560fc395",
+      "rgba_sha256": "7bb8616b8e5f38771de8a4bdd1e67c220e5adb339832a32f2b72f8afc69f70fd"
+    },
+    {
+      "kind": 6,
+      "name": "changed GAP",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "GAP": 22
+        }
+      },
+      "card_hex": "42008001400201de0501410604167b5c441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "8aebd8ae0a5d3d7354e1cc82315804e9ed6cc02d5b7262ed64463a53ea395266",
+      "rgba_sha256": "21636b39ab08b00ae257cebbe1692feb86dfd4adb33ad53ce7b8589c0dd11800"
+    },
+    {
+      "kind": 9,
+      "name": "changed PH",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PH": 92
+        }
+      },
+      "card_hex": "42008001400201de05014109085cfb8e441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "65e62561f517b94c87919cac872065ddeecbf43a2e9b39b65fe5a1d4a3bb8fd5",
+      "rgba_sha256": "9380c74f9aae80778f44d4a359a8d62e0dccfdf5f4f4495a623ae59b9499b242"
+    },
+    {
+      "kind": 53,
+      "name": "changed DU",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "DU": 200
+        }
+      },
+      "card_hex": "42008001400201de0501413510c802ad441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "ce4deb765dbf5143309446d2054c63f71671e4d30d5fd541f4da6a150e9da8aa",
+      "rgba_sha256": "742db964fa6fe91474960220eaab6e020c4dfe4c37e647a1a4a8dd5788ebbe4a"
+    },
+    {
+      "kind": 54,
+      "name": "changed DA",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "DA": 4
+        }
+      },
+      "card_hex": "42008001400201de05014136200446a8441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "21e97d23f40db0fa4a731a61bdeb6b18d7a94f167d625126c9caf3f4c3b6e8de",
+      "rgba_sha256": "5408f388b9ba3acfff0ea05a4166879deab9b905f2316175720aa5fe809c1321"
+    },
+    {
+      "kind": 56,
+      "name": "changed DP",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "DP": 200
+        }
+      },
+      "card_hex": "42008001400201de0501413840c84e43441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "e1aed3e08e1015b5a094f563ce47a1bea84c3d2f8580a3baec070b5cc2627381",
+      "rgba_sha256": "9133434f6bd302f3cab3e309cf6b7d98d4df595b02ab0696cb55e0771aff5dd8"
+    },
+    {
+      "kind": 55,
+      "name": "changed MC",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "MC": 37
+        }
+      },
+      "card_hex": "42008001400201de06014137800125189a441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "9735749ba62ca5be51368db74dadbc16fa48c448b87544a6e7f398b44aa9a24f",
+      "rgba_sha256": "6f43f0a833424500d9c57ee6566bfb9da19fdcb602844bcf1dd0cbd0aa0ab57e"
+    },
+    {
+      "kind": 58,
+      "name": "changed SD",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "SD": 908
+        }
+      },
+      "card_hex": "42008001400201de0701413a80028c07e1c1441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "2ecadc6f73ddeff582261fb772e5a09bce9ebae099971d266423fa9a25aaa734",
+      "rgba_sha256": "2fc52615fbab1af311f5287a3b52476a96144ba4ac9b605b0fb831e3a2946613"
+    },
+    {
+      "kind": 51,
+      "name": "changed CY",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "CY": 4
+        }
+      },
+      "card_hex": "42008001400201de0601413380040419dd441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "23587a8708e93662842cbb3ec19f09d3a739f3aea6982afd30f146bb39fbef95",
+      "rgba_sha256": "bb6c03ffe67120b77a1a5bf2322b4b2fe66a0c8c3c752fb73a8a46f4da1f9bc6"
+    },
+    {
+      "kind": 82,
+      "name": "changed ST",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "ST": 6
+        }
+      },
+      "card_hex": "42008001400201de060141528008065394441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "63bc93b6df35e3454fb915bcfde145bb51b4c2a5b14db4ed1f1613f61727f385",
+      "rgba_sha256": "b71dfa8f745dee7564a96b2448719bb5458e6c59b1b74c505edd94a91b690ded"
+    },
+    {
+      "kind": 89,
+      "name": "changed BT",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "BT": [
+            5,
+            "68"
+          ]
+        }
+      },
+      "card_hex": "42008001400201de07014159801005680785441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "691fd2cda59799b1a52d6a4bc289c3e8f8c96eba3c7db5c2af729125f9b769eb",
+      "rgba_sha256": "2954817dfe09555bd5a8a0a54bce4b97e42ec5a6f83d868e401e66835c47dfb1"
+    },
+    {
+      "kind": 76,
+      "name": "changed WD",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "WD": 14
+        }
+      },
+      "card_hex": "42008001400201de0601414c80200ee42e441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "e45d6d82372684a14a1874a523b431b3a2b02b542e2872b8c73735f304a31b63",
+      "rgba_sha256": "c55c80e118d2504c6e859e7a3ccf4b15df31a66255f360765e525c7159574cab"
+    },
+    {
+      "kind": 57,
+      "name": "changed RT",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "RT": 7
+        }
+      },
+      "card_hex": "42008001400201de06014139804007801d441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "615def00e7c137541afebb604e97cad717a849f5f4eae9d9dbfc14526b484122",
+      "rgba_sha256": "2f8c928c5b022543e136d8d3257530b88434b017ab635055c18ea98f4dfdfa25"
+    },
+    {
+      "kind": 77,
+      "name": "changed DS",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "DS": 28
+        }
+      },
+      "card_hex": "42008001400201de0701414d8080021c5564441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "cea14c4773d868430b01dddf9a39517e5d0b9e69f5df1ee4522784c6fcaf40c1",
+      "rgba_sha256": "e05f4359132bb45a6b80e24d1e4dd058a3dfe274c2c6f7633e0ec9e9fcbc7fb8"
+    },
+    {
+      "kind": 45,
+      "name": "rungs and clipped corners",
+      "shape": "rect",
+      "fields": {},
+      "card_hex": "42008001400201de0301012d118f440d11011203df02c07f342c185428a49e",
+      "points_sha256": "1cc0fc6a7f9d6634f386302c0c2ae5dba68d86a3e4c069f2375e41ed3770c678",
+      "rgba_sha256": "f0878766f797c6f0285d286bd91f84e595d70b6388d74df78c9e627689f51ae9"
+    },
+    {
+      "kind": 9,
+      "name": "fitted wave seam",
+      "shape": "circle",
+      "fields": {
+        "params": {
+          "PH": 64
+        }
+      },
+      "card_hex": "42008001400201de0501410908402833440d11011203df02c07f3680014015b0e2",
+      "points_sha256": "c56e5384e8505d9281b6ede0d616d8c9749e5319f9b8974325d4ef4bfb882a25",
+      "rgba_sha256": "80d69fa6dcfafc5cf11c4e0047f025615e4ecd484d6a014e8934917861fa78c3"
+    },
+    {
+      "kind": 18,
+      "name": "reverse around shifted seam",
+      "shape": "polygon",
+      "fields": {
+        "closed": [
+          5,
+          11
+        ]
+      },
+      "card_hex": "42008001400201de070181800212050b24de441311011203df02c07f301e5e33065c456c304d2091cd",
+      "points_sha256": "f220463d06d48b8b3f409d4780904875a782f3590b6335f7b8dc3794e11804c2",
+      "rgba_sha256": "02f0f3ba2b8bbe9bf73110b2f5e802258b65ee401379da54bd912d915dddd756"
+    },
+    {
+      "kind": 4,
+      "name": "dash tones",
+      "shape": "rect",
+      "fields": {
+        "tones": [
+          3,
+          4,
+          5
+        ]
+      },
+      "card_hex": "42008001400201de07010504030304058d91440d11011203df02c07f342c185428a49e",
+      "points_sha256": "d9a8318d5fe8cbc8f664627da2ad968c15b3e8af3d792769c931c6f591a2a471",
+      "rgba_sha256": "7cb0edcdf0fc031d8c7a6ec73c55b78b0bf2a829da7aa1dcd3ffd927448b6db7"
+    },
+    {
+      "kind": 9,
+      "name": "glow gradient profile",
+      "shape": "s_curve",
+      "fields": {
+        "glow": [
+          6,
+          5
+        ],
+        "pathgrad": [
+          [
+            0,
+            3
+          ],
+          [
+            128,
+            4
+          ],
+          [
+            255,
+            5
+          ]
+        ],
+        "profile": [
+          [
+            0,
+            1
+          ],
+          [
+            128,
+            6
+          ],
+          [
+            255,
+            2
+          ]
+        ]
+      },
+      "card_hex": "42008001400201de1401810d090300038004ff0506050300018006ff028200441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "1cac74a26ee1fcbd0f9bf079efe6fca8a4dedcaea255eac906bf2885c80bea8b",
+      "rgba_sha256": "48c19d17f166f300788d86dc392643bc76b2596d270bed14254c2e40e4678f82"
+    },
+    {
+      "kind": 89,
+      "name": "reverse motion beyond two periods",
+      "shape": "s_curve",
+      "fields": {
+        "motion": -24,
+        "params": {
+          "BT": [
+            5,
+            "d0"
+          ]
+        }
+      },
+      "seconds": 2,
+      "card_hex": "42008001400201de080161592f801005d094df441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "ff45ca52fb61fd224bb2e94bfb178b030fca5fbd92243acd2468b6dc99fe280b",
+      "rgba_sha256": "ce43375a2fcb9012b32497f22242c72875c5b52cb72a192b7681473d81934288"
+    },
+    {
+      "kind": 3,
+      "name": "moving dot tones",
+      "shape": "s_curve",
+      "fields": {
+        "motion": 114,
+        "tones": [
+          3,
+          4,
+          5
+        ]
+      },
+      "seconds": 3,
+      "card_hex": "42008001400201de0901250303030405e40169d3441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "e9b5a202bf86527aec98b9a81d82c7fd75940169260ae882564316d6644797af",
+      "rgba_sha256": "d9478c4639b7227a091e5b4225922ddbe7892473c5716357c19f630765a8cf8b"
+    },
+    {
+      "kind": 9,
+      "name": "AC reversal",
+      "shape": "s_curve",
+      "fields": {
+        "motion": 24,
+        "ac": 70
+      },
+      "seconds": 1,
+      "card_hex": "42008001400201de0601a140093046ff64441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "e61f13eac57dbc47d10079492b6b900f230d2539f10a9b47f43c6f86980f2a7b",
+      "rgba_sha256": "01a6d8e4e0c3793cc4f73da12824093d72ff8c1d2f3ccceb296b6d430ff1f76d"
+    }
+  ]
+}

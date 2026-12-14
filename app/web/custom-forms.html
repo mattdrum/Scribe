@@ -56,6 +56,19 @@
         <label class="check"><input id="favorite" type="checkbox"> Pin in library</label></div>
       <div class="field-nav"><label>Edit field<select id="field-choice"></select></label><button id="add-field" type="button">Add field</button></div>
       <div id="design-fields"></div>
+      <template id="field-role">
+        <label>Role <select>
+          <option value="0">None</option>
+          <option value="1">To</option>
+          <option value="2">From</option>
+          <option value="3">Date/time</option>
+          <option value="4">Subject</option>
+          <option value="5">Message</option>
+          <option value="6">Location</option>
+          <option value="7">Callsign</option>
+          <option value="8">Priority</option>
+        </select></label>
+      </template>
     </div>
     <div class="action-dock">
       <button id="save-design" class="primary" type="button">Save to library</button>

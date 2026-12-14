@@ -30,13 +30,17 @@ export function schemaOf(value) {
     value.fields.length > 0 && value.fields.length <= MAX_FIELDS, "A form needs 1–24 fields.");
   const seen = new Set();
   return { title: title(value.title, 100, "form title"), fields: value.fields.map(field => {
-    requireThat(only(field, ["id", "label", "type", "required", "options", "allowText"]) &&
+    requireThat(only(field, ["id", "label", "type", "required", "options", "allowText", "role"]) &&
       typeof field.type === "string" && has(controls, field.type) && typeof field.required === "boolean", "Unsupported field definition.");
     const fieldId = id(field.id, "Field");
     requireThat(!seen.has(fieldId), `Repeated field key: ${fieldId}.`);
     seen.add(fieldId);
     const base = { id: fieldId, label: title(field.label, 100, "field label"),
       type: field.type, required: field.required };
+    const role = has(field, "role") ? field.role : 0;
+    requireThat(Number.isInteger(role) && role >= 0 && role <= 8, "Unsupported field role.");
+    // Omit role 0 to preserve the canonical JSON and hashes of existing designs.
+    if (role !== 0) base.role = role;
     const choice = ["many", "one", "combo"].includes(field.type);
     requireThat(choice === has(field, "options") && (field.type === "combo") === has(field, "allowText"),
       "Field settings do not match the control.");

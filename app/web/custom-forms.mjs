@@ -130,6 +130,9 @@ function addField(field = { id: "", label: "", type: "text", required: false }) 
   const key = input("text", field.id, 32);
   const name = input("text", field.label, 100);
   const type = select(Object.entries(controls), field.type);
+  const roleLabel = $("field-role").content.firstElementChild.cloneNode(true);
+  const role = roleLabel.querySelector("select");
+  role.value = field.role ?? 0;
   const required = input("checkbox", field.required);
   const note = el("p", "Enter one choice per row, as key | label.");
   const options = el("textarea");
@@ -150,7 +153,8 @@ function addField(field = { id: "", label: "", type: "text", required: false }) 
   options.addEventListener("input", () => grow(options));
   const record = { row, name,
     read() {
-      const base = { id: key.value, label: name.value, type: type.value, required: required.checked };
+      const base = { id: key.value, label: name.value, type: type.value, required: required.checked,
+        role: Number(role.value) };
       if (["many", "one", "combo"].includes(base.type)) {
         base.options = options.value.split(/\r?\n/u).filter(line => line.trim()).map(line => {
           const divider = line.indexOf("|");
@@ -172,7 +176,8 @@ function addField(field = { id: "", label: "", type: "text", required: false }) 
   remove.className = "remove-field";
   const settings = el("div");
   settings.className = "field-settings";
-  settings.append(labeled("Field label", name), labeled("Field key", key), labeled("Control", type), labeled("Required", required));
+  settings.append(labeled("Field label", name), labeled("Field key", key), labeled("Control", type),
+    roleLabel, labeled("Required", required));
   const choices = el("div");
   choices.className = "field-options";
   choices.append(note, optionsLabel, allowLabel);

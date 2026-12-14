@@ -19,7 +19,7 @@ This example draws a simplified light. The three adjacent JSON source files cont
 
 ## Values and expressions
 
-Distances are local grid units. Screen axes point right and down. Evaluate numeric operations in binary64 in expression order, without fused multiply-add. Keep the seed and lattice indices as integers for stream selection. Width and explicit PS, PP and GAP reach the engine in grid units after dividing the wire values by two. Recipe control defaults are already in grid units. `W` is stroke width, `P` is PS (default 1), `S` is PP (default 1) and `GAP` is GAP (default 1). SD defaults to zero. The legacy geometry spacing applies when the row omits PP. Marker size uses the ordinary marker rules independently.
+Distances are local grid units. Screen axes point right and down. Evaluate numeric operations in binary64 in expression order, without fused multiply-add. Keep the seed and lattice indices as integers for stream selection. Width and explicit PS, PP and GAP reach the engine in grid units after dividing the wire values by two. Recipe control defaults are already in grid units. `W` is stroke width, `P` is PS (default 1), `S` is PP (default 1) and `GAP` is GAP (default 1). `SD` is the integer seed and defaults to zero. `KIND` is the entry kind id. The legacy geometry spacing applies when the row omits PP. Marker size uses the ordinary marker rules independently.
 
 An expression is a JSON number, a literal colour string (`#rrggbb` or `#rrggbbaa`), or a string containing the following grammar. Whitespace is insignificant between tokens.
 
@@ -28,11 +28,11 @@ sum     = product (("+" | "-") product)*
 product = unary (("*" | "/") unary)*
 unary   = ("+" | "-") unary | power
 power   = primary ["**" unary]
-primary = number | name | name "[" sum "]" | "(" sum ")"
+primary = number | quoted-colour | name | name "[" sum "]" | "(" sum ")"
         | function "(" sum ("," sum)* ")"
 ```
 
-Names refer to the environment. Each `let` sees preceding bindings. Within a unit, `k` is its signed absolute lattice index and `j` is its first seeded draw scaled to [-1, 1). The names `r1` through `r4` give the first four draws in [0, 1), including the unscaled first draw. Indexing takes an integral slot from 0 through 4 on a ramp. Arithmetic takes finite numbers. Calls evaluate arguments left to right. Unknown names, other syntax, invalid arity, division by zero and nonfinite results fail the entry.
+A colour literal used inside an expression has single or double quotes around its hex value. Names refer to the environment. Each `let` sees preceding bindings. Within a unit, `k` is its signed absolute lattice index and `j` is its first seeded draw scaled to [-1, 1). The names `r1` through `r4` give the first four draws in [0, 1), including the unscaled first draw. Indexing takes an integral slot from 0 through 4 on a ramp. Arithmetic takes finite numbers. Calls evaluate arguments left to right. Unknown names, other syntax, invalid arity, division by zero and nonfinite results fail the entry.
 
 | Call | Result |
 | --- | --- |
@@ -42,6 +42,8 @@ Names refer to the environment. Each `let` sees preceding bindings. Within a uni
 | `sel(x,a,b)` | Select a for x < 0, otherwise b |
 | `mix(a,b,t)` | For each RGB8 channel round `a+(b-a)*t` to nearest, ties to even, and clamp to 0…255. Result is opaque. |
 | `alpha(c,a)` | Keep RGB, replace alpha by `floor(clamp(a,0,1)*255+.5)` |
+| `rand(seed,kind,index,n)` | Draw n (1…256) in [0,1) from the ordinary unit stream for the three integer arguments |
+| `noise(seed,kind,x,wavelength)` | Seeded one-dimensional value noise. Set u=x/wavelength, i=floor(u), f=u−i, then f=f*f*(3−2*f). With a=2*rand(seed,kind,i,1)−1 and b=2*rand(seed,kind,i+1,1)−1, return a*(1−f)+b*f. Wavelength must be positive. |
 
 For `x**y`, decompose abs(y) into its integer part and exact binary fraction. Start the accumulator at one. For fractional bits from ½ downward, repeatedly square-root x and multiply the accumulator by that root for each set bit. Then use exponentiation by squaring on the original x for the integer part, multiplying the accumulator for each set bit from least to most significant. Take the reciprocal for negative y. The operation uses multiplies and square roots; a fractional exponent on a negative base fails. A single expression permits up to 4096 characters and 256 Python-expression AST nodes including operator and load nodes.
 
@@ -69,6 +71,13 @@ A named material contains five RGB8 slots in order of outline, shade, base, ligh
 | heart_red | #571212 | #921d1d | #d02a2a | #e07575 | #f6d4d4 |
 | star_gold | #614d00 | #a28100 | #e8b800 | #f0d159 | #faf1cc |
 | ribbon_pink | #5e243c | #9d3c64 | #e0568f | #eb91b6 | #f9dde9 |
+| steel | #2f343b | #5f6670 | #8f97a2 | #c3c9d1 | #ffffff |
+| popcorn | #b99a52 | #e3cf93 | #f6ecc6 | #fffaea | #ffffff |
+| bark | #3a2514 | #5d3d22 | #7d5632 | #a37a4c | #cba579 |
+| grass | #2d6a2c | #468c3f | #6aae56 | #8fcb74 | #c6ecaa |
+| bill | #2a4a2c | #4d7a4f | #86ad7e | #bcd5ae | #e9f2dc |
+| cloud | #8aa0b8 | #bccbdd | #e6eef7 | #f8fbff | #ffffff |
+| candy_red | #5b1012 | #971f1f | #d8262c | #e57376 | #f7d4d5 |
 
 | Cycle | Entries in order |
 | --- | --- |
@@ -80,6 +89,10 @@ A named material contains five RGB8 slots in order of outline, shade, base, ligh
 | gem | #d0203c, #2a5fd6, #1f9a5a, #8a3fc0, #f0b020, #cfe6f5 |
 | shell | #f2b8b0, #f0e2c6, #f29a52, #d9b7e0 |
 | autumn | #c8321e, #e8821c, #e0b422, #9a5a22, #b83a1e |
+| note | #1b1f2a, #6a2c91, #1b1f2a, #b0306a |
+| fletch | #d02a2a, #2a6fd6, #f2c200, #2e9e44 |
+| feather | #f4efe6, #a8744a, #3d87c4, #c43a3a, #4a4a52 |
+| pebble | #8d8a84, #a89c8a, #6f7580, #b4a58e, #7c6f64, #9ba3a5 |
 
 For a derived ramp, mix the base toward black by .58 and .30, use the base itself, then mix toward white by .35 and .80. An accent derives its ramp from the authored stroke RGB in colour mode, otherwise from the material base. Natural slots accept theme overrides named `material.role` or `cycle.index.role`, with zero-based cycle indices. CM toggles the catalogue default. In mono, resolve each resulting RGB (including each gradient stop) with the v02-12 §6.2 item 8 luminance rule against the line colour. Preserve its alpha, multiplying by layer opacity and the resolved stroke alpha.
 
@@ -91,8 +104,10 @@ Layers can have a colour expression for fill or stroke. Fill also accepts exactl
 
 ## Units, groups and shapes
 
-Each unit declaration repeats at `every` (expression, default S). Rigid placement defaults to `space: rigid` and `rot: tangent`. Use the derivative at the anchor for local +x and its right normal for +y. Optional `shift` moves the anchor along the spine and `offset` moves the origin along its right normal. Evaluate both in the unit environment after checking the original lattice position against the insets. Clamp the shifted distance on an open spine and wrap it on a ring. With `rot: fixed` the unit axes align with the document grid.
-Apply the unit frame, nested group transforms and then the document transform to geometry and paints. A group is `{"group":{"translate":[x,y],"rotate":degrees,"scale":[sx,sy]},"layers":[...]}`. All transforms are optional. Scale first, then rotate, then translate. Use the Q15 table with degrees/360 for rotation. A group with `rot: fixed` retains its translated origin and resets the inherited axes to the document grid before applying its own scale and angle. Use the engine's ordinary affine stroke-width scale for transformed strokes.
+Each unit declaration repeats at `every` (expression, default S). Rigid placement defaults to `space: rigid` and `rot: tangent`. Use the derivative at the anchor for local +x and its right normal for +y. Optional `shift` moves the anchor along the spine and `offset` moves the origin along its right normal. Evaluate both in the unit environment after checking the original lattice position against the insets. Clamp the shifted distance on an open spine and wrap it on a ring. With `rot: fixed` the unit axes align with the document grid. Rigid units also expose the original lattice distance `s`, the full spine length `L` and the placement `period` after ring fitting. `next_visible` is 1 if lattice index k+1 is in the visible interval, or on a fitted ring with no insets, and 0 otherwise.
+
+A unit may declare a `let` object, evaluated after its cycle bindings and before evaluating its placement adjustments or layers. A group may declare a `let` object alongside `group` and `layers`. Its values scope over the children. A group with `sort: true` evaluates each child's numeric `order` (default 0) in this environment and draws children in ascending order, preserving declaration order for ties.
+Apply the unit frame, nested group transforms and then the document transform to geometry and paints. A group is `{"group":{"translate":[x,y],"rotate":degrees,"scale":[sx,sy]},"layers":[...]}`. All transforms are optional. Scale first, then rotate, then translate. Use the Q15 table with degrees/360 for rotation. A group with `rot: fixed` retains its translated origin and resets the inherited axes to the document grid before applying its own scale and angle. Use the engine's ordinary affine stroke-width scale for transformed strokes. In rigid units, a group transform with `shift` or `offset` starts a new tangent frame on the spine at the original unit anchor plus shift, displaced by offset along the right normal. Both fields default to zero. Apply the group's own translate, rotate, scale and fixed-axis rule to that frame.
 
 Use linegeom arc-length placement with centering enabled. For open length L and period p, let n = max(1, floor(L/p)). The origin is (L − (n−1)p)/2. Rings fit p to an integral count unless NOFIT is set, and start half a fitted period from the seam. Apply closed reverse and start before placement. Add PH/256 periods and the wire motion displacement (frame time floored to 1/30 s, signed speed in eighths, catalogue motion unit, AC and TRACK 9 as in linegeom). Enumerate all visible lattice indices including negative ones. Reduce motion by the period for locating positions and retain the quotient when assigning k. Each open subpath starts its own lattice. Insets restrict the drawn interval in the original path's distance domain.
 
@@ -108,6 +123,7 @@ A layer has `shape`, its geometry, optional `fill` and `stroke`, stroke width `w
 | rect | Top left x,y, width w2, height h, optional corner radius r (default 0) |
 | line, polyline | x1,y1,x2,y2 or ordered pts of [x,y]. Stroke only. |
 | path | Ordered path commands `["M",x,y]`, `["L",x,y]`, `["C",x1,y1,x2,y2,x,y]`, `["Z"]`. Begin with M. |
+| spine_line | Ordered triples `[a,x,y]`. For each, take the tangent frame at original anchor plus a and convert its local point (x,y) to a spine point. Clamp on open spines and wrap on rings. Stroke the resulting polyline at the document transform. Rigid units only. |
 | rail | Spine-relative stroke with the fields of the stroke carrier below. Starts and ends are distances relative to the original lattice anchor. Unit frame and group transforms do not affect its geometry. Rigid units only. |
 | cell | Closed contour along top offset from clipped a to b, then the bottom offset in reverse |
 | cell_edge | Butt-ended stroke at top+d from a+in to b−in |
@@ -118,7 +134,8 @@ A layer has `shape`, its geometry, optional `fill` and `stroke`, stroke width `w
 `carrier` and `carrier_top` use the same primitives. Each carrier evaluates controls and lets in the base environment.
 
 - **stroke** follows an offset curve with required `d` and `stroke`, optional `w` (default 1), `cap` (default 4), `alpha` (default 1) and positive `step` (default 8). The optional `start` and `end` default to 0 and the full spine length. A rigid rail adds its original lattice distance to both boundaries. Clip the interval to the visible spine, splitting it at wrapped seams on rings. Skip inverted or empty intervals and nonpositive widths. In the offset expression only, `t` is unwrapped spine distance, `u` is the fraction of the original unclipped interval, and `mv` is the motion displacement. On smooth spines fit the resulting offset curve with Hermite fitting using secants at ±.001 clamped to the clipped span and a maximum initial step of `step`. On corners use the ordinary offset curve with joins for the clipped section. Paint at the document transform.
-- **band** fills between offsets `d0,d1` with `fill`. **edges** strokes each offset in array `d` with `stroke` and width `w`, butt caps.
+- **band** fills between offsets `d0,d1` with `fill` and optional `alpha` (default 1). **edges** strokes each offset in array `d` with `stroke` and width `w`, butt caps.
+- **stripe** repeats a diagonal strip from offset `d0` to `d1` with longitudinal run `dx`, perpendicular width `w`, `fill` and optional `alpha` (default 1). Period comes from `every` with ordinary ring fitting. Starts lie at (k+PH/256)*period+mv+shift, where `shift` defaults to 0. Construct each strip as a quadrilateral in distance/offset space with vertices (a−h,d0), (a+h,d0), (a+dx+h,d1), (a+dx−h,d1), where h=w*sqrt(1+(dx/(d1−d0))²)/2. Skip coincident offsets and nonpositive widths or periods. Enumerate starts through the visible interval expanded by abs(dx)+h on both sides. Clip the quadrilateral to the visible distance interval. Map the edges through the spine's tangent normals with the same corner correction as the overhand detour. Fit each edge in linear parameter 0…1 with the stroke primitive's secants and maximum initial parameter step min(1,8/max(8,abs(edge's longitudinal run))). Fill the closed contour at the document transform.
 - **sag** uses the rigid S lattice as supports. Within a support span [a,b], u=(s−a)/(b−a) and the right offset is depth*4*u*(1−u). Open end stubs have offset zero. Wrap the support span at a closed seam. Draw `ramp[1]` at width `w`, then `ramp[3]` at another −.25*w offset, width .3*w, opacity .7. Use round ends.
 - **rope3** takes material `ramp`, overall width `w` and strand `pitch`. Strand width sw=w/1.85, amplitude A=(w−sw)/2. For j=0,1,2 use phase q=(s−mv)/pitch+j/3 turns and offset A*sin_turn(q). Split at q=¼+k/2. Paint the back half cycles first, then the front (positive midpoint cosine), in strand order. Fit the stack to the local curve and keep the strand phase across redraws.
 - Stroke the strand outline at sw, then six round-ended layers at t=i/5 (i=0…5). Inner width iw=sw−2*max(.25,.1*sw). Each layer has width max(.05,iw*(1−.84*t)) and offset −.31*(iw−width) from the strand. Interpolate through shade, base, light, specular at 3*t. On front spans [a,b], add grooves starting a+.6*g, step g=sw/2, while s<b−.3*g. For slope v=A*τ/pitch*cos_turn(q) and delta=.9*g/sqrt(1+v*v), join the two spine-offset points (s±v*delta, A*sin_turn(q)±delta) using outline at width .26, butt ends and .5 opacity.

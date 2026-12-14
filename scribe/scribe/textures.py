@@ -69,6 +69,22 @@ def registry():
     return {row["id"]: row for row in rows}
 
 
+@lru_cache(maxsize=1)
+def slug_ids():
+    return {slug: row["id"] for row in registry().values()
+            for slug in (row["name"], *row.get("aliases", ()))}
+
+
+def variant_row(row, variant):
+    # The non-running bonds of tile-brick keep their ADR 0017 recipes.
+    target = row.get("variants", {}).get(str(variant))
+    return row if target is None else registry()[target]
+
+
+def sample_grid(row):
+    return 4 if row["layers"][0]["f"] == "T" else 1
+
+
 def shade_ref():
     from .themes import ROLE_SLOT0, ROLES
     return ROLE_SLOT0 + ROLES.index("shade") + 1
@@ -108,6 +124,7 @@ def paint(renderer, slot, matrix, alpha, slot_id):
             avg = shade[1] if shade and shade[0] == "c" else (128, 128, 128, 255)
         return ("solid", (*avg[:3], round(avg[3] * alpha / 255)))
 
+    row = variant_row(row, opts.get("variant"))
     mode, ref = opts.get("base", (0, 0))
     base = None
     if mode and renderer.slots.get(ref - 1, (None,))[0] in ("c", "lin", "rad"):
@@ -138,7 +155,7 @@ def paint(renderer, slot, matrix, alpha, slot_id):
 
 
 def cairo_source(be, paint, bounds):
-    """Evaluate only the visible path bounds. Each layer costs one evaluation per pixel."""
+    """Evaluate the visible path bounds and charge each layer at every sample."""
     import math
     import numpy as np
     from .texgen import render_texture
@@ -154,7 +171,8 @@ def cairo_source(be, paint, bounds):
     w, h = right - left, bottom - top
     if w <= 0 or h <= 0:
         return cairo.SolidPattern(0, 0, 0, 0)
-    cost = w * h * len(row["layers"])
+    samples_per_pixel = sample_grid(row) ** 2
+    cost = w * h * len(row["layers"]) * samples_per_pixel
     if cost > renderer.budget.texture_evals_left:
         renderer.budget.texture_evals_left = 0
         limit_notice(renderer)
@@ -173,7 +191,7 @@ def cairo_source(be, paint, bounds):
         ctx.set_source(be._src(base))
         ctx.paint()
         surface.flush()
-    rows = max(1, 32768 // w)
+    rows = max(1, 32768 // (w * samples_per_pixel))
     for dy in range(0, h, rows):
         strip = pixels[dy:dy + rows]
         samples = render_texture(row, w, len(strip), (be.sx, be.sy),

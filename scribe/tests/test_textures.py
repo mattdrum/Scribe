@@ -7,7 +7,8 @@ import pytest
 
 from scribe import asm, format as F, render, texgen, textures
 
-VECTORS = json.loads((Path(__file__).resolve().parents[2] / "spec/vectors/textures.json").read_bytes())
+ROOT = Path(__file__).resolve().parents[2]
+VECTORS = json.loads((ROOT / "spec/vectors/textures.json").read_bytes())
 
 
 def test_hash_and_sine_table():
@@ -28,10 +29,40 @@ def test_rotation_vectors():
 
 def test_registered_swatches():
     rows = textures.registry()
-    assert {v["id"] for v in VECTORS["presets"]} == set(range(1, 101)) == rows.keys()
+    assert {v["id"] for v in VECTORS["presets"]} == set(range(1, 128)) == rows.keys()
     for case in VECTORS["presets"]:
         pixels = texgen.render_texture(rows[case["id"]], 16, 16, 1)
         assert hashlib.sha256(pixels.tobytes()).hexdigest() == case["sha256"], case["id"]
+
+
+def test_published_texture_slugs():
+    slug_ids = textures.slug_ids()
+    for line in (ROOT / "docs/adr/v02-reorganization/data/texture-names-0.2.txt").read_text().splitlines():
+        columns = line.split()
+        if columns and columns[0].isdigit():
+            assert slug_ids[columns[1]] == int(columns[0])
+        elif columns and columns[0] == "-":
+            assert columns[1] not in slug_ids
+    assert textures.registry()[88]["tier"] == "core"
+
+
+def test_tiling_coverage_vectors():
+    kat = VECTORS["tiling_kat"]
+    u, v = np.array(kat["points_q16"], dtype=np.int64).T
+    rows = textures.registry()
+    assert {case["id"] for case in kat["cases"]} == {i for i in rows if rows[i]["family"] == "T"}
+    for case in kat["cases"]:
+        kind = rows[case["id"]]["layers"][0]["P"]["kind"]
+        mask = texgen.tiling_mask(u, v, kind, kat["lw_q16"])
+        np.testing.assert_array_equal(mask, [bit == "1" for bit in case["covered"]], err_msg=kind)
+
+
+def test_transformed_tiling_vector():
+    case = VECTORS["tiling_kat"]["swatch"]
+    pixels = texgen.render_texture(textures.registry()[case["id"]], 16, 16, 1,
+                                   scale=case["scale"], angle=case["angle"], amount=case["amount"],
+                                   pixel_origin=case["pixel_origin"])
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == case["sha256"]
 
 
 def card(palette, ops, w=16, h=16):
@@ -109,13 +140,13 @@ def test_lod_and_unknown_fallback():
     assert (draw(flat_doc(200, {}, [shade])) == shade[2:]).all()
 
 
-def test_budget_is_shared_and_falls_back(monkeypatch):
-    row = textures.registry()[2]
-    cost = 16 * 8 * len(row["layers"])
+@pytest.mark.parametrize("preset, cost", [(2, 16 * 8 * 2), (103, 16 * 8 * 16)])
+def test_budget_is_shared_and_falls_back(monkeypatch, preset, cost):
+    row = textures.registry()[preset]
     monkeypatch.setattr(textures, "EVAL_LIMIT", cost)
     be = render.CairoBackend()
     it = render.Interpreter(be)
-    it.begin(F.Chunk("H", w=16, h=16, bg=0, ops=[("TEXTURE", 16, 2, {})]))
+    it.begin(F.Chunk("H", w=16, h=16, bg=0, ops=[("TEXTURE", 16, preset, {})]))
     it.exec_ops([("STROKE", 0), ("FILL", 17), ("RECT", (0, 0), 16, 8),
                  ("RECT", (0, 8), 16, 8)], it.fresh_state())
     pixels = np.asarray(render.surface_to_pil(be.surface))
@@ -134,14 +165,15 @@ def test_color_override_and_gradient_base_modes():
     colors = [(16, 80, 20, 255), (240, 10, 100, 255), (16, 80, 20, 255)]
     expected = texgen.render_texture(row, 16, 16, 1, cols=colors, seed=15, angle=100)
     np.testing.assert_array_equal(pixels, expected[..., :3])
-    # The brick field is binary. Mortar turns black in tint mode and shows
-    # white paper in mask mode. The gradient is unmodified inside bricks.
+    # Each pixel resolves sixteen binary samples. Check partial coverage
+    # against the premultiplied gradient in both base modes.
     gradient = draw(card(palette, [("STROKE", 0), ("FILL", 20), ("RECT", (0, 0), 16, 16)]))
     field = texgen.render_texture(row, 16, 16, 1, field=True)
-    assert set(np.unique(field)) == {0, 65535}
-    for mode, mortar in [(1, 0), (2, 255)]:
+    assert ((field > 0) & (field < 65535)).any()
+    tinted = gradient * field[..., None] // 65535
+    for mode, expected in [(1, tinted), (2, tinted + 255 - (255 * field[..., None] // 65535))]:
         got = draw(flat_doc(14, {"base": (mode, 20)}, palette))
-        np.testing.assert_array_equal(got, np.where(field[..., None] == 0, mortar, gradient))
+        np.testing.assert_array_equal(got, expected)
 
 
 def test_angle_motion_and_still_presets():
@@ -188,9 +220,18 @@ def test_amount_variant_and_base_alpha():
     row = textures.registry()[14]
     expected = texgen.render_texture(textures.registry()[15], 16, 16, 1)
     np.testing.assert_array_equal(draw(flat_doc(14, {"variant": 1})), expected[..., :3])
-    assert not np.array_equal(draw(flat_doc(14, {"amount": 255})), expected[..., :3])
+    assert not np.array_equal(draw(flat_doc(14, {"amount": 255})), draw(flat_doc(14, {"amount": 0})))
     field = texgen.render_texture(row, 16, 16, 1, field=True)
     palette = [("COLORA", 17, 0, 0, 0, 128)]
     doc = flat_doc(14, {"base": (2, 18)}, palette)
     doc[0].ops.insert(0, ("ALPHA", 128))
-    np.testing.assert_array_equal(draw(doc)[..., 0], np.where(field == 0, 255, 191))
+    np.testing.assert_array_equal(draw(doc)[..., 0], 255 - 64 * field // 65535)
+
+
+def test_seeded_stipple_wire_render():
+    case = VECTORS["seeded_stipple"]
+    row = textures.registry()[case["id"]]
+    pixels = texgen.render_texture(row, 16, 16, 1, seed=case["seed"])
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == case["sha256"]
+    np.testing.assert_array_equal(draw(flat_doc(58, {"seed": case["seed"]})), pixels[..., :3])
+    assert not np.array_equal(pixels[..., :3], draw(flat_doc(58, {})))

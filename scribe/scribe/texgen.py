@@ -9,6 +9,7 @@ import math
 import numpy as np
 
 from .resources import RESOURCE_ROOT
+from .textures import sample_grid, variant_row
 
 M32 = np.uint64(0xFFFFFFFF)
 SIN = np.array(json.loads((RESOURCE_ROOT / "spec/v02/sin1024.json").read_bytes()),
@@ -552,7 +553,91 @@ def f_FLAT(u, v, seed, P):
     return z, z, z
 
 
-FAM = dict(FLAT=f_FLAT, N=f_N, C=f_C, L=f_L, S=f_S, W=f_W, X=f_X)
+Q = 1 << 16
+
+
+def _line_distance(t, pitch=Q):
+    phase = t % pitch
+    return np.minimum(phase, pitch - phase)
+
+
+def _hex_distance(u, v):
+    # Flat-topped axial coordinates. Round each signed third half away from zero.
+    def third(n):
+        return np.sign(n) * ((2 * np.abs(n) + 3) // 6)
+
+    x = third(2 * u)
+    z = third(-u) + ((v * 37837) >> 16)
+    y = -x - z
+    rx, ry, rz = ((a + Q // 2) // Q for a in (x, y, z))
+    dx, dy, dz = (np.abs(r * Q - a) for r, a in ((rx, x), (ry, y), (rz, z)))
+    # Correct the cube coordinate with the largest rounding error (ties z, y, x).
+    fix_x = (dx > dy) & (dx > dz)
+    fix_z = ~fix_x & (dy <= dz)
+    fx = x - np.where(fix_x, -ry - rz, rx) * Q
+    fz = z - np.where(fix_z, -rx - ry, rz) * Q
+    fy = -fx - fz
+    edge = np.maximum(np.maximum(np.abs(fx - fy), np.abs(fy - fz)), np.abs(fz - fx))
+    return np.maximum(0, ((Q - edge) * HEXH) >> 16)
+
+
+def tiling_mask(u, v, kind, lw):
+    """Family T coverage at a sample, with signed Q16 lattice coordinates and width."""
+    if kind == "checker":
+        return ((u // Q + v // Q) & 1) != 0
+    if kind == "brick":
+        head = _line_distance(u + ((v // Q) & 1) * Q, 2 * Q)
+        return 2 * np.minimum(head, _line_distance(v)) <= lw
+    if kind in ("square-grid", "diamond", "triangle"):
+        def line(angle):
+            t = (-u * SIN[angle] + v * SIN[(angle + 256) & 1023]) >> 15
+            return 2 * _line_distance(t) <= lw
+
+        if kind == "square-grid":
+            return line(0) | line(256)
+        if kind == "diamond":
+            return line(128) | line(896)
+        covered = line(0)
+        base = -((u * 113512) >> 16)  # -u * sqrt(3)
+        for c in ((base + v) >> 1, (base - v) >> 1):
+            phase = (c * 75674) >> 16  # c / (sqrt(3)/2)
+            covered |= 2 * ((_line_distance(phase) * HEXH) >> 16) <= lw
+        return covered
+    if kind == "honeycomb":
+        return 2 * _hex_distance(u, v) <= lw
+    if kind in ("wave", "zigzag"):
+        phase = u % Q
+        if kind == "wave":
+            i = phase >> 6
+            amplitude = 2 * (SIN[i] + (((SIN[(i + 1) & 1023] - SIN[i]) * (phase & 63)) >> 6))
+        else:
+            amplitude = np.where(phase < Q // 2, 4 * phase - Q, 3 * Q - 4 * phase)
+        return 2 * _line_distance(v - Q // 2 - (amplitude >> 2)) <= lw
+    if kind == "scales":
+        covered = np.zeros(np.broadcast(u, v).shape, dtype=bool)
+        for dj in (-1, 0, 1):
+            row = v // (Q // 2) + dj
+            dx = (u - (row & 1) * (Q // 2) + Q // 2) % Q - Q // 2
+            dy = v - row * (Q // 2)
+            radius = isqrt(dx * dx + dy * dy)
+            covered |= (dy >= 0) & (2 * np.abs(radius - Q // 2) <= lw)
+        return covered
+    if kind == "basketweave":
+        pitch = 2 * Q
+        horizontal = ((u // pitch + v // pitch) & 1) == 0
+        divider = np.abs(np.where(horizontal, v, u) % pitch - Q)
+        border = np.minimum(_line_distance(u, pitch), _line_distance(v, pitch))
+        return 2 * np.minimum(divider, border) <= lw
+    raise ValueError(kind)
+
+
+def f_T(u, v, seed, P):
+    covered = tiling_mask(u, v, P["kind"], P["lw"])
+    z = np.zeros_like(u)
+    return np.where(covered, 65535, 0), z, z
+
+
+FAM = dict(FLAT=f_FLAT, N=f_N, C=f_C, L=f_L, S=f_S, W=f_W, X=f_X, T=f_T)
 
 # ---------------------------------------------------------------- colour map
 def lerp(a, b, t):
@@ -665,6 +750,8 @@ def layer_params(layer, amount, variant):
                 p["lw"] = amount * 64
             else:
                 p["gain"] = amount // 4
+        elif family == "T":
+            p["lw"] = amount * (Q // 4) // 255
         elif family == "W":
             p["gap"] = amount * 128
         elif family == "X":
@@ -681,13 +768,15 @@ def render_texture(row, w, h, ppu, seed=0, angle=None, scale=None, cols=None, N=
                    ox=0, oy=0, t_ms=0, speed=0, amount=None, variant=None,
                    pixel_origin=(0, 0), field=False):
     """Sample an RGBA swatch, or its Q16 intensity for a tint/mask base."""
+    row = variant_row(row, variant)
     angle = row["angle"] if angle is None else angle
     scale = row["scale"] if scale is None else scale
     cols = row["colors"] if cols is None else cols
     scale_q = max(1, (int(scale) * 65536 + N // 2) // N)
     sx, sy = ppu if isinstance(ppu, tuple) else (ppu, ppu)
-    px = np.arange(w) + pixel_origin[0] + 0.5
-    py = np.arange(h) + pixel_origin[1] + 0.5
+    ss = sample_grid(row)
+    px = (np.arange(w * ss) + pixel_origin[0] * ss + 0.5) / ss
+    py = (np.arange(h * ss) + pixel_origin[1] * ss + 0.5) / ss
     X = np.rint((px / sx + ox) * 65536).astype(np.int64)[None, :]
     Y = np.rint((py / sy + oy) * 65536).astype(np.int64)[:, None]
     motion = (speed * t_ms << 16) // 16000 if row["flow"] else 0
@@ -708,6 +797,9 @@ def render_texture(row, w, h, ppu, seed=0, angle=None, scale=None, cols=None, N=
                 out = (val * alpha + out * (255 - alpha) + 127) // 255
         else:
             out = rgba if out is None else over(out, rgba)
+    if ss > 1:
+        blocks = out.reshape(h, ss, w, ss, *out.shape[2:])
+        out = ((blocks.sum(axis=(1, 3)) + ss * ss // 2) // (ss * ss)).astype(out.dtype)
     return out
 
 

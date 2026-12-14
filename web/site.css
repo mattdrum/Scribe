@@ -1062,3 +1062,14 @@ html.startup-phone #startup .startup-phone { display: block; }
 #line-pop .line-slider { display: grid; grid-template-columns: 6rem 1fr 2.5rem; align-items: center; gap: .35rem; margin: .35rem 0; }
 #line-pop input { min-width: 0; accent-color: var(--amber); }
 #line-pop output { text-align: right; font-variant-numeric: tabular-nums; }
+
+#palette-pop:has(#texture-picker) { width: min(21rem, calc(100vw - 1rem)); max-height: min(34rem, calc(100dvh - 1rem)); overflow: auto; }
+#texture-picker details { border-top: 1px solid var(--line); }
+#texture-picker summary { padding: .3rem .1rem; cursor: pointer; }
+#texture-picker .texture-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; padding-bottom: .3rem; }
+#texture-picker button { padding: 2px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); }
+#texture-picker button:hover, #texture-picker button[aria-pressed=true] { outline: 2px solid var(--amber); outline-offset: -2px; }
+#texture-picker img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; }
+#texture-picker .texture-slider { display: grid; grid-template-columns: 4rem 1fr 3rem; gap: .35rem; align-items: center; margin: .3rem 0; }
+#texture-picker input { min-width: 0; accent-color: var(--amber); }
+#texture-picker output { text-align: right; font-variant-numeric: tabular-nums; }

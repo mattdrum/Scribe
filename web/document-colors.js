@@ -60,8 +60,11 @@ function collectSlots(doc, definitions) {
     else if (n === "TEXTURE") {
       const texture = catalog.textures.find(t => t.id === op[2]);
       const css = texture ? cssOf(...texture.avg_rgba) : "#888";
-      map.set(op[1], { kind: n, slot: op[1], preset: op[2], name: texture?.name, css });
-    } else if (n === "HATCH" || n === "PATTERN") map.set(op[1], { kind: n, slot: op[1] });
+      map.set(op[1], { kind: n, slot: op[1], preset: op[2], opts: op[3], name: texture?.name, css });
+    } else if (n === "HATCH") {
+      const [, slot, style, spacing, width, fg, bg, angle] = op;
+      map.set(slot, { kind: n, slot, style, spacing, width, fg, bg, angle });
+    } else if (n === "PATTERN") map.set(op[1], { kind: n, slot: op[1] });
     else return;
     // A picker may apply before any drawing op. Only an unshadowed header
     // definition can be reused independently of the object's position.

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import vectors from "../spec/vectors/paints.json" with { type: "json" };
 import { definedSlots, nextFreeSlot, planPaints, resolvePaint } from "./document-colors.js";
-import { pfxFor, previewDoc, pushRecentTexture, recentTextures, textureGroups, texturePlan } from "./texture-fills.mjs";
+import { pickerColour, pickerSpec, transformFromPfx, writeGroupFill, pfxFor, previewDoc, pushRecentTexture, recentTextures, textureGroups, texturePlan } from "./texture-fills.mjs";
 
 const oak = { kind: "texture", preset: 1 };
 const docWith = ops => ({ canvas: { w: 64, h: 40, ops } });
@@ -117,5 +117,37 @@ test("wasm round-trips previews, a 5-byte texture definition and 6-byte scale tr
     const vector = vectors.swatches_16x16_rgba8.find(v => v.name === name);
     const doc = JSON.parse(api.decode_json(Buffer.from(vector.card_hex, "hex")));
     assert.deepEqual(texturePlan(doc, spec), { slot: 16, ops: [], pfx: null });
+  }
+});
+
+test("selected fill transforms survive slider edits and stay inside their group", () => {
+  const slot = 48;
+  const imported = ["PFX", slot, 31, -2, 7, 512, 384, 192];
+  const transform = transformFromPfx(imported);
+  assert.deepEqual(transform, { ox: -2, oy: 7, angleDeg: 180, scalePct: 150, scaleYPct: 75 });
+  const nested = [["PUSH"], imported, ["RECT", [1, 1], 4, 4], ["POP"]];
+  const rect = ["RECT", [0, 0], 8, 8], fill = ["FILL", 49], translate = ["TRANSLATE", 3, 4];
+  const ops = [["PUSH"], translate, fill, imported, rect, ...nested, ["POP"]];
+  const style = { FILL: 49, STROKE: 1 };
+  const rotated = pfxFor(slot, { ...transform, angleDeg: 90 });
+  writeGroupFill(ops, 0, ops.length, style, 49, rotated, true);
+  assert.deepEqual(ops, [["PUSH"], translate, rotated, fill, rect, ...nested, ["POP"]]);
+  writeGroupFill(ops, 0, ops.length, style, 49, null, true);
+  assert.deepEqual(ops, [["PUSH"], translate, fill, rect, ...nested, ["POP"]]);
+  writeGroupFill(ops, 0, ops.length, style, 49, rotated, true);
+  writeGroupFill(ops, 0, ops.length, style, 2, null, false);
+  assert.deepEqual(ops, [["PUSH"], translate, ["FILL", 2], rect, ...nested, ["POP"]]);
+});
+
+test("selected hatch and gradient colours render in a preview and survive recall on another card", () => {
+  const doc = docWith([["COLORA", 72, 20, 30, 40, 128]]);
+  for (const item of [{ kind: "hatch", style: 7 }, { kind: "linear" }, { kind: "radial" }, { kind: "conic" }]) {
+    const paint = texturePlan(doc, { ...item, stroke: 73, fill: 2 });
+    doc.canvas.ops.push(...paint.ops);
+    const slots = definedSlots(doc);
+    const spec = pickerSpec(slots, paint.slot + 1);
+    assert.deepEqual(texturePlan(doc, spec), { slot: paint.slot, ops: [], pfx: null });
+    assert.deepEqual(previewDoc(spec).canvas.ops[0], ["COLORA", 48, 20, 30, 40, 128]);
+    assert.equal(pickerColour(slots, paint.slot + 1, 2), 2);
   }
 });

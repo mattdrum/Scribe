@@ -1,5 +1,6 @@
 import catalog from "./picker-catalog.json" with { type: "json" };
 import { defaultMarkerSize, defaultsOf, groups, kindsOf, previewDoc, pushRecentLine, recentLines, sliderToWire, wireToSlider } from "./line-styles.mjs";
+import { previewDoc as texturePreviewDoc, textureGroups, recentTextures, pushRecentTexture } from "./texture-fills.mjs";
 import { specKey } from "./picker-store.mjs";
 
 const lineKinds = new Map(catalog.lineKinds.map(kind => [kind.id, kind]));
@@ -203,4 +204,125 @@ export function mountLinePicker(chip, { api, getDoc, storage, getStyle, getWidth
   chip.addEventListener("click", open);
   refresh();
   return { refresh, close };
+}
+
+const texturePreviews = new Map();
+const textureId = spec => spec.kind === "texture" ? "preset-" + spec.preset
+  : spec.kind === "hatch" ? "hatch-" + spec.style : spec.kind;
+
+function textureImage(api, spec) {
+  // Size gradients to the preview card. Each SVG image has its own pattern ID namespace.
+  const docSpec = { ...spec, geometry: undefined };
+  const key = specKey(docSpec);
+  if (!texturePreviews.has(key)) {
+    const svg = api.svg(api.encode(JSON.stringify(texturePreviewDoc(docSpec))));
+    if (texturePreviews.size >= 256) texturePreviews.delete(texturePreviews.keys().next().value);
+    texturePreviews.set(key, "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg));
+  }
+  return texturePreviews.get(key);
+}
+
+export function mountTexturePicker(host, { api, storage, getStyle, commitStyle, commitTransform, placePop, close }) {
+  const panel = Object.assign(document.createElement("div"), { id: "texture-picker" });
+  const groups = textureGroups();
+  const items = new Map(groups.flatMap(group => group.items.map(item => [textureId(item), item])));
+  const grid = () => Object.assign(document.createElement("div"), { className: "texture-grid" });
+  const recent = grid();
+  recent.id = "texture-recent";
+  panel.append(Object.assign(document.createElement("p"), { className: "pop-label", textContent: "Recent" }), recent);
+  host.replaceChildren(panel);
+  panel.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    } else if (event.key === "Enter" && event.target.tagName === "SUMMARY") event.stopPropagation();
+  });
+
+  function cell(id, spec) {
+    const item = items.get(textureId(spec));
+    const button = Object.assign(document.createElement("button"), { type: "button", id, title: item.name });
+    button.dataset.paint = textureId(item);
+    button.setAttribute("aria-label", item.name);
+    button.append(Object.assign(document.createElement("img"), { src: textureImage(api, spec), alt: "" }));
+    button.onclick = async () => {
+      if (await commitStyle(spec)) remember(spec);
+    };
+    return button;
+  }
+  function renderRecent() {
+    recent.replaceChildren();
+    for (const [i, spec] of recentTextures(storage).entries()) {
+      if (items.has(textureId(spec))) recent.append(cell("texture-recent-" + i, spec));
+    }
+  }
+  function remember(spec) {
+    pushRecentTexture(storage, spec);
+    renderRecent();
+    refresh();
+  }
+
+  const sections = groups.map(({ name, items }, i) => {
+    const id = "texture-group-" + i;
+    const details = Object.assign(document.createElement("details"), { id, open: i === 0 });
+    const summary = Object.assign(document.createElement("summary"), { id: id + "-toggle", textContent: name });
+    const cells = grid();
+    details.append(summary, cells);
+    panel.append(details);
+    let previous;
+    function populate(colours) {
+      if (!details.open) return;
+      const coloured = items[0].kind !== "texture";
+      const key = coloured ? specKey(colours) : name;
+      if (key === previous) return;
+      cells.replaceChildren(...items.map(item => cell("texture-" + textureId(item), coloured ? { ...item, ...colours } : item)));
+      previous = key;
+    }
+    details.ontoggle = () => { if (panel.isConnected) { refresh(); placePop(); } };
+    return populate;
+  });
+
+  const sliders = [
+    ["ox", "offset-x", "Offset X", -128, 128, 0], ["oy", "offset-y", "Offset Y", -128, 128, 0],
+    ["angleDeg", "rotation", "Rotation", 0, 360, 0], ["scalePct", "scale", "Scale", 1, 400, 100],
+  ].map(([key, suffix, label, min, max, initial]) => {
+    const id = "texture-" + suffix;
+    const row = Object.assign(document.createElement("label"), { htmlFor: id, className: "texture-slider" });
+    const input = Object.assign(document.createElement("input"), { type: "range", id, title: label, min, max });
+    const output = document.createElement("output");
+    output.htmlFor = id;
+    function display() {
+      output.value = input.value + (key === "scalePct" ? "%" : key === "angleDeg" ? "°" : "");
+    }
+    input.oninput = display;
+    input.onchange = async () => {
+      if (await commitTransform(key, Number(input.value))) {
+        const { spec, transform } = getStyle();
+        if (spec) remember({ ...spec, ...transform });
+      }
+    };
+    row.append(label, input, output);
+    panel.append(row);
+    return (spec, transform) => {
+      const value = Math.round(transform[key] ?? initial);
+      input.min = Math.min(min, value);
+      input.max = Math.max(max, value);
+      input.value = value;
+      input.disabled = !spec;
+      display();
+    };
+  });
+
+  function refresh() {
+    const { spec, transform, colours } = getStyle();
+    for (const populate of sections) populate(colours);
+    for (const sync of sliders) sync(spec, transform);
+    for (const b of panel.querySelectorAll("[data-paint]"))
+      b.setAttribute("aria-pressed", String(!!spec && b.dataset.paint === textureId(spec)));
+  }
+  renderRecent();
+  refresh();
+  placePop();
+  panel.querySelector("summary").focus({ preventScroll: true });
+  return refresh;
 }

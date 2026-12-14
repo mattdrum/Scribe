@@ -1,7 +1,8 @@
 import {animationPane, hiddenObject, highlightObject} from "./animation-pane.mjs";
 import {arrowPath, circlePath} from "./shape-tools.mjs";
 import { lineStylePlan, lineStyleRow, specFromOps } from "./line-styles.mjs";
-import { mountLinePicker } from "./style-pickers.mjs";
+import { texturePlan, pfxFor, transformFromPfx, pickerSpec, pickerColour, writeGroupFill } from "./texture-fills.mjs";
+import { mountLinePicker, mountTexturePicker } from "./style-pickers.mjs";
 import { installSnap } from "./editor-snap.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
@@ -30,7 +31,7 @@ import { families, familyOf, qsoCards } from "./qso-cards.js";
 import { bindMessageHeader, subjectDrawn } from "./message-header.mjs";
 import { bindStation, station } from "./station.mjs";
 import { OP_GROUPS, MORE_GROUPS, findEntry } from "./op-inserter.js";
-import { documentSolids, documentGradients, planPaints, resolvePaint, parseHex, cssOf } from "./document-colors.js";
+import { definedSlots, documentSolids, documentGradients, planPaints, resolvePaint, parseHex, cssOf } from "./document-colors.js";
 import { fitStroke, wrap as wrapStroke } from "./freehand/fit.mjs";
 import { mapDetail } from "./basemap.js";
 import { createPageNav } from "./pages.mjs";
@@ -173,6 +174,7 @@ const state = {
   tool: "select",
   stroke: 1,
   fill: 0,
+  fillPfx: null,
   width: 1,
   dash: [],
   lineStyle: null,
@@ -260,7 +262,9 @@ function openSession(bytes, meta) {
   },bytes,meta);
 }
 function historyEntry(doc = state.doc) {
+  const defaults = state.savedDefaults ?? state;
   return {
+    fill: defaults.fill, fillPfx: defaults.fillPfx,
     doc:state.hidden.size?clone(doc):null,names:{...doc.names},selected:[...state.selected],
     hidden:new Set(state.hidden),nudges:new Map(state.nudges),inspected:state.inspected,
   };
@@ -268,6 +272,11 @@ function historyEntry(doc = state.doc) {
 function restoreEntry(entry){
   state.doc=entry?.doc ? clone(entry.doc) : state.session.model;
   state.doc.names={...entry?.names};
+  if (entry && "fill" in entry) {
+    const defaults = state.savedDefaults ?? state;
+    defaults.fill = entry.fill;
+    defaults.fillPfx = entry.fillPfx;
+  }
   state.hidden=new Set(entry?.hidden);
   state.nudges=new Map(entry?.nudges);
   state.selected=[...(entry?.selected??[])];
@@ -2514,7 +2523,10 @@ function onDown(ev) {
     const kinds = objectKinds(id);
     const wantStroke = ev.shiftKey ? state.colorTarget === "fill" : state.colorTarget !== "fill";
     if (wantStroke) state.stroke = kinds.includes("text") ? (paint.TCOLOR || paint.STROKE || 1) : (paint.STROKE || 1);
-    else state.fill = paint.FILL;
+    else {
+      state.fill = paint.FILL;
+      state.fillPfx = paint.pfx.get(state.fill - 1) ?? null;
+    }
     paintSwatches();
     if (!ev.shiftKey) chooseTool("select");
     return;
@@ -2811,13 +2823,13 @@ function commitDrawnShape(a, b, tool = state.tool) {
     state.draft={kind:"bend",a,b,control:[(a[0]+b[0])/2,(a[1]+b[1])/2]};
     $("arrow-guide").textContent="Tap the control point.";drawOverlay();return;
   }
-  if(tool==="circle"){finishDraw(objectOps(a[0],a[1],0,[["FILL",state.fill],["STROKE",state.stroke],["WIDTH",state.width],...strokeStyleOps({markers:false}),circlePath([0,0],[b[0]-a[0],b[1]-a[1]])]));return;}
+  if(tool==="circle"){finishDraw(objectOps(a[0],a[1],0,[...fillOps(),["STROKE",state.stroke],["WIDTH",state.width],...strokeStyleOps({markers:false}),circlePath([0,0],[b[0]-a[0],b[1]-a[1]])]));return;}
   if (tool === "line" || tool === "arrow") finishDraw(lineOps(a, b, tool === "arrow"));
   else if (tool === "rect" || tool === "ellipse") finishDraw(boxOps(a, b, tool));
   else if (tool === "dim") finishDraw(dimOps(a, b));
   else if (tool === "table") finishDraw(tableOps(a, b));
   else if (tool === "mapview") finishDraw(mapViewOps(a, b));
-  else if (tool === "polygon") finishDraw(objectOps(a[0], a[1], 0, [["STROKE", state.stroke], ["FILL", state.fill], ["WIDTH", state.width], ...strokeStyleOps({ markers: false }), ["POLYGON", polygonPoints(a, b)]]));
+  else if (tool === "polygon") finishDraw(objectOps(a[0], a[1], 0, [["STROKE", state.stroke], ...fillOps(), ["WIDTH", state.width], ...strokeStyleOps({ markers: false }), ["POLYGON", polygonPoints(a, b)]]));
   else if (tool === "link") finishDraw(linkOps(a, b));
   else if (tool === "chart") placeChart(a, b);
   else if (tool === "field") finishDraw(fieldOps(a, b));
@@ -2917,11 +2929,16 @@ function strokeStyleOps({ markers = true, sel } = {}) {
 }
 function styleBefore(list, index) {
   let s = { STROKE: 1, FILL: 0, WIDTH: 1, TSIZE: 18, TCOLOR: 1, FONT: 0, TALIGN: 0, DASH: [], LSTYLE: null, MARKERS: [0, 0, 14], CAPJOIN: 0, DASHOFF: 0 };
+  s.pfx = new Map();
   const stack = [];
   for (const op of list.slice(0, index)) {
     if (op[0] === "PUSH") stack.push({ ...s, DASH: s.DASH.slice(), MARKERS: s.MARKERS.slice() });
     else if (op[0] === "POP" && stack.length) s = stack.pop();
-    else if (op[0] === "DASH") s.DASH = Array.isArray(op[1]) ? op[1].slice() : [];
+    else if (op[0] === "PFX") {
+      s.pfx = new Map(s.pfx);
+      if (op[2]) s.pfx.set(op[1], op);
+      else s.pfx.delete(op[1]);
+    } else if (op[0] === "DASH") s.DASH = Array.isArray(op[1]) ? op[1].slice() : [];
     else if (op[0] === "MARKERS") s.MARKERS = [op[1] | 0, op[2] | 0, op[3] || 14];
     else if (op[0] === "CAPJOIN") s.CAPJOIN = op[1] | 0;
     else if (op[0] === "DASHOFF") s.DASHOFF = op[1] | 0;
@@ -3306,7 +3323,7 @@ function setMixed(el, mixed, value) {
 }
 // While something is selected the chips and options bar show (and edit) its
 // style; the drawing defaults are stashed and come back when it is deselected.
-const STYLE_KEYS = ["stroke", "fill", "width", "lineStyle", "dash", "dashoff", "lineCap", "lineJoin", "markers", "textSize", "textFont",
+const STYLE_KEYS = ["stroke", "fill", "fillPfx", "width", "lineStyle", "dash", "dashoff", "lineCap", "lineJoin", "markers", "textSize", "textFont",
   "textWidth", "textBold", "textAlign", "textItalic", "textStyle", "iconScale", "iconAngle"];
 function captureStyle() {
   return Object.fromEntries(STYLE_KEYS.map(k => [k, Array.isArray(state[k]) ? state[k].slice() : state[k]]));
@@ -3319,7 +3336,7 @@ function clearMixed() {
   for (const id of ["width", "dash-off", "icon-scale", "icon-angle", "text-size", "text-width"]) { const el = $(id); if (el) el.placeholder = ""; }
 }
 function restoreDrawDefaults() {
-  if (!state.savedDefaults) return;
+  if (!state.savedDefaults) { paintSwatches(); return; }
   applyStyleState(state.savedDefaults);
   state.savedDefaults = null;
   clearMixed();
@@ -3347,6 +3364,7 @@ function syncFromSelection() {
   const strokeOf = s => s.isText ? (s.TCOLOR ?? s.STROKE ?? 1) : (s.STROKE ?? 1);
   state.stroke = strokeOf(first);
   state.fill = first.FILL ?? 0;
+  state.fillPfx = first.pfx.get(state.fill - 1) ?? null;
   state.mixedPaint = {
     stroke: styles.some(s => strokeOf(s) !== strokeOf(first)),
     fill: styles.some(s => (s.FILL ?? 0) !== (first.FILL ?? 0)),
@@ -3593,10 +3611,16 @@ function lineOps(a,b,arrow,control=null) {
   return objectOps(a[0],a[1],0,[["STROKE",state.stroke],["FILL",0],["WIDTH",state.width],...strokeStyleOps(),...shaft]);
 }
 
+function fillOps(paint = state.fill) {
+  const ops = [["FILL", paint]];
+  if (state.fillPfx?.[1] === paint - 1) ops.push(state.fillPfx.slice());
+  return ops;
+}
+
 function boxOps(a, b, kind) {
   const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
   const w = Math.max(1, Math.abs(b[0] - a[0])), h = Math.max(1, Math.abs(b[1] - a[1]));
-  const inner = [["STROKE", state.stroke], ["FILL", state.fill], ["WIDTH", state.width], ...strokeStyleOps({markers:false})];
+  const inner = [["STROKE", state.stroke], ...fillOps(), ["WIDTH", state.width], ...strokeStyleOps({markers:false})];
   if (kind === "ellipse") inner.push(["ELLIPSE", [0, 0], Math.max(1, Math.trunc(w / 2)), Math.max(1, Math.trunc(h / 2))]);
   else inner.push(["RECT", [Math.trunc(-w / 2), Math.trunc(-h / 2)], w, h]);
   return objectOps(x + w / 2, y + h / 2, 0, inner);
@@ -3630,7 +3654,7 @@ function fieldOps(a, b) {
   const label = $("label").value.trim() || "Call sign";
   const tsize = Math.max(8, Math.min(16, Math.round(h * 0.45)));
   return objectOps(x, y, 0, [
-    ["STROKE", state.stroke || 1], ["FILL", state.fill || 0], ["WIDTH", 1], ["RECT", [0, 0], w, h],
+    ["STROKE", state.stroke || 1], ...fillOps(), ["WIDTH", 1], ["RECT", [0, 0], w, h],
     ["TSIZE", tsize], ["TCOLOR", state.stroke || 1], ["TALIGN", 0], ["TEXT", [0, -4], label],
   ]);
 }
@@ -3645,7 +3669,7 @@ function tableOps(a, b) {
   const tsize = Math.max(8, Math.min(40, Math.round(data[2] * 0.55)));
   const fill = state.fill === 0 || state.fill == null ? 4 : state.fill;
   return objectOps(x, y, 0, [
-    ["STROKE", state.stroke || 1], ["FILL", fill], ["WIDTH", Math.max(1, state.width || 1)],
+    ["STROKE", state.stroke || 1], ...fillOps(fill), ["WIDTH", Math.max(1, state.width || 1)],
     ["TSIZE", tsize], ["TCOLOR", 1], ["TABLE", [0, 0], data],
   ]);
 }
@@ -3671,7 +3695,7 @@ function placeClick(p) {
   }
   if (state.tool === "icon") {
     finishDraw(objectOps(p[0], p[1], Math.round((state.iconAngle || 0) / 360 * 1024), [
-      ["WIDTH", state.width], ["STROKE", state.stroke], ["FILL", state.fill],
+      ["WIDTH", state.width], ["STROKE", state.stroke], ...fillOps(),
       ...lineStyleOps(), ["USE", state.icon, [0, 0], state.iconScale || 16],
     ]));
     return;
@@ -3735,7 +3759,7 @@ function placeArc(pts, pie = false) {
   const u = (a) => Math.round(a / (Math.PI * 2) * 1024);
   finishDraw(objectOps(c[0], c[1], 0, [
     // A pie is a filled wedge: use the fill colour, or the stroke colour when there is no fill.
-    ["STROKE", state.stroke], ["FILL", pie ? (state.fill || state.stroke || 1) : 0], ["WIDTH", state.width], ...strokeStyleOps({ markers: !pie }),
+    ["STROKE", state.stroke], ...fillOps(pie ? (state.fill || state.stroke || 1) : 0), ["WIDTH", state.width], ...strokeStyleOps({ markers: !pie }),
     [pie ? "PIE" : "ARC", [0, 0], Math.round(r), u(ang(s)), Math.max(1, u(sweep))],
   ]));
 }
@@ -3757,7 +3781,7 @@ function finishPoly() {
       if (!label) { setStatus("Type the text first."); return; }
       finishDraw(objectOps(cx, cy, 0, [["TSIZE", state.textSize], ["TCOLOR", state.stroke || 1], ["FONT", state.textFont || 0], ...path, ["TEXTPATH", 1, 0, label]]));
     } else {
-      finishDraw(objectOps(cx, cy, 0, [["STROKE", state.stroke], ["FILL", closed ? state.fill : 0], ["WIDTH", state.width], ...strokeStyleOps(),
+      finishDraw(objectOps(cx, cy, 0, [["STROKE", state.stroke], ...fillOps(closed ? state.fill : 0), ["WIDTH", state.width], ...strokeStyleOps(),
         ...path, ["P_END", closed ? 3 : 2]]));
     }
     return;
@@ -4950,6 +4974,7 @@ function paintSwatches() {
   };
   chip("stroke-chip", state.stroke);
   chip("fill-chip", state.fill);
+  $("palette-pop")?.refreshTexture?.();
   for (const [id, key] of [["stroke-chip", "stroke"], ["fill-chip", "fill"]]) {
     const mixed = !!(state.selected.length && state.mixedPaint?.[key]);
     $(id).classList.toggle("mixed", mixed);
@@ -4958,6 +4983,7 @@ function paintSwatches() {
 }
 function setColour(which, n, already = false) {
   state[which] = n;
+  if (which === "fill") state.fillPfx = null;
   if (state.mixedPaint) state.mixedPaint[which] = false;
   if (n) state.recentColors = [n, ...(state.recentColors || []).filter(c => c !== n)].slice(0, 8);
   paintSwatches();
@@ -4990,9 +5016,55 @@ function commitColourOps(ops, which, paint) {
   commitPaletteOps(ops);
   setColour(which, which === "stroke" ? paint || 1 : paint, true);
 }
+function resetCardTexture() {
+  const defaults = state.savedDefaults ?? state;
+  if (defaults.fill > 16 && pickerSpec(definedSlots(state.doc), defaults.fill)) {
+    defaults.fill = 0;
+    defaults.fillPfx = null;
+  }
+}
+
+function texturePickerStyle() {
+  const slots = definedSlots(state.doc);
+  return {
+    spec: pickerSpec(slots, state.fill), transform: transformFromPfx(state.fillPfx),
+    colours: { stroke: pickerColour(slots, state.stroke, 1), fill: pickerColour(slots, state.fill, 2) },
+  };
+}
+
+async function commitTexture(spec) {
+  if (!state.editing || !admitted) return false;
+  let plan;
+  try { plan = texturePlan(state.doc, spec); }
+  catch (err) { setStatus(err.message); return false; }
+  if (plan.ops.length && !paletteHost(state.doc)) { setStatus("This card has no header to hold a colour."); return false; }
+  if (plan.ops.length || state.selected.length) snapshot();
+  commitPaletteOps(plan.ops);
+  state.fill = plan.slot + 1;
+  state.fillPfx = plan.pfx;
+  const saved = state.selected.length ? await applyPaint(state.selected, "FILL", state.fill, true)
+    : !plan.ops.length || await refresh("Edited.");
+  if (!saved) { syncFromSelection(); return false; }
+  paintSwatches();
+  return true;
+}
+
+function editedPfx(paint, pfx, key, value) {
+  const transform = transformFromPfx(pfx);
+  if (key === "scalePct") delete transform.scaleYPct;
+  return pfxFor(paint - 1, { ...transform, [key]: value });
+}
+
+function commitTextureTransform(key, value) {
+  if (!state.editing || !admitted || !state.fill) return false;
+  if (state.selected.length) return applyPaint(state.selected, "FILL", state.fill, false, true, { key, value });
+  state.fillPfx = editedPfx(state.fill, state.fillPfx, key, value);
+  return true;
+}
 function swapColors() {
   const [stroke, fill] = [state.fill || 1, state.stroke];
   [state.stroke, state.fill] = [stroke, fill];
+  state.fillPfx = null;
   if (state.mixedPaint) state.mixedPaint = { stroke: false, fill: false };
   paintSwatches();
   if (state.editing && admitted && state.selected.length) {
@@ -5064,6 +5136,19 @@ function togglePalette(which) {
   const customBtn = Object.assign(document.createElement("button"), { type: "button", textContent: "Custom…" });
   const gradBtn = Object.assign(document.createElement("button"), { type: "button", textContent: "Gradient…" });
   actions.append(customBtn, gradBtn);
+  if (which === "fill") {
+    const textures = Object.assign(document.createElement("button"), { type: "button", id: "palette-textures", textContent: "Textures" });
+    actions.append(textures);
+    textures.onclick = () => {
+      let storage;
+      try { storage = window.localStorage; } catch { /* Storage may be unavailable. */ }
+      pop.refreshTexture = mountTexturePicker(pop, {
+        api: state.api, storage, getStyle: texturePickerStyle,
+        commitStyle: commitTexture, commitTransform: commitTextureTransform, placePop,
+        close() { pop.remove(); $("fill-chip").focus(); },
+      });
+    };
+  }
   pop.append(actions);
   const panels = document.createElement("div");
   pop.append(panels);
@@ -5206,14 +5291,34 @@ function showGradientPanel(pop, host, which, placePop) {
   placePop();
 }
 // Set STROKE or FILL (and text colour with stroke) on each selected object.
-function applyPaint(ids, key, value, already = false, refreshView = true) {
+function applyPaint(ids, key, value, already = false, refreshView = true, transformEdit = null) {
   if (!admitted || !state.editing) return;
   if (!already) snapshot();
   let changed = 0;
+  const grouped = new Map();
+  const slots = transformEdit && definedSlots(state.doc);
   editAndRemap(() => {
     const hits = ids.map(id => resolve(state.doc, id)).filter(hit => hit?.op)
       .sort((a, b) => b.index - a.index);
     for (const hit of hits) {
+      if (key === "FILL") {
+        const [a, b] = span(hit.list, hit.index);
+        const style = styleBefore(hit.list, b - 1);
+        const paint = transformEdit ? style.FILL : value;
+        if (transformEdit && !pickerSpec(slots, paint)) continue;
+        const pfx = transformEdit ? editedPfx(paint, style.pfx.get(paint - 1), transformEdit.key, transformEdit.value) : state.fillPfx;
+        if (hit.op[0] === "PUSH") {
+          writeGroupFill(hit.list, a, b, style, paint, pfx, !!transformEdit);
+        } else if (pfx) {
+          const push = ["PUSH"];
+          hit.list.splice(a, 1, push, ["FILL", paint], pfx.slice(), hit.op, ["POP"]);
+          grouped.set(hit.op, push);
+        } else if (!transformEdit) {
+          changePaint(hit.list, a, key, paint, style.FILL);
+        }
+        changed++;
+        continue;
+      }
       const keys = key === "STROKE" ? ["STROKE", "TCOLOR"] : [key];
       if (hit.op[0] === "PUSH") {
         const [a, b] = span(hit.list, hit.index);
@@ -5237,8 +5342,8 @@ function applyPaint(ids, key, value, already = false, refreshView = true) {
       changed++;
     }
     return true;
-  });
-  if (refreshView) refresh(changed ? "Edited." : "Nothing to colour.");
+  }, grouped);
+  if (refreshView) return refresh(changed ? "Edited." : "Nothing to colour.");
 }
 
 // Clipboard (in this page only): copies keep their own transform and paint.
@@ -5333,7 +5438,7 @@ function doUngroup() {
 }
 
 // Reconnect editor state to surviving operations when tree paths change.
-function editAndRemap(edit) {
+function editAndRemap(edit, replacements) {
   const oldIds = new Set([...state.hidden, ...state.locked, ...state.nudges.keys(), ...state.selected, ...Object.keys(state.doc.names || {})]);
   const oldOps = new Map([...oldIds].map(id => [id, resolve(state.doc, id)?.op]));
   const result = edit();
@@ -5344,7 +5449,7 @@ function editAndRemap(edit) {
     for (const child of node.children || []) visit(child);
   }
   for (const root of buildTree(state.doc)) visit(root);
-  const path = id => paths.get(oldOps.get(id));
+  const path = id => paths.get(replacements?.get(oldOps.get(id)) ?? oldOps.get(id));
   state.selected = state.selected.map(path).filter(Boolean);
   state.hidden = new Set([...state.hidden].map(path).filter(Boolean));
   state.locked = new Set([...state.locked].map(path).filter(Boolean));
@@ -5776,6 +5881,7 @@ export async function openBytes(bytes, name, {autoplay = true, report, transport
   clearView();
   state.receipt = null;
   state.loadNotice = "";
+  resetCardTexture();
   state.session=openSession(bytes, meta);
   admitted = state.api.edit_admitted(bytes);
   state.bytes = state.session.original();
@@ -5847,6 +5953,7 @@ async function newDrawing() {
   state.loadNotice = "";
   messageHeader.reset();
   // Open the authored bytes so the session and the editor start with the same canvas model.
+  resetCardTexture();
   state.session = openSession(state.api.encode(JSON.stringify(newDrawingDoc())));
   state.doc = state.session.model;
   state.doc.names = {};
@@ -5880,7 +5987,7 @@ function drawingOpsOf(slice) {
   return (slice || []).filter(op => {
     const n = op[0];
     if (!n || n === "PUSH" || n === "POP" || n === "MOVE" || n === "P_MOVE" || n === "P_END" || n === "P_CLOSE" || n === "OBJ" || n === "OBJ_END") return false;
-    if (["TRANSLATE", "ROTATE", "SCALE", "MATRIX", "STROKE", "FILL", "WIDTH", "DASH", "DASHOFF", "CAPJOIN", "MARKERS",
+    if (["TRANSLATE", "ROTATE", "SCALE", "MATRIX", "STROKE", "FILL", "WIDTH", "DASH", "DASHOFF", "CAPJOIN", "MARKERS", "PFX",
          "TSIZE", "TCOLOR", "TALIGN", "FONT", "ALPHA", "TALIGN"].includes(n)) return false;
     return true;
   });

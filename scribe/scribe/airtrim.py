@@ -734,7 +734,8 @@ def _step(pen, start, ctl, op):
     if name == "P_CLOSE":
         return pen, start, ((start, None, None) if start is not None else None)
     if name == "P_END":
-        return pen, start, None
+        # The next path starts a fresh PathState at the renderer's current point.
+        return pen, (ctl[0] if ctl else None), None
     if name in _CURVES:
         pts = op[1] if len(op) == 2 else None
         if pts and all(_is_point(p) for p in pts):

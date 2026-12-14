@@ -191,6 +191,8 @@ def test_rust_picks_the_same_forms(rust_core):
               ("POLYLINE", [(1, 1), (3, 2), (6, 6)]), ("P_MOVE", (17, 16)),
               ("P_LINES", [(25, 24), (33, 40)]), ("P_END", 0)]),
         card([("SHIFT", 2), ("P_MOVE", (16, 16)), ("P_LINES", [(24, 24), (32, 40)]), ("P_END", 0)]),
+        card([("P_MOVE", (5, 5)), ("P_LINE", (20, 20)), ("P_END", 2), ("P_LINE", (30, 30)), ("P_CLOSE",),
+              ("P_CUBIC", ((5, 5), (40, 10), (50, 30))), ("P_END", 2)]),
     ]
     for doc in docs:
         assert encode(decode(F.encode(doc)), trim=True) == F.encode(doc, trim=True)
@@ -202,3 +204,11 @@ def test_shipped_cards_keep_geometry_and_never_grow(path):
     if getattr(doc, "grammar", None) != 2:
         pytest.skip("grammar 1")
     check(doc)
+
+
+def test_path_after_end_starts_at_the_renderer_point():
+    # Codex P2: a path that begins without P_MOVE starts at the point the previous P_END left.
+    ops = [("P_MOVE", (5, 5)), ("P_LINE", (20, 20)), ("P_END", 2), ("P_LINE", (30, 30)), ("P_CLOSE",),
+           ("P_CUBIC", ((5, 5), (40, 10), (50, 30))), ("P_END", 2)]
+    _, _, strict = check(card(ops))
+    assert "P_SCUBIC" not in forms(strict) and "P_SCUBICS" not in forms(strict)

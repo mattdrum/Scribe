@@ -204,7 +204,13 @@ impl State {
                 }
             }
             "P_CLOSE" | "P_END" => {
-                self.cp = if name(op) == "P_CLOSE" { self.start } else { None };
+                if name(op) == "P_CLOSE" {
+                    self.cp = self.start;
+                } else {
+                    // The next path starts a fresh PathState at the renderer's current point.
+                    self.start = self.cp;
+                    self.cp = None;
+                }
                 self.cubic = None;
                 self.quad = None;
             }

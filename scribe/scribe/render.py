@@ -1090,6 +1090,8 @@ class Interpreter:
                 first = linegeom.pathgrad(stops, piece.start, length, ())
                 last = linegeom.pathgrad(stops, piece.end, length, ())
                 if first != last and piece.points[0] != piece.points[-1]:
+                    if piece.opacity != 1:
+                        first, last = ((*c[:3], round(c[3]*piece.opacity)) for c in (first, last))
                     return ("lin", apply(m, piece.points[0]), apply(m, piece.points[-1]),
                             [(0., first), (1., last)])
                 paint = ("solid", first)

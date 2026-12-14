@@ -167,10 +167,18 @@ impl Interp {
                     let a = *p.points.first().expect("drawable piece");
                     let b = *p.points.last().expect("drawable piece");
                     if first != last && a != b {
+                        let fade = |[r, g, b, alpha]: [u8; 4]| {
+                            [
+                                r,
+                                g,
+                                b,
+                                f64_u8((f64::from(alpha) * p.opacity).round_ties_even()),
+                            ]
+                        };
                         return Ok(Some(Paint::Lin {
                             a: apply(m, a),
                             b: apply(m, b),
-                            stops: vec![(0., first.into()), (1., last.into())],
+                            stops: vec![(0., fade(first).into()), (1., fade(last).into())],
                         }));
                     }
                     paint = Some(solid(first));

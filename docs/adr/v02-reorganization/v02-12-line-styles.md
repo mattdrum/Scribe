@@ -1,6 +1,6 @@
 # v02-12. Line styles, shape outlines, waveforms and end markers for 0.2 (rebased ADR 0016, widened catalogue)
 
-**Status:** DRAFT for Matthew. Docs and prototype only; no encoder, decoder or app change. Planned as **Slice 7b**, after Slice 7 (textures).
+**Status:** DRAFT for Matthew. Slice 7b-1 (Dec 14, 2026) implements the wire format: SSTYLE 0xDE and LSTYLE 0xDF, the 196-kind catalogue table (`spec/v02/linekinds.json`), Python and Rust codecs and vectors (`spec/vectors/lstyle_wire.json`); lines draw as the plain stroke until 7b-2 to 7b-4. The line-art recipe library is library id 17 (REQLIB).
 **Source:** ADR 0016 draft and its prototype spec/line-styles/. The draft is included in this tree as [docs/adr/0016-line-styles.md](../0016-line-styles.md) (copied unchanged from origin/docs/proposed-line-styles, PR #48, closed unmerged), so the definitions this ADR inherits by reference are versioned here; where this ADR differs, this ADR wins.
 **Rebased onto:** proposed-v02-reorganization.md (D1 to D22: grammar 2, opcode map, skippable block 0xB0 to 0xDF, fused ops, Lite), numbering plan v02-01-numbering-plan.md, Lite profile v02-08-lite-profile.md. Format follows v02-09-textures-and-fill-patterns.md.
 **Owner's request (Dec 13, 2026):** "many different line styles for about every purpose, it's cheap", with waveforms and engineering styles covered thoroughly, adjustable pattern parameters, a wider end-marker set, picker groups, and a visual style sheet.

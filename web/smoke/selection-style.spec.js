@@ -17,6 +17,8 @@ async function pick(page, chip, name) {
   await page.locator(chip).click();
   const pop = page.locator("#palette-pop");
   await pop.waitFor();
+  if (chip === "#fill-chip") await pop.getByRole("tab", { name: name === "none" ? "None" : "Solid" }).click();
+  else await expect(pop.getByRole("tablist")).toHaveCount(0);
   if (name === "none") await pop.locator("button.none-swatch").click();
   else await pop.locator(`.swatches button[title$="· ${name}"]`).first().click();
   await expect(pop).toHaveCount(0);
@@ -81,7 +83,9 @@ test("text objects show their text colour on the stroke chip", async ({ page }) 
   await page.locator("#view").click({ position: { x: 150, y: 120 } });
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
+  await pickTool(page, "text");
   await pick(page, "#stroke-chip", "Navy");
+  await pickTool(page, "select");
   await page.locator("#view").click({ position: { x: 154, y: 114 } });
   await expect.poll(() => chipTitle(page, "#stroke-chip")).toMatch(/Maroon/);
 });

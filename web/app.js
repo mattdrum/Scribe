@@ -1,9 +1,12 @@
 import {animationPane, hiddenObject, highlightObject} from "./animation-pane.mjs";
 import {arrowPath, circlePath} from "./shape-tools.mjs";
+import { lineStylePlan, lineStyleRow, lineStyleStart, keepRowsUsedElsewhere, specFromOps, writeObjectLineStyle } from "./line-styles.mjs";
+import { texturePlan, pfxFor, transformFromPfx, pickerSpec, pickerColour, writeGroupFill, editedTransformPfx } from "./texture-fills.mjs";
+import { mountGradientPicker, mountLinePicker, mountTexturePicker, textureImage } from "./style-pickers.mjs";
 import { installSnap } from "./editor-snap.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
-import { measureProjections, sampleTrack, setInkMeasurer, sourceOf } from "./model.js";
+import { measureProjections, sampleTrack, setInkMeasurer, sourceOf, wrapStyledPrimitive } from "./model.js";
 import { bindFormEntry, bindReceivedForms, formRecordStatus } from "./form-entry.mjs";
 import { responseDrawing, stagedResponse } from "./form-bulletin.mjs";
 import { dropCustomRecords, formRecordCodec, formRevision } from "./form-record.mjs";
@@ -28,7 +31,7 @@ import { families, familyOf, qsoCards } from "./qso-cards.js";
 import { bindMessageHeader, subjectDrawn } from "./message-header.mjs";
 import { bindStation, station } from "./station.mjs";
 import { OP_GROUPS, MORE_GROUPS, findEntry } from "./op-inserter.js";
-import { documentSolids, documentGradients, planPaints, resolvePaint, parseHex, cssOf } from "./document-colors.js";
+import { STANDARD_RGB, definedSlots, documentSolids, gradientGeometry, planPaints, resolvePaint, parseHex, cssOf } from "./document-colors.js";
 import { fitStroke, wrap as wrapStroke } from "./freehand/fit.mjs";
 import { mapDetail } from "./basemap.js";
 import { createPageNav } from "./pages.mjs";
@@ -68,6 +71,7 @@ const TOOLS = [
   ["pen", "Pen", "draw", "", "Bézier pen: tap for corners, drag for curves", "M4 20c4-12 12-12 16 0M4 20l3-6M20 20l-3-6M7 14h0M17 14h0"],
   ["dim", "Dim", "draw", "D", "Dimension", "M3 8v8M21 8v8M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3"],
   ["rect", "Rect", "shape", "R", "Rectangle", "M4 6h16v12H4z"],
+  ["rounded-rect", "Rounded rectangle", "shape", "", "Rounded rectangle", "M8 6h8q4 0 4 4v4q0 4-4 4H8q-4 0-4-4v-4q0-4 4-4z"],
   ["ellipse", "Ellipse", "shape", "E", "Ellipse", "M12 6c5 0 9 2.7 9 6s-4 6-9 6-9-2.7-9-6 4-6 9-6z"],
   ["circle", "Circle", "shape", "C", "Circle", "M12 4a8 8 0 110 16 8 8 0 010-16z"],
   ["polygon", "Polygon", "shape", "G", "Polygon or star", "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.5-4.2 6.1-.7z"],
@@ -89,9 +93,8 @@ const TOOLS = [
 // Palette layout: solo tools and flyout groups, in Paint Shop order.
 const TOOL_GROUPS = [
   ["pick", "Select", ["select"]],
-  ["fill", "Colour", ["fill", "eyedrop"]],
   ["lines", "Lines and curves", ["line", "polyline", "arrow", "curve", "pen", "arc", "pie", "pencil", "dim"]],
-  ["shapes", "Shapes", ["rect", "ellipse", "circle", "polygon", "clip"]],
+  ["shapes", "Shapes", ["rect", "rounded-rect", "ellipse", "circle", "polygon", "clip"]],
   ["text", "Text and tables", ["text", "table", "textpath", "field"]],
   ["symbols", "Symbols and parts", ["icon", "part"]],
   ["media", "Media and data", ["image", "qr", "chart", "link"]],
@@ -100,7 +103,6 @@ const TOOL_GROUPS = [
 // Creation tools make one object and return to Select unless the user keeps them
 // (Shift while placing, or "Keep tool after placing"). Select and the fill bucket stay.
 const PLACE_TOOLS = new Set(["table", "textpath", "field", "link", "polygon", "curve", "text", "icon", "pin", "chart", "qr", "image", "line", "polyline", "arrow", "arc", "pie", "dim", "rect", "ellipse", "circle", "path"]);
-const PALETTE = ["#000", "#fff", "#808080", "#c0c0c0", "#f00", "#800", "#ff0", "#880", "#0f0", "#080", "#0ff", "#088", "#00f", "#008", "#f0f", "#808"];
 const PALETTE_NAMES = ["Black", "White", "Grey", "Silver", "Red", "Maroon", "Yellow", "Olive", "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Magenta", "Purple"];
 
 const toolHints = {
@@ -171,8 +173,10 @@ const state = {
   tool: "select",
   stroke: 1,
   fill: 0,
+  fillPfx: null,
   width: 1,
   dash: [],
+  lineStyle: null,
   dashoff: 0,
   lineCap: 0,
   lineJoin: 0,
@@ -257,7 +261,9 @@ function openSession(bytes, meta) {
   },bytes,meta);
 }
 function historyEntry(doc = state.doc) {
+  const defaults = state.savedDefaults ?? state;
   return {
+    fill: defaults.fill, fillPfx: defaults.fillPfx,
     doc:state.hidden.size?clone(doc):null,names:{...doc.names},selected:[...state.selected],
     hidden:new Set(state.hidden),nudges:new Map(state.nudges),inspected:state.inspected,
   };
@@ -265,6 +271,11 @@ function historyEntry(doc = state.doc) {
 function restoreEntry(entry){
   state.doc=entry?.doc ? clone(entry.doc) : state.session.model;
   state.doc.names={...entry?.names};
+  if (entry && "fill" in entry) {
+    const defaults = state.savedDefaults ?? state;
+    defaults.fill = entry.fill;
+    defaults.fillPfx = entry.fillPfx;
+  }
   state.hidden=new Set(entry?.hidden);
   state.nudges=new Map(entry?.nudges);
   state.selected=[...(entry?.selected??[])];
@@ -753,7 +764,7 @@ function updateCommands() {
   for (const k of ["undo", "redo", "duplicate", "delete"]) if ($(`bar-${k}`)) $(`bar-${k}`).disabled = $(k).disabled || !state.editing;
   $("tool-palette").hidden = !state.editing && !state.doc;
   $("palette-edit").disabled = $("mode").disabled;
-  for (const tool of $("tools").querySelectorAll("button")) {
+  for (const tool of document.querySelectorAll("#tools button, #fill-section [data-tool]")) {
     tool.disabled = !state.editing || !admitted;
     if (!state.editing) tool.dataset.reason = "Choose Edit to use the drawing tools";
     else delete tool.dataset.reason;
@@ -1031,6 +1042,7 @@ function bindDrawSettings() {
       }
       return false;
     }, "Corner updated.");
+    markTool();
   });
   $("obj-opacity").addEventListener("change", () => {
     state.opacity = Math.max(5, Math.min(100, Number($("obj-opacity").value) || 100));
@@ -1057,7 +1069,18 @@ function syncDrawSettings(slice) {
 }
 function finishDraw(ops) {
   ops = withDrawSettings(ops);
+  // Resolve a custom selector against this card at placement, including after undo or Open.
+  const custom = ops.find(op => op[0] === "LSTYLE" && lineStyleRow(op[1]) != null);
+  let header = [];
+  if (custom) {
+    try {
+      const plan = planCardLineStyle(state.lineStyle);
+      custom[1] = plan.sel;
+      header = plan.ops;
+    } catch (error) { setStatus(error.message); return; }
+  }
   snapshot();
+  commitPaletteOps(header);
   const id = editAndRemap(() => appendOps(state.doc, ops, state.page));
   state.selected = [id];
   state.draft = null;
@@ -2500,7 +2523,10 @@ function onDown(ev) {
     const kinds = objectKinds(id);
     const wantStroke = ev.shiftKey ? state.colorTarget === "fill" : state.colorTarget !== "fill";
     if (wantStroke) state.stroke = kinds.includes("text") ? (paint.TCOLOR || paint.STROKE || 1) : (paint.STROKE || 1);
-    else state.fill = paint.FILL;
+    else {
+      state.fill = paint.FILL;
+      state.fillPfx = paint.pfx.get(state.fill - 1) ?? null;
+    }
     paintSwatches();
     if (!ev.shiftKey) chooseTool("select");
     return;
@@ -2797,13 +2823,13 @@ function commitDrawnShape(a, b, tool = state.tool) {
     state.draft={kind:"bend",a,b,control:[(a[0]+b[0])/2,(a[1]+b[1])/2]};
     $("arrow-guide").textContent="Tap the control point.";drawOverlay();return;
   }
-  if(tool==="circle"){finishDraw(objectOps(a[0],a[1],0,[["FILL",state.fill],["STROKE",state.stroke],["WIDTH",state.width],...strokeStyleOps({markers:false}),circlePath([0,0],[b[0]-a[0],b[1]-a[1]])]));return;}
+  if(tool==="circle"){finishDraw(objectOps(a[0],a[1],0,[...fillOps(),["STROKE",state.stroke],["WIDTH",state.width],...strokeStyleOps({markers:false}),circlePath([0,0],[b[0]-a[0],b[1]-a[1]])]));return;}
   if (tool === "line" || tool === "arrow") finishDraw(lineOps(a, b, tool === "arrow"));
   else if (tool === "rect" || tool === "ellipse") finishDraw(boxOps(a, b, tool));
   else if (tool === "dim") finishDraw(dimOps(a, b));
   else if (tool === "table") finishDraw(tableOps(a, b));
   else if (tool === "mapview") finishDraw(mapViewOps(a, b));
-  else if (tool === "polygon") finishDraw(objectOps(a[0], a[1], 0, [["STROKE", state.stroke], ["FILL", state.fill], ["WIDTH", state.width], ...strokeStyleOps({ markers: false }), ["POLYGON", polygonPoints(a, b)]]));
+  else if (tool === "polygon") finishDraw(objectOps(a[0], a[1], 0, [["STROKE", state.stroke], ...fillOps(), ["WIDTH", state.width], ...strokeStyleOps({ markers: false }), ["POLYGON", polygonPoints(a, b)]]));
   else if (tool === "link") finishDraw(linkOps(a, b));
   else if (tool === "chart") placeChart(a, b);
   else if (tool === "field") finishDraw(fieldOps(a, b));
@@ -2836,21 +2862,6 @@ function placeClipRect(a, b) {
 }
 
 
-const DASH_PRESETS = [
-  ["solid", "Solid", []],
-  ["dash", "Dash", [8, 6]],
-  ["dot", "Dot", [2, 4]],
-  ["dashdot", "Dash-dot", [8, 4, 2, 4]],
-  ["long", "Long dash", [16, 6]],
-];
-const MARKER_KINDS = [
-  [0, "None"],
-  [1, "Arrow"],
-  [2, "Open arrow"],
-  [3, "Dot"],
-  [4, "Bar"],
-  [5, "Diamond"],
-];
 const KIND_OF = {
   LINE: "line", POLYLINE: "polyline", ARC: "arc",
   RECT: "rect", RRECT: "rect", ELLIPSE: "ellipse", CIRCLE: "circle", PIE: "ellipse",
@@ -2863,24 +2874,20 @@ const ITALIC_FACE = { 5: 7, 7: 5, 6: 8, 8: 6 };
 const ITALIC_FACES = new Set([5, 6, 7, 8]);
 const TEXT_CHARS = "°±µΩ×÷→←↑↓≈≠≤≥∞πΔΣ√·•–—′″“”‘’©®§";
 
-function sameList(a, b) {
-  const x = a || [], y = b || [];
-  return x.length === y.length && x.every((v, i) => v === y[i]);
-}
-function parseDashList(text) {
-  const n = String(text || "").split(/[,\s]+/).map(Number).filter(v => Number.isFinite(v) && v > 0).map(v => Math.round(v));
-  return n.length ? n : [];
-}
-function dashKey(pattern) {
-  const p = pattern || [];
-  if (!p.length) return "solid";
-  return DASH_PRESETS.find(([, , d]) => sameList(d, p))?.[0] || "custom";
-}
 function capjoinValue() {
   return (state.lineCap & 3) | ((state.lineJoin & 3) << 2);
 }
-function strokeStyleOps({ markers = true } = {}) {
-  const ops = [];
+function planCardLineStyle(spec, explicitSolid = false) {
+  const canvas = paletteHost(state.doc);
+  const plan = lineStylePlan({ canvas }, spec, explicitSolid);
+  if (plan.ops.length && !canvas) throw Error("This card has no header for a line style.");
+  return plan;
+}
+function lineStyleOps(sel = lineStylePlan(null, state.lineStyle).sel) {
+  return sel == null ? [] : [["LSTYLE", sel]];
+}
+function strokeStyleOps({ markers = true, sel } = {}) {
+  const ops = lineStyleOps(sel);
   const pattern = state.dash || [];
   if (pattern.length) ops.push(["DASH", pattern.slice()]);
   if (state.dashoff && pattern.length) ops.push(["DASHOFF", state.dashoff]);
@@ -2893,12 +2900,17 @@ function strokeStyleOps({ markers = true } = {}) {
   return ops;
 }
 function styleBefore(list, index) {
-  let s = { STROKE: 1, FILL: 0, WIDTH: 1, TSIZE: 18, TCOLOR: 1, FONT: 0, TALIGN: 0, DASH: [], MARKERS: [0, 0, 14], CAPJOIN: 0, DASHOFF: 0 };
+  let s = { STROKE: 1, FILL: 0, WIDTH: 1, TSIZE: 18, TCOLOR: 1, FONT: 0, TALIGN: 0, DASH: [], LSTYLE: null, MARKERS: [0, 0, 14], CAPJOIN: 0, DASHOFF: 0 };
+  s.pfx = new Map();
   const stack = [];
   for (const op of list.slice(0, index)) {
     if (op[0] === "PUSH") stack.push({ ...s, DASH: s.DASH.slice(), MARKERS: s.MARKERS.slice() });
     else if (op[0] === "POP" && stack.length) s = stack.pop();
-    else if (op[0] === "DASH") s.DASH = Array.isArray(op[1]) ? op[1].slice() : [];
+    else if (op[0] === "PFX") {
+      s.pfx = new Map(s.pfx);
+      if (op[2]) s.pfx.set(op[1], op);
+      else s.pfx.delete(op[1]);
+    } else if (op[0] === "DASH") s.DASH = Array.isArray(op[1]) ? op[1].slice() : [];
     else if (op[0] === "MARKERS") s.MARKERS = [op[1] | 0, op[2] | 0, op[3] || 14];
     else if (op[0] === "CAPJOIN") s.CAPJOIN = op[1] | 0;
     else if (op[0] === "DASHOFF") s.DASHOFF = op[1] | 0;
@@ -2926,10 +2938,6 @@ function optionTargets() {
     for (const id of state.selected) for (const k of objectKinds(id)) keys.add(k);
   }
   return [...keys];
-}
-function showEndsControls() {
-  const open = new Set(["line", "polyline", "arrow", "arc", "pencil", "path", "dim"]);
-  return optionTargets().some(k => open.has(k));
 }
 function collectObjectStyle(id) {
   const hit = resolve(state.doc, id);
@@ -2959,35 +2967,32 @@ function writeGroupStyle(list, a, b, key, value, isDefault) {
     if (found >= 0) list.splice(found, 1);
     return;
   }
-  const next = key === "MARKERS" ? ["MARKERS", value[0], value[1], value[2]]
-    : key === "DASH" ? ["DASH", value.slice()]
-    : [key, value];
-  if (found >= 0) {
-    if (key === "MARKERS") { list[found][1] = value[0]; list[found][2] = value[1]; list[found][3] = value[2]; }
-    else if (key === "DASH") list[found][1] = value.slice();
-    else list[found][1] = value;
-  } else list.splice(insertAt, 0, next);
+  if (found >= 0) list[found][1] = value;
+  else list.splice(insertAt, 0, [key, value]);
 }
-function applyStrokeStyle(ids, key, value, isDefault, already = false) {
-  if (!admitted || !state.editing || !ids.length) return;
-  if (!already) snapshot();
+function applyStrokeStyle(ids, key, value, inheritedOnly = false) {
+  const grouped = new Map();
   editAndRemap(() => {
     const hits = ids.map(id => resolve(state.doc, id)).filter(hit => hit?.op)
       .sort((a, b) => b.index - a.index);
-    for (const hit of hits) {
-      if (hit.op[0] === "PUSH") {
-        const [a, b] = span(hit.list, hit.index);
-        writeGroupStyle(hit.list, a, b, key, value, isDefault);
-        if (key === "DASH" && isDefault) writeGroupStyle(hit.list, a, b, "DASHOFF", 0, true);
-      } else if (!isDefault) {
-        const op = key === "MARKERS" ? ["MARKERS", value[0], value[1], value[2]]
-          : key === "DASH" ? ["DASH", value.slice()] : [key, value];
-        hit.list.splice(hit.index, 0, op);
+    for (const { list, op } of hits) {
+      const index = list.indexOf(op);
+      if (index < 0) continue;
+      if (key === "LSTYLE") {
+        const previous = styleBefore(list, lineStyleStart(list, index));
+        const selector = inheritedOnly && previous.LSTYLE == null ? null : value;
+        const group = writeObjectLineStyle(list, index, selector, previous);
+        grouped.set(op, group);
+      } else if (op[0] === "PUSH") {
+        const [a, b] = span(list, index);
+        writeGroupStyle(list, a, b, key, value, !value);
+      } else {
+        const previous = styleBefore(list, index)[key];
+        if (value !== previous) changePaint(list, index, key, value, previous);
       }
     }
     return true;
-  });
-  if (!already) refresh("Edited.");
+  }, grouped);
 }
 function applyUseScale(ids, scale, angle) {
   if (!admitted || !state.editing || !ids.length) return;
@@ -3007,165 +3012,123 @@ function applyUseScale(ids, scale, angle) {
   refresh("Edited.");
 }
 
-function dashSwatch(pattern, width = 58, height = 14) {
-  const p = (pattern && pattern.length) ? ` stroke-dasharray="${pattern.join(" ")}"` : "";
-  return `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" aria-hidden="true"><line x1="2" y1="${height / 2}" x2="${width - 2}" y2="${height / 2}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="butt"${p}/></svg>`;
-}
-function markerGlyph(kind, atEnd) {
-  const x = atEnd ? 28 : 4;
-  const dir = atEnd ? 1 : -1;
-  if (kind === 1) return `<path d="M${x - dir * 7},${3} L${x},6 L${x - dir * 7},${9} Z" fill="currentColor"/>`;
-  if (kind === 2) return `<path d="M${x - dir * 7},${3} L${x},6 L${x - dir * 7},${9}" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
-  if (kind === 3) return `<circle cx="${x}" cy="6" r="2.4" fill="currentColor"/>`;
-  if (kind === 4) return `<path d="M${x},2 V10" stroke="currentColor" stroke-width="1.8"/>`;
-  if (kind === 5) return `<path d="M${x},2 L${x + 3},6 L${x},10 L${x - 3},6 Z" fill="currentColor"/>`;
-  return "";
-}
-function markerSwatch(kind, atEnd = true) {
-  return `<svg viewBox="0 0 32 12" width="32" height="12" aria-hidden="true"><line x1="2" y1="6" x2="30" y2="6" stroke="currentColor" stroke-width="2"/>${markerGlyph(kind, atEnd)}</svg>`;
-}
+let linePicker;
 function closeStylePops() {
-  $("dash-pop")?.remove();
-  $("marker-pop")?.remove();
+  linePicker?.close();
   $("char-pop")?.remove();
-  if ($("dash-style")) $("dash-style").setAttribute("aria-expanded", "false");
-  if ($("marker-start")) $("marker-start").setAttribute("aria-expanded", "false");
-  if ($("marker-end")) $("marker-end").setAttribute("aria-expanded", "false");
 }
 function placeStylePop(pop, anchor) {
-  document.body.append(pop);
+  if (!pop.isConnected) document.body.append(pop);
   const r = anchor.getBoundingClientRect();
   const w = pop.offsetWidth, h = pop.offsetHeight;
   let left = r.left, top = r.bottom + 4;
   if (left + w > innerWidth - 8) left = Math.max(8, innerWidth - w - 8);
-  if (top + h > innerHeight - 8) top = Math.max(8, r.top - h - 4);
+  if (pop.id === "line-pop" || pop.id === "palette-pop") {
+    const above = r.top - 4, below = innerHeight - top;
+    const opensAbove = h > below - 8 && above > below;
+    const inset = opensAbove ? innerHeight - above : top;
+    pop.style.maxHeight = `min(34rem, calc(100dvh - ${inset + 8}px))`;
+    pop.style.bottom = opensAbove ? `${inset}px` : "auto";
+    pop.style.top = opensAbove ? "auto" : `${top}px`;
+  } else {
+    if (top + h > innerHeight - 8) top = Math.max(8, r.top - h - 4);
+    pop.style.top = `${top}px`;
+  }
   pop.style.left = `${left}px`;
-  pop.style.top = `${top}px`;
 }
 function styleCostLabel() {
-  const n = paletteBytes(strokeStyleOps());
+  let plan;
+  try { plan = planCardLineStyle(state.lineStyle); }
+  catch { return ""; }
+  const n = paletteBytes(plan.ops, strokeStyleOps({ sel: plan.sel }));
   return n ? `${n} B` : "";
 }
 function paintStrokeChips() {
-  const dash = $("dash-style");
-  if (!dash) return;
-  const pattern = state.dash || [];
-  const key = dashKey(pattern);
-  const name = key === "custom" ? "Custom" : (DASH_PRESETS.find(r => r[0] === key)?.[1] || "Solid");
-  dash.innerHTML = dashSwatch(pattern);
-  dash.setAttribute("aria-label", `Dash: ${name}`);
-  dash.title = `Dash: ${name}`;
-  const [start, end] = state.markers || [0, 0, 14];
-  const startName = MARKER_KINDS.find(r => r[0] === start)?.[1] || "None";
-  const endName = MARKER_KINDS.find(r => r[0] === end)?.[1] || "None";
-  $("marker-start").innerHTML = markerSwatch(start, false);
-  $("marker-start").setAttribute("aria-label", `Start: ${startName}`);
-  $("marker-start").title = `Start: ${startName}`;
-  $("marker-end").innerHTML = markerSwatch(end, true);
-  $("marker-end").setAttribute("aria-label", `End: ${endName}`);
-  $("marker-end").title = `End: ${endName}`;
+  linePicker?.refresh();
   const cost = $("stroke-cost");
   const label = styleCostLabel();
   cost.hidden = !label;
   cost.textContent = label;
-  if ($("dash-off")) $("dash-off").value = String(state.dashoff || 0);
   if ($("line-cap")) $("line-cap").value = String(state.lineCap || 0);
   if ($("line-join")) $("line-join").value = String(state.lineJoin || 0);
-  if ($("marker-size")) $("marker-size").value = String((state.markers && state.markers[2]) || 14);
   if ($("width") && !state.syncingStyle && $("width").value !== "" && document.activeElement !== $("width"))
     $("width").value = String(state.width || 1);
 }
-function commitStrokeChange() {
-  if (state.syncingStyle) return;
+// Rows whose only selectors are being replaced can be reused or removed in the same undo step.
+function replaceableLineRows() {
+  const replaced = new Set();
+  for (const id of state.selected) {
+    const hit = resolve(state.doc, id);
+    if (hit?.op?.[0] !== "PUSH") continue;
+    const [a, b] = span(hit.list, hit.index);
+    for (let i = a + 1; i < b - 1; i++) {
+      const op = hit.list[i];
+      if (op[0] === "LSTYLE" && lineStyleRow(op[1]) != null) replaced.add(op);
+    }
+  }
+  const rows = new Set([...replaced].map(op => lineStyleRow(op[1])));
+  if (rows.size) {
+    keepRowsUsedElsewhere(state.doc.canvas?.ops, replaced, rows);
+    for (const chunk of state.doc.chunks) keepRowsUsedElsewhere(chunk.ops, replaced, rows);
+    for (const slice of state.clipboard?.slices || []) keepRowsUsedElsewhere(slice, replaced, rows);
+  }
+  return rows;
+}
+
+function commitLineStyle(spec) {
+  if (!state.editing || !admitted) return false;
+  const header = paletteHost(state.doc);
+  const rows = replaceableLineRows();
+  let plan, retained, explicitSolid = false;
+  try {
+    // Plan against the header without rows that this edit can replace, so a full card can reuse them.
+    retained = rows.size ? header.ops.filter(op => op[0] !== "SSTYLE" || !rows.has(op[1])) : undefined;
+    const planFor = (explicit = false) => rows.size ? lineStylePlan({ canvas: { ops: retained } }, spec, explicit) : planCardLineStyle(spec, explicit);
+    plan = planFor();
+    if (plan.ops.length && !header) throw Error("This card has no header for a line style.");
+    // The encoder omits LSTYLE 0. Only an inherited selector needs an explicit solid row.
+    if (plan.sel == null) {
+      explicitSolid = state.selected.some(id => {
+        const hit = resolve(state.doc, id);
+        return hit?.op && styleBefore(hit.list, lineStyleStart(hit.list, hit.index)).LSTYLE != null;
+      });
+      if (explicitSolid) plan = planFor(true);
+    }
+    if (!plan.ops.length) rows.delete(lineStyleRow(plan.sel));
+    if (rows.size) {
+      retained = header.ops.filter(op => op[0] !== "SSTYLE" || !rows.has(op[1]));
+    }
+  } catch (error) { setStatus(error.message); return false; }
+  state.lineStyle = plan.sel == null ? null : spec;
+  state.dash = [];
+  state.markers = [0, 0, 14];
+  state.dashoff = 0;
   snapshotToolStyle();
   if (state.selected.length) {
-    const [s, e, sz] = state.markers || [0, 0, 14];
     snapshot();
-    applyStrokeStyle(state.selected, "DASH", state.dash || [], !(state.dash && state.dash.length), true);
-    applyStrokeStyle(state.selected, "MARKERS", [s, e, sz || 14], !(s || e), true);
-    applyStrokeStyle(state.selected, "CAPJOIN", capjoinValue(), !capjoinValue(), true);
-    applyStrokeStyle(state.selected, "DASHOFF", state.dashoff || 0, !state.dashoff || !(state.dash && state.dash.length), true);
+    if (rows.size) header.ops = retained;
+    commitPaletteOps(plan.ops);
+    applyStrokeStyle(state.selected, "LSTYLE", plan.sel, explicitSolid);
+    refresh("Edited.");
+  }
+  paintStrokeChips();
+  return true;
+}
+
+function commitStrokeChange() {
+  if (state.syncingStyle || !admitted || !state.editing) return;
+  snapshotToolStyle();
+  if (state.selected.length) {
+    snapshot();
+    applyStrokeStyle(state.selected, "CAPJOIN", capjoinValue());
     refresh("Edited.");
   }
   paintStrokeChips();
 }
-function openDashPop() {
-  closeStylePops();
-  const pop = document.createElement("div");
-  pop.id = "dash-pop";
-  pop.setAttribute("role", "listbox");
-  pop.setAttribute("aria-label", "Dash");
-  const current = dashKey(state.dash);
-  for (const [id, name, pattern] of DASH_PRESETS) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.setAttribute("role", "option");
-    btn.setAttribute("aria-pressed", String(id === current));
-    btn.innerHTML = `${dashSwatch(pattern)}<span>${name}</span>`;
-    btn.addEventListener("click", () => {
-      state.dash = pattern.slice();
-      if (!state.dash.length) state.dashoff = 0;
-      closeStylePops();
-      commitStrokeChange();
-    });
-    pop.append(btn);
-  }
-  const customBtn = document.createElement("button");
-  customBtn.type = "button";
-  customBtn.setAttribute("aria-pressed", String(current === "custom"));
-  customBtn.textContent = "Custom…";
-  pop.append(customBtn);
-  const row = document.createElement("div");
-  row.id = "dash-custom-row";
-  row.hidden = current !== "custom";
-  row.innerHTML = `<label for="dash-custom" title="Lengths in grid units">Custom</label><input id="dash-custom" type="text" value="${(state.dash || []).join(" ")}" title="Lengths in grid units, like 8 4 2 4">`;
-  pop.append(row);
-  customBtn.addEventListener("click", () => {
-    row.hidden = false;
-    $("dash-custom").focus();
-  });
-  row.querySelector("#dash-custom").addEventListener("change", ev => {
-    const list = parseDashList(ev.target.value);
-    if (!list.length) return;
-    state.dash = list;
-    closeStylePops();
-    commitStrokeChange();
-  });
-  placeStylePop(pop, $("dash-style"));
-  $("dash-style").setAttribute("aria-expanded", "true");
-}
-function openMarkerPop(which) {
-  closeStylePops();
-  const pop = document.createElement("div");
-  pop.id = "marker-pop";
-  pop.setAttribute("role", "listbox");
-  pop.setAttribute("aria-label", which === 0 ? "Start" : "End");
-  const current = (state.markers || [0, 0, 14])[which];
-  for (const [id, name] of MARKER_KINDS) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.setAttribute("role", "option");
-    btn.setAttribute("aria-pressed", String(id === current));
-    btn.innerHTML = `${markerSwatch(id, which === 1)}<span>${name}</span>`;
-    btn.addEventListener("click", () => {
-      const next = [...(state.markers || [0, 0, 14])];
-      next[which] = id;
-      next[2] = next[2] || 14;
-      state.markers = next;
-      closeStylePops();
-      commitStrokeChange();
-    });
-    pop.append(btn);
-  }
-  const anchor = which === 0 ? $("marker-start") : $("marker-end");
-  placeStylePop(pop, anchor);
-  anchor.setAttribute("aria-expanded", "true");
-}
-
 function snapshotToolStyle() {
   if (state.syncingStyle || state.savedDefaults || state.tool === "select" || state.tool === "eyedrop") return;
   state.toolStyle[state.tool] = {
-    width: state.width, dash: (state.dash || []).slice(), dashoff: state.dashoff,
+    width: state.width, lineStyle: state.lineStyle, dash: (state.dash || []).slice(), dashoff: state.dashoff,
     lineCap: state.lineCap, lineJoin: state.lineJoin, markers: [...(state.markers || [0, 0, 14])],
     textSize: state.textSize, textFont: state.textFont, textWidth: state.textWidth,
     textBold: state.textBold, textStyle: state.textStyle, textAlign: state.textAlign,
@@ -3176,6 +3139,7 @@ function restoreToolStyle(id) {
   const s = state.toolStyle[id];
   if (!s) return;
   state.width = s.width;
+  state.lineStyle = s.lineStyle ?? null;
   state.dash = (s.dash || []).slice();
   state.dashoff = s.dashoff || 0;
   state.lineCap = s.lineCap || 0;
@@ -3208,7 +3172,7 @@ function setMixed(el, mixed, value) {
 }
 // While something is selected the chips and options bar show (and edit) its
 // style; the drawing defaults are stashed and come back when it is deselected.
-const STYLE_KEYS = ["stroke", "fill", "width", "dash", "dashoff", "lineCap", "lineJoin", "markers", "textSize", "textFont",
+const STYLE_KEYS = ["stroke", "fill", "fillPfx", "width", "lineStyle", "dash", "dashoff", "lineCap", "lineJoin", "markers", "textSize", "textFont",
   "textWidth", "textBold", "textAlign", "textItalic", "textStyle", "iconScale", "iconAngle"];
 function captureStyle() {
   return Object.fromEntries(STYLE_KEYS.map(k => [k, Array.isArray(state[k]) ? state[k].slice() : state[k]]));
@@ -3218,10 +3182,10 @@ function applyStyleState(s) {
 }
 function clearMixed() {
   state.mixedPaint = null;
-  for (const id of ["width", "dash-off", "icon-scale", "icon-angle", "text-size", "text-width"]) { const el = $(id); if (el) el.placeholder = ""; }
+  for (const id of ["width", "icon-scale", "icon-angle", "text-size", "text-width"]) { const el = $(id); if (el) el.placeholder = ""; }
 }
 function restoreDrawDefaults() {
-  if (!state.savedDefaults) return;
+  if (!state.savedDefaults) { paintSwatches(); return; }
   applyStyleState(state.savedDefaults);
   state.savedDefaults = null;
   clearMixed();
@@ -3249,12 +3213,14 @@ function syncFromSelection() {
   const strokeOf = s => s.isText ? (s.TCOLOR ?? s.STROKE ?? 1) : (s.STROKE ?? 1);
   state.stroke = strokeOf(first);
   state.fill = first.FILL ?? 0;
+  state.fillPfx = first.pfx.get(state.fill - 1) ?? null;
   state.mixedPaint = {
     stroke: styles.some(s => strokeOf(s) !== strokeOf(first)),
     fill: styles.some(s => (s.FILL ?? 0) !== (first.FILL ?? 0)),
   };
   paintSwatches();
   state.width = first.WIDTH || 1;
+  state.lineStyle = first.LSTYLE == null ? null : specFromOps(paletteHost(state.doc)?.ops, first.LSTYLE);
   state.dash = (first.DASH || []).slice();
   state.dashoff = first.DASHOFF || 0;
   state.lineCap = (first.CAPJOIN || 0) & 3;
@@ -3271,7 +3237,6 @@ function syncFromSelection() {
   paintStrokeChips();
   syncTextOptions();
   setMixed($("width"), mixed("WIDTH"), first.WIDTH);
-  setMixed($("dash-off"), mixed("DASHOFF"), first.DASHOFF);
   const icons = styles.filter(s => s.iconScale != null);
   if (icons.length) {
     setMixed($("icon-scale"), icons.some(s => s.iconScale !== icons[0].iconScale), icons[0].iconScale);
@@ -3293,7 +3258,6 @@ function updateSelectActions() {
   hide("dist-set", n < 3);
   hide("opt-group", n < 2);
   hide("opt-ungroup", !canUngroup);
-  if ($("ends-pair")) $("ends-pair").hidden = !showEndsControls();
 }
 function alignSelection(edge) {
   if (state.selected.length < 2 || !admitted) return;
@@ -3366,21 +3330,15 @@ function openCharPop() {
   placeStylePop(pop, $("text-chars"));
 }
 function bindStrokeStyle() {
-  $("dash-style").addEventListener("click", ev => {
-    ev.stopPropagation();
-    $("dash-pop") ? closeStylePops() : openDashPop();
-  });
-  $("marker-start").addEventListener("click", ev => {
-    ev.stopPropagation();
-    $("marker-pop") ? closeStylePops() : openMarkerPop(0);
-  });
-  $("marker-end").addEventListener("click", ev => {
-    ev.stopPropagation();
-    $("marker-pop") ? closeStylePops() : openMarkerPop(1);
-  });
-  $("dash-off").addEventListener("change", () => {
-    state.dashoff = Math.max(0, Number($("dash-off").value) || 0);
-    commitStrokeChange();
+  let storage;
+  try { storage = window.localStorage; } catch { /* Private windows can disable storage. */ }
+  linePicker = mountLinePicker($("line-style"), {
+    api: state.api, getDoc: () => state.doc, storage, getStyle: () => state.lineStyle, getWidth: () => state.width,
+    commitStyle: commitLineStyle, commitWidth(value) {
+      $("width").value = value;
+      $("width").dispatchEvent(new Event("change"));
+    },
+    closePops: closeStylePops, placePop: placeStylePop,
   });
   $("line-cap").addEventListener("change", () => {
     state.lineCap = Number($("line-cap").value) || 0;
@@ -3390,13 +3348,8 @@ function bindStrokeStyle() {
     state.lineJoin = Number($("line-join").value) || 0;
     commitStrokeChange();
   });
-  $("marker-size").addEventListener("change", () => {
-    const sz = Math.max(1, Number($("marker-size").value) || 14);
-    state.markers = [state.markers[0] || 0, state.markers[1] || 0, sz];
-    commitStrokeChange();
-  });
   document.addEventListener("pointerdown", ev => {
-    if (!ev.target.closest("#dash-pop, #marker-pop, #char-pop, #dash-style, #marker-start, #marker-end, #text-chars")) closeStylePops();
+    if (!ev.target.closest("#line-pop, #line-style, #char-pop, #text-chars")) closeStylePops();
   }, true);
   paintStrokeChips();
   $("opt-dup")?.addEventListener("click", () => $("duplicate").click());
@@ -3484,10 +3437,16 @@ function lineOps(a,b,arrow,control=null) {
   return objectOps(a[0],a[1],0,[["STROKE",state.stroke],["FILL",0],["WIDTH",state.width],...strokeStyleOps(),...shaft]);
 }
 
+function fillOps(paint = state.fill) {
+  const ops = [["FILL", paint]];
+  if (state.fillPfx?.[1] === paint - 1) ops.push(state.fillPfx.slice());
+  return ops;
+}
+
 function boxOps(a, b, kind) {
   const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
   const w = Math.max(1, Math.abs(b[0] - a[0])), h = Math.max(1, Math.abs(b[1] - a[1]));
-  const inner = [["STROKE", state.stroke], ["FILL", state.fill], ["WIDTH", state.width], ...strokeStyleOps({markers:false})];
+  const inner = [["STROKE", state.stroke], ...fillOps(), ["WIDTH", state.width], ...strokeStyleOps({markers:false})];
   if (kind === "ellipse") inner.push(["ELLIPSE", [0, 0], Math.max(1, Math.trunc(w / 2)), Math.max(1, Math.trunc(h / 2))]);
   else inner.push(["RECT", [Math.trunc(-w / 2), Math.trunc(-h / 2)], w, h]);
   return objectOps(x + w / 2, y + h / 2, 0, inner);
@@ -3521,7 +3480,7 @@ function fieldOps(a, b) {
   const label = $("label").value.trim() || "Call sign";
   const tsize = Math.max(8, Math.min(16, Math.round(h * 0.45)));
   return objectOps(x, y, 0, [
-    ["STROKE", state.stroke || 1], ["FILL", state.fill || 0], ["WIDTH", 1], ["RECT", [0, 0], w, h],
+    ["STROKE", state.stroke || 1], ...fillOps(), ["WIDTH", 1], ["RECT", [0, 0], w, h],
     ["TSIZE", tsize], ["TCOLOR", state.stroke || 1], ["TALIGN", 0], ["TEXT", [0, -4], label],
   ]);
 }
@@ -3536,7 +3495,7 @@ function tableOps(a, b) {
   const tsize = Math.max(8, Math.min(40, Math.round(data[2] * 0.55)));
   const fill = state.fill === 0 || state.fill == null ? 4 : state.fill;
   return objectOps(x, y, 0, [
-    ["STROKE", state.stroke || 1], ["FILL", fill], ["WIDTH", Math.max(1, state.width || 1)],
+    ["STROKE", state.stroke || 1], ...fillOps(fill), ["WIDTH", Math.max(1, state.width || 1)],
     ["TSIZE", tsize], ["TCOLOR", 1], ["TABLE", [0, 0], data],
   ]);
 }
@@ -3562,8 +3521,8 @@ function placeClick(p) {
   }
   if (state.tool === "icon") {
     finishDraw(objectOps(p[0], p[1], Math.round((state.iconAngle || 0) / 360 * 1024), [
-      ["WIDTH", state.width], ["STROKE", state.stroke], ["FILL", state.fill],
-      ["USE", state.icon, [0, 0], state.iconScale || 16],
+      ["WIDTH", state.width], ["STROKE", state.stroke], ...fillOps(),
+      ...lineStyleOps(), ["USE", state.icon, [0, 0], state.iconScale || 16],
     ]));
     return;
   }
@@ -3626,7 +3585,7 @@ function placeArc(pts, pie = false) {
   const u = (a) => Math.round(a / (Math.PI * 2) * 1024);
   finishDraw(objectOps(c[0], c[1], 0, [
     // A pie is a filled wedge: use the fill colour, or the stroke colour when there is no fill.
-    ["STROKE", state.stroke], ["FILL", pie ? (state.fill || state.stroke || 1) : 0], ["WIDTH", state.width], ...strokeStyleOps({ markers: !pie }),
+    ["STROKE", state.stroke], ...fillOps(pie ? (state.fill || state.stroke || 1) : 0), ["WIDTH", state.width], ...strokeStyleOps({ markers: !pie }),
     [pie ? "PIE" : "ARC", [0, 0], Math.round(r), u(ang(s)), Math.max(1, u(sweep))],
   ]));
 }
@@ -3648,7 +3607,7 @@ function finishPoly() {
       if (!label) { setStatus("Type the text first."); return; }
       finishDraw(objectOps(cx, cy, 0, [["TSIZE", state.textSize], ["TCOLOR", state.stroke || 1], ["FONT", state.textFont || 0], ...path, ["TEXTPATH", 1, 0, label]]));
     } else {
-      finishDraw(objectOps(cx, cy, 0, [["STROKE", state.stroke], ["FILL", closed ? state.fill : 0], ["WIDTH", state.width], ...strokeStyleOps(),
+      finishDraw(objectOps(cx, cy, 0, [["STROKE", state.stroke], ...fillOps(closed ? state.fill : 0), ["WIDTH", state.width], ...strokeStyleOps(),
         ...path, ["P_END", closed ? 3 : 2]]));
     }
     return;
@@ -3695,7 +3654,7 @@ function finishPoly() {
     return;
   }
   finishDraw(objectOps(cx, cy, 0, [
-    ["STROKE", state.stroke], ["FILL", 0], ["WIDTH", state.width], ...strokeStyleOps(),
+    ["STROKE", state.stroke], ...fillOps(state.closePoly ? state.fill : 0), ["WIDTH", state.width], ...strokeStyleOps(),
     [state.closePoly ? "POLYGON" : "POLYLINE", local],
   ]));
 }
@@ -4525,8 +4484,9 @@ function chooseTool(id) {
   snapshotToolStyle();
   if (id !== "select" && id !== "eyedrop") restoreToolStyle(id);
   if (id === "text" && !state.toolStyle.text) state.stroke = 1;
+  if (id === "arrow" && !state.toolStyle.arrow && !state.lineStyle && !(state.markers[0] || state.markers[1]))
+    state.markers = [0, 1, state.markers[2] || 14];
   if (showing && state.selected.length) state.savedDefaults = captureStyle();
-  if (id === "arrow" && !(state.markers[0] || state.markers[1])) state.markers = [0, 1, state.markers[2] || 14];
   state.tool = id;
   state.points = [];
   state.penOut = [];
@@ -4669,17 +4629,20 @@ function markTool() {
   updateSelectActions();
   state.cycle = null;
   updateGuide();
-  document.querySelectorAll("#tools [data-tool]").forEach((button) => {
-    button.setAttribute("aria-pressed", button.dataset.tool === state.tool ? "true" : "false");
+  const subtype = state.tool === "rect" && state.rectCorner > 0 ? "rounded-rect" : state.tool;
+  document.querySelectorAll("#tools [data-tool], #fill-section [data-tool]").forEach((button) => {
+    const selected = button.dataset.tool === subtype;
+    button.setAttribute("aria-pressed", String(selected));
+    if (button.getAttribute("role") === "menuitemradio") button.setAttribute("aria-checked", String(selected));
   });
   for (const box of document.querySelectorAll("#tools .tool-group")) {
-    if (box.querySelector(`[data-tool="${state.tool}"]`)) box.dataset.current = state.tool;
+    if (box.querySelector(`[data-tool="${subtype}"]`)) box.dataset.current = subtype;
     const row = TOOLS.find(r => r[0] === box.dataset.current);
     const face = box.querySelector(".tool-face");
     face.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${row[5]}"/></svg>`;
     face.title = `${face.dataset.title}: ${row[4]}${row[3] ? ` (${row[3]})` : ""}. Right-click or the corner triangle for more.`;
     face.setAttribute("aria-label", `${face.dataset.title}: ${row[1]}`);
-    face.setAttribute("aria-pressed", String(box.dataset.current === state.tool));
+    face.setAttribute("aria-pressed", String(box.dataset.current === subtype));
   }
 }
 function openFlyout(box) {
@@ -4699,23 +4662,6 @@ function openFlyout(box) {
 function closeFlyouts() {
   for (const fly of document.querySelectorAll("#tools .flyout")) fly.hidden = true;
   for (const t of document.querySelectorAll("#tools .flyout-toggle")) t.setAttribute("aria-expanded", "false");
-}
-
-function swatches(host, get, set, allowNone) {
-  host.innerHTML = "";
-  const paint = (n, label, color) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "swatch";
-    button.title = label;
-    button.textContent = color ? "" : "∅";
-    if (color) button.style.background = color;
-    button.setAttribute("aria-pressed", get() === n ? "true" : "false");
-    button.addEventListener("click", () => { set(n); swatches(host, get, set, allowNone); });
-    host.append(button);
-  };
-  if (allowNone) paint(0, "No fill", "");
-  PALETTE.forEach((color, i) => paint(i + 1, `Colour ${i + 1} · ${PALETTE_NAMES[i]}`, color));
 }
 
 function cancelPoints() {
@@ -4750,6 +4696,7 @@ function buildTools() {
   const toolButton = ([id, label, , key, name, path], inFlyout) => {
     const button = document.createElement("button");
     button.type = "button";
+    button.id = "tool-" + id;
     button.dataset.tool = id;
     button.dataset.shortcut = key;
     button.setAttribute("aria-keyshortcuts", key);
@@ -4757,9 +4704,22 @@ function buildTools() {
     button.setAttribute("aria-label", name);
     if (inFlyout) button.setAttribute("role", "menuitemradio");
     button.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${path}"/></svg><span class="tool-label">${inFlyout ? name : label}</span>${inFlyout ? `<kbd>${key}</kbd>` : ""}`;
-    button.addEventListener("click", () => { closeFlyouts(); chooseTool(id); });
+    button.addEventListener("click", () => {
+      closeFlyouts();
+      if (id === "rect" || id === "rounded-rect") {
+        state.rectCorner = id === "rect" ? 0 : 8;
+        chooseTool("rect");
+        $("rect-corner").value = state.rectCorner;
+      } else chooseTool(id);
+    });
     return button;
   };
+  for (const id of ["fill", "eyedrop"]) {
+    const button = toolButton(TOOLS.find(row => row[0] === id), false);
+    button.setAttribute("role", "menuitemradio");
+    button.className = "icon-btn";
+    $("fill-section").append(button);
+  }
   for (const [key, title, ids] of TOOL_GROUPS) {
     const rows = ids.map(id => TOOLS.find(row => row[0] === id));
     if (rows.length === 1) { const b = toolButton(rows[0], false); b.dataset.groupStart = key; host.append(b); continue; }
@@ -4790,7 +4750,7 @@ function buildTools() {
     fly.append(Object.assign(document.createElement("p"), { className: "flyout-title", textContent: title }));
     for (const row of rows) fly.append(toolButton(row, true));
     const open = () => openFlyout(box);
-    face.addEventListener("click", () => { closeFlyouts(); chooseTool(box.dataset.current); });
+    face.addEventListener("click", () => { closeFlyouts(); chooseTool(box.dataset.current === "rounded-rect" ? "rect" : box.dataset.current); });
     face.addEventListener("contextmenu", ev => { ev.preventDefault(); open(); });
     let press;
     face.addEventListener("pointerdown", () => { press = setTimeout(open, 450); });
@@ -4814,7 +4774,6 @@ function buildTools() {
   paintSwatches();
   $("stroke-chip").onclick = () => { state.colorTarget = "stroke"; $("stroke-chip").classList.add("active-chip"); $("fill-chip").classList.remove("active-chip"); togglePalette("stroke"); };
   $("fill-chip").onclick = () => { state.colorTarget = "fill"; $("fill-chip").classList.add("active-chip"); $("stroke-chip").classList.remove("active-chip"); togglePalette("fill"); };
-  $("swap-colors").onclick = swapColors;
   const fontHost = $("font-tool");
   if (fontHost) {
     // The picker sets the same typeface the Text options use for new text.
@@ -4835,12 +4794,21 @@ function paintSwatches() {
     const span = $(id).firstElementChild;
     const paint = resolvePaint(state.doc || { chunks: [] }, n);
     span.style.background = paint.css;
+    if (id === "fill-chip" && paint.texture && state.api) {
+      try {
+        const image = textureImage(state.api, paint.texture);
+        span.style.backgroundImage = `url("${image}")`;
+        span.style.backgroundSize = "cover";
+      } catch { /* Keep the average colour if the renderer cannot preview this texture. */ }
+    }
+    span.classList.toggle("translucent", paint.a < 255 || !!paint.gradient);
     span.classList.toggle("none", !!paint.none);
     const base = $(id).getAttribute("aria-label") || $(id).title.replace(/ ·.*$/, "");
     $(id).title = paint.none ? `${base} · None` : `${base} · ${paint.title || PALETTE_NAMES[n - 1] || paint.hex || "Colour"}`;
   };
   chip("stroke-chip", state.stroke);
   chip("fill-chip", state.fill);
+  $("palette-pop")?.refreshPanel?.();
   for (const [id, key] of [["stroke-chip", "stroke"], ["fill-chip", "fill"]]) {
     const mixed = !!(state.selected.length && state.mixedPaint?.[key]);
     $(id).classList.toggle("mixed", mixed);
@@ -4849,40 +4817,116 @@ function paintSwatches() {
 }
 function setColour(which, n, already = false) {
   state[which] = n;
+  if (which === "fill") state.fillPfx = null;
   if (state.mixedPaint) state.mixedPaint[which] = false;
   if (n) state.recentColors = [n, ...(state.recentColors || []).filter(c => c !== n)].slice(0, 8);
   paintSwatches();
   if (state.editing && admitted && state.selected.length && state.tool !== "fill") {
     applyPaint(state.selected, which === "stroke" ? "STROKE" : "FILL", n, already);
   } else if (already) refresh("Edited.");
-  $("palette-pop")?.remove();
 }
-function paletteBytes(ops) {
-  if (!ops.length) return 0;
+function paletteBytes(ops, drawing = []) {
+  if (!ops.length && !drawing.length) return 0;
   try {
     const pack = doc => state.api.encode(JSON.stringify(doc)).length;
     const next = clone(state.doc);
     const h = paletteHost(next);
     (h.ops ||= []).push(...ops);
+    if (drawing.length) appendOps(next, drawing, state.page);
     return pack(next) - pack(state.doc);
   } catch {
-    return ops.reduce((n, op) => n + (op[0] === "COLORA" ? 6 : op[0] === "COLOR" ? 5 : 8), 0);
+    return [...ops, ...drawing].reduce((n, op) => n + (op[0] === "COLORA" ? 6 : op[0] === "COLOR" ? 5 : 8), 0);
   }
 }
 const paletteHost = doc => doc?.canvas || doc?.chunks?.find(c => c.type === "H");
-function commitPaletteOps(ops, which, paint) {
+function commitPaletteOps(ops) {
+  if (ops.length) (paletteHost(state.doc).ops ||= []).push(...ops);
+}
+function commitColourOps(ops, which, paint) {
   if (!state.doc || !admitted) return;
+  if (ops.length && !paletteHost(state.doc)) { setStatus("This card has no header to hold a colour."); return; }
   snapshot();
-  if (ops.length) {
-    const h = paletteHost(state.doc);
-    if (!h) { setStatus("This card has no header to hold a colour."); return; }
-    (h.ops ||= []).push(...ops);
-  }
+  commitPaletteOps(ops);
   setColour(which, which === "stroke" ? paint || 1 : paint, true);
+}
+function gradientBounds() {
+  return (state.selected.length && boxes(state.doc).get(state.selected[0])) || pageSize(state.doc);
+}
+function gradientPickerStyle() {
+  const slots = definedSlots(state.doc);
+  const entry = slots.get(state.fill - 1);
+  const seed = entry?.a != null ? entry : parseHex("#1d4ed8");
+  const defaults = [{ ...seed, offset: 0, none: seed.a === 0 }, { ...parseHex("#ffffff"), offset: 255 }];
+  if (!["LINGRAD", "RADGRAD", "CONIC"].includes(entry?.kind)) {
+    return { kind: "LINGRAD", ...gradientGeometry("LINGRAD", 90, gradientBounds()), stops: defaults, slots };
+  }
+  // Keep intermediate stops from received gradients, including their original paint references.
+  const stops = entry.stops.map(([offset, ref], i) => {
+    if (i > 0 && i < entry.stops.length - 1) return [offset, ref];
+    const p = slots.get(ref - 1);
+    return { ...(p?.a != null ? p : parseHex("#888888")), offset, none: p?.kind === "COLORA" && p.a === 0 };
+  });
+  if (stops.length === 1) stops.push({ ...stops[0], offset: 255 });
+  return { ...entry, stops: stops.length ? stops : defaults, slots };
+}
+function commitGradient(style) {
+  const plan = planPaints(state.doc);
+  let paint;
+  try { paint = plan.gradient(style.kind, style, style.stops); }
+  catch (err) { setStatus(err.message); return; }
+  if (paint !== state.fill || state.mixedPaint?.fill || state.fillPfx || plan.ops().length) {
+    commitColourOps(plan.ops(), "fill", paint);
+  }
+}
+function resetCardTexture() {
+  const defaults = state.savedDefaults ?? state;
+  if (defaults.fill > 16 && pickerSpec(definedSlots(state.doc), defaults.fill)) {
+    defaults.fill = 0;
+    defaults.fillPfx = null;
+  }
+}
+
+function texturePickerStyle() {
+  const slots = definedSlots(state.doc);
+  return {
+    spec: pickerSpec(slots, state.fill), transform: transformFromPfx(state.fillPfx),
+    colours: { stroke: pickerColour(slots, state.stroke, 1), fill: pickerColour(slots, state.fill, 2) },
+  };
+}
+
+async function commitTexture(spec) {
+  if (!state.editing || !admitted) return false;
+  let plan;
+  try { plan = texturePlan(state.doc, spec); }
+  catch (err) { setStatus(err.message); return false; }
+  if (plan.ops.length && !paletteHost(state.doc)) { setStatus("This card has no header to hold a colour."); return false; }
+  if (plan.ops.length || state.selected.length) snapshot();
+  commitPaletteOps(plan.ops);
+  state.fill = plan.slot + 1;
+  state.fillPfx = plan.pfx;
+  const saved = state.selected.length ? await applyPaint(state.selected, "FILL", state.fill, true)
+    : !plan.ops.length || await refresh("Edited.");
+  if (!saved) { syncFromSelection(); return false; }
+  paintSwatches();
+  return true;
+}
+
+function editedPfx(paint, pfx, key, value) {
+  const transform = transformFromPfx(pfx);
+  if (key === "scalePct") delete transform.scaleYPct;
+  return pfxFor(paint - 1, { ...transform, [key]: value });
+}
+
+function commitTextureTransform(key, value) {
+  if (!state.editing || !admitted || !state.fill) return false;
+  if (state.selected.length) return applyPaint(state.selected, "FILL", state.fill, false, true, { key, value });
+  state.fillPfx = editedPfx(state.fill, state.fillPfx, key, value);
+  return true;
 }
 function swapColors() {
   const [stroke, fill] = [state.fill || 1, state.stroke];
   [state.stroke, state.fill] = [stroke, fill];
+  state.fillPfx = null;
   if (state.mixedPaint) state.mixedPaint = { stroke: false, fill: false };
   paintSwatches();
   if (state.editing && admitted && state.selected.length) {
@@ -4894,89 +4938,194 @@ function togglePalette(which) {
   const open = $("palette-pop");
   open?.remove();
   if (open?.dataset.which === which) return;
-  const pop = document.createElement("div");
-  pop.id = "palette-pop";
+  closeStylePops();
+  const chip = $(which + "-chip");
+  const pop = Object.assign(document.createElement("div"), { id: "palette-pop" });
   pop.dataset.which = which;
   pop.setAttribute("role", "dialog");
-  pop.setAttribute("aria-label", which === "stroke" ? "Stroke colour" : "Fill colour");
-  const label = text => Object.assign(document.createElement("p"), { className: "pop-label", textContent: text });
-  const choose = n => setColour(which, which === "stroke" ? n || 1 : n);
-  const swatchBtn = (title, css, onClick, extra = "") => {
-    const b = Object.assign(document.createElement("button"), { type: "button", className: "swatch" + extra, title });
-    if (css) b.style.background = css;
-    b.onclick = onClick;
-    return b;
+  pop.setAttribute("aria-label", chip.getAttribute("aria-label"));
+  const placePop = () => placeStylePop(pop, chip);
+  function close() { pop.remove(); chip.focus(); }
+  pop.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }
+  });
+  const panel = Object.assign(document.createElement("div"), { id: "palette-panel" });
+  pop.append(panel);
+  if (which === "stroke") {
+    showSolidPanel(panel, which, placePop, close);
+    placePop();
+    panel.querySelector("[aria-pressed=true]")?.focus({ preventScroll: true });
+    return;
+  }
+
+  const tabs = Object.assign(document.createElement("div"), { id: "fill-tabs" });
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-label", "Fill");
+  pop.prepend(tabs);
+  panel.setAttribute("role", "tabpanel");
+  function selectTab(tab, apply = false) {
+    for (const button of tabs.children) {
+      const selected = button === tab;
+      button.setAttribute("aria-selected", String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    }
+    panel.setAttribute("aria-labelledby", tab.id);
+    panel.replaceChildren();
+    pop.refreshPanel = null;
+    switch (tab.textContent) {
+      case "None": {
+        if (apply && (state.fill || state.mixedPaint?.fill)) setColour("fill", 0);
+        const none = Object.assign(document.createElement("button"), {
+          id: "fill-none-swatch", type: "button", className: "swatch none-swatch", title: "No fill", textContent: "∅",
+        });
+        none.setAttribute("aria-label", "No fill");
+        none.setAttribute("aria-pressed", String(!state.fill));
+        none.onclick = () => {
+          if (state.fill || state.mixedPaint?.fill) setColour("fill", 0);
+          close();
+        };
+        panel.append(none);
+        break;
+      }
+      case "Solid":
+        pop.refreshPanel = showSolidPanel(panel, which, placePop, close);
+        break;
+      case "Gradient":
+        pop.refreshPanel = mountGradientPicker(panel, {
+          getStyle: gradientPickerStyle, getBounds: gradientBounds, commitStyle: commitGradient,
+        });
+        break;
+      case "Texture": {
+        let storage;
+        try { storage = window.localStorage; } catch { /* Storage may be unavailable. */ }
+        pop.refreshPanel = mountTexturePicker(panel, {
+          api: state.api, storage, getStyle: texturePickerStyle,
+          commitStyle: commitTexture, commitTransform: commitTextureTransform, placePop, close,
+        });
+        break;
+      }
+    }
+    placePop();
+    tab.focus({ preventScroll: true });
+  }
+  for (const name of ["None", "Solid", "Gradient", "Texture"]) {
+    const tab = Object.assign(document.createElement("button"), { type: "button", id: "fill-tab-" + name.toLowerCase(), textContent: name });
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", panel.id);
+    tab.onclick = () => selectTab(tab, true);
+    tabs.append(tab);
+  }
+  tabs.onkeydown = event => {
+    const buttons = [...tabs.children], i = buttons.indexOf(event.target);
+    const count = buttons.length;
+    const next = { ArrowRight: (i + 1) % count, ArrowLeft: (i + count - 1) % count, Home: 0, End: count - 1 }[event.key];
+    if (next == null) return;
+    event.preventDefault();
+    selectTab(buttons[next], true);
   };
-  if (which === "fill") {
-    pop.append(label("None"));
-    const none = swatchBtn("No fill", "", () => choose(0), " none-swatch");
-    none.textContent = "∅";
-    none.setAttribute("aria-pressed", String(!state.fill));
-    const row = document.createElement("div");
-    row.className = "swatches recent-row";
-    row.append(none);
-    pop.append(row);
+  const paint = resolvePaint(state.doc, state.fill);
+  const name = paint.none ? "none" : paint.gradient ? "gradient" : paint.texture || paint.patterned ? "texture" : "solid";
+  selectTab(tabs.querySelector("#fill-tab-" + name));
+}
+
+function showSolidPanel(host, which, placePop, close) {
+  const slots = definedSlots(state.doc);
+  const colours = Object.assign(document.createElement("div"), { className: "solid-colours" });
+  host.append(colours);
+  function row(label, className) {
+    const grid = Object.assign(document.createElement("div"), { className: "swatches " + className });
+    colours.append(Object.assign(document.createElement("p"), { className: "pop-label", textContent: label }), grid);
+    return grid;
   }
-  const recent = (state.recentColors || []).filter(Boolean);
-  {
-    // Always present (even empty) so the popup never jumps when a colour is first used.
-    pop.append(label("Recent"));
-    const row = document.createElement("div");
-    row.className = "swatches recent-row recent-fixed";
-    for (const n of recent) {
-      const paint = resolvePaint(state.doc, n);
-      row.append(swatchBtn(paint.title || `Recent · ${PALETTE_NAMES[n - 1] || n}`, paint.css, () => choose(n)));
+  function swatch(parent, group, ref, title, css, choose) {
+    const button = Object.assign(document.createElement("button"), { type: "button", className: "swatch", title, id: `palette-${group}-${ref}` });
+    button.dataset.paintRef = ref;
+    button.style.background = css;
+    button.setAttribute("aria-pressed", String(state[which] === ref));
+    button.onclick = () => { choose(); close(); };
+    parent.append(button);
+  }
+  function applySolid(r, g, b, alpha) {
+    const plan = planPaints(state.doc);
+    let ref;
+    try { ref = plan.solid(r, g, b, alpha); }
+    catch (err) { setStatus(err.message); return; }
+    if (plan.ops().length) commitColourOps(plan.ops(), which, ref);
+    else setColour(which, ref);
+  }
+
+  const recent = row("Recent", "recent-row recent-fixed");
+  const documentRow = row("Document colours", "recent-row");
+  function renderColours(slots) {
+    recent.replaceChildren();
+    for (const ref of state.recentColors || []) {
+      const paint = resolvePaint(state.doc, ref, slots);
+      if (paint.hex) swatch(recent, "recent", ref, paint.title || `Recent · ${PALETTE_NAMES[ref - 1]}`, paint.css, () => setColour(which, ref));
     }
-    pop.append(row);
-  }
-  const solids = documentSolids(state.doc);
-  const grads = documentGradients(state.doc);
-  if (solids.length || grads.length) {
-    pop.append(label("Document colours"));
-    const row = document.createElement("div");
-    row.className = "swatches recent-row";
+    documentRow.replaceChildren();
+    const solids = documentSolids(state.doc, slots);
+    documentRow.hidden = documentRow.previousElementSibling.hidden = !solids.length;
     for (const p of solids) {
-      row.append(swatchBtn(`${cssOf(p.r, p.g, p.b, 255)}${p.a < 255 ? ` / ${p.a}` : ""} · slot ${p.slot}`, p.css, () => choose(p.slot + 1)));
+      const ref = p.slot + 1;
+      swatch(documentRow, "document", ref, resolvePaint(state.doc, ref, slots).title, p.css, () => setColour(which, ref));
     }
-    for (const g of grads) {
-      const paint = resolvePaint(state.doc, g.slot + 1);
-      row.append(swatchBtn(paint.title, paint.css, () => choose(g.slot + 1), " grad"));
-    }
-    pop.append(row);
   }
-  pop.append(label("Palette (SCRIBE V1)"));
-  const grid = document.createElement("div");
-  grid.className = "swatches";
-  pop.append(grid);
-  swatches(grid, () => state[which], choose, false);
-  const actions = document.createElement("div");
-  actions.className = "pop-actions";
-  const customBtn = Object.assign(document.createElement("button"), { type: "button", textContent: "Custom…" });
-  const gradBtn = Object.assign(document.createElement("button"), { type: "button", textContent: "Gradient…" });
-  actions.append(customBtn, gradBtn);
-  pop.append(actions);
-  const panels = document.createElement("div");
-  pop.append(panels);
-  function placePop() {
-    const r = $(which + "-chip").getBoundingClientRect(), f = pop.getBoundingClientRect();
-    const narrowBar = r.bottom > innerHeight - 80;
-    pop.style.position = "fixed";
-    pop.style.left = `${Math.max(4, Math.min(narrowBar ? r.left : r.right + 6, innerWidth - f.width - 4))}px`;
-    pop.style.top = `${Math.max(4, narrowBar ? r.top - f.height - 6 : Math.min(r.top, innerHeight - f.height - 4))}px`;
-    pop.style.bottom = "auto";
+  renderColours(slots);
+  const grid = row("Palette", "standard-swatches");
+  PALETTE_NAMES.forEach((name, i) => {
+    const p = slots.get(i);
+    const rgb = p?.a == null ? STANDARD_RGB[i] : [p.r, p.g, p.b];
+    swatch(grid, "standard", i + 1, `Colour ${i + 1} · ${name}`, cssOf(...rgb, p?.a), () => {
+      const alpha = which === "fill" ? resolvePaint(state.doc, state.fill).a : undefined;
+      if (p?.a == null || (alpha != null && alpha < 255 && alpha !== p.a)) applySolid(...rgb, alpha ?? 255);
+      else setColour(which, i + 1);
+    });
+  });
+  const custom = Object.assign(document.createElement("button"), { type: "button", id: "palette-custom", textContent: "Custom…" });
+  const editor = document.createElement("div");
+  host.append(custom, editor);
+  custom.onclick = () => {
+    if (which === "fill") host.replaceChildren(editor);
+    showCustomPanel(editor, which, placePop, close);
+  };
+  if (which !== "fill") return;
+
+  const label = Object.assign(document.createElement("label"), { htmlFor: "fill-solid-opacity", className: "texture-slider" });
+  const input = Object.assign(document.createElement("input"), { id: label.htmlFor, type: "range", min: 0, max: 100 });
+  const output = document.createElement("output");
+  output.htmlFor = input.id;
+  label.append("Opacity", input, output);
+  host.insertBefore(label, editor);
+  input.oninput = () => { output.value = input.value + "%"; };
+  input.onchange = () => {
+    const paint = resolvePaint(state.doc, state.fill);
+    if (!paint.hex) return;
+    const { r, g, b } = parseHex(paint.hex);
+    applySolid(r, g, b, Math.round(Number(input.value) * 255 / 100));
+    renderColours(definedSlots(state.doc));
+    sync();
+    placePop();
+  };
+  function sync() {
+    const paint = resolvePaint(state.doc, state.fill);
+    input.disabled = !paint.hex;
+    input.value = Math.round((paint.a ?? 255) * 100 / 255);
+    output.value = input.value + "%";
+    for (const b of host.querySelectorAll(".swatch")) b.setAttribute("aria-pressed", String(Number(b.dataset.paintRef) === state.fill));
   }
-  customBtn.onclick = () => showCustomPanel(pop, panels, which, placePop);
-  gradBtn.onclick = () => showGradientPanel(pop, panels, which, placePop);
-  document.body.append(pop);
-  placePop();
-  grid.querySelector("button[aria-pressed=true]")?.focus();
+  sync();
+  return sync;
 }
 function rgbaFromInputs(hexBox, alphaBox) {
   const parsed = parseHex(hexBox.value) || parseHex("#000000");
   parsed.a = Number(alphaBox.value);
   return parsed;
 }
-function showCustomPanel(pop, host, which, placePop) {
+function showCustomPanel(host, which, placePop, close) {
   host.replaceChildren();
   const current = resolvePaint(state.doc || { chunks: [] }, state[which]);
   const seed = parseHex(current.hex || "#336699") || { r: 51, g: 102, b: 153, a: 255 };
@@ -5021,89 +5170,43 @@ function showCustomPanel(pop, host, which, placePop) {
     const { r, g, b, a } = rgbaFromInputs(hex, alpha);
     const plan = planPaints(state.doc);
     const paint = plan.solid(r, g, b, a);
-    commitPaletteOps(plan.ops(), which, paint);
+    commitColourOps(plan.ops(), which, paint);
+    close();
   };
   sync();
   hex.focus();
   hex.select();
   placePop();
 }
-function showGradientPanel(pop, host, which, placePop) {
-  host.replaceChildren();
-  const box = state.selected[0] && boxes(state.doc).get(state.selected[0]);
-  const { w, h } = pageSize(state.doc);
-  const x = box ? box.x : 0, y = box ? box.y : 0, bw = box ? box.w : w, bh = box ? box.h : h;
-  const panel = document.createElement("div");
-  panel.className = "grad-panel";
-  panel.innerHTML = `<p class="pop-label">Gradient</p>
-    <div class="custom-row" role="group" aria-label="Gradient kind">
-      <label><input type="radio" name="grad-kind" value="LINGRAD" checked> Linear</label>
-      <label><input type="radio" name="grad-kind" value="RADGRAD"> Radial</label>
-    </div>
-    <div id="grad-stops"></div>
-    <button type="button" id="grad-add">Add a stop</button>
-    <p id="grad-cost" class="cost-note"></p>
-    <button type="button" id="grad-use" class="primary">Use gradient</button>`;
-  host.append(panel);
-  const stops = [
-    { offset: 0, r: 0, g: 0, b: 0, a: 255 },
-    { offset: 255, r: 255, g: 255, b: 255, a: 255 },
-  ];
-  const list = panel.querySelector("#grad-stops");
-  const cost = panel.querySelector("#grad-cost");
-  const kind = () => panel.querySelector("[name=grad-kind]:checked").value;
-  function plan() {
-    const p = planPaints(state.doc);
-    const geometry = kind() === "RADGRAD"
-      ? { cx: Math.round(x + bw / 2), cy: Math.round(y + bh / 2), r: Math.max(4, Math.round(Math.min(bw, bh) / 2)) }
-      : { x1: Math.round(x), y1: Math.round(y + bh / 2), x2: Math.round(x + bw), y2: Math.round(y + bh / 2) };
-    const paint = p.gradient(kind(), geometry, stops);
-    return { paint, ops: p.ops() };
-  }
-  function renderStops() {
-    list.replaceChildren();
-    stops.forEach((st, i) => {
-      const row = document.createElement("div");
-      row.className = "custom-row";
-      row.innerHTML = `<input type="color" aria-label="Stop ${i + 1} colour" value="${cssOf(st.r, st.g, st.b)}">
-        <input type="range" min="0" max="255" value="${st.offset}" aria-label="Stop ${i + 1} offset">
-        <span>${Math.round(st.offset / 255 * 100)}%</span>
-        ${stops.length > 2 ? `<button type="button" data-del="${i}" aria-label="Remove stop">×</button>` : ""}`;
-      const [c, o, cap] = row.querySelectorAll("input, span");
-      c.oninput = () => { const p = parseHex(c.value); if (p) { st.r = p.r; st.g = p.g; st.b = p.b; estimate(); } };
-      o.oninput = () => { st.offset = Number(o.value); cap.textContent = `${Math.round(st.offset / 255 * 100)}%`; estimate(); };
-      row.querySelector("[data-del]")?.addEventListener("click", () => { stops.splice(i, 1); renderStops(); });
-      list.append(row);
-    });
-    estimate();
-  }
-  function estimate() {
-    const { ops } = plan();
-    const bytes = paletteBytes(ops);
-    cost.textContent = `${bytes} B`;
-  }
-  panel.querySelector("#grad-add").onclick = () => {
-    if (stops.length >= 8) return;
-    stops.splice(stops.length - 1, 0, { offset: 128, r: 128, g: 128, b: 128, a: 255 });
-    renderStops();
-  };
-  panel.querySelectorAll("[name=grad-kind]").forEach(r => r.onchange = estimate);
-  panel.querySelector("#grad-use").onclick = () => {
-    const { paint, ops } = plan();
-    commitPaletteOps(ops, which, paint);
-  };
-  renderStops();
-  placePop();
-}
 // Set STROKE or FILL (and text colour with stroke) on each selected object.
-function applyPaint(ids, key, value, already = false, refreshView = true) {
+function applyPaint(ids, key, value, already = false, refreshView = true, transformEdit = null) {
   if (!admitted || !state.editing) return;
   if (!already) snapshot();
   let changed = 0;
+  const grouped = new Map();
+  const slots = transformEdit && definedSlots(state.doc);
   editAndRemap(() => {
     const hits = ids.map(id => resolve(state.doc, id)).filter(hit => hit?.op)
       .sort((a, b) => b.index - a.index);
     for (const hit of hits) {
+      if (key === "FILL") {
+        const [a, b] = span(hit.list, hit.index);
+        const style = styleBefore(hit.list, b - 1);
+        const paint = transformEdit ? style.FILL : value;
+        if (transformEdit && !pickerSpec(slots, paint)) continue;
+        const pfx = transformEdit ? editedTransformPfx(paint, style.pfx.get(paint - 1), transformEdit.key, transformEdit.value,
+          styleBefore(hit.list, a).pfx.get(paint - 1)) : state.fillPfx;
+        if (hit.op[0] === "PUSH") {
+          writeGroupFill(hit.list, a, b, style, paint, pfx, !!transformEdit);
+        } else if (pfx) {
+          const push = wrapStyledPrimitive(hit.list, a, [["FILL", paint], pfx.slice()]);
+          grouped.set(hit.op, push);
+        } else if (!transformEdit) {
+          changePaint(hit.list, a, key, paint, style.FILL);
+        }
+        changed++;
+        continue;
+      }
       const keys = key === "STROKE" ? ["STROKE", "TCOLOR"] : [key];
       if (hit.op[0] === "PUSH") {
         const [a, b] = span(hit.list, hit.index);
@@ -5127,8 +5230,8 @@ function applyPaint(ids, key, value, already = false, refreshView = true) {
       changed++;
     }
     return true;
-  });
-  if (refreshView) refresh(changed ? "Edited." : "Nothing to colour.");
+  }, grouped);
+  if (refreshView) return refresh(changed ? "Edited." : "Nothing to colour.");
 }
 
 // Clipboard (in this page only): copies keep their own transform and paint.
@@ -5223,7 +5326,7 @@ function doUngroup() {
 }
 
 // Reconnect editor state to surviving operations when tree paths change.
-function editAndRemap(edit) {
+function editAndRemap(edit, replacements) {
   const oldIds = new Set([...state.hidden, ...state.locked, ...state.nudges.keys(), ...state.selected, ...Object.keys(state.doc.names || {})]);
   const oldOps = new Map([...oldIds].map(id => [id, resolve(state.doc, id)?.op]));
   const result = edit();
@@ -5234,7 +5337,7 @@ function editAndRemap(edit) {
     for (const child of node.children || []) visit(child);
   }
   for (const root of buildTree(state.doc)) visit(root);
-  const path = id => paths.get(oldOps.get(id));
+  const path = id => paths.get(replacements?.get(oldOps.get(id)) ?? oldOps.get(id));
   state.selected = state.selected.map(path).filter(Boolean);
   state.hidden = new Set([...state.hidden].map(path).filter(Boolean));
   state.locked = new Set([...state.locked].map(path).filter(Boolean));
@@ -5666,6 +5769,7 @@ export async function openBytes(bytes, name, {autoplay = true, report, transport
   clearView();
   state.receipt = null;
   state.loadNotice = "";
+  resetCardTexture();
   state.session=openSession(bytes, meta);
   admitted = state.api.edit_admitted(bytes);
   state.bytes = state.session.original();
@@ -5737,6 +5841,7 @@ async function newDrawing() {
   state.loadNotice = "";
   messageHeader.reset();
   // Open the authored bytes so the session and the editor start with the same canvas model.
+  resetCardTexture();
   state.session = openSession(state.api.encode(JSON.stringify(newDrawingDoc())));
   state.doc = state.session.model;
   state.doc.names = {};
@@ -5770,7 +5875,7 @@ function drawingOpsOf(slice) {
   return (slice || []).filter(op => {
     const n = op[0];
     if (!n || n === "PUSH" || n === "POP" || n === "MOVE" || n === "P_MOVE" || n === "P_END" || n === "P_CLOSE" || n === "OBJ" || n === "OBJ_END") return false;
-    if (["TRANSLATE", "ROTATE", "SCALE", "MATRIX", "STROKE", "FILL", "WIDTH", "DASH", "DASHOFF", "CAPJOIN", "MARKERS",
+    if (["TRANSLATE", "ROTATE", "SCALE", "MATRIX", "STROKE", "FILL", "WIDTH", "DASH", "DASHOFF", "CAPJOIN", "MARKERS", "PFX",
          "TSIZE", "TCOLOR", "TALIGN", "FONT", "ALPHA", "TALIGN"].includes(n)) return false;
     return true;
   });
@@ -5958,7 +6063,7 @@ function onKey(ev) {
   }
   else if (ev.key === "Escape") {
     // Escape leaves any drawing or placement tool for Select; a second Escape clears the selection.
-    if ($("dash-pop") || $("marker-pop") || $("char-pop")) { closeStylePops(); ev.preventDefault(); return; }
+    if ($("line-pop") || $("char-pop")) { closeStylePops(); ev.preventDefault(); return; }
     const busy = state.points.length || state.draft;
     cancelPoints();
     if (state.tool !== "select") chooseTool("select");
@@ -6201,7 +6306,7 @@ function bindMenus() {
   }
   document.addEventListener("pointerdown", event => {
     if (!event.target.closest("#menubar")) closeAll(null);
-    if (!event.target.closest("#palette-pop, .color-chips")) $("palette-pop")?.remove();
+    if (!event.target.closest("#palette-pop, #stroke-chip, #fill-chip")) $("palette-pop")?.remove();
   });
   document.addEventListener("keydown", event => { if (event.key === "Escape") { closeAll(null); $("palette-pop")?.remove(); closeStylePops(); } });
   for (const button of document.querySelectorAll(".lib-tabs [data-lib-jump]")) button.onclick = () => showLibrary(button.dataset.libJump);
@@ -6229,7 +6334,6 @@ async function main() {
   narrow.addEventListener("change", layoutControls);
   $("mode").onclick = () => state.editing ? setEditMode(false) : enterDesigner();
   $("palette-edit").onclick = () => $("mode").click();
-  $("palette-commands").onclick = openInserter;
   $("open").addEventListener("click", () => $("file").click());
   setStatus("Loading the preview engine…");
   [state.api] = await Promise.all([loadCore(), loadCountryTable("./cty.dat")]);

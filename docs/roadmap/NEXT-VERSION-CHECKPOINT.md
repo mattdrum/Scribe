@@ -164,7 +164,6 @@ Still deferred:
 
 ## 0.2 Slice 7 deferrals (Dec 14, 2026)
 
-- Editor UI for textures, hatch angle (styles 7 and 8), PFX and conic gradients (picker, preview); Slice 7 is format and renderers only.
 - HATCH style 9 (stipple hatch); stipple stays TEXTURE 58 with a seed.
 - Texture ids above 127 (2-byte ids) and the candidate later rows listed in v02-09 section 5.1.
 - M3PAINT (0xDB), 3D texture mapping, face groups and the painter's-sort tie-break (Slice 8).
@@ -176,7 +175,6 @@ Still deferred:
 
 - Value-map sources 2 and 3 for line styles: they parse and round-trip but do not drive drawing in 0.2.
 - The animation track override of line-style properties (TRACK property 9) is not built.
-- Editor picker for line styles (kind, WIDTH, PATTERN SIZE, SPACING, MARKER SIZE, end markers); pending Matthew's decision, assumed deferred as with textures.
 - Slice 7b is complete (7b-1 to 7b-4).
 - Line-art library 17 size: many recipes store traced, flattened outlines as expressions (1.31 MB raw, about 110 KB compressed in the core). Re-authoring them as compact procedural recipes would shrink the library and speed up expression evaluation.
 - Issue #264: sharp corners lose their miter when a path-gradient or width-profile split lands on a corner (deferred with Matthew's approval, Dec 14, 2026).

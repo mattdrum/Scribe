@@ -35,11 +35,15 @@ for (const packaged of [false, true]) {
       const ops = (bytes) => decode(bytes).chunks.flatMap((c) => c.ops || []);
       if (packaged) await tools.locator('[data-tool="circle"]').click(); else await pickTool(page, "circle");
       await drag();
-      if (packaged) await tools.locator('[data-tool="arrow"]').click(); else await pickTool(page, "arrow");
+      if (packaged) await tools.locator('[data-tool="arrow"]').click(); else {
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("Escape");
+        await pickTool(page, "arrow");
+      }
       if (packaged) await page.locator("#arrow-head").selectOption("double");
       else {
-        await pickMarker(page, "start", "Arrow");
-        await pickMarker(page, "end", "Arrow");
+        await pickMarker(page, "start", 1);
+        await pickMarker(page, "end", 1);
       }
       await page.locator("#arrow-curved").check();
       const at = await drag();
@@ -54,11 +58,15 @@ for (const packaged of [false, true]) {
       const before = await saved();
       expect(ops(before)).toEqual(
         expect.arrayContaining([
-          ["MARKERS", 1, 1, 14],
+          packaged ? ["MARKERS", 1, 1, 14] : ["LSTYLE", 16320],
           ["P_QUAD", [expect.any(Array), expect.any(Array)]],
           ["CIRCLE", expect.any(Array), expect.any(Number)],
         ]),
       );
+      if (!packaged) {
+        expect(decode(before).canvas.ops).toContainEqual(["SSTYLE", 1, { markers: { start_type: 1, end_type: 1, mflags: 0 } }]);
+        expect(ops(before).some(op => op[0] === "MARKERS")).toBe(false);
+      }
       if (packaged)
         expect(ops(before)).toEqual(
           expect.arrayContaining([

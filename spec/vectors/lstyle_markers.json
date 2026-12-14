@@ -1184,8 +1184,8 @@
         }
       },
       "card_hex": "42008001400201de07010900001e0218fca0440e11011203df02c07fea2040c00100cf08",
-      "points_sha256": "f112a03e809b747990fdc4c8870eb44b9c20323ec98466e194b9ec9ba2536346",
-      "rgba_sha256": "230a1c0204d59f541035cfceaa91689b4eb540babaec059d4daaa73d93223664"
+      "points_sha256": "a3ff5f06b636d6351626343f888a556fb5327a75cf85c3832aabe533ff4474e3",
+      "rgba_sha256": "1abfdabc71f85511fffd0eb7f666ad07d3abc8fc566db8ab6a82827f0f36bea6"
     },
     {
       "name": "curve marker 30",
@@ -1203,8 +1203,8 @@
         }
       },
       "card_hex": "42008001400201de080109001e1e031018f095441511011203df02c07f30204043003bc00100003c50025f4c",
-      "points_sha256": "7ecc4891a4240543abba5d7855e58c22db5a5a6dd6258a0f3284523ce881f066",
-      "rgba_sha256": "b41713a229b80833bf3f51fac1190882297a0e27d2a854ccfc0d554cc5e5bceb"
+      "points_sha256": "44b43ea966dbc68351876e0f5f10fca7d75c127ccdaf1a8531f54a517522d743",
+      "rgba_sha256": "84f4db868632d01524828e1fee255e1f84fbb4c365a02280529ec240a039e50c"
     },
     {
       "name": "straight marker 31",
@@ -1618,7 +1618,7 @@
       },
       "card_hex": "42008001400201de0601094d010400a659440e11011203df02c07fea2040c00100cf08",
       "points_sha256": "683ae4b0343c02ed9b5cfb6ed4a818913cfecfb7e22cc0017b43031784f70776",
-      "rgba_sha256": "c910e8e62422ed604243dce0cf85e4232268c8b982bf634a4af672dad2405b9d"
+      "rgba_sha256": "c5768b0e02f142d26ce4f8c372d420105b5dfbf35c5723a29656b5dbf28e0dcf"
     },
     {
       "name": "kind 77 changed marker size",
@@ -1638,7 +1638,7 @@
       },
       "card_hex": "42008001400201de0b01494d01040081800232151c04440e11011207df02c07fea2040c001009e4f",
       "points_sha256": "de02e27d071e31a84ee84bb5cd1d5a442e2cd58702202e7f361ec98b6e031ed3",
-      "rgba_sha256": "a745882912bae9fd4849a776f2b29c078f42ba0f034c61f90b893b8fbaa68c15"
+      "rgba_sha256": "bb7c78e1f229251efe17cdc8c63b386827e6ca70cb0fe91257d2d9fc39e8d88d"
     },
     {
       "name": "kind 90 default marker size",

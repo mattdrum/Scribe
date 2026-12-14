@@ -191,12 +191,12 @@ def geometry(marker, frame, width, zoom=1):
     elif k == 27:
         for x, half in ((0, .55), (.3, .35), (.6, .15)):
             bar(x, half, .3)
-    elif k in (30, 31):
-        arc = [(.5*(1-g.cos_turn(i/32)), .5*g.sin_turn(i/32)) for i in range(17)]
-        if k == 30:
-            draw([(0, -.5), *arc, (0, .5)], True, True)
-        else:
-            draw(arc)
+    elif k == 30:
+        # Rounded plug nose and a flat rear edge across the carrier.
+        draw([(.5*(1-g.cos_turn(i/32-.25)), .5*g.sin_turn(i/32-.25))
+              for i in range(17)], closed=True, filled=True)
+    elif k == 31:
+        draw([(.5*(1-g.cos_turn(i/32)), .5*g.sin_turn(i/32)) for i in range(17)])
     elif k == 32:
         draw([(.35, .5), (0, .5), (0, -.5), (.35, -.5)])
     elif k == 33:

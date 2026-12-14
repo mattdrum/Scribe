@@ -9,7 +9,7 @@ from itertools import chain, pairwise
 from . import format as F, hdr02
 from .format import DEFAULT_STATE, STD_PALETTE
 from .geom import PathState
-from . import linegeom, lstyle_kinds_a, lstyle_kinds_b, lstyle_markers
+from . import linegeom, lstyle_colour, lstyle_kinds_a, lstyle_kinds_b, lstyle_markers
 from . import hershey, lstyle, notice, outline, paintfx, raster, textlayout, textures
 from .r3d import Scene
 
@@ -237,9 +237,10 @@ class Budget:
 
 
 class Interpreter:
-    def __init__(self, backend, templates=None, stdlib=True, t=0.0, page=0, show_hidden=False, budget=None):
+    def __init__(self, backend, templates=None, stdlib=True, t=0.0, page=0, show_hidden=False, budget=None, *, line_palette=None):
         self.budget = budget if budget is not None else Budget()
         self.be = backend
+        self.line_palette = line_palette if line_palette is not None else {}
         self.page = page
         self.show_hidden = show_hidden
         self.scene = Scene()
@@ -292,16 +293,18 @@ class Interpreter:
             return s[1]
         return (0, 0, 0, 255)
 
-    def paint(self, ref, m, alpha, state=None):
+    def paint(self, ref, m, alpha, state=None, *, colour=None):
         if ref == 0:
             return None
         s = self.slots.get(ref - 1)
         if s is None:
-            return ("solid", (255, 0, 255, 255))
+            missing = (255, 0, 255, 255)
+            return ("solid", colour(missing) if colour else missing)
         a = alpha / 255
 
         def ca(c):
-            return (c[0], c[1], c[2], round(c[3] * a))
+            rgba = (*c[:3], round(c[3] * a))
+            return colour(rgba) if colour else rgba
         if s[0] == "c":
             return ("solid", ca(s[1]))
         pfx = (state.get("pfx", self.canvas_pfx) if state else self.canvas_pfx).get(ref - 1)
@@ -360,7 +363,8 @@ class Interpreter:
                 self._limit()
                 return None
             sub_be = self.be.__class__(scale=getattr(self.be, "sx", 1.0))
-            sub = Interpreter(sub_be, stdlib=False, budget=self.budget, t=self.t)
+            sub = Interpreter(sub_be, stdlib=False, budget=self.budget, t=self.t,
+                              line_palette=self.line_palette)
             sub.incomplete = self.incomplete
             if sub_be.begin(tw, th, transparent=True) is False:
                 sub.offscreen_limit()
@@ -1146,21 +1150,33 @@ class Interpreter:
         gl = fields.get("glow", (0,))
         glow_ink = rgba(gl[1]) if len(gl) > 1 else (*self.color_of(st["stroke"])[:3], st["alpha"]*80//255)
 
+        mode = lstyle_colour.mode(kind, fields)
+        authored = st.get("stroke_authored", False) or st["stroke"] != DEFAULT_STATE["stroke"]
+
         def piece_paint(piece, length):
             paint = linegeom.tone(tones, piece.index, sp, piece.gap)
-            if piece.colour is not None and not tones and paint and paint[0] == "solid":
-                rgb = lstyle_kinds_b.layer_rgb(piece.colour, paint[1], kind, fields)
-                paint = ("solid", (*rgb, paint[1][3]))
-            if paint and stops:
-                first = linegeom.pathgrad(stops, piece.start, length, ())
-                last = linegeom.pathgrad(stops, piece.end, length, ())
+            if not paint:
+                return None
+
+            def layer(col):
+                if mode and piece.colour is not None:
+                    col = lstyle_colour.paint_rgba(piece.colour, col, kind, mode,
+                                                   self.line_palette, authored or bool(stops or tones))
+                return (*col[:3], round(col[3]*piece.opacity))
+
+            if stops:
+                layer_stops = [(offset, layer(col)) for offset, col in stops]
+                first = linegeom.pathgrad(layer_stops, piece.start, length, ())
+                last = linegeom.pathgrad(layer_stops, piece.end, length, ())
                 if first != last and piece.points[0] != piece.points[-1]:
                     return ("lin", apply(m, piece.points[0]), apply(m, piece.points[-1]),
                             [(0., first), (1., last)])
-                paint = ("solid", first)
-            if paint and piece.opacity != 1 and paint[0] == "solid":
-                col = paint[1]
-                paint = ("solid", (*col[:3], round(col[3]*piece.opacity)))
+                return ("solid", first)
+            if (mode and piece.colour is not None) or piece.opacity != 1:
+                if paint[0] == "solid":
+                    return ("solid", layer(paint[1]))
+                ref = linegeom.tone(fields.get("tones", ()), piece.index, st["stroke"], piece.gap)
+                return self.paint(ref, m, st["alpha"], st, colour=layer)
             return paint
 
         def path(points, closed):
@@ -1492,6 +1508,8 @@ class Interpreter:
                         key = {"TSIZE": "tsize", "TALIGN": "talign", "TCOLOR": "tcolor",
                                "CAPJOIN": "capjoin"}.get(n, n.lower())
                         st[key] = a[0]
+                        if n == "STROKE":
+                            st["stroke_authored"] = True
                         if n == "DASH":
                             st.pop("dash_before_style", None)
                             if "line_style" in st:
@@ -2674,9 +2692,10 @@ class CairoBackend:
         self.surface.write_to_png(path)
 
 
-def render_png(doc, path=None, scale=1.0, size=None, templates=None, t=0.0, page=0, info=None):
+def render_png(doc, path=None, scale=1.0, size=None, templates=None, t=0.0, page=0, info=None, *, line_palette=None):
+    """Render with optional material slot overrides mapping names to RGB8 triples."""
     be = CairoBackend(scale, size)
-    it = Interpreter(be, templates, t=t, page=page)
+    it = Interpreter(be, templates, t=t, page=page, line_palette=line_palette)
     try:
         it.run(doc)
     except AttributeError:

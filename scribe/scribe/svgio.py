@@ -262,11 +262,13 @@ class SvgBackend:
                 f'width="{self.w}" height="{self.h}">{defs}{"".join(self.out)}</svg>')
 
 
-def to_svg(doc, templates=None, hershey_paths=False, t=0.0, scribe_attrs=False):
+def to_svg(doc, templates=None, hershey_paths=False, t=0.0, scribe_attrs=False, *, line_palette=None):
     """scribe_attrs=True adds data-scribe-* attributes so compile_svg() restores the exact
-    Hershey font/weight (lossless round trip for SCRIBE-originated SVG)."""
+    Hershey font/weight (lossless round trip for SCRIBE-originated SVG).
+    line_palette maps material slot names to RGB8 triples.
+    """
     be = SvgBackend(hershey_paths, scribe_attrs)
-    Interpreter(be, templates, t=t).run(doc)
+    Interpreter(be, templates, t=t, line_palette=line_palette).run(doc)
     return be.svg()
 
 

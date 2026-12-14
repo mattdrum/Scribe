@@ -12,6 +12,7 @@ from math import ceil, exp, floor, log1p, sqrt, tau
 
 from . import hershey, linegeom as g
 from .lstyle import StyleLimit, resolve
+from .lstyle_colour import Slot
 from .resources import RESOURCE_ROOT
 
 GROUPS = ("General", "Drafting and engineering", "Electrical and RF", "Waveforms")
@@ -36,7 +37,7 @@ class Piece:
     opacity: float = 1.0
     continues: bool = False
     ring: bool = False
-    colour: int | None = None
+    colour: int | Slot | tuple[Slot, Slot] | None = None
     start_tangent: tuple | None = None
     end_tangent: tuple | None = None
 
@@ -423,6 +424,10 @@ _GLYPHS = {
     74: (((-.5, .15), (.5, .15)), ((-.32, .42), (.32, .42)), ((-.15, .68), (.15, .68))),
     75: (((.06, -.55), (-.27, .04), (-.05, .04), (-.13, .55), (.28, -.12), (.06, -.12)),),
 }
+DRAIN = Slot("drain.base", 0x9a6a3a)
+HIGH_VOLTAGE = Slot("high_voltage.base", 0xd02a2a)
+DATA_LINK = Slot("data_link.base", 0x1f5fd0)
+CONDUIT = Slot("conduit.base", 0x1b1f2a)
 _DASH_KINDS = {1, 2, 4, 5, 10, 11, 49, 61, 65, 77, 78}
 
 
@@ -505,10 +510,10 @@ class _Drawing:
             pts = [(x + size*(tx*a - ty*b), y + size*(ty*a + tx*b)) for a, b in shape]
             self.emit(pts, s, s, index=index, closed=filled, filled=filled, **kw)
 
-    def dot(self, s, diameter, k):
+    def dot(self, s, diameter, k, **kw):
         if diameter > 0:
             ring = g.circle(*self.sp.point(s), diameter/2, self.zoom)
-            self.emit(g.flatten(ring.cubics, self.zoom), s, s, index=k, filled=True, closed=True)
+            self.emit(g.flatten(ring.cubics, self.zoom), s, s, index=k, filled=True, closed=True, **kw)
 
     def dash(self, lengths, distance=0, weight=1, **kw):
         lengths = self.fields.get("dash", lengths)
@@ -538,9 +543,9 @@ class _Drawing:
                               index=k*len(lengths)+i, gap=gap, **kw)
                 if gap and self.kind in (77, 78) and lo <= (a+b)/2 < hi:
                     if self.kind == 77:
-                        self.glyph((a+b)/2, _GLYPHS[75], self.p["DS"], k, filled=True)
+                        self.glyph((a+b)/2, _GLYPHS[75], self.p["DS"], k, filled=True, colour=DATA_LINK)
                     else:
-                        self.dot((a+b)/2, 3, k)
+                        self.dot((a+b)/2, 3, k, colour=CONDUIT)
 
         if self.budget:
             self.budget.add_units(count)
@@ -577,6 +582,7 @@ class _Drawing:
                 self.glyph(s, (((0, 0), (sign*h, .38*w), (sign*h, -.38*w)),), 1, filled=True)
 
     def pipe(self):
+        colour = DRAIN if self.kind == 70 else None
         tag = ("HWS", "CWS", "G", "ST", "D")[self.kind-66]
         strokes, width = hershey.place(0, tag, 0, 0, self.ps, 5)
         half = width/2 + self.width
@@ -590,10 +596,10 @@ class _Drawing:
         cursor = 0
         for a, b in sorted(gaps) + [(L, L)]:
             for d in (-self.gap/2, self.gap/2):
-                self.rail(d, cursor, min(a, L))
+                self.rail(d, cursor, min(a, L), colour=colour)
             cursor = max(cursor, b)
         for k, s in anchors:
-            self.glyph(s, strokes, 1, k, weight=.8)
+            self.glyph(s, strokes, 1, k, weight=.8, colour=colour)
 
     def build(self):
         kind, sp = self.kind, self.sp
@@ -614,7 +620,8 @@ class _Drawing:
         if kind in _DASH_KINDS or kind == 0 and "dash" in self.fields:
             _, base = resolve(kind, {})
             pattern = [self.pp if i % 2 else self.ps*(n/base[0]) for i, n in enumerate(base)]
-            self.dash(pattern, weight={61: 1.7, 65: .7}.get(kind, 1))
+            self.dash(pattern, weight={61: 1.7, 65: .7}.get(kind, 1),
+                      colour={77: DATA_LINK, 78: CONDUIT}.get(kind))
             if kind == 61:
                 self.arrows()
             return
@@ -655,7 +662,8 @@ class _Drawing:
             self.dash((10, 4, 1, 4), weight=.7)
         if kind in (0, 17, 18, 19, 39, 41, 42, 43, 59, 74, 75, 76):
             weight = {39: .75, 42: 2., 76: self.p.get("WD", 1)/max(.5, self.width)}.get(kind, 1)
-            self.rail(weight=weight, index=2 if kind in (39, 43, 59) else 0)
+            self.rail(weight=weight, index=2 if kind in (39, 43, 59) else 0,
+                      colour=HIGH_VOLTAGE if kind == 75 else None)
         if kind in _GLYPHS:
             size = self.gap if kind == 73 else self.ps
             for k, s in self.units(size):
@@ -663,7 +671,8 @@ class _Drawing:
                     shapes = _GLYPHS[kind]
                     if kind in (17, 18) and sp.closed and not sp.clockwise:
                         shapes = [[(a, -b) for a, b in line] for line in shapes]
-                    self.glyph(s, shapes, size, k, filled=kind == 75)
+                    self.glyph(s, shapes, size, k, filled=kind == 75,
+                               colour=HIGH_VOLTAGE if kind == 75 else None)
 
     @classmethod
     def geometry(cls, kind, spine, fields=None, width=1., zoom=1., *, seconds=0., track=None,

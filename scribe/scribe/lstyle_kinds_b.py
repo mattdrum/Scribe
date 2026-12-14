@@ -1,7 +1,7 @@
 """Map, weather, decorative, hand-drawn, road and wire geometry (v02-12)."""
 from math import ceil, floor
 
-from . import linegeom as g
+from . import linegeom as g, lstyle_colour as colours
 from .lstyle_kinds_a import BUILTINS, _Drawing, _curve_frame, _section, _sine
 
 ROADS = {*range(114, 126), 159}
@@ -15,48 +15,34 @@ CATALOGUE = {i: BUILTINS[i] for i in
              SIZE_WIDTH_KINDS | MAPS | WEATHER | DECORATIVE | HAND_DRAWN | {151}}
 
 # Material ramps in paint order: outline, shade, base, light, specular.
-COPPER = (0x5e3212, 0x99561f, 0xc47a35, 0xe6a869, 0xfde6c4)
-STEEL = (0x2f343b, 0x5f6670, 0x8f97a2, 0xc3c9d1, 0xffffff)
-ENAMEL = (0x5c2208, 0x963f14, 0xc4602b, 0xe88f57, 0xffd7b4)
-ALUMINIUM = (0x656d75, 0x9aa2aa, 0xc3c9cf, 0xe3e7ea, 0xffffff)
-ASPHALT = (0x23262d, 0x3a3e47, 0x4f545f, 0x6b717d, 0x9097a3)
-DIRT = (0x5a4326, 0x8a6a3c, 0xb99461, 0xd6b987, 0xefdcb4)
+COPPER = colours.ramp("copper", 0x5e3212, 0x99561f, 0xc47a35, 0xe6a869, 0xfde6c4)
+STEEL = colours.ramp("steel", 0x2f343b, 0x5f6670, 0x8f97a2, 0xc3c9d1, 0xffffff)
+ENAMEL = colours.ramp("enamel", 0x5c2208, 0x963f14, 0xc4602b, 0xe88f57, 0xffd7b4)
+ALUMINIUM = colours.ramp("aluminium", 0x656d75, 0x9aa2aa, 0xc3c9cf, 0xe3e7ea, 0xffffff)
+ASPHALT = colours.ramp("asphalt", 0x23262d, 0x3a3e47, 0x4f545f, 0x6b717d, 0x9097a3)
+DIRT = colours.ramp("dirt", 0x5a4326, 0x8a6a3c, 0xb99461, 0xd6b987, 0xefdcb4)
 STRIPE = 0xe2e5ea
 YELLOW = 0xe8b800
 INK = 0x1b1f2a
-BLUE = 0x1f5fd0
-RED = 0xd02a2a
 MAROON = 0x800000
 ORANGE = 0xd9791c
-WATER = 0x2a6fd6
+WATER = colours.Slot("water.base", 0x2a6fd6)
+BLUE = colours.Slot("front.cold", 0x1f5fd0)
+RED = colours.Slot("front.warm", 0xd02a2a)
+LANE_WHITE = colours.Slot("road.lane.white", STRIPE, accent=True)
+LANE_YELLOW = colours.Slot("road.lane.yellow", YELLOW, accent=True)
+LANE_ORANGE = colours.Slot("road.lane.orange", 0xe8741c, accent=True)
+CARTOON_STRIPE = colours.Slot("road.cartoon.stripe", 0xf2c200, accent=True)
+CARTOON_STRIPE_LIGHT = colours.Slot("road.cartoon.stripe_light", 0xf7d759, accent=True)
+LIGHTNING_GLOW = colours.Slot("lightning.glow", 0xffd23a)
+LIGHTNING_SHADE = colours.Slot("lightning.shade", 0xffc21a)
+LIGHTNING_LIGHT = colours.Slot("lightning.light", 0xfff6c0)
 
 CHEVRON = ((-.5,-.5), (.5,0), (-.5,.5))
 ARROW = ((-.5,-1/2.2), (.5,0), (-.5,1/2.2))
 TIE = ((0,-.5), (0,.5))
 CROSS = (((-.5,0), (.5,0)), TIE)
 X_MARK = (((-.5,-.5), (.5,.5)), ((-.5,.5), (.5,-.5)))
-
-
-def _rgb(colour):
-    return (colour >> 16, (colour >> 8) & 255, colour & 255)
-
-
-def layer_rgb(colour, stroke, kind, fields):
-    rgb = _rgb(colour)
-    mono = CATALOGUE[kind]["default_colour_mode"] == "mono"
-    if mono == bool(fields.get("params", {}).get("CM")):
-        return rgb
-    def luminance(c):
-        return .2126*c[0] + .7152*c[1] + .0722*c[2]
-    y, line = luminance(rgb), luminance(stroke)
-    if y <= line:
-        return tuple(round(c*y/line) if line else 0 for c in stroke[:3])
-    return tuple(round(c + (255-c)*(y-line)/(255-line)) for c in stroke[:3])
-
-
-def _mid_colour(first, second):
-    r, g, b = ((a+b+1)//2 for a, b in zip(_rgb(first), _rgb(second)))
-    return (r << 16) | (g << 8) | b
 
 
 class _Art(_Drawing):
@@ -108,13 +94,13 @@ class _Art(_Drawing):
             self.casing(w, 0x505665, 0x101216, 1.4)
             self.line(-w*.2, w*.3, 0xffffff, opacity=.12)
             self.edges(1.5, .9)
-            self.stripe(0, 1.9, 0xf2c200)
-            self.stripe(-.4, .5, 0xf7d759)
+            self.stripe(0, 1.9, CARTOON_STRIPE)
+            self.stripe(-.4, .5, CARTOON_STRIPE_LIGHT)
             return
         if kind == 115:
             self.casing(w, 0xc8372d, 0x541713, .6)
             self.line(-w*.22, w*.22, 0xdb7d77, opacity=.5)
-            self.stripe(0, .6, STRIPE)
+            self.stripe(0, .6, LANE_WHITE)
             return
         if kind == 124:
             self.casing(w, 0x2e9a46, 0x13411d, .45)
@@ -129,11 +115,11 @@ class _Art(_Drawing):
             self.line(0, 1.2, 0x8fcb74, opacity=.6)
             self.edges(1., .55)
             for sign in (-1, 1):
-                self.line(sign*1.5, .55, YELLOW)
-                self.stripe(sign*(1.7+(w/2-2.5)/2), .55, STRIPE, (self.pp, self.pp*.75))
+                self.line(sign*1.5, .55, LANE_YELLOW)
+                self.stripe(sign*(1.7+(w/2-2.5)/2), .55, LANE_WHITE, (self.pp, self.pp*.75))
         elif kind == 121:
             self.edges(.8, 1.1)
-            self.stripe(0, 1.1, 0xe8741c)
+            self.stripe(0, 1.1, LANE_ORANGE)
             for _, s in g.placements(self.sp, self.pp*7, self.p["PH"], self.mv,
                                      nofit=self.nofit, budget=self.budget):
                 self.mark(s, [(-1.2,.9), (1.2,.9), (1.2,1.4), (-1.2,1.4)], 1, ASPHALT[0])
@@ -142,10 +128,10 @@ class _Art(_Drawing):
         else:
             self.edges()
             if kind == 116:
-                self.stripe(0, .6, YELLOW)
+                self.stripe(0, .6, LANE_YELLOW)
             elif kind == 117:
                 for off in (-.6, .6):
-                    self.line(off, .55, YELLOW)
+                    self.line(off, .55, LANE_YELLOW)
             elif kind == 120:
                 arrow = [(-.5,-.09), (.12,-.09), (.12,-.24), (.5,0),
                          (.12,.24), (.12,.09), (-.5,.09)]
@@ -244,8 +230,8 @@ class _Art(_Drawing):
         """Nested strokes on displaced spines. The light stays off-centre."""
         b = self.sp.length if b is None else b
         core = max(width*.35, width-2*max(.28, width*.07))
-        colours = (ramp[1], _mid_colour(ramp[1], ramp[2]), ramp[2],
-                   _mid_colour(ramp[2], ramp[3]), ramp[3], _mid_colour(ramp[3], ramp[4]), ramp[4])
+        colours = (ramp[1], (ramp[1], ramp[2]), ramp[2],
+                   (ramp[2], ramp[3]), ramp[3], (ramp[3], ramp[4]), ramp[4])
         section = _section(self.sp, a, b)
         def layer(offset, weight, colour):
             if axis is None:
@@ -416,7 +402,7 @@ class _Art(_Drawing):
                 else:
                     rails.append(self.rail(d, colour=colour))
             if kind == 25:
-                self.dash((self.pp*(4/7), self.pp*(3/7)), weight=.7, colour=ORANGE)
+                self.dash((self.pp*(4/7), self.pp*(3/7)), weight=.7, colour=colours.Slot("road.cased.centre", ORANGE, accent=True))
             if kind in (25, 26):
                 return
             if kind == 27:
@@ -657,7 +643,7 @@ class _Art(_Drawing):
         sp = self.sp
         period = g.fitted_period(sp.length, self.pp, sp.closed, self.nofit)
         if not (period and self.ps):
-            self.rail(colour=0xf0a000)
+            self.rail(colour=colours.LIGHTNING_BASE)
             return
         vertices = ((0,0), (.42,1), (.3,-.75), (.82,1.25), (1,0))
         points, forks = [], []
@@ -674,12 +660,12 @@ class _Art(_Drawing):
                 if i == 2 and start == a and end == b:
                     dx, dy = g.sub(q, p)
                     forks.append((k, a, [p, (p[0]+dx*.8+dy*.45, p[1]+dy*.8-dx*.45)]))
-        for weight, colour, alpha in ((2.8,0xffd23a,.2), (1.6,0xffc21a,.38),
-                                      (1.15,0xf0a000,1), (.52,0xfff6c0,1)):
+        for weight, colour, alpha in ((2.8,LIGHTNING_GLOW,.2), (1.6,LIGHTNING_SHADE,.38),
+                                      (1.15,colours.LIGHTNING_BASE,1), (.52,LIGHTNING_LIGHT,1)):
             self.emit(points, 0, sp.length, weight=weight, colour=colour,
                       opacity=alpha, closed=sp.closed and not self.nofit)
         for k, s, pts in forks:
-            self.emit(pts, s, s, index=k, weight=.45, colour=0xffd23a)
+            self.emit(pts, s, s, index=k, weight=.45, colour=LIGHTNING_GLOW)
 
     def build(self):
         kind = self.kind

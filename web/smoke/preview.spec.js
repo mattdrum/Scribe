@@ -1,3 +1,4 @@
+import { expectAirSize } from "./air-size.mjs";
 import { test, expect } from "@playwright/test";
 import { pickTool, openAdvanced } from "./tool-helper.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -10,8 +11,8 @@ async function drawn(page) {
 
 test("loads a bundled document", async ({ page }) => {
   await page.goto("/");
-  const bytes = readFileSync(new URL("../samples/landing-qsl.sbrd", import.meta.url)).length;
-  await expect(page.locator("#bytes")).toHaveText(`${bytes} bytes`);
+  await expect(page.locator("#name")).toHaveText("QSL card");
+  await expectAirSize(page);
   await expect(page.locator("#chunks")).toContainText("D");
   expect(await drawn(page)).toBeGreaterThan(5);
   await expect(page.locator("#tree")).toContainText("W1AW");
@@ -42,14 +43,14 @@ test("edits a card and exports the file", async ({ page }) => {
   expect(bytes.includes(Buffer.from("Natural Earth"))).toBe(false);
 });
 
-test("a malformed file is a notice, not a crash", async ({ page }) => {
+test("a malformed file opens as an empty card, not a crash", async ({ page }) => {
   const path = join(tmpdir(), "not-scribe.sbrd");
   writeFileSync(path, Buffer.from([0x89, 0x53, 0x43, 0x52, 0x42, 0x0d, 0x0a, 0x00]));
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes");
   await page.locator("#file").setInputFiles(path);
-  await expect(page.locator("#status")).toContainText(/magic|damaged/i);
-  await expect(page.locator("#picture svg text")).toContainText(/magic|damaged/i);
+  await expect(page.locator("#name")).toHaveText("empty card");
+  await expect(page.locator("#status")).toHaveText("");
 });
 
 test("the bundled basemap opens without a basemap server", async ({ page }) => {
@@ -57,7 +58,7 @@ test("the bundled basemap opens without a basemap server", async ({ page }) => {
   await page.goto("/");
   await page.locator('#samples button[data-id="ham"]').click();
   await expect(page.locator("#picture .map-base-0").first()).toBeAttached();
-  await expect(page.locator("#bytes")).toContainText("380 bytes");
+  await expectAirSize(page);
   expect(await drawn(page)).toBeGreaterThan(5);
 });
 

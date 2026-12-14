@@ -4,7 +4,7 @@ const fields = ["call", "name", "qth", "grid"];
 const replyKeys = ["classic", "minimal", "contest", "pota", "sota", "dx", "sat", "holiday", "swl", "ft8", "eyeball", "ics213"];
 function normalize(data) {
   const profile = Object.fromEntries(fields.map(key => [
-    key, typeof data?.[key] === "string" ? data[key].slice(0, key === "grid" ? 4 : 100) : "",
+    key, typeof data?.[key] === "string" ? data[key].slice(0, key === "grid" ? 6 : 100) : "",
   ]));
   profile.send = ["audio", "qr", "file"].includes(data?.send) ? data.send : "audio";
   profile.replies = Object.fromEntries(replyKeys.flatMap(key => {
@@ -33,6 +33,34 @@ const aliases = {
   qth: "qth", station_location: "qth", my_qth: "qth",
   grid: "grid", grid_square: "grid", maidenhead: "grid",
 };
+// These keys bind the local station or its contact. Other answers belong to the design.
+const contactKeys = new Set(["their_call", "their_name", "their_grid", "their_latlon", "their_dxcc_n",
+  "their_state", "their_county", "their_cq_zone", "their_park", "their_summit", "their_ref",
+  "their_power", "their_rig", "their_ant", "operator", "qsos", "heard", "qsl_via", "dxcc", "club", "url", "station", "from", "to",
+  "grid8", "latlon", "state", "county", "country", "dxcc_n", "cq_zone", "itu_zone", "log_rows",
+  "qsl_via_call", "name_r", "age_or_year_lic", "skcc", "net_control", "net_checkin", "net_roster",
+  "addressee", "tactical", "club_call", "member_no", "station_desc"]);
+export function designSlots(slots) {
+  return Object.fromEntries(Object.entries(slots).filter(([key]) =>
+    !Object.hasOwn(aliases, key) && !contactKeys.has(key)));
+}
+export function fillDesignSlots(slots, profile, names = fields) {
+  if (!profile || Object.keys(designSlots(slots)).length !== Object.keys(slots).length) return slots;
+  const filled = { ...slots };
+  for (const name of names) {
+    const key = name === "operator" ? "call" : name;
+    if (fields.includes(key) && profile[key]) filled[name] = profile[key];
+  }
+  return filled;
+}
+export function designAnswers(schema, answers) {
+  const saved = { ...answers };
+  for (const {id, type} of schema.fields) {
+    if (["text", "long"].includes(type) &&
+        (Object.hasOwn(aliases, id) || ["their_call", "their_name", "their_grid"].includes(id))) delete saved[id];
+  }
+  return saved;
+}
 export function profileAnswers(schema) {
   const data = station(), answers = {};
   for (const field of schema.fields) {
@@ -51,7 +79,7 @@ export function bindStation(onSave, { firstRun, replyChoices } = {}) {
         <label>Callsign<input type="text" name="call" maxlength="24" autocomplete="off"></label>
         <label>Operator name<input type="text" name="name" maxlength="100" autocomplete="name"></label>
         <label>Location (QTH)<input type="text" name="qth" maxlength="100"></label>
-        <label>Grid square<input type="text" name="grid" maxlength="4" title="4-character grid, e.g. FN31"></label>
+        <label>Grid square<input type="text" name="grid" maxlength="6" title="Grid square, e.g. FN31pr"></label>
         <label>Default send method<select name="send">
           <option value="audio">Audio</option>
           <option value="qr">QR code</option>

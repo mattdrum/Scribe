@@ -342,6 +342,10 @@ fn plain_callsign(sender: &str) -> bool {
 
 /// Identify a complete received card and encode a single reply REF entry for it.
 pub fn reply_info_json(bytes: &[u8]) -> Value {
+    reply_info_with_transport(bytes, None)
+}
+
+pub fn reply_info_with_transport(bytes: &[u8], transport_sender: Option<&str>) -> Value {
     let _scope = fuel::Scope::enter();
     let error = |message: String| json!({
         "id": null, "digest": null, "sender": null, "sender_source": null,
@@ -358,11 +362,19 @@ pub fn reply_info_json(bytes: &[u8]) -> Value {
     let Some(chunks) = doc.value.get("chunks").and_then(Value::as_array) else {
         return error("decoded card has no chunk list".into());
     };
-    let (sender, source) = if doc.value.get("grammar").and_then(Value::as_u64) == Some(2) {
-        doc.value.pointer("/msg/from").and_then(Value::as_str).map(|s| (s.to_owned(), "header")).unzip()
-    } else {
+    let header_from = doc.value.pointer("/msg/from").and_then(Value::as_str)
+        .map(str::trim).filter(|s| !s.is_empty());
+    let transport = transport_sender.map(str::trim).filter(|s| !s.is_empty());
+    let (sender, source) = if let Some(call) = header_from {
+        (Some(call.to_owned()), Some("header"))
+    } else if let Some(call) = transport {
+        (Some(call.to_ascii_uppercase()), Some("transport"))
+    } else if doc.value.get("grammar").and_then(Value::as_u64) != Some(2) {
+        // Preserve the original REF origin for alpha cards opened from disk.
         meta_author(chunks).map(|s| (s.to_owned(), "meta"))
             .or_else(|| starter_call(chunks).map(|s| (s, "starter"))).unzip()
+    } else {
+        (None, None)
     };
     if fuel::denied() || !fuel::charge(sender.as_ref().map_or(0, |s| s.len().saturating_mul(6))) {
         return error(fuel::EXHAUSTED.into());
@@ -432,8 +444,13 @@ mod tests {
 
     #[test]
     fn reply_to_starter_with_meta_fallback_precedence() {
-        let mut card = crate::starter::card(&json!({
+        let authored = crate::starter::card(&json!({
             "template": 1, "slots": {"call": "W1AW"}, "by_ref": true,
+        })).unwrap();
+        let reference = crate::decode(&authored, crate::Policy::Reject).unwrap().value["chunks"][0].clone();
+        // META and starter slots are sender fallbacks for alpha receipts.
+        let mut card = crate::encode_doc(&json!({
+            "form": "file", "version": 1, "libset": 1, "chunks": [reference],
         })).unwrap();
         let info = reply_info_json(&card);
         assert_eq!(info["sender"], "W1AW");
@@ -475,6 +492,24 @@ mod tests {
         let info = reply_info_json(&card);
         assert_eq!(info["sender"], "Field Day Club");
         assert_eq!(info["reply_ref"], inspection_json(&card, true)["reply4"]);
+    }
+
+    #[test]
+    fn transport_origin_uses_received_identity_and_defers_to_header_from() {
+        for (msg, sender, source) in [
+            (json!({"to": [{"cq": null}]}), "W1AW", "transport"),
+            (json!({"from": "K2XYZ"}), "K2XYZ", "header"),
+        ] {
+            let bytes = crate::encode_doc(&json!({
+                "form": "file", "grammar": 2, "version": 2, "msg": msg, "chunks": [],
+            })).unwrap();
+            let info = reply_info_with_transport(&bytes, Some(" w1aw "));
+            let entry = parsed_reply(&info);
+            assert_eq!(info["sender"], sender);
+            assert_eq!(info["sender_source"], source);
+            assert_eq!(entry.origin.as_deref(), Some(sender));
+            assert_eq!(hex_encode(&entry.target), inspection_json(&bytes, true)["id4"]);
+        }
     }
 
     #[test]

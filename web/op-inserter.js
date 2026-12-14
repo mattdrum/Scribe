@@ -125,7 +125,7 @@ export const MORE_GROUPS = [
     ["PLAY \u00b7 play pattern", [["PLAY", 4, 1, 8, 16]], "u"],
   ]],
   ["Data records (r chunk)", [
-    ["META \u00b7 card details", [["META", [[1, "Observing log"], [3, "W1AW"], [4, 29409120], [9, "CC0"], [11, "en"], [13, "scribe gallery"], [7, "Visual notes from Newington."]]]], "r"],
+    ["META \u00b7 card details", [["META", [[9, "CC0"], [11, "en"], [13, "scribe gallery"], [7, "Visual notes from Newington."]]]], "r"],
     ["GEO \u00b7 geographic point", [["GEO", 1, 4169700, -7272300, []]], "r"],
     ["GRID \u00b7 grid locator", [["GRID", 5983433, 6]], "r"],
     ["APRS \u00b7 APRS position", [["APRS", 4169700, -7272300, 47, 95, [[7, "W1AW FN31pr"], [8, 315], [10, 25], [12, 35], [14, 44], [27, "W1AW"]]]], "r"],

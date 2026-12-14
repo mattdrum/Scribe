@@ -39,7 +39,7 @@ fn header_vectors() {
             assert_eq!(doc.value, expected, "{name}");
             if let Some(slots) = v.get("render_slots") {
                 let card = scribe_core::starter::card(&json!({"template":5,"slots":slots})).unwrap();
-                let explicit = decode(&card, Policy::Reject).unwrap().value["chunks"][1].clone();
+                let explicit = decode(&card, Policy::Reject).unwrap().value["chunks"][0].clone();
                 let plain = encode_doc(&json!({"grammar":2, "chunks":[explicit]})).unwrap();
                 assert_eq!(scribe_core::render_doc(&bytes, 0.0, 0).svg,
                            scribe_core::render_doc(&plain, 0.0, 0).svg, "{name}");

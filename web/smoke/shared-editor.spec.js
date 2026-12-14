@@ -13,6 +13,22 @@ import {
   frame,
 } from "./shared-editor-fixtures.js";
 
+import { newDrawingDoc } from "../../app/web/editor-model.mjs";
+import { formRecordCodec } from "../../app/web/form-record.mjs";
+
+const fileMagic = Buffer.from("89534352420d0a1a", "hex");
+const encode = doc => Buffer.from(core.encode(JSON.stringify(doc)));
+const compressed = Buffer.concat([fileMagic, Buffer.from(
+  JSON.parse(readFileSync(new URL("../../spec/vectors/v02-header.json", import.meta.url)))
+    .find(vector => vector.name === "receive-compressed-canvas").hex, "hex",
+)]);
+
+function expectGrammar2(bytes) {
+  expect(bytes.subarray(0, 8)).toEqual(fileMagic);
+  expect(bytes[8] & 7).toBe(2);
+  expect(decode(bytes).grammar).toBe(2);
+}
+
 for (const host of ["Pages", "Web", "Desktop", "Android"]) {
   const bundled = host !== "Pages",
     mobile = host === "Android";
@@ -98,6 +114,83 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
       await box.fill(String(value));
       await box.press("Tab");
     }
+    test("New writes grammar 2 and reopening a compressed card preserves its bytes", async ({page}) => {
+      if (bundled) await page.goto("http://127.0.0.1:4187/#workspace");
+      await page.locator(bundled ? "#newdoc" : "#new").click();
+      const blank = await saved(page);
+      expectGrammar2(blank);
+      expect(decode(blank).canvas).toMatchObject({ w: 800, h: 500 });
+
+      await open(page, compressed, "compressed.sbrd");
+      const reopened = await saved(page);
+      expectGrammar2(reopened);
+      expect(decode(reopened).chunks[0].cmode).toBe(1);
+      expect(reopened).toEqual(compressed);
+    });
+
+    for (const from of ["W1AW", "K2XYZ", undefined]) {
+      test("Edit ownership for disk card from " + (from ?? "unknown"), async ({page}) => {
+        await page.evaluate(() => localStorage.setItem("scribe.station.v1", JSON.stringify({ call: "k2xyz" })));
+        const doc = newDrawingDoc();
+        doc.msg = { subject: "Carried subject", to: [{call:"K2XYZ"}], loc: {grid:"FN31pr"}, ...(from && {from}) };
+        doc.caps |= 32 | 16384 | 262144;
+        const art = [["TEXT", [10, 30], "W1AW on the air"]];
+        doc.chunks[0].ops = art;
+        const codec = formRecordCodec(raw => JSON.parse(core.form_info(raw)));
+        const form = codec.create(1);
+        doc.chunks.push(codec.write(form, new Map([[2, "K2XYZ"], [3, "W1AW"], [7, "Keep the message"]])),
+          {type:"p", data:{$hex:"0001020304"}},
+          {type:"r", ops:[["GRID", 123, 6], ["GEO", 0, 10, 15, []], ["VCARD", [[19, "W1AW"]]],
+            ["META", [[1, "Carried title"]]]]});
+        const original = encode(doc);
+        await open(page, original, "design.sbrd");
+        expect(await saved(page)).toEqual(original);
+        await editMode(page);
+        const bytes = await saved(page);
+        if (from !== "W1AW") { expect(bytes).toEqual(original); return; }
+        const edited = decode(bytes);
+        expect(edited.msg).toBeUndefined();
+        expect(edited.chunks.map(c => c.type)).toEqual(["D", "x"]);
+        expect(edited.chunks[0].ops).toEqual(art);
+        expect(codec.read(edited.chunks[1]).meta.fields.map(f => [f.id, f.value])).toEqual([[7, "Keep the message"]]);
+        expect(await saved(page, "#save-original")).toEqual(original);
+      });
+    }
+
+    test("a blank stored reference fills from My station on Send while Save keeps the design", async ({page}) => {
+      await page.evaluate(() => {
+        localStorage.setItem("scribe.station.v1", JSON.stringify({call:"K2XYZ", name:"Rowan", grid:"FN31pr", send:"file"}));
+        Object.defineProperty(navigator, "canShare", {value: () => false});
+      });
+      const doc = decode(core.starter_card(JSON.stringify({template: 2, slots:{greeting:"Field contact"}})));
+      // An ordinary custom layer makes this a drawing as well as a bound starter.
+      doc.chunks.unshift({type:"D", pass:0, ops:[["TEXT", [10, 30], "Club artwork"]]});
+      const design = encode(doc);
+      await open(page, design, "local-design.sbrd");
+      expect(await saved(page)).toEqual(design);
+      const air = decode(await saved(page, bundled ? "#share" : "#export"));
+      const slots = JSON.parse(core.starter_read(air.chunks.find(c => c.ext_id === 67).data.$hex)).slots;
+      expect(air.msg.from).toBe("K2XYZ");
+      expect(slots).toMatchObject({name:"Rowan", grid:"FN31pr"});
+      expect(air.chunks[0].ops).toContainEqual(["TEXT", [10, 30], "Club artwork"]);
+      expect(await saved(page)).toEqual(design);
+    });
+
+    if (!bundled) test("Save as new writes an edited alpha copy as grammar 2", async ({page}) => {
+      const alpha = encode({ form: "file", version: 1, caps: 1, libset: 1, chunks: [
+        { type: "H", w: 480, h: 300, bg: 2, ops: [] },
+        { type: "D", pass: 0, ops: [["MOVE", [20, 20]], ["LINE", [50, 50]]] },
+      ] });
+      await open(page, alpha, "alpha.sbrd");
+      expect(await saved(page)).toEqual(alpha);
+      await editMode(page);
+      await page.locator("#paper-colour").selectOption("4");
+      const copy = await saved(page, "#save-new");
+      expectGrammar2(copy);
+      expect(decode(copy).canvas.bg).toBe(4);
+      expect(await saved(page, "#save-original")).toEqual(alpha);
+    });
+
     test("rotating Yagi interpolates in View and Preview, preserves originals and edits V1 rotation", async ({page}) => {
       const bytes = readFileSync(new URL("../../app/web/examples/model_yagi/model_yagi.sbrd", import.meta.url));
       await open(page, bytes, "model_yagi.sbrd");
@@ -118,7 +211,7 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
       await open(page, received, "Form binding.sbrd");
       expect(await saved(page)).toEqual(received);
       if (!bundled) {
-        expect(await saved(page, "#export")).toEqual(received);
+        expect(await saved(page, "#export")).toEqual(Buffer.concat([fileMagic, received]));
         expect(await saved(page, "#save-new")).toEqual(received);
       } else {
         // Capture the File handed to the OS, without launching a real share.
@@ -138,7 +231,7 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
         await page.locator("#share").click();
         await expect
           .poll(() => page.evaluate(() => window.sharedReceipt))
-          .toEqual([...received]);
+          .toEqual([...fileMagic, ...received]);
       }
       await open(page, signed, "W1QTH.sbrd");
       expect(frame(signed).verified).toBe(true);

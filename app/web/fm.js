@@ -76,12 +76,11 @@ function onAirLen(bytes) {
   return n + 1 + new TextEncoder().encode(splitCall(callsign()).suffix).length;
 }
 
-function estimate() {
-  const bytes = getDocumentBytes();
+function estimate(bytes = getDocumentBytes()) {
   const mode = Number($("fm-mode").value) || 16;
   const parity = Math.max(0, Math.min(15, Number($("fm-parity").value) || 0));
   const lead = Math.max(0, Math.min(16, Math.round((Number($("fm-lead").value) || 0.36) / SYMBOL)));
-  if (!bytes.length) return null;
+  if (!bytes?.length) return null;
   const cap = (CAP[mode] || 85) - 5;
   const app = onAirLen(bytes);
   const data = Math.ceil(app / cap);
@@ -134,13 +133,14 @@ async function sendBulletin() {
   refresh();
   const bytes = getDocumentBytes();
   if (!callsign()) { status("Enter the station callsign. A suffix such as /P is carried in the payload."); return; }
-  if (!bytes.length) { status("Open or draw a message first."); return; }
+  if (!bytes?.length) { status("Open or draw a message first."); return; }
   try {
     const options = opts();
-    const air = estimate();
+    const air = estimate(bytes);
     if (air.data > 64) { status("This document exceeds 64 data frames in the selected mode. Choose a larger mode or shorten the document."); return; }
     const mode = $("fm-mode").selectedOptions[0].text + " · " + air.seconds.toFixed(1) + " s estimated airtime";
     if (!await reviewSend({bytes, call: options.callsign, mode, action: "Send bulletin"})) return;
+    if (bytes !== getDocumentBytes() || options.callsign !== callsign()) return;
     status(await invoke("transmit", { ...options, documentB64: b64(bytes) }));
   } catch (e) { status(e.message || String(e)); }
 }

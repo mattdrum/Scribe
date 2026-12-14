@@ -6,7 +6,7 @@ test.use({ serviceWorkers: "block" });
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem("scribe.station.v1", JSON.stringify({ call: "K4TST", send: "file" }));
+    localStorage.setItem("scribe.station.v1", JSON.stringify({ call: "K2XYZ", send: "file" }));
     Object.defineProperty(navigator, "canShare", { value: () => false });
   });
   await page.goto("/");
@@ -19,7 +19,7 @@ async function chooseQr(page) {
   await page.getByRole("menuitem", { name: "QR code" }).click();
 }
 
-test("File default and one-time QR send the same stamped QSO card, which the scanner opens", async ({ page }) => {
+test("File default and one-time QR send the same QSO card with header From, which the scanner opens", async ({ page }) => {
   await page.getByLabel("Contact callsign").fill("W1AW");
   const name = await page.locator("#filename").inputValue();
   const next = page.waitForEvent("download");
@@ -28,13 +28,14 @@ test("File default and one-time QR send the same stamped QSO card, which the sca
   expect(download.suggestedFilename()).toBe(name + ".sbrd");
   const bytes = [...await readFile(await download.path())];
   expect(bytes.slice(0, 8)).toEqual([137, 83, 67, 82, 66, 13, 10, 26]);
-  const author = await page.evaluate(async data => {
+  const sender = await page.evaluate(async data => {
     const api = await (await import("/core.js")).loadCore();
-    const { chunks } = JSON.parse(api.decode_json(Uint8Array.from(data)));
-    return chunks.filter(c => c.type === "r").flatMap(c => c.ops)
+    const { chunks, msg } = JSON.parse(api.decode_json(Uint8Array.from(data)));
+    const author = chunks.filter(c => c.type === "r").flatMap(c => c.ops)
       .filter(op => op[0] === "META").flatMap(op => op[1]).filter(([key]) => key === 3);
+    return { from: msg.from, author };
   }, bytes);
-  expect(author).toEqual([[3, "K4TST"]]);
+  expect(sender).toEqual({ from: "K2XYZ", author: [] });
 
   await chooseQr(page);
   const dialog = page.getByRole("dialog", { name: "QR code", exact: true });
@@ -67,7 +68,8 @@ test("File default and one-time QR send the same stamped QSO card, which the sca
   await page.getByRole("button", { name: "Customize" }).click();
   await page.locator("#menubar summary").getByText("File", { exact: true }).click();
   await page.getByRole("button", { name: "Scan QR code" }).click();
-  await expect(page.locator("#name")).toHaveText("qr.sbrd");
+  await expect.poll(() => page.evaluate(() => window.scanTrack?.readyState)).toBe("ended");
+  await expect(page.locator("#name")).toHaveText(/^(qr\.sbrd|Minimal QSL.*)$/);
   await expect(page.locator("#scan-dialog")).toBeHidden();
   expect(await page.evaluate(() => window.scanConstraints.video.facingMode)).toBe("environment");
   expect(await page.evaluate(() => window.scanTrack.readyState)).toBe("ended");

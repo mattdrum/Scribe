@@ -4,9 +4,10 @@ import { LIB2, LIB5, LIB10, userSymbolIds } from "./editor-model.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
 import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
+import { designSlots, station } from "./station.mjs";
 import { DocumentSession } from "./document-session.mjs";
-import { blankDoc, declareSymbolLibrary, hitStack, nudge, removeIds, resolve, measureProjections, boxes } from "./editor-model.mjs";
-import {bindStarterLibrary, starterSpec, previewStarter} from "./starter-library.mjs";
+import { blankDoc, newDrawingDoc, declareSymbolLibrary, hitStack, nudge, removeIds, resolve, measureProjections, boxes } from "./editor-model.mjs";
+import {bindStarterLibrary, starterSpec, starterMeta, previewStarter} from "./starter-library.mjs";
 export {previewStarter};
 // View/Edit for the same SCRIBE document. The drawing is the decoded op list;
 // Save encodes it with the core so an untouched file comes back byte for byte.
@@ -85,7 +86,7 @@ export function bind(coreApi) {
     const session = editor.session;
     if (!session) return;
     const {openFreehand} = await import("./freehand/dialog.mjs");
-    const header = session.model.chunks.find(c => c.type === "H") ?? (session.model.canvas && { type: "H", w: session.model.canvas.w, h: session.model.canvas.h });
+    const header = session.model.chunks.find(c => c.type === "H") ?? (session.model.canvas && { type: "H", w: session.model.canvas.w, h: session.model.canvas.h, bg: session.model.canvas.bg, ops: [], cmode: 0 });
     if (!header || session !== editor.session) return;
     openFreehand({
       width: header.w, height: header.h, encode: api.encode,
@@ -103,7 +104,20 @@ export function bind(coreApi) {
     });
   };
   buildTools();
-  $("mode").onclick = () => setMode(editor.mode === "edit" ? "view" : "edit");
+  $("mode").onclick = async () => {
+    if (editor.mode === "edit") { setMode("view"); return; }
+    const session = editor.session;
+    if (session?.needsScrub(api.current.receivedViaTransport, station().call)) {
+      if (session.signed && !await confirmUnsignedEdit() || session !== editor.session) return;
+      try { session.startDesign(session.model, { scrub: true, confirmEdit: () => true }); }
+      catch { return; }
+      editor.doc = session.model;
+      editor.hidden.clear();
+      editor.layer = Math.max(0, editor.doc.chunks.findIndex(c => c.type === "D"));
+      refresh();
+    }
+    setMode("edit");
+  };
   $("newdoc").onclick = () => { if (api.canReplace()) newDocument(); };
   $("undo").onclick = () => undo();
   $("redo").onclick = () => redo();
@@ -134,28 +148,24 @@ export function bind(coreApi) {
 
 export function onOpened() {
   if (!api.current) return;
-  setMode("view");
-  editor.session=openSession(api.current.bytes);
-  editor.originalVerified=api.current.view?.verified;
-  try {
-    editor.doc = editor.session.model;
-    editor.dirty = false;
-
-    editor.hidden = new Set();
-    editor.draft = editor.selected = null;
-    editor.underBytes = null;
-    editor.layer = Math.max(0, editor.doc.chunks.findIndex((c) => c.type === "D"));
-  } catch (e) {
-    editor.doc = null;
-  }
-  const state = inspectReferences(api.current.bytes, api.current.transferComplete === true);
+  const { bytes, empty, meta, transferComplete, view } = api.current;
+  editor.session = empty ? null : openSession(bytes, meta, transferComplete === true);
+  editor.originalVerified = view?.verified;
+  editor.doc = editor.session?.model ?? null;
+  editor.dirty = false;
+  editor.hidden = new Set();
+  editor.underBytes = null;
+  editor.layer = Math.max(0, editor.doc?.chunks.findIndex(c => c.type === "D") ?? -1);
+  const state = empty ? null : inspectReferences(bytes, transferComplete === true);
   // Editing a salvage preview must not mint a reference to the preview.
   // Explicit New/Card creation starts a different, locally authored document.
   editor.sourceAdmitted = !!state?.id4;
   $("save-original").disabled=!editor.sourceAdmitted;
+  setMode("view");
+  paintUnder();
   signatureStatus();
   measureProjections(editor.doc,api.current.view);
-  paintAccount(api.current.bytes, state);
+  paintAccount();
   paintLayers();
   paintThread(state);
   paintOverlay();
@@ -372,21 +382,25 @@ function setMode(mode) {
   if (mode === "edit" && !editor.doc) newDocument();
 }
 
-function openSession(bytes) {
-  return new DocumentSession({decode:api.docOf,encode:api.encode,account:api.frameTable,patch:api.patchFrame,
-    complete:raw=>editor.sourceAdmitted && api.editAdmitted(raw)},bytes);
+export function openSession(bytes, meta, transferComplete = true) {
+  return new DocumentSession({decode:api.docOf,encode:api.encode,encodeForAir:api.encodeForAir,account:api.frameTable,patch:api.patchFrame,
+    unbindStation:api.unbindStation,formInfo:api.formInfo,readStarter:api.readStarter,cardOf:api.cardOf,
+    complete:raw=>transferComplete && api.editAdmitted(raw)},bytes,meta);
 }
-function blank(w,h){const doc=blankDoc(w,h);delete doc.names;return doc;}
-function startDocument(doc,bytes=api.encode(doc)){
-  editor.session=openSession(bytes);editor.doc=editor.session.model;editor.originalVerified=null;
+function startDocument(doc,bytes=api.encode(doc),meta){
+  editor.session=openSession(bytes, meta);editor.doc=editor.session.model;editor.originalVerified=null;
+  if (api.current) {
+    api.current.meta = editor.session.originalMeta;
+    api.current.receivedViaTransport = false;
+  }
 }
 function newDocument() {
-  startDocument(blank(800,500));
+  startDocument(newDrawingDoc());
   editor.sourceAdmitted = true;
   editor.dirty = true;
 
   editor.hidden = new Set();
-  editor.layer = 1;
+  editor.layer = 0;
   editor.underBytes = null;
   editor.draft = editor.selected = null;
   if (!api.current) api.current = { bytes: new Uint8Array(), extra: null, name: "drawing", view: null };
@@ -395,6 +409,7 @@ function newDocument() {
   api.current.name = "drawing";
   api.current.page = 0;
   api.current.transferComplete = true;
+  delete api.current.empty;
   api.enterDocument();
   setMode("edit");
   refresh();
@@ -645,6 +660,12 @@ function displayDoc() {
 }
 
 export function fileBytes(){return editor.session?.encode()??api.current?.bytes??new Uint8Array();}
+export function saveBytes() {
+  return editor.session?.changed && !api.current?.responseToken
+    ? editor.session.designBytes({ blankStation: true }) : fileBytes();
+}
+export function sendBytes(){return editor.sourceAdmitted ? editor.session?.airBytes(api.transmittingCall(), api.current?.receivedViaTransport && !editor.session.scrubbed ? undefined : station()) : null;}
+export function metadata(){return editor.session?.meta;}
 export function originalBytes(){return editor.session?.original()??fileBytes();}
 export function previewBytes(){return editor.hidden.size && editor.session ? editor.session.preview(displayDoc()) : fileBytes();}
 function signatureStatus(){
@@ -691,7 +712,7 @@ function refresh(confirmed=false){
     api.show(api.current.view, bytes);
   }
   const state = inspectReferences(saved, editor.sourceAdmitted);
-  paintAccount(saved, state);
+  paintAccount();
   paintLayers();
   paintThread(state);
   paintOverlay();
@@ -779,7 +800,7 @@ function paintThread(state) {
   list.replaceChildren();
   $("reply").disabled = !editor.doc || !state?.reply4;
   $("annotate").disabled = !editor.doc || !state?.annotate4;
-  $("reference-status").textContent = api.current && !state?.id4
+  $("reference-status").textContent = api.current && !api.current.empty && !state?.id4
     ? "Reply and Annotate are unavailable for incomplete or unverified input."
     : (state?.notices ?? []).join(" ");
   for (const entry of state?.entries ?? []) {
@@ -792,7 +813,7 @@ function paintThread(state) {
 
 function openThread(item) {
   const view = api.viewOf(item.bytes, 0, 0, item.extra);
-  api.current = { bytes: item.bytes, name: item.name, extra: item.extra, view, page: 0, transferComplete: true };
+  api.current = { bytes: item.bytes, name: item.name, meta: item.meta, receivedViaTransport: item.receivedViaTransport, extra: item.extra, view, page: 0, transferComplete: true };
   api.show(view, item.bytes);
   onOpened();
 }
@@ -805,13 +826,13 @@ function spawn(rel) {
   const record = rel === 2 ? state?.annotate4 : state?.reply4;
   if (!record) return;
   const parentName = api.current?.name || "message";
-  editor.thread.push({ rel: "opened", name: parentName, id: state.id4, bytes, extra: api.current?.extra ?? null });
+  editor.thread.push({ rel: "opened", name: parentName, meta: metadata(), receivedViaTransport: api.current?.receivedViaTransport, id: state.id4, bytes, extra: api.current?.extra ?? null });
   const h = editor.doc.canvas || editor.doc.chunks.find((c) => c.type === "H") || editor.doc.chunks.find((c) => c.type === "T") || { w: 800, h: 500 };
-  const doc = blank(h.w, h.h);
+  const doc = newDrawingDoc(h.w, h.h);
   doc.chunks.push({ type: "p", data: { $hex: record }, ops: [], cmode: 0 });
   startDocument(doc);
   editor.dirty = true;
-  editor.layer = 1;
+  editor.layer = 0;
   editor.underBytes = rel === 2 ? bytes : null;
   $("dim-readout").textContent = "";
   if (api.current) {
@@ -824,23 +845,25 @@ function spawn(rel) {
 }
 
 async function share() {
-  const bytes = fileBytes();
+  const bytes = sendBytes();
+  if (!bytes) return;
   const name = ((api.current && api.current.name) || "scribe").replace(/\.sbrd$/, "") + ".sbrd";
   const file = new File([bytes], name, { type: "application/vnd.scribe" });
   if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: name }); return; } catch (_) { /* fall through to save */ }
+    try { await navigator.share({ files: [file], title: name }); return; } catch (error) { if (error.name === "AbortError") return; }
   }
-  api.download(name, new Blob([bytes], { type: "application/vnd.scribe" }));
+  await api.writeDocumentFile(name, bytes, "application/vnd.scribe");
 }
 
-function paintAccount(bytes, state) {
-  if (!bytes || !bytes.length) { $("bytes").textContent = "—"; $("chunks").innerHTML = ""; return; }
-  // Byte inventory is presentation only; never walk unverified outer framing.
-  const rows = state?.id4 ? account(bytes) : ["Unverified byte inventory"];
-  const total = bytes.length;
-  $("bytes").textContent = total + " bytes on the air";
+export function paintAccount() {
+  const bytes = sendBytes();
+  $("share").disabled = !bytes;
   const ul = $("chunks");
-  ul.innerHTML = "";
+  ul.replaceChildren();
+  $("bytes").textContent = bytes ? bytes.length + " bytes on the air" : "—";
+  if (!bytes) return;
+  const table = api.frameTable(bytes);
+  const rows = [`header ${table.header_bytes} B`, ...table.chunks.map(row => `${row.type} ${row.bytes} B`)];
   for (const row of rows) {
     const li = document.createElement("li");
     li.textContent = row;
@@ -862,6 +885,8 @@ function paintOverlay() {
   $("redo").disabled = !editing() || !editor.session?.canRedo;
   $("del").disabled = !editor.selected || !editor.sourceAdmitted;
   for (const id of ["mode", "add-layer", "fill-form", "png", "svg", "share"]) $(id).disabled = !editor.sourceAdmitted;
+  $("share").disabled = !sendBytes();
+  $("send-current").hidden = Boolean(api.current?.empty);
   for (const tool of $("tool-row").children) {
     tool.disabled = !editing() || !editor.sourceAdmitted;
     if (!editing()) tool.dataset.reason = "Choose Edit to use the drawing tools";
@@ -989,29 +1014,6 @@ function distSeg(p, a, b) {
   t = Math.max(0, Math.min(1, t));
   return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
 }
-function account(bytes) {
-  const rows = [];
-  let p = bytes[0] === 0x89 ? 8 : 0;
-  const i = { n: p };
-  const head = i.n;
-  i.n += 1;
-  readU(bytes, i);
-  const libset = readU(bytes, i);
-  if (libset === 0) {
-    const n = readU(bytes, i);
-    for (let k = 0; k < n; k++) { readU(bytes, i); readU(bytes, i); i.n += 2; }
-  }
-  rows.push(`header ${i.n - head + (p === 8 ? 8 : 0)} B`);
-  while (i.n < bytes.length) {
-    const s = i.n;
-    const typ = String.fromCharCode(bytes[i.n++] & 0x7f);
-    const n = readU(bytes, i);
-    i.n += n + 2;
-    rows.push(`${typ} ${i.n - s} B`);
-  }
-  return rows;
-}
-
 let lookupTimer = 0;
 let lookupGen = 0;
 function onLookup() {
@@ -1149,13 +1151,14 @@ async function bindArtLibrary() {
 function makeCard() {
   if (!api.canReplace()) return false;
   const spec = starterSpec();
+  spec.slots = designSlots(spec.slots);
   let bytes;
   try { bytes = api.cardOf(spec); $("card-status").textContent = ""; } catch (e) { $("card-status").textContent = e.message; return; }
   const doc = api.docOf(bytes);
   api.current = { bytes, extra: null, view: null, page: 0, transferComplete: true,
     name: $("preset-name").value.trim() || $("tpl").selectedOptions[0].textContent };
   editor.sourceAdmitted = true;
-  startDocument(doc,bytes);
+  startDocument(doc,bytes,starterMeta());
   editor.dirty = true;
 
   editor.draft = editor.selected = editor.underBytes = null;

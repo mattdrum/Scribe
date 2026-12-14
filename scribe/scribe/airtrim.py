@@ -2,7 +2,7 @@
 from copy import copy
 import re
 
-from . import compact_slots, format as F, hdr02, records, slots, tplref
+from . import compact_slots, format as F, hdr02, hershey, records, slots, tplref
 
 
 def _template(chunk, msg):
@@ -71,87 +71,398 @@ def _template(chunk, msg):
 # implicit custom paint. An unclassified op invalidates our state knowledge.
 _PRIMITIVES = set("""MOVE LINE POLYLINE POLYGON RECT RRECT CIRCLE ELLIPSE ARC PIE
     CLIP CLIPRECT P_MOVE P_LINE P_LINES P_CUBIC P_CUBICS P_SCUBIC P_QUAD P_QUADS
-    P_TQUAD P_CATMULL P_CATMULL_CL P_BSPLINE P_BSPLINE_CL P_CLOSE P_END TEXT
-    TEXTPATH TRANSLATE SCALE ROTATE MATRIX""".split())
+    P_TQUAD P_TQUADS P_CATMULL P_CATMULL_CL P_BSPLINE P_BSPLINE_CL P_CLOSE P_END TEXT
+    TEXTPATH TRANSLATE SCALE ROTATE MATRIX NOP END""".split())
 _DEFAULTS = {key.upper(): (value,) for key, value in F.DEFAULT_STATE.items()}
 _DEFAULTS.update(DASH=([],), MARKERS=(0, 0, 0), DASHOFF=(0,))
 _PAINT = {"FILL", "STROKE", "TCOLOR"}
 
 
-def _states(ops):
-    state = dict(_DEFAULTS)
+_BODY = {"SYMDEF": 2, "PATTERN": 4, "REPEAT": 5}
+_PALETTE = {"COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"}
+
+
+def _states(ops, inherited):
+    # Label boxes can choose text ink at draw time. Their enclosing op list
+    # is opaque to the state pass.
+    if any(op[0] == "XOP" and op[1] == 70 for op in ops):
+        return ops
+    state = inherited.copy()
+    # SHIFT controls chain encoding. Every body starts with a fresh wire pen,
+    # and PUSH/POP only save and restore the renderer's state.
+    shift = 0
+    stack = []
     kept = []
     for op in ops:
         name = op[0]
-        if name in _DEFAULTS:
+        if name == "SHIFT":
+            if op[1] == shift:
+                continue
+            shift = op[1]
+        elif name in _DEFAULTS:
             args = tuple(op[1:])
             if state.get(name) == args:
                 continue
             state[name] = args
-        elif name not in _PRIMITIVES:
+        elif name == "PUSH":
+            stack.append(state.copy())
+        elif name == "POP":
+            state = stack.pop() if stack else {}
+        elif name in _BODY:
+            entry = state if name == "REPEAT" else _DEFAULTS if name == "PATTERN" else {}
+            op = (*op[:-1], _states(op[-1], entry))
+        elif name not in _PRIMITIVES and name not in _PALETTE and name != "USE":
             state.clear()
+            stack.clear()
         kept.append(op)
     return kept
 
 
+def _walk(ops):
+    for op in ops:
+        yield op
+        if op[0] in _BODY:
+            yield from _walk(op[-1])
+
+
+# Both readers price REPEAT using the unexpanded body's op count before
+# rendering it. Keep the original ops when a large expansion could change
+# admission or the point where the receiver stops drawing.
+_PROOF_BUDGET = 32768
+
+
+def _state_work_fits(canvas, chunks):
+    roots = [ch.ops for ch in chunks if ch.type in ("D", "S")]
+    entries = (canvas or {}).get("ops", ())
+    symbols, tiles = {}, []
+    for ops in [entries, *roots]:
+        for op in _walk(ops):
+            if op[0] in _PALETTE and op[1] == (1 << 64) - 1:
+                return False
+            if op[0] == "SYMDEF":
+                symbols.setdefault(op[1], []).append(op[2])
+            elif op[0] == "PATTERN":
+                tiles.append(op[4])
+
+    def cost(ops, room, depth):
+        work = 0
+        for op in ops:
+            work += 1
+            if work > room or depth >= F.MAX_NEST_DEPTH:
+                return room + 1
+            if op[0] == "REPEAT" and op[1]:
+                turns = op[1]
+                work += turns * (1 + cost(op[5], (room - work) // turns, depth + 1))
+            elif op[0] == "USE":
+                for body in symbols.get(op[1], ()):
+                    work += 1 + cost(body, room - work, depth + 1)
+                    if work > room:
+                        break
+            if work > room:
+                return room + 1
+        return work
+
+    room = _PROOF_BUDGET
+    for ops in [*roots, *tiles]:
+        room -= cost(ops, room, 0)
+        if room < 0:
+            return False
+    return True
+
+
 def _palette(canvas, chunks):
-    # Symbols, pattern bodies and extensions can read implicit paints.
     if not canvas or not canvas.get("ops"):
         return
-    deps = {}
-    for op in canvas["ops"]:
-        if op[0] in ("LINGRAD", "RADGRAD"):
-            refs = (paint for _, paint in op[-1])
-        elif op[0] == "HATCH":
-            refs = op[-2:]
-        elif op[0] in ("COLOR", "COLORA"):
-            continue
-        else:
-            return
-        deps.setdefault(op[1] + 1, set()).update(refs)
-    used = {1, canvas["bg"]}  # default stroke and text paint
+    entries = canvas["ops"]
+    if any(op[0] not in _PALETTE | {"LAYER", "REQLIB"} for op in entries):
+        return
+    # Index all possible definitions (including redefinitions). Only visit a
+    # definition's dependencies once its paint or symbol can actually be used.
+    paints, symbols = {}, {}
+    pinned = set()
+    pending = []
     for ch in chunks:
         if ch.type in ("r", "u", "G", "p"):
-            continue
-        if ch.type != "D":
-            return
-        for op in ch.ops:
-            if op[0] in _PAINT:
-                used.add(op[1])
-            elif op[0] not in _DEFAULTS and op[0] not in _PRIMITIVES:
+            if any(op[0] in ("XOP", "XOPM") for op in ch.ops):
                 return
-    # Paint zero is none. All other paints refer to slot (paint - 1).
-    # Keep indirect paint IDs fixed, including cycles and missing stops.
-    pinned = set()
-    pending = list(used)
-    while pending:
-        for paint in deps.get(pending.pop(), ()):
-            pinned.add(paint)
+        elif ch.type in ("D", "S"):
+            pending.append(ch.ops)
+        else:
+            return
+    for ops in [entries, *pending]:
+        for op in _walk(ops):
+            if op[0] in _PALETTE:
+                if op[1] == (1 << 64) - 1:
+                    return
+                paints.setdefault(op[1] + 1, []).append(op)
+            elif op[0] == "SYMDEF":
+                symbols.setdefault(op[1], []).append(op[2])
+
+    used = set()
+    needed = [1, canvas["bg"]]
+    seen_symbols = set()
+    while needed or pending:
+        if needed:
+            paint = needed.pop()
+            if paint in used:
+                continue
+            used.add(paint)
+            for op in paints.get(paint, ()):
+                if op[0] == "PATTERN":
+                    pending.append(op[4])
+                elif op[0] in ("LINGRAD", "RADGRAD", "HATCH"):
+                    refs = op[-2:] if op[0] == "HATCH" else [p for _, p in op[-1]]
+                    needed.extend(refs)
+                    pinned.update(refs)
+        else:
+            for op in pending.pop():
+                name = op[0]
+                if name in _PAINT:
+                    needed.append(op[1])
+                elif name == "USE":
+                    sid = op[1]
+                    if sid >= 128 or sid not in symbols:
+                        return  # external or unresolved consumer
+                    if sid not in seen_symbols:
+                        seen_symbols.add(sid)
+                        pending.extend(symbols[sid])
+                elif name == "REPEAT":
+                    if op[1]:
+                        pending.append(op[5])
+                elif name in _PALETTE:
+                    pinned.add(op[1] + 1)  # inline assignments keep their slot numbers
+                elif (name not in _DEFAULTS and name not in _PRIMITIVES
+                      and name not in ("PUSH", "POP", "SYMDEF")):
+                    return  # opaque code may use any palette slot
+
+    custom = sorted({op[1] + 1 for op in entries if op[0] in _PALETTE
+                     and op[1] >= F.NUM_STD_SLOTS} - pinned)
+    remap = dict(zip((p for p in custom if p in used), custom))
+
+    def rewrite(op):
+        if op[0] in _PAINT:
+            return (op[0], remap.get(op[1], op[1]))
+        if op[0] in _BODY:
+            return (*op[:-1], [rewrite(child) for child in op[-1]])
+        return op
+
+    kept = []
+    for op in entries:
+        if op[0] in _PALETTE:
+            paint = op[1] + 1
             if paint not in used:
-                used.add(paint)
-                pending.append(paint)
-    custom = sorted({op[1] + 1 for op in canvas["ops"] if op[1] >= F.NUM_STD_SLOTS} - pinned)
-    remap = dict(zip((paint for paint in custom if paint in used), custom))
-    canvas["ops"] = [(op[0], remap.get(op[1] + 1, op[1] + 1) - 1, *op[2:])
-                     for op in canvas["ops"] if op[1] + 1 in used]
+                continue
+            op = (op[0], remap.get(paint, paint) - 1, *op[2:])
+        kept.append(rewrite(op))
+    canvas["ops"] = kept
     canvas["bg"] = remap.get(canvas["bg"], canvas["bg"])
     for ch in chunks:
-        if ch.type == "D":
-            ch.ops = [(op[0], remap.get(op[1], op[1])) if op[0] in _PAINT else op for op in ch.ops]
+        if ch.type in ("D", "S"):
+            ch.ops = [rewrite(op) for op in ch.ops]
 
 
 _GRID = re.compile(r"[A-Ra-r]{2}(?:[0-9]{2}(?:[A-Xa-x]{2}(?:[0-9]{2}(?:[A-Xa-x]{2})?)?)?)?")
 
 
+def _drawn_grids(chunks, canvas):
+    if not canvas:
+        return set()
+    layers = {}
+    paper = canvas["bg"] or 2  # Default white paper, or an unchanged standard colour.
+    inks = set(range(1, F.NUM_STD_SLOTS + 1))
+    if paper not in inks:
+        return set()
+    inks.remove(paper)
+    # Definitions executed inside a tile can escape into its caller in the
+    # reference renderer. Only use fixed inks and ordered symbol definitions.
+    def stable_resources(ops, tile=False):
+        for op in ops:
+            n = op[0]
+            if tile and n == "SYMDEF":
+                return False
+            if n in _PALETTE:
+                inks.discard(op[1] + 1)
+            if n in _BODY and not stable_resources(op[-1], tile or n == "PATTERN"):
+                return False
+        return True
+
+    for op in canvas.get("ops", ()):
+        if op[0] == "LAYER":
+            layers[op[1]] = op[2]
+        elif op[0] in _PALETTE:
+            paint = op[1] + 1
+            if paint == canvas["bg"]:
+                return set()
+            inks.discard(paint)
+            solid = op[0] == "COLOR" or (op[0] == "COLORA" and op[5] == 255)
+            if paper == 2 and solid and tuple(op[2:5]) != (255, 255, 255):
+                inks.add(paint)
+        elif op[0] != "REQLIB":
+            return set()
+    for op in canvas.get("ops", ()):
+        if op[0] == "PATTERN" and not stable_resources(op[4], tile=True):
+            return set()
+    if any(not stable_resources(ch.ops) for ch in chunks if ch.type in ("S", "D")):
+        return set()
+
+    symbols = {}
+    page = 0
+    # A proof may follow shared symbol bodies many times. Give up on dense
+    # expansions and cycles rather than treating unexecuted text as drawn.
+    remaining = _PROOF_BUDGET
+    pages = {}
+    painted = {}  # Earlier marks can spoil contrast; later marks can cover a label.
+    full = (0, 0, canvas["w"], canvas["h"])
+
+    def disjoint(a, b):
+        return a[2] < b[0] or b[2] < a[0] or a[3] < b[1] or b[3] < a[1]
+
+    def mark(box):
+        nonlocal remaining
+        labels = pages[page]
+        remaining -= len(labels)
+        labels[:] = [label for label in labels if disjoint(label[0], box)]
+        painted[page].append(box)
+
+    def visit(ops, st, depth):
+        nonlocal remaining
+        labels = pages.setdefault(page, [])
+        marks = painted.setdefault(page, [])
+        stack = []
+        for op in ops:
+            remaining -= 1
+            if remaining < 0 or depth >= F.MAX_NEST_DEPTH:
+                return False
+            n = op[0]
+            if n == "SYMDEF":
+                symbols.setdefault(op[1], {})[page] = op[2]
+            elif n == "PUSH":
+                stack.append(st.copy())
+            elif n == "POP":
+                if stack:
+                    st = stack.pop()
+            elif n in ("TCOLOR", "TSIZE", "ALPHA", "FONT", "TALIGN", "WIDTH", "FILL", "STROKE"):
+                st[n] = op[1]
+            elif n == "TRANSLATE":
+                st["x"] += st["sx"] * op[1]
+                st["y"] += st["sy"] * op[2]
+            elif n == "SCALE":
+                st["sx"] *= op[1] / 256
+                st["sy"] *= op[2] / 256
+            elif n in ("MATRIX", "ROTATE", "CLIP", "CLIPRECT"):
+                st["known"] = False
+            elif n == "USE":
+                defs = symbols.get(op[1], {})
+                body = defs.get(page, defs.get(None))
+                if body is None:
+                    marks[:] = [full]
+                    labels.clear()
+                    continue
+                sub = st.copy()
+                sub["x"] += st["sx"] * op[2][0]
+                sub["y"] += st["sy"] * op[2][1]
+                sub["sx"] *= op[3] / 16
+                sub["sy"] *= op[3] / 16
+                if not visit(body, sub, depth + 1):
+                    return False
+            elif n == "REPEAT":
+                if op[1] > remaining or (op[1] > 1 and op[4]):
+                    return False
+                remaining -= op[1]
+                for turn in range(op[1]):
+                    sub = st.copy()
+                    sub["x"] += st["sx"] * op[2] * turn
+                    sub["y"] += st["sy"] * op[3] * turn
+                    if not visit(op[5], sub, depth + 1):
+                        return False
+            elif n == "TEXT":
+                line = op[2]
+                if not st["ALPHA"] or not st["TSIZE"] or not st["TCOLOR"]:
+                    continue
+                remaining -= len(line) + len(labels)
+                if remaining < 0:
+                    return False
+                if (not st["known"] or st["FONT"] != 0 or not line.isascii() or not line.isprintable()
+                        or len(line) > 256 or min(st["sx"], st["sy"]) <= 0):
+                    labels.clear()
+                    marks[:] = [full]
+                    continue
+                if any(previous == op and entry == st for _, _, previous, entry in labels):
+                    continue  # A stationary repeat redraws the same strokes.
+                strokes, _ = hershey.place(0, line, *op[1], st["TSIZE"], st["TALIGN"])
+                points = [(st["x"] + st["sx"] * x, st["y"] + st["sy"] * y)
+                          for stroke in strokes for x, y in stroke]
+                if not points:
+                    continue
+                xs, ys = zip(*points)
+                pad = max(1, st["WIDTH"]) * max(st["sx"], st["sy"]) / 2
+                bounds = (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
+                left, top, right, bottom = bounds
+                remaining -= len(marks)
+                if remaining < 0:
+                    return False
+                clear = all(disjoint(bounds, box) for box in marks)
+                mark(bounds)
+                if (clear and st["TCOLOR"] in inks and 0 <= left < right <= canvas["w"]
+                        and 0 <= top < bottom <= canvas["h"]):
+                    values = _grid_words(line)
+                    if values:
+                        labels.append((bounds, values, op, st.copy()))
+            elif n == "RECT" and st["known"] and min(st["sx"], st["sy"]) > 0:
+                x = st["x"] + st["sx"] * op[1][0]
+                y = st["y"] + st["sy"] * op[1][1]
+                right, bottom = x + st["sx"] * op[2], y + st["sy"] * op[3]
+                if st["FILL"]:
+                    mark((x, y, right, bottom))
+                if st["STROKE"]:
+                    pad = max(1, st["WIDTH"]) * max(st["sx"], st["sy"])
+                    for a, b, c, d in ((x, y, right, y), (x, bottom, right, bottom),
+                                       (x, y, x, bottom), (right, y, right, bottom)):
+                        mark((a - pad, b - pad, c + pad, d + pad))
+            elif n in _PRIMITIVES:
+                if n not in ("NOP", "END", "MOVE") and not (n.startswith("P_") and n != "P_END"):
+                    marks[:] = [full]
+                    labels.clear()  # later artwork may cover the locator
+            elif n not in _DEFAULTS and n not in _PALETTE:
+                marks[:] = [full]
+                labels.clear()
+                st["known"] = False
+        return remaining >= 0
+
+    for ch in chunks:
+        if ch.type == "G":
+            page = ch.page
+        elif ch.type == "S":
+            for op in ch.ops:
+                if op[0] != "SYMDEF":
+                    return set()
+                symbols[op[1]] = {None: op[2]}
+        elif ch.type == "D" and not layers.get(ch.pass_, 0) & 1:
+            st = dict(known=True, x=0., y=0., sx=1., sy=1., WIDTH=2, FILL=0, STROKE=1,
+                      ALPHA=255, FONT=0, TSIZE=20, TALIGN=0, TCOLOR=1)
+            if not visit(ch.ops, st, 0):
+                return set()
+        elif ch.type not in ("D", "r", "u", "p", "A", "T"):
+            return set()
+    return {grid for labels in pages.values() for _, values, _, _ in labels for grid in values}
+
+
+def _grid_words(line):
+    previous = ""
+    values = set()
+    for word in re.findall(r"[A-Za-z0-9_]+", line):
+        if _GRID.fullmatch(word) and (len(word) > 2 or line.strip() == word or previous == "grid"):
+            values.add(records.grid_pack(word))
+        previous = word.lower()
+    return values
+
+
 def _grids(chunks, canvas, msg, drawn):
     if not any(op[0] == "GRID" for ch in chunks if ch.type == "r" for op in ch.ops):
         return
-    duplicates = set()
-    layers = {op[1]: op[2] for op in (canvas or {}).get("ops", ()) if op[0] == "LAYER"}
+    duplicates = _drawn_grids(chunks, canvas)
     for ch in chunks:
         for op in ch.ops:
-            if ch.type == "D" and op[0] == "TEXT" and not layers.get(ch.pass_, 0) & 1:
-                drawn.append(op[2])
             if ch.type == "r" and op[0] == "VCARD":
                 packed = dict(op[1]).get(records.VCARD[0]["GRID"])
                 if isinstance(packed, int):
@@ -160,11 +471,7 @@ def _grids(chunks, canvas, msg, drawn):
     if _GRID.fullmatch(loc):
         duplicates.add(records.grid_pack(loc))
     for line in drawn:
-        previous = ""
-        for word in re.findall(r"[A-Za-z0-9_]+", line):
-            if _GRID.fullmatch(word) and (len(word) > 2 or line.strip() == word or previous == "grid"):
-                duplicates.add(records.grid_pack(word))
-            previous = word.lower()
+        duplicates.update(_grid_words(line))
     kept = []
     for ch in chunks:
         if ch.type == "r" and ch.ops:
@@ -200,10 +507,89 @@ def trim_for_air(doc, *, header=True):
                         canvas["bg"] in (0, supplied.bg)):
                     del out.canvas
                     canvas = None
-        elif ch.type == "D":
-            ch.ops = _states(ch.ops)
         if ch.type not in ("r", "u", "p"):
             first_drawing = False
     _palette(canvas, out)
+    if _state_work_fits(canvas, out):
+        if canvas and canvas.get("ops"):
+            canvas["ops"] = [(*op[:-1], _states(op[-1], _DEFAULTS)) if op[0] == "PATTERN" else op
+                             for op in canvas["ops"]]
+        for ch in out:
+            if ch.type in ("D", "S"):
+                ch.ops = _states(ch.ops, _DEFAULTS if ch.type == "D" else {})
     _grids(out, canvas, msg, drawn)
     return out
+
+
+def encode_for_air(source, *, compress=None):
+    """Clean and size-trim a tool's outgoing SCRIBE bytes, preserving signed receipts exactly."""
+    receipt = F.receive_bytes(source)
+    doc = F.decode(receipt)
+    nested = {"SYMDEF", "PATTERN", "REPEAT"}
+
+    def signed(ops):
+        return any(op[0] in {"SIG", "HASH"} or op[0] in nested and signed(op[-1]) for op in ops)
+
+    canvas = getattr(doc, "canvas", {})
+    if signed(canvas.get("ops", ())) or any(signed(chunk.ops) for chunk in doc):
+        return receipt
+
+    out = copy(doc)
+    msg = dict(getattr(doc, "msg", {}))
+    msg.pop("subject", None)
+    if "unknown" in msg:
+        msg["unknown"] = [entry for entry in msg["unknown"] if entry["tag"] != 48]
+        if not msg["unknown"]:
+            del msg["unknown"]
+    if msg:
+        out.msg = msg
+    elif hasattr(out, "msg"):
+        del out.msg
+    sender = msg.get("from", "").strip().upper()
+    loc = msg.get("loc", {}).get("grid")
+    grid = records.grid_int(loc) if loc else None
+    keys = records.VCARD[0]
+
+    def cleaned(ops):
+        for op in ops:
+            if op[0] == "META":
+                continue
+            if op[0] == "VCARD":
+                fields = [(key, value) for key, value in op[1]
+                          if key != keys["NOTE"]
+                          and not (key == keys["CALL"] and sender and value.strip().upper() == sender)
+                          and not (key == keys["GRID"] and value == grid)]
+                if not fields:
+                    continue
+                op = ("VCARD", fields)
+            elif op[0] in nested:
+                op = (*op[:-1], list(cleaned(op[-1])))
+            yield op
+
+    if canvas:
+        out.canvas = dict(canvas, ops=list(cleaned(canvas.get("ops", ()))))
+    out.clear()
+    for chunk in doc:
+        ch = copy(chunk)
+        ch.ops = list(cleaned(chunk.ops))
+        if ch.type != "r" or ch.ops or not chunk.ops:
+            out.append(ch)
+    # A received fill references the CRC of its template payload. Cleaning a
+    # template body, or normalizing its wire spelling, can change that CRC.
+    fills = [ch for ch in out if ch.type == "F"]
+    for ch in out:
+        if not fills or ch.type != "T":
+            continue
+        previous = ch.received_tcrc
+        checksum = F.crc16(F.chunk_payload(ch, version=doc.version))
+        if previous == checksum:
+            continue
+        for fill in fills:
+            if fill.tid == ch.tid and fill.tcrc == checksum:
+                raise ValueError("air template checksum collides with an unrelated form")
+        for fill in fills:
+            if fill.tid == ch.tid and fill.tcrc == previous:
+                fill.tcrc = checksum
+        ch.received_tcrc = checksum
+    # Both candidates in the compression/size comparison must already be clean.
+    return F.encode(out, file=True, trim=True, compress=compress)

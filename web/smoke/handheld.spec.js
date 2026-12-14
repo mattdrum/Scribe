@@ -56,8 +56,9 @@ test("Listen decodes a native FM bulletin from a microphone stream and stops its
 test("the web transmitter sends the current file to the receiver app microphone", async ({page, context}) => {
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes");
+  await page.locator("#radio-call").fill("K2XYZ/P");
   const download = page.waitForEvent("download");
-  await page.locator("#save").click();
+  await page.locator("#export").click();
   const expected = readFileSync(await (await download).path());
   await page.evaluate(() => {
     const start = AudioBufferSourceNode.prototype.start;
@@ -66,7 +67,6 @@ test("the web transmitter sends the current file to the receiver app microphone"
       return start.apply(this, args);
     };
   });
-  await page.locator("#radio-call").fill("TEST/P");
   await page.locator("#radio-send").click();
   await page.getByRole("region", {name:"Review before sending"}).getByRole("button", {name:"Confirm playback"}).click();
   await expect(page.locator("#rx-status")).toContainText("Playing bulletin");
@@ -101,7 +101,7 @@ test("the web transmitter sends the current file to the receiver app microphone"
   await rx.locator("#listen").click();
   await expect(rx.locator("#rx-status")).toContainText(/^Listening (on|for SCRIBE)/);
   await rx.evaluate(() => window.testTransmission());
-  await expect(rx.locator("#rx-status")).toContainText(/Received a bulletin from TEST\/P|Card received from TEST\/P/, {timeout: 30000});
+  await expect(rx.locator("#rx-status")).toContainText(/Received a bulletin from K2XYZ\/P|Card received from K2XYZ\/P/, {timeout: 30000});
   await rx.locator("#rx-open").click();
   await expect(rx.locator("#viewport svg")).toBeVisible();
   const saved = rx.waitForEvent("download");

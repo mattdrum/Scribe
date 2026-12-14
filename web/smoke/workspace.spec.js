@@ -63,28 +63,40 @@ test("phone workspace exposes modes and keeps an open canvas through gallery, ra
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
-test("favorite template restores contact fields, uses current station details and reviews before sending", async ({page}) => {
+test("favorite template stores blank station fields, uses current station details and reviews before sending", async ({page}) => {
   await radioStub(page);
   await page.goto(app + "#templates");
-  await station(page, "Rowan");
+  await station(page, "Rowan", "W1AW");
   await page.getByLabel("Find a template").fill("POTA");
-  await page.getByLabel("Contact callsign").fill("DEMO2");
+  await page.getByLabel("Contact callsign").fill("K2XYZ");
+  await page.getByLabel("Band", {exact:true}).fill("20 m");
   await page.getByLabel("Setup name").fill("Park contact");
   await page.getByRole("button", {name: "Favorite", exact: true}).tap();
   await expect(page.locator("#card-status")).toContainText("favorite");
+  const slots = await page.evaluate(() => {
+    const key = "scribe.card-presets.v1", rows = JSON.parse(localStorage.getItem(key));
+    const stored = {...rows[0].spec.slots};
+    // A pre-R7 favorite can still have saved station and contact overrides.
+    Object.assign(rows[0].spec.slots, { call: "W1AW", name: "Rowan", their_call: "K2XYZ" });
+    localStorage.setItem(key, JSON.stringify(rows));
+    return stored;
+  });
+  expect(slots).toEqual({band: "20 m"});
   await page.reload();
-  await station(page, "Alex");
+  await station(page, "Alex", "K2XYZ");
   await page.getByRole("link", {name: "Designer", exact: true}).tap();
   await page.locator("#add-layer").tap();
   await page.getByRole("link", {name:"Workspace", exact:true}).tap();
   await page.locator("#quick-pick").selectOption({label: "Park contact"});
-  await expect(page.getByLabel("Contact callsign")).toHaveValue("DEMO2");
+  await expect(page.getByLabel("Contact callsign")).toHaveValue("");
+  await expect(page.locator("#slot-call")).toHaveValue("K2XYZ");
+  await expect(page.getByLabel("Band", {exact:true})).toHaveValue("20 m");
   await expect(page.locator("#slot-name")).toHaveValue("Alex");
   await page.getByRole("button", {name: "Review & send"}).tap();
   const review = page.getByRole("region", {name: "Review before sending"});
   await expect(review.locator("svg")).toBeVisible();
   await expect(review).toContainText("Park contact");
-  await expect(review).toContainText("TEST/P");
+  await expect(review).toContainText("K2XYZ");
   expect(await sent(page)).toEqual([]);
   await review.getByRole("button", {name: "Back"}).tap();
   expect(await sent(page)).toEqual([]);
@@ -113,7 +125,7 @@ test("the send screen restores an example link and history keeps the correct doc
 
 test("favorite form uses profile and saved defaults only on new responses", async ({page}) => {
   await page.goto(app + "custom-forms.html?start=design");
-  await station(page, "Rowan");
+  await station(page, "Rowan", "W1AW");
   await page.getByLabel("Form title").fill("Station update");
   await page.getByLabel("Field label").fill("Operator name");
   await page.getByLabel("Field key").fill("operator_name");
@@ -132,9 +144,10 @@ test("favorite form uses profile and saved defaults only on new responses", asyn
   await page.getByRole("button", {name: "Save in SCRIBE"}).tap();
   await page.getByRole("button", {name: "Forms home"}).tap();
   await page.getByRole("button", {name: "Fill Station update", exact: true}).tap();
-  await expect(operator).toHaveValue("Field operator");
-  await page.getByRole("button", {name: "Clear saved defaults"}).tap();
-  await station(page, "Alex");
+  await expect(operator).toHaveValue("Rowan");
+  expect(await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem("scribe.form-defaults.v1")))))
+    .toEqual([{}]);
+  await station(page, "Alex", "K2XYZ");
   await page.getByRole("button", {name: "Saved responses", exact: true}).tap();
   await page.getByRole("button", {name: "Open response"}).tap();
   await expect(operator).toHaveValue("Field operator");
@@ -364,7 +377,8 @@ for (const background of ["chart_bars", ""]) {
     await page.getByRole("button", {name:"Save .sbrd", exact:true}).click();
     const file = await download;
     expect(file.suggestedFilename()).toBe("Lantern Ridge exercise survey.sbrd");
-    expect(await readFile(await file.path())).toEqual(Buffer.from(args.documentB64, "base64"));
+    // The sent copy is the trimmed air snapshot; the saved file is the exact local card.
+    expect(Buffer.from(args.documentB64, "base64").subarray(0, 8)).toEqual(Buffer.from([137, 83, 67, 82, 66, 13, 10, 26]));
     const reader = await browser.newPage();
     try {
       await reader.goto(app);

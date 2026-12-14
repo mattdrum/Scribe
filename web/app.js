@@ -7,6 +7,8 @@ import { measureProjections, sampleTrack, setInkMeasurer, sourceOf } from "./mod
 import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
 import { responseDrawing, stagedResponse } from "./form-bulletin.mjs";
 import { formRecordCodec, formRevision } from "./form-record.mjs";
+import { formMetadata } from "./saved-library.mjs";
+import { cardFile, readCompanion, saveCardFiles } from "./card-metadata.mjs";
 import { DocumentSession } from "./document-session.mjs";
 import {drawingText, reviewTransmission, showDrawingText} from "./send-review.mjs";
 import {createMonitor} from "./quill-monitor.mjs";
@@ -14,7 +16,7 @@ import {replaySession} from "./quill-replay.mjs";
 import { circuitEditor, editComponent } from "./circuit-editor.js";
 import { schematicRows, placeSchematics, partAt, describePart } from "./schematic-inspector.js";
 import { bindSendChoices, bindQrScanner, showCardQr, QR_LIMIT } from "./send-choices.mjs";
-import { buildReply, defaultReplyTemplate, replyKind, replyTemplates, stampAuthor } from "./reply-builder.mjs";
+import { buildReply, defaultReplyTemplate, replyKind, replyTemplates } from "./reply-builder.mjs";
 import { emptyRequired, requiredFields } from "./send-check.mjs";
 import { radioControls } from "./radio/receiver.js";
 import { createTemplatePicker, starredFamilies } from "./template-picker.mjs";
@@ -25,14 +27,14 @@ import { documentSolids, documentGradients, planPaints, resolvePaint, parseHex, 
 import { fitStroke, wrap as wrapStroke } from "./freehand/fit.mjs";
 import { mapDetail } from "./basemap.js";
 import { createPageNav } from "./pages.mjs";
-import { downloadBytes, formatBytes, loadCore } from "./core.js";
-import { MAX_INPUT_BYTES, checkInputSize, fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
+import { downloadBytes, writeFileBytes, formatBytes, loadCore } from "./core.js";
+import { emptyCardView, isEmptyCard, readBase64Bytes, FILE_MAGIC, hasFileMagic, MAX_INPUT_BYTES, checkInputSize, fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
 import { animatedGif, checkRasterSize, recordWebm, webmType } from "./animation.js";
 import {cardPlayback} from "./card-playback.mjs";
 import { DEFAULT_PLACE, boundsFor, fmtDeg, gridToLatLon, latLonToGrid, mapCentre, searchPlaces } from "./map-tools.mjs";
 import { cellAt, cellRect, columnEdgeAt, deleteCol, deleteRow, insertCol, insertRow, normalizeTable, resizeTo, rowEdgeAt, tableData } from "./table-tools.mjs";
 import {
-  LIB2, LIB5, LIB10, airtime, appendOps, blankDoc, boxes, buildTree, clone, convertRepeats,
+  LIB2, LIB5, LIB10, airtime, appendOps, blankDoc, newDrawingDoc, boxes, buildTree, clone, convertRepeats,
   declareSymbolLibrary, defaultMap, dimHex, drawingPages, duplicateIds, filterHidden, findMap, groupIds, hitStack, hitsIn, lonLat,
   makeSymbol, nextUserId, nudge, objectOps, pageSize, pngSize, removeIds, reorder, repeatedKeys,
   resolve, scaleSelection, setRotate, setTranslate, summary, symbolsInUse, span, toHex, ungroup, userSymbolIds,
@@ -201,6 +203,7 @@ const state = {
   mapPan: { x: 0, y: 0 },
   received: null,
   receivedReport: undefined,
+  transportSender: undefined,
   reply: null,
   bytes: null,
   view: null,
@@ -233,12 +236,18 @@ function point(ev, snap = true) {
 
 let circuit;
 
-function openSession(bytes) {
+function openSession(bytes, meta) {
   const core=state.api;
   return new DocumentSession({
     decode:b=>JSON.parse(core.decode_json(b)),encode:d=>core.encode(JSON.stringify(d)),
+    encodeForAir:d=>core.encode_for_air(JSON.stringify(d)),
+    readStarter(hex) {
+      try { return JSON.parse(core.starter_read(hex)); } catch { return null; }
+    },
+    cardOf: spec => core.starter_card(JSON.stringify(spec)),
+    unbindStation:core.unbind_station, formInfo:raw=>JSON.parse(core.form_info(raw)),
     account:b=>JSON.parse(core.inspect(b)),patch:(raw,c)=>core.edit_frame(raw,JSON.stringify(c)),complete:b=>core.edit_admitted(b)
-  },bytes);
+  },bytes,meta);
 }
 function historyEntry(doc = state.doc) {
   return {
@@ -267,7 +276,7 @@ function confirmReplace() {
   const dlg = $("replace-dialog");
   return new Promise(resolve => {
     const done = value => { dlg.close(); resolve(value); };
-    $("replace-save").onclick = () => { exportFile(); state.unsaved = false; done(true); };
+    $("replace-save").onclick = async () => done(await saveLocalFile());
     $("replace-discard").onclick = () => done(true);
     $("replace-cancel").onclick = () => done(false);
     dlg.oncancel = ev => { ev.preventDefault(); done(false); };
@@ -616,10 +625,10 @@ function onPage(id) {
 
 function showBytes(bytes) {
   formRecordStatus($("form-version"),state.doc);
-  const info = receiver(bytes, state.time || 0);
+  const info = state.doc ? receiver(bytes, state.time || 0) : emptyCardView();
   state.view = info;
   measureProjections(state.doc,info,state.time);
-  const account = JSON.parse(state.api.inspect(state.bytes));
+  const account = state.doc ? JSON.parse(state.api.inspect(state.bytes)) : {};
   indexCommands(account);
   if (bytes === state.received && !state.receipt) {
     const svg = new DOMParser().parseFromString(info.svg, "image/svg+xml");
@@ -633,17 +642,6 @@ function showBytes(bytes) {
   const missingGlyph = info.notices?.some(note => note.includes("outside the Hershey set"));
   showDrawingText($("document-text"), missingGlyph ? drawingText(state.doc) : "");
   pageNav.show(info, state.page);
-  updateSize();
-  const air = airtime(state.bytes.length);
-  $("airtime").textContent = `${air.seconds.toFixed(2)} s on the air · ${air.data} frame${air.data === 1 ? "" : "s"} · mode ${air.mode}`;
-  const body = $("chunks");
-  body.innerHTML = "";
-  const rows = [{ type: "header", bytes: account.header_bytes }].concat(account.chunks || []);
-  for (const row of rows) {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `<td>${row.type}</td><td>${row.bytes}</td>`;
-    body.append(tr);
-  }
   const extra = $("extra-fields");
   const rowsToShow = info.extra_fields || [];
   extra.hidden = !rowsToShow.length;
@@ -657,7 +655,7 @@ function showBytes(bytes) {
     .concat(info.notices || []);
   const seen = new Set();
   const unique = list.filter((w) => w && !seen.has(w) && seen.add(w));
-  if (!unique.length) {
+  if (!unique.length && state.doc) {
     const p = document.createElement("p");
     p.className = "ok";
     p.textContent = "No decode warnings.";
@@ -700,6 +698,8 @@ function updateFileActions() {
   $("save").disabled = !state.bytes || !fieldsValid;
   $("export-gif").disabled = !valid || !state.view?.timeline?.duration_ms || exporting;
   $("export-webm").disabled = $("export-gif").disabled || !webmType();
+  $("share").disabled = $("export").disabled = !valid || !outgoingBytes();
+  updateSize();
   updateRadio?.();
   sendChoices?.update();
 }
@@ -1055,9 +1055,9 @@ function finishDraw(ops) {
 
 
 // ---- Insert actions that are not a canvas tool ------------------------------
-function insertAction(kind) {
+async function insertAction(kind) {
   if (!admitted) return;
-  if (!state.editing) setEditMode(true);
+  if (!state.editing && !await enterDesigner()) return;
   if (kind === "schematic") {
     showLibrary("parts");
     $("circuit-tools").open = true;
@@ -2296,7 +2296,7 @@ function onDown(ev) {
   if (animation?.locked || !admitted || ev.button !== 0 || ev.target.closest("button, input, select")) return;
   if ((!state.editing || state.viewOnly) && !ev.altKey && pageNav.activateAt(state.view?.links, ...point(ev, false))) return;
   if (!state.doc) return;
-  if (cardForm.active) { if (state.editing) cardForm.place(point(ev, false)); return; }
+  if (cardForm.active) { cardForm.place(point(ev, false)); return; }
   if (!state.editing) {
     if (ev.altKey && overMap(point(ev,false))) state.drag = {kind:"pan",cx:ev.clientX,cy:ev.clientY,pan:{...state.mapPan}};
     return;
@@ -4421,8 +4421,8 @@ async function loadArtLibrary() {
 }
 // Art is unsigned app-bundled drawing commands, not V1 symbol IDs: it is copied
 // into the drawing as one movable group at the middle of the page.
-function insertArt(bytes, item) {
-  if (!state.editing) setEditMode(true);
+async function insertArt(bytes, item) {
+  if (!state.editing && !await enterDesigner()) return;
   if (!state.doc || !admitted) return;
   const art = JSON.parse(state.api.decode_json(bytes));
   const ops = (art.chunks || []).filter(c => c.type === "D").flatMap(c => c.ops || []);
@@ -4456,12 +4456,12 @@ function suggestLibraryTab() {
     button.setAttribute("aria-pressed", String(button.dataset.libJump === want));
   }
 }
-function showLibrary(section, { picked = true } = {}) {
+async function showLibrary(section, { picked = true } = {}) {
   showDock("library-browser");
   const root = $("library-browser");
   root.dataset.lib = section;
   if (picked) state.libTabPicked = true;
-  if (["symbols", "map", "parts", "art"].includes(section) && !state.editing && admitted) setEditMode(true);
+  if (["symbols", "map", "parts", "art"].includes(section) && !state.editing && admitted && !await enterDesigner()) return;
   for (const button of document.querySelectorAll(".lib-tabs [data-lib-jump]")) button.setAttribute("aria-pressed", String(button.dataset.libJump === section));
   if (section === "parts") {
     renderPartsTree();
@@ -4720,7 +4720,7 @@ function buildTools() {
     const session=state.session;
     if(!session || state.viewOnly)return;
     const {openFreehand}=await import("./freehand/dialog.mjs");
-    const h=state.doc.chunks.find(c=>c.type==="H") ?? (state.doc.canvas && {type:"H",w:state.doc.canvas.w,h:state.doc.canvas.h});
+    const h=state.doc.chunks.find(c=>c.type==="H") ?? (state.doc.canvas && {type:"H",w:state.doc.canvas.w,h:state.doc.canvas.h,bg:state.doc.canvas.bg,ops:[],cmode:0});
     if(!h || state.session!==session)return;
     const encode=doc=>state.api.encode(JSON.stringify(doc));
     const render=ops=>JSON.parse(state.api.receiver_view(encode({...blankDoc(h.w,h.h),chunks:[{...h,bg:2},{type:"D",pass:0,cmode:0,ops}]}),0,0,0,1,0)).svg;
@@ -5241,15 +5241,64 @@ function drawingFilename(suffix, fallback = "message") {
   return (stem || fallback) + suffix;
 }
 
-function exportFile() {
-  if (!state.bytes) return;
-  downloadBytes(drawingFilename(".sbrd"), state.bytes);
-  state.unsaved = false;
+let savingLocalFile = false;
+async function saveLocalFile({ copy = false } = {}) {
+  const session = state.session;
+  if (!session || savingLocalFile) return false;
+  savingLocalFile = true;
+  const snapshot = state.bytes;
+  const meta = session.meta;
+  const paired = Object.keys(meta).length > 0;
+  const name = drawingFilename(copy ? (session.changed ? "-edited.sbrd" : "-copy.sbrd") : ".sbrd");
+  const native = /Android/i.test(navigator.userAgent) && (window.__TAURI_INTERNALS__?.invoke || window.__TAURI__?.core?.invoke);
+  let write = writeFileBytes;
+  try {
+    const design = !cardForm.active && !state.reply && session.changed;
+    let bytes = state.received && !design ? session.encode() : session.designBytes({ blankStation: design });
+    if (copy && session.changed) {
+      const doc = JSON.parse(state.api.decode_json(bytes));
+      if (doc.version === 1) {
+        doc.grammar = doc.version = 2;
+        doc.form = "file";
+        for (const chunk of doc.chunks) if (chunk.type === "T") delete chunk.tcrc;
+        bytes = state.api.encode(JSON.stringify(doc));
+      }
+    }
+    let directory;
+    if (copy && !native && paired && window.showDirectoryPicker) {
+      directory = await window.showDirectoryPicker({ mode: "readwrite" });
+    }
+    if (directory || (copy && !native && !paired && window.showSaveFilePicker)) {
+      write = async (filename, data) => {
+        const handle = directory ? await directory.getFileHandle(filename, { create: true })
+          : await window.showSaveFilePicker({ suggestedName: filename, types: [{ description: "SCRIBE card", accept: { "application/vnd.scribe": [".sbrd"] } }] });
+        if (!handle) return false;
+        const stream = await handle.createWritable();
+        await stream.write(data);
+        await stream.close();
+        return handle.name;
+      };
+    }
+    if (!await saveCardFiles(name, bytes, meta, write)) {
+      setStatus("Save cancelled.");
+      return false;
+    }
+    if (state.session !== session || state.bytes !== snapshot) return false;
+    state.unsaved = false;
+    if (paired) setStatus(native || directory ? "Card and metadata saved." : "Card and metadata downloads requested.");
+    else if (copy) setStatus(session.changed ? "Saved the edited copy. The received file is unchanged." : "Saved the original bytes.");
+    return true;
+  } catch (error) {
+    setStatus(error?.name === "AbortError" ? "Save cancelled." : error.message || "Save incomplete.");
+    return false;
+  } finally {
+    savingLocalFile = false;
+  }
 }
 // Share hands the .sbrd file to the system share sheet (mail, chat, Nearby
 // Share and so on). Browsers without file sharing save the file instead so it
 // can be attached by hand.
-async function shareCard(bytes = state.bytes, silent = false) {
+async function shareCard(bytes = outgoingBytes(), silent = false) {
   if (!bytes) return;
   const name = drawingFilename(".sbrd");
   const file = new File([bytes], name, { type: "application/octet-stream" });
@@ -5296,9 +5345,26 @@ function applyMapView() {
   drawOverlay();
 }
 
+async function enterDesigner(proposed) {
+  const session = state.session;
+  const scrub = session.needsScrub(state.receivedViaTransport, station().call);
+  if (scrub || proposed) {
+    if (session.signed && !await confirmUnsignedEdit() || session !== state.session) return false;
+    try {
+      session.startDesign(proposed ?? session.model, { scrub, confirmEdit: () => true });
+    } catch { return false; }
+    cardForm.close();
+    restoreEntry();
+    state.unsaved ||= scrub && session.changed;
+    refresh();
+  }
+  setEditMode(true);
+  return true;
+}
+
 function setEditMode(editing) {
   state.editing = editing;
-  $("qso-form").inert = !editing;
+  $("qso-form").inert = !editing && !cardForm?.active;
   state.drag = state.draft = null;
   state.points = [];
   state.penOut = [];
@@ -5349,7 +5415,7 @@ function clearView() {
 
 async function resetView() {
   if (state.received) {
-    const opening = openBytes(state.received, $("name").textContent, {autoplay: false, report: state.receivedReport});
+    const opening = openBytes(state.received, $("name").textContent, {autoplay: false, report: state.receivedReport, meta: state.session.originalMeta, receivedViaTransport: state.receivedViaTransport, transportSender: state.transportSender});
     const expected = state.received;
     await opening;
     if (state.doc && state.received === expected) setStatus("Showing the file as it was received.");
@@ -5365,42 +5431,6 @@ function stripSignatures(doc) {
     if (!chunk.ops) continue;
     chunk.ops = chunk.ops.filter((op) => op[0] !== "SIG" && op[0]!=="HASH");
   }
-}
-
-function markLocallyEdited(doc) {
-  let rec = (doc.chunks || []).find((c) => c.type === "r");
-  if (!rec) {
-    rec = { type: "r", ops: [], cmode: 0 };
-    doc.chunks.push(rec);
-  }
-  if (!rec.ops.some(op => op[0] === "META" && op[1].some(([k, v]) => k === 13 && v === "locally edited"))) {
-    rec.ops.push(["META", [[13, "locally edited"]]]);
-  }
-}
-
-function saveNewFile() {
-  if (!state.doc) return;
-  let bytes=state.session.encode();
-  if(state.session.changed){const copy=state.session.model;markLocallyEdited(copy);bytes=state.session.preview(copy);}
-  const name = drawingFilename(state.session.changed ? "-edited.sbrd" : "-copy.sbrd");
-  const saved = state.session.changed ? "Saved the edited copy. The received file is unchanged." : "Saved the original bytes.";
-  const androidTauri = Boolean(window.__TAURI_INTERNALS__?.invoke || window.__TAURI__?.core?.invoke) && /Android/i.test(navigator.userAgent);
-  if (!androidTauri && typeof window.showSaveFilePicker === "function") {
-    // The native save dialog can be cancelled: only a written file counts as saved.
-    return window.showSaveFilePicker({ suggestedName: name, types: [{ description: "SCRIBE card", accept: { "application/vnd.scribe": [".sbrd"] } }] })
-      .then(async handle => {
-        if (!handle) return;
-        const writable = await handle.createWritable();
-        await writable.write(bytes);
-        await writable.close();
-        state.unsaved = false;
-        setStatus(saved);
-      })
-      .catch(error => { if (error?.name !== "AbortError") setStatus(`Could not save: ${error?.message || error}.`); });
-  }
-  downloadBytes(name, bytes);
-  state.unsaved = false;
-  setStatus(saved);
 }
 
 function saveSidecar() {
@@ -5535,14 +5565,16 @@ async function exportAnimation(kind) {
 function receivedInfo() {
   if (!state.received) return;
   try {
-    const info = JSON.parse(state.api.reply_info(state.received));
+    const info = JSON.parse(state.api.reply_info(state.received, state.transportSender));
     if (!info.error && info.reply_ref) return info;
   } catch { /* A partial receipt may have no reply reference. */ }
 }
 
-function setReceived(bytes, report) {
+function setReceived(bytes, report, transportSender, receivedViaTransport = false) {
   state.received = bytes;
+  state.receivedViaTransport = receivedViaTransport;
   state.receivedReport = report;
+  state.transportSender = transportSender;
   $("received-card").hidden = $("reply-card").hidden = !receivedInfo();
 }
 
@@ -5565,7 +5597,7 @@ function setReplyMode(reply) {
   layoutControls();
 }
 
-export async function openBytes(bytes, name, {autoplay = true, report, reply = null, draft = false} = {}) {
+export async function openBytes(bytes, name, {autoplay = true, report, transportSender, receivedViaTransport = transportSender != null, meta, reply = null, draft = false} = {}) {
   checkInputSize(bytes.byteLength);
   state.unsaved = draft;
   cardForm.close();
@@ -5574,38 +5606,41 @@ export async function openBytes(bytes, name, {autoplay = true, report, reply = n
   clearView();
   state.receipt = null;
   state.loadNotice = "";
-  state.session=openSession(bytes);
+  state.session=openSession(bytes, meta);
   admitted = state.api.edit_admitted(bytes);
   state.bytes = state.session.original();
-  setReceived(reply || draft ? null : state.bytes, report);
-  $("save-original").disabled = !state.received;
   state.displayBytes = state.bytes;
   state.dirty = false;
   state.hidden = new Set();
   state.selected = [];
   state.pending=null;
-  let decodeError = "";
-  try {
-    state.doc = state.session.model;
-    if(state.doc.reject || state.doc.version===undefined)throw Error(state.doc.reject || "Damaged SCRIBE document");
-    state.doc.names = state.doc.names || {};
-    state.originalContent = wireContent(state.doc);
-  } catch (err) {
-    decodeError = String(err.message || err);
+  state.doc = state.session.model;
+  const empty = isEmptyCard(state.doc, () => admitted);
+  if (empty) {
     state.doc = null;
+    admitted = false;
+    if (!$("send-review").hidden) $("review-back").click();
+    if ($("qr-dialog").open) $("qr-dialog").close();
+    name = "empty card";
+    state.unsaved = false;
+    setReplyMode(null);
+  } else {
+    state.doc.names = state.doc.names || {};
   }
+  state.originalContent = state.doc ? wireContent(state.doc) : null;
+  setReceived(empty || reply || draft ? null : state.bytes, report, transportSender, receivedViaTransport);
+  $("save-original").disabled = !state.received;
   $("name").textContent = name || "opened file";
   $("filename").value = (name || "message").replace(/\.sbrd$/i, "");
-  if (!state.doc) {
-    state.bytes = bytes;
-    showBytes(state.bytes);
-    updateCommands();
-    $("overlay").replaceChildren();
-    $("tree").innerHTML = "";
-    setStatus(decodeError);
+  showBytes(state.bytes);
+  if (empty) {
+    drawOverlay();
+    renderTree();
+    $("inventory").replaceChildren();
+    $("repeat").hidden = true;
+    setStatus("");
     return;
   }
-  showBytes(state.bytes);
   drawOverlay();
   renderTree();
   renderProps();
@@ -5616,11 +5651,11 @@ export async function openBytes(bytes, name, {autoplay = true, report, reply = n
   suggestLibraryTab();
   if (admitted) cardForm.restore(state.doc);
   if (cardForm.active) {
-    setEditMode(true);
+    setEditMode(false);
     showLibrary("templates", { picked: false });
   }
   if (autoplay) player.autoplay();
-  if (!decodeError) setStatus(state.loadNotice);
+  setStatus(state.loadNotice);
 }
 
 async function newDrawing() {
@@ -5633,8 +5668,10 @@ async function newDrawing() {
   clearView();
   state.receipt = null;
   state.loadNotice = "";
-  state.doc = blankDoc(800, 500);
-  state.session=openSession(state.api.encode(JSON.stringify(state.doc)));state.doc=state.session.model;state.doc.names={};
+  // Open the authored bytes so the session and the editor start with the same canvas model.
+  state.session = openSession(state.api.encode(JSON.stringify(newDrawingDoc())));
+  state.doc = state.session.model;
+  state.doc.names = {};
   setReceived(null);
   admitted = true;
   state.libTabPicked = false;
@@ -5906,7 +5943,7 @@ async function openExample(item) {
 }
 
 async function openSample(item, { onlyIfEmpty = false } = {}) {
-  if (onlyIfEmpty && state.doc) return;
+  if (onlyIfEmpty && state.session) return;
   if (!onlyIfEmpty && !await confirmReplace()) return;
   let bytes;
   try {
@@ -5917,7 +5954,7 @@ async function openSample(item, { onlyIfEmpty = false } = {}) {
     setStatus("Could not fetch " + item.file + ": " + String(err.message || err));
     return;
   }
-  if (onlyIfEmpty && state.doc) return;
+  if (onlyIfEmpty && state.session) return;
   document.querySelectorAll("#samples button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === item.id ? "true" : "false"));
   await openBytes(bytes, item.title);
 }
@@ -5944,10 +5981,38 @@ function bindDockTabs() {
   });
   showDock(state.dockTab || "library-browser");
 }
+function outgoingCall() {
+  return station().call || (state.reply ? "" : $("radio-call").value);
+}
+
+function designProfile() {
+  const localDesign = state.session?.scrubbed || (state.received && !state.receivedViaTransport && !state.session?.changed);
+  return localDesign && !state.reply ? station() : undefined;
+}
+function outgoingBytes() {
+  return admitted && state.session ? state.session.airBytes(outgoingCall(), designProfile()) : null;
+}
+
 function updateSize() {
   if (!state.bytes) return;
   const filling = document.body.matches(".qso-mode, .reply-mode");
-  $("bytes").textContent = formatBytes(state.bytes.length, filling) + (filling ? " · QR max " + formatBytes(QR_LIMIT, true) : "");
+  const bytes = outgoingBytes();
+  $("bytes").textContent = bytes ? formatBytes(bytes.length, filling) + (filling ? " · QR max " + formatBytes(QR_LIMIT, true) : "") : "—";
+  const body = $("chunks");
+  body.replaceChildren();
+  $("airtime").textContent = "";
+  if (!bytes) return;
+  const call = $("radio-call").value.trim();
+  const suffix = call.indexOf("/");
+  const extra = suffix < 0 ? 0 : new TextEncoder().encode(call.slice(suffix)).length;
+  const air = airtime(bytes.length + (hasFileMagic(bytes) ? 0 : FILE_MAGIC.length) + extra);
+  $("airtime").textContent = `${air.seconds.toFixed(2)} s on the air · ${air.data} frame${air.data === 1 ? "" : "s"} · mode ${air.mode}`;
+  const account = JSON.parse(state.api.inspect(bytes));
+  for (const row of [{type: "header", bytes: account.header_bytes}, ...(account.chunks || [])]) {
+    const tr = body.insertRow();
+    tr.insertCell().textContent = row.type;
+    tr.insertCell().textContent = row.bytes;
+  }
 }
 function layoutControls() {
   const filling = document.body.matches(".qso-mode, .reply-mode");
@@ -5959,8 +6024,7 @@ function layoutControls() {
   else $("bytes").before($("document-actions"));
   updateSize();
 }
-function showTools(enterEditor) {
-  if (enterEditor) setEditMode(true);
+function showTools() {
   $("draw-panel").hidden = $("tool-palette").hidden = false;
   document.body.classList.add("tools-shown");
   if (!state.editing) $("tool-hint").textContent = "Choose Edit to use the drawing tools.";
@@ -5996,8 +6060,8 @@ const OP_CHUNKS = { D: "Goes into the drawing at the page centre, or into the se
 // Non-drawing commands append to the first chunk of their kind, creating it
 // when the card has none, so a card can carry audio, animation and records
 // built from scratch in the editor.
-function insertRecord(ops, type, name) {
-  if (!state.editing && admitted) setEditMode(true);
+async function insertRecord(ops, type, name) {
+  if (!state.editing && admitted && !await enterDesigner()) return;
   if (!state.doc || !admitted) return;
   snapshot();
   let chunk = state.doc.chunks.find(c => c.type === type);
@@ -6008,9 +6072,9 @@ function insertRecord(ops, type, name) {
   chunk.ops.push(...ops);
   refresh(`Edited. Added ${name} to the card’s ${{ A: "animation", u: "audio", r: "records" }[type]}.`);
 }
-function insertCommands(ops, name = "command") {
+async function insertCommands(ops, name = "command") {
   for (const op of ops) normalizeTable(op);
-  if (!state.editing && admitted) setEditMode(true);
+  if (!state.editing && admitted && !await enterDesigner()) return;
   if (!state.doc || !admitted) return;
   const target = state.selected.length === 1 ? resolve(state.doc, state.selected[0]) : null;
   if (target?.op?.[0] === "PUSH") {
@@ -6026,8 +6090,8 @@ function insertCommands(ops, name = "command") {
   if (tool !== "select") markTool();
 }
 
-function openInserter() {
-  if (!state.editing && admitted) setEditMode(true);
+async function openInserter() {
+  if (!state.editing && admitted && !await enterDesigner()) return;
   showDock("tree-panel");
   $("advanced-tree").open = true;
   $("op-inserter").open = true;
@@ -6040,7 +6104,7 @@ function bindMenus() {
   const closeAll = except => menus.forEach(menu => { if (menu !== except) menu.open = false; });
   for (const menu of menus) {
     menu.addEventListener("toggle", () => { if (menu.open) { closeAll(menu); syncMenu(menu); } });
-    menu.addEventListener("click", event => {
+    menu.addEventListener("click", async event => {
       const item = event.target.closest("button");
       if (!item) return;
       menu.open = false;
@@ -6049,7 +6113,7 @@ function bindMenus() {
       else if (item.dataset.libJump) showLibrary(item.dataset.libJump);
       else if (item.hasAttribute("data-op-inserter")) openInserter();
       else if (item.dataset.useTool) {
-        if (!state.editing && admitted) setEditMode(true);
+        if (!state.editing && admitted && !await enterDesigner()) return;
         chooseTool(item.dataset.useTool);
         const group = item.dataset.flyout && document.querySelector(`#tools .tool-group[data-group="${item.dataset.flyout}"]`);
         if (group) openFlyout(group);
@@ -6094,7 +6158,7 @@ async function main() {
   updateCommands();
   updateFileActions();
   narrow.addEventListener("change", layoutControls);
-  $("mode").onclick = () => setEditMode(!state.editing);
+  $("mode").onclick = () => state.editing ? setEditMode(false) : enterDesigner();
   $("palette-edit").onclick = () => $("mode").click();
   $("palette-commands").onclick = openInserter;
   $("open").addEventListener("click", () => $("file").click());
@@ -6120,7 +6184,7 @@ async function main() {
     onClose() {
       if (state.reply) return;
       if (cardForm.active) { cardForm.close(); refresh(); }
-      showTools(false);
+      showTools();
     },
     async commit(index,chunk){
       snapshot();
@@ -6200,18 +6264,20 @@ async function main() {
   cardForm = qsoCards(state.api, {
     changeLook: () => pickCard(true),
     layoutControls,
-    profile: station,
+    profile: station, designProfile, outgoingCall,
     availability(ok) { fieldsValid = ok; updateFileActions(); },
-    received: () => !!state.received && !state.reply,
-    async unlock(bytes, name, draft) {
-      await openBytes(bytes, name, { draft });
-      showTools(true);
+    async unlock(doc, label) {
+      const name = state.received ? "Custom card" : label;
+      if (!await enterDesigner(doc)) return;
+      $("received-card").hidden = $("reply-card").hidden = true;
+      $("name").textContent = $("filename").value = name;
+      showTools();
     },
     openSession, currentSession:()=>state.session,
     display(bytes,session) {
       const typing = document.activeElement;
       clearView();
-      setEditMode(true);
+      setEditMode(false);
       // Keep focus and the cursor in the form field being typed in.
       if (typing && typing !== document.activeElement && $("qso-form").contains(typing)) {
         const [from, to] = [typing.selectionStart, typing.selectionEnd];
@@ -6259,33 +6325,26 @@ async function main() {
   };
   $("quill-chat-panel").append(monitor.panel);
   const radioCall = $("radio-call");
-  let stamped;
-  function stampedBytes(call) {
-    if (!call) return state.bytes;
-    if (!stamped || stamped.source !== state.bytes || stamped.call !== call) {
-      stamped = { source: state.bytes, call, bytes: stampAuthor(state.api, state.bytes, call) };
-    }
-    return stamped.bytes;
+  sendChoices = bindSendChoices(sendCard, () => fieldsValid ? outgoingBytes() : null);
+  function senderChanged() {
+    cardForm.updateCost();
+    updateFileActions();
   }
-  const outgoingBytes = () => stampedBytes(station().call || radioCall.value);
-  sendChoices = bindSendChoices(sendCard, () => admitted && fieldsValid ? outgoingBytes() : null);
-  radioCall.addEventListener("input", sendChoices.update);
-  window.addEventListener("storage", updateFileActions);
-  bindQrScanner(confirmReplace, openBytes);
+  radioCall.addEventListener("input", senderChanged);
+  window.addEventListener("storage", senderChanged);
+  const openReceipt = (bytes, name, options) => openBytes(bytes, name, { ...options, receivedViaTransport: true });
+  bindQrScanner(confirmReplace, openReceipt);
   updateRadio = radioControls({
     setAudioAvailable: sendChoices.setAudioAvailable,
     canSend: () => admitted && fieldsValid,
     review: details => review({...details, sourceName: $("name").textContent}),
-    getBytes() {
-      if ($("save").disabled) throw Error("Correct the invalid card fields before transmitting.");
-      return stampedBytes(station().call);
-    },
-    prepareSend: bytes => station().call ? bytes : stampedBytes(radioCall.value),
-    validate: bytes => state.api.decode_json(bytes), open: openBytes, stopPlayback: player.pause,
+    getBytes: outgoingBytes,
+    validate: bytes => state.api.decode_json(bytes), open: openReceipt, stopPlayback: player.pause,
   });
   function sendCard(method) {
+    if (!admitted || !fieldsValid) return;
     const missing = cardForm.missing();
-    if (!radioCall.value.trim()) {
+    if (method === "audio" && !radioCall.value.trim()) {
       if (cardForm.active) $("qso-form").prepend(radioCall.closest("label"));
       else if (state.reply) $("fill-bar").prepend(radioCall.closest("label"));
       else {
@@ -6313,8 +6372,6 @@ async function main() {
     for (const field of missing) markNeedsValue(field);
     if (missing.length || index !== -1) {
       missing[0]?.scrollIntoView({ block: "center" });
-      // A received card's form is read-only until Edit; open it so the field can be filled.
-      if (missing.some(field => $("qso-form").contains(field)) && $("qso-form").inert && !$("mode").disabled) setEditMode(true);
       missing[0]?.focus({ preventScroll: true });
       return;
     }
@@ -6334,16 +6391,20 @@ async function main() {
   bindMenus();
   bindOpInserter();
   $("new").addEventListener("click", newDrawing);
-  async function openFile(file) {
-    if (!await confirmReplace()) return;
-    try { await openBytes(await readFileBytes(file), file.name); }
+  async function openFile(files) {
+    const file = cardFile(files);
+    if (!file || !await confirmReplace()) return;
+    try {
+      const bytes = await readFileBytes(file);
+      await openBytes(bytes, file.name, { meta: await readCompanion(files, file.name, bytes) });
+    }
     catch (err) { setStatus(String(err.message || err)); }
   }
   async function openSelectedFile() {
-    const file = $("file").files[0];
-    if (!file) return;
+    const files = Array.from($("file").files);
+    if (!files.length) return;
     $("file").value = "";
-    await openFile(file);
+    await openFile(files);
   }
   $("file").addEventListener("change", openSelectedFile);
   // A file selected while WASM was starting is already in the input.
@@ -6351,26 +6412,26 @@ async function main() {
   // Tauri: a file opened from the OS is handed over as base64 (opened_file).
   const tauriHost = window.__TAURI_INTERNALS__?.invoke ? window.__TAURI_INTERNALS__
     : window.__TAURI__?.core?.invoke ? window.__TAURI__.core : null;
-  if (tauriHost && !state.doc && !$("file").files[0]) {
+  if (tauriHost && !state.session && !$("file").files[0]) {
     try {
       const b64 = await tauriHost.invoke("opened_file");
-      if (b64 && !state.doc) {
-        const bin = atob(b64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        await openBytes(bytes, "opened.sbrd");
+      if (b64 != null && !state.session) {
+        await openBytes(readBase64Bytes(b64), "opened.sbrd");
       }
     } catch (err) { setStatus(String(err.message || err)); }
   }
-  $("save").addEventListener("click", exportFile);
+  $("save").addEventListener("click", () => saveLocalFile());
   $("share").addEventListener("click", () => shareCard());
-  $("export").addEventListener("click", exportFile);
+  $("export").addEventListener("click", () => {
+    const bytes = outgoingBytes();
+    if (bytes) downloadBytes(drawingFilename(".sbrd"), bytes);
+  });
   for (const kind of ["gif", "webm"]) {
     $("export-" + kind).addEventListener("click", () => exportAnimation(kind));
   }
   $("reset-view").addEventListener("click", resetView);
   $("save-original").onclick=()=>downloadBytes(drawingFilename("-original.sbrd"),state.session.original());
-  $("save-new").addEventListener("click", saveNewFile);
+  $("save-new").addEventListener("click", () => saveLocalFile({ copy: true }));
   $("clear-adjustments").onclick = () => {
     state.selected = [];
     state.cycle = state.inspected = null;
@@ -6543,8 +6604,7 @@ async function main() {
   view.addEventListener("dragover", (ev) => ev.preventDefault());
   view.addEventListener("drop", async (ev) => {
     ev.preventDefault();
-    const file = ev.dataTransfer.files && ev.dataTransfer.files[0];
-    if (file) await openFile(file);
+    await openFile(Array.from(ev.dataTransfer.files));
   });
   const catalog = await fetchJson("samples/catalog.json");
   const samples = $("samples");
@@ -6561,7 +6621,7 @@ async function main() {
   await loadExamples();
   const first = catalog.find((item) => item.id === "qsl") || catalog[0];
   if (first) await openSample(first, { onlyIfEmpty: true });
-  else if (!state.doc) newDrawing();
+  else if (!state.session) newDrawing();
   const { templates } = JSON.parse(state.api.starter_palette());
   const replyChoices = Object.entries(families).flatMap(([key, label]) => {
     const designs = templates.filter(t => familyOf(t) === key && t.slots.includes("call") && t.slots.includes("their_call"));
@@ -6596,5 +6656,5 @@ main().then(async () => {
   if (!token) return;
   const { doc } = await stagedResponse(token);
   const bytes = state.api.encode(JSON.stringify(responseDrawing(doc)));
-  await openBytes(bytes, doc.schema.title);
+  await openBytes(bytes, doc.schema.title, { meta: formMetadata(doc.schemaHash) });
 }).catch((err) => setStatus(String(err.message || err)));

@@ -5,7 +5,7 @@ test.use({ serviceWorkers: "block" });
 
 test("Send silently marks missing card fields and plays a complete card without review", async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem("scribe.station.v1", JSON.stringify({ call: "K4TST" }));
+    localStorage.setItem("scribe.station.v1", JSON.stringify({ call: "K2XYZ" }));
     window.bulletinStarts = 0;
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
@@ -44,7 +44,7 @@ test("Send silently marks missing card fields and plays a complete card without 
 });
 
 test("a reply card keeps its reply link in the card form and Send outlines its empty contact callsign", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("scribe.station.v1", JSON.stringify({ call: "K4TST" })));
+  await page.addInitScript(() => localStorage.setItem("scribe.station.v1", JSON.stringify({ call: "K2XYZ" })));
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
   const bytes = await page.evaluate(async () => {
@@ -52,12 +52,13 @@ test("a reply card keeps its reply link in the card form and Send outlines its e
     await api.default();
     const { buildReply } = await import("/reply-builder.mjs");
     const parent = api.encode(api.blank(320, 240));
-    const { bytes } = buildReply(api, parent, { sender: null, reply_ref: "0001020304" }, { call: "K4TST" });
+    const { bytes } = buildReply(api, parent, JSON.parse(api.reply_info(parent)), { call: "K2XYZ" });
     return [...bytes];
   });
   await page.locator("#file").setInputFiles({ name: "reply.sbrd", mimeType: "application/octet-stream", buffer: Buffer.from(bytes) });
   const contact = page.getByLabel("Contact callsign");
-  await expect(contact).toBeAttached();
+  await expect(page.getByLabel("Your callsign", { exact: true })).toHaveValue("K2XYZ");
+  await expect(contact).toHaveValue("");
   await page.locator("#send-card").click();
   await expect(contact).toHaveAttribute("aria-invalid", "true");
   await expect(contact).toBeFocused();

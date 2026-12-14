@@ -97,5 +97,5 @@ export function responseDrawing({schema, answers}) {
     for (const value of answerLines(field, answers[field.id])) print(value, 13, 10);
     y += 8;
   }
-  return {form: "file", version: 1, libset: 1, caps: 1 | (page > 1 ? 512 : 0), libs: [], chunks};
+  return {form: "file", grammar: 2, version: 2, libset: 1, caps: 1 | (page > 1 ? 512 : 0), libs: [], chunks};
 }

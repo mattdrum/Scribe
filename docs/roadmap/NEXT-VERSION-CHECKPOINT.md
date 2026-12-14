@@ -134,3 +134,17 @@ Source: draft [#79](https://github.com/mattdrum/Scribe/pull/79)
 - The gallery hero generator text (Demo Ops) differs from the committed hero (Michael), and the schematic.png and schematic.svg gallery outputs drift between machines (these were already so on main).
 - `tools/build_starter.py` deletes samples/starter/art and regenerates the badge even when nothing changed, and docs/wiki/Starter-Pack.md is a stub on main.
 - Turn on `reject_alpha` once nothing should read 0.1 cards.
+
+
+## 0.2 Slice 6 split (6b, still in 0.2)
+
+Moved from Slice 6a to Slice 6b. These still ship in 0.2:
+- Fill header inputs: To chips, typed Subject, Date/time, Location, Priority.
+- The To you mark, the To me filter and alerts, with no re-sorting.
+- Bundled cty.dat (U4 pin, CTY-3639) and the DX matcher.
+- Custom forms: extension 68 revision 3 (send, receive, reopen, reply, export, role picker).
+- `.scribe-bundle` sharing for templates and custom cards (T10).
+- Compression option (a) evaluation: C zstd in the core, with byte parity against Python.
+- Regenerate samples, ids and signatures with the trims (demo key only).
+- Tester clip at the end of Slice 6.
+- Android WebView empty-card check on a device (the debug APK and adb were not available locally).

@@ -162,7 +162,8 @@ pub fn palette_json() -> String {
 pub fn blank_doc(w: u32, h: u32) -> String {
     json!({
         "form": "file",
-        "version": 1,
+        "grammar": 2,
+        "version": 2,
         "caps": 1,
         "libset": 1,
         "libs": [],
@@ -444,8 +445,8 @@ pub fn inspect(bytes: &[u8]) -> String {
 }
 
 #[wasm_bindgen]
-pub fn reply_info(bytes: &[u8]) -> String {
-    scribe_core::refs::reply_info_json(bytes).to_string()
+pub fn reply_info(bytes: &[u8], transport_sender: Option<String>) -> String {
+    scribe_core::refs::reply_info_with_transport(bytes, transport_sender.as_deref()).to_string()
 }
 
 #[wasm_bindgen]
@@ -461,6 +462,11 @@ pub fn encode_for_air(doc_json: &str) -> Result<Vec<u8>, JsValue> {
 #[wasm_bindgen]
 pub fn starter_card(spec_json: &str) -> Result<Vec<u8>, JsValue> {
     card_bytes(spec_json).map_err(err)
+}
+
+#[wasm_bindgen]
+pub fn unbind_station(raw: &[u8]) -> Result<Vec<u8>, JsValue> {
+    starter::unbind_station(raw).map_err(|e| err(e.to_string()))
 }
 
 #[wasm_bindgen]
@@ -579,10 +585,17 @@ mod tests {
 
     #[test]
     fn starter_card_draws() {
-        let spec = r#"{"template":1,"theme":2,"by_ref":false,"slots":{"call":"N0SIM","name":"Cameron","grid":"FN42ab","their_call":"W1AW"}}"#;
-        let bytes = card_bytes(spec).unwrap();
-        let pic = render_rgba(&bytes).unwrap();
-        assert!(pic.width >= 320, "{}", pic.width);
+        for by_ref in [false, true] {
+            let spec = json!({
+                "template": 1, "theme": 2, "by_ref": by_ref,
+                "slots": {"call": "K2XYZ", "name": "Cameron", "grid": "FN31pr", "their_call": "W1AW"}
+            });
+            let bytes = card_bytes(&spec.to_string()).unwrap();
+            assert_eq!(&bytes[..8], b"\x89SCRB\r\n\x1a");
+            assert_eq!(bytes[8] & 7, 2);
+            let pic = render_rgba(&bytes).unwrap();
+            assert!(pic.width >= 320, "{}", pic.width);
+        }
         let palette: Value = serde_json::from_str(&palette_json()).unwrap();
         assert!(palette["templates"].as_array().unwrap().len() >= 20);
         assert!(palette["themes"].as_array().unwrap().len() >= 10);

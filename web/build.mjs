@@ -82,7 +82,7 @@ for (const asset of ["appearance.css", "form-entry.css", "animation-pane.css", "
 }
 // Examples gallery and custom forms, shared with the app/web Workspace.
 cpSync(join(root, "app/web/examples"), join(dist, "examples"), {recursive:true});
-for (const name of ["custom-forms.html", "custom-forms.css", "custom-forms.mjs", "custom-form-model.mjs", "form-bulletin.mjs", "response-store.mjs", "saved-library.mjs", "shell.css"]) {
+for (const name of ["custom-forms.html", "custom-forms.css", "custom-forms.mjs", "custom-form-model.mjs", "form-bulletin.mjs", "response-store.mjs", "card-metadata.mjs", "card-privacy.mjs", "saved-library.mjs", "shell.css"]) {
   copyFileSync(join(root, "app/web", name), join(dist, name));
 }
 copyFileSync(join(root, "app/web/pages.mjs"), join(dist, "pages.mjs"));

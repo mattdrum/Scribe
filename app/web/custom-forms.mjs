@@ -1,5 +1,5 @@
 import {answerLines, removeReview, reviewedForms, stageResponse, stagedResponse} from "./form-bulletin.mjs";
-import {bindStation, profileAnswers} from "./station.mjs";
+import {bindStation, designAnswers, profileAnswers} from "./station.mjs";
 import { FILE_CAP, MAX_FIELDS, answersOf, controls, demo, makeForm, readForm, schemaOf } from "./custom-form-model.mjs";
 
 import {LEGACY_KEY, SAVED_CAP, responseShelfWithWarning} from "./response-store.mjs";
@@ -187,9 +187,10 @@ function addField(field = { id: "", label: "", type: "text", required: false }) 
 }
 
 function showDesign(value, metadata = {}) {
+  draftMetadata = metadata;
   closePreview(false);
   $("title").value = value.title;
-  $("tags").value = metadata.tags ?? "";
+  $("tags").value = metadata.tags || metadata.meta?.KEYWORDS || "";
   $("favorite").checked = metadata.favorite ?? false;
   $("design-fields").replaceChildren();
   scene("design");
@@ -301,18 +302,26 @@ function storedDefaults() {
   if (raw.length > SAVED_CAP) throw Error("Saved defaults exceed the device limit.");
   const data = JSON.parse(raw);
   if (!data || typeof data !== "object" || Array.isArray(data)) throw Error("Saved defaults could not be read.");
+  const saved = data[responseVersion];
+  if (saved) {
+    const defaults = designAnswers(schema, saved);
+    if (Object.keys(defaults).length !== Object.keys(saved).length) {
+      data[responseVersion] = defaults;
+      localStorage.setItem(DEFAULTS, JSON.stringify(data));
+    }
+  }
   return data;
 }
 function updateDefaults(forget) {
   const all = storedDefaults();
   if (forget) delete all[responseVersion];
-  else all[responseVersion] = currentAnswers();
+  else all[responseVersion] = designAnswers(schema, currentAnswers());
   const data = JSON.stringify(all);
   if (Object.keys(all).length > LIB_MAX || new TextEncoder().encode(data).length > SAVED_CAP) {
     throw Error("The defaults library is full. Clear an older form’s defaults first.");
   }
   localStorage.setItem(DEFAULTS, data);
-  $("forget-answers").disabled = forget;
+  $("forget-answers").disabled = !Object.keys(all[responseVersion] ?? {}).length;
   status(forget ? "Saved defaults cleared." : "Defaults saved for new copies of this form version.");
 }
 $("remember-answers").onclick = action(() => updateDefaults(false));
@@ -332,7 +341,7 @@ function showFill(doc, metadata = null, savedId = null, reviewToken = undefined)
   let defaults = {};
   try { defaults = storedDefaults()[responseVersion] || {}; } catch { /* A form still opens without device storage. */ }
   $("forget-answers").disabled = !Object.keys(defaults).length;
-  const answers = doc.kind === "response" ? doc.answers : {...profileAnswers(schema), ...defaults};
+  const answers = doc.kind === "response" ? doc.answers : {...defaults, ...profileAnswers(schema)};
   answerReaders = schema.fields.map(field => drawAnswer(field, Object.hasOwn(answers, field.id) ? answers[field.id] : undefined));
   $("answer-fields").querySelectorAll("[data-growing]").forEach(grow);
   answerActions();
@@ -674,7 +683,7 @@ $("fill-design").onclick = action(async () => {
   const doc = await makeForm(draft());
   if (!dirty || window.confirm("Fill this version? Download or save the design first to keep it separately.")) {
     dirty = false;
-    showFill(doc, { tags: $("tags").value, favorite: $("favorite").checked });
+    showFill(doc, { ...draftMetadata, tags: $("tags").value, favorite: $("favorite").checked });
     status("");
   }
 });
@@ -686,7 +695,11 @@ $("save-design").onclick = action(async () => {
   const data = await makeForm(draft());
   const rows = libraryEntries().filter(row => row.hash !== data.schemaHash);
   if (rows.length >= LIB_MAX) throw new Error("The local library holds up to 24 versions. Download this design instead.");
-  rows.unshift({ hash: data.schemaHash, title: data.schema.title, tags: $("tags").value,
+  const tags = $("tags").value;
+  const meta = { ...draftMetadata?.meta };
+  if (tags) meta.KEYWORDS = tags;
+  else delete meta.KEYWORDS;
+  rows.unshift({ hash: data.schemaHash, title: data.schema.title, tags, meta,
     favorite: $("favorite").checked, data: JSON.stringify(data) });
   const json = JSON.stringify(rows);
   if (new TextEncoder().encode(json).length > LIB_CAP) throw new Error("The library is full. Download this design instead.");

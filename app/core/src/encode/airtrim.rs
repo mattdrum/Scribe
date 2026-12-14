@@ -147,7 +147,7 @@ fn paint(n: &str) -> bool {
 }
 
 fn palette_entry(n: &str) -> bool {
-    matches!(n, "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN")
+    matches!(n, "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "CONIC" | "PFX" | "HATCH" | "PATTERN" | "TEXTURE")
 }
 
 fn paint_id(op: &Value) -> Option<u64> {
@@ -265,6 +265,22 @@ fn palette(canvas: &mut Value, chunks: &mut [Value]) {
             _ => return,
         }
     }
+    // Removing an unused definition must not promote a texture past an
+    // admission limit. Use the same conservative stream bound as Python.
+    let mut texture_slots = 0usize;
+    let mut texture_defs = 0usize;
+    let mut pfx_defs = 0usize;
+    for defs in paints.values() {
+        if defs.iter().any(|op| name(op) == "CONIC" && op[5].as_array().is_some_and(|s| s.len() > 16)) {
+            return; // Preserve the stop-limit notice even for an unused slot.
+        }
+        pfx_defs = pfx_defs.saturating_add(defs.iter().filter(|op| name(op) == "PFX").count());
+        if pfx_defs > 64 { return; }
+        let count = defs.iter().filter(|op| name(op) == "TEXTURE").count();
+        texture_slots = texture_slots.saturating_add(usize::from(count != 0));
+        texture_defs = texture_defs.saturating_add(count);
+        if texture_slots > 32 || texture_defs > 64 { return; }
+    }
     // Each used ID visits all its possible definitions once, even across
     // cycles between symbols and pattern tiles.
     let mut needed = vec![1, canvas["bg"].as_u64().unwrap_or(0)];
@@ -279,7 +295,20 @@ fn palette(canvas: &mut Value, chunks: &mut [Value]) {
             for &op in paints.get(&p).into_iter().flatten() {
                 match name(op) {
                     "PATTERN" => pending.push(body(op, 4)),
-                    "LINGRAD" | "RADGRAD" | "HATCH" => {
+                    "TEXTURE" => {
+                        let opts = &op[3];
+                        let colors = opts["colors"].as_array();
+                        let mut refs: Vec<_> = colors.into_iter().flatten().filter_map(Value::as_u64).collect();
+                        if refs.is_empty() && op[2].as_u64().and_then(|id| crate::texture::row(id, opts)).is_none() {
+                            refs.push(28); // theme shade
+                        }
+                        refs.extend(opts["base"].get(1).and_then(Value::as_u64));
+                        for id in refs {
+                            needed.push(id);
+                            pinned.insert(id);
+                        }
+                    }
+                    "LINGRAD" | "RADGRAD" | "CONIC" | "HATCH" => {
                         let mut dependency = |p| {
                             needed.push(p);
                             pinned.insert(p);

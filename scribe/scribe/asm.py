@@ -83,6 +83,8 @@ def dis_ops(ops, indent=""):
         name = op[0]
         code, fields = F.BY_NAME[name]
         args = list(op[1:])
+        if name == "HATCH" and len(args) == 7:
+            fields = [*fields, "s"]
         nested = None
         if fields and fields[-1] == "ops":
             nested = args.pop()

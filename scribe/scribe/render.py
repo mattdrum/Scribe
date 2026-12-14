@@ -8,7 +8,7 @@ from itertools import chain, pairwise
 from . import format as F, hdr02
 from .format import DEFAULT_STATE, STD_PALETTE
 from .geom import PathState
-from . import hershey, notice, outline, raster, textlayout
+from . import hershey, notice, outline, paintfx, raster, textlayout, textures
 from .r3d import Scene
 
 K = 0.5522847498  # circle cubic constant
@@ -22,6 +22,18 @@ def mul(a, b):  # a then b?  we use column vectors: M = a*b means apply b first
 
 
 IDENT = (1, 0, 0, 1, 0, 0)
+
+
+def concat_state(st, matrix, *, angle=None, parent=None):
+    parent = st if parent is None else parent
+    m = parent["m"]
+    if angle is not None or "paint_matrix" in parent:
+        paint = matrix
+        if angle is not None:
+            s, c = paintfx.sincos(angle)
+            paint = (c / 32768, s / 32768, -s / 32768, c / 32768, *matrix[4:])
+        st["paint_matrix"] = mul(parent.get("paint_matrix", m), paint)
+    st["m"] = mul(m, matrix)
 
 
 def apply(m, p):
@@ -187,7 +199,7 @@ OFFSCREEN_PIXEL_LIMIT = 4 * 1024 * 1024
 _STATE_OPS = frozenset({
     "MARKERS", "DASHOFF", "FILL", "STROKE", "WIDTH", "FONT", "TSIZE", "TALIGN",
     "TCOLOR", "CAPJOIN", "DASH", "SHIFT", "ALPHA", "COLOR", "COLORA", "LINGRAD",
-    "RADGRAD", "HATCH", "PATTERN", "MOVE", "CLIP", "CLIPRECT", "PUSH", "POP",
+    "RADGRAD", "CONIC", "PFX", "HATCH", "PATTERN", "TEXTURE", "MOVE", "CLIP", "CLIPRECT", "PUSH", "POP",
     "TRANSLATE", "SCALE", "ROTATE", "MATRIX", "OBJ", "OBJ_END", "NOP", "END",
     "SYMDEF", "TIMELINE", "TRACK", "LINK", "M3_LATHE", "M3_EXTRUDE", "M3_MESH",
     "M3_WIRE", "M3_PLACE", "M3_REPEAT", "M3_CAMERA", "M3_LIGHT", "MOPT",
@@ -203,9 +215,15 @@ _timeline_ms = F._timeline_ms
 class Budget:
     """One per render, shared with the interpreters that draw pattern tiles, so a tile cannot reset it."""
     __slots__ = ("steps", "cmds", "depth", "track_points", "resonance_work", "fuel",
-                 "offscreen_pixels_left")
+                 "offscreen_pixels_left", "texture_evals_left", "texture_slots", "texture_ops",
+                 "moving_texture_slots", "pfx_ops")
 
     def __init__(self):
+        self.texture_evals_left = textures.EVAL_LIMIT
+        self.texture_slots = set()
+        self.texture_ops = set()
+        self.pfx_ops = set()
+        self.moving_texture_slots = set()
         self.fuel = F.ReceiveFuel()
         self.offscreen_pixels_left = OFFSCREEN_PIXEL_LIMIT
         self.steps = self.cmds = self.depth = self.track_points = self.resonance_work = 0
@@ -251,6 +269,7 @@ class Interpreter:
             from .mapsyms import SYMBOLS as _MAPSYMS
             self.symbols.update(_MAPSYMS)
         self.slots = {i: ("c", (*rgb, 255)) for i, rgb in enumerate(STD_PALETTE)}
+        self.canvas_pfx = {}
         self.tracks = {}
         self._track3d_cache = {}
         self.timeline = None
@@ -264,7 +283,7 @@ class Interpreter:
             return s[1]
         return (0, 0, 0, 255)
 
-    def paint(self, ref, m, alpha):
+    def paint(self, ref, m, alpha, state=None):
         if ref == 0:
             return None
         s = self.slots.get(ref - 1)
@@ -276,20 +295,50 @@ class Interpreter:
             return (c[0], c[1], c[2], round(c[3] * a))
         if s[0] == "c":
             return ("solid", ca(s[1]))
+        pfx = (state.get("pfx", self.canvas_pfx) if state else self.canvas_pfx).get(ref - 1)
+        pm = state.get("paint_matrix", m) if state else m
+        # An explicitly encoded identity uses the ordinary paint too.
+        if pfx and pfx[:5] == (0, 0, 0, 256, 256) and (not pfx[5] or pm == IDENT):
+            pfx = None
+        transform = paintfx.coordinates(pfx, pm) if pfx else None
+        if s[0] == "conic":
+            _, cx, cy, start, stops = s
+            colors = [(o, ca(self.color_of(p))) for o, p in stops]
+            def sample(x, y):
+                return paintfx.conic(cx, cy, start, colors, *(transform(x, y) if transform else (x, y)))
+            return ("sampled", sample, ("solid", colors[0][1] if colors else (0, 0, 0, 0)), self)
+        if s[0] == "texture":
+            return textures.paint(self, s, m, alpha, ref - 1, pfx, pm, state)
         if s[0] == "hatch":
-            _, style, sp, wd, fg, bg = s
+            _, style, sp, wd, fg, bg, *tail = s
+            if style > 8 or (style >= 7 and not tail):
+                return ("solid", ca(self.color_of(bg)) if bg else (0, 0, 0, 0))
+            if tail or transform:
+                ink = ca(self.color_of(fg))
+                paper = ca(self.color_of(bg)) if bg else (0, 0, 0, 0)
+                def sample(x, y):
+                    return paintfx.hatch(style, sp, wd, tail[0] if tail else 0, ink, paper,
+                                         *(transform(x, y) if transform else (x, y)))
+                return ("sampled", sample, ("solid", paper), self)
             return ("hatch", style, sp, wd, ca(self.color_of(fg)), ca(self.color_of(bg)) if bg else None)
         if s[0] == "pat":
             if not getattr(self.be, "supports_pattern_tiles", True):
                 # The SVG backend's documented fallback for raster patterns.
                 return ("solid", (128, 128, 128, round(alpha)))
             tile = self.tile(s)
-            return ("surf", tile, s[1], s[2]) if tile is not None else None
+            if tile is None:
+                return None
+            result = ("surf", tile, s[1], s[2])
+            return ("affine", result, paintfx.forward(pfx, pm)) if pfx else result
         stops = [(o / 255, ca(self.color_of(p))) for o, p in s[-1]]
         if s[0] == "lin":
             _, x1, y1, x2, y2, _st = s
+            if pfx:
+                return ("affine", ("lin", (x1, y1), (x2, y2), stops), paintfx.forward(pfx, pm))
             return ("lin", apply(m, (x1, y1)), apply(m, (x2, y2)), stops)
         _, cx, cy, r, _st = s
+        if pfx:
+            return ("affine", ("rad", (cx, cy), r, stops), paintfx.forward(pfx, pm))
         return ("rad", apply(m, (cx, cy)), r * mscale(m), stops)
 
     def tile(self, s):
@@ -302,7 +351,7 @@ class Interpreter:
                 self._limit()
                 return None
             sub_be = self.be.__class__(scale=getattr(self.be, "sx", 1.0))
-            sub = Interpreter(sub_be, stdlib=False, budget=self.budget)
+            sub = Interpreter(sub_be, stdlib=False, budget=self.budget, t=self.t)
             sub.incomplete = self.incomplete
             if sub_be.begin(tw, th, transparent=True) is False:
                 sub.offscreen_limit()
@@ -506,6 +555,8 @@ class Interpreter:
                 # object: preserve its hard failure and original diagnostic.
                 self.begin(c)
                 continue
+            self.budget.texture_ops.clear()
+            self.budget.pfx_ops.clear()
             with self._object_boundary("chunk"):
                 if c.type == "G":
                     page = c.page
@@ -790,7 +841,7 @@ class Interpreter:
     def missing_symbol(self, st, x, y, sc, sid):
         """Placeholder box for an unknown symbol id (library mismatch or unset id)."""
         sub = dict(st)
-        sub["m"] = mul(st["m"], (sc / 16, 0, 0, sc / 16, x, y))
+        concat_state(sub, (sc / 16, 0, 0, sc / 16, x, y), parent=st)
         sub["capjoin"] = 5
         sub["dash"] = ()
         sub["clips"] = st.get("clips", [])
@@ -860,7 +911,9 @@ class Interpreter:
                          kind=("rect", 0, 0, c.w, c.h, 0))
 
     def _canvas_record(self, op):
-        if op[0] in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"):
+        if op[0] == "PFX":
+            self.canvas_pfx = self.update_pfx(self.canvas_pfx, op)
+        elif op[0] in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "CONIC", "HATCH", "PATTERN", "TEXTURE"):
             self.palette_op(op)
         elif op[0] == "LAYER":
             self.layer_flags[op[1]] = op[2]
@@ -871,6 +924,21 @@ class Interpreter:
             self.incomplete.append(f"ext op {op[1]}")
 
 
+    def update_pfx(self, current, op):
+        seen = self.budget.pfx_ops
+        if len(seen) < 64:
+            seen.add(id(op))
+        if id(op) in seen:
+            result = current.copy()
+            if op[2]:
+                result[op[1]] = paintfx.parameters(op)
+            else:
+                result.pop(op[1], None)
+            return result
+        if paintfx.PFX_NOTE not in self.incomplete:
+            self.incomplete.append(paintfx.PFX_NOTE)
+        return current
+
     def palette_op(self, op):
         n = op[0]
         self._record_change(self.slots, op[1])
@@ -880,8 +948,25 @@ class Interpreter:
             self.slots[op[1]] = ("c", tuple(op[2:6]))
         elif n == "LINGRAD":
             self.slots[op[1]] = ("lin", *op[2:6], op[6])
+        elif n == "CONIC":
+            if len(op[5]) > 16 and paintfx.CONIC_NOTE not in self.incomplete:
+                self.incomplete.append(paintfx.CONIC_NOTE)
+            self.slots[op[1]] = ("conic", *op[2:5], op[5][:16])
         elif n == "RADGRAD":
             self.slots[op[1]] = ("rad", *op[2:5], op[5])
+        elif n == "TEXTURE":
+            budget = self.budget
+            # Replaying a definition in a symbol or repeat is still one wire op.
+            op_key = id(op)
+            if len(budget.texture_ops) < textures.CHUNK_LIMIT:
+                budget.texture_ops.add(op_key)
+            admitted = (op_key in budget.texture_ops and
+                        (op[1] in budget.texture_slots or len(budget.texture_slots) < textures.SLOT_LIMIT))
+            if admitted:
+                budget.texture_slots.add(op[1])
+            else:
+                textures.limit_notice(self)
+            self.slots[op[1]] = ("texture", op[2], op[3], admitted)
         elif n == "HATCH":
             self.slots[op[1]] = ("hatch", *op[2:])
         elif n == "PATTERN":
@@ -938,8 +1023,8 @@ class Interpreter:
         if not self.spend((stops(st["fill"]) if fill else 0) +
                           (stops(st["stroke"]) if stroke else 0)):
             return
-        fp = self.paint(st["fill"], m, st["alpha"]) if fill else None
-        sp = self.paint(st["stroke"], m, st["alpha"]) if stroke else None
+        fp = self.paint(st["fill"], m, st["alpha"], st) if fill else None
+        sp = self.paint(st["stroke"], m, st["alpha"], st) if stroke else None
         if not fp and not sp:
             return
         self.be.clips = st["clips"]
@@ -1009,7 +1094,7 @@ class Interpreter:
         glyphs = hershey.font(fid if isinstance(fid, int) and fid < len(F.FONTS) else 0).all_glyphs
         if any(ch not in glyphs for ch in s) and hasattr(self.be, "utext"):
             # Unicode fallback: characters outside the Hershey set use any receiver font
-            sp = self.paint(st["tcolor"], st["m"], st["alpha"])
+            sp = self.paint(st["tcolor"], st["m"], st["alpha"], st)
             self.be.clips = st["clips"]
             if self.be.utext(s, x, y, size, ta, sp, st["m"]) is False:
                 note = "Text with an invalid drawing transform is not drawn."
@@ -1020,7 +1105,7 @@ class Interpreter:
         self.be.clips = st["clips"]
         lines, w = hershey.place(st["font"], s, x, y, size, ta)
         m = st["m"]
-        sp = self.paint(st["tcolor"], m, st["alpha"])
+        sp = self.paint(st["tcolor"], m, st["alpha"], st)
         segs = []
         for ln in lines:
             segs.append(("M", ln[0]))
@@ -1040,7 +1125,7 @@ class Interpreter:
         outline.charge_work(face.fid, s, self.budget.fuel.charge)
         segs, _w, hershey_chars, utext_chars = outline.layout_run(face, s, x, y, size, ta)
         m = st["m"]
-        sp = self.paint(st["tcolor"], m, st["alpha"])
+        sp = self.paint(st["tcolor"], m, st["alpha"], st)
         self.be.clips = st["clips"]
         if segs:
             # Filled outlines; WIDTH does not fake bold (the Bold face does).
@@ -1061,7 +1146,7 @@ class Interpreter:
         textlayout.charge_strokes(0, ch, self.budget.fuel.charge)
         lines, _w = hershey.place(0, ch, x, y, size, 0)
         m = st["m"]
-        sp = self.paint(st["tcolor"], m, st["alpha"])
+        sp = self.paint(st["tcolor"], m, st["alpha"], st)
         segs = []
         for ln in lines:
             segs.append(("M", ln[0]))
@@ -1170,7 +1255,9 @@ class Interpreter:
                     elif n == "ALPHA":
                         st["local_alpha"] = a[0]
                         st["alpha"] = int(a[0] * st["object_opacity"])
-                    elif n in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"):
+                    elif n == "PFX":
+                        st["pfx"] = self.update_pfx(st.get("pfx", self.canvas_pfx), op)
+                    elif n in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "CONIC", "HATCH", "PATTERN", "TEXTURE"):
                         self.palette_op(op)
                     elif n == "MOVE":
                         cp = a[0]
@@ -1268,7 +1355,7 @@ class Interpreter:
                             sub = dict(st)
                             t_ = dr * i / 1024 * 2 * math.pi
                             c_, s_ = math.cos(t_), math.sin(t_)
-                            sub["m"] = mul(st["m"], (c_, s_, -s_, c_, dx * i, dy * i))
+                            concat_state(sub, (c_, s_, -s_, c_, dx * i, dy * i), angle=dr*i, parent=st)
                             self.exec_ops(body, sub, fields)
                     elif n.startswith("M3_"):
                         if n == "M3_DRAW":
@@ -1336,22 +1423,22 @@ class Interpreter:
                         if stack:           # a POP with nothing pushed (damaged stream) is ignored
                             st, cp = stack.pop()
                     elif n == "TRANSLATE":
-                        st["m"] = mul(st["m"], (1, 0, 0, 1, a[0], a[1]))
+                        concat_state(st, (1, 0, 0, 1, a[0], a[1]))
                     elif n == "SCALE":
-                        st["m"] = mul(st["m"], (a[0] / 256, 0, 0, a[1] / 256, 0, 0))
+                        concat_state(st, (a[0] / 256, 0, 0, a[1] / 256, 0, 0))
                     elif n == "ROTATE":
                         t = a[0] / 1024 * 2 * math.pi
                         c, s = math.cos(t), math.sin(t)
-                        st["m"] = mul(st["m"], (c, s, -s, c, 0, 0))
+                        concat_state(st, (c, s, -s, c, 0, 0), angle=a[0])
                     elif n == "MATRIX":
-                        st["m"] = mul(st["m"], (a[0] / 1024, a[1] / 1024, a[2] / 1024, a[3] / 1024,
+                        concat_state(st, (a[0] / 1024, a[1] / 1024, a[2] / 1024, a[3] / 1024,
                                                 a[4], a[5]))
                     elif n == "USE":
                         sid, (x, y), sc = a
                         body = self.symbols.get(sid)
                         if body is not None:
                             sub = dict(st)
-                            sub["m"] = mul(st["m"], (sc / 16, 0, 0, sc / 16, x, y))
+                            concat_state(sub, (sc / 16, 0, 0, sc / 16, x, y), parent=st)
                             self.exec_ops(body, sub, fields)
                         else:
                             self.missing_symbol(st, x, y, sc, sid)
@@ -1368,7 +1455,8 @@ class Interpreter:
                                 return _interp(tr[p][1], tick, tr[p][0])
                             return d
                         tx, ty = val(0, 0), val(1, 0)
-                        rot = val(2, 0) / 1024 * 2 * math.pi
+                        turn = val(2, 0)
+                        rot = turn / 1024 * 2 * math.pi
                         sc = val(3, 256) / 256
                         op_ = val(4, 255)
                         vis = val(5, 1)
@@ -1378,6 +1466,11 @@ class Interpreter:
                         m = mul(m, (1, 0, 0, 1, px + tx, py + ty))
                         m = mul(m, (c * sc, s * sc, -s * sc, c * sc, 0, 0))
                         m = mul(m, (1, 0, 0, 1, -px, -py))
+                        if "paint_matrix" in st or rot:
+                            pm = mul(st.get("paint_matrix", st["m"]), (1, 0, 0, 1, px + tx, py + ty))
+                            ps, pc = paintfx.sincos(round(turn))
+                            pm = mul(pm, (pc*sc/32768, ps*sc/32768, -ps*sc/32768, pc*sc/32768, 0, 0))
+                            st["paint_matrix"] = mul(pm, (1, 0, 0, 1, -px, -py))
                         st["m"] = m
                         st["object_opacity"] *= max(0, min(255, op_)) / 255
                         st["alpha"] = int(st["local_alpha"] * st["object_opacity"])
@@ -1469,7 +1562,7 @@ class Interpreter:
             pos += wch
         m = st["m"]
         self.be.clips = st["clips"]
-        paint = self.paint(st["tcolor"], m, st["alpha"])
+        paint = self.paint(st["tcolor"], m, st["alpha"], st)
         if fill_segs:
             self.be.draw(tf_segs(m, fill_segs), paint, None, 0, st, False)
         if out:
@@ -1973,6 +2066,8 @@ MAX_CANVAS_PIXELS = 100_000_000
 
 
 class CairoBackend:
+    supports_textures = True
+
     def __init__(self, scale=1.0, size=None):
         import cairo
         self.cairo = cairo
@@ -2178,6 +2273,8 @@ class CairoBackend:
         c = self.ctx
         c.save()
         self._apply_clips()
+        if paint and paint[0] in ("texture", "sampled"):
+            c.set_source(textures.cairo_source(self, paint, c.clip_extents()))
         c.transform(cairo.Matrix(*m))
         c.select_font_face("Noto Sans CJK JP", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
         c.set_font_size(size / 0.72)
@@ -2187,13 +2284,19 @@ class CairoBackend:
         ox = x - (ext.x_advance / 2 if ha == 1 else ext.x_advance if ha == 2 else 0)
         oy = y + (size / 2 if va == 1 else size if va == 2 else 0)
         c.move_to(ox, oy)
-        if paint:
+        if paint and paint[0] not in ("texture", "sampled"):
             c.set_source(self._src(paint))
         c.show_text(s)
         c.restore()
 
     def _src(self, p):
         cairo = self.cairo
+        if p[0] == "affine":
+            pattern = self._src(p[1])
+            inv = cairo.Matrix(*p[2])
+            inv.invert()
+            pattern.set_matrix(inv.multiply(pattern.get_matrix()))
+            return pattern
         if p[0] == "solid":
             r, g, b, a = p[1]
             return cairo.SolidPattern(r / 255, g / 255, b / 255, a / 255)
@@ -2291,11 +2394,13 @@ class CairoBackend:
         self._path(segs)
         if fp:
             c.set_fill_rule(self.cairo.FILL_RULE_EVEN_ODD if evenodd else self.cairo.FILL_RULE_WINDING)
-            c.set_source(self._src(fp))
+            c.set_source(textures.cairo_source(self, fp, c.fill_extents())
+                         if fp[0] in ("texture", "sampled") else self._src(fp))
             c.fill_preserve()
         if sp:
             self._stroke_style(width, st)
-            c.set_source(self._src(sp))
+            c.set_source(textures.cairo_source(self, sp, c.stroke_extents())
+                         if sp[0] in ("texture", "sampled") else self._src(sp))
             c.stroke_preserve()
         c.new_path()
 

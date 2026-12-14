@@ -160,3 +160,13 @@ Still deferred:
 - Android WebView check on a device (empty card, custom-form receive/export through the native file picker); the debug APK and adb were not available locally.
 - Desktop (Tauri) open of `.scribe-bundle` is unverified: the Tauri crate cannot build offline here, so it needs a desktop CI or device check.
 - Tester clip of the custom-form flow and the regenerated samples.
+
+
+## 0.2 Slice 7 deferrals (Dec 14, 2026)
+
+- Editor UI for textures, hatch angle (styles 7 and 8), PFX and conic gradients (picker, preview); Slice 7 is format and renderers only.
+- HATCH style 9 (stipple hatch); stipple stays TEXTURE 58 with a seed.
+- Texture ids above 127 (2-byte ids) and the candidate later rows listed in v02-09 section 5.1.
+- M3PAINT (0xDB), 3D texture mapping, face groups and the painter's-sort tie-break (Slice 8).
+- Weak library rows: map-inundation vs map-water, section-liquid. Texture TFX motion beyond the stored speed field.
+- Lite: texture and conic flat-average fallback is the only Lite behaviour built; native Lite family T is not.

@@ -7,6 +7,8 @@
 **Numbering:** `data/opcode-map-0.2.csv` (0.2 full re-sort). This draft **renumbers nothing**. Every new op below is a proposal for a free slot, and the 0.2 plan assigns the final code.
 **Freeze rule:** "v1.0 forever". Everything here targets 0.2, which can still change. No existing op's grammar changes except one optional extension inside HATCH, which is compatible because old renderers already treat unknown styles as "background only" (§2.3).
 
+> **Slice 7 (Dec 14, 2026):** TEXTURE with all 127 ids, family T, HATCH 7/8, PFX and CONIC are built; see [v02-13](v02-13-texture-registry.md). M3PAINT, 3D mapping and the painter's tie-break are slice 8.
+>
 > **Folded into 0.2 (Dec 13, 2026).** This draft is now part of the 0.2 breaking release (ADR D20). It was copied from the 0.2 study folder. Files named in the table below (prototypes, panels) stay in that folder, except `texture-names.txt`, which is here as `data/texture-names-0.2.txt`. Decisions still open are listed in the ADR's open-decisions table.
 
 Files in this folder:

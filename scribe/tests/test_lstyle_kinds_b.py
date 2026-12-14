@@ -172,3 +172,18 @@ def test_section_endpoints_that_differ_by_roundoff_are_merged():
     polygons = ka.stroke_sections(chain, [(8, 8), (8, 8)], 0, 0, 1)
     ys = [abs(p[1]) for poly in polygons for p in poly]
     assert ys and min(ys) > 3.99
+
+
+def test_pathgrad_on_filled_road_bands_runs_along_the_path():
+    fields = {"pathgrad": [[0, 3], [128, 4], [255, 5]]}
+    bands = [p for p in kinds.geometry(116, g.Spine.polyline([(0, 0), (100, 0)]), fields)
+             if p.filled]
+    assert len(bands) > 2 and all(b.end - b.start < 2 for b in bands)
+    doc = F.Doc([F.Chunk("D", ops=[("STROKE", 1), ("WIDTH", 3), ("SSTYLE", 1, {"kind": 116, **fields}),
+                                   ("LSTYLE", 16320), ("MOVE", (8, 32)), ("P_LINE", (120, 32)),
+                                   ("P_END", 2)])])
+    doc.grammar = 2
+    doc.canvas = dict(w=128, h=64, bg=2, ops=[])
+    root = etree.fromstring(svgio.to_svg(doc).encode())
+    axes = root.xpath("//*[local-name()='linearGradient']")
+    assert axes and all(a.get("y1") == a.get("y2") and a.get("x1") != a.get("x2") for a in axes)

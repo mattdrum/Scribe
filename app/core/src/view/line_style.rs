@@ -256,8 +256,16 @@ impl Interp {
                     let stops: Vec<_> = stops.iter().map(|&(s, c)| (s, colour(c))).collect();
                     let first = linegeom::pathgrad(&stops, p.start, len, [0; 4])?;
                     let last = linegeom::pathgrad(&stops, p.end, len, [0; 4])?;
-                    let a = *p.points.first().expect("drawable piece");
-                    let b = *p.points.last().expect("drawable piece");
+                    let (mut a, mut b) = (
+                        *p.points.first().expect("drawable piece"),
+                        *p.points.last().expect("drawable piece"),
+                    );
+                    if p.filled && p.start != p.end {
+                        // A filled band runs out along one rail and back along
+                        // the other, so its ends both sit at the interval start.
+                        a = spine.point(p.start, 0.);
+                        b = spine.point(p.end, 0.);
+                    }
                     if first != last && a != b {
                         return Ok(Some(Paint::Lin {
                             a: apply(m, a),

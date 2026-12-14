@@ -124,7 +124,7 @@ pub(super) struct Drawing<'a> {
     pub(super) phase: f64,
     pub(super) nofit: bool,
     pub(super) mv: f64,
-    breaks: Vec<f64>,
+    pub(super) breaks: Vec<f64>,
     profile: Vec<(u8, f64)>,
     pub(super) pieces: Vec<Piece>,
     count: usize,

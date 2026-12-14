@@ -96,6 +96,53 @@ fn body(op: &Value, at: usize) -> &[Value] {
     op[at].as_array().map(Vec::as_slice).unwrap_or_default()
 }
 
+// A row can be selected in another chunk, a symbol, or a pattern tile.
+fn trim_style_rows(canvas: Option<&mut Value>, chunks: &mut [Value]) {
+    use crate::lstyle;
+    #[derive(Default)]
+    struct Rows {
+        count: u64,
+        defined: HashSet<u64>,
+        used: HashSet<u64>,
+    }
+    fn collect(list: &[Value], rows: &mut Rows) -> Option<()> {
+        for op in list {
+            match name(op) {
+                "SSTYLE" => {
+                    let row = op[1].as_u64()?;
+                    rows.count = rows.count.checked_add(1)?;
+                    if rows.count > lstyle::MAX_ROWS || !lstyle::within_limits(row, &op[2]) {
+                        return None; // Pruning could remove a notice or admit a later definition.
+                    }
+                    rows.defined.insert(row);
+                }
+                "LSTYLE" => rows.used.extend(lstyle::row_number(op[1].as_u64()?)),
+                n => if let Some(at) = body_index(n) { collect(body(op, at), rows)?; },
+            }
+        }
+        Some(())
+    }
+    fn prune(list: &mut Vec<Value>, used: &HashSet<u64>) {
+        list.retain_mut(|op| {
+            if name(op) == "SSTYLE" { return op[1].as_u64().is_some_and(|row| used.contains(&row)); }
+            if let Some(at) = body_index(name(op)) {
+                if let Some(children) = op[at].as_array_mut() { prune(children, used); }
+            }
+            true
+        });
+    }
+    let mut rows = Rows::default();
+    for root in canvas.as_deref().into_iter().chain(chunks.iter()) {
+        if collect(ops(root), &mut rows).is_none() { return; }
+    }
+    if rows.defined.is_subset(&rows.used) { return; }
+    let bound: HashSet<_> = chunks.iter().filter(|c| c["type"] == "F").filter_map(|c| c["tid"].as_u64()).collect();
+    for root in canvas.into_iter().chain(chunks.iter_mut()) {
+        if root["type"] == "T" && root["tid"].as_u64().is_some_and(|tid| bound.contains(&tid)) { continue; }
+        if let Some(list) = root.get_mut("ops").and_then(Value::as_array_mut) { prune(list, &rows.used); }
+    }
+}
+
 fn states(ops: &mut Vec<Value>, mut state: State) {
     // Label boxes can choose text ink at draw time.
     if ops.iter().any(|op| name(op) == "XOP" && op[1] == 70) {
@@ -800,6 +847,7 @@ pub fn encode_for_air(doc: &Value) -> Result<Vec<u8>, String> {
         }
         if !matches!(c["type"].as_str(), Some("r" | "u" | "p")) { first_drawing = false; }
     }
+    trim_style_rows(canvas.as_mut(), chunks);
     if let Some(canvas) = &mut canvas {
         palette(canvas, chunks);
     }

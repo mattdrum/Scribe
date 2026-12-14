@@ -3,11 +3,12 @@
 //! SCRIBE encoder. Field layout follows `scribe/scribe/format.py` so a decoded
 //! document re-encodes to the same bytes as the Python reference.
 
-use crate::decode::{code_of, EditorReader, Pen};
+use crate::decode::{code_of, native_code_of, EditorReader, Pen};
 use crate::read::{crc16, R};
 use crate::{hdr02, stx, v02_tables, v02_tables_ext};
 use serde_json::{json, Value};
 
+const REQUIRES_GRAMMAR_2: &str = "opcode requires grammar 2";
 const FILE_MAGIC: &[u8] = b"\x89SCRB\r\n\x1a";
 
 /// Bound JSON traversals and copies, including native callers which already
@@ -159,7 +160,7 @@ const L_C3: Layout = Layout { steps: &[(Pref::Cur, 0), (Pref::Cur, 2), (Pref::At
 const L_Q2: Layout = Layout { steps: &[(Pref::Cur, 0), (Pref::At(0), 1)], npts: 2, end: 1 };
 const L_S2: Layout = Layout { steps: &[(Pref::Cur, 1), (Pref::At(1), 0)], npts: 2, end: 1 };
 
-fn i_of(v: &Value) -> Result<i64, String> {
+pub(crate) fn i_of(v: &Value) -> Result<i64, String> {
     if let Some(n) = v.as_i64() {
         Ok(n)
     } else if let Some(n) = v.as_u64() {
@@ -172,7 +173,7 @@ fn i_of(v: &Value) -> Result<i64, String> {
     }
 }
 
-fn u_of(v: &Value) -> Result<u64, String> {
+pub(crate) fn u_of(v: &Value) -> Result<u64, String> {
     if let Some(n) = v.as_u64() {
         Ok(n)
     } else if v.is_f64() {
@@ -185,7 +186,7 @@ fn u_of(v: &Value) -> Result<u64, String> {
     }
 }
 
-fn byte_of(v: &Value) -> Result<u8, String> {
+pub(crate) fn byte_of(v: &Value) -> Result<u8, String> {
     u8::try_from(u_of(v)?).map_err(|_| format!("byte out of range: {v}"))
 }
 
@@ -899,6 +900,11 @@ fn enc_codec(w: &mut W, name: &str, args: &[Value]) -> Result<(), String> {
             }
             if values.next().is_some() { return Err("extra PFX operand".into()); }
         }
+        "SSTYLE" => crate::lstyle::encode_row(w, args)?,
+        "LSTYLE" => {
+            let [kind] = args else { return Err("LSTYLE requires one kind".into()) };
+            w.u(kind.as_u64().ok_or("LSTYLE requires an unsigned integer")?);
+        }
         "TEXTURE" => crate::texture::wire::encode(w, args)?,
         "SCHEM" => {
             let b = hex_bytes(args.get(0).ok_or("missing encoding operand")?)?;
@@ -935,9 +941,9 @@ fn enc_codec(w: &mut W, name: &str, args: &[Value]) -> Result<(), String> {
 
 impl W {
     fn code_of(&self, name: &str) -> Option<(u8, &'static [&'static str])> {
-        if self.options.is_some() && name == "CONIC" { return Some((0x27, &["u","s","s","s","stops"])); }
-        if self.options.is_some() && name == "PFX" { return Some((0xda, &["!"])); }
-        if self.options.is_some() && name == "TEXTURE" { return Some((crate::texture::OPCODE, &["!"])); }
+        if self.options.is_some() {
+            if let Some(native) = native_code_of(name) { return Some(native); }
+        }
         let (alpha_code, fields) = code_of(name)?;
         let code = if self.options.is_some() {
             u8::try_from(*v02_tables::V02_OF_ALPHA.get(usize::from(alpha_code))?).ok()?
@@ -1007,13 +1013,22 @@ fn class_pages<'a>(ops: impl Iterator<Item = &'a Value>) -> Result<Vec<u64>, Str
     Ok(globals)
 }
 
+fn omitted_solid(op: &Value) -> bool {
+    matches!(op.as_array().map(Vec::as_slice), Some([name, kind]) if name == "LSTYLE" && kind.as_u64() == Some(0))
+}
+
 fn fusion(ops: &[Value]) -> Option<(u8, usize)> {
+    // Look through omitted solid selections. Keep source positions so the
+    // per-command size API can still attribute zero bytes to each omission.
+    let mut prefix = [("", 0usize); 3];
+    for (entry, (at, op)) in prefix.iter_mut().zip(ops.iter().enumerate().filter(|(_, op)| !omitted_solid(op))) {
+        *entry = (op_name(op)?, at.saturating_add(1));
+    }
     for len in [3, 2] {
-        if let Some(prefix) = ops.get(..len) {
-            for &(code, names) in &v02_tables::FUSED {
-                if names.len() == len && prefix.iter().zip(names).all(|(op, &name)| op_name(op) == Some(name)) {
-                    return Some((code, len));
-                }
+        let group = prefix.get(..len)?;
+        for &(code, names) in &v02_tables::FUSED {
+            if group.iter().map(|&(name, _)| name).eq(names.iter().copied()) {
+                return Some((code, group.last()?.1));
             }
         }
     }
@@ -1031,6 +1046,11 @@ fn enc_list(
     let mut page = 0;
     let mut count = 0u64;
     while let Some(first) = ops.first() {
+        if w.options.is_some() && omitted_solid(first) {
+            if let Some(sizes) = sizes.as_deref_mut() { sizes.push(0); }
+            ops = ops.get(1..).ok_or("missing LSTYLE")?;
+            continue;
+        }
         let mut start = w.b.len();
         if op_name(first) == Some("USE") {
             if let Some(next) = plan.next().filter(|next| *next != page) {
@@ -1047,6 +1067,10 @@ fn enc_list(
         } else { 1 };
         let (group, rest) = ops.split_at_checked(len).ok_or("short fused group")?;
         for op in group {
+            if fused.is_some() && omitted_solid(op) {
+                if let Some(sizes) = sizes.as_deref_mut() { sizes.push(0); }
+                continue;
+            }
             enc_base(w, pen, op, fused.is_none(), page)?;
             if let Some(sizes) = sizes.as_deref_mut() {
                 check_encoder_work(1)?;
@@ -1090,7 +1114,11 @@ fn enc_base(w: &mut W, pen: &mut Pen, op: &Value, write_code: bool, page: u64) -
     let op = op.as_array().ok_or("op")?;
     let name = op.first().ok_or("missing encoding operand")?.as_str().ok_or("op name")?;
     check_encoder_work(32)?; // Per-base-op authoring budget, including fused entries.
-    let (code, fields) = w.code_of(name).ok_or_else(|| format!("unknown op {name}"))?;
+    let (code, fields) = w.code_of(name).ok_or_else(|| {
+        if w.options.is_none() && native_code_of(name).is_some() {
+            REQUIRES_GRAMMAR_2.into()
+        } else { format!("unknown op {name}") }
+    })?;
     let symbol = if w.options.is_some() && name == "USE" {
         let g = v02_tables_ext::global_use_id(u_of(op.get(1).ok_or("missing USE id")?)?);
         Some(global_operand(g, page))
@@ -1326,7 +1354,12 @@ fn encode_document(doc: &Value, options: EncoderOptions) -> Result<Vec<u8>, Stri
                         && t.get("tid").and_then(Value::as_u64) == tid
                         && t.get("received_tcrc").is_none()
                 }) {
-                    let alpha = u64::from(crc16(&chunk_payload_for_grammar(t, None)?));
+                    let alpha = match chunk_payload_for_grammar(t, None) {
+                        Ok(payload) => u64::from(crc16(&payload)),
+                        // Native grammar-2 templates already use their grammar-2 binding.
+                        Err(e) if e == REQUIRES_GRAMMAR_2 => continue,
+                        Err(e) => return Err(e),
+                    };
                     let new = u64::from(crc16(&chunk_payload_for_grammar(t, Some(options))?));
                     if c.get("tcrc").and_then(Value::as_u64) == Some(alpha) && new != alpha {
                         if let Some(slot) = c.get_mut("tcrc") {

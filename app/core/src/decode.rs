@@ -389,6 +389,8 @@ fn dec_field(r: &mut R, f: &str) -> Result<Value, ReadError> {
 
 #[derive(Default)]
 pub(crate) struct SkippedOps {
+    style_rows: u64,
+    style_notices: std::collections::BTreeSet<String>,
     count: usize,
     sample: Vec<u8>,
 }
@@ -672,7 +674,7 @@ fn is_op_name(s: &str) -> bool {
         s,
         "NOP" | "END" | "REQLIB" | "LAYER" | "XOP" | "XOPM" | "FILL" | "STROKE" | "WIDTH" | "FONT"
             | "TSIZE" | "TALIGN" | "TCOLOR" | "CAPJOIN" | "DASH" | "SHIFT" | "ALPHA" | "MARKERS"
-            | "DASHOFF" | "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "CONIC" | "PFX" | "HATCH" | "PATTERN" | "TEXTURE" | "MOVE"
+            | "SSTYLE" | "LSTYLE" | "DASHOFF" | "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "CONIC" | "PFX" | "HATCH" | "PATTERN" | "TEXTURE" | "MOVE"
             | "LINE" | "POLYLINE" | "POLYGON" | "RECT" | "RRECT" | "CIRCLE" | "ELLIPSE" | "ARC"
             | "PIE" | "CLIP" | "CLIPRECT" | "P_MOVE" | "P_LINE" | "P_LINES" | "P_CUBIC" | "P_CUBICS"
             | "P_SCUBIC" | "P_SCUBICS" | "P_QUAD" | "P_QUADS" | "P_TQUAD" | "P_TQUADS" | "P_CATMULL"
@@ -957,6 +959,7 @@ pub(crate) fn dec_codec(name: &str, r: &mut R, table_work: &mut usize) -> Result
             }
             args
         }
+        "LSTYLE" => crate::lstyle::decode_selection(r)?,
         "TEXTURE" => crate::texture::wire::decode(r)?,
         "SCHEM" => {
             let rest = r.raw(r.end.saturating_sub(r.p))?;
@@ -1022,6 +1025,19 @@ pub(crate) fn read_ops(
 
 type OpFields = &'static [&'static str];
 
+// These grammar-2 records have no alpha equivalent in the generated crosswalk.
+const NATIVE_OPS: &[(u8, &str, OpFields)] = &[
+    (crate::texture::OPCODE, "TEXTURE", &["!"]),
+    (0x27, "CONIC", &["u", "s", "s", "s", "stops"]),
+    (0xda, "PFX", &["!"]),
+    (crate::lstyle::ROW, "SSTYLE", &["!"]),
+    (crate::lstyle::SELECT, "LSTYLE", &["!"]),
+];
+
+pub(crate) fn native_code_of(name: &str) -> Option<(u8, OpFields)> {
+    NATIVE_OPS.iter().find(|(_, n, _)| *n == name).map(|&(code, _, fields)| (code, fields))
+}
+
 pub(crate) fn code_of(name: &str) -> Option<(u8, OpFields)> {
     use std::{collections::HashMap, sync::LazyLock};
     static BY_NAME: LazyLock<HashMap<&str, (u8, OpFields)>> = LazyLock::new(|| {
@@ -1044,13 +1060,7 @@ impl OpReader<'_> {
     fn step(&mut self, r: &mut R, end: usize, pen: &mut Pen, mut emit: impl FnMut(Value)) -> Result<(), ReadError> {
         let code = r.u8()?;
         let v02 = self.version == hdr02::GRAMMAR;
-        let schema = if v02 && code == crate::texture::OPCODE {
-            Some(("TEXTURE", &["!"][..]))
-        } else if v02 && code == 0x27 {
-            Some(("CONIC", &["u", "s", "s", "s", "stops"][..]))
-        } else if v02 && code == 0xda {
-            Some(("PFX", &["!"][..]))
-        } else if v02 {
+        let schema = if v02 {
             if code == v02_tables_ext::CLASS {
                 self.page = r.u()?;
                 return Ok(());
@@ -1067,7 +1077,8 @@ impl OpReader<'_> {
                 return Ok(());
             }
             let base = if code == v02_tables_ext::USEG { v02_tables_ext::USE } else { code };
-            v02_tables::ALPHA_OF_V02.get(usize::from(base)).and_then(|&c| u8::try_from(c).ok()).and_then(known_code)
+            NATIVE_OPS.iter().find(|(c, _, _)| *c == code).map(|&(_, name, fields)| (name, fields))
+                .or_else(|| v02_tables::ALPHA_OF_V02.get(usize::from(base)).and_then(|&c| u8::try_from(c).ok()).and_then(known_code))
         } else {
             known_code(code)
         };
@@ -1094,7 +1105,22 @@ impl OpReader<'_> {
                 return Err(ReadError("op length overruns its chunk".into()));
             }
             let body = r.raw(nlen)?;
-            let args = if v02 && name == "SCHEM" {
+            let args = if name == "SSTYLE" {
+                use crate::lstyle::{self, RowError};
+                if self.skipped.style_rows >= lstyle::MAX_ROWS {
+                    self.skipped.style_notices.insert(lstyle::ROW_LIMIT.into());
+                    return Ok(());
+                }
+                self.skipped.style_rows = self.skipped.style_rows.saturating_add(1);
+                match lstyle::decode_row(&mut R::new(body)) {
+                    Ok(args) => Ok(args),
+                    Err(RowError::Invalid(e)) => Err(e),
+                    Err(RowError::Limit(notice)) => {
+                        self.skipped.style_notices.insert(notice);
+                        return Ok(());
+                    }
+                }
+            } else if v02 && name == "SCHEM" {
                 let alpha = crate::schem::decode_v2(body, self.table_work)
                     .map_err(|e| ReadError(format!("{SCHEM_ERR}: {e}")))?;
                 Ok(vec![hexv(&alpha)?])
@@ -1657,10 +1683,11 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
     }
     editor_framed &= !r.more() && undec.is_empty();
     // A grammar-2 edit re-encodes the whole document, which would drop skipped unknown ops.
-    if v02 && skipped_ops.count != 0 {
+    if v02 && (skipped_ops.count != 0 || !skipped_ops.style_notices.is_empty()) {
         editor_framed = false;
     }
-    complete_parse &= !r.more() && unknown == 0 && optional == 0 && skipped_ops.count == 0;
+    complete_parse &= !r.more() && unknown == 0 && optional == 0 && skipped_ops.count == 0 && skipped_ops.style_notices.is_empty();
+    warn.extend(skipped_ops.style_notices);
     if skipped_ops.count != 0 {
         let mut codes = skipped_ops.sample.iter().map(|c| format!("0x{c:02x}")).collect::<Vec<_>>().join(", ");
         let extra = skipped_ops.count.saturating_sub(skipped_ops.sample.len());

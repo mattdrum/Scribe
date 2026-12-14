@@ -1,4 +1,4 @@
-export function groupThreads(entries, { toMeOnly = false } = {}) {
+function collectThreads(entries, toMeOnly) {
   const byId = new Map(entries.map(entry => [entry.id, entry]));
   const resolved = new Map();
   const threads = new Map();
@@ -32,7 +32,36 @@ export function groupThreads(entries, { toMeOnly = false } = {}) {
     thread.latestAt = Math.max(thread.latestAt, entry.at);
   }
 
-  const result = [...threads.values()].filter(thread => !toMeOnly || thread.toMe);
+  return [...threads.values()].filter(thread => !toMeOnly || thread.toMe);
+}
+
+export function groupThreads(entries, { toMeOnly = false } = {}) {
+  const result = collectThreads(entries, toMeOnly);
   for (const thread of result) thread.items.sort((a, b) => a.at - b.at);
   return result.sort((a, b) => b.latestAt - a.latestAt);
+}
+
+// Receipts stay in display order. Use thread membership only to decide visibility.
+export function matchingReceipts(receipts) {
+  const targets = new Map();
+  for (const {refs} of receipts) {
+    if (!refs?.digest) continue;
+    for (const length of [8, 10, 12, 16]) {
+      const prefix = refs.digest.slice(0, length);
+      if (!targets.has(prefix)) targets.set(prefix, refs.digest);
+      else if (targets.get(prefix) !== refs.digest) targets.set(prefix, null);
+    }
+  }
+  function target(ref) {
+    if (!ref) return;
+    if (targets.has(ref.target)) return targets.get(ref.target) ?? undefined;
+    return ref.target + "/" + (ref.origin || "");
+  }
+  const entries = receipts.map((receipt, index) => ({
+    receipt, id: receipt.refs?.digest || receipt, at: -index, toMe: receipt.toMe,
+    root: target(receipt.refs?.root), reply: target(receipt.refs?.reply),
+  }));
+  const threads = collectThreads(entries, true);
+  const visible = new Set(threads.flatMap(thread => thread.items.map(entry => entry.receipt)));
+  return receipts.filter(receipt => visible.has(receipt));
 }

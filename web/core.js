@@ -60,8 +60,20 @@ export function loadCore() {
   if (!corePromise) {
     corePromise = (async () => {
       const mod = await import("./pkg/scribe_preview.js");
-      await mod.default();
-      return boundedCore(mod);
+      const wasm = await mod.default();
+      function receiptReferences(bytes) {
+        checkInputSize(bytes.byteLength);
+        if (typeof wasm.scribe_refs !== "function") return null;
+        const input = wasm.scribe_in(bytes.byteLength);
+        if (!input && bytes.byteLength) return null;
+        new Uint8Array(wasm.memory.buffer).set(bytes, input);
+        const output = wasm.scribe_refs(bytes.byteLength, 1);
+        const size = new DataView(wasm.memory.buffer).getUint32(output, true);
+        const data = new Uint8Array(wasm.memory.buffer, output + 4, size);
+        const {digest, entries} = JSON.parse(new TextDecoder().decode(data));
+        return {digest, root: entries.find(ref => ref.kind === "root"), reply: entries.find(ref => ref.kind === "reply")};
+      }
+      return boundedCore({...mod, receiptReferences});
     })().catch((err) => {
       corePromise = null;
       throw err;

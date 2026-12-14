@@ -18,6 +18,9 @@ import { schematicRows, placeSchematics, partAt, describePart } from "./schemati
 import { bindSendChoices, bindQrScanner, showCardQr, QR_LIMIT } from "./send-choices.mjs";
 import { buildReply, defaultReplyTemplate, replyKind, replyTemplates } from "./reply-builder.mjs";
 import { emptyRequired, requiredFields } from "./send-check.mjs";
+import { addressedToStation, loadCountryTable } from "./address-match.mjs";
+import { matchingReceipts } from "./history-threads.mjs";
+import { bindReceivedCards } from "./listen-activity.mjs";
 import { radioControls } from "./radio/receiver.js";
 import { createTemplatePicker, starredFamilies } from "./template-picker.mjs";
 import { families, familyOf, qsoCards } from "./qso-cards.js";
@@ -210,7 +213,8 @@ const state = {
   view: null,
 };
 
-function setStatus(text) {
+function setStatus(text, toMe = false) {
+  $("status").toggleAttribute("data-to-me", toMe);
   $("status").textContent = text || "";
 }
 
@@ -5603,7 +5607,7 @@ function setReplyMode(reply) {
   layoutControls();
 }
 
-export async function openBytes(bytes, name, {autoplay = true, report, transportSender, receivedViaTransport = transportSender != null, meta, reply = null, draft = false} = {}) {
+export async function openBytes(bytes, name, {autoplay = true, report, transportSender, receivedViaTransport = transportSender != null, meta, reply = null, draft = false, onReceipt} = {}) {
   checkInputSize(bytes.byteLength);
   state.unsaved = draft;
   cardForm.close();
@@ -5621,7 +5625,8 @@ export async function openBytes(bytes, name, {autoplay = true, report, transport
   state.selected = [];
   state.pending=null;
   state.doc = state.session.model;
-  messageHeader.reset(state.doc.msg, !!reply);
+  const msg = state.doc.msg;
+  messageHeader.reset(msg, !!reply);
   const empty = isEmptyCard(state.doc, () => admitted);
   if (empty) {
     state.doc = null;
@@ -5663,6 +5668,7 @@ export async function openBytes(bytes, name, {autoplay = true, report, transport
   }
   if (autoplay) player.autoplay();
   setStatus(state.loadNotice);
+  onReceipt?.(msg?.subject || name, addressedToStation(msg, transportSender), bytes);
 }
 
 async function newDrawing() {
@@ -6172,7 +6178,7 @@ async function main() {
   $("palette-commands").onclick = openInserter;
   $("open").addEventListener("click", () => $("file").click());
   setStatus("Loading the preview engine…");
-  state.api = await loadCore();
+  [state.api] = await Promise.all([loadCore(), loadCountryTable("./cty.dat")]);
   setInkMeasurer(receiverInkMeasurer(state.api));
   animation = animationPane($("animation-pane"), {
     model: () => state.doc, player, paint:seek, canvas:$("view"),
@@ -6327,8 +6333,14 @@ async function main() {
     try { return drawingText(JSON.parse(state.api.decode_json(bytes))); } catch { return ""; }
   };
   const review = details => reviewTransmission({...details, originalText: details.bytes ? readText(details.bytes) : ""}, previewPage);
+  const addReceivedCard = bindReceivedCards($("history-cards"), $("history-to-me"), matchingReceipts);
+  function onReceipt(title, toMe, bytes) {
+    addReceivedCard(title, toMe, bytes && state.api.receiptReferences(bytes));
+    $("receive-history").hidden = false;
+    if (toMe) setStatus(title + " · To you", true);
+  }
   const replay = replaySession();
-  const monitor = createMonitor(replay, {review, readText, decode: bytes => JSON.parse(state.api.decode_json(bytes)),
+  const monitor = createMonitor(replay, {review, readText, onReceipt, decode: bytes => JSON.parse(state.api.decode_json(bytes)),
     viewOf: (bytes, time, page) => JSON.parse(state.api.receiver_view(bytes, time, 0, 0, 1, page))});
   $("try-quill").onclick = () => {
     const panel = $("quill-chat-panel");
@@ -6347,13 +6359,13 @@ async function main() {
   radioCall.addEventListener("input", senderChanged);
   window.addEventListener("storage", senderChanged);
   const openReceipt = (bytes, name, options) => openBytes(bytes, name, { ...options, receivedViaTransport: true });
-  bindQrScanner(confirmReplace, openReceipt);
+  bindQrScanner(confirmReplace, (bytes, name) => openReceipt(bytes, name, {onReceipt}));
   updateRadio = radioControls({
     setAudioAvailable: sendChoices.setAudioAvailable,
     canSend: () => admitted && fieldsValid,
     review: details => review({...details, sourceName: $("name").textContent}),
     getBytes: outgoingBytes,
-    validate: bytes => state.api.decode_json(bytes), open: openReceipt, stopPlayback: player.pause,
+    validate: bytes => JSON.parse(state.api.decode_json(bytes)), onReceipt, open: openReceipt, stopPlayback: player.pause,
   });
   function sendCard(method) {
     if (!admitted || !fieldsValid) return;
@@ -6410,7 +6422,7 @@ async function main() {
     if (!file || !await confirmReplace()) return;
     try {
       const bytes = await readFileBytes(file);
-      await openBytes(bytes, file.name, { meta: await readCompanion(files, file.name, bytes) });
+      await openBytes(bytes, file.name, { onReceipt, meta: await readCompanion(files, file.name, bytes) });
     }
     catch (err) { setStatus(String(err.message || err)); }
   }
@@ -6430,7 +6442,7 @@ async function main() {
     try {
       const b64 = await tauriHost.invoke("opened_file");
       if (b64 != null && !state.session) {
-        await openBytes(readBase64Bytes(b64), "opened.sbrd");
+        await openBytes(readBase64Bytes(b64), "opened.sbrd", {onReceipt});
       }
     } catch (err) { setStatus(String(err.message || err)); }
   }

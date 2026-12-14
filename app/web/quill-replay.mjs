@@ -1,3 +1,5 @@
+import {fetchBytes} from "./receive-input.mjs";
+
 // Prerecorded UI fixtures for the offline session demo. These are display records,
 // never transmitted frames, modem measurements, or a station connection protocol.
 const recording = [
@@ -13,18 +15,19 @@ export function replaySession() {
   const listeners = new Set();
   const state = {active:false, generation:0, events:[], stations:new Map(), lanes:new Set(),
     cards:0, messages:0, incomplete:0, lastSent:null};
-  function notify() { for (const listener of listeners) listener(state); }
+  function notify(entry) { for (const listener of listeners) listener(state, entry); }
   function append(entry) {
     if (entry.type === "heard") { state.stations.set(entry.station, entry); state.lanes.add(entry.lane); }
     if (entry.type === "card" && !entry.outgoing) state.cards++;
     if (entry.type === "message") state.messages++;
     if (entry.type === "incomplete") state.incomplete++;
-    state.events.push({...entry, id: ++sequence, when: new Date()});
+    const received = {...entry, id: ++sequence, when: new Date()};
+    state.events.push(received);
     if (state.events.length > 160) state.events.shift();
-    notify();
+    notify(received);
   }
   function stop() {
-    clearInterval(timer);
+    clearTimeout(timer);
     state.active = false;
     state.generation++;
     notify();
@@ -42,10 +45,18 @@ export function replaySession() {
       state.active = true;
       let index = 0;
       append(recording[index++]);
-      timer = setInterval(() => {
-        append(recording[index++]);
-        if (index === recording.length) clearInterval(timer);
-      }, 450);
+      const generation = state.generation;
+      async function next() {
+        let entry = recording[index++];
+        if (entry.type === "card") {
+          try { entry = {...entry, bytes: await fetchBytes(entry.file)}; }
+          catch { /* Keep the receipt available for a later open. */ }
+          if (generation !== state.generation) return;
+        }
+        append(entry);
+        if (index < recording.length) timer = setTimeout(next, 450);
+      }
+      timer = setTimeout(next, 450);
     },
     simulate(entry, generation) {
       if (!state.active || generation !== state.generation) throw Error("The replay session has ended. Review again in an active replay.");

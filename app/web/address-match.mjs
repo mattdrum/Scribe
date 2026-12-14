@@ -1,3 +1,6 @@
+import { fetchBytes } from "./receive-input.mjs";
+import { station } from "./station.mjs";
+
 // Load the bundled table once with parseCtyDat(text), then use lookupCountry(call)
 // for the sender and matchesMe(doc.msg?.to, station(), senderCountryInfo).
 let exactCalls = new Map();
@@ -91,4 +94,14 @@ export function matchesMe(msgTo, myStation, senderCountryInfo) {
     const state = territory(cq);
     return (states.has(state) || /^US-(?:AS|GU|MP|PR|VI)$/.test(state)) && state === territory(upper(myStation.state));
   });
+}
+
+export async function loadCountryTable(url) {
+  try {
+    parseCtyDat(new TextDecoder().decode(await fetchBytes(url)));
+  } catch { /* Country-dependent targets require a known country. */ }
+}
+
+export function addressedToStation(msg, transportSender) {
+  return matchesMe(msg?.to, station(), lookupCountry(msg?.from || transportSender));
 }

@@ -1,7 +1,8 @@
 // FM bulletin controls. Audio runs in the desktop or Android shell.
 // Airtime here matches app/fm/src/airtime.rs (SPEC §33).
 
-import { MAX_INPUT_BYTES, checkBase64Size, readBase64Bytes } from "./receive-input.mjs";
+import { addressedToStation } from "./address-match.mjs";
+import { MAX_INPUT_BYTES, readBase64Bytes } from "./receive-input.mjs";
 import { createListenActivity } from "./listen-activity.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -11,15 +12,18 @@ const MAGIC = [0x89, 0x53, 0x43, 0x52, 0x42, 0x0d, 0x0a, 0x1a];
 let openBytes = () => {};
 let listening = false;
 let timer = null;
+let polling = false;
 let waterfallY = 0;
 let shot = false;
 let shotView = "tx";
 
 
-let reviewSend, getDocumentBytes, canSend;
+let reviewSend, getDocumentBytes, canSend, decodeCard, addBulletin;
 let activity = null;
 let listenSeq = 0;
-export function bind(open, review, getBytes, validCard) {
+export function bind(open, review, getBytes, validCard, decode, onReceipt) {
+  decodeCard = decode;
+  addBulletin = onReceipt;
   canSend = validCard;
   getDocumentBytes = getBytes;
   reviewSend = review;
@@ -202,9 +206,12 @@ function stopPoll() {
 }
 
 async function poll() {
+  if (polling) return;
+  polling = true;
   let out;
   try { out = await invoke("poll"); }
   catch (e) { return; }
+  finally { polling = false; }
   if (!out) return;
   const bar = $("fm-meter").firstElementChild;
   bar.style.width = Math.round((out.level || 0) * 100) + "%";
@@ -229,30 +236,32 @@ async function poll() {
       const list = $("fm-rx-log");
       if (Array.from(list.children).some(item => item.bulletinKey?.call === ev.call &&
           item.bulletinKey?.msgId === ev.msgId && item.bulletinKey?.encoded === ev.b64)) continue;
+      let file;
       try {
-        // Reserve room for the file prefix even though this event carries a bare stream.
-        checkBase64Size(ev.b64, MAX_INPUT_BYTES - MAGIC.length);
+        const stream = readBase64Bytes(ev.b64, MAX_INPUT_BYTES - MAGIC.length);
+        file = new Uint8Array(MAGIC.length + stream.byteLength);
+        file.set(MAGIC);
+        file.set(stream, MAGIC.length);
       } catch (error) {
         status(error.message || String(error));
         continue;
       }
-      const item = push(list, ev.call + " bulletin " + ev.frames + " ");
+      let msg;
+      try { msg = decodeCard(file)?.msg; } catch { /* Keep the original bulletin available. */ }
+      const toMe = addressedToStation(msg, ev.call);
+      const item = addBulletin(ev.call + " bulletin " + ev.frames, toMe);
       item.bulletinKey = { call: ev.call, msgId: ev.msgId, encoded: ev.b64 };
       const open = document.createElement("button");
       open.type = "button";
       open.textContent = "Open received bulletin";
       open.onclick = async () => {
         try {
-          const stream = readBase64Bytes(ev.b64, MAX_INPUT_BYTES - MAGIC.length);
-          const file = new Uint8Array(MAGIC.length + stream.byteLength);
-          file.set(MAGIC);
-          file.set(stream, MAGIC.length);
           if (!await openBytes(file, ev.call.replace(/[^\w.-]+/g, "") + ".sbrd")) return;
           status("Opened a bulletin from " + ev.call + ".");
         } catch (error) { status(error.message || String(error)); }
       };
-      item.append(open);
-      status("Received a bulletin from " + ev.call + ".");
+      item.append(" ", open);
+      status("Received a bulletin from " + ev.call + "." + (toMe ? " · To you" : ""));
     }
   }
 }

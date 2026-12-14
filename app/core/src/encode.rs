@@ -1356,8 +1356,10 @@ fn encode_document(doc: &Value, options: EncoderOptions) -> Result<Vec<u8>, Stri
                 }) {
                     let alpha = match chunk_payload_for_grammar(t, None) {
                         Ok(payload) => u64::from(crc16(&payload)),
-                        // Native grammar-2 templates already use their grammar-2 binding.
-                        Err(e) if e == REQUIRES_GRAMMAR_2 => continue,
+                        // A native template is bound to its default grammar-2 payload.
+                        Err(e) if e == REQUIRES_GRAMMAR_2 => {
+                            u64::from(crc16(&chunk_payload_for_grammar(t, Some(EncoderOptions::default()))?))
+                        }
                         Err(e) => return Err(e),
                     };
                     let new = u64::from(crc16(&chunk_payload_for_grammar(t, Some(options))?));

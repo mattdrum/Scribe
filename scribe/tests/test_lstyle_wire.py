@@ -181,3 +181,15 @@ def test_grammar2_template_binding():
     assert F.encode(F.decode(data), trim=True) == data
     assert asm.assemble(asm.disassemble(data)) == data
     assert pixels(doc) == pixels(F.decode(data))
+
+
+def test_native_template_rebinds_when_fusion_is_off():
+    template = F.Chunk("T", tid=3, w=64, h=16, bg=2,
+                       ops=[("SSTYLE", 1, {"kind": 9}), ("MOVE", (2, 8)), ("LINE", (62, 8))])
+    binding = F.template_crc(template, version=2)
+    doc = F.Doc([template, F.Chunk("F", tid=3, tcrc=binding)])
+    doc.grammar = 2
+    received = F.decode(F.encode(doc, fusion=False), policy="reject")
+    t, f = [c for c in received if c.type == "T"][0], [c for c in received if c.type == "F"][0]
+    assert f.tcrc != binding
+    assert f.tcrc == (t.received_tcrc if t.received_tcrc is not None else t.tcrc)

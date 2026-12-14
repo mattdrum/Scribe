@@ -212,3 +212,20 @@ fn trim_keeps_unused_style_bytes_in_a_bound_template() {
     assert_eq!(encode_for_air(&doc).unwrap(), wire);
     assert!(render_doc(&wire, 0.0, 0).notices.is_empty());
 }
+
+#[test]
+fn native_template_rebinds_when_fusion_is_off() {
+    let template = json!({"type":"T","tid":3,"w":64,"h":16,"bg":2,
+        "ops":[["SSTYLE",1,{"kind":9}],["MOVE",[2,8]],["LINE",[62,8]]]});
+    let fused = received(&encode_doc(&json!({"form":"stream","grammar":2,"nocrc":true,"chunks":[template.clone()]})).unwrap());
+    let binding = fused["chunks"][0]["tcrc"].clone();
+    let doc = json!({"form":"stream","grammar":2,"nocrc":true,"chunks":[
+        template, {"type":"F","tid":3,"tcrc":binding,"values":[]}]});
+    let options = EncoderOptions { fusion: false, ..EncoderOptions::default() };
+    let got = received(&encode_doc_with_options(&doc, options).unwrap());
+    let chunks = got["chunks"].as_array().unwrap();
+    let t = chunks.iter().find(|c| c["type"] == "T").unwrap();
+    let f = chunks.iter().find(|c| c["type"] == "F").unwrap();
+    assert_ne!(f["tcrc"], binding);
+    assert_eq!(f["tcrc"], t["tcrc"]);
+}

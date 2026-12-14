@@ -172,7 +172,7 @@ test("a grammar-2 receipt with skipped unknown ops is not editable", () => {
       "const c = codecs.App;" +
       "const q = c.decode(readFileSync('samples/gallery/qsl_card/qsl_card.sbrd'));" +
       "const b = Buffer.from(c.encode({ ...q, nocrc: true, canvas: { ...q.canvas, npal: 0, ops: [] }, chunks: [{ type: 'D', pass: 0, ops: [['RECT', [0, 0], 10, 10]] }] }));" +
-      "const m = Buffer.concat([b.subarray(0, 40), Buffer.from([b[40] + 3]), b.subarray(41), Buffer.from('b0017b', 'hex')]);" +
+      "const m = Buffer.concat([b.subarray(0, b.length - 6), Buffer.from([b[b.length - 6] + 3]), b.subarray(b.length - 5), Buffer.from('b0017b', 'hex')]);" +
       "assert.match(JSON.stringify(c.decode(m).warnings), /Skipped 1 unknown/);" +
       "assert.equal(c.complete(b), true);" +
       "assert.equal(c.complete(m), false);",

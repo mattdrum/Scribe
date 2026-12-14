@@ -28,7 +28,7 @@ Whole `.sbrd` files. The drawn sample sends every rule, label and cell as drawin
 
 | form | drawn sample | form record sample | payload | saved |
 |---|---:|---:|---:|---:|
-| ics213 → ics213_form | 525 | 253 | 158 | 51% |
+| ics213 → ics213_form | 471 | 199 | 158 | 57% |
 | ics205 → ics205_form | 489 | 288 | 263 | 41% |
 | ics214 → ics214_form | 480 | 233 | 204 | 51% |
 | skywarn → skywarn_report | 368 | 429 | 137 | -17% |

@@ -1,4 +1,4 @@
-; SCRIBE assembly (208 bytes)
+; SCRIBE assembly (193 bytes)
 .scribe {'version': 2, 'caps': 33, 'libset': 1, 'grammar': 2, 'form': 'file'}  ; caps: text records
 .canvas 480 240 17
   COLOR 16, 255, 253, 248  ; #fffdf8
@@ -37,5 +37,4 @@ TSIZE 14
 TEXT (24, 150), 'Newington, Connecticut'
 TEXT (24, 176), 'Grid FN42ab'
 .chunk r {}
-VCARD [('FN', 'Michael'), ('N', 'Michael'), ('CALL', 'K2XYZ'), ('ADR', 'Newington, CT'), ('GRID', 47655950), ('NOTE', 'ham radio')]
-GRID 5956993, 6
+VCARD [('FN', 'Michael'), ('N', 'Michael'), ('CALL', 'K2XYZ'), ('ADR', 'Newington, CT'), ('GRID', 47655950)]

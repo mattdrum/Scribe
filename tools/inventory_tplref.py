@@ -171,6 +171,8 @@ def migration_errors(contents, messages):
 
 def parity_cases(contents, messages):
     """Independent semantic inputs and the pinned bytes the Rust card writer must produce."""
+    from trim_samples import encode_sample
+
     cases = []
     def primitive(name, values, keyed_hex):
         payload = tplref.encode(tplref.TplRef(5, slots=values))
@@ -179,12 +181,11 @@ def parity_cases(contents, messages):
     for path, payloads in messages.items():
         name = Path(path).name.removesuffix(".ref.sbrd")
         row = templates.get(name)
-        values = templates.example(name)
-        values.pop("equip", None)
-        ref = tplref.TplRef(row["id"], slots=values)
-        expected = tplref.encode(ref)
+        doc = templates.fill_ref(name, **templates.example(name))
+        expected, = refs(encode_sample(doc))
         if payloads != [expected]:
-            raise ValueError(f"{path}: shipped payload differs from the reference writer")
+            raise ValueError(f"{path}: shipped payload differs from the trimmed reference writer")
+        values = tplref.decode(expected).slots
         cases.append(dict(name=path, template=row["id"], slots=values, hex=expected.hex()))
     for path, groups in contents["vectors"].items():
         data = json.loads((ROOT / path).read_text())

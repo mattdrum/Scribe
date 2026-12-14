@@ -1,7 +1,6 @@
-; SCRIBE assembly (355 bytes)
-.scribe {'version': 2, 'grammar': 2, 'caps': 33, 'libset': 1, 'form': 'file'}  ; caps: text records
-.msg {'from': 'K2XYZ', 'time': 29409120, 'subject': 'Observing log'}
-.msg {'from': 'K2XYZ', 'time': 29409120, 'subject': 'Observing log'}
+; SCRIBE assembly (304 bytes)
+.scribe {'version': 2, 'caps': 33, 'libset': 1, 'grammar': 2, 'form': 'file'}  ; caps: text records
+.msg {'from': 'K2XYZ', 'time': 29409120}
 .canvas 560 300 17
   COLOR 16, 255, 253, 248  ; #fffdf8
   COLOR 17, 29, 53, 87  ; #1d3557
@@ -36,4 +35,3 @@ TCOLOR 23
 TABLE (16, 48), (3, [70, 90, 80, 270], 32, [['UTC', 'Object', 'Inst.', 'Notes'], ['02:10', 'M42', '80 mm', 'trapezium resolved'], ['03:40', 'Jupiter', '80 mm', 'two bands, one moon'], ['05:05', 'Saturn', '80 mm', 'ring open, steady']])
 .chunk r {}
 DATASET 1, [('TITLE', 'seeing 1-5'), ('YEXP', 0), ('X0', 2), ('DX', 1)], [('see', [3, 4, 3])]
-META [('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'Visual notes from Newington.')]

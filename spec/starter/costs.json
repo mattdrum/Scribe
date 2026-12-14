@@ -3,158 +3,158 @@
   {
    "key": "classic-l",
    "filled": 724,
-   "ref": 271,
-   "slots_only": 66
+   "ref": 266,
+   "slots_only": 61
   },
   {
    "key": "classic-p",
    "filled": 792,
-   "ref": 271,
-   "slots_only": 66
+   "ref": 267,
+   "slots_only": 62
   },
   {
    "key": "classic-l-multi",
    "filled": 778,
-   "ref": 330,
-   "slots_only": 126
+   "ref": 321,
+   "slots_only": 117
   },
   {
    "key": "classic-l-nomap",
    "filled": 675,
-   "ref": 157,
-   "slots_only": 66
+   "ref": 144,
+   "slots_only": 61
   },
   {
    "key": "minimal-l",
    "filled": 400,
-   "ref": 89,
-   "slots_only": 66
+   "ref": 76,
+   "slots_only": 61
   },
   {
    "key": "minimal-p",
    "filled": 435,
-   "ref": 89,
-   "slots_only": 66
+   "ref": 76,
+   "slots_only": 61
   },
   {
    "key": "contest-l",
    "filled": 642,
-   "ref": 274,
-   "slots_only": 182
+   "ref": 240,
+   "slots_only": 156
   },
   {
    "key": "contest-p",
    "filled": 550,
-   "ref": 250,
-   "slots_only": 197
+   "ref": 216,
+   "slots_only": 171
   },
   {
    "key": "pota-l",
    "filled": 839,
-   "ref": 297,
-   "slots_only": 88
+   "ref": 294,
+   "slots_only": 85
   },
   {
    "key": "pota-p",
    "filled": 796,
-   "ref": 259,
-   "slots_only": 88
+   "ref": 256,
+   "slots_only": 85
   },
   {
    "key": "pota-l-multi",
    "filled": 890,
-   "ref": 358,
-   "slots_only": 149
+   "ref": 351,
+   "slots_only": 142
   },
   {
    "key": "sota-l",
    "filled": 856,
-   "ref": 289,
-   "slots_only": 81
+   "ref": 286,
+   "slots_only": 78
   },
   {
    "key": "sota-p",
    "filled": 815,
-   "ref": 252,
-   "slots_only": 81
+   "ref": 249,
+   "slots_only": 78
   },
   {
    "key": "dx-l",
    "filled": 781,
-   "ref": 270,
-   "slots_only": 88
+   "ref": 267,
+   "slots_only": 85
   },
   {
    "key": "dx-p",
    "filled": 738,
-   "ref": 233,
-   "slots_only": 88
+   "ref": 230,
+   "slots_only": 85
   },
   {
    "key": "dx-l-multi",
    "filled": 825,
-   "ref": 315,
-   "slots_only": 132
+   "ref": 307,
+   "slots_only": 125
   },
   {
    "key": "sat-l",
    "filled": 763,
-   "ref": 181,
-   "slots_only": 90
+   "ref": 170,
+   "slots_only": 87
   },
   {
    "key": "sat-p",
    "filled": 713,
-   "ref": 141,
-   "slots_only": 90
+   "ref": 130,
+   "slots_only": 87
   },
   {
    "key": "holiday-l",
    "filled": 723,
-   "ref": 113,
-   "slots_only": 90
+   "ref": 79,
+   "slots_only": 64
   },
   {
    "key": "holiday-p",
    "filled": 699,
-   "ref": 113,
-   "slots_only": 90
+   "ref": 79,
+   "slots_only": 64
   },
   {
    "key": "swl-l",
    "filled": 553,
-   "ref": 161,
-   "slots_only": 70
+   "ref": 147,
+   "slots_only": 64
   },
   {
    "key": "swl-p",
    "filled": 511,
-   "ref": 121,
-   "slots_only": 70
+   "ref": 107,
+   "slots_only": 64
   },
   {
    "key": "ft8-l",
    "filled": 670,
-   "ref": 237,
-   "slots_only": 145
+   "ref": 198,
+   "slots_only": 115
   },
   {
    "key": "ft8-p",
    "filled": 731,
-   "ref": 251,
-   "slots_only": 159
+   "ref": 215,
+   "slots_only": 131
   },
   {
    "key": "eyeball-l",
    "filled": 589,
-   "ref": 184,
-   "slots_only": 121
+   "ref": 141,
+   "slots_only": 86
   },
   {
    "key": "eyeball-p",
    "filled": 536,
-   "ref": 184,
-   "slots_only": 121
+   "ref": 141,
+   "slots_only": 86
   }
  ],
  "themes": {
@@ -162,85 +162,85 @@
    "filled_avg": 723,
    "filled_min": 527,
    "filled_max": 927,
-   "ref_avg": 219
+   "ref_avg": 202
   },
   "modern": {
    "filled_avg": 599,
    "filled_min": 400,
    "filled_max": 799,
-   "ref_avg": 219
+   "ref_avg": 202
   },
   "dark": {
    "filled_avg": 651,
    "filled_min": 455,
    "filled_max": 848,
-   "ref_avg": 219
+   "ref_avg": 202
   },
   "contrast": {
    "filled_avg": 590,
    "filled_min": 391,
    "filled_max": 786,
-   "ref_avg": 219
+   "ref_avg": 202
   },
   "retro": {
    "filled_avg": 654,
    "filled_min": 462,
    "filled_max": 854,
-   "ref_avg": 219
+   "ref_avg": 202
   },
   "tactical": {
    "filled_avg": 702,
    "filled_min": 505,
    "filled_max": 906,
-   "ref_avg": 219
+   "ref_avg": 203
   },
   "nautical": {
    "filled_avg": 731,
    "filled_min": 536,
    "filled_max": 938,
-   "ref_avg": 219
+   "ref_avg": 202
   },
   "christmas": {
    "filled_avg": 895,
    "filled_min": 699,
    "filled_max": 1100,
-   "ref_avg": 219
+   "ref_avg": 202
   },
   "winter": {
    "filled_avg": 748,
    "filled_min": 558,
    "filled_max": 952,
-   "ref_avg": 219
+   "ref_avg": 203
   },
   "mono": {
    "filled_avg": 569,
    "filled_min": 374,
    "filled_max": 773,
-   "ref_avg": 219
+   "ref_avg": 203
   },
   "print": {
    "filled_avg": 565,
    "filled_min": 374,
    "filled_max": 759,
-   "ref_avg": 217
+   "ref_avg": 200
   },
   "blueprint": {
    "filled_avg": 688,
    "filled_min": 499,
    "filled_max": 883,
-   "ref_avg": 219
+   "ref_avg": 202
   },
   "sunset": {
    "filled_avg": 713,
    "filled_min": 519,
    "filled_max": 911,
-   "ref_avg": 219
+   "ref_avg": 203
   },
   "park": {
    "filled_avg": 689,
    "filled_min": 495,
    "filled_max": 890,
-   "ref_avg": 219
+   "ref_avg": 202
   }
  },
  "combinations": 364

@@ -12,16 +12,8 @@
    "type": "D",
    "ops": [
     [
-     "TALIGN",
-     0
-    ],
-    [
      "TSIZE",
      10
-    ],
-    [
-     "WIDTH",
-     2
     ],
     [
      "TEXT",
@@ -30,10 +22,6 @@
       18
      ],
      "40 m QRP CW transmitter: Colpitts crystal oscillator, class-C PA, 5-pole LPF (about 1 W)"
-    ],
-    [
-     "TALIGN",
-     0
     ],
     [
      "TSIZE",

@@ -12,16 +12,8 @@
    "type": "D",
    "ops": [
     [
-     "TALIGN",
-     0
-    ],
-    [
      "TSIZE",
      10
-    ],
-    [
-     "WIDTH",
-     2
     ],
     [
      "TEXT",
@@ -30,10 +22,6 @@
       18
      ],
      "One-tube regen receiver (6C4, grid-leak detector)"
-    ],
-    [
-     "TALIGN",
-     0
     ],
     [
      "TSIZE",

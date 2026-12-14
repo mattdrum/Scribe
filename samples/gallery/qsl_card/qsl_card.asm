@@ -1,6 +1,6 @@
-; SCRIBE assembly (491 bytes)
+; SCRIBE assembly (412 bytes)
 .scribe {'version': 2, 'caps': 33, 'libset': 1, 'grammar': 2, 'form': 'file'}  ; caps: text records
-.msg {'from': 'K2XYZ', 'time': 29409120, 'subject': 'QSL K2XYZ'}
+.msg {'from': 'K2XYZ', 'time': 29409120}
 .canvas 640 400 0
   COLOR 16, 11, 29, 81  ; #0b1d51
   COLOR 17, 91, 42, 134  ; #5b2a86
@@ -59,6 +59,4 @@ TALIGN 2
 TCOLOR 29
 TEXT (620, 386), 'SCRIBE'
 .chunk r {}
-META [('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'Confirming QSO. Newington, Connecticut, grid FN42.')]
-GRID 5956993, 6
-VCARD [('FN', 'Michael'), ('CALL', 'K2XYZ'), ('ADR', 'Newington, CT'), ('GRID', 47655950), ('NOTE', 'QRZ')]
+VCARD [('FN', 'Michael'), ('ADR', 'Newington, CT'), ('GRID', 47655950)]

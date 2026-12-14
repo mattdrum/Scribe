@@ -14,13 +14,8 @@ sys.path.insert(0, str(ROOT / "scribe"))
 from PIL import Image, ImageChops, ImageStat
 from scribe import hershey, templates, tplref
 from scribe.builder import Builder
-from scribe.format import Doc, FILE_MAGIC, chunk_payload, crc16, decode, to_grammar2
-from scribe.format import encode as _encode
-
-
-def encode(doc, file=None):
-    """README cards are 0.2 messages, robust-compressed like every tool-made card."""
-    return _encode(to_grammar2(doc), compress="robust", file=file)
+from scribe.format import Doc, FILE_MAGIC, decode
+from trim_samples import encode_sample as encode
 from scribe.render import Interpreter, render_png, surface_to_pil
 from scribe.tiles import configure
 
@@ -97,7 +92,7 @@ def custom(tid, title, tag, dark, tint, labels, values):
     t.text(28, 340, "EXERCISE ONLY  /  FICTIONAL DATA", align="l", size=11, width=1, tcolor="#415a60")
     layout = b.build(include=("T",))
     f = b.fields_chunk(tid, values)
-    f.tcrc = crc16(chunk_payload(layout[0], version=2))     # bound to the grammar-2 receipt of its template
+    f.tcrc = decode(encode(layout))[0].received_tcrc
     return encode(layout, file=True), encode(Doc([f]), file=False), encode(Doc([*layout, f]), file=True)
 
 

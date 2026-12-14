@@ -43,7 +43,7 @@
  },
  {
   "file": "p2/chart.sbrd",
-  "bytes": 461,
+  "bytes": 396,
   "chunks": 2,
   "reject": null,
   "png": true
@@ -162,63 +162,63 @@
  },
  {
   "file": "schematic/opamp_filter_schem_netlist.sbrd",
-  "bytes": 252,
+  "bytes": 246,
   "chunks": 1,
   "reject": null,
   "png": true
  },
  {
   "file": "schematic/opamp_filter_schem_wires.sbrd",
-  "bytes": 281,
+  "bytes": 275,
   "chunks": 1,
   "reject": null,
   "png": true
  },
  {
   "file": "schematic/qrp_tx_schem_netlist.sbrd",
-  "bytes": 267,
+  "bytes": 261,
   "chunks": 1,
   "reject": null,
   "png": true
  },
  {
   "file": "schematic/qrp_tx_schem_wires.sbrd",
-  "bytes": 297,
+  "bytes": 291,
   "chunks": 1,
   "reject": null,
   "png": true
  },
  {
   "file": "schematic/regen_schem_netlist.sbrd",
-  "bytes": 213,
+  "bytes": 207,
   "chunks": 1,
   "reject": null,
   "png": true
  },
  {
   "file": "schematic/regen_schem_wires.sbrd",
-  "bytes": 227,
+  "bytes": 221,
   "chunks": 1,
   "reject": null,
   "png": true
  },
  {
   "file": "schematic/tuner_schem_hybrid.sbrd",
-  "bytes": 199,
+  "bytes": 193,
   "chunks": 1,
   "reject": null,
   "png": true
  },
  {
   "file": "schematic/tuner_schem_netlist.sbrd",
-  "bytes": 192,
+  "bytes": 186,
   "chunks": 1,
   "reject": null,
   "png": true
  },
  {
   "file": "schematic/tuner_schem_wires.sbrd",
-  "bytes": 210,
+  "bytes": 204,
   "chunks": 1,
   "reject": null,
   "png": true

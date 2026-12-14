@@ -15,6 +15,9 @@ ROOT = Path(__file__).resolve().parents[2]  # repo root
 SCRIBE = ROOT / "scribe"
 sys.path.insert(0, str(SCRIBE))
 
+sys.path.insert(0, str(ROOT / "tools"))
+from trim_samples import encode_sample, signed_sample
+
 import samples_gen as S  # noqa: E402
 from scribe import format as F  # noqa: E402
 from scribe.hershey import font as hershey_font  # noqa: E402
@@ -108,11 +111,9 @@ def doc_json(doc, reject):
 
 def regen_qsl():
     """Rewrite the canonical QSL card files from samples_gen.qsl()."""
-    from scribe.builder import Builder
     qb = S.qsl()
     doc = qb.build(include=("H", "S", "D", "A"))
-    raw = F.encode(doc)
-    assert F.encode(F.decode(raw)) == raw
+    raw = encode_sample(doc)
     (SAMPLES / "qsl.sbrd").write_bytes(F.as_file(raw))
     (SAMPLES / "qsl.svg").write_text(to_svg(F.decode(raw)))
     surface_to_pil(render_png(F.decode(raw), size=(1280, 1024))).save(SAMPLES / "qsl.png")
@@ -120,11 +121,13 @@ def regen_qsl():
         surface_to_pil(render_png(F.decode(raw), size=sz)).save(SAMPLES / f"qsl_{sz[0]}x{sz[1]}.png")
     tch = qb.template_chunk(1)
     fch = qb.fields_chunk(1, S.qsl_fields())
-    (SAMPLES / "qsl_template.sbrd").write_bytes(F.as_file(F.encode([tch])))
-    (SAMPLES / "qsl_fields.sbrd").write_bytes(F.as_file(F.encode([fch])))
-    cache = {}
-    render_png([tch], templates=cache)
-    surface_to_pil(render_png(F.decode(F.encode([fch])), size=(640, 512), templates=cache)).save(
+    template = encode_sample(F.Doc([tch]), file=True)
+    tch = F.decode(template)[0]
+    fch.tcrc = tch.received_tcrc
+    (SAMPLES / "qsl_template.sbrd").write_bytes(template)
+    (SAMPLES / "qsl_fields.sbrd").write_bytes(encode_sample(F.Doc([fch]), file=True))
+    cache = {tch.tid: tch}
+    surface_to_pil(render_png(F.decode(encode_sample(F.Doc([fch]))), size=(640, 512), templates=cache)).save(
         SAMPLES / "qsl_from_template.png")
     # progressive damage demos (same offsets as measure.py)
     pdoc = qb.build(max_chunk=160, include=("H", "S", "D"))
@@ -136,11 +139,10 @@ def regen_qsl():
     cut = bytes(F.encode(pdoc))[: int(len(F.encode(pdoc)) * 0.4)]
     surface_to_pil(render_png(F.decode(cut), size=(640, 512))).save(SAMPLES / "qsl_first_40pct.png")
     # signed card (demo key), assembly of the drawing
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-    from scribe import asm, records as RC
-    priv = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
-    qsl = F.encode(S.qsl().build(include=("H", "S", "D")))
-    signed = qsl + F.frame_chunk(F.Chunk("r", ops=[RC.sign_stream(qsl, priv, "W1QTH")]))
+    from scribe import asm
+    doc = F.to_grammar2(S.qsl().build(include=("H", "S", "D")))
+    qsl = encode_sample(doc)
+    signed = signed_sample(doc, "N1VEC", False)
     p2 = SAMPLES / "p2"
     (p2 / "qsl_signed.sbrd").write_bytes(F.as_file(signed))
     (p2 / "qsl.scribe-asm").write_text(asm.disassemble(qsl))
@@ -250,7 +252,7 @@ def export_dem(path: Path):
     print("dem", path, path.stat().st_size, z.shape)
 
 
-def export_goldens():
+def export_goldens(*, pictures=True):
     GOLD.mkdir(parents=True, exist_ok=True)
     index = []
     for p in sorted(SAMPLES.rglob("*.sbrd")):
@@ -271,7 +273,8 @@ def export_goldens():
         # one frame, page 0, t = 0. Scale 1 so the PNG is the grid itself.
         png = GOLD / (stem + ".png")
         try:
-            render_png(doc, str(png), scale=1.0, t=0.0, page=0)
+            if pictures:
+                render_png(doc, str(png), scale=1.0, t=0.0, page=0)
         except Exception as e:
             print("png fail", rel, e)
             png = None
@@ -284,6 +287,9 @@ def export_goldens():
 def main():
     ASSETS.mkdir(parents=True, exist_ok=True)
     GOLD.mkdir(parents=True, exist_ok=True)
+    if "--golden-decodes" in sys.argv:
+        export_goldens(pictures=False)
+        return
     regen_qsl()
     export_hershey(ASSETS / "hershey.bin")
     export_symbols(ASSETS / "symbols.json")

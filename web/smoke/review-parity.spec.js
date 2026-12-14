@@ -58,3 +58,17 @@ test("Review before sending draws an animated, textured card exactly like the vi
   });
   expect(duplicates).toEqual([]);
 });
+
+test("review keeps the exact byte count of the published demo-signed mesh", async ({ page }) => {
+  const name = "W1QTH-signed-mesh.sbrd";
+  const mesh = readFileSync(new URL("./fixtures/" + name, import.meta.url));
+  await page.goto(app);
+  await expect(page.locator("#ex-grid button").first()).toBeAttached();
+  await page.locator("#file").setInputFiles({ name, mimeType: "application/vnd.scribe", buffer: mesh });
+  await expect(page.locator("#document-title")).toHaveText(name);
+  await page.evaluate(() => { location.hash = "#send"; });
+  await page.locator("#radio-call").fill("K2XYZ");
+  await page.locator("#radio-send").click();
+  await expect(page.locator("#review-source")).toContainText(name);
+  await expect(page.locator("#review-info")).toContainText(mesh.length + " bytes");
+});

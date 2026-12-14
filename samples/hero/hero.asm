@@ -1,6 +1,6 @@
-; SCRIBE assembly (1014 bytes)
-.scribe {'version': 2, 'grammar': 2, 'caps': 4193, 'libset': 1, 'form': 'file'}  ; caps: text records geo schematic
-.msg {'from': 'K2XYZ', 'time': 29409120, 'subject': 'SCRIBE hero: QSL card K2XYZ'}
+; SCRIBE assembly (889 bytes)
+.scribe {'version': 2, 'caps': 4193, 'libset': 1, 'grammar': 2, 'form': 'file'}  ; caps: text records geo schematic
+.msg {'from': 'K2XYZ', 'time': 29409120}
 .canvas 800 480 0
   COLOR 16, 7, 26, 74  ; #071a4a
   COLOR 17, 59, 42, 122  ; #3b2a7a
@@ -125,4 +125,3 @@ WPT 4, 4163000, -7013000, None, None, 21, 'Site B', ''
 ROUTE 1, 'Exercise route', 0, [('w', 2), ('w', 3), ('w', 4)]
 .chunk r {}
 DATASET 1, [('TITLE', '20 m MUF (illustration)'), ('XLABEL', 'UTC hour'), ('YLABEL', 'MHz'), ('X0', 0), ('DX', 2), ('YEXP', 0), ('UNIT', 'MHz')], [('MUF', [9, 8, 8, 10, 14, 18, 21, 22, 19, 16, 13, 11])]
-META [('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'Schematic, route overlay, splines, chart and table in one stream.')]

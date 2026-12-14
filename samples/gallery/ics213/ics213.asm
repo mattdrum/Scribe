@@ -1,6 +1,6 @@
-; SCRIBE assembly (525 bytes)
+; SCRIBE assembly (471 bytes)
 .scribe {'version': 2, 'caps': 33, 'libset': 1, 'grammar': 2, 'form': 'file'}  ; caps: text records
-.msg {'from': 'K2XYZ', 'time': 29409120, 'subject': 'ICS-213'}
+.msg {'from': 'K2XYZ', 'time': 29409120}
 .canvas 640 520 17
   COLOR 16, 255, 253, 248  ; #fffdf8
   COLOR 17, 29, 53, 87  ; #1d3557
@@ -114,5 +114,3 @@ TSIZE 8
 TALIGN 2
 TCOLOR 23
 TEXT (632, 512), 'K2XYZ  Newington CT  FN42'
-.chunk r {}
-META [('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'General message, Greene County exercise.')]

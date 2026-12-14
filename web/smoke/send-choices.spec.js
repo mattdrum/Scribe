@@ -115,3 +115,22 @@ test("a card above both transport limits can still be sent by File", async ({ pa
   await expect(qr).toBeEnabled();
   await expect(qr).toHaveText("QR code");
 });
+
+test("the published schematic QR carries the downloadable sample bytes", async ({ page }) => {
+  const root = new URL("../../scribe/samples/", import.meta.url);
+  const png = await readFile(new URL("qr/qrp_schematic_M.png", root));
+  const sample = await readFile(new URL("schematic/qrp_tx_schem_netlist.sbrd", root));
+  const bytes = await page.evaluate(async data => {
+    const image = new Image();
+    image.src = "data:image/png;base64," + data;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    return window.jsQR(pixels.data, pixels.width, pixels.height)?.binaryData;
+  }, png.toString("base64"));
+  expect(bytes).toEqual([...sample]);
+});

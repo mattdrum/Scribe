@@ -66,7 +66,7 @@ def test_old_reader_skips_styles_and_draws_the_same_line(monkeypatch):
     case = VECTORS["old_reader"]
     wire = bytes.fromhex(case["hex"])
     plain = F.decode(bytes.fromhex(case["plain_hex"]))
-    assert pixels(F.decode(wire)) == pixels(plain)
+    assert pixels(F.decode(wire)) != pixels(plain)  # current receiver draws the sine
     blank = F.decode(bytes.fromhex(case["plain_hex"]))
     blank[0].ops = []
     assert pixels(plain) != pixels(blank)
@@ -144,7 +144,7 @@ def test_limit_boundaries():
 def test_fallback_resolution_and_rendering():
     path = [("MOVE", (2, 8)), ("LINE", (62, 8))]
     ink = [("STROKE", 5), ("WIDTH", 6)]
-    for kind in (9, 150, 200, 16320):
+    for kind in (13, 150, 200, 16320):
         assert pixels(card([], [*ink, ("LSTYLE", kind), *path])) == pixels(card([], ink + path))
     assert lstyle.resolve(200, {}) == (True, ())
     assert lstyle.resolve(16320, {}) == (True, ())

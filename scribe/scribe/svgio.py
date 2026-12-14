@@ -20,6 +20,10 @@ def fmt(v):
     return str(int(r)) if r == int(r) else f"{r:.1f}"
 
 
+def _style_number(v):
+    return f"{v:.8f}".rstrip("0").rstrip(".")
+
+
 def hexc(rgba):
     r, g, b, a = rgba
     h = f"#{r:02x}{g:02x}{b:02x}"
@@ -135,6 +139,13 @@ class SvgBackend:
     def _paint(self, p, prop, box=None):
         if p is None:
             return f'{prop}="none"' if prop == "fill" else ""
+        if p[0] == "sections":
+            ident = f"linepaint{len(self.defs)}"
+            bands = "".join(f'<path d="{self.d(path, _style_number)}" {self._paint(ink, "fill")}/>'
+                            for path, ink in p[1])
+            self.defs.append(f'<pattern id="{ident}" width="{self.w}" height="{self.h}" '
+                             f'patternUnits="userSpaceOnUse" shape-rendering="crispEdges">{bands}</pattern>')
+            return f'{prop}="url(#{ident})"'
         if p[0] == "sampled":
             return self._sampled(p, prop, box)
         if p[0] in ("hatch", "surf"):        # patterns: flat fallback colour in SVG export
@@ -168,17 +179,20 @@ class SvgBackend:
         return f'{prop}="url(#{self.grads[key]})"'
 
     @staticmethod
-    def d(segs):
+    def d(segs, number=fmt):
         out = []
         for s in segs:
-            out.append(s[0] + " ".join(f"{fmt(p[0])} {fmt(p[1])}" for p in s[1:]))
+            out.append(s[0] + " ".join(f"{number(p[0])} {number(p[1])}" for p in s[1:]))
         return "".join(out)
 
     def _attrs(self, fp, sp, width, st, evenodd, box=None):
         a = [self._paint(fp, "fill", box)]
         if sp:
             a.append(self._paint(sp, "stroke", box))
-            if abs(width - 1) > 0.01:
+            if st.get("styled_path"):
+                a.append(f'stroke-width="{_style_number(max(.5, width))}"')
+                a.append('stroke-miterlimit="3"')
+            elif abs(width - 1) > 0.01:
                 a.append(f'stroke-width="{fmt(width)}"')
             cap = st["capjoin"] & 3
             join = (st["capjoin"] >> 2) & 3
@@ -212,7 +226,9 @@ class SvgBackend:
             pts = " ".join(f"{fmt(x)},{fmt(y)}" for x, y in kind[1])
             self.out.append(f'<{kind[0]} points="{pts}" {at}/>')
         else:
-            self.out.append(f'<path d="{self.d(segs)}" {at}/>')
+            # Keep fitted line-style vertices precise at high export zoom.
+            data = self.d(segs, _style_number if st.get("styled_path") else fmt)
+            self.out.append(f'<path d="{data}" {at}/>')
 
     @_svg_element
     def text(self, segs, sp, width, st, info=None, m=None):

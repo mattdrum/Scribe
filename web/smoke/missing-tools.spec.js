@@ -31,10 +31,9 @@ async function savedOps(page) {
 test("Pie tool: three taps (centre, start, end) place a filled PIE wedge", async ({ page }) => {
   await blank(page);
   await pickTool(page, "pie");
-  await expect(page.locator("#tool-hint")).toContainText("Pie · Tap the centre");
   const m = await mapper(page);
   await page.mouse.click(...m(300, 250));
-  await expect(page.locator("#tool-hint")).toContainText("start");
+  await expect(page.locator("#cancel-points")).toBeEnabled();
   await page.mouse.click(...m(380, 250));
   await page.mouse.click(...m(300, 170));
   await expect(page.locator("#status")).toContainText("Edited");

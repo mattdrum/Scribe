@@ -46,7 +46,6 @@ export const OP_GROUPS = [
     ["MATRIX · affine matrix", [["MATRIX", 256, 0, 64, 256, 0, 0]]],
     ["REPEAT · repeated copies", [["REPEAT", 4, 14, 0, 0, [["CIRCLE", [0, 0], 5]]]]],
     ["OBJ · animatable object", [["OBJ", 1, [0, 0]], ["CIRCLE", [0, 0], 10], ["OBJ_END"]]],
-    ["NOP · no operation", [["NOP"]]],
     ["PUSH · group", [["PUSH"], ["CIRCLE", [0, 0], 10], ["POP"]]],
     ["USE · library symbol", [["USE", 128, [0, 0], 16]]],
     ["IMAGE · image placeholder", [["IMAGE", [0, 0], 8, 8, 1, {"$hex": "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63fccfc0500f000485018084a98c210000000049454e44ae426082"}]]],
@@ -125,7 +124,6 @@ export const MORE_GROUPS = [
     ["PLAY \u00b7 play pattern", [["PLAY", 4, 1, 8, 16]], "u"],
   ]],
   ["Data records (r chunk)", [
-    ["META \u00b7 card details", [["META", [[9, "CC0"], [11, "en"], [13, "scribe gallery"], [7, "Visual notes from Newington."]]]], "r"],
     ["GEO \u00b7 geographic point", [["GEO", 1, 4169700, -7272300, []]], "r"],
     ["GRID \u00b7 grid locator", [["GRID", 5983433, 6]], "r"],
     ["APRS \u00b7 APRS position", [["APRS", 4169700, -7272300, 47, 95, [[7, "W1AW FN31pr"], [8, 315], [10, 25], [12, 35], [14, 44], [27, "W1AW"]]]], "r"],

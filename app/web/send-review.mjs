@@ -55,9 +55,6 @@ export function reviewTransmission({bytes, text, call, mode, action, sourceName,
   $("review-text").textContent = text || "";
   const textPanel = $("review-font-note");
   showDrawingText(textPanel, originalText);
-  textPanel.querySelector("p").textContent = formReview
-    ? "Recipient text follows the drawing’s line breaks. A reader’s font may omit some characters."
-    : "Some characters may be missing from a reader’s display font. The document includes the original text.";
   textPanel.querySelector("details").open = formReview;
   const picture = $("review-picture"), pages = $("review-pages");
   picture.innerHTML = isolateSvgIds(view?.svg || "", "review");

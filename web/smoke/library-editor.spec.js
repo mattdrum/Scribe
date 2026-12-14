@@ -60,9 +60,9 @@ test("complete or cancel a multi-point tool with the on-screen controls", async 
   await expect(page.locator("#tree .node-line", { hasText: "POLYLINE" })).toHaveCount(2);
   await pickTool(page, "arc");
   await canvas.click({ position: { x: 160, y: 140 } });
-  await expect(page.locator("#tool-hint")).toContainText("start");
+  await expect(page.locator("#cancel-points")).toBeEnabled();
   await page.locator("#cancel-points").click();
-  await expect(page.locator("#tool-hint")).toContainText("centre");
+  await expect(page.locator("#cancel-points")).toBeDisabled();
 });
 
 test("successive taps select overlapping layers and a drag moves the chosen one", async ({ page }) => {

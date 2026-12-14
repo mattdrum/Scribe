@@ -1948,6 +1948,12 @@ impl Interp {
     }
 
     fn text_on_path(&mut self, segs: &[Seg], align: u8, offset: f64, s: &str) {
+        let style = self.st.selected.take();
+        self.text_on_path_inner(segs, align, offset, s);
+        self.st.selected = style;
+    }
+
+    fn text_on_path_inner(&mut self, segs: &[Seg], align: u8, offset: f64, s: &str) {
         if s.is_empty() {
             return;
         }

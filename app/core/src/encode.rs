@@ -885,6 +885,7 @@ fn enc_legend(w: &mut W, args: &[Value]) -> Result<(), String> {
 
 fn enc_codec(w: &mut W, name: &str, args: &[Value]) -> Result<(), String> {
     match name {
+        "TEXTURE" => crate::texture::wire::encode(w, args)?,
         "SCHEM" => {
             let b = hex_bytes(args.get(0).ok_or("missing encoding operand")?)?;
             if w.options.is_some() {
@@ -920,6 +921,7 @@ fn enc_codec(w: &mut W, name: &str, args: &[Value]) -> Result<(), String> {
 
 impl W {
     fn code_of(&self, name: &str) -> Option<(u8, &'static [&'static str])> {
+        if self.options.is_some() && name == "TEXTURE" { return Some((crate::texture::OPCODE, &["!"])); }
         let (alpha_code, fields) = code_of(name)?;
         let code = if self.options.is_some() {
             u8::try_from(*v02_tables::V02_OF_ALPHA.get(usize::from(alpha_code))?).ok()?

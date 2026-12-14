@@ -5,6 +5,8 @@ use crate::casts::{f64_i32, f64_u8};
 use crate::decode::{self, Policy};
 use crate::geom::*;
 use crate::fuel;
+mod texture_paint;
+use texture_paint::{Bounds, TextureBudget};
 use crate::hershey;
 use crate::r3d::Scene;
 use serde_json::{json, Value};
@@ -20,6 +22,7 @@ pub(crate) type ClipStack = Option<Arc<Clip>>;
 /// saved states retain the same geometry without copying it.
 pub(crate) struct Clip {
     parent: ClipStack,
+    bounds: Bounds,
     segs: Vec<Seg>,
     evenodd: bool,
     depth: usize,
@@ -161,6 +164,7 @@ pub(crate) enum Slot {
     Lin { x1: f64, y1: f64, x2: f64, y2: f64, stops: Arc<[(u8, u64)]> },
     Rad { cx: f64, cy: f64, r: f64, stops: Arc<[(u8, u64)]> },
     Hatch { style: u8, spacing: f64, width: f64, fg: u64, bg: u64 },
+    Texture { preset: u64, opts: Arc<Value>, admitted: bool },
     Pat { tw: f64, th: f64, ops: Arc<[Value]> },
 }
 
@@ -170,6 +174,7 @@ pub(crate) enum Paint {
     Lin { a: Pt, b: Pt, stops: Vec<(f64, (u8, u8, u8, u8))> },
     Rad { c: Pt, r: f64, stops: Vec<(f64, (u8, u8, u8, u8))> },
     Hatch { style: u8, spacing: f64, width: f64, fg: (u8, u8, u8, u8), bg: Option<(u8, u8, u8, u8)> },
+    Texture { x: i32, y: i32, w: u32, h: u32, png: Arc<[u8]> },
     Pat(u64),
 }
 
@@ -432,6 +437,7 @@ pub(crate) struct Interp {
     view_yaw: f64,
     view_pitch: f64,
     view_dist_mul: f64,
+    texture_budget: Rc<RefCell<TextureBudget>>,
     track_points_left: u64,
     resonance_work_left: u64,
     depth: u32,
@@ -507,6 +513,7 @@ impl Interp {
             view_yaw: 0.0,
             view_pitch: 0.0,
             view_dist_mul: 0.0,
+            texture_budget: Rc::new(RefCell::new(TextureBudget::new(t))),
             track_points_left: 50_000,
             resonance_work_left: crate::track::MAX_RESONANCE_WORK,
             depth: 0,
@@ -634,6 +641,7 @@ impl Interp {
                 bg: if *bg == 0 { None } else { Some(ca(self.color_of(*bg))) },
             }),
             Slot::Pat { .. } => Some(Paint::Pat(slot)),
+            Slot::Texture { .. } => None, // resolved against the path bounds in shape_paint
         }
     }
 
@@ -646,6 +654,7 @@ impl Interp {
         let mut sub = Interp::new(0.0);
         if !self.spend(self.slots.len().saturating_add(self.syms.len())) { return; }
         sub.dimension_cache = Rc::clone(&self.dimension_cache);
+        sub.texture_budget = Rc::clone(&self.texture_budget);
         sub.slots.clone_from(&self.slots);
         sub.syms.clone_from(&self.syms);
         sub.w = tw;
@@ -705,14 +714,20 @@ impl Interp {
             .saturating_add(if do_stroke { paint_work(self.st.stroke) } else { 0 })
             .saturating_add(self.st.dash.len());
         if !self.spend(work) { return; }
-        let fp = if do_fill { self.paint(self.st.fill, m, self.st.alpha) } else { None };
-        let sp = if do_stroke { self.paint(self.st.stroke, m, self.st.alpha) } else { None };
-        if fp.is_none() && sp.is_none() {
-            return;
-        }
+        let defined = |refer: u64| refer.checked_sub(1).is_some_and(|slot| self.slots.contains_key(&slot));
+        if !(do_fill && defined(self.st.fill) || do_stroke && defined(self.st.stroke)) { return; }
         let dsegs = tf_segs(m, &segs);
         let width = self.st.width / 2.0 * mscale(m);
-        if !finite_path(&dsegs) || !width.is_finite() || !finite_paint(&fp) || !finite_paint(&sp) {
+        if !finite_path(&dsegs) || !width.is_finite() {
+            self.fail_object(BAD_GEOMETRY);
+            return;
+        }
+        let fp = if do_fill { self.shape_paint(self.st.fill, &dsegs, 0.0) } else { None };
+        // SVG's default miter limit is four half-widths.
+        let pad = if capjoin(self.st.capjoin).1 == "miter" { 2.0 } else { 1.0 };
+        let sp = if do_stroke { self.shape_paint(self.st.stroke, &dsegs, width.max(0.5) * pad) } else { None };
+        if fp.is_none() && sp.is_none() { return; }
+        if !finite_paint(&fp) || !finite_paint(&sp) {
             self.fail_object(BAD_GEOMETRY);
             return;
         }
@@ -750,6 +765,7 @@ impl Interp {
             return;
         }
         self.st.clips = Some(Arc::new(Clip {
+            bounds: Bounds::path(&segs, 0.0).clipped(self.st.clips.as_deref()),
             parent: self.st.clips.clone(),
             segs,
             evenodd,
@@ -1142,6 +1158,7 @@ impl Interp {
                 let Some(stops) = self.gradient_stops(a.get(5).unwrap_or(&Value::Null)) else { return };
                 self.set_slot(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Rad { cx: nf(a.get(2).unwrap_or(&Value::Null)), cy: nf(a.get(3).unwrap_or(&Value::Null)), r: nf(a.get(4).unwrap_or(&Value::Null)), stops });
             }
+            "TEXTURE" => self.define_texture(op),
             "HATCH" => {
                 self.set_slot(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Hatch {
                     style: nbyte(a.get(2).unwrap_or(&Value::Null)), spacing: nf(a.get(3).unwrap_or(&Value::Null)), width: nf(a.get(4).unwrap_or(&Value::Null)), fg: nu(a.get(5).unwrap_or(&Value::Null)), bg: nu(a.get(6).unwrap_or(&Value::Null)),
@@ -1150,7 +1167,7 @@ impl Interp {
             "PATTERN" => {
                 let body = a.get(4).unwrap_or(&Value::Null);
                 if !admit_copy(body, 128) { self.note_once(fuel::EXHAUSTED); return; }
-                let ops = body.as_array().map(|ops| Arc::from(ops.as_slice())).unwrap_or_default();
+                let ops = body.as_array().map(|ops| texture_paint::copy_body(ops)).unwrap_or_default();
                 self.set_slot(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Pat { tw: nf(a.get(2).unwrap_or(&Value::Null)), th: nf(a.get(3).unwrap_or(&Value::Null)), ops });
             }
             _ => {}
@@ -1276,7 +1293,7 @@ impl Interp {
                 }
                 "DASHOFF" => self.st.dashoff = nf(a.get(1).unwrap_or(&Value::Null)),
                 "MARKERS" => self.st.markers = (nbyte(a.get(1).unwrap_or(&Value::Null)), nbyte(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null))),
-                "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN" => self.palette(op),
+                "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN" | "TEXTURE" => self.palette(op),
                 "MOVE" => cp = npt(a.get(1).unwrap_or(&Value::Null)),
                 "LINE" => {
                     let p = npt(a.get(1).unwrap_or(&Value::Null));
@@ -1426,7 +1443,7 @@ impl Interp {
                     let body = a.get(2).unwrap_or(&Value::Null);
                     if !admit_copy(body, 128) { return Err(fuel::EXHAUSTED.into()); }
                     if let Some(body) = body.as_array() {
-                        self.set_symbol(nu(a.get(1).unwrap_or(&Value::Null)), Arc::from(body.as_slice()));
+                        self.set_symbol(nu(a.get(1).unwrap_or(&Value::Null)), texture_paint::copy_body(body));
                     }
                 }
                 "USE" => {
@@ -2864,6 +2881,13 @@ fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, p
             ));
             format!(" {attr}=\"url(#{id})\"")
         }
+        Some(Paint::Texture { x, y, w, h, png }) => {
+            let id = format!("g{gid}");
+            *gid = gid.saturating_add(1);
+            let data = b64(png);
+            defs.push_str(&format!(r#"<pattern id="{id}" x="{x}" y="{y}" width="{w}" height="{h}" patternUnits="userSpaceOnUse" viewBox="0 0 {w} {h}"><image width="{w}" height="{h}" image-rendering="pixelated" href="data:image/png;base64,{data}"/></pattern>"#));
+            format!(" {attr}=\"url(#{id})\"")
+        }
         Some(Paint::Pat(slot)) => format!(" {attr}=\"url(#pat{slot})\""),
     }
 }
@@ -3173,6 +3197,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     let mut boxed_forms = Vec::new();
     for c in &chunks {
         if !fuel::charge(1) { break; }
+        it.texture_budget.borrow_mut().ops.clear();
         let t = c["type"].as_str().unwrap_or("");
         if t == "G" {
             cur_page = nu(&c["page"]);
@@ -3373,7 +3398,7 @@ impl Interp {
         for op in ops {
             if !self.spend(1) { break; }
             let n = op[0].as_str().unwrap_or("");
-            if matches!(n, "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN") {
+            if matches!(n, "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN" | "TEXTURE") {
                 self.palette(op);
             }
         }
@@ -3897,7 +3922,7 @@ impl Interp {
 
     fn lbox_state_op(name: &str) -> bool {
         matches!(name, "FILL" | "STROKE" | "WIDTH" | "FONT" | "TSIZE" | "TALIGN" | "TCOLOR" | "CAPJOIN" | "DASH"
-            | "SHIFT" | "ALPHA" | "MARKERS" | "DASHOFF" | "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH"
+            | "SHIFT" | "ALPHA" | "MARKERS" | "DASHOFF" | "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "TEXTURE"
             | "PUSH" | "POP" | "TRANSLATE" | "SCALE" | "ROTATE" | "MATRIX" | "NOP")
     }
 

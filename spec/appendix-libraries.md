@@ -9,7 +9,7 @@ only the first 2). They detect a mismatch. They are not an authentication code.
 | id | name | version | range | in set 1 | hash4 |
 |---|---|---:|---|---|---|
 | 1 | hershey-fonts | 1 | font ids 0-19 | yes | `933d6f18` |
-| 2 | symbols | 1 | symbol ids 128-255 | yes | `fc4fbc2d` |
+| 2 | symbols | 1 | symbol ids 128-255 | yes | `e9bca92c` |
 | 3 | palette | 1 | paint slots 0-15 | yes | `93a2cd7f` |
 | 4 | zstd-dict | 1 | - | yes | `3cdd96c6` |
 | 5 | schematic | 1 | symbol ids 256-511 | yes | `8fc6ef9f` |

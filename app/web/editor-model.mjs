@@ -101,7 +101,7 @@ export function declareSymbolLibrary(doc, id) {
   if (doc.libset !== 0) return;
   const library = [[2, LIB2], [5, LIB5], [10, LIB10]].find(([, rows]) => rows.some(([number]) => number === id))?.[0];
   if (library === undefined) return;
-  const hashes = { 2: "fc4f", 5: "8fc6", 10: "e76b" };
+  const hashes = { 2: "e9bc", 5: "8fc6", 10: "e76b" };
   if (!doc.libs.some(([number]) => number === library)) doc.libs.push([library, 1, { $hex: hashes[library] }]);
 }
 

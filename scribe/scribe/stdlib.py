@@ -15,12 +15,21 @@ def _sym(fn):
 
 
 def tower(s):      # lattice antenna tower
-    s.polyline([(-14, 30), (0, -30), (14, 30)])
-    for y in (10, -10):
-        k = (30 - y) * 14 / 60
-        s.line(-k, y, k, y)
-    s.polyline([(-10, 14), (7, -2), (-4, -14)])
-    s.arc(0, -30, 10, -150, 120); s.arc(0, -30, 18, -150, 120)
+    top, bot, wt, wb = -24, 28, 6, 17
+    def hw(y):
+        return wt + (wb - wt) * (y - top) / (bot - top)
+    s.line(-wt, top, -wb, bot); s.line(wt, top, wb, bot)
+    levels = [-24, -11, 2, 15, 28]
+    for y in levels:
+        s.line(-hw(y), y, hw(y), y)
+    for i in range(len(levels) - 1):
+        y0, y1 = levels[i], levels[i + 1]
+        if i % 2 == 0:
+            s.line(-hw(y0), y0, hw(y1), y1)
+        else:
+            s.line(hw(y0), y0, -hw(y1), y1)
+    s.line(-22, 31, 22, 31)
+    s.line(0, -24, 0, -32)
 
 
 def yagi(s):

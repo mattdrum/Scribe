@@ -92,10 +92,10 @@ test("explicit library headers declare a newly used library once", async ({ page
     const api = await (await import("/core.js")).loadCore();
     const doc = blankDoc();
     doc.libset = 0;
-    doc.libs = [[2, 1, { $hex: "fc4f" }]];
+    doc.libs = [[2, 1, { $hex: "e9bc" }]];
     appendOps(doc, [["USE", 531, [1, 1], 16], ["USE", 552, [2, 2], 16]]);
     const bytes = api.encode(JSON.stringify(doc));
     return JSON.parse(api.decode_json(bytes)).libs;
   });
-  expect(result).toEqual([[2, 1, { $hex: "fc4f" }], [10, 1, { $hex: "e76b" }]]);
+  expect(result).toEqual([[2, 1, { $hex: "e9bc" }], [10, 1, { $hex: "e76b" }]]);
 });

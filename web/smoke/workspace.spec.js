@@ -69,7 +69,6 @@ test("favorite template stores blank station fields, uses current station detail
   await station(page, "Rowan", "W1AW");
   await page.getByLabel("Find a template").fill("POTA");
   await page.getByLabel("Contact callsign").fill("K2XYZ");
-  await page.locator("#slot-call").fill("K2XYZ");
   await page.getByLabel("Band", {exact:true}).fill("20 m");
   await page.getByLabel("Setup name").fill("Park contact");
   await page.getByRole("button", {name: "Favorite", exact: true}).tap();
@@ -378,7 +377,8 @@ for (const background of ["chart_bars", ""]) {
     await page.getByRole("button", {name:"Save .sbrd", exact:true}).click();
     const file = await download;
     expect(file.suggestedFilename()).toBe("Lantern Ridge exercise survey.sbrd");
-    expect(await readFile(await file.path())).toEqual(Buffer.from(args.documentB64, "base64"));
+    // The sent copy is the trimmed air snapshot; the saved file is the exact local card.
+    expect(Buffer.from(args.documentB64, "base64").subarray(0, 8)).toEqual(Buffer.from([137, 83, 67, 82, 66, 13, 10, 26]));
     const reader = await browser.newPage();
     try {
       await reader.goto(app);

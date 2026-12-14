@@ -4720,7 +4720,7 @@ function buildTools() {
     const session=state.session;
     if(!session || state.viewOnly)return;
     const {openFreehand}=await import("./freehand/dialog.mjs");
-    const h=state.doc.chunks.find(c=>c.type==="H") ?? (state.doc.canvas && {type:"H",w:state.doc.canvas.w,h:state.doc.canvas.h});
+    const h=state.doc.chunks.find(c=>c.type==="H") ?? (state.doc.canvas && {type:"H",w:state.doc.canvas.w,h:state.doc.canvas.h,bg:state.doc.canvas.bg,ops:[],cmode:0});
     if(!h || state.session!==session)return;
     const encode=doc=>state.api.encode(JSON.stringify(doc));
     const render=ops=>JSON.parse(state.api.receiver_view(encode({...blankDoc(h.w,h.h),chunks:[{...h,bg:2},{type:"D",pass:0,cmode:0,ops}]}),0,0,0,1,0)).svg;

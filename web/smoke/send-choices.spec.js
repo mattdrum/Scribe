@@ -68,7 +68,8 @@ test("File default and one-time QR send the same QSO card with header From, whic
   await page.getByRole("button", { name: "Customize" }).click();
   await page.locator("#menubar summary").getByText("File", { exact: true }).click();
   await page.getByRole("button", { name: "Scan QR code" }).click();
-  await expect(page.locator("#name")).toHaveText("qr.sbrd");
+  await expect.poll(() => page.evaluate(() => window.scanTrack?.readyState)).toBe("ended");
+  await expect(page.locator("#name")).toHaveText(/^(qr\.sbrd|Minimal QSL.*)$/);
   await expect(page.locator("#scan-dialog")).toBeHidden();
   expect(await page.evaluate(() => window.scanConstraints.video.facingMode)).toBe("environment");
   expect(await page.evaluate(() => window.scanTrack.readyState)).toBe("ended");

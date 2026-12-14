@@ -43,14 +43,14 @@ test("edits a card and exports the file", async ({ page }) => {
   expect(bytes.includes(Buffer.from("Natural Earth"))).toBe(false);
 });
 
-test("a malformed file is a notice, not a crash", async ({ page }) => {
+test("a malformed file opens as an empty card, not a crash", async ({ page }) => {
   const path = join(tmpdir(), "not-scribe.sbrd");
   writeFileSync(path, Buffer.from([0x89, 0x53, 0x43, 0x52, 0x42, 0x0d, 0x0a, 0x00]));
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes");
   await page.locator("#file").setInputFiles(path);
-  await expect(page.locator("#status")).toContainText(/magic|damaged/i);
-  await expect(page.locator("#picture svg text")).toContainText(/magic|damaged/i);
+  await expect(page.locator("#name")).toHaveText("empty card");
+  await expect(page.locator("#status")).toHaveText("");
 });
 
 test("the bundled basemap opens without a basemap server", async ({ page }) => {

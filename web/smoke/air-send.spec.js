@@ -29,11 +29,11 @@ async function choose(page, method) {
 async function intercept(page) {
   await page.addInitScript(() => {
     localStorage.setItem("scribe.station.v1", JSON.stringify({send: "file"}));
-    window.exports = [];
+    window.savedBytes = [];
     window.shares = [];
     addEventListener("scribe:save", event => {
       event.preventDefault();
-      window.exports.push([...event.detail.bytes]);
+      window.savedBytes.push([...event.detail.bytes]);
     });
     Object.defineProperties(navigator, {
       canShare: {value: () => !window.downloadOnly},
@@ -65,11 +65,11 @@ test("File, direct Share, Export, QR, review and FM frames use the current snaps
   await page.evaluate(() => { window.cancelShare = true; });
   await page.locator("#share").click();
   await expect.poll(() => page.evaluate(() => window.shares.length)).toBe(3);
-  expect(await page.evaluate(() => window.exports)).toEqual([]);
+  expect(await page.evaluate(() => window.savedBytes)).toEqual([]);
   await page.evaluate(() => { window.downloadOnly = true; });
   await choose(page, "file");
   await page.locator("#export").click();
-  expect(await page.evaluate(() => window.exports)).toEqual([[...bytes], [...bytes]]);
+  expect(await page.evaluate(() => window.savedBytes)).toEqual([[...bytes], [...bytes]]);
   await choose(page, "qr");
   const decoded = await page.locator("#card-qr").evaluate(canvas => {
     const {data, width, height} = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
@@ -95,7 +95,7 @@ test("signed export keeps the received file even when the station supplies a dif
   await open(page, signed, "signed.sbrd");
   await page.locator("#radio-call").evaluate(el => { el.value = "W1AW"; el.dispatchEvent(new Event("input")); });
   await page.locator("#export").click();
-  expect(await page.evaluate(() => window.exports[0])).toEqual([...signed]);
+  expect(await page.evaluate(() => window.savedBytes[0])).toEqual([...signed]);
 });
 
 for (const host of ["Desktop", "Android"]) {

@@ -420,7 +420,11 @@ dialog.qr-dialog { min-width: 0; }
   body.app .meta { max-height: none; }
 }
 
-#qso-form label { display: grid; gap: .25rem; margin: .5rem 0; }
+#message-header { min-width: 0; margin: .5rem 0; }
+#header-chips { display: flex; flex-wrap: wrap; gap: .25rem; }
+#header-chips button { border-radius: 1rem; padding: .2rem .6rem; }
+#message-header [aria-invalid="true"] { outline: 2px solid var(--amber); }
+#message-header label, #qso-form label { display: grid; gap: .25rem; margin: .5rem 0; }
 #qso-form button { margin: .25rem .2rem .25rem 0; }
 #template-cost { display: block; margin: .6rem 0; font-variant-numeric: tabular-nums; }
 
@@ -616,10 +620,11 @@ body.app:is(.qso-mode, .reply-mode) { padding-bottom: 3.5rem; }
 }
 #fill-bar #send-menu { inset: auto auto 100% 0; }
 :is(.qso-mode, .reply-mode) :is(#mode, #editing-banner, #new, #open, #export, #tool-palette, #menubar, #draw-panel,
-  #statusbar, #page-nav, #timeline, #overlay, #document-text, #reset-view),
-.qso-mode .dock > :not(#library-browser),
+  #statusbar:not(:has(#status[data-to-me])), #page-nav, #timeline, #overlay, #document-text, #reset-view),
+:is(.qso-mode, .reply-mode) #statusbar > :not(#status),
+.qso-mode .dock > :not(#library-browser, #receive-history),
 .qso-mode #library-browser > :not(#qso-library),
-.qso-mode #qso-library > :not(#qso-form) { display: none !important; }
+.qso-mode #qso-library > :not(#qso-form, #message-header) { display: none !important; }
 .reply-mode header.top > :not(#bytes),
 .reply-mode :is(#customize, #template-cost),
 .reply-mode #qso-form button,
@@ -734,6 +739,7 @@ footer.statusbar { margin: 0; max-width: none; padding: .2rem .6rem; color: var(
   aside.dock > #library-browser,
   aside.dock > .tree-panel,
   aside.dock > #props-panel,
+  body:not(.qso-mode) aside.dock > #receive-history,
   aside.dock > #quill-chat-panel,
   aside.dock > #browser-radio,
   aside.dock > #card-details { display: none; }
@@ -741,6 +747,7 @@ footer.statusbar { margin: 0; max-width: none; padding: .2rem .6rem; color: var(
   aside.dock[data-dock="tree-panel"] > .tree-panel { display: block; }
   aside.dock[data-dock="props-panel"] > #props-panel { display: block; }
   aside.dock[data-dock="dock-more"] > .tool-shortcuts,
+  body:not(.qso-mode) aside.dock[data-dock="dock-more"] > #receive-history:not([hidden]),
   aside.dock[data-dock="dock-more"] > #quill-chat-panel,
   aside.dock[data-dock="dock-more"] > #browser-radio,
   aside.dock[data-dock="dock-more"] > #card-details { display: block; }

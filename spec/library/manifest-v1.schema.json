@@ -45,6 +45,18 @@
             "type": "string",
             "minLength": 1
           },
+          "release": {
+            "type": "string",
+            "pattern": "^CTY-[0-9]+$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^VER[0-9]{8}$"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
           "size": {
             "type": "integer",
             "minimum": 0
@@ -72,6 +84,12 @@
           "size",
           "hash"
         ],
+        "if": {
+          "properties": { "path": { "const": "scribe/lib/cty.dat" } }
+        },
+        "then": {
+          "required": ["release", "version", "date"]
+        },
         "additionalProperties": false
       }
     },

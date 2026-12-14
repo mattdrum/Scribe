@@ -313,21 +313,21 @@ export class DocumentSession {
     entry.designBytes ??= rewrite(this.#codec, entry, clone(entry.design));
     return entry.designBytes.slice();
   }
-  // Cache by transaction and transmitting call. A changed field, undo or new receipt
+  // Cache by transaction, station profile and outgoing header. A changed field, undo or new receipt
   // selects its own entry. Transport code only reads the returned snapshot.
-  airBytes(call = "", profile) {
+  airBytes(call = "", profile, header) {
     const entry = this.#entry;
     call = call.trim().toUpperCase();
-    const binding = profile ? JSON.stringify([profile.call, profile.name, profile.qth, profile.grid]) : "";
+    const binding = JSON.stringify([profile?.call, profile?.name, profile?.qth, profile?.grid, header]);
     if (entry.air?.call === call && entry.air.binding === binding) return entry.air.bytes;
     let bytes = null;
-    try { bytes = this.#airSnapshot(call, profile); }
+    try { bytes = this.#airSnapshot(call, profile, header); }
     catch { /* An unencodable derivative cannot be transmitted. Exact save remains available. */ }
     entry.air = { call, binding, bytes };
     return bytes;
   }
 
-  #airSnapshot(call, profile) {
+  #airSnapshot(call, profile, header) {
     const entry = this.#entry;
     if (this.signed) {
       // A retained integrity record on an edited receipt no longer covers its content.
@@ -336,7 +336,7 @@ export class DocumentSession {
     if (!this.#codec.complete(entry.bytes)) return null;
     const draft = this.model;
     fillDesign(draft, profile, this.#codec);
-    cleanAirContent(draft, call);
+    cleanAirContent(draft, call, header, this.#codec.subjectDrawn);
     draft.form = "file"; // FM removes the file envelope when building its frames.
     // The alpha frame writer below needs the original T/F bindings to patch
     // opaque frames. Canonicalize a separate copy for WASM in that case.

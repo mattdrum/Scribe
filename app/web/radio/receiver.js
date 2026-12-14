@@ -1,4 +1,5 @@
 import init, { BulletinReceiver, ListenActivity, transmit_frames } from "./bulletin.js";
+import { addressedToStation } from "../address-match.mjs";
 import { createListenActivity } from "../listen-activity.mjs";
 import { checkInputSize, checkUtf8Size, fetchBytes, FILE_MAGIC, hasFileMagic, prefixInputBytes } from "../receive-input.mjs";
 
@@ -23,7 +24,7 @@ export function checkFmFrame(data) {
 }
 
 /** Listen locally. Received bulletins are offered separately from the current drawing. */
-export function radioControls({ getBytes, validate, open, stopPlayback, review, onText, chat, canSend, setAudioAvailable }) {
+export function radioControls({ getBytes, validate, onReceipt, open, stopPlayback, review, onText, chat, canSend, setAudioAvailable }) {
   const button = document.querySelector("#listen"),
     status = document.querySelector("#rx-status");
   const received = document.querySelector("#rx-open");
@@ -37,12 +38,13 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
     const name = (label || "").trim();
     return !name || /^(MediaStream|AudioDestination|WebAudio)/i.test(name) ? "the microphone" : name;
   }
-  function track(method, ...args) {
+  function snapshot(method, ...args) {
     if (!tracker) return;
-    try {
-      const out = JSON.parse(tracker[method](...args));
-      activity.add(out.events, out.status, out.progress);
-    } catch { /* the activity log is optional; receiving continues */ }
+    try { return JSON.parse(tracker[method](...args)); }
+    catch { /* the activity log is optional; receiving continues */ }
+  }
+  function log(out, toMe = false) {
+    if (out) activity.add(out.events, out.status, out.progress, toMe);
   }
   function availability() {
     if (reviewing || active && !active.listening) return;
@@ -81,7 +83,7 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
     active = null;
     session?.stream?.getTracks().forEach((track) => track.stop());
     session?.worker?.terminate();
-    if (session?.listening) track("stop", message || "");
+    if (session?.listening) log(snapshot("stop", message || ""));
     session?.assembler?.free();
     if (session?.listening) tracker?.free();
     if (session?.listening) tracker = null;
@@ -140,7 +142,7 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
       if (active !== session) return;
       const assembler = (session.assembler = new BulletinReceiver());
       try { tracker = new ListenActivity(); } catch { tracker = null; }
-      track("start", inputName(stream.getAudioTracks()[0]?.label));
+      log(snapshot("start", inputName(stream.getAudioTracks()[0]?.label)));
       const worker = (session.worker = new Worker(new URL("./rx-worker.js", import.meta.url), { type: "module" }));
       worker.onerror = () => {
         if (active === session) stop("The FM receiver could not start.");
@@ -161,30 +163,39 @@ export function radioControls({ getBytes, validate, open, stopPlayback, review, 
           session.node = node;
           session.source = source;
           node.port.onmessage = ({ data }) => {
-            track("audio", data);
+            log(snapshot("audio", data));
             worker.postMessage(data, [data.buffer]);
           };
           if (!tracker) status.textContent = "Listening for SCRIBE FM or Rattlegram…";
           return;
         }
         if (data.heard) {
-          for (const h of data.heard) track("modem", h.listen, h.call || "");
+          for (const h of data.heard) log(snapshot("modem", h.listen, h.call || ""));
           return;
         }
         try {
           // Validate before wasm-bindgen copies worker data into its linear memory.
           checkFmFrame(data);
-          track("frame", data.call, data.mode, data.payload);
+          const frameLog = snapshot("frame", data.call, data.mode, data.payload);
           const report = assembler.frame(data.call, data.mode, data.payload);
           checkInputSize(report.length, BULLETIN_REPORT_LIMIT);
           const event = JSON.parse(report);
           if (Array.isArray(event.document)) {
             const bytes = prefixInputBytes(FILE_MAGIC, event.document, BULLETIN_DOCUMENT_LIMIT + FILE_MAGIC.length);
-            validate(bytes);
+            const doc = validate(bytes);
+            const toMe = addressedToStation(doc?.msg, event.call);
             bulletin = { bytes, call: event.call, report: event.report };
             received.disabled = false;
-            status.textContent = "Received a bulletin from " + event.call + ".";
-          } else if (event.text) {
+            log(frameLog, toMe);
+            if (!frameLog?.events.some(ev => ev.kind === "card")) {
+              const text = "Received a bulletin from " + event.call + ".";
+              activity.add([{kind: "card", text}], text, undefined, toMe);
+            }
+            onReceipt?.(doc?.msg?.subject || event.call + " bulletin", toMe, bytes);
+            return;
+          }
+          log(frameLog);
+          if (event.text) {
             onText?.(event.call, event.text);
             status.textContent = event.call + " · " + event.text;
           } else if (event.collecting)

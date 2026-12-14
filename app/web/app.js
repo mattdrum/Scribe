@@ -7,6 +7,8 @@ import {cardFile, readCompanion, saveCardFiles} from "./card-metadata.mjs";
 import {formMetadata, libraryEntries, savedSetups} from "./saved-library.mjs";
 import {responseDrawing, stagedResponse} from "./form-bulletin.mjs";
 import { station, bindStation } from "./station.mjs";
+import { loadCountryTable } from "./address-match.mjs";
+import { bindReceivedCards } from "./listen-activity.mjs";
 import { radioControls } from "./radio/receiver.js";
 import { mapDetail } from "./basemap.js";
 import { createPageNav } from "./pages.mjs";
@@ -43,6 +45,7 @@ function paintAnimationFrame(seconds) {
 const player = cardPlayback($("playback"), paintAnimationFrame, showOpenError);
 let camera;
 let desktop = null, updateRadio;
+await loadCountryTable("./dist/cty.dat");
 const replay = replaySession();
 const monitor = createMonitor(replay, {review: reviewSend, viewOf, decode: docOf, readText: readDrawingText});
 $("quill-mobile").append(monitor.panel);
@@ -857,11 +860,12 @@ function reviewSend(details) {
   const originalText = details.bytes ? readDrawingText(details.bytes, formReview) : "";
   return reviewTransmission({...details, sourceName, originalText, formReview}, (bytes, page) => viewOf(bytes, 0, page, source?.extra));
 }
-if (nativeRadio) fm.bind(openReceivedBulletin, reviewSend, sendingBytes, sendable);
+const addBulletin = bindReceivedCards($("fm-rx-log"), $("fm-to-me"));
+if (nativeRadio) fm.bind(openReceivedBulletin, reviewSend, sendingBytes, sendable, docOf, addBulletin);
 else {
   updateRadio = radioControls({
     canSend: sendable,
-    getBytes: sendingBytes, validate: docOf, open: openReceivedBulletin, stopPlayback: player.pause,
+    getBytes: sendingBytes, validate: docOf, onReceipt: (title, toMe) => addBulletin(title, toMe), open: openReceivedBulletin, stopPlayback: player.pause,
     chat: {input: $("fm-text"), send: $("fm-text-send")},
     review: reviewSend, onText: (call, text) => fm.chatMessage(call, text),
   });

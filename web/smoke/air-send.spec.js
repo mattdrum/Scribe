@@ -57,6 +57,7 @@ test("File, direct Share, Export, QR, review and FM frames use the current snaps
   await open(page, input, "air.sbrd");
   await page.locator("#send-card").click();
   await expect.poll(() => page.evaluate(() => window.shares[0])).toEqual([...expected()]);
+  await page.evaluate(() => localStorage.setItem("scribe.station.v1", JSON.stringify({ call: "K2XYZ", send: "file" })));
   await page.locator("#radio-call").evaluate(el => { el.value = "K2XYZ"; el.dispatchEvent(new Event("input")); });
   const bytes = expected("K2XYZ");
   await expect(page.locator("#bytes")).toContainText(bytes.length + " bytes");

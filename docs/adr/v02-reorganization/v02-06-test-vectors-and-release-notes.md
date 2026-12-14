@@ -84,3 +84,4 @@ SCRIBE 0.2 is a breaking release before 1.0. Files and streams written by 0.1 al
 - Cards are smaller: median content card 23 B (12.3 %) smaller as stored, 6.5 % smaller uncompressed over 341 content cards.
 - All 1,281 starter-pack slot budgets still pass unchanged.
 - On-air trim: a template's call and their_call slots are filled from the message header From and To, so the callsign is sent once. Encoders leave out undrawn and default slots, the canvas on by-reference cards, unused palette entries and no-op state ops. The CQ, reply and 73 exchange shrinks from 122 B to about 86 B ([on-air trim](v02-11-on-air-trim.md)).
+- Extension 68 revision 3 carries custom form labels, field roles and typed answers alongside the drawing. Older readers skip the record and display the drawing.

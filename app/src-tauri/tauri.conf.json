@@ -38,6 +38,12 @@
         "name": "SCRIBE",
         "mimeType": "application/vnd.scribe",
         "description": "SCRIBE document"
+      },
+      {
+        "ext": ["scribe-bundle"],
+        "name": "SCRIBE bundle",
+        "mimeType": "application/zip",
+        "description": "SCRIBE card bundle"
       }
     ]
   }

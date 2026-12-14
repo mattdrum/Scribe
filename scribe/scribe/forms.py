@@ -201,7 +201,143 @@ def _cells(row, cols):
     return {key: value for key, value in values.items() if value not in (None, "")}
 
 
-def encode(rec: Record) -> bytes:
+CUSTOM_VERSION = 3
+MAX_CUSTOM_BYTES = 65_536
+MAX_CUSTOM_FIELDS = 256
+MAX_CUSTOM_STRING = 8_192
+
+
+@dataclass
+class CustomForm:
+    title: str
+    fields: list[dict]     # Ordered id, label, role byte, type byte and typed value.
+    schema_hash: int | None = None
+
+
+class _CustomReader(F.R):
+    def u(self):
+        start = self.p
+        value = super().u()
+        if self.p - start != max(1, (value.bit_length() + 6) // 7):
+            raise ValueError("non-shortest custom form integer")
+        return value
+
+    def str(self):
+        from . import textcode
+        header = self.u()
+        length = header >> 1
+        if length > MAX_CUSTOM_STRING:
+            raise ValueError("custom form string too long")
+        if header & 1:
+            return textcode.decode(self.raw(length), MAX_CUSTOM_STRING, fuel=self.fuel)
+        return self.raw(length).decode("utf-8")
+
+
+def _decode_custom(b, fuel):
+    if len(b) > MAX_CUSTOM_BYTES:
+        raise ValueError("custom form too large")
+    r = _CustomReader(b, pos=1, fuel=fuel if fuel is not None else F.ReceiveFuel())
+    flags = r.u8()
+    if flags & ~1:
+        raise ValueError("reserved custom form flags")
+    title = r.str()
+    schema_bytes = bytearray(b[2:r.p]) if flags else None
+    checksum = int.from_bytes(r.raw(2), "big") if flags else None
+    start = r.p
+    count = r.u()
+    if count > MAX_CUSTOM_FIELDS:
+        raise ValueError("too many custom form fields")
+    if flags:
+        schema_bytes.extend(b[start:r.p])
+    fields = []
+    for _ in range(count):
+        start = r.p
+        fid, label, role, typ = r.str(), r.str(), r.u8(), r.u8()
+        if flags:
+            schema_bytes.extend(b[start:r.p])
+        if typ in (1, 2, 4, 6):
+            value = r.str()
+        elif typ == 3:
+            byte = r.u8()
+            if byte > 1:
+                raise ValueError("invalid custom form boolean")
+            value = bool(byte)
+        elif typ == 5:
+            n = r.u()
+            if n > r.end - r.p:
+                raise ValueError("truncated custom form choices")
+            value = [r.str() for _ in range(n)]
+        else:
+            raise ValueError("unknown custom form field type")
+        fields.append(dict(id=fid, label=label, role=role, type=typ, value=value))
+    if r.more():
+        raise ValueError("trailing custom form bytes")
+    if flags and F.crc16(schema_bytes) != checksum:
+        raise ValueError("custom form schema hash mismatch")
+    return CustomForm(title, fields, checksum)
+
+
+def _custom_str(w, value):
+    if (not isinstance(value, str) or len(value) > MAX_CUSTOM_STRING
+            or len(value.encode("utf-8")) > MAX_CUSTOM_STRING):
+        raise ValueError("invalid custom form string")
+    w.str(value)
+    if len(w.b) > MAX_CUSTOM_BYTES:
+        raise ValueError("custom form too large")
+
+
+def encode_custom(rec: CustomForm, *, with_schema_hash=None) -> bytes:
+    """Write revision 3, retaining hash presence by default and recomputing its CRC."""
+    if len(rec.fields) > MAX_CUSTOM_FIELDS:
+        raise ValueError("too many custom form fields")
+    hashed = rec.schema_hash is not None if with_schema_hash is None else with_schema_hash
+    if not isinstance(hashed, bool):
+        raise ValueError("with_schema_hash must be a boolean")
+    w = F.W()
+    w.u8(CUSTOM_VERSION)
+    w.u8(int(hashed))
+    _custom_str(w, rec.title)
+    hash_at = len(w.b)
+    if hashed:
+        schema_bytes = w.b[2:]
+        w.raw(b"\0\0")
+    start = len(w.b)
+    w.u(len(rec.fields))
+    if hashed:
+        schema_bytes.extend(w.b[start:])
+    for f in rec.fields:
+        start = len(w.b)
+        _custom_str(w, f["id"])
+        _custom_str(w, f["label"])
+        role, typ, value = f.get("role", 0), f["type"], f["value"]
+        if type(role) is not int or not 0 <= role <= 255 or type(typ) is not int or not 1 <= typ <= 6:
+            raise ValueError("invalid custom form role or type")
+        w.u8(role)
+        w.u8(typ)
+        if hashed:
+            schema_bytes.extend(w.b[start:])
+        if typ == 3:
+            if type(value) is not bool:
+                raise ValueError("invalid custom form boolean")
+            w.u8(int(value))
+        elif typ == 5:
+            if not isinstance(value, list) or len(value) > MAX_CUSTOM_BYTES - len(w.b):
+                raise ValueError("invalid custom form choices")
+            w.u(len(value))
+            for item in value:
+                _custom_str(w, item)
+        else:
+            _custom_str(w, value)
+        if len(w.b) > MAX_CUSTOM_BYTES:
+            raise ValueError("custom form too large")
+    if hashed:
+        w.b[hash_at:hash_at + 2] = F.crc16(schema_bytes).to_bytes(2, "big")
+    return bytes(w.b)
+
+
+def encode(rec: Record | CustomForm) -> bytes:
+    if isinstance(rec, CustomForm):
+        return encode_custom(rec)
     sc = schema(rec.form)
     w = F.W()
     w.u8(VERSION)
@@ -245,7 +381,9 @@ def encode(rec: Record) -> bytes:
     return bytes(w.b)
 
 
-def decode(b: bytes, *, fuel=None) -> Record:
+def decode(b: bytes, *, fuel=None) -> Record | CustomForm:
+    if b[:1] == bytes([CUSTOM_VERSION]):
+        return _decode_custom(b, fuel)
     r = F.R(b, fuel=fuel)
     if r.u8() != VERSION:
         raise ValueError("form record version not supported")
@@ -275,7 +413,7 @@ def decode(b: bytes, *, fuel=None) -> Record:
     return Record(sc["id"], vals, box, dv)
 
 
-def chunk(rec: Record) -> F.Chunk:
+def chunk(rec: Record | CustomForm) -> F.Chunk:
     c = F.Chunk("x")
     c.ext_id = EXT_ID
     c.data = encode(rec)

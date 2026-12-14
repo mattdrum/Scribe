@@ -1,0 +1,207 @@
+{
+  "valid": [
+    {
+      "name": "no-role",
+      "hex": "03000001027007576088000106313030",
+      "form": {
+        "revision": 3,
+        "title": "",
+        "fields": [
+          {
+            "id": "p",
+            "label": "Power",
+            "role": 0,
+            "type": 1,
+            "value": "100"
+          }
+        ],
+        "schema_hash": null
+      },
+      "stream_hex": "4200c002f001000120000f7948a27d78114403000001027007576088000106313030c3d9440810013410f001170f7c3d",
+      "drawing_hex": "4200c002f001000120000f7948a27d440810013410f001170f7c3d"
+    },
+    {
+      "name": "all-types-and-roles",
+      "hex": "03010d5f3a9f225e60a4d60a04746f04546f01010768db10059eca07446aa002010a4b3258595a07ee21c00f405c16fe10fa9c03010007e00534075f69e904060a436166c3a9066d7367095069b20405021952cef35a664995e8de3c2b7407a2395c094eb0ef7006040c464e333170720583ba0b3d0d2aeb3407010a4b3258595a0bcc9ddc28400958291c710804095bb04385077d4580093aab4d800005020632206d0a373020636d0571850d36cc85bbf5a0000300",
+      "form": {
+        "revision": 3,
+        "title": "Station report",
+        "fields": [
+          {
+            "id": "to",
+            "label": "To",
+            "role": 1,
+            "type": 1,
+            "value": "W1AW"
+          },
+          {
+            "id": "from",
+            "label": "From",
+            "role": 2,
+            "type": 1,
+            "value": "K2XYZ"
+          },
+          {
+            "id": "time",
+            "label": "Date/time",
+            "role": 3,
+            "type": 1,
+            "value": ""
+          },
+          {
+            "id": "subject",
+            "label": "Subject",
+            "role": 4,
+            "type": 6,
+            "value": "Café"
+          },
+          {
+            "id": "msg",
+            "label": "Message",
+            "role": 5,
+            "type": 2,
+            "value": "Net ready.\nStanding by."
+          },
+          {
+            "id": "grid",
+            "label": "Location",
+            "role": 6,
+            "type": 4,
+            "value": "FN31pr"
+          },
+          {
+            "id": "call",
+            "label": "Callsign",
+            "role": 7,
+            "type": 1,
+            "value": "K2XYZ"
+          },
+          {
+            "id": "priority",
+            "label": "Priority",
+            "role": 8,
+            "type": 4,
+            "value": "Routine"
+          },
+          {
+            "id": "band",
+            "label": "Bands",
+            "role": 0,
+            "type": 5,
+            "value": [
+              "2 m",
+              "70 cm"
+            ]
+          },
+          {
+            "id": "ack",
+            "label": "Acknowledged",
+            "role": 0,
+            "type": 3,
+            "value": false
+          }
+        ],
+        "schema_hash": 42198
+      }
+    },
+    {
+      "name": "unknown-role",
+      "hex": "03010076ca0102610241fe0301",
+      "form": {
+        "revision": 3,
+        "title": "",
+        "fields": [
+          {
+            "id": "a",
+            "label": "A",
+            "role": 254,
+            "type": 3,
+            "value": true
+          }
+        ],
+        "schema_hash": 30410
+      },
+      "schema_hex": "000102610241fe03"
+    },
+    {
+      "name": "empty-with-hash",
+      "hex": "0301001d0f00",
+      "form": {
+        "revision": 3,
+        "title": "",
+        "fields": [],
+        "schema_hash": 7439
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "reserved-flag",
+      "hex": "03020000"
+    },
+    {
+      "name": "hash-mismatch",
+      "hex": "030100000000"
+    },
+    {
+      "name": "truncated-hash",
+      "hex": "030100ff"
+    },
+    {
+      "name": "nonminimal-title",
+      "hex": "0300800000"
+    },
+    {
+      "name": "nonminimal-field-count",
+      "hex": "0300008000"
+    },
+    {
+      "name": "field-count-257",
+      "hex": "0300008102"
+    },
+    {
+      "name": "nonminimal-field-id",
+      "hex": "03000001800000000300"
+    },
+    {
+      "name": "nonminimal-label",
+      "hex": "03000001008000000300"
+    },
+    {
+      "name": "nonminimal-answer",
+      "hex": "03000001000000018000"
+    },
+    {
+      "name": "nonminimal-choices",
+      "hex": "03000001000000058000"
+    },
+    {
+      "name": "nonminimal-choice-label",
+      "hex": "0300000100000005018000"
+    },
+    {
+      "name": "invalid-boolean",
+      "hex": "030000010000000302"
+    },
+    {
+      "name": "unknown-type",
+      "hex": "03000001000000ff"
+    },
+    {
+      "name": "invalid-utf8",
+      "hex": "030002ff00"
+    },
+    {
+      "name": "truncated-choice-list",
+      "hex": "03000001000000050200"
+    },
+    {
+      "name": "overflow-count",
+      "hex": "030000ffffffffffffffffff02"
+    },
+    {
+      "name": "trailing-byte",
+      "hex": "0300000000"
+    }
+  ]
+}

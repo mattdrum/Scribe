@@ -42,9 +42,10 @@
       <button id="new-card" type="button" class="primary">New card</button>
       <button id="new" type="button">New</button>
       <button id="open" type="button">Open</button>
-      <input id="file" multiple type="file" accept=".sbrd,.meta.json,application/octet-stream" hidden>
+      <input id="file" multiple type="file" accept=".sbrd,.scribe-bundle,.meta.json,application/octet-stream" hidden>
       <button id="save" type="button">Save</button>
       <button id="share" type="button" title="Share the .sbrd file by email, chat or another app">Share</button>
+      <button id="share-bundle" type="button" title="Share this design as a .scribe-bundle" disabled>Share bundle</button>
       <button id="reply-card" type="button" hidden>Reply</button>
       <button id="received-card" type="button" hidden>Received</button>
       <div id="send-control">
@@ -61,6 +62,7 @@
     <p class="airtime" id="airtime">—</p>
     <span id="playback" hidden><button id="play" data-play type="button">Play</button> <button data-stop type="button" hidden>Stop</button></span>
     </div>
+    <p id="shared-by" hidden></p>
     <p class="bytes" id="bytes">—</p>
     <details class="menu">
       <summary>Menu</summary>
@@ -460,6 +462,19 @@
         <button id="choose-look" type="button">Choose a look</button>
         <p id="form-version" role="status" hidden></p><button id="fill-form" type="button">Fill form data</button>
           <div id="qso-form"></div>
+          <fieldset id="message-header" hidden>
+            <legend>Message header</legend>
+            <label for="header-to">To</label>
+            <div id="header-chips"></div>
+            <input id="header-to" placeholder="W1AW, @group, CQ DX" title="Enter or comma adds a recipient" autocomplete="off">
+            <label>Subject<input id="header-subject" autocomplete="off"></label>
+            <label>Date/time (UTC)<input id="header-time" type="datetime-local" min="1970-01-01T00:00" max="10136-02-16T04:15" step="60"></label>
+            <label>Location<input id="header-location" placeholder="FN31pr or lat, lon"></label>
+            <label>Priority<select id="header-priority">
+              <option value="0">Routine</option><option value="1">Welfare</option>
+              <option value="2">Priority</option><option value="3">Emergency</option>
+            </select></label>
+          </fieldset>
       </details>
       <details class="panel" id="sample-library" data-lib="samples">
         <summary>Samples</summary>
@@ -517,6 +532,11 @@
         <h2>Properties</h2>
         <div id="props" tabindex="-1"><p class="muted">Nothing selected.</p></div>
       </section>
+      <details class="panel" id="receive-history" hidden>
+        <summary>Received cards</summary>
+        <label><input type="checkbox" id="history-to-me"> To me</label>
+        <ol id="history-cards"></ol>
+      </details>
       <details class="panel" id="quill-chat-panel"><summary><img src="icons/quill-24.png" width="24" height="24" alt=""> QUILL chat and monitor</summary></details>
       <details class="panel" id="browser-radio" open>
         <summary>FM / Rattlegram radio</summary>

@@ -3192,6 +3192,9 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             match nu(&c["ext_id"]) {
                 65..=67 => {}
                 68 => {
+                    // Revision 3 accompanies an independent drawing and has no display box.
+                    if c.get("data").and_then(|d| d.get("$hex")).and_then(Value::as_str)
+                        .is_some_and(|hex| hex.starts_with("03")) { continue; }
                     if !fuel::charge(1) { break; }
                     boxed_forms.push(c);
                 }

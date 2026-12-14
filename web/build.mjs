@@ -72,17 +72,25 @@ mkdirSync(join(dist, "media"));
 copyFileSync(join(web, "media/scribe-social-wide.png"), join(dist, "media/scribe-social-wide.png"));
 copyFileSync(join(web, "media/scribe-quill-lockup.png"), join(dist, "media/scribe-quill-lockup.png"));
 
-for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "manifest.webmanifest", "favicon.ico", "icon.svg", "apple-touch-icon.png", "basemap.json", "site.css", "app.js", "qso-cards.js", "template-picker.mjs", "send-check.mjs", "reply-builder.mjs", "schematic-inspector.js", "circuit-editor.js", "op-inserter.js", "document-colors.js", "animation.js", "core.js", "outline-fonts.js", "map-tools.mjs", "table-tools.mjs", "map-places.json", "library-catalog.json", "snap-geometry.mjs", "snap-targets.mjs", "snap-engine.mjs", "editor-snap.mjs", "coord-units.mjs", "snap-ui.mjs"]) {
+for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "manifest.webmanifest", "favicon.ico", "icon.svg", "apple-touch-icon.png", "basemap.json", "site.css", "app.js", "history-threads.mjs", "qso-cards.js", "message-header.mjs", "template-picker.mjs", "send-check.mjs", "reply-builder.mjs", "schematic-inspector.js", "circuit-editor.js", "op-inserter.js", "document-colors.js", "animation.js", "core.js", "outline-fonts.js", "map-tools.mjs", "table-tools.mjs", "map-places.json", "library-catalog.json", "snap-geometry.mjs", "snap-targets.mjs", "snap-engine.mjs", "editor-snap.mjs", "coord-units.mjs", "snap-ui.mjs"]) {
   copyFileSync(join(web, name), join(dist, name));
 }
 if (existsSync(join(web, "library-catalog"))) cpSync(join(web, "library-catalog"), join(dist, "library-catalog"), {recursive:true});
 
-for (const asset of ["appearance.css", "form-entry.css", "animation-pane.css", "animation-pane.mjs", "appearance.js", "quill-monitor.css", "quill-monitor.mjs", "quill-replay.mjs", "send-review.mjs", "station.mjs", "audio.js", "card-playback.mjs", "button-help.mjs"]) {
+const appDist = join(root, "app/web/dist");
+mkdirSync(appDist, { recursive: true });
+for (const name of ["cty.dat", "cty-LICENSE.txt"]) {
+  const source = join(root, "scribe/lib", name);
+  copyFileSync(source, join(dist, name));
+  copyFileSync(source, join(appDist, name));
+}
+
+for (const asset of ["appearance.css", "form-entry.css", "animation-pane.css", "animation-pane.mjs", "appearance.js", "quill-monitor.css", "quill-monitor.mjs", "quill-replay.mjs", "send-review.mjs", "station.mjs", "address-match.mjs", "audio.js", "card-playback.mjs", "button-help.mjs"]) {
   copyFileSync(join(root, "app/web", asset), join(dist, asset));
 }
 // Examples gallery and custom forms, shared with the app/web Workspace.
 cpSync(join(root, "app/web/examples"), join(dist, "examples"), {recursive:true});
-for (const name of ["custom-forms.html", "custom-forms.css", "custom-forms.mjs", "custom-form-model.mjs", "form-bulletin.mjs", "response-store.mjs", "card-metadata.mjs", "card-privacy.mjs", "saved-library.mjs", "shell.css"]) {
+for (const name of ["custom-forms.html", "custom-forms.css", "custom-forms.mjs", "custom-form-model.mjs", "form-bulletin.mjs", "response-store.mjs", "card-metadata.mjs", "card-privacy.mjs", "card-bundle.mjs", "saved-library.mjs", "shell.css"]) {
   copyFileSync(join(root, "app/web", name), join(dist, name));
 }
 copyFileSync(join(root, "app/web/pages.mjs"), join(dist, "pages.mjs"));

@@ -7,7 +7,7 @@ from .receive_io import read_file
 from .resources import RESOURCE_ROOT
 
 INVENTORY = "spec/library/manifest-v1.json"
-INVENTORY_SHA256 = "de5d17ee38dcc91804d33ad26fc0a8abedae43a0fc85338b78c08c21ce55e63d"
+INVENTORY_SHA256 = "185966957f21f81fd4234c5cefb66a91ea8a8ac93786162fc10e60ef5b91dfbe"
 PALETTE = "spec/starter/starter-pack-v1.json"
 COMPILED = "spec/starter/starter-pack-v1.sbtp"
 SLOTS = "spec/library/slot-registry-v1.json"

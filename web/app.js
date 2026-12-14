@@ -8,6 +8,7 @@ import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
 import { responseDrawing, stagedResponse } from "./form-bulletin.mjs";
 import { formRecordCodec, formRevision } from "./form-record.mjs";
 import { formMetadata } from "./saved-library.mjs";
+import { isBundleName, MAX_BUNDLE_BYTES, readCardBundle, writeCardBundle } from "./card-bundle.mjs";
 import { cardFile, readCompanion, saveCardFiles } from "./card-metadata.mjs";
 import { DocumentSession } from "./document-session.mjs";
 import {drawingText, reviewTransmission, showDrawingText} from "./send-review.mjs";
@@ -18,9 +19,13 @@ import { schematicRows, placeSchematics, partAt, describePart } from "./schemati
 import { bindSendChoices, bindQrScanner, showCardQr, QR_LIMIT } from "./send-choices.mjs";
 import { buildReply, defaultReplyTemplate, replyKind, replyTemplates } from "./reply-builder.mjs";
 import { emptyRequired, requiredFields } from "./send-check.mjs";
+import { addressedToStation, loadCountryTable } from "./address-match.mjs";
+import { matchingReceipts } from "./history-threads.mjs";
+import { bindReceivedCards } from "./listen-activity.mjs";
 import { radioControls } from "./radio/receiver.js";
 import { createTemplatePicker, starredFamilies } from "./template-picker.mjs";
 import { families, familyOf, qsoCards } from "./qso-cards.js";
+import { bindMessageHeader, subjectDrawn } from "./message-header.mjs";
 import { bindStation, station } from "./station.mjs";
 import { OP_GROUPS, MORE_GROUPS, findEntry } from "./op-inserter.js";
 import { documentSolids, documentGradients, planPaints, resolvePaint, parseHex, cssOf } from "./document-colors.js";
@@ -43,7 +48,7 @@ import { mountFontPicker, DEFAULT_NEW_FONT } from "./outline-fonts.js";
 
 const showMapDetail = mapDetail();
 let exporting = false;
-let cardForm, updateRadio, sendChoices, animation;
+let messageHeader, cardForm, updateRadio, sendChoices, animation;
 let admitted = false, fieldsValid = true;
 const $ = (id) => document.getElementById(id);
 const pageNav = createPageNav(showPage);
@@ -209,7 +214,8 @@ const state = {
   view: null,
 };
 
-function setStatus(text) {
+function setStatus(text, toMe = false) {
+  $("status").toggleAttribute("data-to-me", toMe);
   $("status").textContent = text || "";
 }
 
@@ -240,6 +246,7 @@ function openSession(bytes, meta) {
   const core=state.api;
   return new DocumentSession({
     decode:b=>JSON.parse(core.decode_json(b)),encode:d=>core.encode(JSON.stringify(d)),
+    subjectDrawn: (doc, subject) => subjectDrawn(core, doc, subject),
     encodeForAir:d=>core.encode_for_air(JSON.stringify(d)),
     readStarter(hex) {
       try { return JSON.parse(core.starter_read(hex)); } catch { return null; }
@@ -693,9 +700,11 @@ function showBytes(bytes) {
 }
 
 function updateFileActions() {
+  $("message-header").hidden = !admitted || state.doc?.grammar !== 2 || state.session?.signed;
   const valid = admitted && fieldsValid;
   for (const id of ["export", "share", "save-new", "save-view", "export-svg", "export-png", "export-jpeg", "export-pdf", "fill-form"]) $(id).disabled = !valid;
   $("save").disabled = !state.bytes || !fieldsValid;
+  $("share-bundle").disabled = !admitted;
   $("export-gif").disabled = !valid || !state.view?.timeline?.duration_ms || exporting;
   $("export-webm").disabled = $("export-gif").disabled || !webmType();
   $("share").disabled = $("export").disabled = !valid || !outgoingBytes();
@@ -5237,7 +5246,7 @@ function doSymbol() {
 }
 
 function drawingFilename(suffix, fallback = "message") {
-  const stem = $("filename").value.trim().replace(/[\\/:*?"<>|]/g, "-").replace(/\.sbrd$/i, "");
+  const stem = $("filename").value.trim().replace(/[\\/:*?"<>|]/g, "-").replace(/\.(?:sbrd|scribe-bundle)$/i, "");
   return (stem || fallback) + suffix;
 }
 
@@ -5315,6 +5324,43 @@ async function shareCard(bytes = outgoingBytes(), silent = false) {
   if (!silent) setStatus(`This browser cannot share files directly, so ${name} was saved. Attach it to an email or message, or send it by radio.`);
 }
 
+function bundleDesign(bytes) {
+  const session = openSession(bytes);
+  session.startDesign(session.model, { scrub: true, confirmEdit: () => true });
+  return session.designBytes();
+}
+
+async function shareBundle() {
+  const name = drawingFilename(".scribe-bundle");
+  const meta = { ...state.session.meta, shared_by: station().call };
+  const card = bundleDesign(state.session.encode());
+  const frame = JSON.parse(state.api.receiver_export(card, 0, true, 0, 0, 1, 0));
+  const scale = Math.min(1, 320 / Math.max(frame.width, frame.height));
+  const width = Math.max(1, Math.round(frame.width * scale));
+  const height = Math.max(1, Math.round(frame.height * scale));
+  const svg = new DOMParser().parseFromString(frame.svg, "image/svg+xml").documentElement;
+  svg.setAttribute("width", width);
+  svg.setAttribute("height", height);
+  const canvas = await rasterFrame({ svg: new XMLSerializer().serializeToString(svg), width, height });
+  const png = await new Promise((resolve, reject) => {
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not create thumbnail.")), "image/png");
+  });
+  const bytes = writeCardBundle({ card, meta, thumb: new Uint8Array(await png.arrayBuffer()) });
+  const file = new File([bytes], name, { type: "application/octet-stream" });
+  if (navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file], title: name });
+  } else {
+    downloadBytes(name, bytes, file.type);
+  }
+}
+
+async function openBundle(bytes, name) {
+  const { card, meta: { shared_by, ...meta } } = await readCardBundle(bytes);
+  await openBytes(bundleDesign(card), name, {
+    meta, bundle: true, sharedBy: typeof shared_by === "string" ? shared_by : "",
+  });
+}
+
 const svgNS = "http://www.w3.org/2000/svg";
 
 function mapTransform() {
@@ -5354,6 +5400,7 @@ async function enterDesigner(proposed) {
       session.startDesign(proposed ?? session.model, { scrub, confirmEdit: () => true });
     } catch { return false; }
     cardForm.close();
+    if (scrub) messageHeader.reset();
     restoreEntry();
     state.unsaved ||= scrub && session.changed;
     refresh();
@@ -5395,6 +5442,8 @@ function setEditMode(editing) {
   animation?.mark();
 }
 function clearView() {
+  $("shared-by").hidden = true;
+  $("shared-by").textContent = "";
   state.cycle = null;
   circuit?.reset();
   player.reset();
@@ -5586,18 +5635,20 @@ function setReplyMode(reply) {
   $("change-look").hidden = !!reply && reply.allowedIds.length <= 1;
   const fill = $("fill-form");
   if (reply?.kind === "form") {
+    $("view").after($("message-header"));
     fill.textContent = "Fill form";
     $("fill-bar").append(fill);
   } else if ($("fill-bar").contains(fill)) {
     fill.textContent = "Fill form data";
     $("form-version").after(fill);
+    $("qso-form").after($("message-header"));
   }
   const radioCall = $("radio-call");
   if ($("fill-bar").contains(radioCall)) $("radio-send").before(radioCall.closest("label"));
   layoutControls();
 }
 
-export async function openBytes(bytes, name, {autoplay = true, report, transportSender, receivedViaTransport = transportSender != null, meta, reply = null, draft = false} = {}) {
+export async function openBytes(bytes, name, {autoplay = true, report, transportSender, receivedViaTransport = transportSender != null, meta, reply = null, draft = false, onReceipt, bundle = false, sharedBy = ""} = {}) {
   checkInputSize(bytes.byteLength);
   state.unsaved = draft;
   cardForm.close();
@@ -5615,6 +5666,8 @@ export async function openBytes(bytes, name, {autoplay = true, report, transport
   state.selected = [];
   state.pending=null;
   state.doc = state.session.model;
+  const msg = state.doc.msg;
+  messageHeader.reset(msg, !!reply);
   const empty = isEmptyCard(state.doc, () => admitted);
   if (empty) {
     state.doc = null;
@@ -5628,10 +5681,14 @@ export async function openBytes(bytes, name, {autoplay = true, report, transport
     state.doc.names = state.doc.names || {};
   }
   state.originalContent = state.doc ? wireContent(state.doc) : null;
-  setReceived(empty || reply || draft ? null : state.bytes, report, transportSender, receivedViaTransport);
+  setReceived(empty || reply || draft || bundle ? null : state.bytes, report, transportSender, receivedViaTransport);
   $("save-original").disabled = !state.received;
   $("name").textContent = name || "opened file";
-  $("filename").value = (name || "message").replace(/\.sbrd$/i, "");
+  if (!empty && sharedBy) {
+    $("shared-by").textContent = `Shared by ${sharedBy}`;
+    $("shared-by").hidden = false;
+  }
+  $("filename").value = (name || "message").replace(/\.(?:sbrd|scribe-bundle)$/i, "");
   showBytes(state.bytes);
   if (empty) {
     drawOverlay();
@@ -5656,6 +5713,7 @@ export async function openBytes(bytes, name, {autoplay = true, report, transport
   }
   if (autoplay) player.autoplay();
   setStatus(state.loadNotice);
+  onReceipt?.(msg?.subject || name, addressedToStation(msg, transportSender), bytes);
 }
 
 async function newDrawing() {
@@ -5668,6 +5726,7 @@ async function newDrawing() {
   clearView();
   state.receipt = null;
   state.loadNotice = "";
+  messageHeader.reset();
   // Open the authored bytes so the session and the editor start with the same canvas model.
   state.session = openSession(state.api.encode(JSON.stringify(newDrawingDoc())));
   state.doc = state.session.model;
@@ -5981,16 +6040,17 @@ function bindDockTabs() {
   });
   showDock(state.dockTab || "library-browser");
 }
-function outgoingCall() {
-  return station().call || (state.reply ? "" : $("radio-call").value);
-}
-
 function designProfile() {
   const localDesign = state.session?.scrubbed || (state.received && !state.receivedViaTransport && !state.session?.changed);
   return localDesign && !state.reply ? station() : undefined;
 }
+function headerBytes(session, profile) {
+  if (session.signed) return session.airBytes();
+  const header = messageHeader.read();
+  return header && session.airBytes(station().call, profile, header);
+}
 function outgoingBytes() {
-  return admitted && state.session ? state.session.airBytes(outgoingCall(), designProfile()) : null;
+  return admitted && state.session ? headerBytes(state.session, designProfile()) : null;
 }
 
 function updateSize() {
@@ -6163,7 +6223,7 @@ async function main() {
   $("palette-commands").onclick = openInserter;
   $("open").addEventListener("click", () => $("file").click());
   setStatus("Loading the preview engine…");
-  state.api = await loadCore();
+  [state.api] = await Promise.all([loadCore(), loadCountryTable("./cty.dat")]);
   setInkMeasurer(receiverInkMeasurer(state.api));
   animation = animationPane($("animation-pane"), {
     model: () => state.doc, player, paint:seek, canvas:$("view"),
@@ -6251,6 +6311,7 @@ async function main() {
           if (!await confirmReplace()) return;
           state.unsaved = false;
           setReplyMode(null);
+          messageHeader.reset();
         } else if (state.reply) {
           const current = cardForm.current();
           if (layout.id !== current.template || theme !== current.theme) state.unsaved = true;
@@ -6261,10 +6322,14 @@ async function main() {
     });
   }
   $("new-card").onclick = $("choose-look").onclick = () => pickCard();
+  messageHeader = bindMessageHeader($("message-header"), () => {
+    cardForm.updateCost();
+    updateFileActions();
+  });
   cardForm = qsoCards(state.api, {
     changeLook: () => pickCard(true),
     layoutControls,
-    profile: station, designProfile, outgoingCall,
+    profile: station, designProfile, headerBytes,
     availability(ok) { fieldsValid = ok; updateFileActions(); },
     async unlock(doc, label) {
       const name = state.received ? "Custom card" : label;
@@ -6313,8 +6378,14 @@ async function main() {
     try { return drawingText(JSON.parse(state.api.decode_json(bytes))); } catch { return ""; }
   };
   const review = details => reviewTransmission({...details, originalText: details.bytes ? readText(details.bytes) : ""}, previewPage);
+  const addReceivedCard = bindReceivedCards($("history-cards"), $("history-to-me"), matchingReceipts);
+  function onReceipt(title, toMe, bytes) {
+    addReceivedCard(title, toMe, bytes && state.api.receiptReferences(bytes));
+    $("receive-history").hidden = false;
+    if (toMe) setStatus(title + " · To you", true);
+  }
   const replay = replaySession();
-  const monitor = createMonitor(replay, {review, readText, decode: bytes => JSON.parse(state.api.decode_json(bytes)),
+  const monitor = createMonitor(replay, {review, readText, onReceipt, decode: bytes => JSON.parse(state.api.decode_json(bytes)),
     viewOf: (bytes, time, page) => JSON.parse(state.api.receiver_view(bytes, time, 0, 0, 1, page))});
   $("try-quill").onclick = () => {
     const panel = $("quill-chat-panel");
@@ -6333,13 +6404,13 @@ async function main() {
   radioCall.addEventListener("input", senderChanged);
   window.addEventListener("storage", senderChanged);
   const openReceipt = (bytes, name, options) => openBytes(bytes, name, { ...options, receivedViaTransport: true });
-  bindQrScanner(confirmReplace, openReceipt);
+  bindQrScanner(confirmReplace, (bytes, name) => openReceipt(bytes, name, {onReceipt}));
   updateRadio = radioControls({
     setAudioAvailable: sendChoices.setAudioAvailable,
     canSend: () => admitted && fieldsValid,
     review: details => review({...details, sourceName: $("name").textContent}),
     getBytes: outgoingBytes,
-    validate: bytes => state.api.decode_json(bytes), open: openReceipt, stopPlayback: player.pause,
+    validate: bytes => JSON.parse(state.api.decode_json(bytes)), onReceipt, open: openReceipt, stopPlayback: player.pause,
   });
   function sendCard(method) {
     if (!admitted || !fieldsValid) return;
@@ -6395,8 +6466,12 @@ async function main() {
     const file = cardFile(files);
     if (!file || !await confirmReplace()) return;
     try {
-      const bytes = await readFileBytes(file);
-      await openBytes(bytes, file.name, { meta: await readCompanion(files, file.name, bytes) });
+      if (isBundleName(file.name)) {
+        await openBundle(await readFileBytes(file, MAX_BUNDLE_BYTES), file.name);
+      } else {
+        const bytes = await readFileBytes(file);
+        await openBytes(bytes, file.name, { onReceipt, meta: await readCompanion(files, file.name, bytes) });
+      }
     }
     catch (err) { setStatus(String(err.message || err)); }
   }
@@ -6416,12 +6491,20 @@ async function main() {
     try {
       const b64 = await tauriHost.invoke("opened_file");
       if (b64 != null && !state.session) {
-        await openBytes(readBase64Bytes(b64), "opened.sbrd");
+        // UEsD is the first three bytes of a ZIP local file header in base64.
+        if (b64.startsWith("UEsD")) {
+          await openBundle(readBase64Bytes(b64, MAX_BUNDLE_BYTES), "opened.scribe-bundle");
+        } else {
+          await openBytes(readBase64Bytes(b64), "opened.sbrd", {onReceipt});
+        }
       }
     } catch (err) { setStatus(String(err.message || err)); }
   }
   $("save").addEventListener("click", () => saveLocalFile());
   $("share").addEventListener("click", () => shareCard());
+  $("share-bundle").addEventListener("click", () => shareBundle().catch(error => {
+    if (error?.name !== "AbortError") setStatus(String(error.message || error));
+  }));
   $("export").addEventListener("click", () => {
     const bytes = outgoingBytes();
     if (bytes) downloadBytes(drawingFilename(".sbrd"), bytes);

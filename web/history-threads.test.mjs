@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { groupThreads } from "./history-threads.mjs";
+import { groupThreads, matchingReceipts } from "./history-threads.mjs";
 
 test("follows a reply chain with parents later in the input", () => {
   const first = { id: "a", at: 1, toMe: false };
@@ -52,4 +52,33 @@ test("orders threads by latest time and preserves input order for item ties", ()
     { rootId: "a", items: [root, c, b], toMe: false, latestAt: 4 },
     { rootId: "d", items: [other], toMe: true, latestAt: 3 },
   ]);
+});
+
+test("To me filtering preserves tied arrivals and keeps the context of a marked reply", () => {
+  const entries = [
+    {id: "general", at: 8, toMe: false},
+    {id: "grid", at: 7, toMe: true},
+    {id: "reply", at: 7, reply: "parent", toMe: true},
+    {id: "parent", at: 3, toMe: false},
+    {id: "direct", at: 1, toMe: true},
+  ];
+  const all = groupThreads(entries);
+  assert.deepEqual(all.map(thread => thread.rootId), ["general", "grid", "parent", "direct"]);
+  const filtered = groupThreads(entries, {toMeOnly: true});
+  assert.deepEqual(filtered, all.slice(1));
+  assert.deepEqual(filtered[1].items, [entries[3], entries[2]]);
+  assert.deepEqual(groupThreads(entries), all);
+});
+
+test("the receive list filters thread membership without moving interleaved cards", () => {
+  const root = {toMe: false, refs: {digest: "abcd1234".padEnd(64, "0")}};
+  const other = {toMe: true, refs: null};
+  const general = {toMe: false, refs: null};
+  for (const length of [8, 10, 12, 16]) {
+    const reply = {toMe: true, refs: {digest: "1234abcd".padEnd(64, "0"),
+      reply: {target: root.refs.digest.slice(0, length)}}};
+    const arrivals = [general, reply, other, root];
+    assert.deepEqual(matchingReceipts(arrivals), [reply, other, root]);
+    assert.deepEqual(arrivals, [general, reply, other, root]);
+  }
 });

@@ -6,6 +6,8 @@ function normalize(data) {
   const profile = Object.fromEntries(fields.map(key => [
     key, typeof data?.[key] === "string" ? data[key].slice(0, key === "grid" ? 6 : 100) : "",
   ]));
+  if (typeof data?.state === "string") profile.state = data.state;
+  if (Array.isArray(data?.groups)) profile.groups = data.groups.filter(group => typeof group === "string");
   profile.send = ["audio", "qr", "file"].includes(data?.send) ? data.send : "audio";
   profile.replies = Object.fromEntries(replyKeys.flatMap(key => {
     const value = data?.replies?.[key];
@@ -140,13 +142,14 @@ export function bindStation(onSave, { firstRun, replyChoices } = {}) {
     const data = Object.fromEntries(fields.map(key => [key, form.elements[key].value.trim()]));
     let saved;
     try {
-      const replies = station().replies;
+      const current = station();
+      const replies = current.replies;
       for (const [key, select] of replySelects) {
         if (select.value === select.dataset.initialValue) continue;
         if (select.value) replies[key] = select.value;
         else delete replies[key];
       }
-      saved = saveStation({ ...data, send: form.elements.send.value, replies });
+      saved = saveStation({ ...current, ...data, send: form.elements.send.value, replies });
     } catch (error) { status.textContent = error.message; return; }
     dialog.close();
     onSave?.(saved);

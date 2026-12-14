@@ -207,13 +207,17 @@ fn require(ok: bool, reason: &'static str, error: &mut &'static str) -> Option<(
 }
 
 pub fn decode(data: &[u8]) -> Result<String, ReadError> {
+    decode_bounded(data, MAX_STRING)
+}
+
+pub(crate) fn decode_bounded(data: &[u8], max_len: usize) -> Result<String, ReadError> {
     let _scope = (!fuel::authoring()).then(fuel::Scope::enter);
     let mut error = ARITH_ERR;
-    decode_checked(data, &mut error).ok_or_else(|| ReadError(error.into()))
+    decode_checked(data, max_len, &mut error).ok_or_else(|| ReadError(error.into()))
 }
 
 #[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
-fn decode_checked(data: &[u8], error: &mut &'static str) -> Option<String> {
+fn decode_checked(data: &[u8], max_len: usize, error: &mut &'static str) -> Option<String> {
     require(fuel::charge(32), fuel::active_exhausted(), error)?;
     let mut bits = data.iter().copied().flat_map(|by| (0..8).rev().map(move |k| {
         by.checked_shr(k).map(|shifted| shifted & 1)
@@ -275,7 +279,7 @@ fn decode_checked(data: &[u8], error: &mut &'static str) -> Option<String> {
         if x == ALPHA.len() {
             return Some(out);
         }
-        require(out.len() < MAX_STRING && output(), OUTPUT_ERR, error)?;
+        require(out.len() < max_len && output(), OUTPUT_ERR, error)?;
         out.push(char::from(*ALPHA.get(x)?));
         a = b;
         b = x;

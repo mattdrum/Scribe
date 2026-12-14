@@ -29,6 +29,25 @@
     "alg": 1,
     "digest": "4818161732a3d5b002f84a795a2ff60279686ed437b730e2b90621ff5620da26"
    }
+  },
+  {
+   "path": "scribe/lib/cty.dat",
+   "size": 107562,
+   "hash": {
+    "alg": 1,
+    "digest": "c3765c1ea8dd53a3753af85f853d37e2d2d2465fdfff88de2b3cd28181009433"
+   },
+   "release": "CTY-3639",
+   "version": "VER20261130",
+   "date": "2026-11-30"
+  },
+  {
+   "path": "scribe/lib/cty-LICENSE.txt",
+   "size": 1319,
+   "hash": {
+    "alg": 1,
+    "digest": "49a6da6d79a6e5651ffbd8358f7bf9faeeb7b54eea14d11baa5e212a190f0352"
+   }
   }
  ],
  "objects": [

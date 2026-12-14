@@ -2,6 +2,7 @@ import catalog from "./picker-catalog.json" with { type: "json" };
 import { defaultMarkerSize, defaultsOf, groups, kindsOf, previewDoc, pushRecentLine, recentLines, sliderToWire, wireToSlider } from "./line-styles.mjs";
 import { previewDoc as texturePreviewDoc, textureGroups, recentTextures, pushRecentTexture } from "./texture-fills.mjs";
 import { specKey } from "./picker-store.mjs";
+import { cssOf, gradientAngle, gradientCss, gradientGeometry, parseHex } from "./document-colors.js";
 
 const lineKinds = new Map(catalog.lineKinds.map(kind => [kind.id, kind]));
 
@@ -206,6 +207,95 @@ export function mountLinePicker(chip, { api, getDoc, storage, getStyle, getWidth
   chip.addEventListener("click", open);
   refresh();
   return { refresh, close };
+}
+
+export function mountGradientPicker(host, { getStyle, getBounds, commitStyle }) {
+  const panel = Object.assign(document.createElement("div"), { id: "gradient-picker" });
+  const patterns = { Straight: "LINGRAD", Round: "RADGRAD", Sweep: "CONIC" };
+  panel.innerHTML = `<div class="gradient-pattern" role="group" aria-label="Pattern">
+      <span>Pattern</span>${Object.keys(patterns).map(label =>
+        `<button type="button" id="gradient-${label.toLowerCase()}">${label}</button>`).join("")}
+    </div>
+    <label for="gradient-angle" class="texture-slider">Angle
+      <input id="gradient-angle" type="range" min="0" max="360">
+      <output for="gradient-angle"></output>
+    </label>`;
+  host.replaceChildren(panel);
+  const angle = panel.querySelector("#gradient-angle");
+  let style;
+
+  function setGeometry(kind) {
+    Object.assign(style, { kind }, gradientGeometry(kind, Number(angle.value), getBounds()));
+  }
+  const buttons = [...panel.querySelectorAll("button")];
+  for (const button of buttons) {
+    button.onclick = () => {
+      const kind = patterns[button.textContent];
+      if (style.kind !== kind) setGeometry(kind);
+      commitStyle(style);
+      sync();
+    };
+  }
+  // Preview throughout a drag. Commit on release so each gesture is one undo step.
+  function edit(input, update) {
+    input.oninput = () => { update(); render(); };
+    input.onchange = () => { update(); commitStyle(style); sync(); };
+  }
+  edit(angle, () => setGeometry(style.kind));
+  const controls = ["Start", "End"].map((label, i) => {
+    const id = "gradient-" + label.toLowerCase();
+    const row = Object.assign(document.createElement("div"), { className: "gradient-stop" });
+    row.innerHTML = `<label for="${id}-color">${label}</label>
+      <span class="gradient-swatch"><input type="color" id="${id}-color" aria-label="${label} colour"></span>
+      <button type="button" id="${id}-none" aria-label="${label} None">None</button>
+      <input type="range" id="${id}-opacity" min="0" max="100" aria-label="${label} opacity" title="${label} opacity">
+      <output for="${id}-opacity"></output>`;
+    panel.append(row);
+    const color = row.querySelector('[type="color"]'), opacity = row.querySelector('[type="range"]');
+    const none = row.querySelector("button"), output = row.querySelector("output");
+    const stop = () => style.stops.at(i ? -1 : 0);
+    edit(color, () => {
+      const s = stop();
+      const { r, g, b } = parseHex(color.value);
+      Object.assign(s, { r, g, b, a: s.a || 255, none: false });
+    });
+    function setAlpha(alpha) {
+      const s = stop(), other = style.stops.at(i ? 0 : -1);
+      if (!alpha && other.none) Object.assign(other, { r: s.r, g: s.g, b: s.b });
+      Object.assign(s, { a: alpha, none: alpha === 0 });
+    }
+    edit(opacity, () => setAlpha(Math.round(Number(opacity.value) * 255 / 100)));
+    none.onclick = () => { setAlpha(stop().none ? 255 : 0); commitStyle(style); sync(); };
+    return () => {
+      const s = stop();
+      color.value = cssOf(s.r, s.g, s.b);
+      color.style.opacity = s.a / 255;
+      none.setAttribute("aria-pressed", String(!!s.none));
+      opacity.value = Math.round(s.a * 100 / 255);
+      output.value = opacity.value + "%";
+    };
+  });
+  const preview = Object.assign(document.createElement("div"), { id: "gradient-preview", title: "Preview" });
+  panel.append(preview);
+  function render() {
+    for (const button of buttons) button.setAttribute("aria-pressed", String(patterns[button.textContent] === style.kind));
+    angle.disabled = style.kind === "RADGRAD";
+    angle.nextElementSibling.value = angle.value + "°";
+    for (const update of controls) update();
+    preview.style.setProperty("--gradient", gradientCss(style, style.slots));
+  }
+  function sync() {
+    const next = getStyle();
+    // Small shapes quantize several slider degrees to the same wire coordinates.
+    if (next.kind !== "RADGRAD" && (next.kind !== style?.kind || gradientAngle(next) !== gradientAngle(style))) {
+      angle.value = Math.round(gradientAngle(next));
+    }
+    style = next;
+    render();
+  }
+  angle.value = 90;
+  sync();
+  return sync;
 }
 
 const texturePreviews = new Map();

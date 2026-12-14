@@ -532,6 +532,20 @@ body.app:not(.card-edit) #draw-panel > :not(summary, #tools, #tool-hint) { displ
 #fill-tabs button[aria-selected="true"] { background: var(--brand-tint); border-color: var(--amber); color: var(--amber); }
 #palette-panel .standard-swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
 #palette-pop .swatch { width: 1.55rem; height: 1.55rem; }
+#palette-pop:has(#gradient-picker) { width: min(21rem, calc(100vw - 1rem)); }
+#gradient-picker { --checker: repeating-conic-gradient(#fff 0 25%, #bbb 0 50%) 0 0 / 8px 8px; }
+.gradient-pattern, .gradient-stop { display: grid; align-items: center; gap: .35rem; margin: .35rem 0; }
+.gradient-pattern { grid-template-columns: 4rem repeat(3, 1fr); }
+.gradient-stop { grid-template-columns: 4rem 1.5rem auto minmax(0, 1fr) 3rem; }
+.gradient-stop label { margin: 0; }
+#gradient-picker button { padding: .2rem .35rem; font-size: .8rem; }
+#gradient-picker button[aria-pressed="true"] { background: var(--brand-tint); border-color: var(--amber); color: var(--amber); }
+.gradient-swatch { width: 1.5rem; height: 1.5rem; background: var(--checker); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.gradient-swatch:focus-within { outline: 2px solid var(--amber); }
+.gradient-swatch input { display: block; width: 100%; height: 100%; padding: 0; border: 0; cursor: pointer; }
+.gradient-swatch input::-webkit-color-swatch-wrapper { padding: 0; }
+.gradient-swatch input::-webkit-color-swatch { border: 0; }
+#gradient-preview { width: 100%; height: 36px; border: 1px solid var(--line); border-radius: 4px; background: var(--gradient), var(--checker); }
 
 .tool-options { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .9rem; padding: .35rem .7rem; background: var(--bg-2); border-bottom: 1px solid var(--line); font-family: ui-sans-serif, system-ui, sans-serif; font-size: .82rem; }
 .tool-options[hidden] { display: none; }

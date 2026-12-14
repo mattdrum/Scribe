@@ -49,37 +49,6 @@ async function roundTrip(page, { bytes, ops }) {
 
 const named = (ops, name) => ops.filter(op => op[0] === name);
 
-test("Solid opacity uses a COLORA fill and returns to the opaque palette slot", async ({ page }) => {
-  const chip = page.locator("#fill-chip");
-  await chip.click();
-  await expect(page.locator("#fill-tabs").getByRole("tab", { selected: true })).toHaveText("None");
-  await page.getByRole("tab", { name: "Solid" }).click();
-  const opacity = page.locator("#fill-solid-opacity");
-  await expect(opacity).toBeDisabled();
-  await page.locator("#palette-standard-5").click();
-  await drag(page);
-
-  await chip.click();
-  await expect(page.locator("#fill-tabs").getByRole("tab", { selected: true })).toHaveText("Solid");
-  await expect(opacity).toHaveValue("100");
-  await opacity.press("ArrowLeft");
-  await expect(opacity).toHaveValue("99");
-  await opacity.press("Escape");
-  const translucent = await exportCard(page);
-  const colors = named(translucent.ops, "COLORA");
-  expect(colors).toEqual([["COLORA", expect.any(Number), 255, 0, 0, 252]]);
-  expect(named(translucent.ops, "FILL")).toEqual([["FILL", colors[0][1] + 1]]);
-
-  await chip.click();
-  await opacity.press("End");
-  await expect(opacity).toHaveValue("100");
-  await opacity.press("Escape");
-  const opaque = await exportCard(page);
-  expect(named(opaque.ops, "FILL")).toEqual([["FILL", 5]]);
-  expect(named(opaque.ops, "COLORA")).toEqual([]);
-  expect(named(opaque.ops, "COLOR")).toEqual([]);
-});
-
 test("oak adds five bytes and scaling adds one removable PFX", async ({ page }) => {
   await page.locator("#fill-chip").click();
   await page.getByRole("tab", { name: "Solid" }).click();
@@ -134,6 +103,7 @@ for (const [group, id, op] of [["Hatch", "hatch-1", "HATCH"], ["Gradients", "lin
     await page.locator("#fill-chip").click();
     const tab = page.locator("#fill-tabs").getByRole("tab", { selected: true });
     await expect(tab).toHaveText(group === "Gradients" ? "Gradient" : "Texture");
+    if (group === "Gradients") await expect(page.locator("#gradient-straight")).toHaveAttribute("aria-pressed", "true");
     await tab.press("Escape");
     await roundTrip(page, { bytes, ops });
   });

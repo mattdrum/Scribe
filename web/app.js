@@ -2,7 +2,7 @@ import {animationPane, hiddenObject, highlightObject} from "./animation-pane.mjs
 import {arrowPath, circlePath} from "./shape-tools.mjs";
 import { lineStylePlan, lineStyleRow, lineStyleStart, specFromOps, writeObjectLineStyle } from "./line-styles.mjs";
 import { texturePlan, pfxFor, transformFromPfx, pickerSpec, pickerColour, writeGroupFill } from "./texture-fills.mjs";
-import { mountLinePicker, mountTexturePicker, textureImage } from "./style-pickers.mjs";
+import { mountGradientPicker, mountLinePicker, mountTexturePicker, textureImage } from "./style-pickers.mjs";
 import { installSnap } from "./editor-snap.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
@@ -31,7 +31,7 @@ import { families, familyOf, qsoCards } from "./qso-cards.js";
 import { bindMessageHeader, subjectDrawn } from "./message-header.mjs";
 import { bindStation, station } from "./station.mjs";
 import { OP_GROUPS, MORE_GROUPS, findEntry } from "./op-inserter.js";
-import { STANDARD_RGB, definedSlots, documentSolids, planPaints, resolvePaint, parseHex, cssOf } from "./document-colors.js";
+import { STANDARD_RGB, definedSlots, documentSolids, gradientGeometry, planPaints, resolvePaint, parseHex, cssOf } from "./document-colors.js";
 import { fitStroke, wrap as wrapStroke } from "./freehand/fit.mjs";
 import { mapDetail } from "./basemap.js";
 import { createPageNav } from "./pages.mjs";
@@ -4853,6 +4853,35 @@ function commitColourOps(ops, which, paint) {
   commitPaletteOps(ops);
   setColour(which, which === "stroke" ? paint || 1 : paint, true);
 }
+function gradientBounds() {
+  return (state.selected.length && boxes(state.doc).get(state.selected[0])) || pageSize(state.doc);
+}
+function gradientPickerStyle() {
+  const slots = definedSlots(state.doc);
+  const entry = slots.get(state.fill - 1);
+  const seed = entry?.a != null ? entry : parseHex("#1d4ed8");
+  const defaults = [{ ...seed, offset: 0, none: seed.a === 0 }, { ...parseHex("#ffffff"), offset: 255 }];
+  if (!["LINGRAD", "RADGRAD", "CONIC"].includes(entry?.kind)) {
+    return { kind: "LINGRAD", ...gradientGeometry("LINGRAD", 90, gradientBounds()), stops: defaults, slots };
+  }
+  // Keep intermediate stops from received gradients, including their original paint references.
+  const stops = entry.stops.map(([offset, ref], i) => {
+    if (i > 0 && i < entry.stops.length - 1) return [offset, ref];
+    const p = slots.get(ref - 1);
+    return { ...(p?.a != null ? p : parseHex("#888888")), offset, none: p?.kind === "COLORA" && p.a === 0 };
+  });
+  if (stops.length === 1) stops.push({ ...stops[0], offset: 255 });
+  return { ...entry, stops: stops.length ? stops : defaults, slots };
+}
+function commitGradient(style) {
+  const plan = planPaints(state.doc);
+  let paint;
+  try { paint = plan.gradient(style.kind, style, style.stops); }
+  catch (err) { setStatus(err.message); return; }
+  if (paint !== state.fill || state.mixedPaint?.fill || state.fillPfx || plan.ops().length) {
+    commitColourOps(plan.ops(), "fill", paint);
+  }
+}
 function resetCardTexture() {
   const defaults = state.savedDefaults ?? state;
   if (defaults.fill > 16 && pickerSpec(definedSlots(state.doc), defaults.fill)) {
@@ -4970,6 +4999,9 @@ function togglePalette(which) {
         pop.refreshPanel = showSolidPanel(panel, which, placePop, close);
         break;
       case "Gradient":
+        pop.refreshPanel = mountGradientPicker(panel, {
+          getStyle: gradientPickerStyle, getBounds: gradientBounds, commitStyle: commitGradient,
+        });
         break;
       case "Texture": {
         let storage;

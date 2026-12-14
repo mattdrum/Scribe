@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { wrapStyledPrimitive } from "./model.js";
 import vectors from "../spec/vectors/paints.json" with { type: "json" };
-import { definedSlots, nextFreeSlot, planPaints, resolvePaint } from "./document-colors.js";
+import { definedSlots, gradientAngle, gradientGeometry, nextFreeSlot, planPaints, resolvePaint } from "./document-colors.js";
 import { pickerColour, pickerSpec, transformFromPfx, writeGroupFill, pfxFor, previewDoc, pushRecentTexture, recentTextures, textureGroups, texturePlan } from "./texture-fills.mjs";
 
 const oak = { kind: "texture", preset: 1 };
@@ -71,14 +71,30 @@ test("paint matching respects full options, hatch angle and gradient stops", () 
   }
 });
 
-test("gradients with RGBA stops allocate their own slot", () => {
+test("Straight with End None fades to the start RGB and reuses both stop and gradient slots", () => {
   const plan = planPaints(null);
-  const geometry = { x1: 0, y1: 0, x2: 20, y2: 0 };
-  const stops = [{ offset: 0, r: 0, g: 0, b: 0 }, { offset: 255, r: 18, g: 52, b: 86 }];
-  assert.equal(plan.gradient("LINGRAD", geometry, stops), 50);
+  const geometry = gradientGeometry("LINGRAD", 90, { x: 6, y: 12, w: 20, h: 16 });
+  const stops = [{ offset: 0, r: 18, g: 52, b: 86, a: 128 }, { offset: 255, r: 255, g: 255, b: 255, none: true }];
   assert.equal(plan.gradient("LINGRAD", geometry, stops), 51);
-  assert.deepEqual(plan.ops()[0], ["COLOR", 48, 18, 52, 86]);
-  assert.deepEqual(plan.ops()[1].at(-1), [[0, 1], [255, 49]]);
+  assert.equal(plan.gradient("LINGRAD", geometry, stops), 51);
+  assert.deepEqual(plan.ops(), [
+    ["COLORA", 48, 18, 52, 86, 128], ["COLORA", 49, 18, 52, 86, 0],
+    ["LINGRAD", 50, 6, 20, 26, 20, [[0, 49], [255, 50]]],
+  ]);
+  const next = planPaints(docWith(plan.ops()));
+  assert.equal(next.gradient("LINGRAD", geometry, stops), 51);
+  assert.deepEqual(next.ops(), []);
+});
+
+test("Sweep uses the clockwise wire angle and Start None uses the end colour", () => {
+  const geometry = gradientGeometry("CONIC", 180, { x: 8, y: 4, w: 24, h: 16 });
+  const stops = [{ offset: 0, r: 0, g: 0, b: 0, none: true }, { offset: 255, r: 255, g: 0, b: 0 }];
+  const plan = planPaints(null);
+  assert.equal(plan.gradient("CONIC", geometry, stops), 50);
+  assert.deepEqual(plan.ops(), [
+    ["COLORA", 48, 255, 0, 0, 0], ["CONIC", 49, 20, 12, 256, [[0, 49], [255, 5]]],
+  ]);
+  assert.equal(gradientAngle(definedSlots(docWith(plan.ops())).get(49)), 180);
 });
 
 test("recent textures cap at 12 and distinguish transforms while deduplicating defaults", () => {

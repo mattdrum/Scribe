@@ -91,15 +91,43 @@ export function matchSolid(slots, r, g, b, a) {
   return found;
 }
 
+export function gradientAngle(entry) {
+  if (entry.kind === "CONIC") return (90 + (entry.start & 1023) * 360 / 1024) % 360;
+  if (entry.kind === "RADGRAD") return 90;
+  return (Math.atan2(entry.x2 - entry.x1, entry.y1 - entry.y2) * 180 / Math.PI + 360) % 360;
+}
+
+export function gradientGeometry(kind, angle, { x = 0, y = 0, w, h }) {
+  const mx = x + w / 2, my = y + h / 2;
+  const cx = Math.round(mx), cy = Math.round(my);
+  if (kind === "RADGRAD") return { cx, cy, r: Math.max(4, Math.round(Math.min(w, h) / 2)) };
+  if (kind === "CONIC") return { cx, cy, start: Math.round((angle - 90) * 1024 / 360) & 1023 };
+  const radians = (angle - 90) * Math.PI / 180;
+  const dx = Math.cos(radians), dy = Math.sin(radians);
+  const half = (Math.abs(dx) * w + Math.abs(dy) * h) / 2;
+  return { x1: Math.round(mx - half * dx), y1: Math.round(my - half * dy),
+    x2: Math.round(mx + half * dx), y2: Math.round(my + half * dy) };
+}
+
+// Picker stops carry RGBA. Texture presets can pass wire [offset, paint] pairs.
+function gradientStops(stops) {
+  return stops.map((s, i) => {
+    if (!s.none) return s;
+    const other = i === 0 ? stops.at(-1) : stops[0];
+    const { r, g, b } = other.none ? stops[0] : other;
+    return { ...s, r, g, b, a: 0 };
+  });
+}
+
 export function gradientCss(entry, slots) {
-  const stops = (entry.stops || []).map(([off, paint]) => {
-    const p = slots.get(paint - 1);
-    return `${p?.css || "#888"} ${Math.round((off / 255) * 100)}%`;
+  const stops = gradientStops(entry.stops || []).map(s => {
+    const [offset, css] = Array.isArray(s) ? [s[0], slots.get(s[1] - 1)?.css || "#888"]
+      : [s.offset, cssOf(s.r, s.g, s.b, s.a)];
+    return `${css} ${offset * 100 / 255}%`;
   }).join(", ");
   if (entry.kind === "RADGRAD") return `radial-gradient(circle, ${stops})`;
-  if (entry.kind === "CONIC") return `conic-gradient(from ${90 + entry.start * 360 / 1024}deg, ${stops})`;
-  const ang = Math.atan2(entry.x2 - entry.x1, -(entry.y2 - entry.y1)) * (180 / Math.PI);
-  return `linear-gradient(${ang}deg, ${stops})`;
+  if (entry.kind === "CONIC") return `conic-gradient(from ${gradientAngle(entry)}deg, ${stops})`;
+  return `linear-gradient(${gradientAngle(entry)}deg, ${stops})`;
 }
 
 export function documentSolids(doc, slots = definedSlots(doc)) {
@@ -111,10 +139,6 @@ export function documentSolids(doc, slots = definedSlots(doc)) {
     if (!prev || slot < prev.slot) byRgba.set(key, p);
   }
   return [...byRgba.values()].sort((a, b) => a.slot - b.slot);
-}
-
-export function documentGradients(doc) {
-  return [...definedSlots(doc).values()].filter(p => p.kind === "LINGRAD" || p.kind === "RADGRAD").sort((a, b) => a.slot - b.slot);
 }
 
 export function resolvePaint(doc, n, slots) {
@@ -144,23 +168,22 @@ export function planPaints(doc) {
   const definitions = new Map();
   const slots = collectSlots(doc, definitions);
   const used = new Set(slots.keys());
+  const reusable = new Map([...slots].filter(([slot, p]) => p.kind === "standard" || definitions.has(slot)));
   const ops = [];
   const solid = (r, g, b, a = 255) => {
-    const hit = matchSolid(slots, r, g, b, a);
+    const hit = matchSolid(reusable, r, g, b, a);
     if (hit != null) return hit + 1;
     const slot = nextExtra(used);
     used.add(slot);
     const op = a < 255 ? ["COLORA", slot, r, g, b, a] : ["COLOR", slot, r, g, b];
     ops.push(op);
-    slots.set(slot, { kind: op[0], slot, r, g, b, a, css: cssOf(r, g, b, a) });
+    reusable.set(slot, { kind: op[0], slot, r, g, b, a });
     return slot + 1;
   };
-  const define = (definition, reuse = true) => {
-    if (reuse) {
-      const key = specKey(definition);
-      for (const [slot, existing] of definitions) {
-        if (existing[0] === definition[0] && specKey(existing) === key) return slot + 1;
-      }
+  const define = definition => {
+    const key = specKey(definition);
+    for (const [slot, existing] of definitions) {
+      if (existing[0] === definition[0] && specKey(existing) === key) return slot + 1;
     }
     const slot = nextExtra(used);
     used.add(slot);
@@ -168,17 +191,16 @@ export function planPaints(doc) {
     ops.push([definition[0], slot, ...definition.slice(1)]);
     return slot + 1;
   };
-  // RGBA stops allocate a fresh gradient.
-  // The texture picker can supply [offset, paint reference] stops directly.
-  const paintStops = stops => stops.map(s => Array.isArray(s) ? s : [s.offset, solid(s.r, s.g, s.b, s.a ?? 255)]);
+  const paintStops = stops => gradientStops(stops).map(s => Array.isArray(s) ? s : [s.offset, solid(s.r, s.g, s.b, s.a)]);
   const gradient = (kind, geometry, stops) => {
     const painted = paintStops(stops);
+    if (kind === "CONIC") return define([kind, geometry.cx, geometry.cy, geometry.start ?? 0, painted]);
     const fields = kind === "RADGRAD"
       ? ["RADGRAD", geometry.cx, geometry.cy, geometry.r, painted]
       : ["LINGRAD", geometry.x1, geometry.y1, geometry.x2, geometry.y2, painted];
-    return define(fields, stops.length > 0 && stops.every(Array.isArray));
+    return define(fields);
   };
-  const conic = ({ cx, cy, start = 0 }, stops) => define(["CONIC", cx, cy, start, paintStops(stops)]);
+  const conic = (geometry, stops) => gradient("CONIC", geometry, stops);
   const texture = (preset, opts = {}) => define(["TEXTURE", preset, opts]);
   const hatch = (style, spacing, width, fg, bg, angle = 0) =>
     define(["HATCH", style, spacing, width, fg, bg, ...([7, 8].includes(style) ? [angle] : [])]);

@@ -125,7 +125,8 @@ def test_row_budget_spans_header_chunks_and_nested_ops():
     doc.append(F.Chunk("D", ops=[("SSTYLE", 1, {}), ("LSTYLE", 16382), ("END",)]))
     received = F.decode(F.encode(doc), policy="reject")
     assert received.warnings == (lstyle.ROW_LIMIT_NOTE,)
-    assert received.canvas["ops"] == first
+    assert received.canvas["ops"][:-1] == first
+    assert received.canvas["ops"][-1][:3] == ("REQLIB", 17, 1)
     assert received[0].ops == doc[0].ops
     assert received[1].ops == doc[1].ops[1:]
     assert F.decode(F.encode(doc, trim=True)).warnings == received.warnings
@@ -144,7 +145,7 @@ def test_limit_boundaries():
 def test_fallback_resolution_and_rendering():
     path = [("MOVE", (2, 8)), ("LINE", (62, 8))]
     ink = [("STROKE", 5), ("WIDTH", 6)]
-    for kind in (13, 150, 200, 16320):
+    for kind in (200, 16320):  # recipe-library fallbacks are covered in test_recipes
         assert pixels(card([], [*ink, ("LSTYLE", kind), *path])) == pixels(card([], ink + path))
     assert lstyle.resolve(200, {}) == (True, ())
     assert lstyle.resolve(16320, {}) == (True, ())

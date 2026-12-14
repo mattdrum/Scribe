@@ -10,7 +10,7 @@ from . import format as F, hdr02
 from .format import DEFAULT_STATE, STD_PALETTE
 from .geom import PathState
 from . import linegeom, lstyle_colour, lstyle_kinds_a, lstyle_kinds_b, lstyle_markers
-from . import hershey, lstyle, notice, outline, paintfx, raster, textlayout, textures
+from . import hershey, lstyle, notice, outline, paintfx, raster, recipes, textlayout, textures
 from .r3d import Scene
 
 _KIND_GEOMETRY = {kind: family.geometry for family in (lstyle_kinds_a, lstyle_kinds_b)
@@ -1065,6 +1065,10 @@ class Interpreter:
         row = st.get("marker_row")
         ends = lstyle_markers.ends(*row, st["width"]/2) if row and open_ and sp else ()
         legacy = sp and open_ and not row and any(st["markers"][:2])
+        if sp and style and style[0] in recipes.RECIPE_KINDS:
+            if self.recipe_shape(st, segs, dsegs, fp, sp, evenodd, kind, *style, ends, legacy):
+                return
+            style = None
         if sp and style and self.styled_shape(st, segs, dsegs, fp, sp, evenodd, kind, *style,
                                               ends=ends, legacy=legacy):
             return
@@ -1128,6 +1132,53 @@ class Interpreter:
             self.be.draw(tf_segs(m, strokes), None, sp, width*mscale(m),
                          dict(st, precise_path=True), False)
         self.paint_markers(st, paths, sp)
+        return True
+
+    def recipe_shape(self, st, segs, dsegs, fp, sp, evenodd, shape, kind, fields, ends, legacy):
+        from .libs import mismatch_notice
+        m, width = st["m"], st["width"]/2
+        zoom = self.line_zoom(m)
+        ink = dict(st, dash=(), styled_path=True, min_stroke_width=0.)
+        paths, markers, frames = [], [], []
+        budget = replace(self.budget.line_budget)
+        moving = self.t and (fields.get("motion") or st.get("line_track") is not None)
+        key = (kind, id(fields) if fields else 0)
+        try:
+            rec = recipes.library().get(kind)
+            if not isinstance(rec, dict) or rec.get("kind") != kind or rec.get("v") != 1:
+                raise recipes.InvalidRecipe("entry missing or unsupported")
+            if moving and key not in self.budget.moving_styles:
+                budget.add_animation(styles=1)
+            for spine in lstyle_kinds_a.outline(segs, shape, zoom):
+                insets = (0., 0.)
+                if spine.length and not spine.closed:
+                    if any(ends):
+                        markers.extend(self.marker_paths(spine, ends, width, zoom))
+                        insets = tuple(end.inset if end else 0 for end in ends)
+                    if legacy:
+                        frames.append(lstyle_markers.frames(spine))
+                paths.extend(recipes.draw_recipe(
+                    spine, rec, fields, width, zoom, matrix=m, seconds=self.t, track=st.get("line_track"),
+                    line=sp[1] if sp[0] == "solid" else (*self.color_of(st["stroke"])[:3], st["alpha"]),
+                    authored=st.get("stroke_authored", False) or st["stroke"] != DEFAULT_STATE["stroke"],
+                    palette=self.line_palette, budget=budget, charge=self.spend, insets=insets))
+        except (recipes.InvalidRecipe, lstyle.StyleLimit) as exc:
+            msg = (mismatch_notice(17, 1, extra=f"Recipe {kind} unavailable. Using plain stroke.")
+                   if isinstance(exc, recipes.InvalidRecipe) else str(exc))
+            if msg not in self.warnings:
+                self.warnings.append(msg)
+            return False
+        self.budget.line_budget = budget
+        if moving:
+            self.budget.moving_styles.add(key)
+        if fp:
+            self.be.draw(dsegs, fp, None, 0, ink, evenodd)
+        for path, fill, stroke, w, cap in paths:
+            if self.draw_work(ink, len(path)):
+                self.be.draw(path, fill, stroke, w, dict(ink, capjoin=cap), False)
+        self.paint_markers(st, markers, sp)
+        for frame in frames:
+            self.markers(st, frame, sp)
         return True
 
     def styled_shape(self, st, segs, dsegs, fp, sp, evenodd, shape, kind, fields, *, ends=(), legacy=False):
@@ -1492,7 +1543,7 @@ class Interpreter:
                         if "markers" in fields_used and not ({"unknown_mask", "unknown_pmask"} & fields_used.keys()):
                             st["marker_row"] = (selected, fields_used)
                         st.pop("line_style", None)
-                        if a[0] and not plain and selected in _KIND_GEOMETRY:
+                        if a[0] and not plain and (selected in _KIND_GEOMETRY or selected in recipes.RECIPE_KINDS):
                             st["line_style"] = (selected, fields_used)
                         st["dash"] = st.pop("dash_before_style", st["dash"])
                         if a[0]:
@@ -2605,8 +2656,9 @@ class CairoBackend:
             pat = cairo.LinearGradient(*p[1], *p[2])
             stops = p[3]
         else:
-            pat = cairo.RadialGradient(*p[1], 0, *p[1], max(p[2], 0.01))
-            stops = p[3]
+            focus = p[3] if p[0] == "focal" else p[1]
+            pat = cairo.RadialGradient(*focus, 0, *p[1], max(p[2], 0.01))
+            stops = p[-1]
         for o, (r, g, b, a) in stops:
             pat.add_color_stop_rgba(o, r / 255, g / 255, b / 255, a / 255)
         return pat

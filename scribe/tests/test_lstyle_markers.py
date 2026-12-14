@@ -54,7 +54,9 @@ def test_catalogue_coverage():
 
 
 @pytest.mark.parametrize("case", VECTORS["catalogue"] + VECTORS["cases"], ids=lambda c: c["name"])
-def test_marker_vector(case):
+def test_marker_vector(case, missing_recipe_art):
+    if case["fields"].get("kind") == 128:
+        missing_recipe_art(128)
     doc = F.decode(bytes.fromhex(case["card_hex"]), policy="reject")
     assert not doc.warnings
     assert doc.canvas["ops"] == [("SSTYLE", 1, case["fields"])]
@@ -194,7 +196,8 @@ def test_row_marker_replaces_map_arrow_shortcut():
     assert rgba(shortcut) != rgba(plain)
 
 
-def test_mixed_recipe_fallback_preserves_closed_dash_direction():
+def test_mixed_recipe_fallback_preserves_closed_dash_direction(missing_recipe_art):
+    missing_recipe_art(128)
     ring = [("MOVE", (8, 8)), ("P_LINE", (10, 45)), ("P_LINE", (43, 24)), ("P_CLOSE",)]
     tail = [("P_MOVE", (70, 32)), ("P_LINE", (110, 32)), ("P_END", 2)]
     doc = card(128, record(1, 8), ring + tail)
@@ -211,8 +214,8 @@ def test_svg_preserves_transformed_open_and_filled_paths():
     marks = record(13, 1, 3, start_size=11, end_size=18)
     doc = card(128, marks, [("SCALE", 128, 192), *CURVE])
     root = etree.fromstring(svgio.to_svg(doc).encode())
-    body, diamond, arrow = root.xpath("//*[local-name()='path']")
-    assert "C" in body.get("d")
+    *body, diamond, arrow = root.xpath("//*[local-name()='path']")
+    assert any("C" in path.get("d") for path in body)
     assert diamond.get("fill") == "none" and arrow.get("fill") != "none"
     assert diamond.get("stroke-dasharray") is None
     diamond_path, arrow_path = map(svgio.parse_path, (diamond.get("d"), arrow.get("d")))

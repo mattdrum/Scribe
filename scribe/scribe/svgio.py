@@ -174,7 +174,8 @@ class SvgBackend:
                                  f'x1="{fmt(x1)}" y1="{fmt(y1)}" x2="{fmt(x2)}" y2="{fmt(y2)}">{stops}</linearGradient>')
             else:
                 (cx, cy), r = p[1], p[2]
-                self.defs.append(f'<radialGradient id="{gid}" {transform}gradientUnits="userSpaceOnUse" '
+                focus = f'fx="{fmt(p[3][0])}" fy="{fmt(p[3][1])}" ' if p[0] == "focal" else ""
+                self.defs.append(f'<radialGradient id="{gid}" {focus}{transform}gradientUnits="userSpaceOnUse" '
                                  f'cx="{fmt(cx)}" cy="{fmt(cy)}" r="{fmt(r)}">{stops}</radialGradient>')
         return f'{prop}="url(#{self.grads[key]})"'
 

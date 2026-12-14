@@ -78,7 +78,7 @@ def stroke_sections(chain, widths, extra, capjoin, zoom):
         for i, p in enumerate(source):
             if i:
                 walked += lengths[i-1]
-            if not points or p != points[-1]:
+            if not points or g.length(g.sub(p, points[-1])) > 1e-9:
                 points.append(p)
                 w = w0 + (w1-w0)*(walked/length) if length else w0
                 radii.append((w+extra)/2)

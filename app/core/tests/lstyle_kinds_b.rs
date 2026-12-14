@@ -92,3 +92,21 @@ fn torn_backing_follows_the_curve_normal() {
         );
     }
 }
+
+#[test]
+fn section_endpoints_that_differ_by_roundoff_are_merged() {
+    use scribe_core::lstyle::kinds_a::{stroke_sections, Piece};
+    let piece = |a: f64, b: f64, continues| Piece {
+        points: vec![Pt(a, 0.), Pt(b, 0.)],
+        start: a,
+        end: b,
+        width: 8.,
+        continues,
+        opacity: 1.,
+        ..Piece::default()
+    };
+    let chain = [piece(0., 50., false), piece(50. - 1e-13, 100., true)];
+    let polygons = stroke_sections(&chain, &[(8., 8.), (8., 8.)], 0., 0, 1.).unwrap();
+    let least = polygons.iter().flatten().map(|p| p.1.abs()).fold(f64::MAX, f64::min);
+    assert!(least > 3.99, "centreline collapse: {least}");
+}

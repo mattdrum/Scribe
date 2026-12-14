@@ -163,3 +163,12 @@ def test_alternating_units_close_in_pairs(kind):
     units = [p for p in pieces if p.start == p.end]
     assert len(units) == 8
     assert all((a.index-b.index) % 2 for a, b in zip(units, units[1:] + units[:1]))
+
+
+def test_section_endpoints_that_differ_by_roundoff_are_merged():
+    from scribe import lstyle_kinds_a as ka
+    chain = [ka.Piece([(0.0, 0.0), (50.0, 0.0)], 0, 50, 8, continues=False),
+             ka.Piece([(50.0 - 1e-13, 0.0), (100.0, 0.0)], 50, 100, 8, continues=True)]
+    polygons = ka.stroke_sections(chain, [(8, 8), (8, 8)], 0, 0, 1)
+    ys = [abs(p[1]) for poly in polygons for p in poly]
+    assert ys and min(ys) > 3.99

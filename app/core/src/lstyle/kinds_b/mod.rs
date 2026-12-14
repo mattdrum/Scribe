@@ -4,30 +4,23 @@ use super::{
     geom::*,
     kinds_a::{section, Drawing, Ink, INK},
 };
-use crate::casts::{f64_i64, f64_u8, f64_usize};
+use crate::casts::{f64_i64, f64_usize};
 mod carriers;
+mod colour;
+pub use colour::Material;
+use colour::{ramp, Swatch};
 mod noise;
 mod roads;
+mod weather;
 mod wires;
+const WATER: Swatch = Swatch(0x2a6fd6, "water.base");
 
 pub fn supported(kind: u64) -> bool {
-    matches!(kind, 30 | 32 | 90 | 92 | 96 | 98 | 99 | 113..=125 | 159..=167)
+    matches!(kind, 12 | 14..=16 | 20..=38 | 90..=100 | 102..=103 | 106..=108 | 110..=125 | 151 | 159..=167)
 }
 
 pub fn size_width(kind: u64) -> bool {
     matches!(kind, 114..=125 | 159..=167)
-}
-
-#[derive(Clone, Copy)]
-pub enum Material {
-    Rgb(u32),
-    Accent(u32),
-}
-
-impl From<u32> for Material {
-    fn from(rgb: u32) -> Self {
-        Self::Rgb(rgb)
-    }
 }
 
 pub(super) fn legacy_material(kind: u64) -> Option<Material> {
@@ -40,40 +33,18 @@ pub(super) fn legacy_material(kind: u64) -> Option<Material> {
     }))
 }
 
-impl Material {
-    pub(crate) fn paint(self, kind: u64, toggle: bool, [r, g, b, a]: [u8; 4]) -> [u8; 4] {
-        let mono = matches!(kind, 30 | 32 | 70 | 75 | 77 | 78 | 114..=125) ^ toggle;
-        let rgb = match self {
-            Self::Accent(_) if !mono => return [r, g, b, a],
-            Self::Accent(c) | Self::Rgb(c) => c,
-        };
-        let [_, sr, sg, sb] = rgb.to_be_bytes();
-        if !mono {
-            return [sr, sg, sb, a];
-        }
-        let luminance =
-            |r, g, b| 0.2126 * f64::from(r) + 0.7152 * f64::from(g) + 0.0722 * f64::from(b);
-        let y = luminance(sr, sg, sb);
-        let base = luminance(r, g, b);
-        let channel = |c| {
-            let c = f64::from(c);
-            let value = if y == base {
-                c
-            } else if y < base {
-                c * (y / base)
-            } else {
-                c + (255. - c) * ((y - base) / (255. - base))
-            };
-            f64_u8(value.round_ties_even())
-        };
-        [channel(r), channel(g), channel(b), a]
-    }
-}
-
 fn layer(width: f64, colour: impl Into<Material>) -> Ink {
     Ink {
         width: Some(width),
         material: Some(colour.into()),
+        ..INK
+    }
+}
+
+fn material(rgb: impl Into<Material>, weight: f64) -> Ink {
+    Ink {
+        material: Some(rgb.into()),
+        weight,
         ..INK
     }
 }
@@ -84,9 +55,39 @@ impl Drawing<'_> {
             113 => self.torn(),
             114..=125 | 159 => self.road(),
             160..=167 => self.wire(),
-            _ => self.marker_carrier(),
+            90..=92 | 95 | 96 | 98 | 99 => self.map_dashes(),
+            32..=38 => self.weather(),
+            14 | 102 | 106 | 107 => self.decorative(),
+            93 | 103 => self.map_wave(),
+            108 | 110..=112 => self.hand_drawn(),
+            151 => self.lightning(),
+            _ => self.map_marks(),
         }
     }
+    fn side(&self, salt: u8) -> f64 {
+        f64::from(*self.sp.side_signs(salt, 0).first().expect("one side"))
+    }
+
+    fn alternating_units(&mut self, size: f64) -> StyleResult<Vec<(i64, f64)>> {
+        if !self.sp.closed() || self.nofit || self.pp == 0. {
+            return self.units(size);
+        }
+        let pitch = fitted_period(self.sp.length(), 2. * self.pp, true, false) / 2.;
+        placements(
+            &self.sp,
+            pitch,
+            PlacementOptions {
+                phase: self.phase,
+                mv: self.mv,
+                size,
+                nofit: false,
+                snap: true,
+                centered: None,
+            },
+            Some(self.budget),
+        )
+    }
+
     fn line(&mut self, off: f64, ink: Ink) -> StyleResult<()> {
         self.rail(off, 0., self.sp.length(), ink)?;
         Ok(())
@@ -119,7 +120,7 @@ impl Drawing<'_> {
         points: &[(f64, f64)],
         size: f64,
         width: f64,
-        colour: u32,
+        colour: impl Into<Material>,
     ) -> StyleResult<()> {
         self.glyph(
             s,

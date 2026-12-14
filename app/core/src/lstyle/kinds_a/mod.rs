@@ -15,7 +15,7 @@ pub fn supported(kind: u64) -> bool {
     matches!(kind, 0..=11 | 17..=19 | 39..=89)
 }
 pub(crate) fn is_wave(kind: u64) -> bool {
-    matches!(kind,7..=9|40|46..=48|50..=58|79..=89)
+    matches!(kind,7..=9|40|46..=48|50..=58|79..=89|93|103)
 }
 
 #[derive(Default, Clone)]
@@ -126,7 +126,7 @@ pub(super) struct Drawing<'a> {
     pub(super) mv: f64,
     breaks: Vec<f64>,
     profile: Vec<(u8, f64)>,
-    pieces: Vec<Piece>,
+    pub(super) pieces: Vec<Piece>,
     count: usize,
     pub(super) budget: &'a mut PictureBudget,
 }
@@ -319,7 +319,7 @@ pub fn geometry(
     let phase = wire["PH"].as_f64().unwrap_or(0.) / 256.;
     let cycles = wire["CY"].as_f64().unwrap_or(0.);
     let mut nofit = flags & 2 != 0;
-    if (is_wave(kind) || kind == 113) && cycles != 0. {
+    if (is_wave(kind) || matches!(kind, 110 | 112 | 113)) && cycles != 0. {
         pp = len / cycles;
     }
     if kind == 57 && pp != 0. && (cycles != 0. || sp.closed() && !nofit) {
@@ -342,7 +342,7 @@ pub fn geometry(
         frame_time(opts.seconds),
         opts.seconds != 0.,
         fitted_period(len, pp, sp.closed(), nofit),
-        is_wave(kind) || kind == 113,
+        is_wave(kind) || matches!(kind, 110 | 112 | 113),
         u32::try_from(fields["ac"].as_u64().unwrap_or(0)).unwrap_or_default(),
         opts.track,
     )?

@@ -180,3 +180,230 @@ impl Drawing<'_> {
         )
     }
 }
+
+impl Drawing<'_> {
+    fn variable_rail(
+        &mut self,
+        wavelength: f64,
+        subdivisions: u32,
+        ink: Ink,
+        sample: impl Fn(i64, f64, i64) -> f64,
+    ) -> StyleResult<()> {
+        let len = self.sp.length();
+        let closed = self.sp.closed();
+        let period = fitted_period(len, wavelength, closed, self.nofit);
+        if period == 0. {
+            return self.line(0., ink);
+        }
+        waveform_samples(len / period, 0)?;
+        let knots = if closed && !self.nofit {
+            f64_i64((len / period).round_ties_even()).max(1)
+        } else {
+            0
+        };
+        let (phase, mv) = (self.phase, self.mv);
+        let mut cuts = Vec::new();
+        for (_, origin, lo, hi) in cycle_spans(len, period, phase, mv)? {
+            cuts.extend(
+                (0..subdivisions)
+                    .map(|i| origin + period * (f64::from(i) / f64::from(subdivisions)))
+                    .filter(|s| (lo..hi).contains(s)),
+            );
+        }
+        let distance = |s: f64| {
+            let t = (s - mv) / period + phase;
+            let j = f64_i64(t.floor());
+            sample(
+                j.checked_rem_euclid(knots).unwrap_or(j),
+                t - t.floor(),
+                knots,
+            )
+        };
+        let rail = offset_curve(&self.sp, Offset::Profile(&distance), self.opts.zoom, &cuts)?;
+        self.emit(rail.points, 0., len, Ink { closed, ..ink })
+    }
+
+    pub(super) fn map_wave(&mut self) -> StyleResult<()> {
+        let (size, pp) = (self.ps, self.pp);
+        let (separations, ink) = if self.kind == 93 {
+            ([0.].as_slice(), material(WATER, 1.))
+        } else {
+            ([-1.3, 1.3].as_slice(), INK)
+        };
+        for &separation in separations {
+            let before = self.pieces.len();
+            self.variable_rail(pp, 4, ink, |_, u, _| size * (sin_turn(u) + separation))?;
+            if self.sp.closed() || pp == 0. || self.pieces.len() == before {
+                continue;
+            }
+            let frame = |&c @ [p, q, r, z]: &Cubic, t: f64, s: f64| {
+                let u = (s - self.mv) / pp + self.phase;
+                let i = (u * 1024.).floor();
+                let slope = (sin_turn((i + 1.) / 1024.) - sin_turn(i / 1024.)) * 1024.;
+                let d = size * (sin_turn(u) + separation);
+                let axis = tangent(c, t);
+                let normal = right(axis);
+                let speed = length(derivative(c, t));
+                let (a, b, e) = (sub(q, p), sub(r, q), sub(z, r));
+                let acc = mul(lerp(sub(b, a), sub(e, b), t), 6.);
+                let curvature = if speed > 0. {
+                    cross(axis, acc) / (speed * speed)
+                } else {
+                    0.
+                };
+                unit(add(
+                    add(axis, mul(mul(axis, -curvature), d)),
+                    mul(normal, size * slope / pp),
+                ))
+            };
+            let curves = self.sp.cubics();
+            let first = curves.first().map(|c| frame(c, 0., 0.));
+            let last = curves.last().map(|c| frame(c, 1., self.sp.length()));
+            if let Some(piece) = self.pieces.last_mut() {
+                piece.start_tangent = first;
+                piece.end_tangent = last;
+            }
+        }
+        Ok(())
+    }
+
+    fn rough_stroke(
+        &mut self,
+        seed: u32,
+        period: f64,
+        amplitude: f64,
+        offset: f64,
+        ink: Ink,
+    ) -> StyleResult<()> {
+        if period > 0. {
+            check_knots(self.sp.length(), period)?;
+        }
+        let kind = u32::try_from(self.kind).expect("built-in kind");
+        self.variable_rail(period, 2, ink, |k, u, knots| {
+            let a = level(seed, kind, k, knots);
+            let b = level(seed, kind, k.wrapping_add(1), knots);
+            offset + amplitude * (a + (b - a) * u * u * (3. - 2. * u))
+        })
+    }
+
+    pub(super) fn hand_drawn(&mut self) -> StyleResult<()> {
+        let (size, seed, width) = (self.ps, self.seed(), self.param("WD"));
+        match self.kind {
+            108 => {
+                self.line(0., material(wires::STEEL[0], 1.))?;
+                self.line(0., material(wires::STEEL[3], 0.4))?;
+                if size > 0. {
+                    for (index, s) in self.alternating_units(size)? {
+                        let side = if index % 2 == 0 { -1. } else { 1. };
+                        self.glyph(
+                            s,
+                            &[(-0.35, -0.1 * side), (0.35, 0.9 * side)],
+                            size,
+                            Ink {
+                                index,
+                                ..material(wires::STEEL[1], 1.)
+                            },
+                        )?;
+                    }
+                }
+            }
+            110 => {
+                for (delta, rgb, weight, opacity) in [
+                    (0, 0x2b2f3a, 0.85, 0.9),
+                    (7, 0x4a4f5c, 0.5, 0.5),
+                    (14, 0x6b7080, 0.35, 0.35),
+                ] {
+                    self.rough_stroke(
+                        seed.wrapping_add(delta),
+                        self.pp,
+                        size,
+                        0.,
+                        Ink {
+                            opacity,
+                            ..material(rgb, weight)
+                        },
+                    )?;
+                }
+            }
+            kind if width == 0. => {
+                self.line(
+                    0.,
+                    material(if kind == 111 { 0x1b1f2a } else { 0x7f8794 }, 1.),
+                )?;
+            }
+            111 => {
+                for (seed, offset, weight, rgb, opacity) in [
+                    (5, -0.24, 0.42, 0x1b1f2a, 0.75),
+                    (12, 0., 0.8, 0x1b1f2a, 0.95),
+                    (19, 0.24, 0.34, 0x4a4f5c, 0.65),
+                ] {
+                    self.rough_stroke(
+                        seed,
+                        17.,
+                        width * 0.12,
+                        width * offset,
+                        Ink {
+                            opacity,
+                            ..material(rgb, weight * width / 3.6)
+                        },
+                    )?;
+                }
+            }
+            _ => {
+                for (delta, offset) in [(0, -1.), (1, 0.), (2, 1.)] {
+                    self.rough_stroke(
+                        seed.wrapping_add(delta),
+                        self.pp,
+                        size,
+                        offset * width * 0.28,
+                        Ink {
+                            opacity: 0.55,
+                            ..material(0x7f8794, width * 0.55 / 2.2)
+                        },
+                    )?;
+                }
+                if self.pp > 0. {
+                    self.chalk_grain(width)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn chalk_grain(&mut self, width: f64) -> StyleResult<()> {
+        let (len, closed) = (self.sp.length(), self.sp.closed());
+        let period = fitted_period(len, self.pp, closed, self.nofit);
+        let knots = if closed && !self.nofit {
+            f64_i64((len / period).round_ties_even()).max(1)
+        } else {
+            0
+        };
+        for (k, origin, lo, hi) in cycle_spans(len, period, self.phase, self.mv)? {
+            let mut rng = unit_stream(self.seed(), 112, k.checked_rem_euclid(knots).unwrap_or(k));
+            let mut sample = || f64::from(rng.next().expect("infinite stream")) / 4294967296.;
+            for _ in 0..7 {
+                let s = origin + period * sample();
+                let d = (sample() - 0.5) * width * 1.5;
+                let radius = width * (0.055 + 0.055 * sample());
+                let rgb = if sample() > 0.7 { 0x4a4f5c } else { 0xffffff };
+                if (lo..hi).contains(&s) {
+                    let Pt(x, y) = self.sp.point(s, d);
+                    let ring = circle(x, y, radius, self.opts.zoom)?;
+                    self.emit(
+                        flatten(ring.cubics(), self.opts.zoom, MAX_SAMPLES)?,
+                        s,
+                        s,
+                        Ink {
+                            index: k,
+                            closed: true,
+                            filled: true,
+                            opacity: 0.55,
+                            ..layer(0., rgb)
+                        },
+                    )?;
+                }
+            }
+        }
+        Ok(())
+    }
+}

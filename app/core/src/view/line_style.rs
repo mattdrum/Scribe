@@ -134,6 +134,10 @@ impl Interp {
             .flatten()
             .map(|p| (nbyte(&p[0]), rgba(nu(&p[1]))))
             .collect();
+        let authored = self.st.stroke_authored
+            || self.st.stroke != 1
+            || !stops.is_empty()
+            || !tones.is_empty();
         let mut glow_color = rgba(self.st.stroke);
         glow_color[3] = f64_u8((self.st.alpha * 80. / 255.).floor());
         let gl = &fields["glow"];
@@ -220,7 +224,9 @@ impl Interp {
             };
             let piece_paint = |p: &Piece| -> StyleResult<Option<Paint>> {
                 let colour = |rgba: [u8; 4]| {
-                    let mut col = p.material.map_or(rgba, |mat| mat.paint(kind, toggle, rgba));
+                    let mut col = p.material.map_or(rgba, |mat| {
+                        mat.paint(kind, toggle, authored, rgba, &self.line_palette)
+                    });
                     col[3] = f64_u8((f64::from(col[3]) * p.opacity).round_ties_even());
                     col
                 };

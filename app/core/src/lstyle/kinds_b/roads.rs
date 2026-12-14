@@ -1,12 +1,18 @@
 use super::*;
 
-const ASPHALT: [u32; 3] = [0x23262d, 0x3a3e47, 0x4f545f];
-pub(super) const DIRT: [u32; 5] = [0x5a4326, 0x8a6a3c, 0xb99461, 0xd6b987, 0xefdcb4];
+const ASPHALT: [Swatch; 5] = ramp!("asphalt", 0x23262d, 0x3a3e47, 0x4f545f, 0x6b717d, 0x9097a3);
+pub(super) const DIRT: [Swatch; 5] =
+    ramp!("dirt", 0x5a4326, 0x8a6a3c, 0xb99461, 0xd6b987, 0xefdcb4);
 const WHITE: u32 = 0xe2e5ea;
 const YELLOW: Material = Material::Accent(0xe8b800);
 
 impl Drawing<'_> {
-    fn road_band(&mut self, half: f64, colour: u32, opacity: f64) -> StyleResult<()> {
+    fn road_band(
+        &mut self,
+        half: f64,
+        colour: impl Into<Material>,
+        opacity: f64,
+    ) -> StyleResult<()> {
         self.band(
             Offset::Constant(-half),
             Offset::Constant(half),
@@ -18,7 +24,12 @@ impl Drawing<'_> {
         )?;
         Ok(())
     }
-    fn casing(&mut self, base: u32, outline: u32, rim: f64) -> StyleResult<()> {
+    fn casing(
+        &mut self,
+        base: impl Into<Material>,
+        outline: impl Into<Material>,
+        rim: f64,
+    ) -> StyleResult<()> {
         self.road_band(self.gap / 2. + rim, outline, 1.)?;
         self.road_band(self.gap / 2., base, 1.)
     }

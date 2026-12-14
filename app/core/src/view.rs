@@ -217,6 +217,7 @@ pub(crate) struct St {
     paint_matrix: Option<Mat>,
     pub fill: u64,
     pub stroke: u64,
+    stroke_authored: bool,
     pub width: f64,
     pub font: usize,
     pub tsize: f64,
@@ -248,7 +249,7 @@ impl St {
     fn fresh() -> Self {
         Self {
             pfx: Arc::default(), paint_matrix: None,
-            fill: 0, stroke: 1, width: 2.0, font: 0, tsize: 20.0, talign: 0, tcolor: 1,
+            fill: 0, stroke: 1, stroke_authored: false, width: 2.0, font: 0, tsize: 20.0, talign: 0, tcolor: 1,
             capjoin: 0, dash: Arc::from([]), dash_before_style: None, selected: None, marker_row: None, line_track: None, alpha: 255.0, local_alpha: 255.0, object_opacity: 1.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
             clips: None, map: None, map_outer: None, hidden: false, rot3: (0.0, 0.0, 0.0), dim_view: None,
             mapopt: MapOpt::default(),
@@ -409,7 +410,11 @@ pub(crate) struct LBoxGroup {
     pub box_: crate::lbox::LBox,
 }
 
+/// Optional RGB8 overrides for the built-in line-style material slots.
+pub type LinePalette = HashMap<String, [u8; 3]>;
+
 pub(crate) struct Interp {
+    line_palette: Rc<LinePalette>,
     style_rows: Rc<HashMap<u64, Arc<Value>>>,
     line_state: LineState,
     dimension_cache: Rc<RefCell<DimCache>>,
@@ -493,6 +498,7 @@ impl Interp {
         }
         Self {
             style_rows: Rc::default(),
+            line_palette: Rc::default(),
             line_state: LineState::default(),
             dimension_cache: Rc::default(),
             object_depth: 0,
@@ -684,6 +690,7 @@ impl Interp {
         let mut sub = Interp::new(0.0);
         if !self.spend(self.slots.len().saturating_add(self.syms.len())) { return; }
         sub.style_rows = Rc::clone(&self.style_rows);
+        sub.line_palette = Rc::clone(&self.line_palette);
         sub.line_state = self.line_state.clone();
         sub.dimension_cache = Rc::clone(&self.dimension_cache);
         sub.texture_budget = Rc::clone(&self.texture_budget);
@@ -1389,7 +1396,10 @@ impl Interp {
                     }
                 }
                 "FILL" => self.st.fill = nu(a.get(1).unwrap_or(&Value::Null)),
-                "STROKE" => self.st.stroke = nu(a.get(1).unwrap_or(&Value::Null)),
+                "STROKE" => {
+                    self.st.stroke = nu(a.get(1).unwrap_or(&Value::Null));
+                    self.st.stroke_authored = true;
+                }
                 "WIDTH" => self.st.width = nf(a.get(1).unwrap_or(&Value::Null)),
                 "FONT" => self.st.font = usize::try_from(nu(a.get(1).unwrap_or(&Value::Null))).unwrap_or(usize::MAX),
                 "TSIZE" => self.st.tsize = nf(a.get(1).unwrap_or(&Value::Null)),
@@ -3280,8 +3290,15 @@ fn fixed_hex<const N: usize>(s: &str) -> Option<[u8; N]> {
     Some(out)
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts: RenderOpts) -> Rendered {
+    render_with_line_palette(bytes, extra, t_sec, page, opts, LinePalette::new())
+}
+
+/// Render with overrides such as `copper.base` or `kind.34.7b2fa0`.
+#[deny(clippy::arithmetic_side_effects)]
+pub fn render_with_line_palette(
+    bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts: RenderOpts, palette: LinePalette,
+) -> Rendered {
     let _fuel = fuel::Scope::enter();
     let (mut doc, complete_parse) = match decode::decode(bytes, Policy::BestEffort) {
         Ok(d) => (d.value, d.complete_parse),
@@ -3297,6 +3314,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     // Never advertise complete geometry from records skipped during decoding.
     let mut complete_geography = complete_parse;
     let mut it = Interp::new(t_sec);
+    it.line_palette = Rc::new(palette);
     it.scene.camera.0 += opts.yaw_add;
     it.scene.camera.1 += opts.pitch_add;
     it.local_maps = opts.local_maps;
@@ -4373,7 +4391,10 @@ fn lbox_apply_state(st: &mut St, stack: &mut Vec<St>, name: &str, a: &[Value]) {
     let v = |k: usize| a.get(k).unwrap_or(&Value::Null);
     match name {
         "FILL" => st.fill = nu(v(1)),
-        "STROKE" => st.stroke = nu(v(1)),
+        "STROKE" => {
+            st.stroke = nu(v(1));
+            st.stroke_authored = true;
+        }
         "WIDTH" => st.width = nf(v(1)),
         "FONT" => st.font = usize::try_from(nu(v(1))).unwrap_or(usize::MAX),
         "TSIZE" => st.tsize = nf(v(1)),

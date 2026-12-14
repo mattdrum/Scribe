@@ -1,15 +1,17 @@
 use super::*;
 
-type Ramp = [u32; 5];
-const COPPER: Ramp = [0x5e3212, 0x99561f, 0xc47a35, 0xe6a869, 0xfde6c4];
-const STEEL: Ramp = [0x2f343b, 0x5f6670, 0x8f97a2, 0xc3c9d1, 0xffffff];
-const ENAMEL: Ramp = [0x5c2208, 0x963f14, 0xc4602b, 0xe88f57, 0xffd7b4];
-const ALUMINIUM: Ramp = [0x656d75, 0x9aa2aa, 0xc3c9cf, 0xe3e7ea, 0xffffff];
-
-fn midpoint(a: u32, b: u32) -> u32 {
-    // Rounded-up component means, with no carries between RGB channels.
-    (a | b).wrapping_sub(((a ^ b) & 0xfefefe) >> 1)
-}
+type Ramp = [Swatch; 5];
+pub(super) const COPPER: Ramp = ramp!("copper", 0x5e3212, 0x99561f, 0xc47a35, 0xe6a869, 0xfde6c4);
+pub(super) const STEEL: Ramp = ramp!("steel", 0x2f343b, 0x5f6670, 0x8f97a2, 0xc3c9d1, 0xffffff);
+pub(super) const ENAMEL: Ramp = ramp!("enamel", 0x5c2208, 0x963f14, 0xc4602b, 0xe88f57, 0xffd7b4);
+pub(super) const ALUMINIUM: Ramp = ramp!(
+    "aluminium",
+    0x656d75,
+    0x9aa2aa,
+    0xc3c9cf,
+    0xe3e7ea,
+    0xffffff
+);
 
 impl Drawing<'_> {
     fn tube(
@@ -37,15 +39,15 @@ impl Drawing<'_> {
             }
             Ok(())
         };
-        stroke(0., width, outline)?;
+        stroke(0., width, outline.into())?;
         for (i, col) in [
-            shade,
-            midpoint(shade, base),
-            base,
-            midpoint(base, light),
-            light,
-            midpoint(light, specular),
-            specular,
+            shade.into(),
+            Material::Blend(shade, base),
+            base.into(),
+            Material::Blend(base, light),
+            light.into(),
+            Material::Blend(light, specular),
+            specular.into(),
         ]
         .into_iter()
         .enumerate()

@@ -8,7 +8,7 @@ use scribe_core::lstyle::{
 use serde_json::Value;
 
 #[test]
-fn roads_wires_and_torn_edge_match_python() {
+fn remaining_builtins_match_python() {
     let v: Value =
         serde_json::from_str(include_str!("../../../spec/vectors/lstyle_kinds_b.json")).unwrap();
     let cases = v["groups"]
@@ -17,9 +17,8 @@ fn roads_wires_and_torn_edge_match_python() {
         .values()
         .chain([&v["cases"]])
         .flat_map(|group| group.as_array().unwrap())
-        .filter(|c| matches!(c["kind"].as_u64(), Some(113..=125 | 159..=167)))
         .collect::<Vec<_>>();
-    assert_eq!(cases.len(), 70);
+    assert_eq!(cases.len(), 166);
     for case in &cases {
         if case["invariant"] == "width_independent" {
             let default = v["groups"]

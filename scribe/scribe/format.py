@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 import struct
 import threading
 
-from . import hdr02, paintfx, textures, v02_ops, v02_tables
+from . import hdr02, lstyle, paintfx, textures, v02_ops, v02_tables
 
 FILE_MAGIC = b"\x89SCRB\r\n\x1a"   # file form only (PNG-style): 89 53 43 52 42 0D 0A 1A. Never sent on the air.
 CORE_VERSION = 1
@@ -374,7 +374,11 @@ def register_ops(entries):
         OP_CAPS[name] = cap
 
 # Native grammar-2 ops have no entry in the frozen alpha cross-reference.
-V02_NATIVE = {0x26: "TEXTURE", 0x27: "CONIC", 0xDA: "PFX"}
+V02_NATIVE = {0x26: "TEXTURE", 0x27: "CONIC", 0xDA: "PFX", 0xDE: "SSTYLE", 0xDF: "LSTYLE"}
+BY_NAME["SSTYLE"] = (0xDE, ["!"])
+BY_NAME["LSTYLE"] = (0xDF, ["!"])
+CODEC["SSTYLE"] = (lstyle.encode_row, lstyle.decode_row)
+CODEC["LSTYLE"] = (lstyle.encode_selection, lstyle.decode_selection)
 BY_NAME["CONIC"] = (0x27, "u s s s stops".split())
 BY_NAME["PFX"] = (0xDA, ["!"])
 CODEC["PFX"] = (paintfx.encode, paintfx.decode)
@@ -688,6 +692,10 @@ def _single_dec(layout, n, r, pen):
     return tuple(recon[i] for i in range(n))
 
 
+class RequiresGrammar2(ValueError):
+    """A native op has no alpha spelling."""
+
+
 def encode_ops(ops, w: W, pen: Pen = None):
     pen = pen or Pen()
     if w.version == hdr02.GRAMMAR:
@@ -695,15 +703,16 @@ def encode_ops(ops, w: W, pen: Pen = None):
     else:
         for name, *args in ops:
             if name in V02_NATIVE.values():
-                raise ValueError(f"{name} requires grammar 2")
+                raise RequiresGrammar2(f"{name} requires grammar 2")
             w.u8(BY_NAME[name][0])
             _encode_fields(name, args, w, pen)
     return w
 
 
 def _encode_list02(ops, w, pen):
-    if not isinstance(ops, Sequence):
-        ops = tuple(ops)
+    if not isinstance(ops, Sequence) or any(op[0] == "LSTYLE" for op in ops):
+        # Omit solid before choosing fusions and counting header ops.
+        ops = tuple(op for op in ops if tuple(op) != ("LSTYLE", 0))
     pages = iter(v02_ops.class_pages(ops) if w.classes else ())
     page = 0
     pos = count = 0
@@ -820,6 +829,18 @@ def _encode_fields(name, args, w, pen):
         pen.shift = args[0]
 
 
+class _OpNotices:
+    """Shared by the header, chunks and nested op bodies of one receive."""
+    def __init__(self, skipped):
+        self.skipped = skipped
+        self.style_rows = 0
+        self.style_notices = set()
+
+    def append(self, code):
+        if self.skipped is not None:
+            self.skipped.append(code)
+
+
 _NEST = threading.local()
 
 
@@ -832,6 +853,8 @@ def decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=No
         raise NestingTooDeep(f"op bodies nest deeper than {MAX_NEST_DEPTH} levels")
     _NEST.depth = depth + 1
     try:
+        if version == hdr02.GRAMMAR and not isinstance(skipped, _OpNotices):
+            skipped = _OpNotices(skipped)
         return _decode_ops(r, end, pen, version, skipped, table_work, count)
     finally:
         _NEST.depth = depth
@@ -896,6 +919,11 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
             if r.p + n > end:
                 raise ValueError("op length overruns its chunk")
             body = r.raw(n)
+            if name == "SSTYLE":
+                if skipped.style_rows >= lstyle.MAX_ROWS:
+                    skipped.style_notices.add(lstyle.ROW_LIMIT_NOTE)
+                    continue
+                skipped.style_rows += 1
             try:
                 if name == "SCHEM":
                     args = CODEC[name][1](R(body, fuel=r.fuel), table_work=table_work, v02=v02)
@@ -903,6 +931,9 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                     args = CODEC[name][1](R(body, fuel=r.fuel))
             except (DecodeSchematicLimit, ReceiveWorkLimit, DecodeTextLimit, DecodeTextArithmetic):
                 raise
+            except lstyle.StyleLimit as exc:
+                skipped.style_notices.add(str(exc))
+                continue
             except Exception as e:             # a body we cannot parse: skip it by length
                 if skipped is not None:
                     skipped.append(code)
@@ -1342,6 +1373,10 @@ def _template_encode_work(v, fuel, depth=0):
     elif isinstance(v, (tuple, list)):
         for item in v:
             _template_encode_work(item, fuel, depth + 1)
+    elif isinstance(v, dict):
+        for key, value in v.items():
+            _template_encode_work(key, fuel, depth + 1)
+            _template_encode_work(value, fuel, depth + 1)
     elif not isinstance(v, (int, float, type(None))):
         raise ValueError("unsupported template operand")
 
@@ -1637,7 +1672,10 @@ def _bind02(chunks, fusion=True, classes=True):
     for c in chunks:
         # A tid can be reused by a later T chunk, so match the template whose alpha CRC the F carries.
         for t in templates.get(c.tid, []) if c.type == "F" else []:
-            alpha = template_crc(t)
+            try:
+                alpha = template_crc(t)
+            except RequiresGrammar2:
+                continue  # a native template already uses its grammar-2 binding
             new = crc16(chunk_payload(t, version=hdr02.GRAMMAR, fusion=fusion, classes=classes))
             if c.tcrc == alpha and new != alpha:
                 c = copy.copy(c)
@@ -1751,10 +1789,11 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
     effective = policy
     from .notice import SkippedOps
     skipped_ops = SkippedOps()
+    op_notices = _OpNotices(skipped_ops)
     table_work = [MAX_TABLE_WORK]
     if header:
         effective = read_header(r, doc, supported, policy, caps_rule, reject_alpha=reject_alpha,
-                                skipped=skipped_ops, table_work=table_work)
+                                skipped=op_notices, table_work=table_work)
     v02 = getattr(doc, "grammar", None) == hdr02.GRAMMAR
     op_version = doc.version
     if v02:
@@ -1828,13 +1867,13 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                     raise ScribeReject(f"unknown must-understand chunk type {t!r}")
                 if v02 or is_critical(t):
                     # keep a placeholder so the renderer can flag the picture as incomplete
-                    c = parse_payload(t, p, version=op_version, skipped=skipped_ops, table_work=table_work, fuel=fuel)
+                    c = parse_payload(t, p, version=op_version, skipped=op_notices, table_work=table_work, fuel=fuel)
                     c.cmode, c.dict_version = cmode, dver
                     doc.append(c)
                 if report is not None:
                     report.append((t, "unknown-critical" if is_critical(t) else "unknown-skipped"))
                 continue
-            c = parse_payload(t, p, version=op_version, skipped=skipped_ops, table_work=table_work,
+            c = parse_payload(t, p, version=op_version, skipped=op_notices, table_work=table_work,
                               fuel=fuel, pass_zero=pass_zero)
             c.cmode, c.dict_version = cmode, dver
             if effective == "reject":
@@ -1874,6 +1913,7 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
             if report is not None:
                 report.append(("?", f"error {e}"))
             break
+    warn.extend(sorted(op_notices.style_notices))
     if skipped_ops.count:
         warn.append(skipped_ops.message())
     doc.receive_work_left = fuel.remaining

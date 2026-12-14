@@ -349,8 +349,8 @@ def ink_colour(fill_rgba):
 _LABEL_OPS = ("TEXT", "FIELD", "MTEXT", "GEOMARK", "MWPT")
 _GROUP_STATE_OPS = frozenset({
     "FILL", "STROKE", "WIDTH", "FONT", "TSIZE", "TALIGN", "TCOLOR", "CAPJOIN", "DASH", "SHIFT", "ALPHA",
-    "MARKERS", "DASHOFF", "COLOR", "COLORA", "LINGRAD", "RADGRAD", "CONIC", "PFX", "HATCH", "PUSH", "POP",
-    "TRANSLATE", "SCALE", "ROTATE", "MATRIX", "NOP",
+    "SSTYLE", "LSTYLE", "MARKERS", "DASHOFF", "COLOR", "COLORA", "LINGRAD", "RADGRAD", "CONIC", "PFX", "HATCH",
+    "PUSH", "POP", "TRANSLATE", "SCALE", "ROTATE", "MATRIX", "NOP",
 })
 _BLACK = ("solid", (0, 0, 0, 255))
 _WHITE = ("solid", (255, 255, 255, 255))

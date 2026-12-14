@@ -25,6 +25,8 @@ bytes after the tag). Put .msg before .canvas or any chunks.
     .canvas 320 256 2                     ; width, height, background
       COLOR 16, 255, 204, 0               ; palette op count comes from this list
     .chunk D {'pass_': 0}
+    SSTYLE 1, {'kind': 9, 'params': {'PS': 12, 'PP': 40}}
+    LSTYLE 16320
     RECT (10, 20), 100, 50
 
 Arguments are Python literals: integers, (x, y) points (absolute coordinates; the

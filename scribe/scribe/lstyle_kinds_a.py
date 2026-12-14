@@ -15,8 +15,9 @@ from .lstyle import StyleLimit, resolve
 from .resources import RESOURCE_ROOT
 
 GROUPS = ("General", "Drafting and engineering", "Electrical and RF", "Waveforms")
-CATALOGUE = {r["id"]: r for r in json.loads((RESOURCE_ROOT / "spec/v02/linekinds.json").read_bytes())
-             if r["tier"] == "builtin" and r["group"] in GROUPS and r["id"] < 160}
+BUILTINS = {r["id"]: r for r in json.loads((RESOURCE_ROOT / "spec/v02/linekinds.json").read_bytes())
+            if r["tier"] == "builtin"}
+CATALOGUE = {i: r for i, r in BUILTINS.items() if r["group"] in GROUPS and i < 160}
 WAVES = {7, 8, 9, 40, 46, 47, 48, *range(50, 59), *range(79, 90)}
 ECG = ((0, 0), (.12, 0), (.17, .18), (.22, 0), (.30, 0), (.33, -.15),
        (.37, 1), (.41, -.35), (.45, 0), (.55, 0), (.62, .3), (.72, 0), (1, 0))
@@ -35,6 +36,7 @@ class Piece:
     opacity: float = 1.0
     continues: bool = False
     ring: bool = False
+    colour: int | None = None
 
 
 def paint_chains(pieces):
@@ -125,7 +127,7 @@ def stroke_sections(chain, widths, extra, capjoin, zoom):
 
 
 def parameters(kind, wire):
-    p = {v["code"]: v["default"] for v in CATALOGUE[kind]["params"]}
+    p = {v["code"]: v["default"] for v in BUILTINS[kind]["params"]}
     for key, n in wire.items():
         if key not in p and key not in ("CY", "PH", "BT"):
             continue
@@ -410,6 +412,8 @@ _DASH_KINDS = {1, 2, 4, 5, 10, 11, 49, 61, 65, 77, 78}
 
 
 class _Drawing:
+    cycle_kinds = WAVES
+
     def __init__(self, kind, sp, fields, width, zoom, budget, seconds, track, dashoff, charge):
         self.kind, self.sp, self.fields = kind, sp, fields
         self.width, self.zoom, self.budget = width, zoom, budget
@@ -423,7 +427,7 @@ class _Drawing:
         self.pp = self.p.get("PP", 0)
         self.gap = self.p.get("GAP", 0)
         self.nofit = bool(fields.get("closed", (0,))[0] & 2)
-        if kind in WAVES and self.p.get("CY"):
+        if kind in self.cycle_kinds and self.p.get("CY"):
             self.pp = sp.length / self.p["CY"]
         # Integrate the changing wavelength of a chirp over the path.
         # On a ring, or with CY, fit the integrated cycle count exactly.
@@ -435,7 +439,7 @@ class _Drawing:
             self.nofit = True
         period = g.fitted_period(sp.length, self.pp, sp.closed, self.nofit)
         self.mv = g.motion(fields.get("motion", 0), g.frame_time(seconds), animate=bool(seconds),
-                           period=period, cycles=kind in WAVES, ac=fields.get("ac", 0),
+                           period=period, cycles=kind in self.cycle_kinds, ac=fields.get("ac", 0),
                            track=track).mv
         self.dashoff = dashoff
         self.pieces = []
@@ -456,12 +460,13 @@ class _Drawing:
     def interior_breaks(self, a, b):
         return self.breaks[bisect_right(self.breaks, a):bisect_left(self.breaks, b)]
 
-    def emit(self, points, a, b, *, weight=1, **kw):
+    def emit(self, points, a, b, *, weight=1, stroke_width=None, **kw):
         if len(points) >= 2:
             if self.charge:
                 self.charge(len(points)+1)
             self.count += len(points)
-            self.pieces.append(Piece(points, a, b, self.width*weight, **kw))
+            w = self.width*weight if stroke_width is None else stroke_width
+            self.pieces.append(Piece(points, a, b, w, **kw))
 
     def rail(self, distance=0, a=0., b=None, **kw):
         sp = self.sp
@@ -490,13 +495,13 @@ class _Drawing:
             ring = g.circle(*self.sp.point(s), diameter/2, self.zoom)
             self.emit(g.flatten(ring.cubics, self.zoom), s, s, index=k, filled=True, closed=True)
 
-    def dash(self, lengths, distance=0, weight=1):
+    def dash(self, lengths, distance=0, weight=1, **kw):
         lengths = self.fields.get("dash", lengths)
         if len(lengths) % 2:
             lengths = (*lengths, *lengths)
         total = sum(lengths)
         if not total:
-            self.rail(distance, weight=weight)
+            self.rail(distance, weight=weight, **kw)
             return
         sp = self.sp
         pp = g.fitted_period(sp.length, total, sp.closed, self.nofit)
@@ -515,7 +520,7 @@ class _Drawing:
                         raise StyleLimit("Line style units per path exceeds 1000.")
                 if not gap or self.fields.get("tones"):
                     self.rail(distance, max(a, lo), min(b, hi), weight=weight,
-                              index=k*len(lengths)+i, gap=gap)
+                              index=k*len(lengths)+i, gap=gap, **kw)
                 if gap and self.kind in (77, 78) and lo <= (a+b)/2 < hi:
                     if self.kind == 77:
                         self.glyph((a+b)/2, _GLYPHS[75], self.p["DS"], k, filled=True)
@@ -645,24 +650,27 @@ class _Drawing:
                         shapes = [[(a, -b) for a, b in line] for line in shapes]
                     self.glyph(s, shapes, size, k, filled=kind == 75)
 
+    @classmethod
+    def geometry(cls, kind, spine, fields=None, width=1., zoom=1., *, seconds=0., track=None,
+                 dashoff=0., budget=None, charge=None):
+        """Build one selected subpath, before transforms. Fields use SSTYLE wire units."""
+        if not spine.length:
+            return []
+        fields = fields or {}
+        flags, *start = fields.get("closed", (0,))
+        sp = spine.travel(flags & 1, start[0] if start else 0)
+        draw = cls(kind, sp, fields, width, zoom, budget, seconds, track, dashoff, charge)
+        units_before = budget.units if budget else 0
+        draw.build()
+        if budget:
+            # placements and dashes have already charged one shape per unit.
+            extra = max(0, len(draw.pieces) - (budget.units - units_before))
+            if budget.shapes + extra > 100000:
+                raise StyleLimit("Line style shapes per picture exceeds 100000.")
+            budget.shapes += extra
+        if budget and seconds and (fields.get("motion") or track is not None):
+            budget.add_animation(vertices=draw.count)
+        return draw.pieces
 
-def geometry(kind, spine, fields=None, width=1., zoom=1., *, seconds=0., track=None,
-             dashoff=0., budget=None, charge=None):
-    """Build one selected subpath, before transforms. Fields use SSTYLE wire units."""
-    if not spine.length:
-        return []
-    fields = fields or {}
-    flags, *start = fields.get("closed", (0,))
-    sp = spine.travel(flags & 1, start[0] if start else 0)
-    draw = _Drawing(kind, sp, fields, width, zoom, budget, seconds, track, dashoff, charge)
-    units_before = budget.units if budget else 0
-    draw.build()
-    if budget:
-        # placements and dashes have already charged one shape per unit.
-        extra = max(0, len(draw.pieces) - (budget.units - units_before))
-        if budget.shapes + extra > 100000:
-            raise StyleLimit("Line style shapes per picture exceeds 100000.")
-        budget.shapes += extra
-    if budget and seconds and (fields.get("motion") or track is not None):
-        budget.add_animation(vertices=draw.count)
-    return draw.pieces
+
+geometry = _Drawing.geometry

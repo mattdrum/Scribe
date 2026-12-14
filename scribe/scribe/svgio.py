@@ -190,7 +190,8 @@ class SvgBackend:
         if sp:
             a.append(self._paint(sp, "stroke", box))
             if st.get("styled_path"):
-                a.append(f'stroke-width="{_style_number(max(.5, width))}"')
+                w = max(width, st.get("min_stroke_width", .5))
+                a.append(f'stroke-width="{_style_number(w)}"')
                 a.append('stroke-miterlimit="3"')
             elif abs(width - 1) > 0.01:
                 a.append(f'stroke-width="{fmt(width)}"')

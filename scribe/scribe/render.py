@@ -9,9 +9,12 @@ from itertools import chain, pairwise
 from . import format as F, hdr02
 from .format import DEFAULT_STATE, STD_PALETTE
 from .geom import PathState
-from . import linegeom, lstyle_kinds_a
+from . import linegeom, lstyle_kinds_a, lstyle_kinds_b
 from . import hershey, lstyle, notice, outline, paintfx, raster, textlayout, textures
 from .r3d import Scene
+
+_KIND_GEOMETRY = {kind: family.geometry for family in (lstyle_kinds_a, lstyle_kinds_b)
+                  for kind in family.CATALOGUE}
 
 K = 0.5522847498  # circle cubic constant
 
@@ -1074,6 +1077,9 @@ class Interpreter:
         a, b, c, d = m[0]*sx, m[1]*sy, m[2]*sx, m[3]*sy
         zoom = max(1., (math.hypot(a+d, b-c) + math.hypot(a-d, b+c)) / 2)
         ink = dict(st, dash=(), capjoin=fields.get("capjoin", st["capjoin"]), styled_path=True)
+        if kind in lstyle_kinds_b.SIZE_WIDTH_KINDS:
+            # Material highlights and stripes can be finer than one WIDTH step.
+            ink["min_stroke_width"] = 0.
         tones = [self.paint(ref, m, st["alpha"], st) for ref in fields.get("tones", ())]
         def rgba(ref):
             col = self.color_of(ref)
@@ -1086,6 +1092,9 @@ class Interpreter:
 
         def piece_paint(piece, length):
             paint = linegeom.tone(tones, piece.index, sp, piece.gap)
+            if piece.colour is not None and not tones and paint and paint[0] == "solid":
+                rgb = lstyle_kinds_b.layer_rgb(piece.colour, paint[1], kind, fields)
+                paint = ("solid", (*rgb, paint[1][3]))
             if paint and stops:
                 first = linegeom.pathgrad(stops, piece.start, length, ())
                 last = linegeom.pathgrad(stops, piece.end, length, ())
@@ -1120,15 +1129,15 @@ class Interpreter:
                     budget.add_animation(styles=1)
                     new_style = key
             for spine in lstyle_kinds_a.outline(segs, shape, zoom):
-                pieces = lstyle_kinds_a.geometry(kind, spine, fields, width, zoom, seconds=self.t,
-                                                 track=st.get("line_track"), dashoff=st.get("dashoff", 0),
-                                                 budget=budget, charge=self.spend)
+                pieces = _KIND_GEOMETRY[kind](kind, spine, fields, width, zoom, seconds=self.t,
+                                              track=st.get("line_track"), dashoff=st.get("dashoff", 0),
+                                              budget=budget, charge=self.spend)
                 for chain in lstyle_kinds_a.paint_chains(pieces):
                     paints = [piece_paint(p, spine.length) for p in chain]
                     if not any(paints):
                         continue
                     widths = [(p.width, p.width) for p in chain]
-                    if profile:
+                    if profile and kind not in lstyle_kinds_b.SIZE_WIDTH_KINDS:
                         widths = [tuple(linegeom.width_profile(profile, s, spine.length, width)
                                         * p.width/max(.5, width) for s in (p.start, p.end)) for p in chain]
                     if len(chain) > 1:
@@ -1389,7 +1398,7 @@ class Interpreter:
                         fields_used = self.style_rows.get(row, {}) if row is not None else {}
                         selected = fields_used.get("kind", 0) if row is not None else a[0]
                         st.pop("line_style", None)
-                        if a[0] and not plain and selected in lstyle_kinds_a.CATALOGUE:
+                        if a[0] and not plain and selected in _KIND_GEOMETRY:
                             st["line_style"] = (selected, fields_used)
                         st["dash"] = st.pop("dash_before_style", st["dash"])
                         if a[0]:
@@ -2528,7 +2537,7 @@ class CairoBackend:
     def _stroke_style(self, width, st):
         c = self.ctx
         cairo = self.cairo
-        c.set_line_width(max(width, 0.5))
+        c.set_line_width(max(width, st.get("min_stroke_width", .5)))
         c.set_miter_limit(3 if st.get("styled_path") else 10)
         c.set_line_cap([cairo.LINE_CAP_BUTT, cairo.LINE_CAP_ROUND, cairo.LINE_CAP_SQUARE][min(st["capjoin"] & 3, 2)])
         c.set_line_join([cairo.LINE_JOIN_MITER, cairo.LINE_JOIN_ROUND, cairo.LINE_JOIN_BEVEL][min((st["capjoin"] >> 2) & 3, 2)])

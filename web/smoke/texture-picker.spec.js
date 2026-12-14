@@ -110,8 +110,16 @@ test("Recent keeps oak after reload", async ({ page }) => {
   await blank(page);
   await openPicker(page);
   await expect(page.locator("#texture-recent-0")).toHaveAttribute("title", "oak");
+  await page.locator("#texture-group-1-toggle").click();
+  await page.locator("#texture-picker summary").last().scrollIntoViewIfNeeded();
+  const groups = page.locator("#texture-picker .picker-groups");
+  expect(await groups.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  for (const id of ["palette-pop", "texture-offset-x", "texture-offset-y", "texture-rotation", "texture-scale"])
+    await expect(page.locator("#" + id)).toBeInViewport({ ratio: 1 });
   if (process.env.PICKER_SHOTS) {
-    await page.locator("#texture-group-1-toggle").click();
+    await groups.evaluate(el => { el.scrollTop = 0; });
+    await page.locator("#texture-recent-0").click();
+    await expect(page.locator("#texture-scale")).toBeEnabled();
     for (const i of [0, 1]) {
       const previews = page.locator(`#texture-group-${i} button img`);
       await expect(previews.first()).toBeVisible();

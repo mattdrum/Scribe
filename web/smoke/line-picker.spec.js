@@ -43,7 +43,7 @@ const named = (ops, name) => ops.filter(op => op[0] === name);
 test("default sine adds only the three LSTYLE bytes to a line", async ({ page }) => {
   await openPicker(page);
   await expect(page.locator("#line-recent")).toBeAttached();
-  await expect(page.locator("#line-pop details > summary").first()).toHaveText("General");
+  await expect(page.locator("#line-pop .picker-groups summary").first()).toHaveText("General");
   await expect(page.locator("#line-group-0")).toHaveJSProperty("open", true);
   await page.locator("#line-group-0-kind-9").click();
   await drag(page);
@@ -112,8 +112,16 @@ test("Recent keeps sine after reload", async ({ page }) => {
   await blank(page);
   await openPicker(page);
   await expect(page.locator("#line-recent-0")).toHaveAttribute("title", "sine");
+  await page.locator("#line-group-1-toggle").click();
+  await page.locator("#line-group-8-toggle").scrollIntoViewIfNeeded();
+  const groups = page.locator("#line-pop .picker-groups");
+  expect(await groups.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  for (const id of ["line-pop", "line-width", "line-size", "line-spacing", "line-marker-size", "line-marker-start-toggle", "line-marker-end-toggle"])
+    await expect(page.locator("#" + id)).toBeInViewport({ ratio: 1 });
   if (process.env.PICKER_SHOTS) {
-    await page.locator("#line-group-1-toggle").click();
+    await groups.evaluate(el => { el.scrollTop = 0; });
+    await page.locator("#line-recent-0").click();
+    await expect(page.locator("#line-size")).toBeEnabled();
     for (const i of [0, 1]) await expect(page.locator(`#line-group-${i} button svg`).first()).toBeVisible();
     await page.screenshot({ path: join(process.env.PICKER_SHOTS, "line-picker.png") });
   }

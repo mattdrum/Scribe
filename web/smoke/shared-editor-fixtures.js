@@ -8,7 +8,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url));
 core.initSync({ module: read("../dist/pkg/scribe_preview_bg.wasm") });
 export const decode = (bytes) => JSON.parse(core.decode_json(bytes));
 export const frame = (bytes) => JSON.parse(core.receiver(bytes, 0));
-const encode = (doc) => Buffer.from(core.encode(JSON.stringify(doc)));
+export const encode = (doc) => Buffer.from(core.encode(JSON.stringify(doc)));
 const geometry = blankDoc(480, 300);
 geometry.chunks[0].bg = 2;
 geometry.chunks[1].ops = [

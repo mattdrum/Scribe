@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import vectors from "../spec/vectors/lstyle_wire.json" with { type: "json" };
 import { controlsOf, defaultMarkerSize, defaultsOf, groups, kindsOf, lineStylePlan, previewDoc, pushRecentLine,
-  recentLines, sliderToWire, specFromOps, wireToSlider } from "./line-styles.mjs";
+  recentLines, sliderToWire, specFromOps, wireToSlider, writeObjectLineStyle } from "./line-styles.mjs";
 
 const docWith = ops => ({ canvas: { ops } });
 const vector = name => vectors.wire.find(v => v.name === name);
@@ -83,6 +83,22 @@ test("recent line specs move to the front, deduplicate effective parameters and 
 });
 
 const wasm = new URL("./dist/pkg/scribe_preview_bg.wasm", import.meta.url);
+test("styling the first of two bare lines restores the stroke and pen for the second", async () => {
+  const ops = [["MOVE", [10, 20]], ["LINE", [50, 20]], ["LINE", [75, 40]]];
+  writeObjectLineStyle(ops, 1, 9, { DASH: [], DASHOFF: 0, MARKERS: [0, 0, 14] });
+  assert.deepEqual(ops, [["MOVE", [10, 20]], ["PUSH"], ["LSTYLE", 9], ["LINE", [50, 20]],
+    ["POP"], ["MOVE", [50, 20]], ["LINE", [75, 40]]]);
+  if (existsSync(wasm)) {
+    const api = await import("./dist/pkg/scribe_preview.js");
+    api.initSync({ module: readFileSync(wasm) });
+    const doc = previewDoc({ kind: 0 }, 120, 80);
+    doc.chunks[0].ops = ops;
+    const svg = api.svg(api.encode_for_air(JSON.stringify(doc)));
+    assert.doesNotMatch(svg, /d="M10 20L50 20"/);
+    assert.match(svg, /d="M50 20L75 40"/);
+  }
+});
+
 test("wasm round-trips preview styles at their vector byte costs", { skip: !existsSync(wasm) && "build web/dist/pkg first" }, async () => {
   const api = await import("./dist/pkg/scribe_preview.js");
   api.initSync({ module: readFileSync(wasm) });

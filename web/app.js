@@ -1,6 +1,6 @@
 import {animationPane, hiddenObject, highlightObject} from "./animation-pane.mjs";
 import {arrowPath, circlePath} from "./shape-tools.mjs";
-import { lineStylePlan, lineStyleRow, specFromOps } from "./line-styles.mjs";
+import { lineStylePlan, lineStyleRow, lineStyleStart, specFromOps, writeObjectLineStyle } from "./line-styles.mjs";
 import { texturePlan, pfxFor, transformFromPfx, pickerSpec, pickerColour, writeGroupFill } from "./texture-fills.mjs";
 import { mountLinePicker, mountTexturePicker } from "./style-pickers.mjs";
 import { installSnap } from "./editor-snap.mjs";
@@ -2862,21 +2862,6 @@ function placeClipRect(a, b) {
 }
 
 
-const DASH_PRESETS = [
-  ["solid", "Solid", []],
-  ["dash", "Dash", [8, 6]],
-  ["dot", "Dot", [2, 4]],
-  ["dashdot", "Dash-dot", [8, 4, 2, 4]],
-  ["long", "Long dash", [16, 6]],
-];
-const MARKER_KINDS = [
-  [0, "None"],
-  [1, "Arrow"],
-  [2, "Open arrow"],
-  [3, "Dot"],
-  [4, "Bar"],
-  [5, "Diamond"],
-];
 const KIND_OF = {
   LINE: "line", POLYLINE: "polyline", ARC: "arc",
   RECT: "rect", RRECT: "rect", ELLIPSE: "ellipse", CIRCLE: "circle", PIE: "ellipse",
@@ -2889,25 +2874,12 @@ const ITALIC_FACE = { 5: 7, 7: 5, 6: 8, 8: 6 };
 const ITALIC_FACES = new Set([5, 6, 7, 8]);
 const TEXT_CHARS = "°±µΩ×÷→←↑↓≈≠≤≥∞πΔΣ√·•–—′″“”‘’©®§";
 
-function sameList(a, b) {
-  const x = a || [], y = b || [];
-  return x.length === y.length && x.every((v, i) => v === y[i]);
-}
-function parseDashList(text) {
-  const n = String(text || "").split(/[,\s]+/).map(Number).filter(v => Number.isFinite(v) && v > 0).map(v => Math.round(v));
-  return n.length ? n : [];
-}
-function dashKey(pattern) {
-  const p = pattern || [];
-  if (!p.length) return "solid";
-  return DASH_PRESETS.find(([, , d]) => sameList(d, p))?.[0] || "custom";
-}
 function capjoinValue() {
   return (state.lineCap & 3) | ((state.lineJoin & 3) << 2);
 }
-function planCardLineStyle(spec) {
+function planCardLineStyle(spec, explicitSolid = false) {
   const canvas = paletteHost(state.doc);
-  const plan = lineStylePlan({ canvas }, spec);
+  const plan = lineStylePlan({ canvas }, spec, explicitSolid);
   if (plan.ops.length && !canvas) throw Error("This card has no header for a line style.");
   return plan;
 }
@@ -2967,10 +2939,6 @@ function optionTargets() {
   }
   return [...keys];
 }
-function showEndsControls() {
-  const open = new Set(["line", "polyline", "arrow", "arc", "pencil", "path", "dim"]);
-  return optionTargets().some(k => open.has(k));
-}
 function collectObjectStyle(id) {
   const hit = resolve(state.doc, id);
   if (!hit?.op) return null;
@@ -2999,35 +2967,32 @@ function writeGroupStyle(list, a, b, key, value, isDefault) {
     if (found >= 0) list.splice(found, 1);
     return;
   }
-  const next = key === "MARKERS" ? ["MARKERS", value[0], value[1], value[2]]
-    : key === "DASH" ? ["DASH", value.slice()]
-    : [key, value];
-  if (found >= 0) {
-    if (key === "MARKERS") { list[found][1] = value[0]; list[found][2] = value[1]; list[found][3] = value[2]; }
-    else if (key === "DASH") list[found][1] = value.slice();
-    else list[found][1] = value;
-  } else list.splice(insertAt, 0, next);
+  if (found >= 0) list[found][1] = value;
+  else list.splice(insertAt, 0, [key, value]);
 }
-function applyStrokeStyle(ids, key, value, isDefault, already = false) {
-  if (!admitted || !state.editing || !ids.length) return;
-  if (!already) snapshot();
+function applyStrokeStyle(ids, key, value, inheritedOnly = false) {
+  const grouped = new Map();
   editAndRemap(() => {
     const hits = ids.map(id => resolve(state.doc, id)).filter(hit => hit?.op)
       .sort((a, b) => b.index - a.index);
-    for (const hit of hits) {
-      if (hit.op[0] === "PUSH") {
-        const [a, b] = span(hit.list, hit.index);
-        writeGroupStyle(hit.list, a, b, key, value, isDefault);
-        if (key === "DASH" && isDefault) writeGroupStyle(hit.list, a, b, "DASHOFF", 0, true);
-      } else if (!isDefault) {
-        const op = key === "MARKERS" ? ["MARKERS", value[0], value[1], value[2]]
-          : key === "DASH" ? ["DASH", value.slice()] : [key, value];
-        hit.list.splice(hit.index, 0, op);
+    for (const { list, op } of hits) {
+      const index = list.indexOf(op);
+      if (index < 0) continue;
+      if (key === "LSTYLE") {
+        const previous = styleBefore(list, lineStyleStart(list, index));
+        const selector = inheritedOnly && previous.LSTYLE == null ? null : value;
+        const group = writeObjectLineStyle(list, index, selector, previous);
+        grouped.set(op, group);
+      } else if (op[0] === "PUSH") {
+        const [a, b] = span(list, index);
+        writeGroupStyle(list, a, b, key, value, !value);
+      } else {
+        const previous = styleBefore(list, index)[key];
+        if (value !== previous) changePaint(list, index, key, value, previous);
       }
     }
     return true;
-  });
-  if (!already) refresh("Edited.");
+  }, grouped);
 }
 function applyUseScale(ids, scale, angle) {
   if (!admitted || !state.editing || !ids.length) return;
@@ -3047,32 +3012,10 @@ function applyUseScale(ids, scale, angle) {
   refresh("Edited.");
 }
 
-function dashSwatch(pattern, width = 58, height = 14) {
-  const p = (pattern && pattern.length) ? ` stroke-dasharray="${pattern.join(" ")}"` : "";
-  return `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" aria-hidden="true"><line x1="2" y1="${height / 2}" x2="${width - 2}" y2="${height / 2}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="butt"${p}/></svg>`;
-}
-function markerGlyph(kind, atEnd) {
-  const x = atEnd ? 28 : 4;
-  const dir = atEnd ? 1 : -1;
-  if (kind === 1) return `<path d="M${x - dir * 7},${3} L${x},6 L${x - dir * 7},${9} Z" fill="currentColor"/>`;
-  if (kind === 2) return `<path d="M${x - dir * 7},${3} L${x},6 L${x - dir * 7},${9}" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
-  if (kind === 3) return `<circle cx="${x}" cy="6" r="2.4" fill="currentColor"/>`;
-  if (kind === 4) return `<path d="M${x},2 V10" stroke="currentColor" stroke-width="1.8"/>`;
-  if (kind === 5) return `<path d="M${x},2 L${x + 3},6 L${x},10 L${x - 3},6 Z" fill="currentColor"/>`;
-  return "";
-}
-function markerSwatch(kind, atEnd = true) {
-  return `<svg viewBox="0 0 32 12" width="32" height="12" aria-hidden="true"><line x1="2" y1="6" x2="30" y2="6" stroke="currentColor" stroke-width="2"/>${markerGlyph(kind, atEnd)}</svg>`;
-}
 let linePicker;
 function closeStylePops() {
   linePicker?.close();
-  $("dash-pop")?.remove();
-  $("marker-pop")?.remove();
   $("char-pop")?.remove();
-  if ($("dash-style")) $("dash-style").setAttribute("aria-expanded", "false");
-  if ($("marker-start")) $("marker-start").setAttribute("aria-expanded", "false");
-  if ($("marker-end")) $("marker-end").setAttribute("aria-expanded", "false");
 }
 function placeStylePop(pop, anchor) {
   document.body.append(pop);
@@ -3080,9 +3023,18 @@ function placeStylePop(pop, anchor) {
   const w = pop.offsetWidth, h = pop.offsetHeight;
   let left = r.left, top = r.bottom + 4;
   if (left + w > innerWidth - 8) left = Math.max(8, innerWidth - w - 8);
-  if (top + h > innerHeight - 8) top = Math.max(8, r.top - h - 4);
+  if (pop.id === "line-pop") {
+    const above = r.top - 4, below = innerHeight - top;
+    const opensAbove = h > below - 8 && above > below;
+    const inset = opensAbove ? innerHeight - above : top;
+    pop.style.maxHeight = `min(34rem, calc(100dvh - ${inset + 8}px))`;
+    if (opensAbove) pop.style.bottom = `${inset}px`;
+    pop.style.top = opensAbove ? "auto" : `${top}px`;
+  } else {
+    if (top + h > innerHeight - 8) top = Math.max(8, r.top - h - 4);
+    pop.style.top = `${top}px`;
+  }
   pop.style.left = `${left}px`;
-  pop.style.top = `${top}px`;
 }
 function styleCostLabel() {
   let plan;
@@ -3093,31 +3045,12 @@ function styleCostLabel() {
 }
 function paintStrokeChips() {
   linePicker?.refresh();
-  const dash = $("dash-style");
-  if (!dash) return;
-  const pattern = state.dash || [];
-  const key = dashKey(pattern);
-  const name = key === "custom" ? "Custom" : (DASH_PRESETS.find(r => r[0] === key)?.[1] || "Solid");
-  dash.innerHTML = dashSwatch(pattern);
-  dash.setAttribute("aria-label", `Dash: ${name}`);
-  dash.title = `Dash: ${name}`;
-  const [start, end] = state.markers || [0, 0, 14];
-  const startName = MARKER_KINDS.find(r => r[0] === start)?.[1] || "None";
-  const endName = MARKER_KINDS.find(r => r[0] === end)?.[1] || "None";
-  $("marker-start").innerHTML = markerSwatch(start, false);
-  $("marker-start").setAttribute("aria-label", `Start: ${startName}`);
-  $("marker-start").title = `Start: ${startName}`;
-  $("marker-end").innerHTML = markerSwatch(end, true);
-  $("marker-end").setAttribute("aria-label", `End: ${endName}`);
-  $("marker-end").title = `End: ${endName}`;
   const cost = $("stroke-cost");
   const label = styleCostLabel();
   cost.hidden = !label;
   cost.textContent = label;
-  if ($("dash-off")) $("dash-off").value = String(state.dashoff || 0);
   if ($("line-cap")) $("line-cap").value = String(state.lineCap || 0);
   if ($("line-join")) $("line-join").value = String(state.lineJoin || 0);
-  if ($("marker-size")) $("marker-size").value = String((state.markers && state.markers[2]) || 14);
   if ($("width") && !state.syncingStyle && $("width").value !== "" && document.activeElement !== $("width"))
     $("width").value = String(state.width || 1);
 }
@@ -3128,13 +3061,10 @@ function replaceableLineRows() {
     const hit = resolve(state.doc, id);
     if (hit?.op?.[0] !== "PUSH") continue;
     const [a, b] = span(hit.list, hit.index);
-    let last;
     for (let i = a + 1; i < b - 1; i++) {
       const op = hit.list[i];
-      if (op[0] === "PUSH") i = span(hit.list, i)[1] - 1;
-      if (op[0] === "LSTYLE") last = op;
+      if (op[0] === "LSTYLE" && lineStyleRow(op[1]) != null) replaced.add(op);
     }
-    if (last && lineStyleRow(last[1]) != null) replaced.add(last);
   }
   const rows = new Set([...replaced].map(op => lineStyleRow(op[1])));
   if (rows.size) {
@@ -3156,126 +3086,49 @@ function commitLineStyle(spec) {
   if (!state.editing || !admitted) return false;
   const header = paletteHost(state.doc);
   const rows = replaceableLineRows();
-  let plan, retained;
+  let plan, retained, explicitSolid = false;
   try {
     plan = planCardLineStyle(spec);
+    // The encoder omits LSTYLE 0. Only an inherited selector needs an explicit solid row.
+    if (plan.sel == null) {
+      explicitSolid = state.selected.some(id => {
+        const hit = resolve(state.doc, id);
+        return hit?.op && styleBefore(hit.list, lineStyleStart(hit.list, hit.index)).LSTYLE != null;
+      });
+      if (explicitSolid) plan = planCardLineStyle(spec, true);
+    }
     if (!plan.ops.length) rows.delete(lineStyleRow(plan.sel));
     if (rows.size) {
       retained = header.ops.filter(op => op[0] !== "SSTYLE" || !rows.has(op[1]));
-      if (plan.ops.length) plan = lineStylePlan({ canvas: { ops: retained } }, spec);
+      if (plan.ops.length) plan = lineStylePlan({ canvas: { ops: retained } }, spec, explicitSolid);
     }
   } catch (error) { setStatus(error.message); return false; }
   state.lineStyle = plan.sel == null ? null : spec;
   state.dash = [];
+  state.markers = [0, 0, 14];
   state.dashoff = 0;
   snapshotToolStyle();
   if (state.selected.length) {
     snapshot();
     if (rows.size) header.ops = retained;
     commitPaletteOps(plan.ops);
-    applyStrokeStyle(state.selected, "DASH", [], true, true);
-    applyStrokeStyle(state.selected, "LSTYLE", plan.sel, plan.sel == null, true);
+    applyStrokeStyle(state.selected, "LSTYLE", plan.sel, explicitSolid);
     refresh("Edited.");
   }
   paintStrokeChips();
   return true;
 }
 
-function commitStrokeChange(clearLine = false) {
-  if (state.syncingStyle) return;
-  if (clearLine) state.lineStyle = null;
+function commitStrokeChange() {
+  if (state.syncingStyle || !admitted || !state.editing) return;
   snapshotToolStyle();
   if (state.selected.length) {
-    const [s, e, sz] = state.markers || [0, 0, 14];
     snapshot();
-    if (clearLine) {
-      const rows = replaceableLineRows(), header = paletteHost(state.doc);
-      if (rows.size) header.ops = header.ops.filter(op => op[0] !== "SSTYLE" || !rows.has(op[1]));
-      applyStrokeStyle(state.selected, "LSTYLE", null, true, true);
-    }
-    applyStrokeStyle(state.selected, "DASH", state.dash || [], !(state.dash && state.dash.length), true);
-    if (!clearLine) {
-      applyStrokeStyle(state.selected, "MARKERS", [s, e, sz || 14], !(s || e), true);
-      applyStrokeStyle(state.selected, "CAPJOIN", capjoinValue(), !capjoinValue(), true);
-    }
-    applyStrokeStyle(state.selected, "DASHOFF", state.dashoff || 0, !state.dashoff || !(state.dash && state.dash.length), true);
+    applyStrokeStyle(state.selected, "CAPJOIN", capjoinValue());
     refresh("Edited.");
   }
   paintStrokeChips();
 }
-function openDashPop() {
-  closeStylePops();
-  const pop = document.createElement("div");
-  pop.id = "dash-pop";
-  pop.setAttribute("role", "listbox");
-  pop.setAttribute("aria-label", "Dash");
-  const current = dashKey(state.dash);
-  for (const [id, name, pattern] of DASH_PRESETS) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.setAttribute("role", "option");
-    btn.setAttribute("aria-pressed", String(id === current));
-    btn.innerHTML = `${dashSwatch(pattern)}<span>${name}</span>`;
-    btn.addEventListener("click", () => {
-      state.dash = pattern.slice();
-      if (!state.dash.length) state.dashoff = 0;
-      closeStylePops();
-      commitStrokeChange(true);
-    });
-    pop.append(btn);
-  }
-  const customBtn = document.createElement("button");
-  customBtn.type = "button";
-  customBtn.setAttribute("aria-pressed", String(current === "custom"));
-  customBtn.textContent = "Custom…";
-  pop.append(customBtn);
-  const row = document.createElement("div");
-  row.id = "dash-custom-row";
-  row.hidden = current !== "custom";
-  row.innerHTML = `<label for="dash-custom" title="Lengths in grid units">Custom</label><input id="dash-custom" type="text" value="${(state.dash || []).join(" ")}" title="Lengths in grid units, like 8 4 2 4">`;
-  pop.append(row);
-  customBtn.addEventListener("click", () => {
-    row.hidden = false;
-    $("dash-custom").focus();
-  });
-  row.querySelector("#dash-custom").addEventListener("change", ev => {
-    const list = parseDashList(ev.target.value);
-    if (!list.length) return;
-    state.dash = list;
-    closeStylePops();
-    commitStrokeChange(true);
-  });
-  placeStylePop(pop, $("dash-style"));
-  $("dash-style").setAttribute("aria-expanded", "true");
-}
-function openMarkerPop(which) {
-  closeStylePops();
-  const pop = document.createElement("div");
-  pop.id = "marker-pop";
-  pop.setAttribute("role", "listbox");
-  pop.setAttribute("aria-label", which === 0 ? "Start" : "End");
-  const current = (state.markers || [0, 0, 14])[which];
-  for (const [id, name] of MARKER_KINDS) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.setAttribute("role", "option");
-    btn.setAttribute("aria-pressed", String(id === current));
-    btn.innerHTML = `${markerSwatch(id, which === 1)}<span>${name}</span>`;
-    btn.addEventListener("click", () => {
-      const next = [...(state.markers || [0, 0, 14])];
-      next[which] = id;
-      next[2] = next[2] || 14;
-      state.markers = next;
-      closeStylePops();
-      commitStrokeChange();
-    });
-    pop.append(btn);
-  }
-  const anchor = which === 0 ? $("marker-start") : $("marker-end");
-  placeStylePop(pop, anchor);
-  anchor.setAttribute("aria-expanded", "true");
-}
-
 function snapshotToolStyle() {
   if (state.syncingStyle || state.savedDefaults || state.tool === "select" || state.tool === "eyedrop") return;
   state.toolStyle[state.tool] = {
@@ -3333,7 +3186,7 @@ function applyStyleState(s) {
 }
 function clearMixed() {
   state.mixedPaint = null;
-  for (const id of ["width", "dash-off", "icon-scale", "icon-angle", "text-size", "text-width"]) { const el = $(id); if (el) el.placeholder = ""; }
+  for (const id of ["width", "icon-scale", "icon-angle", "text-size", "text-width"]) { const el = $(id); if (el) el.placeholder = ""; }
 }
 function restoreDrawDefaults() {
   if (!state.savedDefaults) { paintSwatches(); return; }
@@ -3388,7 +3241,6 @@ function syncFromSelection() {
   paintStrokeChips();
   syncTextOptions();
   setMixed($("width"), mixed("WIDTH"), first.WIDTH);
-  setMixed($("dash-off"), mixed("DASHOFF"), first.DASHOFF);
   const icons = styles.filter(s => s.iconScale != null);
   if (icons.length) {
     setMixed($("icon-scale"), icons.some(s => s.iconScale !== icons[0].iconScale), icons[0].iconScale);
@@ -3410,7 +3262,6 @@ function updateSelectActions() {
   hide("dist-set", n < 3);
   hide("opt-group", n < 2);
   hide("opt-ungroup", !canUngroup);
-  if ($("ends-pair")) $("ends-pair").hidden = !showEndsControls();
 }
 function alignSelection(edge) {
   if (state.selected.length < 2 || !admitted) return;
@@ -3493,22 +3344,6 @@ function bindStrokeStyle() {
     },
     closePops: closeStylePops, placePop: placeStylePop,
   });
-  $("dash-style").addEventListener("click", ev => {
-    ev.stopPropagation();
-    $("dash-pop") ? closeStylePops() : openDashPop();
-  });
-  $("marker-start").addEventListener("click", ev => {
-    ev.stopPropagation();
-    $("marker-pop") ? closeStylePops() : openMarkerPop(0);
-  });
-  $("marker-end").addEventListener("click", ev => {
-    ev.stopPropagation();
-    $("marker-pop") ? closeStylePops() : openMarkerPop(1);
-  });
-  $("dash-off").addEventListener("change", () => {
-    state.dashoff = Math.max(0, Number($("dash-off").value) || 0);
-    commitStrokeChange();
-  });
   $("line-cap").addEventListener("change", () => {
     state.lineCap = Number($("line-cap").value) || 0;
     commitStrokeChange();
@@ -3517,13 +3352,8 @@ function bindStrokeStyle() {
     state.lineJoin = Number($("line-join").value) || 0;
     commitStrokeChange();
   });
-  $("marker-size").addEventListener("change", () => {
-    const sz = Math.max(1, Number($("marker-size").value) || 14);
-    state.markers = [state.markers[0] || 0, state.markers[1] || 0, sz];
-    commitStrokeChange();
-  });
   document.addEventListener("pointerdown", ev => {
-    if (!ev.target.closest("#line-pop, #line-style, #dash-pop, #marker-pop, #char-pop, #dash-style, #marker-start, #marker-end, #text-chars")) closeStylePops();
+    if (!ev.target.closest("#line-pop, #line-style, #char-pop, #text-chars")) closeStylePops();
   }, true);
   paintStrokeChips();
   $("opt-dup")?.addEventListener("click", () => $("duplicate").click());
@@ -4658,8 +4488,9 @@ function chooseTool(id) {
   snapshotToolStyle();
   if (id !== "select" && id !== "eyedrop") restoreToolStyle(id);
   if (id === "text" && !state.toolStyle.text) state.stroke = 1;
+  if (id === "arrow" && !state.toolStyle.arrow && !state.lineStyle && !(state.markers[0] || state.markers[1]))
+    state.markers = [0, 1, state.markers[2] || 14];
   if (showing && state.selected.length) state.savedDefaults = captureStyle();
-  if (id === "arrow" && !(state.markers[0] || state.markers[1])) state.markers = [0, 1, state.markers[2] || 14];
   state.tool = id;
   state.points = [];
   state.penOut = [];
@@ -6175,7 +6006,7 @@ function onKey(ev) {
   }
   else if (ev.key === "Escape") {
     // Escape leaves any drawing or placement tool for Select; a second Escape clears the selection.
-    if ($("line-pop") || $("dash-pop") || $("marker-pop") || $("char-pop")) { closeStylePops(); ev.preventDefault(); return; }
+    if ($("line-pop") || $("char-pop")) { closeStylePops(); ev.preventDefault(); return; }
     const busy = state.points.length || state.draft;
     cancelPoints();
     if (state.tool !== "select") chooseTool("select");

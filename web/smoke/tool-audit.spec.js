@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { pickTool, pickDash, openLibBranch } from "./tool-helper.mjs";
+import { pickTool, openLibBranch } from "./tool-helper.mjs";
 
 test.use({ serviceWorkers: "block" });
 
@@ -22,15 +22,15 @@ const TOOLS = [
   ["select", "V", []],
   ["fill", "F", []],
   ["eyedrop", "O", []],
-  ["line", "L", ["#width", "#dash-style", "#marker-start", "#marker-end", "#stroke-section"]],
-  ["polyline", "P", ["#width", "#dash-style", "#finish-points"]],
-  ["arrow", "A", ["#width", "#dash-style", "#marker-end", "#arrow-curved"]],
-  ["arc", "U", ["#width", "#dash-style", "#finish-points"]],
-  ["pencil", "Y", ["#width", "#dash-style", "#smooth"]],
-  ["dim", "D", ["#width", "#dash-style"]],
-  ["rect", "R", ["#width", "#dash-style"]],
-  ["ellipse", "E", ["#width", "#dash-style"]],
-  ["circle", "C", ["#width", "#dash-style"]],
+  ["line", "L", ["#width", "#line-style", "#stroke-section"]],
+  ["polyline", "P", ["#width", "#line-style", "#finish-points"]],
+  ["arrow", "A", ["#width", "#line-style", "#arrow-curved"]],
+  ["arc", "U", ["#width", "#line-style", "#finish-points"]],
+  ["pencil", "Y", ["#width", "#line-style", "#smooth"]],
+  ["dim", "D", ["#width", "#line-style"]],
+  ["rect", "R", ["#width", "#line-style"]],
+  ["ellipse", "E", ["#width", "#line-style"]],
+  ["circle", "C", ["#width", "#line-style"]],
   ["text", "T", ['#font-tool select[aria-label="Font family"]', "#text-size", "#text-section [data-halign='1']", "#text-section [data-valign='0']", "#text-chars"]],
   ["icon", "S", ["#icon-scale", "#icon-angle"]],
   ["part", "K", []],
@@ -38,7 +38,7 @@ const TOOLS = [
   ["qr", "Q", ["#label"]],
   ["chart", "B", []],
   ["pin", "N", ["#label"]],
-  ["path", "H", ["#finish-points", "#dash-style"]],
+  ["path", "H", ["#finish-points", "#line-style"]],
 ];
 
 test("every toolbar tool shows its shortcut and the options that belong to it", async ({ page }) => {
@@ -53,7 +53,6 @@ test("every toolbar tool shows its shortcut and the options that belong to it", 
     for (const sel of selectors) await expect(page.locator(sel)).toBeVisible();
   }
   await pickTool(page, "rect");
-  await expect(page.locator("#ends-pair")).toBeHidden();
   await expect(page.locator("#art-panel > summary")).toHaveText(/^Art$/);
   await expect(page.locator("#library-browser")).not.toContainText("app-bundled");
   await expect(page.locator("#library-browser")).not.toContainText("ordinary drawing commands");
@@ -89,7 +88,7 @@ test("Arrange and Edit appear only with a selection, use icons, and hide what do
   await expect(page.locator("#edit-section")).toBeHidden();
   await page.locator("#view").click({ position: { x: 80, y: 100 } });
   await expect(page.locator("#width")).toBeVisible();
-  await expect(page.locator("#dash-style")).toBeVisible();
+  await expect(page.locator("#line-style")).toBeVisible();
   await expect(page.locator("#align-set")).toBeHidden();
   await expect(page.locator("#edit-section")).toBeVisible();
   await page.locator("#width").fill("4");

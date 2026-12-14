@@ -1,5 +1,5 @@
 import catalog from "./picker-catalog.json" with { type: "json" };
-import { newDrawingDoc } from "./model.js";
+import { newDrawingDoc, span } from "./model.js";
 import { recentStore, specKey } from "./picker-store.mjs";
 
 const groupOrder = ["General", "Drafting and engineering", "Electrical and RF", "Waveforms",
@@ -56,9 +56,9 @@ function styleRows(headerOps) {
   return rows;
 }
 
-export function lineStylePlan(doc, spec) {
+export function lineStylePlan(doc, spec, explicitSolid = false) {
   const row = rowFor(spec);
-  if (!row.params && !row.markers) return { ops: [], sel: row.kind ?? null };
+  if (!row.params && !row.markers && (row.kind || !explicitSolid)) return { ops: [], sel: row.kind ?? null };
   const rows = styleRows(doc?.canvas?.ops);
   const key = specKey(row);
   for (const [id, existing] of rows) {
@@ -68,6 +68,61 @@ export function lineStylePlan(doc, spec) {
     if (!rows.has(id)) return { ops: [["SSTYLE", id, row]], sel: firstCustom + id - 1 };
   }
   throw Error("No free line-style row left in this card.");
+}
+
+const strokeOps = new Set(["DASH", "DASHOFF", "MARKERS", "LSTYLE"]);
+const leadingOps = new Set(["MOVE", "STROKE", "FILL", "WIDTH", "CAPJOIN", ...strokeOps]);
+
+export function lineStyleStart(list, index) {
+  if (list[index][0] !== "PUSH") {
+    while (index > 0 && leadingOps.has(list[index - 1][0])) index--;
+  }
+  return index;
+}
+
+// POP restores both the stroke and the pen. Keep a following bare line connected
+// to its original start point when the selected primitive advances the pen.
+function penAfterShape([name, point, placement]) {
+  if (name === "POLYLINE" || name === "POLYGON") return point.at(-1);
+  if (name === "USE") return placement;
+  if (["MOVE", "LINE", "RECT", "RRECT", "CIRCLE", "ELLIPSE", "ARC", "PIE", "TEXT", "FIELD",
+    "IMAGE", "LINK", "CHART", "TABLE", "QR"].includes(name)) return point;
+}
+
+export function writeObjectLineStyle(list, index, sel, inherited) {
+  const op = list[index];
+  const styles = [];
+  if (inherited.DASH.length) styles.push(["DASH", []]);
+  if (inherited.DASHOFF) styles.push(["DASHOFF", 0]);
+  if (inherited.MARKERS[0] || inherited.MARKERS[1]) styles.push(["MARKERS", 0, 0, 14]);
+  if (sel != null) styles.push(["LSTYLE", sel]);
+
+  if (op[0] === "PUSH") {
+    const end = span(list, index)[1];
+    for (let i = end - 2; i > index; i--) {
+      if (strokeOps.has(list[i][0])) list.splice(i, 1);
+    }
+    let at = index + 1;
+    while (["TRANSLATE", "ROTATE", "SCALE", "STROKE", "FILL", "WIDTH"].includes(list[at]?.[0])) at++;
+    list.splice(at, 0, ...styles);
+    return op;
+  }
+  // Bare primitives can share their leading styles with later drawings.
+  // Move those definitions past the edited primitive, retaining their order.
+  const start = lineStyleStart(list, index);
+  const restore = list.slice(start, index).filter(cmd => strokeOps.has(cmd[0]));
+  if (restore.length) {
+    const keep = list.slice(start, index).filter(cmd => !strokeOps.has(cmd[0]));
+    list.splice(start, index - start, ...keep);
+    index = start + keep.length;
+    if (index + 1 < list.length) list.splice(index + 1, 0, ...restore);
+  }
+  if (!styles.length) return op;
+  const push = ["PUSH"];
+  const end = penAfterShape(op);
+  const restorePen = end && index + 1 < list.length ? [["MOVE", end.slice()]] : [];
+  list.splice(index, 1, push, ...styles, op, ["POP"], ...restorePen);
+  return push;
 }
 
 export function lineStyleRow(operand) {

@@ -47,11 +47,12 @@ export function mountLinePicker(chip, { api, getDoc, storage, getStyle, getWidth
     pop.setAttribute("role", "dialog");
     pop.setAttribute("aria-label", "Line style");
 
+    const catalogue = Object.assign(document.createElement("div"), { className: "picker-groups" });
     const grid = () => Object.assign(document.createElement("div"), { className: "line-grid" });
     const recent = grid();
     recent.id = "line-recent";
     const recentLabel = Object.assign(document.createElement("div"), { textContent: "Recent" });
-    pop.append(recentLabel, recent);
+    catalogue.append(recentLabel, recent);
 
     function select(spec) {
       if (commitStyle(spec)) {
@@ -75,12 +76,12 @@ export function mountLinePicker(chip, { api, getDoc, storage, getStyle, getWidth
         recent.append(cell(`line-recent-${i}`, kind.name, spec, () => select(spec)));
       }
     }
-    function section(id, title, expanded, populate) {
+    function section(parent, id, title, expanded, populate) {
       const details = Object.assign(document.createElement("details"), { id, open: expanded });
       const summary = Object.assign(document.createElement("summary"), { id: id + "-toggle", textContent: title });
       const cells = grid();
       details.append(summary, cells);
-      pop.append(details);
+      parent.append(details);
       function fill() {
         if (details.open && !cells.childElementCount) {
           populate(cells);
@@ -93,7 +94,7 @@ export function mountLinePicker(chip, { api, getDoc, storage, getStyle, getWidth
 
     renderRecent();
     for (const [i, group] of groups().entries()) {
-      section("line-group-" + i, group, i === 0, cells => {
+      section(catalogue, "line-group-" + i, group, i === 0, cells => {
         for (const { id, name } of kindsOf(group)) {
           const button = cell(`line-group-${i}-kind-${id}`, name, { kind: id }, () => {
             const { markers } = current();
@@ -141,7 +142,7 @@ export function mountLinePicker(chip, { api, getDoc, storage, getStyle, getWidth
       };
     }
     for (const side of ["start", "end"]) {
-      section("line-marker-" + side, side === "start" ? "Start marker" : "End marker", false, cells => {
+      section(pop, "line-marker-" + side, side === "start" ? "Start marker" : "End marker", false, cells => {
         const field = side + "_type";
         for (const { id, name } of catalog.markers) {
           const button = cell(`line-marker-${side}-${id}`, name, { kind: 0, markers: { [field]: id } }, () => {
@@ -154,6 +155,8 @@ export function mountLinePicker(chip, { api, getDoc, storage, getStyle, getWidth
         }
       });
     }
+
+    pop.append(catalogue);
 
     // Explicit marker sizes have a 64-half-unit wire limit. The automatic size can be larger.
     function displayedValue(key) {
@@ -189,7 +192,6 @@ export function mountLinePicker(chip, { api, getDoc, storage, getStyle, getWidth
     };
     syncPanel();
     placePop(pop, chip);
-    pop.style.maxHeight = `min(34rem, calc(100dvh - ${pop.offsetTop + 8}px))`;
     pop.addEventListener("keydown", event => {
       if (event.key !== "Escape") return;
       event.preventDefault();
@@ -197,7 +199,7 @@ export function mountLinePicker(chip, { api, getDoc, storage, getStyle, getWidth
       close();
       chip.focus();
     });
-    pop.querySelector("summary").focus({ preventScroll: true });
+    catalogue.querySelector("summary").focus({ preventScroll: true });
     chip.setAttribute("aria-expanded", "true");
   }
 
@@ -229,7 +231,8 @@ export function mountTexturePicker(host, { api, storage, getStyle, commitStyle, 
   const grid = () => Object.assign(document.createElement("div"), { className: "texture-grid" });
   const recent = grid();
   recent.id = "texture-recent";
-  panel.append(Object.assign(document.createElement("p"), { className: "pop-label", textContent: "Recent" }), recent);
+  const catalogue = Object.assign(document.createElement("div"), { className: "picker-groups" });
+  catalogue.append(Object.assign(document.createElement("p"), { className: "pop-label", textContent: "Recent" }), recent);
   host.replaceChildren(panel);
   panel.addEventListener("keydown", event => {
     if (event.key === "Escape") {
@@ -268,7 +271,7 @@ export function mountTexturePicker(host, { api, storage, getStyle, commitStyle, 
     const summary = Object.assign(document.createElement("summary"), { id: id + "-toggle", textContent: name });
     const cells = grid();
     details.append(summary, cells);
-    panel.append(details);
+    catalogue.append(details);
     let previous;
     function populate(colours) {
       if (!details.open) return;
@@ -320,6 +323,7 @@ export function mountTexturePicker(host, { api, storage, getStyle, commitStyle, 
     for (const b of panel.querySelectorAll("[data-paint]"))
       b.setAttribute("aria-pressed", String(!!spec && b.dataset.paint === textureId(spec)));
   }
+  panel.append(catalogue);
   renderRecent();
   refresh();
   placePop();

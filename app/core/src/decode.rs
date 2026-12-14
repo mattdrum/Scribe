@@ -1261,7 +1261,7 @@ fn critical(t: &str) -> bool {
 
 const LIB_HASH2: &[(u64, &str, u64, &str)] = &[
     (1, "hershey-fonts", 1, "933d"),
-    (2, "symbols", 1, "fc4f"),
+    (2, "symbols", 1, "e9bc"),
     (3, "palette", 1, "93a2"),
     (4, "zstd-dict", 1, "3cdd"),
     (5, "schematic", 1, "8fc6"),

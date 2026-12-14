@@ -237,7 +237,7 @@ impl Interp {
                 let pieces = kinds_a::geometry(kind, spine.clone(), fields, opts, &mut state.budget)?;
                 markers::trim_pieces(&spine, pieces, ends)
             } else {
-                kinds_a::geometry(kind, spine, fields, opts, &mut state.budget)?
+                kinds_a::geometry(kind, spine.clone(), fields, opts, &mut state.budget)?
             };
             if let Some(base) = base_frames {
                 legacy_frames.push(markers::frames(base, if wave { &pieces } else { &[] }));
@@ -298,6 +298,36 @@ impl Interp {
                 if let [p] = chain {
                     let (w0, w1) = *widths.first().unwrap();
                     let w = (w0 + w1) / 2.;
+                    let square_dot = !p.filled
+                        && p.start == p.end
+                        && packed & 3 == 2
+                        && p.points.len() >= 2
+                        && p
+                            .points
+                            .first()
+                            .is_some_and(|first| p.points.iter().all(|q| q == first));
+                    if let (true, Some(&Pt(x, y))) = (square_dot, p.points.first()) {
+                        // Cairo strokes no zero-length segment with square caps, so
+                        // fill the square the two caps would cover.
+                        let (_, Pt(tx, ty)) = spine.at(p.start);
+                        let square = |half: f64| {
+                            path(
+                                &[
+                                    Pt(x + (tx - ty) * half, y + (ty + tx) * half),
+                                    Pt(x + (tx + ty) * half, y + (ty - tx) * half),
+                                    Pt(x - (tx - ty) * half, y - (ty + tx) * half),
+                                    Pt(x - (tx + ty) * half, y - (ty - tx) * half),
+                                ],
+                                true,
+                            )
+                        };
+                        for (layer, &(extra, col)) in layers.iter_mut().zip(&glow) {
+                            layer.push(cmd(square((w + extra) / 2.), Some(solid(col)), None, 0., false));
+                        }
+                        let paint = paints.into_iter().next().flatten();
+                        main.push(cmd(square(w / 2.), paint, None, 0., false));
+                        continue;
+                    }
                     let segs = path(&p.points, p.closed);
                     for (layer, &(extra, col)) in layers.iter_mut().zip(&glow) {
                         layer.push(cmd(

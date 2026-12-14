@@ -1251,6 +1251,22 @@ class Interpreter:
                     seg = path(piece.points, piece.closed)
                     paint = paints[0]
                     w = sum(widths[0])/2
+                    square_dot = (not piece.filled and piece.start == piece.end
+                                  and ink["capjoin"] & 3 == 2 and len(piece.points) >= 2
+                                  and all(q == piece.points[0] for q in piece.points))
+                    if square_dot:
+                        # Cairo strokes no zero-length segment with square caps, so
+                        # fill the square the two caps would cover.
+                        (x, y), (_, _, tx, ty) = piece.points[0], spine.at(piece.start)
+                        def square(half):
+                            return path([(x + (tx-ty)*half, y + (ty+tx)*half),
+                                         (x + (tx+ty)*half, y + (ty-tx)*half),
+                                         (x - (tx-ty)*half, y - (ty+tx)*half),
+                                         (x - (tx+ty)*half, y - (ty-tx)*half)], True)
+                        for j, (extra, col) in enumerate(glow):
+                            passes[j].append((square((w+extra)/2), ("solid", col), None, 0))
+                        passes[-1].append((square(w/2), paint, None, 0))
+                        continue
                     for j, (extra, col) in enumerate(glow):
                         passes[j].append((seg, None, ("solid", col), ((0 if piece.filled else w)+extra)*sc))
                     passes[-1].append((seg, paint if piece.filled else None,

@@ -281,3 +281,17 @@ def test_dash_wrapping_at_rect_seam_has_one_join():
 def test_explicit_dash_updates_selected_dash_kind():
     ops = [("LSTYLE", 1), ("DASH", [5, 3]), ("MOVE", (2, 14)), ("LINE", (96, 14))]
     assert rgba(card(ops)) == rgba(card(ops[1:]))
+
+
+def test_zero_length_dashes_draw_dots_when_caps_show_them():
+    sp = g.Spine.polyline([(0, 0), (100, 0)])
+    dots = kinds.geometry(1, sp, {"dash": [0, 6]})
+    assert len(dots) == 17 and all(p.start == p.end and p.points == [p.points[0]]*2 for p in dots)
+    line = [("MOVE", (2, 14)), ("LINE", (96, 14))]
+    for capjoin in (0, 1, 2):
+        styled = [("STROKE", 1), ("WIDTH", 3), ("CAPJOIN", capjoin), ("LSTYLE", 1),
+                  ("DASH", [0, 6]), *line]
+        native = [("STROKE", 1), ("WIDTH", 3), ("CAPJOIN", capjoin), ("DASH", [0, 6]), *line]
+        assert rgba(card(styled)) == rgba(card(native))
+    assert rgba(card([("STROKE", 1), ("WIDTH", 3), ("CAPJOIN", 1), ("LSTYLE", 1),
+                      ("DASH", [0, 6]), *line])) != rgba(card([("STROKE", 1), *line]))

@@ -539,8 +539,15 @@ class _Drawing:
                     if count > g.MAX_UNITS:
                         raise StyleLimit("Line style units per path exceeds 1000.")
                 if not gap or self.fields.get("tones"):
-                    self.rail(distance, max(a, lo), min(b, hi), weight=weight,
-                              index=k*len(lengths)+i, gap=gap, **kw)
+                    start, end = max(a, lo), min(b, hi)
+                    if not gap and a == b and start == end:
+                        # A zero-length on dash is a dot when the caps are round or square.
+                        point = sp.point(start, distance)
+                        self.emit([point, point], start, end, weight=weight,
+                                  index=k*len(lengths)+i, gap=gap, **kw)
+                    else:
+                        self.rail(distance, start, end, weight=weight,
+                                  index=k*len(lengths)+i, gap=gap, **kw)
                 if gap and self.kind in (77, 78) and lo <= (a+b)/2 < hi:
                     if self.kind == 77:
                         self.glyph((a+b)/2, _GLYPHS[75], self.p["DS"], k, filled=True, colour=DATA_LINK)

@@ -226,12 +226,12 @@ fn every_alpha_opcode_uses_the_cross_reference_number() {
 
 #[test]
 fn grammar_two_distinguishes_skippable_reserved_and_reassigned_codes() {
-    let wire = frame(V02_HEADER, &[0xdf, 2, 0x06, 0x6a, 0x01]);
+    let wire = frame(V02_HEADER, &[0xd2, 2, 0x06, 0x6a, 0x01]);
     let doc = decode(&wire, Policy::Reject).unwrap();
     assert_eq!(doc.value["chunks"][0]["ops"], json!([["END"]]));
     assert_eq!(
         doc.value["warnings"],
-        json!(["Skipped 1 unknown op(s) (0xdf) from a newer core version."])
+        json!(["Skipped 1 unknown op(s) (0xd2) from a newer core version."])
     );
 
     let reserved = frame(V02_HEADER, &[0x06, 0]);

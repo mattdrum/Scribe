@@ -8,7 +8,7 @@ from itertools import chain, pairwise
 from . import format as F, hdr02
 from .format import DEFAULT_STATE, STD_PALETTE
 from .geom import PathState
-from . import hershey, notice, outline, paintfx, raster, textlayout, textures
+from . import hershey, lstyle, notice, outline, paintfx, raster, textlayout, textures
 from .r3d import Scene
 
 K = 0.5522847498  # circle cubic constant
@@ -197,7 +197,7 @@ def _repeat_cost(ops, cap, depth=0):
 
 OFFSCREEN_PIXEL_LIMIT = 4 * 1024 * 1024
 _STATE_OPS = frozenset({
-    "MARKERS", "DASHOFF", "FILL", "STROKE", "WIDTH", "FONT", "TSIZE", "TALIGN",
+    "SSTYLE", "LSTYLE", "MARKERS", "DASHOFF", "FILL", "STROKE", "WIDTH", "FONT", "TSIZE", "TALIGN",
     "TCOLOR", "CAPJOIN", "DASH", "SHIFT", "ALPHA", "COLOR", "COLORA", "LINGRAD",
     "RADGRAD", "CONIC", "PFX", "HATCH", "PATTERN", "TEXTURE", "MOVE", "CLIP", "CLIPRECT", "PUSH", "POP",
     "TRANSLATE", "SCALE", "ROTATE", "MATRIX", "OBJ", "OBJ_END", "NOP", "END",
@@ -270,6 +270,8 @@ class Interpreter:
             self.symbols.update(_MAPSYMS)
         self.slots = {i: ("c", (*rgb, 255)) for i, rgb in enumerate(STD_PALETTE)}
         self.canvas_pfx = {}
+        self.style_rows = {}
+        self.style_definitions = set()
         self.tracks = {}
         self._track3d_cache = {}
         self.timeline = None
@@ -357,6 +359,7 @@ class Interpreter:
                 sub.offscreen_limit()
                 return None
             sub.slots, sub.symbols = self.slots, self.symbols
+            sub.style_rows, sub.style_definitions = self.style_rows, self.style_definitions
             sub.exec_ops(ops, sub.fresh_state())
             self._tiles[key] = sub_be.surface
         return self._tiles[key]
@@ -911,7 +914,9 @@ class Interpreter:
                          kind=("rect", 0, 0, c.w, c.h, 0))
 
     def _canvas_record(self, op):
-        if op[0] == "PFX":
+        if op[0] == "SSTYLE":
+            self.define_style(op)
+        elif op[0] == "PFX":
             self.canvas_pfx = self.update_pfx(self.canvas_pfx, op)
         elif op[0] in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "CONIC", "HATCH", "PATTERN", "TEXTURE"):
             self.palette_op(op)
@@ -923,6 +928,22 @@ class Interpreter:
         elif op[0] == "XOPM":
             self.incomplete.append(f"ext op {op[1]}")
 
+
+    def define_style(self, op):
+        # Direct rendering of authored IR uses the same limits as wire input.
+        # Replaying an op in a symbol or tile costs one definition per stream.
+        try:
+            if id(op) not in self.style_definitions:
+                if len(self.style_definitions) >= lstyle.MAX_ROWS:
+                    raise lstyle.StyleLimit(lstyle.ROW_LIMIT_NOTE)
+                self.style_definitions.add(id(op))
+            row, fields = op[1:]
+            lstyle.check_limits(row, fields)
+            self._record_change(self.style_rows, row)
+            self.style_rows[row] = fields
+        except lstyle.StyleLimit as exc:
+            if str(exc) not in self.warnings:
+                self.warnings.append(str(exc))
 
     def update_pfx(self, current, op):
         seen = self.budget.pfx_ops
@@ -1243,7 +1264,16 @@ class Interpreter:
                     b.fuel.charge(len(st["mapopt"]))
                     st["mapopt"] = dict(st["mapopt"])
                 with self._object_transaction(paint=paint and bool(self.w)):
-                    if n == "MARKERS":
+                    if n == "SSTYLE":
+                        self.define_style(op)
+                    elif n == "LSTYLE":
+                        plain, dash = lstyle.resolve(a[0], self.style_rows)
+                        st["plain_stroke"] = plain
+                        st["dash"] = st.pop("dash_before_style", st["dash"])
+                        if a[0]:
+                            st["dash_before_style"] = st["dash"]
+                            st["dash"] = dash
+                    elif n == "MARKERS":
                         st["markers"] = a
                     elif n == "DASHOFF":
                         st["dashoff"] = a[0]
@@ -1252,6 +1282,8 @@ class Interpreter:
                         key = {"TSIZE": "tsize", "TALIGN": "talign", "TCOLOR": "tcolor",
                                "CAPJOIN": "capjoin"}.get(n, n.lower())
                         st[key] = a[0]
+                        if n == "DASH":
+                            st.pop("dash_before_style", None)
                     elif n == "ALPHA":
                         st["local_alpha"] = a[0]
                         st["alpha"] = int(a[0] * st["object_opacity"])

@@ -219,6 +219,7 @@ pub(crate) struct St {
     pub tcolor: u64,
     pub capjoin: u8,
     pub dash: Arc<[f64]>,
+    dash_before_style: Option<Arc<[f64]>>,
     pub alpha: f64, // effective paint opacity
     local_alpha: f64,
     object_opacity: f64,
@@ -240,7 +241,7 @@ impl St {
         Self {
             pfx: Arc::default(), paint_matrix: None,
             fill: 0, stroke: 1, width: 2.0, font: 0, tsize: 20.0, talign: 0, tcolor: 1,
-            capjoin: 0, dash: Arc::from([]), alpha: 255.0, local_alpha: 255.0, object_opacity: 1.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
+            capjoin: 0, dash: Arc::from([]), dash_before_style: None, alpha: 255.0, local_alpha: 255.0, object_opacity: 1.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
             clips: None, map: None, map_outer: None, hidden: false, rot3: (0.0, 0.0, 0.0), dim_view: None,
             mapopt: MapOpt::default(),
             lbox: None,
@@ -382,6 +383,7 @@ enum ObjectUndo {
 }
 
 struct ObjectCheckpoint {
+    style_rows: Rc<HashMap<u64, Arc<[f64]>>>,
     st: St,
     mark: Option<String>,
     // commands, rasters, tags, links, components, tile plans, attributions,
@@ -397,6 +399,8 @@ pub(crate) struct LBoxGroup {
 }
 
 pub(crate) struct Interp {
+    // Only the centreline dash is needed by the fallback renderer.
+    style_rows: Rc<HashMap<u64, Arc<[f64]>>>,
     dimension_cache: Rc<RefCell<DimCache>>,
     object_depth: usize,
     object_failed: bool,
@@ -477,6 +481,7 @@ impl Interp {
             slots.insert(i as u64, Slot::C(c[0], c[1], c[2], 255));
         }
         Self {
+            style_rows: Rc::default(),
             dimension_cache: Rc::default(),
             object_depth: 0,
             object_failed: false,
@@ -533,6 +538,7 @@ impl Interp {
     fn begin_object(&mut self) -> ObjectCheckpoint {
         self.object_depth = self.object_depth.saturating_add(1);
         ObjectCheckpoint {
+            style_rows: Rc::clone(&self.style_rows),
             st: self.st.clone(), mark: self.mark.clone(),
             lengths: [self.cmds.len(), self.rasters.len(), self.tags.len(),
                       self.links.len(), self.components.len(), self.tile_plans.len(),
@@ -567,6 +573,7 @@ impl Interp {
                     None => break,
                 }
             }
+            self.style_rows = checkpoint.style_rows;
             self.st = checkpoint.st;
             self.mark = checkpoint.mark;
             let [cmds, rasters, tags, links, components, plans, credits, labels, cities, refs, projections] = checkpoint.lengths;
@@ -662,6 +669,7 @@ impl Interp {
         let Some(Slot::Pat { tw, th, ops }) = self.slots.get(&slot).cloned() else { return };
         let mut sub = Interp::new(0.0);
         if !self.spend(self.slots.len().saturating_add(self.syms.len())) { return; }
+        sub.style_rows = Rc::clone(&self.style_rows);
         sub.dimension_cache = Rc::clone(&self.dimension_cache);
         sub.texture_budget = Rc::clone(&self.texture_budget);
         sub.slots.clone_from(&self.slots);
@@ -687,6 +695,7 @@ impl Interp {
             if !self.spend(8) { return; }
             self.object_undo.push(ObjectUndo::Pattern(slot));
         }
+        self.style_rows = sub.style_rows;
         self.patterns.insert(slot, (tw, th, sub.cmds));
     }
 
@@ -1150,6 +1159,20 @@ impl Interp {
         Some(stops.iter().map(|p| (nbyte(&p[0]), nu(&p[1]))).collect())
     }
 
+    fn base_dash(kind: u64) -> Arc<[f64]> {
+        crate::lstyle::base_dash(kind).iter().copied().map(f64::from).collect()
+    }
+
+    fn select_style(&mut self, kind: u64) {
+        if let Some(dash) = self.st.dash_before_style.take() { self.st.dash = dash; }
+        if kind != 0 {
+            let dash = if let Some(row) = crate::lstyle::row_number(kind) {
+                self.style_rows.get(&row).cloned().unwrap_or_default()
+            } else { Self::base_dash(kind) };
+            self.st.dash_before_style = Some(std::mem::replace(&mut self.st.dash, dash));
+        }
+    }
+
     fn palette(&mut self, op: &Value) {
         let Some(a) = op.as_array() else { return };
         let n = a.first().and_then(Value::as_str).unwrap_or("");
@@ -1167,6 +1190,12 @@ impl Interp {
             "RADGRAD" => {
                 let Some(stops) = self.gradient_stops(a.get(5).unwrap_or(&Value::Null)) else { return };
                 self.set_slot(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Rad { cx: nf(a.get(2).unwrap_or(&Value::Null)), cy: nf(a.get(3).unwrap_or(&Value::Null)), r: nf(a.get(4).unwrap_or(&Value::Null)), stops });
+            }
+            "SSTYLE" => {
+                let fields = &op[2];
+                let dash = fields["dash"].as_array().map(|d| d.iter().map(nf).collect())
+                    .unwrap_or_else(|| Self::base_dash(nu(&fields["kind"])));
+                Rc::make_mut(&mut self.style_rows).insert(nu(&op[1]), dash);
             }
             "PFX" => self.define_pfx(op),
             "CONIC" => {
@@ -1303,7 +1332,11 @@ impl Interp {
                 "TALIGN" => self.st.talign = nbyte(a.get(1).unwrap_or(&Value::Null)),
                 "TCOLOR" => self.st.tcolor = nu(a.get(1).unwrap_or(&Value::Null)),
                 "CAPJOIN" => self.st.capjoin = nbyte(a.get(1).unwrap_or(&Value::Null)),
-                "DASH" => self.st.dash = a.get(1).unwrap_or(&Value::Null).as_array().map(|d| d.iter().map(nf).collect()).unwrap_or_default(),
+                "LSTYLE" => self.select_style(nu(&op[1])),
+                "DASH" => {
+                    self.st.dash_before_style = None;
+                    self.st.dash = op[1].as_array().map(|d| d.iter().map(nf).collect()).unwrap_or_default();
+                }
                 "SHIFT" => {}
                 "ALPHA" => {
                     self.st.local_alpha = nf(a.get(1).unwrap_or(&Value::Null));
@@ -1311,7 +1344,7 @@ impl Interp {
                 }
                 "DASHOFF" => self.st.dashoff = nf(a.get(1).unwrap_or(&Value::Null)),
                 "MARKERS" => self.st.markers = (nbyte(a.get(1).unwrap_or(&Value::Null)), nbyte(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null))),
-                "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "CONIC" | "PFX" | "HATCH" | "PATTERN" | "TEXTURE" => self.palette(op),
+                "SSTYLE" | "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "CONIC" | "PFX" | "HATCH" | "PATTERN" | "TEXTURE" => self.palette(op),
                 "MOVE" => cp = npt(a.get(1).unwrap_or(&Value::Null)),
                 "LINE" => {
                     let p = npt(a.get(1).unwrap_or(&Value::Null));
@@ -3446,7 +3479,7 @@ impl Interp {
         for op in ops {
             if !self.spend(1) { break; }
             let n = op[0].as_str().unwrap_or("");
-            if matches!(n, "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "CONIC" | "PFX" | "HATCH" | "PATTERN" | "TEXTURE") {
+            if matches!(n, "SSTYLE" | "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "CONIC" | "PFX" | "HATCH" | "PATTERN" | "TEXTURE") {
                 self.palette(op);
             }
         }
@@ -3972,7 +4005,7 @@ impl Interp {
 
     fn lbox_state_op(name: &str) -> bool {
         matches!(name, "FILL" | "STROKE" | "WIDTH" | "FONT" | "TSIZE" | "TALIGN" | "TCOLOR" | "CAPJOIN" | "DASH"
-            | "SHIFT" | "ALPHA" | "MARKERS" | "DASHOFF" | "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "CONIC" | "PFX" | "HATCH" | "TEXTURE"
+            | "SHIFT" | "ALPHA" | "MARKERS" | "DASHOFF" | "LSTYLE" | "SSTYLE" | "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "CONIC" | "PFX" | "HATCH" | "TEXTURE"
             | "PUSH" | "POP" | "TRANSLATE" | "SCALE" | "ROTATE" | "MATRIX" | "NOP")
     }
 

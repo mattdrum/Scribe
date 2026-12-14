@@ -2,7 +2,7 @@
 from copy import copy
 import re
 
-from . import compact_slots, format as F, hdr02, hershey, records, slots, tplref
+from . import compact_slots, format as F, hdr02, hershey, lstyle, records, slots, tplref
 
 
 def _template(chunk, msg):
@@ -123,6 +123,43 @@ def _walk(ops):
         yield op
         if op[0] in _BODY:
             yield from _walk(op[-1])
+
+
+def _style_rows(canvas, chunks):
+    entries = (canvas or {}).get("ops", ())
+    used = set()
+    defined = set()
+    count = 0
+    for ops in (entries, *(ch.ops for ch in chunks)):
+        for op in _walk(ops):
+            if op[0] == "SSTYLE":
+                # Dropping an invalid definition would also drop its notice.
+                try:
+                    lstyle.check_limits(op[1], op[2])
+                except lstyle.StyleLimit:
+                    return
+                defined.add(op[1])
+                count += 1
+            elif op[0] == "LSTYLE":
+                used.add(lstyle.row_number(op[1]))
+    # Removing an earlier definition could admit a previously ignored row.
+    if count > lstyle.MAX_ROWS or defined <= used:
+        return
+
+    def prune(ops):
+        for op in ops:
+            if op[0] == "SSTYLE" and op[1] not in used:
+                continue
+            if op[0] in _BODY:
+                op = (*op[:-1], list(prune(op[-1])))
+            yield op
+
+    if entries:
+        canvas["ops"] = list(prune(entries))
+    bound = {ch.tid for ch in chunks if ch.type == "F"}
+    for ch in chunks:
+        if ch.type != "T" or ch.tid not in bound:
+            ch.ops = list(prune(ch.ops))
 
 
 # Both readers price REPEAT using the unexpanded body's op count before
@@ -536,6 +573,7 @@ def trim_for_air(doc, *, header=True):
                     canvas = None
         if ch.type not in ("r", "u", "p"):
             first_drawing = False
+    _style_rows(canvas, out)
     _palette(canvas, out)
     if _state_work_fits(canvas, out):
         if canvas and canvas.get("ops"):

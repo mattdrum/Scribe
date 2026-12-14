@@ -70,17 +70,34 @@ impl Drawing<'_> {
                         .ok_or_else(|| {
                             StyleLimit("Line style index exceeds integer range.".into())
                         })?;
-                    self.rail(
-                        distance,
-                        a.max(lo),
-                        b.min(hi),
-                        Ink {
-                            weight,
-                            index,
-                            gap,
-                            ..INK
-                        },
-                    )?;
+                    let (from, to) = (a.max(lo), b.min(hi));
+                    if !gap && a == b && from == to {
+                        // A zero-length on dash is a dot when the caps are round or square.
+                        let point = self.sp.point(from, distance);
+                        self.emit(
+                            vec![point, point],
+                            from,
+                            to,
+                            Ink {
+                                weight,
+                                index,
+                                gap,
+                                ..INK
+                            },
+                        )?;
+                    } else {
+                        self.rail(
+                            distance,
+                            from,
+                            to,
+                            Ink {
+                                weight,
+                                index,
+                                gap,
+                                ..INK
+                            },
+                        )?;
+                    }
                 }
                 let mid = (a + b) / 2.;
                 if gap && lo <= mid && mid < hi {

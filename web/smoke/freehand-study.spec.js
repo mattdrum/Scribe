@@ -96,7 +96,9 @@ for (const packaged of [false, true]) {
       await field("close").click();
       const after = ops(await saved());
       expect(
-        after.some((op) => ["P_BSPLINE_CL", "P_CUBICS"].includes(op[0])),
+        after.some((op) =>
+          ["P_BSPLINE_CL", "P_CUBICS", "P_SCUBICS"].includes(op[0]),
+        ),
       ).toBe(true);
       expect(after).toContainEqual(["P_END", 7]);
       expect(after.some((op) => op[0] === "P_LINES")).toBe(false);

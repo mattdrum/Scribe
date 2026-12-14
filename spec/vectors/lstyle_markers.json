@@ -130,8 +130,8 @@
         }
       },
       "card_hex": "42008001400201de0801090001010310185e7f441511011203df02c07f30204043003bc00100003c50025f4c",
-      "points_sha256": "dc35879fba4de54ddb026fb803703d8267e245f3bf75a449d733912212a1c8f2",
-      "rgba_sha256": "6cae63b63d1b260b8e848fd2ccd0e1797fec9edfca73e47a48886e7adad47999"
+      "points_sha256": "d9ef38fc55c1ae48195e277fafe3d1d55f2f6db471703f5b789b27e68c6f3adb",
+      "rgba_sha256": "dee07a7bf2f35d7afa96bfc4b7f4fd71a4a074d9afe3fb087b1cb19961b8befb"
     },
     {
       "name": "straight marker 2",
@@ -167,8 +167,8 @@
         }
       },
       "card_hex": "42008001400201de0801090002020310182b71441511011203df02c07f30204043003bc00100003c50025f4c",
-      "points_sha256": "dc2424e6bbcf423b340f01eb195bb6e5855c00c4d1bc50602b8b51a155f8004e",
-      "rgba_sha256": "38410a84eec49e25a3403721a409cbe59c20f8ccf9edd160f06f5d33b105fdb9"
+      "points_sha256": "2438e7e0c7ee2407d2a571b9bfaa8b482da73544ef7ebdde7fb8d2e8f81deaa4",
+      "rgba_sha256": "c5075e8fd90199dcbe18b18cebbcb42961477fff584780dd8e87446f039d2062"
     },
     {
       "name": "straight marker 3",
@@ -204,8 +204,8 @@
         }
       },
       "card_hex": "42008001400201de080109000303031018f794441511011203df02c07f30204043003bc00100003c50025f4c",
-      "points_sha256": "beebcdbb0ddc09a9f271bf3f9c8a9ba4c205ac7c6877f26968afd419b5218a0a",
-      "rgba_sha256": "8d1a1028e0c9dad0d11b23670ad7be675475b180f3668fee23a80007824f8514"
+      "points_sha256": "0d825c03a4dbc7281999ba56b63271bcd44a580ecc2ad02fef187648e6c54c64",
+      "rgba_sha256": "d1494ba1915959ceb12fdb8351e8b89c460303f66aaba5b634d89c1658502765"
     },
     {
       "name": "straight marker 4",
@@ -278,8 +278,8 @@
         }
       },
       "card_hex": "42008001400201de0801090005050310181d88441511011203df02c07f30204043003bc00100003c50025f4c",
-      "points_sha256": "d0a2e378e8f137ed4d518ad108d6f49eebced543015413d2414299239e7d31f1",
-      "rgba_sha256": "ef35ca0264c12c37c92d51ab497e9fc632789e2cd6b56e5e01cc7c2262801113"
+      "points_sha256": "4b206514a4dff7c60a808e5e8289b865f96a738f7d1cf8401ecd904cdb52c962",
+      "rgba_sha256": "dd21c0e33646bbf59c4c561e3ca3edddc2011eefead06435f1b7acb024e96009"
     },
     {
       "name": "straight marker 6",
@@ -352,8 +352,8 @@
         }
       },
       "card_hex": "42008001400201de080109000707031018b463441511011203df02c07f30204043003bc00100003c50025f4c",
-      "points_sha256": "2fae4d8748bcaba0d0d23b65cd72085662bc30a4a5574bd090b09c1fbb42ad42",
-      "rgba_sha256": "b1c641a488b6b02f35df908a1e9c24da8d8cb5ad344bc3d153e79a01e7ac8697"
+      "points_sha256": "1db2c74d4d4f782fb46d8d75ec3c8c77049482c7e36877f137490eb9722bdd23",
+      "rgba_sha256": "4b9c7fc54a4e7db4712ec9fba560cbc9beb0fad2e1096ba1896cf29c192b480e"
     },
     {
       "name": "straight marker 8",
@@ -389,8 +389,8 @@
         }
       },
       "card_hex": "42008001400201de0801090008080310180574441511011203df02c07f30204043003bc00100003c50025f4c",
-      "points_sha256": "1eb220a597e0dfebf7c6ebdad4fdb5a3b5584364a6a7ab96bf70d9ab11bf888b",
-      "rgba_sha256": "0803040d186524b2ea6896e741264ec1e504f629ce9db29af61190c9f80e265e"
+      "points_sha256": "9dbd7978593aba4d2cee5788fde0ee624b59ac2dc3825db3caa2e6e5532da36d",
+      "rgba_sha256": "a400ac352f2a5e6c816116265335bb6340eded1eb8b22bbe9fb3a5bab6ee18a7"
     },
     {
       "name": "straight marker 9",
@@ -426,8 +426,8 @@
         }
       },
       "card_hex": "42008001400201de080109000909031018d991441511011203df02c07f30204043003bc00100003c50025f4c",
-      "points_sha256": "1eb220a597e0dfebf7c6ebdad4fdb5a3b5584364a6a7ab96bf70d9ab11bf888b",
-      "rgba_sha256": "2209634150bb37cef3f937aa0be4f3b49f00773076a66ab50ab472d6a49c321e"
+      "points_sha256": "9dbd7978593aba4d2cee5788fde0ee624b59ac2dc3825db3caa2e6e5532da36d",
+      "rgba_sha256": "d73754b438dee9e47be9e0675a3acd525470831eb4b90746c2b00d1794fa69a1"
     },
     {
       "name": "straight marker 10",
@@ -500,8 +500,8 @@
         }
       },
       "card_hex": "42008001400201de080109000b0b031018707a441511011203df02c07f30204043003bc00100003c50025f4c",
-      "points_sha256": "bb0dcf59e63b6981d46a34173a0af99c4b9690980ba988fe16b97efbad86ac26",
-      "rgba_sha256": "7f02f945f0f16fe88fe9693075769471b085f2b287ad967ea84f23fc2d7e186f"
+      "points_sha256": "64e06e581997bd3c25f82b852552c10935c6c9454142173c6573fbba3f6ec8f5",
+      "rgba_sha256": "5e718b534f3e6376b402b83e0d76c50cb38a58ef07b76e431cea5d8ecb4c8c65"
     },
     {
       "name": "straight marker 12",
@@ -537,8 +537,8 @@
         }
       },
       "card_hex": "42008001400201de080109000c0c0310184683441511011203df02c07f30204043003bc00100003c50025f4c",
-      "points_sha256": "0ea49155d97f27f1d63d4b59ededcfa15c713b96257646bbb6a69fccd0946445",
-      "rgba_sha256": "ce794fadb79d0b46bdbd819071b71b948735e91097442ea6ffe9c50556418e3c"
+      "points_sha256": "2eddd5d6bad1e1277f29c70979a1241a17d464edd7ec14aee5c0eb1b00751ea6",
+      "rgba_sha256": "268c16cc2b48352fc9fbb5f2896b0143c6d168c0b23d43e107f12cc853a763bf"
     },
     {
       "name": "straight marker 13",
@@ -574,8 +574,8 @@
         }
       },
       "card_hex": "42008001400201de080109000d0d0310189a66441511011203df02c07f30204043003bc00100003c50025f4c",
-      "points_sha256": "11251c8a83c915bd4d30bba4b6a3e02a279a4c5b5badf9738d2ae799518f7018",
-      "rgba_sha256": "549cc9b61d5dc39ab0e9a6045202fd0d6102e85f2c8957f685717554765fa9be"
+      "points_sha256": "63787ca48f0dedb16544bfaa89bae1da62e37ee7be0b32d13d5e4ccfbe9d679d",
+      "rgba_sha256": "5133ac55269551fe67dda2c7cf1f06ecc7bbf8b8a3807343d355cff43f998b2a"
     },
     {
       "name": "straight marker 14",
@@ -611,8 +611,8 @@
         }
       },
       "card_hex": "42008001400201de080109000e0e031018ef68441511011203df02c07f30204043003bc00100003c50025f4c",
-      "points_sha256": "ee8286ec4f14d6d41af2193e140c87878dd0e36da0b33a8e44b6f9862befa617",
-      "rgba_sha256": "6a0b4bb9320d2393e9915d17ab960f8de10073ec4342a6aa319eeed09ec9c49a"
+      "points_sha256": "ef1b4b636d42af455cf0e6eae266c25f6aee55714b302c7489e01757cbc83bd8",
+      "rgba_sha256": "386a1eff8a3846e4bd1f1cbb690d503f995218829ee65b6d8e6ea8d5bc8921f3"
     },
     {
       "name": "straight marker 15",
@@ -648,8 +648,8 @@
         }
       },
       "card_hex": "42008001400201de080109000f0f031018338d441511011203df02c07f30204043003bc00100003c50025f4c",
-      "points_sha256": "7b1bd7b7a74d4fee149ba44d07c626a822c11f2eae2129bf2779ef7954ad67e6",
-      "rgba_sha256": "2e15f09cb2498a552db5c1beba5c96fd4533b9cb749171128638ce2b5fac5725"
+      "points_sha256": "ac7d268e2367b39a14cc18580e82236fe394d540a099e775a32cdc0857070578",
+      "rgba_sha256": "0eaa9d99a73d593b0ed115f505534995e87087421c41e38dd30ff6b42e212db8"
     },
     {
       "name": "straight marker 16",
@@ -722,8 +722,8 @@
         }
       },
       "card_hex": "42008001400201de0801090011110310184182441511011203df02c07f30204043003bc00100003c50025f4c",
-      "points_sha256": "26e00b78ee966d7bd1d6adf22c35e05e9be5ccca7113289320e04ad9d6cf76fc",
-      "rgba_sha256": "b922f895cfe809faae9f2002927dba4a0905819e7cae0933f056ce85912e9233"
+      "points_sha256": "9f223018e2110834ef37bddc2d8caa1a8158ba820579ff1b18c40651fc140c06",
+      "rgba_sha256": "e31986b18a16f9d9189bf89f04f34a2c9f354abc0230126ea981c781f4404492"
     },
     {
       "name": "straight marker 18",
@@ -833,8 +833,8 @@
         }
       },
       "card_hex": "42008001400201de080109001414031018de90441511011203df02c07f30204043003bc00100003c50025f4c",
-      "points_sha256": "e52e5019bae1f17ce1c83ef56a0b7ae38559b61dbfb7088d5a6be0f4b40fa7a9",
-      "rgba_sha256": "e8edb2ab6a87bb5dbfab701100018f2c1ac2ea448adc5a343f5d40b32c3a48b9"
+      "points_sha256": "250c1db6105afdf5ddbba83e28aa0a919764cac8d9144162796844e239873c53",
+      "rgba_sha256": "a28d2ce3d45c66485172eb5c77555ec2cc492edbcbb16c110666cf8403002d8a"
     },
     {
       "name": "straight marker 21",
@@ -870,8 +870,8 @@
         }
       },
       "card_hex": "42008001400201de0801090015150310180275441511011203df02c07f30204043003bc00100003c50025f4c",
-      "points_sha256": "5f14ef9a71d6b4bc47338ebe3d65d7da93e46dea74a40109bc621369b8458038",
-      "rgba_sha256": "54b0b97720774edb8b789205869de54dd29708c5b548a418048579116b9291ff"
+      "points_sha256": "950e215c8c0c8462b033e86af53cf5cf5dc44fb1a1a0ae1e6c041269f5675376",
+      "rgba_sha256": "ce25e5dc243f43f74c4b1d605029d428a2af9e6e5f4d0566325fb0ee90a172c7"
     },
     {
       "name": "straight marker 22",
@@ -1166,8 +1166,8 @@
         }
       },
       "card_hex": "42008001400201de080109001d1d031018859b441511011203df02c07f30204043003bc00100003c50025f4c",
-      "points_sha256": "700c52a43141048a44ccdaf953024021d178312b5a5f85a3c46e3c3313d5b45b",
-      "rgba_sha256": "22393d658845834919df8cef85c5ed5db1c080c47902eff50df3bb7e9e6356fb"
+      "points_sha256": "f08ea00fa3af4e6709df0970b39e05590a8fdd86d376893a88a13d7cfcadab5b",
+      "rgba_sha256": "2b450197ddd02411d4d45b3c22852a32bf050fc28592695777b5fac0374b7ba8"
     },
     {
       "name": "straight marker 30",
@@ -1617,8 +1617,8 @@
         }
       },
       "card_hex": "42008001400201de0601094d010400a659440e11011203df02c07fea2040c00100cf08",
-      "points_sha256": "683ae4b0343c02ed9b5cfb6ed4a818913cfecfb7e22cc0017b43031784f70776",
-      "rgba_sha256": "c5768b0e02f142d26ce4f8c372d420105b5dfbf35c5723a29656b5dbf28e0dcf"
+      "points_sha256": "e5e067222cd3c392b8709993a6edf1634204aa1ad2fc5f72517774a5bb91e9b7",
+      "rgba_sha256": "33c7ecbda2758083cda87a703b2417c60ec898e773c3840570715c07b6915929"
     },
     {
       "name": "kind 77 changed marker size",
@@ -1637,8 +1637,8 @@
         }
       },
       "card_hex": "42008001400201de0b01494d01040081800232151c04440e11011207df02c07fea2040c001009e4f",
-      "points_sha256": "de02e27d071e31a84ee84bb5cd1d5a442e2cd58702202e7f361ec98b6e031ed3",
-      "rgba_sha256": "bb7c78e1f229251efe17cdc8c63b386827e6ca70cb0fe91257d2d9fc39e8d88d"
+      "points_sha256": "a4a1dedeacd576e08693839d4d84062e25340b260d2653a7695963a2924fdd91",
+      "rgba_sha256": "236df19c3e61e48e28fc5aa5c8b17c154ef3b9e9f60f01d1d3dd227686c6386d"
     },
     {
       "name": "kind 90 default marker size",
@@ -1653,8 +1653,8 @@
         }
       },
       "card_hex": "42008001400201de0601095a010400ecd3440e11011203df02c07fea2040c00100cf08",
-      "points_sha256": "e51c9ffde54d59180c132655b7c8c71b4c6bff1a7963f7757b6e8e73d18f4eb6",
-      "rgba_sha256": "687a4abf2d1bf0ac7d92f2cc8383c5c1eb2942a0c217b350638b065664f245a8"
+      "points_sha256": "df8f07f1be22981f92c2652cca56f4be4881e29d4b961e44b67949717afc3ca0",
+      "rgba_sha256": "81cbcaa517f8176cd1322dcf4bd40aefc276ddf702ac92e6d4e66a38e7b5c18c"
     },
     {
       "name": "kind 90 changed marker size",
@@ -1673,8 +1673,8 @@
         }
       },
       "card_hex": "42008001400201de0b01495a0104008180023215fe51440e11011207df02c07fea2040c001009e4f",
-      "points_sha256": "f3e41a5a36f20b713957c6037ac60de1a91ed6c55cc3b904e10bd7fea8ea17c1",
-      "rgba_sha256": "5590a957816a3e32353a3b2754de9754ba9c0fd6770982857074b904d681ea40"
+      "points_sha256": "f314fabb4a4868016405a4910250e5cbf5edc47cc396f50b94b123b4f4248e33",
+      "rgba_sha256": "c2140254cf28e75608e4ff75171926ad22c5df2c69fd5f5ebc9a4c79b2632ce2"
     },
     {
       "name": "kind 92 default marker size",
@@ -1689,8 +1689,8 @@
         }
       },
       "card_hex": "42008001400201de0601095c010400cb4a440e11011203df02c07fea2040c00100cf08",
-      "points_sha256": "29d22cb2bb515ee5b9f9b73757367cfe57153b1b8faf99702715e22921b46bc7",
-      "rgba_sha256": "47c958b46570c62291f45195ba766b2994a0d2c037fb8d68514182cef10d79c7"
+      "points_sha256": "9d3b4f9e8179e0209e88951c508b01077ff14a98cbf158d46e7a02c1d088c344",
+      "rgba_sha256": "d305260065b57f2e394fcaca670777358183def4d548c3604300e30114e99190"
     },
     {
       "name": "kind 92 changed marker size",
@@ -1709,8 +1709,8 @@
         }
       },
       "card_hex": "42008001400201de0b01495c0104008180023215a4d9440e11011207df02c07fea2040c001009e4f",
-      "points_sha256": "2d8f12d5425774b5b703ec6c2851272560848fd056b946849b9ed0b5ccf55b53",
-      "rgba_sha256": "9637d93824a4238efa54669d470ee00cb68c5c36c7b0ebb66d7af1308523673f"
+      "points_sha256": "179f34e02e307972c66c9bb569170592ecd566b71894c60ff4c534c8772712e1",
+      "rgba_sha256": "ba9e0e93c2799d3fe856cb232935bc990a5959fbac329fdf2d80056ddf769bdf"
     },
     {
       "name": "kind 96 default marker size",
@@ -1725,8 +1725,8 @@
         }
       },
       "card_hex": "42008001400201de06010960010400a891440e11011203df02c07fea2040c00100cf08",
-      "points_sha256": "ab779f1c1a6dff0cf0a679c251423c831dcd50109bad435e6b5ef90b6a06868e",
-      "rgba_sha256": "e4026144bcec5c27a39c6c27a3d086142ceaa23ecad1634d86a5505cfe271c83"
+      "points_sha256": "0ebbbcb5c5219692bfd39924f36f69bffb35614731c319da415c2567a013808f",
+      "rgba_sha256": "46532f9ef749573a39021297e559d07c3b4c11bc5fd38b1b6551d9cdd66a536e"
     },
     {
       "name": "kind 96 changed marker size",
@@ -1745,8 +1745,8 @@
         }
       },
       "card_hex": "42008001400201de0b0149600104008180023215e5cb440e11011207df02c07fea2040c001009e4f",
-      "points_sha256": "5ef715583ad160f8f95dc0fdffb1d486e9a24cc7e12d82725460269ceb2e7789",
-      "rgba_sha256": "3beef0a7a07fbf44ba062b04dfc8cece49d30fb17eda8b44f8ad07e938db9c9c"
+      "points_sha256": "a6ddbef3d9cb81fc8ca9ef5355214e997a631f59186032ee8b79454a1c882ea5",
+      "rgba_sha256": "144697676313782d20a320372474a932f837dc725f84fb16a17d10b98bec8110"
     },
     {
       "name": "kind 98 default marker size",
@@ -1761,8 +1761,8 @@
         }
       },
       "card_hex": "42008001400201de0601096201040045f9440e11011203df02c07fea2040c00100cf08",
-      "points_sha256": "9e0580bf30767dbfb68ac5f3934f98bfd1823f4d90c9dc3242b9b786c7362094",
-      "rgba_sha256": "c63a46c4227caf76b3ea57f668cb0a3cc5cdc4d6f5a05436c31304f628e786d5"
+      "points_sha256": "4122a20138681cd25635380a47c22e6172a86071a12784a7d101793f3809495a",
+      "rgba_sha256": "dfd6e7daad1ac7ba351277acb04b432fb6236e45fe64c2f878b83f08f77bbb0e"
     },
     {
       "name": "kind 98 changed marker size",
@@ -1781,8 +1781,8 @@
         }
       },
       "card_hex": "42008001400201de0b014962010400818002321523ac440e11011207df02c07fea2040c001009e4f",
-      "points_sha256": "93a3c41521c780b2c5b07c28089ae87b8f17aff59c5972daf7abf85b47af75e0",
-      "rgba_sha256": "278ab3f79e7c344bb7259263a28175d15a3564541495989d40423e5ddf58934c"
+      "points_sha256": "5871ad69caff561dabea71f80481bab99516166d1e093288b702d26913ff12e4",
+      "rgba_sha256": "ed76015b5fd37d19995030a8b6742909cf90870bd46eef8d1bdde98dbb343ba6"
     },
     {
       "name": "kind 99 default marker size",
@@ -1797,8 +1797,8 @@
         }
       },
       "card_hex": "42008001400201de06010963010400334d440e11011203df02c07fea2040c00100cf08",
-      "points_sha256": "b7d72488f5201bf0163d5f6be559221c8ff636b3b3963b55f8c453c683af35fe",
-      "rgba_sha256": "9d5307f344718b4c3bce49b1f24d8893694bf0dc057af1fe78ad8bcfaa167956"
+      "points_sha256": "106ff484353fcdb7af42b1768553a6c5edd251f8dcce63768e68d4371a0b739e",
+      "rgba_sha256": "e6c2576d190e89adc20d4e1efe8d7454489a00a8dc2d79a1a396f4887385b3fb"
     },
     {
       "name": "kind 99 changed marker size",
@@ -1817,8 +1817,8 @@
         }
       },
       "card_hex": "42008001400201de0b0149630104008180023215c88f440e11011207df02c07fea2040c001009e4f",
-      "points_sha256": "b1b5044d7d00139debdce5bbcdbc2b59593370707983ea846851691d7fecc46f",
-      "rgba_sha256": "4be6c46996316090e4c01202856f981f7a105fcd475350d11b5a507f8350fadd"
+      "points_sha256": "280d84dc54603dc0eff00bf9f9383f026d0765c86948a885edd905b63c52cebe",
+      "rgba_sha256": "96d9f685709265094a0ffb0cf76894e74bdd8be7d3ae5e6899bd89879f00e1f0"
     },
     {
       "name": "kind 114 default marker size",
@@ -1833,8 +1833,8 @@
         }
       },
       "card_hex": "42008001400201de060109720104005e5e440e11011203df02c07fea2040c00100cf08",
-      "points_sha256": "d9f0fb375c7e25792342829c1a16ce79488912afd5ac5c7e4304b2f572fb816b",
-      "rgba_sha256": "482286e7e35b6d642d5468dbab81a6ae70a0c0f44b8806ddd840cc84ef37d6a8"
+      "points_sha256": "34ac6979afee3390b2bb44393f4d89f3e907cb660c07a2d9c684bb1bd0a9fdde",
+      "rgba_sha256": "1c613ecb820a0918af03b4e80bb29356fed2dd703a0dfaf72c94c046820dc905"
     },
     {
       "name": "kind 114 changed marker size",
@@ -1852,8 +1852,8 @@
         }
       },
       "card_hex": "42008001400201de080149720104000429419f440e11011207df02c07fea2040c001009e4f",
-      "points_sha256": "dd1f6d8811d2e75605fde8b2f5e1048fbf7238a40f0e0606293929e05c9374c8",
-      "rgba_sha256": "4f17b55332c81c44de6b5415b8776233099f681cbb3e3cd5c7da4e1f3c477753"
+      "points_sha256": "9f8b0ee2c0d105a5673f4f9887c39e699da5d1545a270befd3b3390588b13a4b",
+      "rgba_sha256": "50fcfc34839468373e63b61123e9e0cd840621ac9606d6b2c9089ed59565061e"
     },
     {
       "name": "kind 128 default marker size",
@@ -2099,8 +2099,8 @@
         }
       },
       "card_hex": "42008001400201de070109a001091700093c441511011203df02c07f30204043003bc00100003c50025f4c",
-      "points_sha256": "4abc03f9c829ba9479d11a125338a3e71bca3c9a849f0a1006dc4112cc91c2f3",
-      "rgba_sha256": "fb20da5924f4508fd179f22c93806ea878ca16a2c87889c55da74417e9432c9e"
+      "points_sha256": "58403b0b5f3441b2c4cb656cca2b90ead5cdfc04b3f69c70d8fc7a02cda86e38",
+      "rgba_sha256": "14a5d63708f15b5258afcf36139691c63659fa4e1d677e7ff98a1130a0585942"
     },
     {
       "name": "weather front",
@@ -2115,8 +2115,8 @@
         }
       },
       "card_hex": "42008001400201de0601092013020041a8441511011203df02c07f30204043003bc00100003c50025f4c",
-      "points_sha256": "dc1fffecffbf714d58fc0c4405c4b9317a5b0fa030e57ed40af014f0140e2bef",
-      "rgba_sha256": "1daf193bba4cf4f5c057db70c980bced38c705031fc9378d5d8e0921f5167968"
+      "points_sha256": "233a1f49d7c52527f6eaac65527bd1645f4cbe457c53aaaef53e88c1e278dace",
+      "rgba_sha256": "101bc55c93b21402377cc2883ad7931a85488d8805ed6f1260b6676343a41742"
     }
   ]
 }

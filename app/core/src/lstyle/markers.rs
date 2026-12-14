@@ -98,6 +98,87 @@ pub(crate) fn trim(sp: Spine, ends: Ends) -> Option<Spine> {
     Some(section(&sp, start, sp.length() - end).into_owned())
 }
 
+pub(crate) fn covered(sp: &Spine, ends: Ends) -> bool {
+    let [start, end] = ends.map(|e| e.map_or(0., |m| m.inset));
+    start + end >= sp.length()
+}
+
+/// The part of a polyline between two fractions of its arc length.
+fn slice(points: &[Pt], t0: f64, t1: f64) -> Vec<Pt> {
+    let steps: Vec<f64> = points.array_windows().map(|&[p, q]| length(sub(q, p))).collect();
+    let total: f64 = steps.iter().sum();
+    if total == 0. {
+        return points.to_vec();
+    }
+    let (d0, d1) = (t0 * total, t1 * total);
+    let mut out: Vec<Pt> = vec![];
+    let mut walked = 0.;
+    for (&[p, q], &n) in points.array_windows().zip(&steps) {
+        let (s0, s1) = (walked, walked + n);
+        walked = s1;
+        if n == 0. || s1 < d0 || s0 > d1 {
+            continue;
+        }
+        if out.is_empty() {
+            out.push(if d0 > s0 { lerp(p, q, (d0 - s0) / n) } else { p });
+        }
+        out.push(if d1 < s1 { lerp(p, q, (d1 - s0) / n) } else { q });
+    }
+    out
+}
+
+/// Clip generated pieces to the inset carrier. Dashes, gradients and width
+/// profiles keep the distance domain of the full path.
+pub(crate) fn trim_pieces(sp: &Spine, pieces: Vec<Piece>, ends: Ends) -> Vec<Piece> {
+    let [start, end] = ends.map(|e| e.map_or(0., |m| m.inset));
+    if start == 0. && end == 0. {
+        return pieces;
+    }
+    let (a, b) = (start, sp.length() - end);
+    let mut out = vec![];
+    let mut joined = false;
+    for mut p in pieces {
+        if p.start == p.end || p.closed || p.filled {
+            let keep = a <= (p.start + p.end) / 2. && (p.start + p.end) / 2. <= b;
+            if keep {
+                p.continues = p.continues && joined;
+                out.push(p);
+            }
+            joined = keep;
+            continue;
+        }
+        let (lo, hi) = (a.max(p.start), b.min(p.end));
+        if lo >= hi {
+            joined = false;
+            continue;
+        }
+        if (lo, hi) == (p.start, p.end) {
+            p.continues = p.continues && joined;
+            out.push(p);
+            joined = true;
+            continue;
+        }
+        let span = p.end - p.start;
+        let points = slice(&p.points, (lo - p.start) / span, (hi - p.start) / span);
+        if points.len() < 2 {
+            joined = false;
+            continue;
+        }
+        p.points = points;
+        p.continues = p.continues && joined && lo == p.start;
+        if lo != p.start {
+            p.start_tangent = None;
+        }
+        if hi != p.end {
+            p.end_tangent = None;
+        }
+        (p.start, p.end) = (lo, hi);
+        joined = hi == p.end;
+        out.push(p);
+    }
+    out
+}
+
 pub(crate) fn trim_drafting(
     sp: &Spine,
     pieces: Vec<Piece>,
@@ -161,6 +242,29 @@ pub(crate) fn trim_waves(pieces: &mut Vec<Piece>, ends: Ends) {
     pieces.retain(|p| !p.points.is_empty());
 }
 
+pub(crate) type Frames = [(Pt, Pt); 2];
+
+/// The two (tip, inward unit tangent) frames on the untrimmed carrier.
+pub(crate) fn spine_frames(sp: &Spine) -> Option<Frames> {
+    let (&a, &b) = (sp.cubics().first()?, sp.cubics().last()?);
+    Some([(a[0], tangent(a, 0.)), (b[3], mul(tangent(b, 1.), -1.))])
+}
+
+/// A multi-strand wave has one marker per end, attached to its first strand.
+pub(crate) fn frames(base: Frames, waves: &[Piece]) -> Frames {
+    if let Some(strand) = waves.chunk_by(|_, p| p.continues).next() {
+        let first = strand.first().expect("nonempty strand");
+        let last = strand.last().expect("nonempty strand");
+        if let (Some(t), Some(u)) = (first.start_tangent, last.end_tangent) {
+            return [
+                (*first.points.first().expect("drawable piece"), t),
+                (*last.points.last().expect("drawable piece"), mul(u, -1.)),
+            ];
+        }
+    }
+    base
+}
+
 pub(crate) fn paths(
     sp: &Spine,
     waves: &[Piece],
@@ -168,20 +272,10 @@ pub(crate) fn paths(
     width: f64,
     zoom: f64,
 ) -> StyleResult<Vec<Piece>> {
-    let (Some(&a), Some(&b)) = (sp.cubics().first(), sp.cubics().last()) else {
+    let Some(base) = spine_frames(sp) else {
         return Ok(vec![]);
     };
-    let mut frames = [(a[0], tangent(a, 0.)), (b[3], mul(tangent(b, 1.), -1.))];
-    if let Some(strand) = waves.chunk_by(|_, p| p.continues).next() {
-        let first = strand.first().expect("nonempty strand");
-        let last = strand.last().expect("nonempty strand");
-        if let (Some(t), Some(u)) = (first.start_tangent, last.end_tangent) {
-            frames = [
-                (*first.points.first().expect("drawable piece"), t),
-                (*last.points.last().expect("drawable piece"), mul(u, -1.)),
-            ];
-        }
-    }
+    let frames = frames(base, waves);
     let mut out = vec![];
     for (end, (tip, inward)) in ends.into_iter().zip(frames) {
         if let Some(end) = end {

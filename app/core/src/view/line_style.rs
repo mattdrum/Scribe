@@ -87,7 +87,8 @@ impl Interp {
         stroke: &Paint,
         evenodd: bool,
         ends: markers::Ends,
-    ) -> StyleResult<()> {
+        legacy: bool,
+    ) -> StyleResult<Option<Vec<markers::Frames>>> {
         let (kind, fields) =
             selection.map_or((0, &Value::Null), |sel| (sel.kind, sel.fields.as_ref()));
         let toggle = fields["params"]
@@ -188,6 +189,7 @@ impl Interp {
         };
         let path = |points: &[Pt], closed| tf_segs(m, &self.poly(points, closed));
         let mut glyphs = Vec::new();
+        let mut legacy_frames = Vec::new();
         let mut plain_segs = Vec::new();
         for mut spine in outline.spines(segs, opts.zoom, !plain)? {
             if spine.length() == 0. {
@@ -199,10 +201,12 @@ impl Interp {
             if marked && !wave {
                 glyphs.extend(markers::paths(&spine, &[], ends, opts.width, opts.zoom)?);
                 if !drafting {
-                    let Some(trimmed) = markers::trim(spine, ends) else {
+                    if markers::covered(&spine, ends) {
                         continue;
-                    };
-                    spine = trimmed;
+                    }
+                    if plain {
+                        spine = markers::trim(spine, ends).expect("carrier is not covered");
+                    }
                 }
             }
             if plain {
@@ -216,6 +220,7 @@ impl Interp {
                 continue;
             }
             let len = spine.length();
+            let base_frames = markers::spine_frames(&spine).filter(|_| legacy && !spine.closed());
             let pieces = if marked && (wave || drafting) {
                 let mut pieces =
                     kinds_a::geometry(kind, spine.clone(), fields, opts, &mut state.budget)?;
@@ -228,9 +233,15 @@ impl Interp {
                 } else {
                     markers::trim_drafting(&spine, pieces, ends, opts.zoom)?
                 }
+            } else if marked {
+                let pieces = kinds_a::geometry(kind, spine.clone(), fields, opts, &mut state.budget)?;
+                markers::trim_pieces(&spine, pieces, ends)
             } else {
                 kinds_a::geometry(kind, spine, fields, opts, &mut state.budget)?
             };
+            if let Some(base) = base_frames {
+                legacy_frames.push(markers::frames(base, if wave { &pieces } else { &[] }));
+            }
             let piece_paint = |p: &Piece| -> StyleResult<Option<Paint>> {
                 let colour = |rgba: [u8; 4]| {
                     let mut col = p.material.map_or(rgba, |mat| {
@@ -396,6 +407,6 @@ impl Interp {
         }
         self.line_state = state;
         self.cmds.extend(staged);
-        Ok(())
+        Ok((!plain).then_some(legacy_frames))
     }
 }

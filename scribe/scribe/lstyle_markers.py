@@ -60,6 +60,67 @@ def trim_spine(spine, ends):
     return _section(spine, start, spine.length-end)
 
 
+def covered(spine, ends):
+    """True when the insets remove the whole carrier."""
+    start, end = (m.inset if m else 0 for m in ends)
+    return start + end >= spine.length
+
+
+def _slice(points, t0, t1):
+    """The part of a polyline between two fractions of its arc length."""
+    steps = [g.length(g.sub(q, p)) for p, q in zip(points, points[1:])]
+    total = sum(steps)
+    if total == 0:
+        return points
+    d0, d1 = t0*total, t1*total
+    out, walked = [], 0.
+    for (p, q), n in zip(zip(points, points[1:]), steps):
+        s0, s1 = walked, walked + n
+        walked = s1
+        if n == 0 or s1 < d0 or s0 > d1:
+            continue
+        if not out:
+            out.append(g.lerp(p, q, (d0-s0)/n) if d0 > s0 else p)
+        out.append(g.lerp(p, q, (d1-s0)/n) if d1 < s1 else q)
+    return out
+
+
+def trim_pieces(spine, pieces, ends):
+    """Clip generated pieces to the inset carrier. Dashes, gradients and width
+    profiles keep the distance domain of the full path."""
+    start, end = (m.inset if m else 0 for m in ends)
+    if not start and not end:
+        return pieces
+    a, b = start, spine.length - end
+    out, joined = [], False
+    for p in pieces:
+        if p.start == p.end or p.closed or p.filled:
+            keep = a <= (p.start + p.end) / 2 <= b
+            if keep:
+                out.append(replace(p, continues=p.continues and joined))
+            joined = keep
+            continue
+        lo, hi = max(a, p.start), min(b, p.end)
+        if lo >= hi:
+            joined = False
+            continue
+        if (lo, hi) == (p.start, p.end):
+            out.append(replace(p, continues=p.continues and joined))
+            joined = True
+            continue
+        span = p.end - p.start
+        pts = _slice(p.points, (lo-p.start)/span, (hi-p.start)/span)
+        if len(pts) < 2:
+            joined = False
+            continue
+        out.append(replace(p, points=pts, start=lo, end=hi,
+                           continues=p.continues and joined and lo == p.start,
+                           start_tangent=p.start_tangent if lo == p.start else None,
+                           end_tangent=p.end_tangent if hi == p.end else None))
+        joined = hi == p.end
+    return out
+
+
 def trim_drafting(spine, pieces, ends, zoom):
     """61/62/64 have built-in heads at the authored tips, independent of §7."""
     start, end = (m.inset if m else 0 for m in ends)

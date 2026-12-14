@@ -1207,10 +1207,8 @@ class Interpreter:
                 fixed_heads = kind in (61, 62, 64)
                 if marked and not wave:
                     markers.extend(self.marker_paths(spine, ends, width, zoom))
-                    if not fixed_heads:
-                        spine = lstyle_markers.trim_spine(spine, ends)
-                        if spine is None:
-                            continue
+                    if not fixed_heads and lstyle_markers.covered(spine, ends):
+                        continue
                 pieces = _KIND_GEOMETRY[kind](kind, spine, fields, width, zoom, seconds=self.t,
                                               track=st.get("line_track"), dashoff=st.get("dashoff", 0),
                                               budget=budget, charge=self.spend)
@@ -1221,6 +1219,8 @@ class Interpreter:
                     pieces = lstyle_markers.trim_waves(pieces, ends)
                 elif marked and fixed_heads:
                     pieces = lstyle_markers.trim_drafting(spine, pieces, ends, zoom)
+                elif marked:
+                    pieces = lstyle_markers.trim_pieces(spine, pieces, ends)
                 for chain in lstyle_kinds_a.paint_chains(pieces):
                     paints = [piece_paint(p, spine.length) for p in chain]
                     if not any(paints):

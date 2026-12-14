@@ -220,3 +220,12 @@ def test_svg_preserves_transformed_open_and_filled_paths():
     assert diamond_path[2] == ("L", (8, 19.875))
     assert arrow_path[0] == ("M", (56, 24))
     assert diamond_path[-1] == arrow_path[-1] == ("Z",)
+
+
+def test_inset_keeps_the_dash_phase_of_the_full_path():
+    def dashes(marks):
+        return [tuple(p.points) for p in drawing(card(1, marks, LINE))]
+    base = set(dashes(record(0, 0)))
+    inset = dashes(record(1, 0, 16, inset=20))
+    assert len(inset) > 3
+    assert all(d in base for d in inset[1:-1])

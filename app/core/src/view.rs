@@ -780,11 +780,18 @@ impl Interp {
         let ends = self.st.marker_row.as_ref().filter(|_| open)
             .map_or([None; 2], |row| markers::ends(row.kind, &row.fields, self.st.width / 2.));
         let marked = ends.iter().any(Option::is_some);
+        let legacy = open && self.st.marker_row.is_none() && (self.st.markers.0 != 0 || self.st.markers.1 != 0);
         if let Some(stroke) = sp.as_ref() {
             if let Some(selection) = self.st.selected.clone() {
-                match self.styled_shape(Some(&selection), outline, &segs, &dsegs, &fp, stroke, evenodd, ends) {
-                    Ok(()) => {
-                        if open && self.st.marker_row.is_none() && (self.st.markers.0 != 0 || self.st.markers.1 != 0) { self.markers(&segs); }
+                match self.styled_shape(Some(&selection), outline, &segs, &dsegs, &fp, stroke, evenodd, ends, legacy) {
+                    Ok(frames) => {
+                        if legacy {
+                            match frames {
+                                // Standalone markers follow the generated endpoint frames.
+                                Some(frames) => for f in frames { self.marker_frames(f); },
+                                None => self.markers(&segs),
+                            }
+                        }
                         return;
                     }
                     Err(limit) => {
@@ -794,8 +801,8 @@ impl Interp {
                 }
             }
             if marked {
-                match self.styled_shape(None, outline, &segs, &dsegs, &fp, stroke, evenodd, ends) {
-                    Ok(()) => return,
+                match self.styled_shape(None, outline, &segs, &dsegs, &fp, stroke, evenodd, ends, false) {
+                    Ok(_) => return,
                     Err(limit) => {
                         self.note_once(&limit.0);
                         if fuel::denied() { return; }
@@ -848,9 +855,7 @@ impl Interp {
     }
 
     fn markers(&mut self, segs: &[Seg]) {
-        let (ms, me, size0) = self.st.markers;
-        let sc = mscale(self.st.m);
-        let size = size0 * sc;
+        let (ms, me, _) = self.st.markers;
         let scans = usize::from(ms != 0).saturating_add(usize::from(me != 0));
         if !self.spend(segs.len().saturating_mul(scans)) { return; }
         let m = self.st.m;
@@ -869,6 +874,34 @@ impl Interp {
             (ms != 0).then(|| find_end(ms, &mut segs.iter().filter_map(endpoint))).flatten(),
             (me != 0).then(|| find_end(me, &mut segs.iter().rev().filter_map(endpoint))).flatten(),
         ];
+        let ends = ends.map(|e| e.map(|(style, tip, frm)| {
+            let (dx, dy) = (tip.0 - frm.0, tip.1 - frm.1);
+            let l = (dx * dx + dy * dy).sqrt().max(1.0);
+            (style, tip, dx / l, dy / l)
+        }));
+        self.draw_markers(ends.to_vec());
+    }
+
+    /// Standalone markers on the generated endpoint frames (tip and inward tangent in user space).
+    fn marker_frames(&mut self, frames: markers::Frames) {
+        let (ms, me, _) = self.st.markers;
+        let m = self.st.m;
+        let ends = [ms, me].into_iter().zip(frames).map(|(style, (tip, inward))| {
+            if style == 0 {
+                return None;
+            }
+            let dx = -(m[0] * inward.0 + m[2] * inward.1);
+            let dy = -(m[1] * inward.0 + m[3] * inward.1);
+            let l = dx.hypot(dy);
+            let l = if l == 0. { 1. } else { l };
+            Some((style, apply(m, tip), dx / l, dy / l))
+        }).collect::<Vec<_>>();
+        self.draw_markers(ends);
+    }
+
+    fn draw_markers(&mut self, ends: Vec<Option<(u8, Pt, f64, f64)>>) {
+        let (_, _, size0) = self.st.markers;
+        let size = size0 * mscale(self.st.m);
         let saved_dash = self.st.dash.clone();
         let saved_cap = self.st.capjoin;
         let saved_style = self.st.selected.take();
@@ -876,10 +909,7 @@ impl Interp {
         self.st.markers = (0, 0, 0.0);
         self.st.dash = Arc::from([]);
         self.st.capjoin = 5;
-        for (style, tip, frm) in ends.into_iter().flatten() {
-            let (dx, dy) = (tip.0 - frm.0, tip.1 - frm.1);
-            let l = (dx * dx + dy * dy).sqrt().max(1.0);
-            let (ux, uy) = (dx / l, dy / l);
+        for (style, tip, ux, uy) in ends.into_iter().flatten() {
             let (px, py) = (-uy, ux);
             let segs = if style == 1 || style == 2 {
                 let a = Pt(tip.0 - ux * size + px * size * 0.45, tip.1 - uy * size + py * size * 0.45);

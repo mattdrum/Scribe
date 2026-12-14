@@ -1044,3 +1044,21 @@ html.startup-phone #startup .startup-phone { display: block; }
 #draw-panel .font-picker { margin: 0; }
 /* The header row is full at 1280px; let the airtime line shorten instead of wrapping the bar. */
 .top .airtime { flex: 1 1 8rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+#line-pop {
+  position: fixed; z-index: 40; width: min(23rem, calc(100vw - 1rem)); max-height: min(34rem, calc(100dvh - 1rem));
+  overflow: auto; padding: .55rem; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--bg-2); color: var(--ink); box-shadow: 0 10px 28px #0007;
+  font: 600 .76rem ui-sans-serif, system-ui, sans-serif;
+}
+#line-pop details { border-top: 1px solid var(--line); }
+#line-pop summary { padding: .3rem .1rem; cursor: pointer; }
+#line-pop .line-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: .15rem 0 .35rem; }
+#line-pop button, #line-style { background: var(--paper); }
+#line-pop button { padding: 2px; border: 1px solid var(--line); border-radius: 4px; }
+#line-pop button:hover, #line-pop button[aria-pressed=true] { outline: 2px solid var(--amber); outline-offset: -2px; }
+#line-pop button svg { display: block; width: 100%; height: auto; pointer-events: none; }
+:is(#line-style, #line-pop) svg > rect:first-child { fill: var(--paper); }
+#line-pop .line-slider { display: grid; grid-template-columns: 6rem 1fr 2.5rem; align-items: center; gap: .35rem; margin: .35rem 0; }
+#line-pop input { min-width: 0; accent-color: var(--amber); }
+#line-pop output { text-align: right; font-variant-numeric: tabular-nums; }

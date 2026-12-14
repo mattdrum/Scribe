@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import vectors from "../spec/vectors/lstyle_wire.json" with { type: "json" };
-import { controlsOf, defaultsOf, groups, kindsOf, lineStylePlan, previewDoc, pushRecentLine,
+import { controlsOf, defaultMarkerSize, defaultsOf, groups, kindsOf, lineStylePlan, previewDoc, pushRecentLine,
   recentLines, sliderToWire, specFromOps, wireToSlider } from "./line-styles.mjs";
 
 const docWith = ops => ({ canvas: { ops } });
@@ -18,6 +18,14 @@ test("groups include secondary memberships, and controls map sliders to wire def
   assert.equal(controlsOf(3).width, "none");
   assert.equal(defaultsOf(6).GAP, sliderToWire(4.5));
   assert.equal(wireToSlider(9), 4.5);
+});
+
+test("automatic marker size follows DS, PS, GAP or width in grid units", () => {
+  assert.equal(defaultMarkerSize({ kind: 77, params: { DS: 18, PS: 40 } }, 1), 9);
+  assert.equal(defaultMarkerSize({ kind: 9, params: { PS: 20 } }, 1), 10);
+  assert.equal(defaultMarkerSize({ kind: 6 }, 1), 4.5);
+  assert.equal(defaultMarkerSize({ kind: 9 }, 3), 6);
+  assert.equal(defaultMarkerSize({ kind: 0 }, 24), 63.5);
 });
 
 test("solid, default built-in and recipe allocate no row", () => {
@@ -68,6 +76,9 @@ test("recent line specs move to the front, deduplicate effective parameters and 
   for (let kind = 1; kind <= 13; kind++) pushRecentLine(storage, { kind });
   pushRecentLine(storage, { kind: 4, params: defaultsOf(4) });
   assert.deepEqual(recentLines(storage).map(s => s.kind), [4, 13, 12, 11, 10, 9, 8, 7, 6, 5, 3, 2]);
+  const marked = { kind: 4, markers: { end_type: 33 } };
+  pushRecentLine(storage, marked);
+  assert.deepEqual(recentLines(storage).filter(s => s.kind === 4), [marked]);
   assert.ok(data.has("scribe.picker.recent.line.v1"));
 });
 

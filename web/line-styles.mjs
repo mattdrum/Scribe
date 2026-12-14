@@ -21,6 +21,14 @@ export function defaultsOf(kind) {
     [code, distances.has(code) ? sliderToWire(value) : value]));
 }
 
+// Display the renderer's automatic marker size in grid units. Only manual sizes go on the wire.
+export function defaultMarkerSize(spec, width) {
+  const defaults = defaultsOf(spec.kind);
+  const param = kinds.get(spec.kind)?.ds_marker ? "DS" : "PS" in defaults ? "PS" : "GAP";
+  const wire = spec.params?.[param] ?? defaults[param];
+  return Math.min(63.5, Math.max(2 * width, wire == null ? 4 * width : wireToSlider(wire)));
+}
+
 function rowFor(spec) {
   const kind = spec?.kind ?? 0;
   const row = kind ? { kind } : {};
@@ -62,9 +70,13 @@ export function lineStylePlan(doc, spec) {
   throw Error("No free line-style row left in this card.");
 }
 
+export function lineStyleRow(operand) {
+  return operand >= firstCustom && operand < firstCustom + 63 ? operand - firstCustom + 1 : null;
+}
+
 export function specFromOps(headerOps, lstyleOperand) {
   if (lstyleOperand == null || lstyleOperand < firstCustom) return { kind: lstyleOperand ?? 0 };
-  const row = styleRows(headerOps).get(lstyleOperand - firstCustom + 1);
+  const row = styleRows(headerOps).get(lineStyleRow(lstyleOperand));
   if (!row) return null;
   const spec = { kind: row.kind ?? 0 };
   if (row.params) spec.params = structuredClone(row.params);
@@ -77,7 +89,7 @@ export function specFromOps(headerOps, lstyleOperand) {
 }
 
 export const { read: recentLines, push: pushRecentLine } =
-  recentStore("scribe.picker.recent.line.v1", spec => specKey(rowFor(spec)));
+  recentStore("scribe.picker.recent.line.v1", ({ kind, params }) => specKey(rowFor({ kind, params })));
 
 export function previewDoc(spec, w = 96, h = 24) {
   const doc = newDrawingDoc(w, h);

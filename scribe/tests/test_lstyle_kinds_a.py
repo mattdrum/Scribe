@@ -164,7 +164,7 @@ def card(ops, rows=()):
     return doc
 
 
-@pytest.mark.parametrize("kind", [12, 13, 14, 27, 32, 91, 128, 150, 168, 197, 200, 16324])
+@pytest.mark.parametrize("kind", [13, 101, 109, 128, 150, 168, 197, 200, 16324])
 def test_other_families_keep_the_base_stroke(kind):
     draw = [("MOVE", (12, 20)), ("LINE", (88, 40))]
     _, dash = kinds.resolve(kind, {})

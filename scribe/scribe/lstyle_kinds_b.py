@@ -1,4 +1,4 @@
-"""Road, wire and torn-paper geometry (v02-12 §§6.2–6.3)."""
+"""Map, weather, decorative, hand-drawn, road and wire geometry (v02-12)."""
 from math import ceil, floor
 
 from . import linegeom as g
@@ -7,7 +7,12 @@ from .lstyle_kinds_a import BUILTINS, _Drawing, _section
 ROADS = {*range(114, 126), 159}
 WIRES = set(range(160, 168))
 SIZE_WIDTH_KINDS = ROADS | WIRES
-CATALOGUE = {i: BUILTINS[i] for i in SIZE_WIDTH_KINDS | {113}}
+MAPS = {12, 15, 16, *range(20, 32), *range(90, 101)}
+WEATHER = set(range(32, 39))
+DECORATIVE = {14, 102, 103, 106, 107}
+HAND_DRAWN = {108, 110, 111, 112, 113}
+CATALOGUE = {i: BUILTINS[i] for i in
+             SIZE_WIDTH_KINDS | MAPS | WEATHER | DECORATIVE | HAND_DRAWN | {151}}
 
 # Material ramps in paint order: outline, shade, base, light, specular.
 COPPER = (0x5e3212, 0x99561f, 0xc47a35, 0xe6a869, 0xfde6c4)
@@ -18,6 +23,18 @@ ASPHALT = (0x23262d, 0x3a3e47, 0x4f545f, 0x6b717d, 0x9097a3)
 DIRT = (0x5a4326, 0x8a6a3c, 0xb99461, 0xd6b987, 0xefdcb4)
 STRIPE = 0xe2e5ea
 YELLOW = 0xe8b800
+INK = 0x1b1f2a
+BLUE = 0x1f5fd0
+RED = 0xd02a2a
+MAROON = 0x800000
+ORANGE = 0xd9791c
+WATER = 0x2a6fd6
+
+CHEVRON = ((-.5,-.5), (.5,0), (-.5,.5))
+ARROW = ((-.5,-1/2.2), (.5,0), (-.5,1/2.2))
+TIE = ((0,-.5), (0,.5))
+CROSS = (((-.5,0), (.5,0)), TIE)
+X_MARK = (((-.5,-.5), (.5,.5)), ((-.5,.5), (.5,-.5)))
 
 
 def _rgb(colour):
@@ -26,7 +43,7 @@ def _rgb(colour):
 
 def layer_rgb(colour, stroke, kind, fields):
     rgb = _rgb(colour)
-    mono = 114 <= kind <= 125
+    mono = CATALOGUE[kind]["default_colour_mode"] == "mono"
     if mono == bool(fields.get("params", {}).get("CM")):
         return rgb
     def luminance(c):
@@ -43,7 +60,7 @@ def _mid_colour(first, second):
 
 
 class _Art(_Drawing):
-    cycle_kinds = {113}
+    cycle_kinds = {93, 103, 110, 112, 113}
 
     def line(self, distance, width, colour, a=0., b=None, **kw):
         self.rail(distance, a, b, stroke_width=width, colour=colour, **kw)
@@ -363,13 +380,316 @@ class _Art(_Drawing):
         fibres = g.offset_curve(self.sp, lambda s: .8*edge(s)-.45*self.ps, self.zoom, cuts)
         self.emit(fibres.points, 0, length, closed=self.sp.closed, colour=0x9aa0ac, weight=.4, opacity=.6)
 
-    def build(self):
-        if self.kind in ROADS:
-            self.road()
-        elif self.kind in WIRES:
-            self.wire()
+    def circle(self, s, size, k, *, filled=False, colour=None):
+        if size > 0:
+            ring = g.circle(*self.sp.point(s), size/2, self.zoom)
+            self.emit(g.flatten(ring.cubics, self.zoom), s, s, index=k,
+                      weight=0 if filled else 1, filled=filled, closed=True, colour=colour)
+
+    def arc(self, radius, side, x=0):
+        return g.flatten(g._arc(x, 0, radius, radius, 0, side*.5, self.zoom), self.zoom)
+
+    def alternating_units(self, size):
+        if not self.sp.closed or self.nofit or not self.pp:
+            return self.units(size)
+        # Fit pairs so the last and first unit on a ring alternate as well.
+        pitch = g.fitted_period(self.sp.length, 2*self.pp, True)/2
+        return g.placements(self.sp, pitch, self.p["PH"], self.mv, size=size,
+                            snap=True, budget=self.budget)
+
+    def map_marks(self):
+        kind, size = self.kind, self.ps
+        side, = self.sp.side_signs(5)
+        colour = {21: INK, 22: INK, 27: INK, 30: MAROON, 31: MAROON, 94: WATER}.get(kind)
+        if kind == 12:
+            self.rail(colour=INK)
+            if self.pp > 0:
+                self.dash((size, self.pp), colour=0xf2c200)
+            else:
+                self.rail(colour=0xf2c200)
+            return
+        if kind in (24, 25, 26, 27):
+            rails = []
+            for d in (-self.gap/2, self.gap/2):
+                if kind == 26:
+                    self.dash((self.pp*.6, self.pp*.4), d)
+                else:
+                    rails.append(self.rail(d, colour=colour))
+            if kind == 25:
+                self.dash((self.pp*(4/7), self.pp*(3/7)), weight=.7, colour=ORANGE)
+            if kind in (25, 26):
+                return
+            if kind == 27:
+                size = self.gap
+            shape = TIE if kind == 24 else ((-1/3,-.5), (1/3,.5))
+            if size:
+                for k, s in self.units(size):
+                    if all(rail is None or rail.allows_rung(s) for rail in rails):
+                        self.glyph(s, (shape,), size, k, colour=colour)
+            return
+        weight = {30: .6, 31: 1.5}.get(kind, 1)
+        if kind in (30, 31) and "dash" in self.fields:
+            self.dash((), weight=weight, colour=colour)
         else:
+            self.rail(weight=weight, colour=colour)
+        if kind == 28 and size:
+            self.rail(side*size, weight=.5)
+        if not size:
+            return
+        shapes = {
+            15: (CHEVRON,), 16: (ARROW,), 20: (TIE,), 21: X_MARK,
+            28: (((0,0), (0,side)),), 94: (((0,0), (0,side)),),
+            97: (CHEVRON,), 100: (CHEVRON,),
+        }
+        anchors = self.alternating_units(size) if kind == 29 else self.units(size)
+        for k, s in anchors:
+            if kind in (22, 23):
+                if kind == 23:
+                    self.glyph(s, (TIE,), size, k)
+                self.circle(s, size if kind == 22 else size*(3.4/9), k,
+                            filled=kind == 23, colour=colour)
+            else:
+                unit = (((0,0), (0,side*(.5 if k % 2 else 1))),) if kind == 29 else shapes[kind]
+                self.glyph(s, unit, size, k, filled=kind == 16,
+                           colour=0x8fc0ee if kind == 94 else colour)
+
+    def map_dashes(self):
+        kind = self.kind
+        colour = WATER if kind == 95 else None
+        lengths = ((self.ps, self.pp, self.ps*(4/18), self.pp) if kind == 91
+                   else (self.ps, self.pp))
+        self.dash(lengths, weight=.6 if kind == 95 else 1, colour=colour)
+        size = self.p.get("DS", 0)
+        if not size:
+            return
+        # Locate decorations using the same clipping, fitting and phase as
+        # the carrier dashes, including an authored DASH override.
+        lengths = self.fields.get("dash", lengths)
+        if len(lengths) % 2:
+            lengths = (*lengths, *lengths)
+        total = sum(lengths)
+        sp = self.sp
+        period = g.fitted_period(sp.length, total, sp.closed, self.nofit)
+        side, = sp.side_signs(6 if sp.closed else 1)
+        for k, origin, lo, hi in g.cycle_spans(sp.length, period, self.p["PH"], self.mv-self.dashoff):
+            pos = 0
+            for i, n in enumerate(lengths):
+                a = origin + period*(pos/total)
+                pos += n
+                b = origin + period*(pos/total)
+                s = (a+b)/2
+                if not (i % 2 and n and lo <= s < hi):
+                    continue
+                index = k*len(lengths)+i
+                if kind == 92:
+                    self.circle(s, size, index)
+                else:
+                    shapes = {90: CROSS, 96: (ARROW,), 98: (((-.35,0), (.35,side)),),
+                              99: (ARROW,)}[kind]
+                    self.glyph(s, shapes, size, index, filled=kind in (96, 99))
+
+    def weather(self):
+        kind, size = self.kind, self.ps
+        colour = {32: BLUE, 33: RED, 34: 0x7b2fa0, 35: RED, 36: MAROON,
+                  37: ORANGE, 38: RED}[kind]
+        if kind in (36, 38):
+            pattern = (size, self.pp)
+            if kind == 38:
+                pattern += (size/7, self.pp)*2
+            self.dash(pattern, colour=colour)
+            return
+        side, = self.sp.side_signs(5)
+        if kind == 35:
+            self.stationary(side)
+            return
+        self.rail(colour=colour)
+        if not size:
+            return
+        triangle = ((-.5,0), (.5,0), (0,.9*side))
+        semicircle = self.arc(size/2, side)
+        anchors = self.alternating_units(size) if kind == 34 else self.units(size)
+        for k, s in anchors:
+            if kind == 32 or (kind == 34 and k % 2 == 0):
+                self.glyph(s, (triangle,), size, k, filled=True, colour=colour)
+            else:
+                self.glyph(s, (semicircle,), 1, k, filled=True, colour=colour)
+
+    def stationary(self, side):
+        sp, size = self.sp, self.ps
+        period = g.fitted_period(sp.length, 2*self.pp, sp.closed, self.nofit)
+        if not period:
+            self.rail(colour=RED)
+            return
+        triangle = ((-.5*size,0), (.5*size,0), (0,.9*side*size))
+        semicircle = self.arc(size/2, -side) if size else ()
+        spans = list(g.cycle_spans(sp.length, period, self.p["PH"], self.mv))
+        g._limit("units per path", len(spans)*2, g.MAX_UNITS)
+        if self.budget:
+            self.budget.add_units(len(spans)*2)
+        for k, origin, lo, hi in spans:
+            for i, (colour, shape) in enumerate(((BLUE, triangle), (RED, semicircle))):
+                a, b = origin+period*(i/2), origin+period*((i+1)/2)
+                self.rail(a=max(a, lo), b=min(b, hi), colour=colour, index=2*k+i)
+                s = (a+b)/2
+                if size and lo <= s < hi:
+                    self.glyph(s, (shape,), 1, 2*k+i, filled=True, colour=colour)
+
+    def decorative(self):
+        kind, size = self.kind, self.ps
+        if kind == 14:
+            self.rail()
+        if not size:
+            return
+        side, = self.sp.side_signs(5)
+        colour = {106: INK, 107: 0x6b7a90}.get(kind)
+        if kind == 14:
+            shapes = (((-.5,0), (0,-.5), (.5,0), (0,.5)),)
+        elif kind == 102:
+            shapes = (((-.1,-.5), (.1,.5)),)
+        elif kind == 106:
+            shapes = (self.arc(size/2, side),)
+        else:
+            shapes = (self.arc(size*.25, side, -size*.25),
+                      self.arc(size*.25, side, size*.25))
+        for k, s in self.units(size):
+            self.glyph(s, shapes, size if kind in (14, 102) else 1, k,
+                       filled=kind == 14, colour=colour)
+
+    def variable_rail(self, period, level, *, colour=None, weight=1., opacity=1., subdivisions=4):
+        length = self.sp.length
+        period = g.fitted_period(length, period, self.sp.closed, self.nofit)
+        if not period:
+            self.rail(colour=colour, weight=weight, opacity=opacity)
+            return
+        g.waveform_samples(length/period, 0)
+        knots = max(1, round(length/period)) if self.sp.closed and not self.nofit else 0
+        phase = self.p["PH"]
+        cuts = [s for _, origin, lo, hi in g.cycle_spans(length, period, phase, self.mv)
+                for i in range(subdivisions) if lo <= (s := origin+period*(i/subdivisions)) < hi]
+
+        def distance(s):
+            t = (s-self.mv)/period + phase
+            j = floor(t)
+            return level(j % knots if knots else j, t-j, knots)
+
+        points = g.offset_curve(self.sp, distance, self.zoom, cuts).points
+        self.emit(points, 0, length, closed=self.sp.closed, colour=colour,
+                  weight=weight, opacity=opacity)
+
+    def sine(self):
+        kind = self.kind
+        for separation in (0,) if kind == 93 else (-1.3, 1.3):
+            def level(k, u, knots):
+                return self.ps*(g.sin_turn(u) + separation)
+            self.variable_rail(self.pp, level, colour=WATER if kind == 93 else None)
+
+    def rough_stroke(self, seed, period, amplitude, offset, colour, weight, opacity):
+        def level(k, u, knots):
+            a = next(g.unit_stream(seed, self.kind, k))/2147483648.-1
+            b = next(g.unit_stream(seed, self.kind, (k+1) % knots if knots else k+1))/2147483648.-1
+            return offset + amplitude*(a+(b-a)*u*u*(3-2*u))
+
+        g._limit("noise knots", ceil(self.sp.length/period)+1 if period else 0, g.MAX_KNOTS)
+        self.variable_rail(period, level, colour=colour, weight=weight, opacity=opacity, subdivisions=2)
+
+    def hand_drawn(self):
+        kind, size = self.kind, self.ps
+        if kind == 108:
+            self.rail(colour=STEEL[0])
+            self.rail(weight=.4, colour=STEEL[3])
+            if size:
+                for k, s in self.alternating_units(size):
+                    side = 1 if k % 2 else -1
+                    self.glyph(s, (((-.35,-.1*side), (.35,.9*side)),), size, k, colour=STEEL[1])
+            return
+        if kind == 110:
+            for i, (colour, weight, alpha) in enumerate(((0x2b2f3a,.85,.9), (0x4a4f5c,.5,.5),
+                                                        (0x6b7080,.35,.35))):
+                self.rough_stroke(self.p["SD"]+i*7, self.pp, size, 0, colour, weight, alpha)
+            return
+        wd = self.p["WD"]
+        if not wd:
+            self.rail(colour=INK if kind == 111 else 0x7f8794)
+            return
+        if kind == 111:
+            for i, (offset, width, colour, alpha) in enumerate(((-.24,.42,INK,.75), (0,.8,INK,.95),
+                                                                (.24,.34,0x4a4f5c,.65))):
+                self.rough_stroke(5+i*7, 17., wd*.12, wd*offset, colour,
+                                  width*wd/3.6, alpha)
+            return
+        for i in range(3):
+            self.rough_stroke(self.p["SD"]+i, self.pp, size, (i-1)*wd*.28,
+                              0x7f8794, wd*.55/2.2, .55)
+        if self.pp:
+            self.chalk_grain(wd)
+
+    def chalk_grain(self, width):
+        sp = self.sp
+        period = g.fitted_period(sp.length, self.pp, sp.closed, self.nofit)
+        knots = max(1, round(sp.length/period)) if sp.closed and not self.nofit else 0
+        for k, origin, lo, hi in g.cycle_spans(sp.length, period, self.p["PH"], self.mv):
+            rng = g.unit_stream(self.p["SD"], 112, k % knots if knots else k)
+            for _ in range(7):
+                s = origin + period*(next(rng)/2**32)
+                d = (next(rng)/2**32-.5)*width*1.5
+                radius = width*(.055+.055*(next(rng)/2**32))
+                dark = next(rng)/2**32 > .7
+                if lo <= s < hi:
+                    ring = g.circle(*sp.point(s, d), radius, self.zoom)
+                    self.emit(g.flatten(ring.cubics, self.zoom), s, s, index=k, closed=True,
+                              filled=True, stroke_width=0, colour=0x4a4f5c if dark else 0xffffff,
+                              opacity=.55)
+
+    def lightning(self):
+        sp = self.sp
+        period = g.fitted_period(sp.length, self.pp, sp.closed, self.nofit)
+        if not (period and self.ps):
+            self.rail(colour=0xf0a000)
+            return
+        vertices = ((0,0), (.42,1), (.3,-.75), (.82,1.25), (1,0))
+        points, forks = [], []
+        for k, origin, lo, hi in g.cycle_spans(sp.length, period, self.p["PH"], self.mv):
+            for i, ((x, y), (u, v)) in enumerate(zip(vertices, vertices[1:])):
+                a, b = origin+x*period, origin+u*period
+                start, end = (max(lo,a), min(hi,b)) if a < b else (min(hi,a), max(lo,b))
+                if (end-start)*(b-a) <= 0:
+                    continue
+                p, q = (sp.point(s, self.ps*(y+(v-y)*((s-a)/(b-a)))) for s in (start, end))
+                if not points or g.length(g.sub(p, points[-1])) > 1e-10:
+                    points.append(p)
+                points.append(q)
+                if i == 2 and start == a and end == b:
+                    dx, dy = g.sub(q, p)
+                    forks.append((k, a, [p, (p[0]+dx*.8+dy*.45, p[1]+dy*.8-dx*.45)]))
+        for weight, colour, alpha in ((2.8,0xffd23a,.2), (1.6,0xffc21a,.38),
+                                      (1.15,0xf0a000,1), (.52,0xfff6c0,1)):
+            self.emit(points, 0, sp.length, weight=weight, colour=colour,
+                      opacity=alpha, closed=sp.closed and not self.nofit)
+        for k, s, pts in forks:
+            self.emit(pts, s, s, index=k, weight=.45, colour=0xffd23a)
+
+    def build(self):
+        kind = self.kind
+        if kind in ROADS:
+            self.road()
+        elif kind in WIRES:
+            self.wire()
+        elif kind == 113:
             self.torn()
+        elif kind in (93, 103):
+            self.sine()
+        elif kind in {90, 91, 92, 95, 96, 98, 99}:
+            self.map_dashes()
+        elif kind in MAPS:
+            self.map_marks()
+        elif kind in WEATHER:
+            self.weather()
+        elif kind in DECORATIVE:
+            self.decorative()
+        elif kind in HAND_DRAWN:
+            self.hand_drawn()
+        else:
+            self.lightning()
 
 
 geometry = _Art.geometry

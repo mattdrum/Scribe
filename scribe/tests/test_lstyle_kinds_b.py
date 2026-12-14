@@ -1,4 +1,4 @@
-"""Exact shared geometry and decoded RGBA vectors for roads, wires and torn paper."""
+"""Exact geometry and decoded RGBA vectors for the second built-in slice."""
 import hashlib
 import json
 from pathlib import Path
@@ -23,9 +23,19 @@ def spine(case):
 def test_group_coverage():
     roads = {*range(114, 126), 159}
     wires = set(range(160, 168))
-    for group, ids in (("Roads", roads), ("Wires", wires), ("Hand-drawn", {113})):
+    groups = {
+        "Maps": {12, 15, 16, *range(20, 32), *range(90, 101)},
+        "Roads": roads,
+        "Weather": set(range(32, 39)),
+        "Decorative": {14, 102, 103, 106, 107},
+        "Hand-drawn": {108, 110, 111, 112, 113},
+        "Fun builtins": {151},
+        "Wires": wires,
+    }
+    for group, ids in groups.items():
         assert {v["kind"] for v in VECTORS["groups"][group]} == ids
     assert set(DEFAULTS) == set(kinds.CATALOGUE)
+    assert len(DEFAULTS) == sum(len(rows) for rows in VECTORS["groups"].values()) == 65
     for invariant in ("width_independent", "thickness_changed"):
         assert {v["kind"] for v in VECTORS["cases"] if v.get("invariant") == invariant} == roads | wires
     assert any("inner_depth" in v for v in VECTORS["cases"])
@@ -97,3 +107,59 @@ def test_svg_paints_selected_kind(kind):
         assert (path.get("fill") != "none") == piece.filled
         if not piece.filled:
             assert float(path.get("stroke-width")) == pytest.approx(piece.width)
+
+
+@pytest.mark.parametrize("kind", [90, 92, 96, 98, 99])
+def test_decorated_dash_gap_anchors(kind):
+    sp = g.Spine.polyline([(0, 0), (90, 0)])
+    fields = {"params": {"PS": 20, "PP": 12, "DS": 8, "PH": 64}}
+    pieces = kinds.geometry(kind, sp, fields, dashoff=2)
+    dashes = [p for p in pieces if p.start < p.end]
+    anchors = {p.start for p in pieces if p.start == p.end}
+    assert anchors == {7, 23, 39, 55, 71, 87}
+    for a, b in zip(dashes, dashes[1:]):
+        assert (a.end + b.start)/2 in anchors
+    bigger = kinds.geometry(kind, sp, {"params": {**fields["params"], "DS": 12}}, dashoff=2)
+    assert [p for p in bigger if p.start < p.end] == dashes
+    assert [p.points for p in pieces if p.start == p.end] != [
+        p.points for p in bigger if p.start == p.end]
+
+
+def test_front_symbols_track_alternating_carrier():
+    sp = g.Spine.polyline([(0, 0), (64, 0)])
+    rail_and_symbols = kinds.geometry(35, sp)
+    rails = [p for p in rail_and_symbols if not p.filled]
+    symbols = [p for p in rail_and_symbols if p.filled]
+    assert [p.colour for p in rails] == [kinds.BLUE, kinds.RED]*2
+    for i, (rail, symbol) in enumerate(zip(rails, symbols)):
+        assert symbol.colour == rail.colour
+        assert symbol.start == (rail.start + rail.end)/2
+        _, normal = zip(*symbol.points)
+        assert min(normal) < 0 if i % 2 == 0 else max(normal) > 0
+
+
+def test_lightning_preserves_corners():
+    sp = g.Spine.polyline([(0, 0), (18, 0)])
+    glow, _, bolt, core, fork = kinds.geometry(151, sp)
+    np.testing.assert_allclose(bolt.points, [(0, 0), (7.56, 5), (5.4, -3.75),
+                                             (14.76, 6.25), (18, 0)], atol=1e-10)
+    assert glow.points == bolt.points == core.points
+    assert fork.points[0] == bolt.points[2]
+
+
+def test_chalk_stream_stable_when_zoomed():
+    sp = spine(DEFAULTS[112])
+    coarse = kinds.geometry(112, sp)
+    fine = kinds.geometry(112, sp, zoom=8)
+    assert len(fine[0].points) > len(coarse[0].points)
+    assert [(p.start, p.index, p.colour) for p in fine[3:]] == [
+        (p.start, p.index, p.colour) for p in coarse[3:]]
+
+
+@pytest.mark.parametrize("kind", [29, 34, 108])
+def test_alternating_units_close_in_pairs(kind):
+    sp = g.circle(0, 0, 12)
+    pieces = kinds.geometry(kind, sp, {"params": {"PP": 20}})
+    units = [p for p in pieces if p.start == p.end]
+    assert len(units) == 8
+    assert all((a.index-b.index) % 2 for a, b in zip(units, units[1:] + units[:1]))

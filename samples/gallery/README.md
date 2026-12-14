@@ -71,7 +71,7 @@ does not include audio.
 | ![](band_plan/thumb.png) [band_plan](band_plan/band_plan.png) | 342 | 49397 | 634 | — | HF digital watering-hole memory aid |
 | ![](propagation/thumb.png) [propagation](propagation/propagation.png) | 209 | 25383 | 540 | — | Line chart of an illustrative MUF |
 | ![](antenna_polar/thumb.png) [antenna_polar](antenna_polar/antenna_polar.png) | 330 | 32724 | 574 | — | Dipole figure-8, polar |
-| ![](smith_chart/thumb.png) [smith_chart](smith_chart/smith_chart.png) | 327 | 46416 | 666 | — | Smith-chart skeleton |
+| ![](smith_chart/thumb.png) [smith_chart](smith_chart/smith_chart.png) | 321 | 46416 | 666 | — | Smith-chart skeleton |
 | ![](schem_dipole/thumb.png) [schem_dipole](schem_dipole/schem_dipole.png) | 171 | 9536 | 577 | — | Dipole feed |
 | ![](schem_efhw/thumb.png) [schem_efhw](schem_efhw/schem_efhw.png) | 199 | 12494 | 838 | — | EFHW and 49:1 unun |
 | ![](schem_qrp/thumb.png) [schem_qrp](schem_qrp/schem_qrp.png) | 357 | 36202 | 2417 | — | QRP CW transmitter, from the reference example |

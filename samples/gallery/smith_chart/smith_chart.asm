@@ -1,4 +1,4 @@
-; SCRIBE assembly (327 bytes)
+; SCRIBE assembly (321 bytes)
 .scribe {'version': 2, 'caps': 1, 'libset': 1, 'grammar': 2, 'form': 'file'}  ; caps: text
 .canvas 460 480 17
   COLOR 16, 255, 253, 248  ; #fffdf8
@@ -32,9 +32,7 @@ PUSH
 FILL 0
 P_MOVE (380, 270)
 P_CUBIC ((380, 353), (313, 420), (230, 420))
-P_CUBIC ((147, 420), (80, 353), (80, 270))
-P_CUBIC ((80, 187), (147, 120), (230, 120))
-P_CUBIC ((313, 120), (380, 187), (380, 270))
+P_SCUBICS [((80, 353), (80, 270)), ((147, 120), (230, 120)), ((380, 187), (380, 270))]
 CLIP 0
 FILL 21
 CIRCLE (230, 270), 150

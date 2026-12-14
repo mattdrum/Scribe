@@ -577,11 +577,11 @@ def trim_for_air(doc, *, header=True):
     _palette(canvas, out)
     if _state_work_fits(canvas, out):
         if canvas and canvas.get("ops"):
-            canvas["ops"] = [(*op[:-1], _states(op[-1], _DEFAULTS)) if op[0] == "PATTERN" else op
+            canvas["ops"] = [(*op[:-1], _paths(_states(op[-1], _DEFAULTS))) if op[0] == "PATTERN" else op
                              for op in canvas["ops"]]
         for ch in out:
             if ch.type in ("D", "S"):
-                ch.ops = _states(ch.ops, _DEFAULTS if ch.type == "D" else {})
+                ch.ops = _paths(_states(ch.ops, _DEFAULTS if ch.type == "D" else {}))
     _grids(out, canvas, msg, drawn)
     return out
 
@@ -658,3 +658,254 @@ def encode_for_air(source, *, compress=None):
         ch.received_tcrc = checksum
     # Both candidates in the compression/size comparison must already be clean.
     return F.encode(out, file=True, trim=True, compress=compress)
+
+
+# --- compact path forms ---------------------------------------------------
+# Adjacent single-segment path ops can share one chain header, and a cubic or
+# quad whose first control point is the reflection the renderer would infer can
+# drop it. Pick the smallest of those exact encodings; geometry is unchanged.
+
+_FAMILY = {
+    "P_LINE": "L", "P_LINES": "L", "P_CUBIC": "C", "P_CUBICS": "C",
+    "P_SCUBIC": "C", "P_SCUBICS": "C", "P_QUAD": "Q", "P_QUADS": "Q",
+    "P_TQUAD": "Q", "P_TQUADS": "Q",
+}
+_SINGLE = {"P_LINE", "P_CUBIC", "P_SCUBIC", "P_QUAD", "P_TQUAD"}
+_SMOOTH = {"P_SCUBIC", "P_SCUBICS", "P_TQUAD", "P_TQUADS"}
+_CURVES = {"P_CATMULL", "P_CATMULL_CL", "P_BSPLINE", "P_BSPLINE_CL"}
+_PICK_SEGMENTS = 2048  # longer runs are left alone
+_PICK_WINDOW = 256     # longest chain the search tries
+
+
+def _vsize(value):
+    size = 1
+    while value >= 128:
+        value >>= 7
+        size += 1
+    return size
+
+
+def _zsize(value):
+    return _vsize(value << 1 if value >= 0 else (-value << 1) - 1)
+
+
+def _is_point(value):
+    return isinstance(value, (tuple, list)) and len(value) == 2 and all(type(v) is int for v in value)
+
+
+def _split(op):
+    """Segments of a path-family op as tuples of points, or None if malformed."""
+    name = op[0]
+    if len(op) != 2:
+        return None
+    arg = op[1]
+    try:
+        if name in ("P_LINE", "P_TQUAD"):
+            segs = [(arg,)]
+        elif name in ("P_LINES", "P_TQUADS"):
+            segs = [(p,) for p in arg]
+        elif name in _SINGLE:
+            segs = [tuple(arg)]
+        else:
+            segs = [tuple(s) for s in arg]
+        width = {"C": 3, "Q": 2}.get(_FAMILY[name], 1)
+        if name in _SMOOTH and _FAMILY[name] == "C":
+            width = 2
+        if name in ("P_TQUAD", "P_TQUADS"):
+            width = 1
+        if not segs or any(len(s) != width or not all(_is_point(p) for p in s) for s in segs):
+            return None
+    except TypeError:
+        return None
+    return [tuple(tuple(p) for p in s) for s in segs]
+
+
+def _reflect(cp, ctl):
+    return (2 * cp[0] - ctl[0], 2 * cp[1] - ctl[1]) if ctl else cp
+
+
+def _step(pen, start, ctl, op):
+    """Wire pen, subpath start and renderer smooth state (cp, last cubic ctl,
+    last quad ctl) after op. ctl is None when it can't be known."""
+    name = op[0]
+    if name == "P_MOVE" and len(op) == 2 and _is_point(op[1]):
+        p = tuple(op[1])
+        return p, p, (p, None, None)
+    if name == "P_CLOSE":
+        return pen, start, ((start, None, None) if start is not None else None)
+    if name == "P_END":
+        return pen, start, None
+    if name in _CURVES:
+        pts = op[1] if len(op) == 2 else None
+        if pts and all(_is_point(p) for p in pts):
+            return tuple(pts[-1]), start, None
+        return None, None, None
+    segs = _split(op) if name in _FAMILY else None
+    if segs is None:
+        return None, None, None
+    fam = _FAMILY[name]
+    for seg in segs:
+        end = seg[-1]
+        pen = end
+        if fam == "L":
+            ctl = (end, None, None)
+        elif fam == "C":
+            ctl = (end, seg[-2], None)
+        elif name in ("P_QUAD", "P_QUADS"):
+            ctl = (end, None, seg[0])
+        else:  # TQUAD: the control point is the reflection of the last one
+            ctl = (end, None, _reflect(ctl[0], ctl[2])) if ctl else None
+    return pen, start, ctl
+
+
+def _paths(ops):
+    if any(op[0] == "SHIFT" for op in ops):
+        # An explicit SHIFT quantises chains, so regrouping could move points.
+        return [(*op[:-1], _paths(op[-1])) if op[0] in _BODY else op for op in ops]
+    out, pen, start, ctl, i = [], None, None, None, 0
+    n = len(ops)
+    while i < n:
+        op = ops[i]
+        if op[0] in _BODY:
+            out.append((*op[:-1], _paths(op[-1])))
+            pen = start = ctl = None
+            i += 1
+            continue
+        fam = _FAMILY.get(op[0])
+        j = i + 1
+        if fam and pen is not None:
+            while j < n and _FAMILY.get(ops[j][0]) == fam:
+                j += 1
+            picked = _pick_run(fam, ops[i:j], pen, ctl, bool(out) and out[-1][0] == "P_MOVE")
+            out.extend(ops[i:j] if picked is None else picked)
+        else:
+            out.append(op)
+        for k in range(i, j):
+            pen, start, ctl = _step(pen, start, ctl, ops[k])
+        i = j
+    return out
+
+
+def _pick_run(fam, run, pen, ctl, fused):
+    items = []  # (op name, segment, is_smooth)
+    for op in run:
+        segs = _split(op)
+        if segs is None:
+            return None
+        items.extend((op[0], seg) for seg in segs)
+    count = len(items)
+    if count > _PICK_SEGMENTS:
+        return None
+    kinds = ("E",) if fam == "L" else ("E", "S")
+    per = {"L": 2, "C": {"E": 6, "S": 4}, "Q": {"E": 4, "S": 2}}[fam]
+    opts = []  # per segment: {kind: (point tuple for the op, deltas)}
+    for name, seg in items:
+        at = pen
+        smooth = name in _SMOOTH
+        have = {}
+        if fam == "L":
+            have["E"] = (seg, _sub(seg[0], at))
+            end = seg[0]
+        else:
+            end = seg[-1]
+            if fam == "C":
+                implied = _reflect(ctl[0], ctl[1]) if ctl else None
+                c2 = seg[-2]
+                if smooth:
+                    c1 = implied
+                else:
+                    c1 = seg[0]
+                if c1 is not None:
+                    have["E"] = ((c1, c2, end), _sub(c1, at) + _sub(end, at) + _sub(end, c2))
+                if smooth or (implied is not None and c1 == implied):
+                    have["S"] = ((c2, end), _sub(end, at) + _sub(end, c2))
+            else:
+                implied = _reflect(ctl[0], ctl[2]) if ctl else None
+                if smooth:
+                    c = implied
+                else:
+                    c = seg[0]
+                if c is not None:
+                    have["E"] = ((c, end), _sub(c, at) + _sub(end, c))
+                if smooth or (implied is not None and c == implied):
+                    have["S"] = ((end,), _sub(end, at))
+        opts.append(have)
+        pen = end
+        if fam == "L":
+            ctl = (end, None, None)
+        elif fam == "C":
+            ctl = (end, seg[-2], None)
+        else:
+            c = have["E"][0][0] if "E" in have else None
+            ctl = (end, None, c) if c is not None else None
+    # prefix sums per kind: invalid segments, nibble outliers, varint bytes
+    pref = {}
+    for kind in kinds:
+        bad, out, size = [0], [0], [0]
+        for have in opts:
+            if kind in have:
+                d = have[kind][1]
+                bad.append(bad[-1])
+                out.append(out[-1] + (not all(-8 <= v <= 7 for v in d)))
+                size.append(size[-1] + sum(_zsize(v) for v in d))
+            else:
+                bad.append(bad[-1] + 1)
+                out.append(out[-1])
+                size.append(size[-1])
+        pref[kind] = (bad, out, size)
+
+    def cost(kind, j, i, single):
+        bad, out, size = pref[kind]
+        if bad[i] != bad[j]:
+            return None
+        n = i - j
+        nib = out[i] == out[j]
+        if single:
+            return 1 + size[i] - size[j] - (fused and fam == "L" and j == 0)
+        body = n * (per if fam == "L" else per[kind]) // 2 if nib else size[i] - size[j]
+        return 1 + _vsize(n << 1 | nib) + body
+
+    # the original grouping, costed the same way
+    original, at = 0, 0
+    for op in run:
+        n = len(_split(op))
+        kind = "S" if op[0] in _SMOOTH else "E"
+        original += cost(kind, at, at + n, op[0] in _SINGLE) if kind in kinds else 0
+        at += n
+    best = [(0, None)] + [None] * count
+    for i in range(1, count + 1):
+        pick = None
+        for j in range(max(0, i - _PICK_WINDOW), i):
+            if best[j] is None:
+                continue
+            for kind in kinds:
+                for single in ((True, False) if i - j == 1 else (False,)):
+                    c = cost(kind, j, i, single)
+                    if c is not None and (pick is None or best[j][0] + c < pick[0]):
+                        pick = (best[j][0] + c, (j, kind, single))
+        best[i] = pick
+    if best[count] is None or best[count][0] >= original:
+        return None
+    groups, i = [], count
+    while i:
+        j, kind, single = best[i][1]
+        groups.append((j, i, kind, single))
+        i = j
+    out = []
+    for j, i, kind, single in reversed(groups):
+        args = [opts[k][kind][0] for k in range(j, i)]
+        if fam == "L":
+            name, args = ("P_LINE", args[0][0]) if single else ("P_LINES", [a[0] for a in args])
+        else:
+            stem = ("P_CUBIC", "P_SCUBIC") if fam == "C" else ("P_QUAD", "P_TQUAD")
+            stem = stem[kind == "S"]
+            if kind == "S" and fam == "Q":
+                args = [a[0] for a in args]
+            name = stem if single else stem + "S"
+            args = args[0] if single else args
+        out.append((name, args))
+    return out
+
+
+def _sub(a, b):
+    return (a[0] - b[0], a[1] - b[1])

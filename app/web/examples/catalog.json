@@ -583,7 +583,7 @@
   "id": "smith_chart",
   "name": "smith chart",
   "category": "Stations and records",
-  "bytes": 327,
+  "bytes": 321,
   "description": "Smith-chart skeleton",
   "file": "smith_chart/smith_chart.sbrd",
   "thumb": "smith_chart/thumb.png",

@@ -20,8 +20,8 @@ WEB = ROOT / "app" / "web" / "starter" / "art"
 
 
 @pytest.mark.parametrize("name,stem,standalone,placement", [
-    ("scribe_logo", "scribe", 521, 503),
-    ("quill_logo", "quill", 679, 661),
+    ("scribe_logo", "scribe", 517, 499),
+    ("quill_logo", "quill", 669, 651),
 ])
 def test_logo_matches_official_drawing_and_has_a_stable_cost(name, stem, standalone, placement):
     raw = (ART / f"{name}.sbrd").read_bytes()

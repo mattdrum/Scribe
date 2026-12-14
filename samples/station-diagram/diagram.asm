@@ -1,5 +1,5 @@
-; SCRIBE assembly (547 bytes)
-.scribe {'version': 2, 'grammar': 2, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text
+; SCRIBE assembly (499 bytes)
+.scribe {'version': 2, 'caps': 1, 'libset': 1, 'grammar': 2, 'form': 'file'}  ; caps: text
 .canvas 640 512 0
   COLOR 16, 250, 250, 250  ; #fafafa
   COLOR 17, 224, 224, 224  ; #e0e0e0
@@ -61,7 +61,6 @@ P_END 2
 FILL 29
 STROKE 0
 WIDTH 2
-; TX right and RX left. Both rows reference drawing library arrow 133.
 PUSH
 SCALE 384, 80
 USE 133, (141, 720), 16
@@ -80,7 +79,8 @@ P_LINE (105, 110)
 P_MOVE (80, 110)
 P_LINE (130, 110)
 P_MOVE (70, 95)
-P_LINES [(105, 110), (140, 95)]
+P_LINE (105, 110)
+P_LINE (140, 95)
 P_END 2
 STROKE 30
 WIDTH 5

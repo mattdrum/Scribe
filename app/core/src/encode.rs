@@ -1444,6 +1444,7 @@ fn encode_document(doc: &Value, options: EncoderOptions) -> Result<Vec<u8>, Stri
 }
 
 mod airtrim;
+mod pathpick;
 pub use airtrim::encode_for_air;
 
 mod editor;

@@ -6337,7 +6337,6 @@ async function main() {
   narrow.addEventListener("change", layoutControls);
   $("mode").onclick = () => state.editing ? setEditMode(false) : enterDesigner();
   $("palette-edit").onclick = () => $("mode").click();
-  $("palette-commands").onclick = openInserter;
   $("open").addEventListener("click", () => $("file").click());
   setStatus("Loading the preview engine…");
   [state.api] = await Promise.all([loadCore(), loadCountryTable("./cty.dat")]);

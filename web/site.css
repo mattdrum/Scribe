@@ -503,7 +503,7 @@ body.app:not(.card-edit) #draw-panel > :not(summary, #tools, #tool-hint) { displ
 
 .tool-palette[hidden] { display: none !important; }
 .tool-palette { display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: .45rem .25rem; margin-left: 0; background: var(--bar); border-right: 1px solid var(--line); overflow-y: auto; overflow-x: hidden; }
-.tool-palette .tools { display: grid; grid-template-columns: 36px 36px; gap: 3px; margin: 0; }
+.tool-palette .tools { display: grid; grid-template-columns: 36px; gap: 3px; margin: 0; }
 .tool-palette .tools button { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; text-align: center; border-radius: 6px; background: transparent; border: 1px solid transparent; color: var(--ink); }
 .tool-palette .tools button svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tool-palette .tools button:hover:enabled { background: var(--brand-tint); border-color: var(--line); }
@@ -589,7 +589,7 @@ body.app:not(.card-edit) #draw-panel > :not(summary, #tools, #tool-hint) { displ
 
 @media (min-width: 861px) {
   body.app main.app-shell, body.app:not(.card-edit) main.app-shell {
-    grid-template-columns: 84px minmax(0, 1fr) minmax(300px, 340px);
+    grid-template-columns: 48px minmax(0, 1fr) minmax(300px, 340px);
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas: "menu menu menu" "palette stage dock";
   }
@@ -663,8 +663,6 @@ body.app:is(.qso-mode, .reply-mode) { padding-bottom: 3.5rem; }
 #palette-edit { display: none; width: 100%; margin-bottom: 6px; font-size: .78rem; padding: .3rem .1rem; }
 body.app:not(.card-edit) #palette-edit { display: block; }
 body.app:not(.card-edit) .tool-palette .tools { opacity: .45; }
-.palette-commands { width: 36px; height: 30px; padding: 0; font: 600 .8rem ui-monospace, monospace; }
-body.app:not(.card-edit) .palette-commands { opacity: .45; }
 
 /* Compact chrome: wrapping options bar, "?" help popover, status bar with zoom. */
 .tool-options { flex-wrap: wrap; overflow: visible; white-space: normal; align-items: center; gap: .28rem .25rem; }

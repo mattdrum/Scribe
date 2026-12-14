@@ -32,7 +32,7 @@ impl fmt::Display for StyleLimit {
 impl std::error::Error for StyleLimit {}
 pub type StyleResult<T> = Result<T, StyleLimit>;
 
-fn limit(name: &str, count: usize, maximum: usize) -> StyleResult<()> {
+pub(super) fn limit(name: &str, count: usize, maximum: usize) -> StyleResult<()> {
     if count > maximum {
         Err(StyleLimit(format!("Line style {name} exceeds {maximum}.")))
     } else {

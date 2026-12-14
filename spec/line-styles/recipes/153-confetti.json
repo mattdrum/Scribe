@@ -1,0 +1,182 @@
+{
+  "v": 1,
+  "kind": 153,
+  "name": "confetti",
+  "tier": "recipe",
+  "controls": {
+    "PS": 3.0,
+    "PP": 7.0,
+    "SD": 25
+  },
+  "cycles": {
+    "party": "party"
+  },
+  "units": [
+    {
+      "layers": [
+        {
+          "group": {},
+          "when": "sel(abs(floor(4*r3)-0)-.5,1,0)",
+          "layers": [
+            {
+              "group": {
+                "rotate": "180*(r2)"
+              },
+              "layers": [
+                {
+                  "shape": "ellipse",
+                  "x": 0,
+                  "y": 0,
+                  "rx": "0.36*(P)",
+                  "ry": "0.36*(P)",
+                  "fill": "party[2]",
+                  "stroke": "party[0]",
+                  "w": 0.14,
+                  "cap": 1,
+                  "alpha": 1.0
+                },
+                {
+                  "shape": "ellipse",
+                  "x": "-0.1*(P)",
+                  "y": "-0.1*(P)",
+                  "rx": "0.1*(P)",
+                  "ry": "0.1*(P)",
+                  "fill": "party[4]",
+                  "w": 0.14,
+                  "cap": 1,
+                  "alpha": 0.8
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": {},
+          "when": "sel(abs(floor(4*r3)-1)-.5,1,0)",
+          "layers": [
+            {
+              "group": {
+                "rotate": "180*(r2)"
+              },
+              "layers": [
+                {
+                  "shape": "path",
+                  "path": [
+                    ["M", "-0.7*(P)", "-0.16*(P)"],
+                    ["L", "0.7*(P)", "-0.16*(P)"],
+                    ["L", "0.7*(P)", "0.16*(P)"],
+                    ["L", "-0.7*(P)", "0.16*(P)"],
+                    ["Z"]
+                  ],
+                  "fill": {
+                    "linear": {
+                      "p0": [
+                        0,
+                        "-0.2*(P)"
+                      ],
+                      "p1": [
+                        0,
+                        "0.2*(P)"
+                      ],
+                      "stops": [
+                        [
+                          0,
+                          "party[3]"
+                        ],
+                        [
+                          1,
+                          "party[1]"
+                        ]
+                      ]
+                    }
+                  },
+                  "stroke": "party[0]",
+                  "w": 0.12,
+                  "cap": 1,
+                  "alpha": 1.0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": {},
+          "when": "sel(abs(floor(4*r3)-2)-.5,1,0)",
+          "layers": [
+            {
+              "group": {
+                "rotate": "180*(r2)"
+              },
+              "layers": [
+                {
+                  "shape": "path",
+                  "path": [
+                    ["M", "-0.3*(P)", "-0.3*(P)"],
+                    ["L", "0.3*(P)", "-0.3*(P)"],
+                    ["L", "0.3*(P)", "0.3*(P)"],
+                    ["L", "-0.3*(P)", "0.3*(P)"],
+                    ["Z"]
+                  ],
+                  "fill": "party[2]",
+                  "stroke": "party[0]",
+                  "w": 0.12,
+                  "cap": 1,
+                  "alpha": 1.0
+                },
+                {
+                  "shape": "path",
+                  "path": [
+                    ["M", "-0.3*(P)", "-0.3*(P)"],
+                    ["L", "0.3*(P)", "-0.3*(P)"]
+                  ],
+                  "stroke": "party[4]",
+                  "w": 0.14,
+                  "cap": 1,
+                  "alpha": 0.8
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "group": {},
+          "when": "sel(abs(floor(4*r3)-3)-.5,1,0)",
+          "layers": [
+            {
+              "group": {
+                "rotate": "180*(r2)"
+              },
+              "layers": [
+                {
+                  "shape": "path",
+                  "path": [
+                    ["M", "-1*(P)", 0],
+                    ["C", "-0.5*(P)", "-0.7*(P)", "0.1*(P)", "0.7*(P)", "P", 0]
+                  ],
+                  "stroke": "party[2]",
+                  "w": "0.24*(P)",
+                  "cap": 5,
+                  "alpha": 1
+                },
+                {
+                  "shape": "path",
+                  "path": [
+                    ["M", "-1*(P)", 0],
+                    ["C", "-0.5*(P)", "-0.7*(P)", "0.1*(P)", "0.7*(P)", "P", 0]
+                  ],
+                  "stroke": "party[3]",
+                  "w": "0.09*(P)",
+                  "cap": 5,
+                  "alpha": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "rot": "fixed",
+      "shift": "(r4-.5)*S*.8",
+      "offset": "(r1-.5)*P*2.8"
+    }
+  ]
+}

@@ -1705,6 +1705,9 @@ def _encode02(doc, with_crc, header, compress, dict_bytes, dict_version, file, f
     if header:
         if file:
             w.raw(FILE_MAGIC)
+        if isinstance(canvas, dict) and isinstance(canvas.get("ops", []), list):
+            from .recipes import pin_canvas
+            canvas = pin_canvas(canvas, chunks)
         hdr02.write_header(w, doc, canvas, not with_crc)
     for c in chunks:
         typ = c.type

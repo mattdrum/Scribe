@@ -1,0 +1,581 @@
+{
+  "v": 1,
+  "kind": 157,
+  "name": "wood grain plank",
+  "tier": "recipe",
+  "controls": {
+    "PS": 14.0,
+    "PP": 60.0,
+    "SD": 27
+  },
+  "ramps": {
+    "wood": "wood"
+  },
+  "carrier": [
+    {
+      "type": "band",
+      "d0": "-0.5*(P)",
+      "d1": "0.5*(P)",
+      "fill": "wood[2]"
+    },
+    {
+      "type": "stroke",
+      "d": "-0.36*(P)",
+      "stroke": "wood[3]",
+      "w": "0.3*(P)",
+      "cap": 4,
+      "alpha": 0.45
+    },
+    {
+      "type": "stroke",
+      "d": "0.38*(P)",
+      "stroke": "wood[1]",
+      "w": "0.28*(P)",
+      "cap": 4,
+      "alpha": 0.4
+    },
+    {
+      "type": "stroke",
+      "d": "max(-P/2,min(P/2,grain+bend0+bend1+bend2+.35*noise(SD+0,KIND,t,23)))",
+      "stroke": "wood[0]",
+      "w": 0.18,
+      "cap": 5,
+      "alpha": 0.55,
+      "step": 10,
+      "sample": {
+        "grain": "P*(0+.5)/11-P/2",
+        "near": "floor((t-origin)/period+.5)",
+        "s0": "origin+(near+(-1))*period",
+        "dx0": "t-s0-(rand(SD,KIND,near+(-1),1)-.5)*14",
+        "dy0": "grain-(rand(SD,KIND,near+(-1),2)-.5)*P*.45",
+        "kr0": "1.4+rand(SD,KIND,near+(-1),3)*1.2",
+        "bend0": "sel(s0,0,sel(L-s0,0,sel(dy0,-1,1)*1.6*kr0/(1+min(60,((dx0/(5*kr0))**2+(dy0/(2.6*kr0))**2)/2)/256)**256))",
+        "s1": "origin+(near+(0))*period",
+        "dx1": "t-s1-(rand(SD,KIND,near+(0),1)-.5)*14",
+        "dy1": "grain-(rand(SD,KIND,near+(0),2)-.5)*P*.45",
+        "kr1": "1.4+rand(SD,KIND,near+(0),3)*1.2",
+        "bend1": "sel(s1,0,sel(L-s1,0,sel(dy1,-1,1)*1.6*kr1/(1+min(60,((dx1/(5*kr1))**2+(dy1/(2.6*kr1))**2)/2)/256)**256))",
+        "s2": "origin+(near+(1))*period",
+        "dx2": "t-s2-(rand(SD,KIND,near+(1),1)-.5)*14",
+        "dy2": "grain-(rand(SD,KIND,near+(1),2)-.5)*P*.45",
+        "kr2": "1.4+rand(SD,KIND,near+(1),3)*1.2",
+        "bend2": "sel(s2,0,sel(L-s2,0,sel(dy2,-1,1)*1.6*kr2/(1+min(60,((dx2/(5*kr2))**2+(dy2/(2.6*kr2))**2)/2)/256)**256))"
+      }
+    },
+    {
+      "type": "stroke",
+      "d": "max(-P/2,min(P/2,grain+bend0+bend1+bend2+.35*noise(SD+1,KIND,t,23)))",
+      "stroke": "wood[1]",
+      "w": 0.26,
+      "cap": 5,
+      "alpha": 0.55,
+      "step": 10,
+      "sample": {
+        "grain": "P*(1+.5)/11-P/2",
+        "near": "floor((t-origin)/period+.5)",
+        "s0": "origin+(near+(-1))*period",
+        "dx0": "t-s0-(rand(SD,KIND,near+(-1),1)-.5)*14",
+        "dy0": "grain-(rand(SD,KIND,near+(-1),2)-.5)*P*.45",
+        "kr0": "1.4+rand(SD,KIND,near+(-1),3)*1.2",
+        "bend0": "sel(s0,0,sel(L-s0,0,sel(dy0,-1,1)*1.6*kr0/(1+min(60,((dx0/(5*kr0))**2+(dy0/(2.6*kr0))**2)/2)/256)**256))",
+        "s1": "origin+(near+(0))*period",
+        "dx1": "t-s1-(rand(SD,KIND,near+(0),1)-.5)*14",
+        "dy1": "grain-(rand(SD,KIND,near+(0),2)-.5)*P*.45",
+        "kr1": "1.4+rand(SD,KIND,near+(0),3)*1.2",
+        "bend1": "sel(s1,0,sel(L-s1,0,sel(dy1,-1,1)*1.6*kr1/(1+min(60,((dx1/(5*kr1))**2+(dy1/(2.6*kr1))**2)/2)/256)**256))",
+        "s2": "origin+(near+(1))*period",
+        "dx2": "t-s2-(rand(SD,KIND,near+(1),1)-.5)*14",
+        "dy2": "grain-(rand(SD,KIND,near+(1),2)-.5)*P*.45",
+        "kr2": "1.4+rand(SD,KIND,near+(1),3)*1.2",
+        "bend2": "sel(s2,0,sel(L-s2,0,sel(dy2,-1,1)*1.6*kr2/(1+min(60,((dx2/(5*kr2))**2+(dy2/(2.6*kr2))**2)/2)/256)**256))"
+      }
+    },
+    {
+      "type": "stroke",
+      "d": "max(-P/2,min(P/2,grain+bend0+bend1+bend2+.35*noise(SD+2,KIND,t,23)))",
+      "stroke": "wood[1]",
+      "w": 0.33999999999999997,
+      "cap": 5,
+      "alpha": 0.55,
+      "step": 10,
+      "sample": {
+        "grain": "P*(2+.5)/11-P/2",
+        "near": "floor((t-origin)/period+.5)",
+        "s0": "origin+(near+(-1))*period",
+        "dx0": "t-s0-(rand(SD,KIND,near+(-1),1)-.5)*14",
+        "dy0": "grain-(rand(SD,KIND,near+(-1),2)-.5)*P*.45",
+        "kr0": "1.4+rand(SD,KIND,near+(-1),3)*1.2",
+        "bend0": "sel(s0,0,sel(L-s0,0,sel(dy0,-1,1)*1.6*kr0/(1+min(60,((dx0/(5*kr0))**2+(dy0/(2.6*kr0))**2)/2)/256)**256))",
+        "s1": "origin+(near+(0))*period",
+        "dx1": "t-s1-(rand(SD,KIND,near+(0),1)-.5)*14",
+        "dy1": "grain-(rand(SD,KIND,near+(0),2)-.5)*P*.45",
+        "kr1": "1.4+rand(SD,KIND,near+(0),3)*1.2",
+        "bend1": "sel(s1,0,sel(L-s1,0,sel(dy1,-1,1)*1.6*kr1/(1+min(60,((dx1/(5*kr1))**2+(dy1/(2.6*kr1))**2)/2)/256)**256))",
+        "s2": "origin+(near+(1))*period",
+        "dx2": "t-s2-(rand(SD,KIND,near+(1),1)-.5)*14",
+        "dy2": "grain-(rand(SD,KIND,near+(1),2)-.5)*P*.45",
+        "kr2": "1.4+rand(SD,KIND,near+(1),3)*1.2",
+        "bend2": "sel(s2,0,sel(L-s2,0,sel(dy2,-1,1)*1.6*kr2/(1+min(60,((dx2/(5*kr2))**2+(dy2/(2.6*kr2))**2)/2)/256)**256))"
+      }
+    },
+    {
+      "type": "stroke",
+      "d": "max(-P/2,min(P/2,grain+bend0+bend1+bend2+.35*noise(SD+3,KIND,t,23)))",
+      "stroke": "wood[0]",
+      "w": 0.18,
+      "cap": 5,
+      "alpha": 0.55,
+      "step": 10,
+      "sample": {
+        "grain": "P*(3+.5)/11-P/2",
+        "near": "floor((t-origin)/period+.5)",
+        "s0": "origin+(near+(-1))*period",
+        "dx0": "t-s0-(rand(SD,KIND,near+(-1),1)-.5)*14",
+        "dy0": "grain-(rand(SD,KIND,near+(-1),2)-.5)*P*.45",
+        "kr0": "1.4+rand(SD,KIND,near+(-1),3)*1.2",
+        "bend0": "sel(s0,0,sel(L-s0,0,sel(dy0,-1,1)*1.6*kr0/(1+min(60,((dx0/(5*kr0))**2+(dy0/(2.6*kr0))**2)/2)/256)**256))",
+        "s1": "origin+(near+(0))*period",
+        "dx1": "t-s1-(rand(SD,KIND,near+(0),1)-.5)*14",
+        "dy1": "grain-(rand(SD,KIND,near+(0),2)-.5)*P*.45",
+        "kr1": "1.4+rand(SD,KIND,near+(0),3)*1.2",
+        "bend1": "sel(s1,0,sel(L-s1,0,sel(dy1,-1,1)*1.6*kr1/(1+min(60,((dx1/(5*kr1))**2+(dy1/(2.6*kr1))**2)/2)/256)**256))",
+        "s2": "origin+(near+(1))*period",
+        "dx2": "t-s2-(rand(SD,KIND,near+(1),1)-.5)*14",
+        "dy2": "grain-(rand(SD,KIND,near+(1),2)-.5)*P*.45",
+        "kr2": "1.4+rand(SD,KIND,near+(1),3)*1.2",
+        "bend2": "sel(s2,0,sel(L-s2,0,sel(dy2,-1,1)*1.6*kr2/(1+min(60,((dx2/(5*kr2))**2+(dy2/(2.6*kr2))**2)/2)/256)**256))"
+      }
+    },
+    {
+      "type": "stroke",
+      "d": "max(-P/2,min(P/2,grain+bend0+bend1+bend2+.35*noise(SD+4,KIND,t,23)))",
+      "stroke": "wood[1]",
+      "w": 0.26,
+      "cap": 5,
+      "alpha": 0.55,
+      "step": 10,
+      "sample": {
+        "grain": "P*(4+.5)/11-P/2",
+        "near": "floor((t-origin)/period+.5)",
+        "s0": "origin+(near+(-1))*period",
+        "dx0": "t-s0-(rand(SD,KIND,near+(-1),1)-.5)*14",
+        "dy0": "grain-(rand(SD,KIND,near+(-1),2)-.5)*P*.45",
+        "kr0": "1.4+rand(SD,KIND,near+(-1),3)*1.2",
+        "bend0": "sel(s0,0,sel(L-s0,0,sel(dy0,-1,1)*1.6*kr0/(1+min(60,((dx0/(5*kr0))**2+(dy0/(2.6*kr0))**2)/2)/256)**256))",
+        "s1": "origin+(near+(0))*period",
+        "dx1": "t-s1-(rand(SD,KIND,near+(0),1)-.5)*14",
+        "dy1": "grain-(rand(SD,KIND,near+(0),2)-.5)*P*.45",
+        "kr1": "1.4+rand(SD,KIND,near+(0),3)*1.2",
+        "bend1": "sel(s1,0,sel(L-s1,0,sel(dy1,-1,1)*1.6*kr1/(1+min(60,((dx1/(5*kr1))**2+(dy1/(2.6*kr1))**2)/2)/256)**256))",
+        "s2": "origin+(near+(1))*period",
+        "dx2": "t-s2-(rand(SD,KIND,near+(1),1)-.5)*14",
+        "dy2": "grain-(rand(SD,KIND,near+(1),2)-.5)*P*.45",
+        "kr2": "1.4+rand(SD,KIND,near+(1),3)*1.2",
+        "bend2": "sel(s2,0,sel(L-s2,0,sel(dy2,-1,1)*1.6*kr2/(1+min(60,((dx2/(5*kr2))**2+(dy2/(2.6*kr2))**2)/2)/256)**256))"
+      }
+    },
+    {
+      "type": "stroke",
+      "d": "max(-P/2,min(P/2,grain+bend0+bend1+bend2+.35*noise(SD+5,KIND,t,23)))",
+      "stroke": "wood[1]",
+      "w": 0.33999999999999997,
+      "cap": 5,
+      "alpha": 0.55,
+      "step": 10,
+      "sample": {
+        "grain": "P*(5+.5)/11-P/2",
+        "near": "floor((t-origin)/period+.5)",
+        "s0": "origin+(near+(-1))*period",
+        "dx0": "t-s0-(rand(SD,KIND,near+(-1),1)-.5)*14",
+        "dy0": "grain-(rand(SD,KIND,near+(-1),2)-.5)*P*.45",
+        "kr0": "1.4+rand(SD,KIND,near+(-1),3)*1.2",
+        "bend0": "sel(s0,0,sel(L-s0,0,sel(dy0,-1,1)*1.6*kr0/(1+min(60,((dx0/(5*kr0))**2+(dy0/(2.6*kr0))**2)/2)/256)**256))",
+        "s1": "origin+(near+(0))*period",
+        "dx1": "t-s1-(rand(SD,KIND,near+(0),1)-.5)*14",
+        "dy1": "grain-(rand(SD,KIND,near+(0),2)-.5)*P*.45",
+        "kr1": "1.4+rand(SD,KIND,near+(0),3)*1.2",
+        "bend1": "sel(s1,0,sel(L-s1,0,sel(dy1,-1,1)*1.6*kr1/(1+min(60,((dx1/(5*kr1))**2+(dy1/(2.6*kr1))**2)/2)/256)**256))",
+        "s2": "origin+(near+(1))*period",
+        "dx2": "t-s2-(rand(SD,KIND,near+(1),1)-.5)*14",
+        "dy2": "grain-(rand(SD,KIND,near+(1),2)-.5)*P*.45",
+        "kr2": "1.4+rand(SD,KIND,near+(1),3)*1.2",
+        "bend2": "sel(s2,0,sel(L-s2,0,sel(dy2,-1,1)*1.6*kr2/(1+min(60,((dx2/(5*kr2))**2+(dy2/(2.6*kr2))**2)/2)/256)**256))"
+      }
+    },
+    {
+      "type": "stroke",
+      "d": "max(-P/2,min(P/2,grain+bend0+bend1+bend2+.35*noise(SD+6,KIND,t,23)))",
+      "stroke": "wood[0]",
+      "w": 0.18,
+      "cap": 5,
+      "alpha": 0.55,
+      "step": 10,
+      "sample": {
+        "grain": "P*(6+.5)/11-P/2",
+        "near": "floor((t-origin)/period+.5)",
+        "s0": "origin+(near+(-1))*period",
+        "dx0": "t-s0-(rand(SD,KIND,near+(-1),1)-.5)*14",
+        "dy0": "grain-(rand(SD,KIND,near+(-1),2)-.5)*P*.45",
+        "kr0": "1.4+rand(SD,KIND,near+(-1),3)*1.2",
+        "bend0": "sel(s0,0,sel(L-s0,0,sel(dy0,-1,1)*1.6*kr0/(1+min(60,((dx0/(5*kr0))**2+(dy0/(2.6*kr0))**2)/2)/256)**256))",
+        "s1": "origin+(near+(0))*period",
+        "dx1": "t-s1-(rand(SD,KIND,near+(0),1)-.5)*14",
+        "dy1": "grain-(rand(SD,KIND,near+(0),2)-.5)*P*.45",
+        "kr1": "1.4+rand(SD,KIND,near+(0),3)*1.2",
+        "bend1": "sel(s1,0,sel(L-s1,0,sel(dy1,-1,1)*1.6*kr1/(1+min(60,((dx1/(5*kr1))**2+(dy1/(2.6*kr1))**2)/2)/256)**256))",
+        "s2": "origin+(near+(1))*period",
+        "dx2": "t-s2-(rand(SD,KIND,near+(1),1)-.5)*14",
+        "dy2": "grain-(rand(SD,KIND,near+(1),2)-.5)*P*.45",
+        "kr2": "1.4+rand(SD,KIND,near+(1),3)*1.2",
+        "bend2": "sel(s2,0,sel(L-s2,0,sel(dy2,-1,1)*1.6*kr2/(1+min(60,((dx2/(5*kr2))**2+(dy2/(2.6*kr2))**2)/2)/256)**256))"
+      }
+    },
+    {
+      "type": "stroke",
+      "d": "max(-P/2,min(P/2,grain+bend0+bend1+bend2+.35*noise(SD+7,KIND,t,23)))",
+      "stroke": "wood[1]",
+      "w": 0.26,
+      "cap": 5,
+      "alpha": 0.55,
+      "step": 10,
+      "sample": {
+        "grain": "P*(7+.5)/11-P/2",
+        "near": "floor((t-origin)/period+.5)",
+        "s0": "origin+(near+(-1))*period",
+        "dx0": "t-s0-(rand(SD,KIND,near+(-1),1)-.5)*14",
+        "dy0": "grain-(rand(SD,KIND,near+(-1),2)-.5)*P*.45",
+        "kr0": "1.4+rand(SD,KIND,near+(-1),3)*1.2",
+        "bend0": "sel(s0,0,sel(L-s0,0,sel(dy0,-1,1)*1.6*kr0/(1+min(60,((dx0/(5*kr0))**2+(dy0/(2.6*kr0))**2)/2)/256)**256))",
+        "s1": "origin+(near+(0))*period",
+        "dx1": "t-s1-(rand(SD,KIND,near+(0),1)-.5)*14",
+        "dy1": "grain-(rand(SD,KIND,near+(0),2)-.5)*P*.45",
+        "kr1": "1.4+rand(SD,KIND,near+(0),3)*1.2",
+        "bend1": "sel(s1,0,sel(L-s1,0,sel(dy1,-1,1)*1.6*kr1/(1+min(60,((dx1/(5*kr1))**2+(dy1/(2.6*kr1))**2)/2)/256)**256))",
+        "s2": "origin+(near+(1))*period",
+        "dx2": "t-s2-(rand(SD,KIND,near+(1),1)-.5)*14",
+        "dy2": "grain-(rand(SD,KIND,near+(1),2)-.5)*P*.45",
+        "kr2": "1.4+rand(SD,KIND,near+(1),3)*1.2",
+        "bend2": "sel(s2,0,sel(L-s2,0,sel(dy2,-1,1)*1.6*kr2/(1+min(60,((dx2/(5*kr2))**2+(dy2/(2.6*kr2))**2)/2)/256)**256))"
+      }
+    },
+    {
+      "type": "stroke",
+      "d": "max(-P/2,min(P/2,grain+bend0+bend1+bend2+.35*noise(SD+8,KIND,t,23)))",
+      "stroke": "wood[1]",
+      "w": 0.33999999999999997,
+      "cap": 5,
+      "alpha": 0.55,
+      "step": 10,
+      "sample": {
+        "grain": "P*(8+.5)/11-P/2",
+        "near": "floor((t-origin)/period+.5)",
+        "s0": "origin+(near+(-1))*period",
+        "dx0": "t-s0-(rand(SD,KIND,near+(-1),1)-.5)*14",
+        "dy0": "grain-(rand(SD,KIND,near+(-1),2)-.5)*P*.45",
+        "kr0": "1.4+rand(SD,KIND,near+(-1),3)*1.2",
+        "bend0": "sel(s0,0,sel(L-s0,0,sel(dy0,-1,1)*1.6*kr0/(1+min(60,((dx0/(5*kr0))**2+(dy0/(2.6*kr0))**2)/2)/256)**256))",
+        "s1": "origin+(near+(0))*period",
+        "dx1": "t-s1-(rand(SD,KIND,near+(0),1)-.5)*14",
+        "dy1": "grain-(rand(SD,KIND,near+(0),2)-.5)*P*.45",
+        "kr1": "1.4+rand(SD,KIND,near+(0),3)*1.2",
+        "bend1": "sel(s1,0,sel(L-s1,0,sel(dy1,-1,1)*1.6*kr1/(1+min(60,((dx1/(5*kr1))**2+(dy1/(2.6*kr1))**2)/2)/256)**256))",
+        "s2": "origin+(near+(1))*period",
+        "dx2": "t-s2-(rand(SD,KIND,near+(1),1)-.5)*14",
+        "dy2": "grain-(rand(SD,KIND,near+(1),2)-.5)*P*.45",
+        "kr2": "1.4+rand(SD,KIND,near+(1),3)*1.2",
+        "bend2": "sel(s2,0,sel(L-s2,0,sel(dy2,-1,1)*1.6*kr2/(1+min(60,((dx2/(5*kr2))**2+(dy2/(2.6*kr2))**2)/2)/256)**256))"
+      }
+    },
+    {
+      "type": "stroke",
+      "d": "max(-P/2,min(P/2,grain+bend0+bend1+bend2+.35*noise(SD+9,KIND,t,23)))",
+      "stroke": "wood[0]",
+      "w": 0.18,
+      "cap": 5,
+      "alpha": 0.55,
+      "step": 10,
+      "sample": {
+        "grain": "P*(9+.5)/11-P/2",
+        "near": "floor((t-origin)/period+.5)",
+        "s0": "origin+(near+(-1))*period",
+        "dx0": "t-s0-(rand(SD,KIND,near+(-1),1)-.5)*14",
+        "dy0": "grain-(rand(SD,KIND,near+(-1),2)-.5)*P*.45",
+        "kr0": "1.4+rand(SD,KIND,near+(-1),3)*1.2",
+        "bend0": "sel(s0,0,sel(L-s0,0,sel(dy0,-1,1)*1.6*kr0/(1+min(60,((dx0/(5*kr0))**2+(dy0/(2.6*kr0))**2)/2)/256)**256))",
+        "s1": "origin+(near+(0))*period",
+        "dx1": "t-s1-(rand(SD,KIND,near+(0),1)-.5)*14",
+        "dy1": "grain-(rand(SD,KIND,near+(0),2)-.5)*P*.45",
+        "kr1": "1.4+rand(SD,KIND,near+(0),3)*1.2",
+        "bend1": "sel(s1,0,sel(L-s1,0,sel(dy1,-1,1)*1.6*kr1/(1+min(60,((dx1/(5*kr1))**2+(dy1/(2.6*kr1))**2)/2)/256)**256))",
+        "s2": "origin+(near+(1))*period",
+        "dx2": "t-s2-(rand(SD,KIND,near+(1),1)-.5)*14",
+        "dy2": "grain-(rand(SD,KIND,near+(1),2)-.5)*P*.45",
+        "kr2": "1.4+rand(SD,KIND,near+(1),3)*1.2",
+        "bend2": "sel(s2,0,sel(L-s2,0,sel(dy2,-1,1)*1.6*kr2/(1+min(60,((dx2/(5*kr2))**2+(dy2/(2.6*kr2))**2)/2)/256)**256))"
+      }
+    },
+    {
+      "type": "stroke",
+      "d": "max(-P/2,min(P/2,grain+bend0+bend1+bend2+.35*noise(SD+10,KIND,t,23)))",
+      "stroke": "wood[1]",
+      "w": 0.26,
+      "cap": 5,
+      "alpha": 0.55,
+      "step": 10,
+      "sample": {
+        "grain": "P*(10+.5)/11-P/2",
+        "near": "floor((t-origin)/period+.5)",
+        "s0": "origin+(near+(-1))*period",
+        "dx0": "t-s0-(rand(SD,KIND,near+(-1),1)-.5)*14",
+        "dy0": "grain-(rand(SD,KIND,near+(-1),2)-.5)*P*.45",
+        "kr0": "1.4+rand(SD,KIND,near+(-1),3)*1.2",
+        "bend0": "sel(s0,0,sel(L-s0,0,sel(dy0,-1,1)*1.6*kr0/(1+min(60,((dx0/(5*kr0))**2+(dy0/(2.6*kr0))**2)/2)/256)**256))",
+        "s1": "origin+(near+(0))*period",
+        "dx1": "t-s1-(rand(SD,KIND,near+(0),1)-.5)*14",
+        "dy1": "grain-(rand(SD,KIND,near+(0),2)-.5)*P*.45",
+        "kr1": "1.4+rand(SD,KIND,near+(0),3)*1.2",
+        "bend1": "sel(s1,0,sel(L-s1,0,sel(dy1,-1,1)*1.6*kr1/(1+min(60,((dx1/(5*kr1))**2+(dy1/(2.6*kr1))**2)/2)/256)**256))",
+        "s2": "origin+(near+(1))*period",
+        "dx2": "t-s2-(rand(SD,KIND,near+(1),1)-.5)*14",
+        "dy2": "grain-(rand(SD,KIND,near+(1),2)-.5)*P*.45",
+        "kr2": "1.4+rand(SD,KIND,near+(1),3)*1.2",
+        "bend2": "sel(s2,0,sel(L-s2,0,sel(dy2,-1,1)*1.6*kr2/(1+min(60,((dx2/(5*kr2))**2+(dy2/(2.6*kr2))**2)/2)/256)**256))"
+      }
+    }
+  ],
+  "carrier_top": [
+    {
+      "type": "stroke",
+      "d": "(-0.5*(P))+(0.25)",
+      "stroke": "wood[4]",
+      "w": 0.35,
+      "cap": 4,
+      "alpha": 0.7
+    },
+    {
+      "type": "stroke",
+      "d": "(0.5*(P))+(-0.2)",
+      "stroke": "wood[0]",
+      "w": 0.5,
+      "cap": 4,
+      "alpha": 0.7
+    },
+    {
+      "type": "stroke",
+      "d": "-0.5*(P)",
+      "stroke": "wood[0]",
+      "w": "0.5*(W)",
+      "cap": 4,
+      "alpha": 1
+    },
+    {
+      "type": "stroke",
+      "d": "0.5*(P)",
+      "stroke": "wood[0]",
+      "w": "0.5*(W)",
+      "cap": 4,
+      "alpha": 1
+    }
+  ],
+  "units": [
+    {
+      "layers": [
+        {
+          "shape": "ellipse",
+          "x": 0,
+          "y": 0,
+          "rx": "kr*3.0",
+          "ry": "kr*1.35",
+          "fill": null,
+          "stroke": "wood[0]",
+          "w": 0.22,
+          "alpha": 0.8
+        },
+        {
+          "shape": "ellipse",
+          "x": 0,
+          "y": 0,
+          "rx": "kr*2.45",
+          "ry": "kr*1.11",
+          "fill": null,
+          "stroke": "wood[0]",
+          "w": 0.22,
+          "alpha": 0.7000000000000001
+        },
+        {
+          "shape": "ellipse",
+          "x": 0,
+          "y": 0,
+          "rx": "kr*1.9",
+          "ry": "kr*0.8700000000000001",
+          "fill": null,
+          "stroke": "wood[0]",
+          "w": 0.22,
+          "alpha": 0.6000000000000001
+        },
+        {
+          "shape": "ellipse",
+          "x": 0,
+          "y": 0,
+          "rx": "kr*1.3499999999999999",
+          "ry": "kr*0.6300000000000001",
+          "fill": "wood[0]",
+          "stroke": "wood[0]",
+          "w": 0.22,
+          "alpha": 0.5
+        }
+      ],
+      "let": {
+        "kr": "1.4+r3*1.2"
+      },
+      "shift": "(r1-.5)*14",
+      "offset": "(r2-.5)*P*.45"
+    },
+    {
+      "layers": [
+        {
+          "shape": "ellipse",
+          "x": 0,
+          "y": "-0.28*(P)",
+          "rx": 0.55,
+          "ry": 0.55,
+          "fill": {
+            "radial": {
+              "c": [
+                -0.2,
+                "(-0.28*(P))+(-0.2)"
+              ],
+              "r": 0.8,
+              "f": [
+                -0.2,
+                "(-0.28*(P))+(-0.2)"
+              ],
+              "stops": [
+                [
+                  0,
+                  "#e8ecf1"
+                ],
+                [
+                  1,
+                  "#6b7280"
+                ]
+              ]
+            }
+          },
+          "stroke": "wood[0]",
+          "w": 0.15,
+          "cap": 1,
+          "alpha": 1.0
+        },
+        {
+          "shape": "ellipse",
+          "x": 0,
+          "y": "0.28*(P)",
+          "rx": 0.55,
+          "ry": 0.55,
+          "fill": {
+            "radial": {
+              "c": [
+                -0.2,
+                "(0.28*(P))+(-0.2)"
+              ],
+              "r": 0.8,
+              "f": [
+                -0.2,
+                "(0.28*(P))+(-0.2)"
+              ],
+              "stops": [
+                [
+                  0,
+                  "#e8ecf1"
+                ],
+                [
+                  1,
+                  "#6b7280"
+                ]
+              ]
+            }
+          },
+          "stroke": "wood[0]",
+          "w": 0.15,
+          "cap": 1,
+          "alpha": 1.0
+        }
+      ],
+      "at": "min(2.6,L)"
+    },
+    {
+      "layers": [
+        {
+          "shape": "ellipse",
+          "x": 0,
+          "y": "-0.28*(P)",
+          "rx": 0.55,
+          "ry": 0.55,
+          "fill": {
+            "radial": {
+              "c": [
+                -0.2,
+                "(-0.28*(P))+(-0.2)"
+              ],
+              "r": 0.8,
+              "f": [
+                -0.2,
+                "(-0.28*(P))+(-0.2)"
+              ],
+              "stops": [
+                [
+                  0,
+                  "#e8ecf1"
+                ],
+                [
+                  1,
+                  "#6b7280"
+                ]
+              ]
+            }
+          },
+          "stroke": "wood[0]",
+          "w": 0.15,
+          "cap": 1,
+          "alpha": 1.0
+        },
+        {
+          "shape": "ellipse",
+          "x": 0,
+          "y": "0.28*(P)",
+          "rx": 0.55,
+          "ry": 0.55,
+          "fill": {
+            "radial": {
+              "c": [
+                -0.2,
+                "(0.28*(P))+(-0.2)"
+              ],
+              "r": 0.8,
+              "f": [
+                -0.2,
+                "(0.28*(P))+(-0.2)"
+              ],
+              "stops": [
+                [
+                  0,
+                  "#e8ecf1"
+                ],
+                [
+                  1,
+                  "#6b7280"
+                ]
+              ]
+            }
+          },
+          "stroke": "wood[0]",
+          "w": 0.15,
+          "cap": 1,
+          "alpha": 1.0
+        }
+      ],
+      "at": "max(0,L-2.6)"
+    }
+  ]
+}

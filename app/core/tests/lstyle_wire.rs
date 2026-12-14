@@ -121,7 +121,6 @@ fn zero_selection_is_omitted_before_fusion_and_palette_count() {
 #[test]
 fn fallback_uses_only_stroke_width_and_base_dash() {
     let cases = [
-        (json!([]), 150, json!([])),
         (json!([]), 200, json!([])),
         (json!([]), 16320, json!([])),
         (

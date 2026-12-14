@@ -18,6 +18,7 @@ REGISTRY = {
     6: ("stx", 1, "-", "STX1 short-text model - part of core grammar v1 (frozen, not in library sets)"),
     7: ("gm-synth", 1, "programs 0-127, drums 35-81", "General MIDI program/drum map + Morse table"),
     8: ("ne110-land", 1, "basemap 2", "Natural Earth 1:110m land (public domain)"),
+    17: ("line-art", 1, "recipe kinds", "line-style recipe library"),
     11: ("outline-fonts", 1, "font ids 20-211", "pinned OFL outline fonts (provisional, proposed ADR)"),
 }
 # id ranges
@@ -66,6 +67,12 @@ def lib_hash(lid: int) -> bytes:
     if lid == 8:
         from .format import as_stream
         return _sha(as_stream((ROOT / "lib/ne110_land.sbrd").read_bytes()))[:4]   # same data, either form
+    if lid == 17:
+        from .recipes import LIBRARY
+        try:
+            return _sha(LIBRARY.read_bytes())[:4]
+        except OSError:
+            return bytes(4)
     if lid == 11:
         from .outline import library_hash
         return library_hash()
@@ -79,6 +86,7 @@ LIBSETS = {1: {1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 7: 1, 8: 1}}
 # Library mismatch never rejects the stream; the decoder always renders what it can
 # and returns a notice naming the library and the two versions.
 FALLBACK = {1: "draw with the local font; glyph shapes and widths may differ slightly",
+            17: "draw a plain stroke for unavailable recipes",
             11: "draw with the nearest Hershey stroke font; widths and shapes will differ",
             2: "use local symbols; unknown ids draw as a placeholder box",
             3: "use the local palette",
@@ -93,6 +101,10 @@ def lib_name(lid: int) -> str:
 
 
 def local_version(lid: int):
+    if lid == 17:
+        from .recipes import LIBRARY
+        if not LIBRARY.is_file():
+            return None
     return REGISTRY[lid][1] if lid in REGISTRY else None
 
 
@@ -122,7 +134,7 @@ def check_libset(doc, policy=None):
             if lid not in REGISTRY:
                 out.append(mismatch_notice(lid, ver))
                 continue
-            local = REGISTRY[lid][1]
+            local = local_version(lid)
             if local == ver and lib_hash(lid)[:2] == bytes(h2):
                 continue
             if local == ver:
@@ -143,7 +155,7 @@ def check(reqs):
     for lid, ver, h in reqs:
         if lid not in REGISTRY:
             out.append(mismatch_notice(lid, ver))
-        elif REGISTRY[lid][1] != ver:
+        elif local_version(lid) != ver:
             out.append(mismatch_notice(lid, ver))
         elif lib_hash(lid) != bytes(h):
             out.append(f"Library mismatch: {lib_name(lid)} v{ver} (sender hash differs from local v{REGISTRY[lid][1]}). "

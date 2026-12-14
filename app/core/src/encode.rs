@@ -1311,6 +1311,42 @@ pub(crate) fn encode_doc_in_scope(doc: &Value) -> Result<Vec<u8>, String> {
     encode_document(doc, EncoderOptions::default())
 }
 
+/// Python's pin_canvas follows selections through symbols, patterns and repeats.
+fn pin_line_art(canvas: &Value, chunks: &[Value]) -> Option<Value> {
+    use crate::lstyle::{recipe, row_number};
+    use std::collections::HashSet;
+    let entries = match canvas.get("ops") { Some(v) => v.as_array()?.as_slice(), None => &[] };
+    if entries.iter().any(|op| op[0] == "REQLIB" && op[1] == 17) { return None; }
+    let mut rows = HashSet::new();
+    let mut selections = HashSet::new();
+    let mut lists = vec![entries];
+    lists.extend(chunks.iter().filter_map(|c| c["ops"].as_array().map(Vec::as_slice)));
+    let mut direct = false;
+    while let Some(list) = lists.pop() {
+        for op in list {
+            match op[0].as_str().unwrap_or("") {
+                "SSTYLE" if op[2].get("kind").and_then(Value::as_u64).and_then(recipe::catalogue).is_some() => {
+                    rows.extend(op[1].as_u64());
+                }
+                "LSTYLE" => {
+                    let kind = op[1].as_u64().unwrap_or(0);
+                    direct |= recipe::catalogue(kind).is_some();
+                    selections.extend(row_number(kind));
+                }
+                name => if let Some(body) = airtrim::body_index(name).and_then(|i| op[i].as_array()) {
+                    lists.push(body);
+                },
+            }
+        }
+    }
+    if !direct && rows.is_disjoint(&selections) { return None; }
+    let mut pinned = canvas.clone();
+    let mut ops = entries.to_vec();
+    ops.push(json!(["REQLIB",17,1,{"$hex": recipe::HASH}]));
+    pinned.as_object_mut()?.insert("ops".into(), Value::Array(ops));
+    Some(pinned)
+}
+
 fn encode_document(doc: &Value, options: EncoderOptions) -> Result<Vec<u8>, String> {
     let v02 = doc["grammar"] == hdr02::GRAMMAR;
     let mut w = W::for_ops(v02.then_some(options));
@@ -1331,7 +1367,8 @@ fn encode_document(doc: &Value, options: EncoderOptions) -> Result<Vec<u8>, Stri
             chunks = rest;
         }
         let libset = if doc["libset"].is_null() { hdr02::DEFAULT_LIBSET } else { u_of(&doc["libset"])? };
-        hdr02::write_header(&mut w, doc, caps, libset, canvas, nocrc)?;
+        let pinned = canvas.and_then(|canvas| pin_line_art(canvas, chunks));
+        hdr02::write_header(&mut w, doc, caps, libset, pinned.as_ref().or(canvas), nocrc)?;
     } else {
         w.u8(if doc["version"].is_null() { 1 } else { byte_of(&doc["version"])? });
         w.u(caps);

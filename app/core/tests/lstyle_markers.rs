@@ -10,7 +10,20 @@ fn end_markers_and_their_carriers_match_python() {
         .flat_map(|key| v[key].as_array().unwrap())
         .collect::<Vec<_>>();
     assert_eq!(cases.len(), 114);
-    vectors::check(&cases);
+    vectors::check_with(&cases, |case,bytes,seconds| {
+        if case["fields"]["kind"] == 128 {
+            // The 7b-3 marker fixtures describe a receiver missing recipe 128.
+            let library=scribe_core::lstyle::recipe::Library::from_bytes(b"[]");
+            let view=scribe_core::view::render_with_recipe_library(bytes,&[],seconds,0,
+                Default::default(),Default::default(),Some(std::rc::Rc::new(library)));
+            assert_eq!(view.notices, ["Library mismatch: line-art v1 required, v1 installed. Upgrade recommended. Recipe 128 unavailable. Using plain stroke."]);
+            vectors::artwork(&view.svg)
+        }else{
+            let view=scribe_core::render_doc(bytes,seconds,0);
+            assert!(view.notices.is_empty());
+            view.svg
+        }
+    });
 }
 
 #[test]

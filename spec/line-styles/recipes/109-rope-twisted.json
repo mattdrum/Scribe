@@ -1,0 +1,23 @@
+{
+  "v": 1,
+  "kind": 109,
+  "name": "rope (twisted)",
+  "tier": "recipe",
+  "controls": {
+    "PS": 4.4,
+    "PP": 8.0
+  },
+  "ramps": {
+    "rope": "rope"
+  },
+  "carrier": [
+    {
+      "type": "rope3",
+      "w": "4.4*(W)",
+      "pitch": "period",
+      "amplitude": "(P-P/1.85)/2",
+      "phase": "phase",
+      "ramp": "rope"
+    }
+  ]
+}

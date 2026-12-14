@@ -1,0 +1,184 @@
+{
+  "v": 1,
+  "kind": 176,
+  "name": "lattice fence",
+  "tier": "recipe",
+  "controls": {
+    "PS": 12.0,
+    "PP": 5.0,
+    "SD": 48
+  },
+  "ramps": {
+    "paper": "paper"
+  },
+  "carrier": [
+    {
+      "type": "band",
+      "d0": "-1*(P)",
+      "d1": 0,
+      "fill": "#00000010"
+    },
+    {
+      "type": "stripe",
+      "every": "S",
+      "dx": "(P)+(-1)",
+      "d0": -0.5,
+      "d1": "(-1*(P))+(0.5)",
+      "w": "(0.85*(W))+(1.5)",
+      "fill": "#534d43",
+      "alpha": 1,
+      "shift": 0.5
+    },
+    {
+      "type": "stripe",
+      "every": "S",
+      "dx": "(P)+(-1)",
+      "d0": -0.5,
+      "d1": "(-1*(P))+(0.5)",
+      "w": 1.5,
+      "fill": "paper[1]",
+      "alpha": 1,
+      "shift": 0.5
+    },
+    {
+      "type": "stripe",
+      "every": "S",
+      "dx": "(P)+(-1)",
+      "d0": -0.5,
+      "d1": "(-1*(P))+(0.5)",
+      "w": 0.42,
+      "fill": "paper[3]",
+      "alpha": 1,
+      "shift": 0.5
+    },
+    {
+      "type": "stripe",
+      "every": "S",
+      "dx": "(P)+(-1)",
+      "d0": "(-1*(P))+(0.5)",
+      "d1": -0.5,
+      "w": "(0.85*(W))+(1.5)",
+      "fill": "#534d43",
+      "alpha": 1,
+      "shift": 0.5
+    },
+    {
+      "type": "stripe",
+      "every": "S",
+      "dx": "(P)+(-1)",
+      "d0": "(-1*(P))+(0.5)",
+      "d1": -0.5,
+      "w": 1.5,
+      "fill": "paper[1]",
+      "alpha": 1,
+      "shift": 0.5
+    },
+    {
+      "type": "stripe",
+      "every": "S",
+      "dx": "(P)+(-1)",
+      "d0": "(-1*(P))+(0.5)",
+      "d1": -0.5,
+      "w": 0.42,
+      "fill": "paper[3]",
+      "alpha": 1,
+      "shift": 0.5
+    },
+    {
+      "type": "stroke",
+      "d": "-1*(P)",
+      "stroke": "paper[0]",
+      "w": 1.65,
+      "cap": 0,
+      "alpha": 1
+    },
+    {
+      "type": "stroke",
+      "d": "-1*(P)",
+      "stroke": "mix(paper[1],paper[2],0)",
+      "w": 0.7499999999999999,
+      "cap": 0,
+      "alpha": 1
+    },
+    {
+      "type": "stroke",
+      "d": "(-1*(P))+(-0.04882499999999999)",
+      "stroke": "mix(paper[1],paper[2],0.75)",
+      "w": 0.5924999999999999,
+      "cap": 0,
+      "alpha": 1
+    },
+    {
+      "type": "stroke",
+      "d": "(-1*(P))+(-0.09764999999999996)",
+      "stroke": "mix(paper[2],paper[3],0.5)",
+      "w": 0.435,
+      "cap": 0,
+      "alpha": 1
+    },
+    {
+      "type": "stroke",
+      "d": "(-1*(P))+(-0.14647499999999997)",
+      "stroke": "mix(paper[3],paper[4],0.25)",
+      "w": 0.27749999999999997,
+      "cap": 0,
+      "alpha": 1
+    },
+    {
+      "type": "stroke",
+      "d": "(-1*(P))+(-0.19529999999999997)",
+      "stroke": "mix(paper[3],paper[4],1)",
+      "w": 0.12000000000000001,
+      "cap": 0,
+      "alpha": 1
+    },
+    {
+      "type": "stroke",
+      "d": -0.6,
+      "stroke": "paper[0]",
+      "w": 1.65,
+      "cap": 0,
+      "alpha": 1
+    },
+    {
+      "type": "stroke",
+      "d": -0.6,
+      "stroke": "mix(paper[1],paper[2],0)",
+      "w": 0.7499999999999999,
+      "cap": 0,
+      "alpha": 1
+    },
+    {
+      "type": "stroke",
+      "d": -0.648825,
+      "stroke": "mix(paper[1],paper[2],0.75)",
+      "w": 0.5924999999999999,
+      "cap": 0,
+      "alpha": 1
+    },
+    {
+      "type": "stroke",
+      "d": -0.6976499999999999,
+      "stroke": "mix(paper[2],paper[3],0.5)",
+      "w": 0.435,
+      "cap": 0,
+      "alpha": 1
+    },
+    {
+      "type": "stroke",
+      "d": -0.746475,
+      "stroke": "mix(paper[3],paper[4],0.25)",
+      "w": 0.27749999999999997,
+      "cap": 0,
+      "alpha": 1
+    },
+    {
+      "type": "stroke",
+      "d": -0.7952999999999999,
+      "stroke": "mix(paper[3],paper[4],1)",
+      "w": 0.12000000000000001,
+      "cap": 0,
+      "alpha": 1
+    }
+  ]
+}

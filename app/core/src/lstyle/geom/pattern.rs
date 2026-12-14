@@ -200,6 +200,26 @@ pub fn motion(
     ac: u32,
     track: Option<f64>,
 ) -> StyleResult<Motion> {
+    motion_with_ac(
+        speed,
+        seconds,
+        animate,
+        period,
+        cycles,
+        u64::from(ac),
+        track,
+    )
+}
+
+pub(crate) fn motion_with_ac(
+    speed: i32,
+    seconds: f64,
+    animate: bool,
+    period: f64,
+    cycles: bool,
+    ac: u64,
+    track: Option<f64>,
+) -> StyleResult<Motion> {
     limit(
         "absolute speed",
         usize::try_from(speed.unsigned_abs()).unwrap_or(usize::MAX),
@@ -219,7 +239,7 @@ pub fn motion(
     } else {
         let mut elapsed = seconds.max(0.0);
         if ac != 0 {
-            let ac = f64::from(ac);
+            let ac = ac as f64;
             let mut ticks = (elapsed * 100.0) % (2.0 * ac);
             if ticks >= ac {
                 direction = direction.saturating_neg();

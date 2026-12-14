@@ -83,7 +83,7 @@ fn setter(n: &str) -> Option<&'static str> {
     }
 }
 
-fn body_index(n: &str) -> Option<usize> {
+pub(super) fn body_index(n: &str) -> Option<usize> {
     match n {
         "SYMDEF" => Some(2),
         "PATTERN" => Some(4),

@@ -413,6 +413,7 @@ dependencies = [
  "png",
  "qrcode",
  "ruzstd",
+ "serde",
  "serde_json",
  "sgp4",
  "sha2 0.10.8",

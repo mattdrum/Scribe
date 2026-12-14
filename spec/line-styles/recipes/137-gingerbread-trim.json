@@ -1,0 +1,150 @@
+{
+  "v": 1,
+  "kind": 137,
+  "name": "gingerbread trim",
+  "tier": "recipe",
+  "controls": {
+    "PS": 6.0,
+    "PP": 7.0,
+    "SD": 9
+  },
+  "ramps": {
+    "ginger": "ginger",
+    "paper": "paper"
+  },
+  "carrier": [
+    {
+      "type": "stroke",
+      "d": 0,
+      "stroke": "ginger[0]",
+      "w": "P",
+      "cap": 4,
+      "alpha": 1
+    },
+    {
+      "type": "stroke",
+      "d": "-0.31*(((P)+(-0.6))+(-1*(max(0.05,(P)+(-0.6)))))",
+      "stroke": "mix(ginger[1],ginger[2],0)",
+      "w": "max(0.05,(P)+(-0.6))",
+      "cap": 4,
+      "alpha": 1
+    },
+    {
+      "type": "stroke",
+      "d": "-0.31*(((P)+(-0.6))+(-1*(max(0.05,0.86*((P)+(-0.6))))))",
+      "stroke": "mix(ginger[1],ginger[2],0.5)",
+      "w": "max(0.05,0.86*((P)+(-0.6)))",
+      "cap": 4,
+      "alpha": 1
+    },
+    {
+      "type": "stroke",
+      "d": "-0.31*(((P)+(-0.6))+(-1*(max(0.05,0.72*((P)+(-0.6))))))",
+      "stroke": "mix(ginger[2],ginger[3],0)",
+      "w": "max(0.05,0.72*((P)+(-0.6)))",
+      "cap": 4,
+      "alpha": 1
+    },
+    {
+      "type": "stroke",
+      "d": "-0.31*(((P)+(-0.6))+(-1*(max(0.05,0.58*((P)+(-0.6))))))",
+      "stroke": "mix(ginger[2],ginger[3],0.5)",
+      "w": "max(0.05,0.58*((P)+(-0.6)))",
+      "cap": 4,
+      "alpha": 1
+    },
+    {
+      "type": "stroke",
+      "d": "-0.31*(((P)+(-0.6))+(-1*(max(0.05,0.44*((P)+(-0.6))))))",
+      "stroke": "mix(ginger[3],ginger[4],0)",
+      "w": "max(0.05,0.44*((P)+(-0.6)))",
+      "cap": 4,
+      "alpha": 1
+    },
+    {
+      "type": "stroke",
+      "d": "-0.31*(((P)+(-0.6))+(-1*(max(0.05,0.3*((P)+(-0.6))))))",
+      "stroke": "mix(ginger[3],ginger[4],0.5)",
+      "w": "max(0.05,0.3*((P)+(-0.6)))",
+      "cap": 4,
+      "alpha": 1
+    },
+    {
+      "type": "stroke",
+      "d": "-0.31*(((P)+(-0.6))+(-1*(max(0.05,0.16*((P)+(-0.6))))))",
+      "stroke": "mix(ginger[3],ginger[4],1)",
+      "w": "max(0.05,0.16*((P)+(-0.6)))",
+      "cap": 4,
+      "alpha": 1
+    }
+  ],
+  "units": [
+    {
+      "layers": [
+        {
+          "shape": "rail",
+          "d": "-1*(P/2-.7-1.2*sin(3.141592653589793*u))",
+          "start": "-S/2",
+          "end": "S/2",
+          "stroke": "paper[3]",
+          "w": 0.75,
+          "cap": 5
+        },
+        {
+          "shape": "rail",
+          "d": "1*(P/2-.7-1.2*sin(3.141592653589793*u))",
+          "start": "-S/2",
+          "end": "S/2",
+          "stroke": "paper[3]",
+          "w": 0.75,
+          "cap": 5
+        },
+        {
+          "shape": "ellipse",
+          "x": 0,
+          "y": 0,
+          "rx": 0.72,
+          "ry": 0.72,
+          "fill": {
+            "radial": {
+              "c": [
+                -0.2,
+                -0.2
+              ],
+              "r": 0.9,
+              "f": [
+                -0.2,
+                -0.2
+              ],
+              "stops": [
+                [
+                  0,
+                  "#ffffff"
+                ],
+                [
+                  1,
+                  "paper[2]"
+                ]
+              ]
+            }
+          },
+          "stroke": "paper[0]",
+          "w": 0.15,
+          "cap": 1,
+          "alpha": 1.0
+        }
+      ],
+      "rot": "fixed"
+    }
+  ],
+  "carrier_top": [
+    {
+      "type": "stroke",
+      "d": "0.26*(P)",
+      "stroke": "ginger[0]",
+      "w": "0.12*(P)",
+      "cap": 4,
+      "alpha": 0.25
+    }
+  ]
+}

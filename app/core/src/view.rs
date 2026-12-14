@@ -63,6 +63,7 @@ fn finite_paint(paint: &Option<Paint>) -> bool {
     let point = |p: &Pt| p.0.is_finite() && p.1.is_finite();
     match paint {
         Some(Paint::Lin { a, b, stops }) => point(a) && point(b) && stops.iter().all(|(o, _)| o.is_finite()),
+        Some(Paint::Focal { c, f, r, stops }) => point(c) && point(f) && r.is_finite() && stops.iter().all(|(o, _)| o.is_finite()),
         Some(Paint::Rad { c, r, stops }) => point(c) && r.is_finite() && stops.iter().all(|(o, _)| o.is_finite()),
         Some(Paint::Hatch { spacing, width, .. }) => spacing.is_finite() && width.is_finite(),
         Some(Paint::Sections(bands)) => bands.iter().all(|(path, paint)| finite_path(path) && finite_paint(paint)),
@@ -177,6 +178,7 @@ pub(crate) enum Slot {
 
 #[derive(Clone, PartialEq)]
 pub(crate) enum Paint {
+    Focal { c: Pt, f: Pt, r: f64, stops: Vec<(f64, (u8, u8, u8, u8))> },
     Solid(u8, u8, u8, u8),
     Lin { a: Pt, b: Pt, stops: Vec<(f64, (u8, u8, u8, u8))> },
     Rad { c: Pt, r: f64, stops: Vec<(f64, (u8, u8, u8, u8))> },
@@ -415,6 +417,7 @@ pub type LinePalette = HashMap<String, [u8; 3]>;
 
 pub(crate) struct Interp {
     line_palette: Rc<LinePalette>,
+    recipe_library: Option<Rc<crate::lstyle::recipe::Library>>,
     style_rows: Rc<HashMap<u64, Arc<Value>>>,
     line_state: LineState,
     dimension_cache: Rc<RefCell<DimCache>>,
@@ -499,6 +502,7 @@ impl Interp {
         Self {
             style_rows: Rc::default(),
             line_palette: Rc::default(),
+            recipe_library: None,
             line_state: LineState::default(),
             dimension_cache: Rc::default(),
             object_depth: 0,
@@ -637,6 +641,10 @@ impl Interp {
         if self.object_depth != 0 { self.object_undo.push(previous); }
     }
 
+    fn notice_once(&mut self, message: String) {
+        if !self.notices.contains(&message) { self.notices.push(message); }
+    }
+
     pub(crate) fn note_once(&mut self, s: &str) {
         if !self.incomplete_seen.contains(s) {
             self.incomplete_seen.insert(s.into());
@@ -690,6 +698,7 @@ impl Interp {
         let mut sub = Interp::new(0.0);
         if !self.spend(self.slots.len().saturating_add(self.syms.len())) { return; }
         sub.style_rows = Rc::clone(&self.style_rows);
+        sub.recipe_library = self.recipe_library.clone();
         sub.line_palette = Rc::clone(&self.line_palette);
         sub.line_state = self.line_state.clone();
         sub.dimension_cache = Rc::clone(&self.dimension_cache);
@@ -709,6 +718,7 @@ impl Interp {
         self.track_points_left = sub.track_points_left;
         self.resonance_work_left = sub.resonance_work_left;
         self.extra_cmds = self.extra_cmds.saturating_add(sub.cmds.len());
+        for notice in sub.notices.drain(..) { self.notice_once(notice); }
         for n in sub.incomplete.drain(..) {
             self.note_once(&n);
         }
@@ -795,7 +805,9 @@ impl Interp {
                         return;
                     }
                     Err(limit) => {
-                        self.note_once(&limit.0);
+                        if crate::lstyle::recipe::catalogue(selection.kind).is_some() {
+                            self.notice_once(limit.0);
+                        } else { self.note_once(&limit.0); }
                         if fuel::denied() { return; }
                     }
                 }
@@ -1273,7 +1285,7 @@ impl Interp {
             && fields.as_ref().is_none_or(|f| f.get("unknown_mask").is_none() && f.get("unknown_pmask").is_none()) {
             let selection = Selected { kind: selected, fields: fields.unwrap_or_else(|| Arc::new(Value::Null)) };
             if selection.fields.get("markers").is_some() { self.st.marker_row = Some(selection.clone()); }
-            if kinds_a::supported(selected) || kinds_b::supported(selected) { self.st.selected = Some(selection); }
+            if kinds_a::supported(selected) || kinds_b::supported(selected) || crate::lstyle::recipe::catalogue(selected).is_some() { self.st.selected = Some(selection); }
         }
     }
 
@@ -2992,6 +3004,7 @@ fn svg_cmd(c: &Cmd, defs: &mut String, gid: &mut u32, clip_attr: &str) -> String
     } else {
         fmt
     };
+    let colour = if c.styled.is_some() { rgba_full_precision } else { rgba };
     let miter = c.miter_limit.map_or_else(String::new, |limit| format!(" stroke-miterlimit=\"{limit}\""));
     if let Some(Paint::Sections(bands)) = &c.fill {
         let id = *gid;
@@ -3002,7 +3015,7 @@ fn svg_cmd(c: &Cmd, defs: &mut String, gid: &mut u32, clip_attr: &str) -> String
         ));
         let mut out = format!("<g{clip_attr}><g clip-path=\"url(#ls{id})\">");
         for (path, paint) in bands {
-            let ink = paint_attr(paint, defs, gid, true, number);
+            let ink = paint_attr(paint, defs, gid, true, number, colour);
             out.push_str(&format!(
                 "<path d=\"{}\"{ink} shape-rendering=\"crispEdges\"/>",
                 path_numbers(path, number)
@@ -3011,8 +3024,8 @@ fn svg_cmd(c: &Cmd, defs: &mut String, gid: &mut u32, clip_attr: &str) -> String
         out.push_str("</g></g>");
         return out;
     }
-    let fill = paint_attr(&c.fill, defs, gid, true, number);
-    let stroke = paint_attr(&c.stroke, defs, gid, false, number);
+    let fill = paint_attr(&c.fill, defs, gid, true, number, colour);
+    let stroke = paint_attr(&c.stroke, defs, gid, false, number, colour);
     let (cap, join) = capjoin(c.capjoin);
     let dash = if c.dash.is_empty() {
         String::new()
@@ -3086,7 +3099,11 @@ fn rgba(c: (u8, u8, u8, u8)) -> String {
     }
 }
 
-fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, number: fn(f64) -> String) -> String {
+fn rgba_full_precision(c: (u8,u8,u8,u8)) -> String {
+    if c.3 == 255 { rgba(c) } else { format!("rgba({},{},{},{})",c.0,c.1,c.2,f64::from(c.3)/255.) }
+}
+
+fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, number: fn(f64) -> String, colour: fn((u8,u8,u8,u8)) -> String) -> String {
     let attr = if fill { "fill" } else { "stroke" };
     let (p, matrix) = match p {
         Some(Paint::Affine(inner, m)) => (Some(inner.as_ref()), Some(m)),
@@ -3098,14 +3115,14 @@ fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, n
     });
     match p {
         None => format!(" {attr}=\"none\""),
-        Some(Paint::Solid(r, g, b, a)) => format!(" {attr}=\"{}\"", rgba((*r, *g, *b, *a))),
+        Some(Paint::Solid(r, g, b, a)) => format!(" {attr}=\"{}\"", colour((*r, *g, *b, *a))),
         Some(Paint::Lin { a, b, stops }) => {
             let id = format!("g{gid}");
             let Some(next) = gid.checked_add(1) else { return format!(" {attr}=\"none\"") };
             *gid = next;
             let mut st = String::new();
             for (o, c) in stops {
-                st.push_str(&format!("<stop offset=\"{}\" stop-color=\"{}\"/>", fmt(*o), rgba(*c)));
+                st.push_str(&format!("<stop offset=\"{}\" stop-color=\"{}\"/>", number(*o), colour(*c)));
             }
             defs.push_str(&format!(
                 "<linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\"{} x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\">{st}</linearGradient>",
@@ -3113,17 +3130,18 @@ fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, n
             ));
             format!(" {attr}=\"url(#{id})\"")
         }
-        Some(Paint::Rad { c, r, stops }) => {
+        Some(Paint::Rad { c, r, stops } | Paint::Focal { c, r, stops, .. }) => {
+            let focus = if let Some(Paint::Focal { f, .. }) = p { format!(" fx=\"{}\" fy=\"{}\"", number(f.0), number(f.1)) } else { String::new() };
             let id = format!("g{gid}");
             let Some(next) = gid.checked_add(1) else { return format!(" {attr}=\"none\"") };
             *gid = next;
             let mut st = String::new();
             for (o, col) in stops {
-                st.push_str(&format!("<stop offset=\"{}\" stop-color=\"{}\"/>", fmt(*o), rgba(*col)));
+                st.push_str(&format!("<stop offset=\"{}\" stop-color=\"{}\"/>", number(*o), colour(*col)));
             }
             defs.push_str(&format!(
-                "<radialGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\"{} cx=\"{}\" cy=\"{}\" r=\"{}\">{st}</radialGradient>",
-                transform("gradientTransform"), fmt(c.0), fmt(c.1), fmt((*r).max(0.01))
+                "<radialGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\"{} cx=\"{}\" cy=\"{}\" r=\"{}\"{focus}>{st}</radialGradient>",
+                transform("gradientTransform"), number(c.0), number(c.1), number((*r).max(0.01))
             ));
             format!(" {attr}=\"url(#{id})\"")
         }
@@ -3335,6 +3353,14 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
 pub fn render_with_line_palette(
     bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts: RenderOpts, palette: LinePalette,
 ) -> Rendered {
+    render_with_recipe_library(bytes, extra, t_sec, page, opts, palette, None)
+}
+
+/// Render using a receiver-specific library, or the embedded library when omitted.
+pub fn render_with_recipe_library(
+    bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts: RenderOpts, palette: LinePalette,
+    library: Option<Rc<crate::lstyle::recipe::Library>>,
+) -> Rendered {
     let _fuel = fuel::Scope::enter();
     let (mut doc, complete_parse) = match decode::decode(bytes, Policy::BestEffort) {
         Ok(d) => (d.value, d.complete_parse),
@@ -3351,6 +3377,7 @@ pub fn render_with_line_palette(
     let mut complete_geography = complete_parse;
     let mut it = Interp::new(t_sec);
     it.line_palette = Rc::new(palette);
+    it.recipe_library = library;
     it.scene.camera.0 += opts.yaw_add;
     it.scene.camera.1 += opts.pitch_add;
     it.local_maps = opts.local_maps;
@@ -3685,6 +3712,16 @@ impl Interp {
         for op in ops {
             if !self.spend(1) { break; }
             let n = op[0].as_str().unwrap_or("");
+            if n == "REQLIB" && op[1].as_u64() == Some(17) {
+                let hash = self.recipe_library.as_ref().map_or(crate::lstyle::recipe::HASH, |lib| lib.hash.as_str());
+                let ver = nu(&op[2]);
+                let notice = if ver != 1 {
+                    Some(format!("Library mismatch: line-art v{ver} required, v1 installed. Upgrade recommended."))
+                } else if op[3].get("$hex").and_then(Value::as_str) != Some(hash) {
+                    Some("Library mismatch: line-art v1 (sender hash differs from local v1). Upgrade recommended.".into())
+                } else { None };
+                if let Some(msg) = notice { self.notice_once(msg); }
+            }
             if matches!(n, "SSTYLE" | "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "CONIC" | "PFX" | "HATCH" | "PATTERN" | "TEXTURE") {
                 self.palette(op);
             }

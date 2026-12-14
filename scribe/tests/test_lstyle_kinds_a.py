@@ -165,10 +165,13 @@ def card(ops, rows=()):
 
 
 @pytest.mark.parametrize("kind", [13, 101, 109, 128, 150, 168, 197, 200, 16324])
-def test_other_families_keep_the_base_stroke(kind):
+def test_other_families_keep_the_base_stroke(kind, missing_recipe_art):
     draw = [("MOVE", (12, 20)), ("LINE", (88, 40))]
     _, dash = kinds.resolve(kind, {})
-    assert rgba(card([("LSTYLE", kind), *draw])) == rgba(card([("DASH", dash), *draw]))
+    base = rgba(card([("DASH", dash), *draw]))
+    if kind in render.recipes.RECIPE_KINDS:
+        missing_recipe_art(kind)
+    assert rgba(card([("LSTYLE", kind), *draw])) == base
 
 
 def test_scoped_selection_and_fill():

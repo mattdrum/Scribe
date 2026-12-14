@@ -380,7 +380,10 @@ test("Library tabs and subgroups come from the symbol catalog, drawable rows onl
 
 test("rectangle corner radius and object opacity live in the options bar and edit a selection", async ({ page }) => {
   await blank(page);
+  await pickTool(page, "rounded-rect");
+  await expect(page.locator("#rect-corner")).toHaveValue("8");
   await pickTool(page, "rect");
+  await expect(page.locator("#rect-corner")).toHaveValue("0");
   await page.locator("#rect-corner").fill("10");
   await page.locator("#rect-corner").dispatchEvent("change");
   await drag(page, 100, 100, 260, 200);

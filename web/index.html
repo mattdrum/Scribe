@@ -155,11 +155,6 @@
     <nav id="tool-palette" class="tool-palette" aria-label="Tool palette" hidden>
       <button type="button" id="palette-edit" aria-label="Start editing" title="Edit this card to use the tools">✎ Edit</button>
       <div class="tools" id="tools" role="toolbar" aria-label="Drawing tools" aria-orientation="vertical"></div>
-      <div class="color-chips" role="group" aria-label="Colours">
-        <button type="button" id="stroke-chip" class="chip stroke-chip" aria-label="Stroke colour" title="Stroke colour (outline and text). Click to choose."><span></span></button>
-        <button type="button" id="fill-chip" class="chip fill-chip" aria-label="Fill colour" title="Fill colour (inside closed shapes). Click to choose."><span></span></button>
-        <button type="button" id="swap-colors" class="chip-swap" aria-label="Swap stroke and fill" title="Swap stroke and fill (X)">⇄</button>
-      </div>
       <button type="button" id="palette-commands" class="palette-commands" title="Add any V1 command (maps, 3D, audio, records…)" aria-label="Add any command">{ }</button>
     </nav>
     <section class="stage-wrap">
@@ -237,27 +232,34 @@
           </span>
           <button type="button" id="text-chars" class="opt-button" title="Insert a character">Chars</button>
         </div>
-        <div class="opt-section" data-for="line polyline rect ellipse circle arc pie arrow icon dim pencil path pen" id="stroke-section">
+        <div class="opt-section" data-for="line polyline rect ellipse circle polygon curve arc pie arrow icon dim pencil path pen text textpath table field eyedrop pin" id="stroke-section">
           <span class="opt-heading">Stroke</span>
-          <label for="width">Width</label>
-          <input id="width" type="number" min="1" max="24" value="1">
-          <button type="button" id="line-style" class="style-chip style-chip-wide" aria-haspopup="dialog" aria-expanded="false" title="Line style"></button>
-          <span id="stroke-cost" class="byte-cost" hidden></span>
-          <details id="stroke-advanced" class="stroke-advanced">
-            <summary title="Caps and joins">Advanced</summary>
-            <label for="line-cap">Cap</label>
-            <select id="line-cap" title="Cap">
-              <option value="0">Butt</option>
-              <option value="1">Round</option>
-              <option value="2">Square</option>
-            </select>
-            <label for="line-join">Join</label>
-            <select id="line-join" title="Join">
-              <option value="0">Miter</option>
-              <option value="1">Round</option>
-              <option value="2">Bevel</option>
-            </select>
-          </details>
+          <button type="button" id="stroke-chip" class="chip style-chip" aria-label="Stroke colour" aria-haspopup="dialog"><span></span></button>
+          <div class="stroke-options" data-for="line polyline rect ellipse circle polygon curve arc pie arrow icon dim pencil path pen">
+            <label for="width">Width</label>
+            <input id="width" type="number" min="1" max="24" value="1">
+            <button type="button" id="line-style" class="style-chip style-chip-wide" aria-haspopup="dialog" aria-expanded="false" title="Line style"></button>
+            <span id="stroke-cost" class="byte-cost" hidden></span>
+            <details id="stroke-advanced" class="stroke-advanced">
+              <summary title="Caps and joins">Advanced</summary>
+              <label for="line-cap">Cap</label>
+              <select id="line-cap" title="Cap">
+                <option value="0">Butt</option>
+                <option value="1">Round</option>
+                <option value="2">Square</option>
+              </select>
+              <label for="line-join">Join</label>
+              <select id="line-join" title="Join">
+                <option value="0">Miter</option>
+                <option value="1">Round</option>
+                <option value="2">Bevel</option>
+              </select>
+            </details>
+          </div>
+        </div>
+        <div class="opt-section" id="fill-section" data-for="rect ellipse circle polygon curve polyline pie field table icon fill eyedrop">
+          <span class="opt-heading">Fill</span>
+          <button type="button" id="fill-chip" class="chip style-chip style-chip-wide" aria-label="Fill colour" aria-haspopup="dialog"><span></span></button>
         </div>
         <div class="opt-section" data-for="pencil"><label for="smooth" title="Higher smooths more and makes a smaller file">Smoothing</label>
         <input id="smooth" type="range" min="1" max="10" step="0.5" value="2"><output id="smooth-out" for="smooth">2</output>

@@ -13,7 +13,6 @@ const commands = {
   paste: ["Paste a copy of the clipboard", "Copy or cut an object first", "Ctrl/Cmd+V"],
   share: ["Share the .sbrd file by email, chat or another app", "Open a valid card"],
   "select-all": ["Select every object on this page", "Choose Edit first", "Ctrl/Cmd+A"],
-  "swap-colors": ["Swap stroke and fill colours", "", "X"],
   back: ["Move the selection backward", "Select an object with an earlier neighbour", "["],
   forward: ["Move the selection forward", "Select an object with a later neighbour", "]"],
   symbol: ["Make a symbol from the selection", "Select objects in one drawing chunk with a free symbol ID"],

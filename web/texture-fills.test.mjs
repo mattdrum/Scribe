@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { wrapStyledPrimitive } from "./model.js";
 import vectors from "../spec/vectors/paints.json" with { type: "json" };
 import { definedSlots, nextFreeSlot, planPaints, resolvePaint } from "./document-colors.js";
 import { pickerColour, pickerSpec, transformFromPfx, writeGroupFill, pfxFor, previewDoc, pushRecentTexture, recentTextures, textureGroups, texturePlan } from "./texture-fills.mjs";
@@ -25,7 +26,7 @@ test("default texture emits only a TEXTURE definition, resolves its average and 
   assert.equal(nextFreeSlot(doc), 49);
   assert.deepEqual(texturePlan(doc, oak), { ops: [], slot: 48, pfx: null });
   assert.equal(definedSlots(doc).get(48).preset, 1);
-  assert.deepEqual(resolvePaint(doc, 49), { none: false, css: "#cea56d", title: "oak · slot 48" });
+  assert.deepEqual(resolvePaint(doc, 49), { none: false, css: "#cea56d", title: "oak · slot 48", texture: { kind: "texture", preset: 1, opts: {} } });
 });
 
 test("scale uses one scoped PFX on the raw slot and inherits sy from sx", () => {
@@ -70,7 +71,7 @@ test("paint matching respects full options, hatch angle and gradient stops", () 
   }
 });
 
-test("legacy gradient panel still accepts RGBA stops and allocates its own slot", () => {
+test("gradients with RGBA stops allocate their own slot", () => {
   const plan = planPaints(null);
   const geometry = { x1: 0, y1: 0, x2: 20, y2: 0 };
   const stops = [{ offset: 0, r: 0, g: 0, b: 0 }, { offset: 255, r: 18, g: 52, b: 86 }];
@@ -92,6 +93,22 @@ test("recent textures cap at 12 and distinguish transforms while deduplicating d
 });
 
 const wasm = new URL("./dist/pkg/scribe_preview_bg.wasm", import.meta.url);
+test("scaling a bare rectangle preserves the next line’s start after export", async () => {
+  const doc = previewDoc(oak, 120, 120);
+  const ops = [["MOVE", [0, 0]], ["RECT", [10, 20], 20, 20], ["LINE", [100, 100]]];
+  doc.chunks[0].ops = ops;
+  const { slot, pfx } = texturePlan(doc, { ...oak, scalePct: 150 });
+  wrapStyledPrimitive(ops, 1, [["FILL", slot + 1], pfx]);
+  assert.deepEqual(ops.slice(-2), [["MOVE", [10, 20]], ["LINE", [100, 100]]]);
+  if (!existsSync(wasm)) return;
+  const api = await import("./dist/pkg/scribe_preview.js");
+  api.initSync({ module: readFileSync(wasm) });
+  const bytes = api.encode_for_air(JSON.stringify(doc));
+  const exported = JSON.parse(api.decode_json(bytes)).chunks[0].ops;
+  assert.deepEqual(exported.find(op => op[0] === "PFX"), ["PFX", slot, 20, 384]);
+  assert.match(api.svg(bytes), /<path d="M10 20L100 100"/);
+});
+
 test("wasm round-trips previews, a 5-byte texture definition and 6-byte scale transform", { skip: !existsSync(wasm) && "build web/dist/pkg first" }, async () => {
   const api = await import("./dist/pkg/scribe_preview.js");
   api.initSync({ module: readFileSync(wasm) });

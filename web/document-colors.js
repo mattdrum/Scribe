@@ -97,12 +97,12 @@ export function gradientCss(entry, slots) {
     return `${p?.css || "#888"} ${Math.round((off / 255) * 100)}%`;
   }).join(", ");
   if (entry.kind === "RADGRAD") return `radial-gradient(circle, ${stops})`;
+  if (entry.kind === "CONIC") return `conic-gradient(from ${90 + entry.start * 360 / 1024}deg, ${stops})`;
   const ang = Math.atan2(entry.x2 - entry.x1, -(entry.y2 - entry.y1)) * (180 / Math.PI);
   return `linear-gradient(${ang}deg, ${stops})`;
 }
 
-export function documentSolids(doc) {
-  const slots = definedSlots(doc);
+export function documentSolids(doc, slots = definedSlots(doc)) {
   const byRgba = new Map();
   for (const [slot, p] of slots) {
     if (p.kind !== "COLOR" && p.kind !== "COLORA") continue;
@@ -117,17 +117,18 @@ export function documentGradients(doc) {
   return [...definedSlots(doc).values()].filter(p => p.kind === "LINGRAD" || p.kind === "RADGRAD").sort((a, b) => a.slot - b.slot);
 }
 
-export function resolvePaint(doc, n) {
+export function resolvePaint(doc, n, slots) {
   if (!n) return { none: true, css: "", title: "None" };
-  const slots = definedSlots(doc);
+  slots ??= definedSlots(doc);
   const p = slots.get(n - 1);
   if (!p) return { none: false, css: "#888", title: `Slot ${n - 1}` };
-  if (p.kind === "TEXTURE") return { none: false, css: p.css, title: `${p.name ?? "Texture"} · slot ${p.slot}` };
-  if (p.kind === "CONIC") return { none: false, css: "#888", title: `Conic gradient · slot ${p.slot}` };
-  if (p.kind === "LINGRAD" || p.kind === "RADGRAD") {
-    return { none: false, css: gradientCss(p, slots), title: `${p.kind === "LINGRAD" ? "Linear" : "Radial"} gradient · slot ${p.slot}`, gradient: true };
-  }
-  if (p.kind === "HATCH" || p.kind === "PATTERN") return { none: false, css: "#888", title: `${p.kind} · slot ${p.slot}` };
+  if (p.kind === "TEXTURE") return {
+    none: false, css: p.css, title: `${p.name ?? "Texture"} · slot ${p.slot}`,
+    texture: { kind: "texture", preset: p.preset, opts: p.opts },
+  };
+  const gradient = { LINGRAD: "Linear", RADGRAD: "Radial", CONIC: "Conic" }[p.kind];
+  if (gradient) return { none: false, css: gradientCss(p, slots), title: `${gradient} gradient · slot ${p.slot}`, gradient: true };
+  if (p.kind === "HATCH" || p.kind === "PATTERN") return { none: false, css: "#888", title: `${p.kind} · slot ${p.slot}`, patterned: true };
   const hex = cssOf(p.r, p.g, p.b, 255);
   const name = p.kind === "standard" ? hex : `${hex}${p.a < 255 ? ` / ${p.a}` : ""} · slot ${p.slot}`;
   return { none: false, css: p.css, title: p.kind === "standard" ? undefined : name, hex, a: p.a, slot: p.slot };
@@ -167,7 +168,7 @@ export function planPaints(doc) {
     ops.push([definition[0], slot, ...definition.slice(1)]);
     return slot + 1;
   };
-  // Existing gradient-panel callers supply RGBA stops and allocate a fresh gradient.
+  // RGBA stops allocate a fresh gradient.
   // The texture picker can supply [offset, paint reference] stops directly.
   const paintStops = stops => stops.map(s => Array.isArray(s) ? s : [s.offset, solid(s.r, s.g, s.b, s.a ?? 255)]);
   const gradient = (kind, geometry, stops) => {

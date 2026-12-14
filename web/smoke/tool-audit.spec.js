@@ -20,8 +20,6 @@ async function drag(page, x1, y1, x2, y2) {
 
 const TOOLS = [
   ["select", "V", []],
-  ["fill", "F", []],
-  ["eyedrop", "O", []],
   ["line", "L", ["#width", "#line-style", "#stroke-section"]],
   ["polyline", "P", ["#width", "#line-style", "#finish-points"]],
   ["arrow", "A", ["#width", "#line-style", "#arrow-curved"]],
@@ -29,6 +27,8 @@ const TOOLS = [
   ["pencil", "Y", ["#width", "#line-style", "#smooth"]],
   ["dim", "D", ["#width", "#line-style"]],
   ["rect", "R", ["#width", "#line-style"]],
+  ["fill", "F", ["#fill-section #fill-chip"]],
+  ["eyedrop", "O", ["#fill-section #fill-chip"]],
   ["ellipse", "E", ["#width", "#line-style"]],
   ["circle", "C", ["#width", "#line-style"]],
   ["text", "T", ['#font-tool select[aria-label="Font family"]', "#text-size", "#text-section [data-halign='1']", "#text-section [data-valign='0']", "#text-chars"]],
@@ -48,7 +48,7 @@ test("every toolbar tool shows its shortcut and the options that belong to it", 
   await expect(page.locator("#edit-section")).toBeHidden();
   for (const [id, key, selectors] of TOOLS) {
     await pickTool(page, id);
-    const btn = page.locator(`#tools [data-tool="${id}"]`);
+    const btn = page.locator(`[data-tool="${id}"]`);
     await expect(btn).toHaveAttribute("title", new RegExp(`\\(${key}\\)`));
     for (const sel of selectors) await expect(page.locator(sel)).toBeVisible();
   }
@@ -129,12 +129,20 @@ test("text align includes vertical, the bar wraps at 1280×800, and symbols keep
 
 test("eyedropper samples a fill into the fill chip", async ({ page }) => {
   await blank(page);
-  await page.locator("#fill-chip").click();
-  await page.locator("#palette-pop").getByRole("button", { name: /Red/i }).first().click();
   await pickTool(page, "rect");
+  await page.locator("#fill-chip").click();
+  await page.getByRole("tab", { name: "Solid" }).click();
+  await page.locator("#palette-standard-5").click();
   await drag(page, 50, 50, 160, 140);
-  await pickTool(page, "eyedrop");
-  await page.locator("#view").click({ position: { x: 80, y: 80 }, modifiers: ["Shift"] });
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("o");
+  await expect(page.locator("#tool-eyedrop")).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#fill-chip").click();
+  await page.getByRole("tab", { name: "None" }).click();
+  await page.getByRole("tab", { name: "None" }).press("Escape");
+  await expect(page.locator("#fill-chip")).toHaveAttribute("title", /None/);
+  await page.locator("#view").click({ position: { x: 80, y: 80 } });
   await expect(page.locator("#fill-chip")).toHaveAttribute("title", /Red/i);
 });
 

@@ -2,11 +2,11 @@ import {animationPane, hiddenObject, highlightObject} from "./animation-pane.mjs
 import {arrowPath, circlePath} from "./shape-tools.mjs";
 import { lineStylePlan, lineStyleRow, lineStyleStart, specFromOps, writeObjectLineStyle } from "./line-styles.mjs";
 import { texturePlan, pfxFor, transformFromPfx, pickerSpec, pickerColour, writeGroupFill } from "./texture-fills.mjs";
-import { mountLinePicker, mountTexturePicker } from "./style-pickers.mjs";
+import { mountLinePicker, mountTexturePicker, textureImage } from "./style-pickers.mjs";
 import { installSnap } from "./editor-snap.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
-import { measureProjections, sampleTrack, setInkMeasurer, sourceOf } from "./model.js";
+import { measureProjections, sampleTrack, setInkMeasurer, sourceOf, wrapStyledPrimitive } from "./model.js";
 import { bindFormEntry, bindReceivedForms, formRecordStatus } from "./form-entry.mjs";
 import { responseDrawing, stagedResponse } from "./form-bulletin.mjs";
 import { dropCustomRecords, formRecordCodec, formRevision } from "./form-record.mjs";
@@ -31,7 +31,7 @@ import { families, familyOf, qsoCards } from "./qso-cards.js";
 import { bindMessageHeader, subjectDrawn } from "./message-header.mjs";
 import { bindStation, station } from "./station.mjs";
 import { OP_GROUPS, MORE_GROUPS, findEntry } from "./op-inserter.js";
-import { definedSlots, documentSolids, documentGradients, planPaints, resolvePaint, parseHex, cssOf } from "./document-colors.js";
+import { STANDARD_RGB, definedSlots, documentSolids, planPaints, resolvePaint, parseHex, cssOf } from "./document-colors.js";
 import { fitStroke, wrap as wrapStroke } from "./freehand/fit.mjs";
 import { mapDetail } from "./basemap.js";
 import { createPageNav } from "./pages.mjs";
@@ -71,6 +71,7 @@ const TOOLS = [
   ["pen", "Pen", "draw", "", "Bézier pen: tap for corners, drag for curves", "M4 20c4-12 12-12 16 0M4 20l3-6M20 20l-3-6M7 14h0M17 14h0"],
   ["dim", "Dim", "draw", "D", "Dimension", "M3 8v8M21 8v8M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3"],
   ["rect", "Rect", "shape", "R", "Rectangle", "M4 6h16v12H4z"],
+  ["rounded-rect", "Rounded rectangle", "shape", "", "Rounded rectangle", "M8 6h8q4 0 4 4v4q0 4-4 4H8q-4 0-4-4v-4q0-4 4-4z"],
   ["ellipse", "Ellipse", "shape", "E", "Ellipse", "M12 6c5 0 9 2.7 9 6s-4 6-9 6-9-2.7-9-6 4-6 9-6z"],
   ["circle", "Circle", "shape", "C", "Circle", "M12 4a8 8 0 110 16 8 8 0 010-16z"],
   ["polygon", "Polygon", "shape", "G", "Polygon or star", "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.5-4.2 6.1-.7z"],
@@ -92,9 +93,8 @@ const TOOLS = [
 // Palette layout: solo tools and flyout groups, in Paint Shop order.
 const TOOL_GROUPS = [
   ["pick", "Select", ["select"]],
-  ["fill", "Colour", ["fill", "eyedrop"]],
   ["lines", "Lines and curves", ["line", "polyline", "arrow", "curve", "pen", "arc", "pie", "pencil", "dim"]],
-  ["shapes", "Shapes", ["rect", "ellipse", "circle", "polygon", "clip"]],
+  ["shapes", "Shapes", ["rect", "rounded-rect", "ellipse", "circle", "polygon", "clip"]],
   ["text", "Text and tables", ["text", "table", "textpath", "field"]],
   ["symbols", "Symbols and parts", ["icon", "part"]],
   ["media", "Media and data", ["image", "qr", "chart", "link"]],
@@ -103,7 +103,6 @@ const TOOL_GROUPS = [
 // Creation tools make one object and return to Select unless the user keeps them
 // (Shift while placing, or "Keep tool after placing"). Select and the fill bucket stay.
 const PLACE_TOOLS = new Set(["table", "textpath", "field", "link", "polygon", "curve", "text", "icon", "pin", "chart", "qr", "image", "line", "polyline", "arrow", "arc", "pie", "dim", "rect", "ellipse", "circle", "path"]);
-const PALETTE = ["#000", "#fff", "#808080", "#c0c0c0", "#f00", "#800", "#ff0", "#880", "#0f0", "#080", "#0ff", "#088", "#00f", "#008", "#f0f", "#808"];
 const PALETTE_NAMES = ["Black", "White", "Grey", "Silver", "Red", "Maroon", "Yellow", "Olive", "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Magenta", "Purple"];
 
 const toolHints = {
@@ -765,7 +764,7 @@ function updateCommands() {
   for (const k of ["undo", "redo", "duplicate", "delete"]) if ($(`bar-${k}`)) $(`bar-${k}`).disabled = $(k).disabled || !state.editing;
   $("tool-palette").hidden = !state.editing && !state.doc;
   $("palette-edit").disabled = $("mode").disabled;
-  for (const tool of $("tools").querySelectorAll("button")) {
+  for (const tool of document.querySelectorAll("#tools button, #fill-section [data-tool]")) {
     tool.disabled = !state.editing || !admitted;
     if (!state.editing) tool.dataset.reason = "Choose Edit to use the drawing tools";
     else delete tool.dataset.reason;
@@ -1043,6 +1042,7 @@ function bindDrawSettings() {
       }
       return false;
     }, "Corner updated.");
+    markTool();
   });
   $("obj-opacity").addEventListener("change", () => {
     state.opacity = Math.max(5, Math.min(100, Number($("obj-opacity").value) || 100));
@@ -3018,17 +3018,17 @@ function closeStylePops() {
   $("char-pop")?.remove();
 }
 function placeStylePop(pop, anchor) {
-  document.body.append(pop);
+  if (!pop.isConnected) document.body.append(pop);
   const r = anchor.getBoundingClientRect();
   const w = pop.offsetWidth, h = pop.offsetHeight;
   let left = r.left, top = r.bottom + 4;
   if (left + w > innerWidth - 8) left = Math.max(8, innerWidth - w - 8);
-  if (pop.id === "line-pop") {
+  if (pop.id === "line-pop" || pop.id === "palette-pop") {
     const above = r.top - 4, below = innerHeight - top;
     const opensAbove = h > below - 8 && above > below;
     const inset = opensAbove ? innerHeight - above : top;
     pop.style.maxHeight = `min(34rem, calc(100dvh - ${inset + 8}px))`;
-    if (opensAbove) pop.style.bottom = `${inset}px`;
+    pop.style.bottom = opensAbove ? `${inset}px` : "auto";
     pop.style.top = opensAbove ? "auto" : `${top}px`;
   } else {
     if (top + h > innerHeight - 8) top = Math.max(8, r.top - h - 4);
@@ -3658,7 +3658,7 @@ function finishPoly() {
     return;
   }
   finishDraw(objectOps(cx, cy, 0, [
-    ["STROKE", state.stroke], ["FILL", 0], ["WIDTH", state.width], ...strokeStyleOps(),
+    ["STROKE", state.stroke], ...fillOps(state.closePoly ? state.fill : 0), ["WIDTH", state.width], ...strokeStyleOps(),
     [state.closePoly ? "POLYGON" : "POLYLINE", local],
   ]));
 }
@@ -4633,17 +4633,20 @@ function markTool() {
   updateSelectActions();
   state.cycle = null;
   updateGuide();
-  document.querySelectorAll("#tools [data-tool]").forEach((button) => {
-    button.setAttribute("aria-pressed", button.dataset.tool === state.tool ? "true" : "false");
+  const subtype = state.tool === "rect" && state.rectCorner > 0 ? "rounded-rect" : state.tool;
+  document.querySelectorAll("#tools [data-tool], #fill-section [data-tool]").forEach((button) => {
+    const selected = button.dataset.tool === subtype;
+    button.setAttribute("aria-pressed", String(selected));
+    if (button.getAttribute("role") === "menuitemradio") button.setAttribute("aria-checked", String(selected));
   });
   for (const box of document.querySelectorAll("#tools .tool-group")) {
-    if (box.querySelector(`[data-tool="${state.tool}"]`)) box.dataset.current = state.tool;
+    if (box.querySelector(`[data-tool="${subtype}"]`)) box.dataset.current = subtype;
     const row = TOOLS.find(r => r[0] === box.dataset.current);
     const face = box.querySelector(".tool-face");
     face.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${row[5]}"/></svg>`;
     face.title = `${face.dataset.title}: ${row[4]}${row[3] ? ` (${row[3]})` : ""}. Right-click or the corner triangle for more.`;
     face.setAttribute("aria-label", `${face.dataset.title}: ${row[1]}`);
-    face.setAttribute("aria-pressed", String(box.dataset.current === state.tool));
+    face.setAttribute("aria-pressed", String(box.dataset.current === subtype));
   }
 }
 function openFlyout(box) {
@@ -4663,23 +4666,6 @@ function openFlyout(box) {
 function closeFlyouts() {
   for (const fly of document.querySelectorAll("#tools .flyout")) fly.hidden = true;
   for (const t of document.querySelectorAll("#tools .flyout-toggle")) t.setAttribute("aria-expanded", "false");
-}
-
-function swatches(host, get, set, allowNone) {
-  host.innerHTML = "";
-  const paint = (n, label, color) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "swatch";
-    button.title = label;
-    button.textContent = color ? "" : "∅";
-    if (color) button.style.background = color;
-    button.setAttribute("aria-pressed", get() === n ? "true" : "false");
-    button.addEventListener("click", () => { set(n); swatches(host, get, set, allowNone); });
-    host.append(button);
-  };
-  if (allowNone) paint(0, "No fill", "");
-  PALETTE.forEach((color, i) => paint(i + 1, `Colour ${i + 1} · ${PALETTE_NAMES[i]}`, color));
 }
 
 function cancelPoints() {
@@ -4714,6 +4700,7 @@ function buildTools() {
   const toolButton = ([id, label, , key, name, path], inFlyout) => {
     const button = document.createElement("button");
     button.type = "button";
+    button.id = "tool-" + id;
     button.dataset.tool = id;
     button.dataset.shortcut = key;
     button.setAttribute("aria-keyshortcuts", key);
@@ -4721,9 +4708,22 @@ function buildTools() {
     button.setAttribute("aria-label", name);
     if (inFlyout) button.setAttribute("role", "menuitemradio");
     button.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${path}"/></svg><span class="tool-label">${inFlyout ? name : label}</span>${inFlyout ? `<kbd>${key}</kbd>` : ""}`;
-    button.addEventListener("click", () => { closeFlyouts(); chooseTool(id); });
+    button.addEventListener("click", () => {
+      closeFlyouts();
+      if (id === "rect" || id === "rounded-rect") {
+        state.rectCorner = id === "rect" ? 0 : 8;
+        chooseTool("rect");
+        $("rect-corner").value = state.rectCorner;
+      } else chooseTool(id);
+    });
     return button;
   };
+  for (const id of ["fill", "eyedrop"]) {
+    const button = toolButton(TOOLS.find(row => row[0] === id), false);
+    button.setAttribute("role", "menuitemradio");
+    button.className = "icon-btn";
+    $("fill-section").append(button);
+  }
   for (const [key, title, ids] of TOOL_GROUPS) {
     const rows = ids.map(id => TOOLS.find(row => row[0] === id));
     if (rows.length === 1) { const b = toolButton(rows[0], false); b.dataset.groupStart = key; host.append(b); continue; }
@@ -4754,7 +4754,7 @@ function buildTools() {
     fly.append(Object.assign(document.createElement("p"), { className: "flyout-title", textContent: title }));
     for (const row of rows) fly.append(toolButton(row, true));
     const open = () => openFlyout(box);
-    face.addEventListener("click", () => { closeFlyouts(); chooseTool(box.dataset.current); });
+    face.addEventListener("click", () => { closeFlyouts(); chooseTool(box.dataset.current === "rounded-rect" ? "rect" : box.dataset.current); });
     face.addEventListener("contextmenu", ev => { ev.preventDefault(); open(); });
     let press;
     face.addEventListener("pointerdown", () => { press = setTimeout(open, 450); });
@@ -4778,7 +4778,6 @@ function buildTools() {
   paintSwatches();
   $("stroke-chip").onclick = () => { state.colorTarget = "stroke"; $("stroke-chip").classList.add("active-chip"); $("fill-chip").classList.remove("active-chip"); togglePalette("stroke"); };
   $("fill-chip").onclick = () => { state.colorTarget = "fill"; $("fill-chip").classList.add("active-chip"); $("stroke-chip").classList.remove("active-chip"); togglePalette("fill"); };
-  $("swap-colors").onclick = swapColors;
   const fontHost = $("font-tool");
   if (fontHost) {
     // The picker sets the same typeface the Text options use for new text.
@@ -4799,13 +4798,21 @@ function paintSwatches() {
     const span = $(id).firstElementChild;
     const paint = resolvePaint(state.doc || { chunks: [] }, n);
     span.style.background = paint.css;
+    if (id === "fill-chip" && paint.texture && state.api) {
+      try {
+        const image = textureImage(state.api, paint.texture);
+        span.style.backgroundImage = `url("${image}")`;
+        span.style.backgroundSize = "cover";
+      } catch { /* Keep the average colour if the renderer cannot preview this texture. */ }
+    }
+    span.classList.toggle("translucent", paint.a < 255 || !!paint.gradient);
     span.classList.toggle("none", !!paint.none);
     const base = $(id).getAttribute("aria-label") || $(id).title.replace(/ ·.*$/, "");
     $(id).title = paint.none ? `${base} · None` : `${base} · ${paint.title || PALETTE_NAMES[n - 1] || paint.hex || "Colour"}`;
   };
   chip("stroke-chip", state.stroke);
   chip("fill-chip", state.fill);
-  $("palette-pop")?.refreshTexture?.();
+  $("palette-pop")?.refreshPanel?.();
   for (const [id, key] of [["stroke-chip", "stroke"], ["fill-chip", "fill"]]) {
     const mixed = !!(state.selected.length && state.mixedPaint?.[key]);
     $(id).classList.toggle("mixed", mixed);
@@ -4821,7 +4828,6 @@ function setColour(which, n, already = false) {
   if (state.editing && admitted && state.selected.length && state.tool !== "fill") {
     applyPaint(state.selected, which === "stroke" ? "STROKE" : "FILL", n, already);
   } else if (already) refresh("Edited.");
-  $("palette-pop")?.remove();
 }
 function paletteBytes(ops, drawing = []) {
   if (!ops.length && !drawing.length) return 0;
@@ -4907,102 +4913,191 @@ function togglePalette(which) {
   const open = $("palette-pop");
   open?.remove();
   if (open?.dataset.which === which) return;
-  const pop = document.createElement("div");
-  pop.id = "palette-pop";
+  closeStylePops();
+  const chip = $(which + "-chip");
+  const pop = Object.assign(document.createElement("div"), { id: "palette-pop" });
   pop.dataset.which = which;
   pop.setAttribute("role", "dialog");
-  pop.setAttribute("aria-label", which === "stroke" ? "Stroke colour" : "Fill colour");
-  const label = text => Object.assign(document.createElement("p"), { className: "pop-label", textContent: text });
-  const choose = n => setColour(which, which === "stroke" ? n || 1 : n);
-  const swatchBtn = (title, css, onClick, extra = "") => {
-    const b = Object.assign(document.createElement("button"), { type: "button", className: "swatch" + extra, title });
-    if (css) b.style.background = css;
-    b.onclick = onClick;
-    return b;
+  pop.setAttribute("aria-label", chip.getAttribute("aria-label"));
+  const placePop = () => placeStylePop(pop, chip);
+  function close() { pop.remove(); chip.focus(); }
+  pop.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }
+  });
+  const panel = Object.assign(document.createElement("div"), { id: "palette-panel" });
+  pop.append(panel);
+  if (which === "stroke") {
+    showSolidPanel(panel, which, placePop, close);
+    placePop();
+    panel.querySelector("[aria-pressed=true]")?.focus({ preventScroll: true });
+    return;
+  }
+
+  const tabs = Object.assign(document.createElement("div"), { id: "fill-tabs" });
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-label", "Fill");
+  pop.prepend(tabs);
+  panel.setAttribute("role", "tabpanel");
+  function selectTab(tab, apply = false) {
+    for (const button of tabs.children) {
+      const selected = button === tab;
+      button.setAttribute("aria-selected", String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    }
+    panel.setAttribute("aria-labelledby", tab.id);
+    panel.replaceChildren();
+    pop.refreshPanel = null;
+    switch (tab.textContent) {
+      case "None": {
+        if (apply && (state.fill || state.mixedPaint?.fill)) setColour("fill", 0);
+        const none = Object.assign(document.createElement("button"), {
+          id: "fill-none-swatch", type: "button", className: "swatch none-swatch", title: "No fill", textContent: "∅",
+        });
+        none.setAttribute("aria-label", "No fill");
+        none.setAttribute("aria-pressed", String(!state.fill));
+        none.onclick = () => {
+          if (state.fill || state.mixedPaint?.fill) setColour("fill", 0);
+          close();
+        };
+        panel.append(none);
+        break;
+      }
+      case "Solid":
+        pop.refreshPanel = showSolidPanel(panel, which, placePop, close);
+        break;
+      case "Gradient":
+        break;
+      case "Texture": {
+        let storage;
+        try { storage = window.localStorage; } catch { /* Storage may be unavailable. */ }
+        pop.refreshPanel = mountTexturePicker(panel, {
+          api: state.api, storage, getStyle: texturePickerStyle,
+          commitStyle: commitTexture, commitTransform: commitTextureTransform, placePop, close,
+        });
+        break;
+      }
+    }
+    placePop();
+    tab.focus({ preventScroll: true });
+  }
+  for (const name of ["None", "Solid", "Gradient", "Texture"]) {
+    const tab = Object.assign(document.createElement("button"), { type: "button", id: "fill-tab-" + name.toLowerCase(), textContent: name });
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", panel.id);
+    tab.onclick = () => selectTab(tab, true);
+    tabs.append(tab);
+  }
+  tabs.onkeydown = event => {
+    const buttons = [...tabs.children], i = buttons.indexOf(event.target);
+    const count = buttons.length;
+    const next = { ArrowRight: (i + 1) % count, ArrowLeft: (i + count - 1) % count, Home: 0, End: count - 1 }[event.key];
+    if (next == null) return;
+    event.preventDefault();
+    selectTab(buttons[next], true);
   };
-  if (which === "fill") {
-    pop.append(label("None"));
-    const none = swatchBtn("No fill", "", () => choose(0), " none-swatch");
-    none.textContent = "∅";
-    none.setAttribute("aria-pressed", String(!state.fill));
-    const row = document.createElement("div");
-    row.className = "swatches recent-row";
-    row.append(none);
-    pop.append(row);
+  const paint = resolvePaint(state.doc, state.fill);
+  const name = paint.none ? "none" : paint.gradient ? "gradient" : paint.texture || paint.patterned ? "texture" : "solid";
+  selectTab(tabs.querySelector("#fill-tab-" + name));
+}
+
+function showSolidPanel(host, which, placePop, close) {
+  const slots = definedSlots(state.doc);
+  const colours = Object.assign(document.createElement("div"), { className: "solid-colours" });
+  host.append(colours);
+  function row(label, className) {
+    const grid = Object.assign(document.createElement("div"), { className: "swatches " + className });
+    colours.append(Object.assign(document.createElement("p"), { className: "pop-label", textContent: label }), grid);
+    return grid;
   }
-  const recent = (state.recentColors || []).filter(Boolean);
-  {
-    // Always present (even empty) so the popup never jumps when a colour is first used.
-    pop.append(label("Recent"));
-    const row = document.createElement("div");
-    row.className = "swatches recent-row recent-fixed";
-    for (const n of recent) {
-      const paint = resolvePaint(state.doc, n);
-      row.append(swatchBtn(paint.title || `Recent · ${PALETTE_NAMES[n - 1] || n}`, paint.css, () => choose(n)));
+  function swatch(parent, group, ref, title, css, choose) {
+    const button = Object.assign(document.createElement("button"), { type: "button", className: "swatch", title, id: `palette-${group}-${ref}` });
+    button.dataset.paintRef = ref;
+    button.style.background = css;
+    button.setAttribute("aria-pressed", String(state[which] === ref));
+    button.onclick = () => { choose(); close(); };
+    parent.append(button);
+  }
+  function applySolid(r, g, b, alpha) {
+    const plan = planPaints(state.doc);
+    let ref;
+    try { ref = plan.solid(r, g, b, alpha); }
+    catch (err) { setStatus(err.message); return; }
+    if (plan.ops().length) commitColourOps(plan.ops(), which, ref);
+    else setColour(which, ref);
+  }
+
+  const recent = row("Recent", "recent-row recent-fixed");
+  const documentRow = row("Document colours", "recent-row");
+  function renderColours(slots) {
+    recent.replaceChildren();
+    for (const ref of state.recentColors || []) {
+      const paint = resolvePaint(state.doc, ref, slots);
+      if (paint.hex) swatch(recent, "recent", ref, paint.title || `Recent · ${PALETTE_NAMES[ref - 1]}`, paint.css, () => setColour(which, ref));
     }
-    pop.append(row);
-  }
-  const solids = documentSolids(state.doc);
-  const grads = documentGradients(state.doc);
-  if (solids.length || grads.length) {
-    pop.append(label("Document colours"));
-    const row = document.createElement("div");
-    row.className = "swatches recent-row";
+    documentRow.replaceChildren();
+    const solids = documentSolids(state.doc, slots);
+    documentRow.hidden = documentRow.previousElementSibling.hidden = !solids.length;
     for (const p of solids) {
-      row.append(swatchBtn(`${cssOf(p.r, p.g, p.b, 255)}${p.a < 255 ? ` / ${p.a}` : ""} · slot ${p.slot}`, p.css, () => choose(p.slot + 1)));
+      const ref = p.slot + 1;
+      swatch(documentRow, "document", ref, resolvePaint(state.doc, ref, slots).title, p.css, () => setColour(which, ref));
     }
-    for (const g of grads) {
-      const paint = resolvePaint(state.doc, g.slot + 1);
-      row.append(swatchBtn(paint.title, paint.css, () => choose(g.slot + 1), " grad"));
-    }
-    pop.append(row);
   }
-  pop.append(label("Palette (SCRIBE V1)"));
-  const grid = document.createElement("div");
-  grid.className = "swatches";
-  pop.append(grid);
-  swatches(grid, () => state[which], choose, false);
-  const actions = document.createElement("div");
-  actions.className = "pop-actions";
-  const customBtn = Object.assign(document.createElement("button"), { type: "button", textContent: "Custom…" });
-  const gradBtn = Object.assign(document.createElement("button"), { type: "button", textContent: "Gradient…" });
-  actions.append(customBtn, gradBtn);
-  if (which === "fill") {
-    const textures = Object.assign(document.createElement("button"), { type: "button", id: "palette-textures", textContent: "Textures" });
-    actions.append(textures);
-    textures.onclick = () => {
-      let storage;
-      try { storage = window.localStorage; } catch { /* Storage may be unavailable. */ }
-      pop.refreshTexture = mountTexturePicker(pop, {
-        api: state.api, storage, getStyle: texturePickerStyle,
-        commitStyle: commitTexture, commitTransform: commitTextureTransform, placePop,
-        close() { pop.remove(); $("fill-chip").focus(); },
-      });
-    };
+  renderColours(slots);
+  const grid = row("Palette", "standard-swatches");
+  PALETTE_NAMES.forEach((name, i) => {
+    const p = slots.get(i);
+    const rgb = p?.a == null ? STANDARD_RGB[i] : [p.r, p.g, p.b];
+    swatch(grid, "standard", i + 1, `Colour ${i + 1} · ${name}`, cssOf(...rgb, p?.a), () => {
+      const alpha = which === "fill" ? resolvePaint(state.doc, state.fill).a : undefined;
+      if (p?.a == null || (alpha != null && alpha < 255 && alpha !== p.a)) applySolid(...rgb, alpha ?? 255);
+      else setColour(which, i + 1);
+    });
+  });
+  const custom = Object.assign(document.createElement("button"), { type: "button", id: "palette-custom", textContent: "Custom…" });
+  const editor = document.createElement("div");
+  host.append(custom, editor);
+  custom.onclick = () => {
+    if (which === "fill") host.replaceChildren(editor);
+    showCustomPanel(editor, which, placePop, close);
+  };
+  if (which !== "fill") return;
+
+  const label = Object.assign(document.createElement("label"), { htmlFor: "fill-solid-opacity", className: "texture-slider" });
+  const input = Object.assign(document.createElement("input"), { id: label.htmlFor, type: "range", min: 0, max: 100 });
+  const output = document.createElement("output");
+  output.htmlFor = input.id;
+  label.append("Opacity", input, output);
+  host.insertBefore(label, editor);
+  input.oninput = () => { output.value = input.value + "%"; };
+  input.onchange = () => {
+    const paint = resolvePaint(state.doc, state.fill);
+    if (!paint.hex) return;
+    const { r, g, b } = parseHex(paint.hex);
+    applySolid(r, g, b, Math.round(Number(input.value) * 255 / 100));
+    renderColours(definedSlots(state.doc));
+    sync();
+    placePop();
+  };
+  function sync() {
+    const paint = resolvePaint(state.doc, state.fill);
+    input.disabled = !paint.hex;
+    input.value = Math.round((paint.a ?? 255) * 100 / 255);
+    output.value = input.value + "%";
+    for (const b of host.querySelectorAll(".swatch")) b.setAttribute("aria-pressed", String(Number(b.dataset.paintRef) === state.fill));
   }
-  pop.append(actions);
-  const panels = document.createElement("div");
-  pop.append(panels);
-  function placePop() {
-    const r = $(which + "-chip").getBoundingClientRect(), f = pop.getBoundingClientRect();
-    const narrowBar = r.bottom > innerHeight - 80;
-    pop.style.position = "fixed";
-    pop.style.left = `${Math.max(4, Math.min(narrowBar ? r.left : r.right + 6, innerWidth - f.width - 4))}px`;
-    pop.style.top = `${Math.max(4, narrowBar ? r.top - f.height - 6 : Math.min(r.top, innerHeight - f.height - 4))}px`;
-    pop.style.bottom = "auto";
-  }
-  customBtn.onclick = () => showCustomPanel(pop, panels, which, placePop);
-  gradBtn.onclick = () => showGradientPanel(pop, panels, which, placePop);
-  document.body.append(pop);
-  placePop();
-  grid.querySelector("button[aria-pressed=true]")?.focus();
+  sync();
+  return sync;
 }
 function rgbaFromInputs(hexBox, alphaBox) {
   const parsed = parseHex(hexBox.value) || parseHex("#000000");
   parsed.a = Number(alphaBox.value);
   return parsed;
 }
-function showCustomPanel(pop, host, which, placePop) {
+function showCustomPanel(host, which, placePop, close) {
   host.replaceChildren();
   const current = resolvePaint(state.doc || { chunks: [] }, state[which]);
   const seed = parseHex(current.hex || "#336699") || { r: 51, g: 102, b: 153, a: 255 };
@@ -5048,77 +5143,11 @@ function showCustomPanel(pop, host, which, placePop) {
     const plan = planPaints(state.doc);
     const paint = plan.solid(r, g, b, a);
     commitColourOps(plan.ops(), which, paint);
+    close();
   };
   sync();
   hex.focus();
   hex.select();
-  placePop();
-}
-function showGradientPanel(pop, host, which, placePop) {
-  host.replaceChildren();
-  const box = state.selected[0] && boxes(state.doc).get(state.selected[0]);
-  const { w, h } = pageSize(state.doc);
-  const x = box ? box.x : 0, y = box ? box.y : 0, bw = box ? box.w : w, bh = box ? box.h : h;
-  const panel = document.createElement("div");
-  panel.className = "grad-panel";
-  panel.innerHTML = `<p class="pop-label">Gradient</p>
-    <div class="custom-row" role="group" aria-label="Gradient kind">
-      <label><input type="radio" name="grad-kind" value="LINGRAD" checked> Linear</label>
-      <label><input type="radio" name="grad-kind" value="RADGRAD"> Radial</label>
-    </div>
-    <div id="grad-stops"></div>
-    <button type="button" id="grad-add">Add a stop</button>
-    <p id="grad-cost" class="cost-note"></p>
-    <button type="button" id="grad-use" class="primary">Use gradient</button>`;
-  host.append(panel);
-  const stops = [
-    { offset: 0, r: 0, g: 0, b: 0, a: 255 },
-    { offset: 255, r: 255, g: 255, b: 255, a: 255 },
-  ];
-  const list = panel.querySelector("#grad-stops");
-  const cost = panel.querySelector("#grad-cost");
-  const kind = () => panel.querySelector("[name=grad-kind]:checked").value;
-  function plan() {
-    const p = planPaints(state.doc);
-    const geometry = kind() === "RADGRAD"
-      ? { cx: Math.round(x + bw / 2), cy: Math.round(y + bh / 2), r: Math.max(4, Math.round(Math.min(bw, bh) / 2)) }
-      : { x1: Math.round(x), y1: Math.round(y + bh / 2), x2: Math.round(x + bw), y2: Math.round(y + bh / 2) };
-    const paint = p.gradient(kind(), geometry, stops);
-    return { paint, ops: p.ops() };
-  }
-  function renderStops() {
-    list.replaceChildren();
-    stops.forEach((st, i) => {
-      const row = document.createElement("div");
-      row.className = "custom-row";
-      row.innerHTML = `<input type="color" aria-label="Stop ${i + 1} colour" value="${cssOf(st.r, st.g, st.b)}">
-        <input type="range" min="0" max="255" value="${st.offset}" aria-label="Stop ${i + 1} offset">
-        <span>${Math.round(st.offset / 255 * 100)}%</span>
-        ${stops.length > 2 ? `<button type="button" data-del="${i}" aria-label="Remove stop">×</button>` : ""}`;
-      const [c, o, cap] = row.querySelectorAll("input, span");
-      c.oninput = () => { const p = parseHex(c.value); if (p) { st.r = p.r; st.g = p.g; st.b = p.b; estimate(); } };
-      o.oninput = () => { st.offset = Number(o.value); cap.textContent = `${Math.round(st.offset / 255 * 100)}%`; estimate(); };
-      row.querySelector("[data-del]")?.addEventListener("click", () => { stops.splice(i, 1); renderStops(); });
-      list.append(row);
-    });
-    estimate();
-  }
-  function estimate() {
-    const { ops } = plan();
-    const bytes = paletteBytes(ops);
-    cost.textContent = `${bytes} B`;
-  }
-  panel.querySelector("#grad-add").onclick = () => {
-    if (stops.length >= 8) return;
-    stops.splice(stops.length - 1, 0, { offset: 128, r: 128, g: 128, b: 128, a: 255 });
-    renderStops();
-  };
-  panel.querySelectorAll("[name=grad-kind]").forEach(r => r.onchange = estimate);
-  panel.querySelector("#grad-use").onclick = () => {
-    const { paint, ops } = plan();
-    commitColourOps(ops, which, paint);
-  };
-  renderStops();
   placePop();
 }
 // Set STROKE or FILL (and text colour with stroke) on each selected object.
@@ -5141,8 +5170,7 @@ function applyPaint(ids, key, value, already = false, refreshView = true, transf
         if (hit.op[0] === "PUSH") {
           writeGroupFill(hit.list, a, b, style, paint, pfx, !!transformEdit);
         } else if (pfx) {
-          const push = ["PUSH"];
-          hit.list.splice(a, 1, push, ["FILL", paint], pfx.slice(), hit.op, ["POP"]);
+          const push = wrapStyledPrimitive(hit.list, a, [["FILL", paint], pfx.slice()]);
           grouped.set(hit.op, push);
         } else if (!transformEdit) {
           changePaint(hit.list, a, key, paint, style.FILL);
@@ -6249,7 +6277,7 @@ function bindMenus() {
   }
   document.addEventListener("pointerdown", event => {
     if (!event.target.closest("#menubar")) closeAll(null);
-    if (!event.target.closest("#palette-pop, .color-chips")) $("palette-pop")?.remove();
+    if (!event.target.closest("#palette-pop, #stroke-chip, #fill-chip")) $("palette-pop")?.remove();
   });
   document.addEventListener("keydown", event => { if (event.key === "Escape") { closeAll(null); $("palette-pop")?.remove(); closeStylePops(); } });
   for (const button of document.querySelectorAll(".lib-tabs [data-lib-jump]")) button.onclick = () => showLibrary(button.dataset.libJump);

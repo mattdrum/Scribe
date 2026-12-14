@@ -1,6 +1,6 @@
-// Tools live in Paint Shop-style flyout groups; open the group when needed.
+// The paint tools live in the top bar. Other subtypes live in rail flyouts.
 export async function pickTool(page, id) {
-  const button = page.locator(`#tools [data-tool="${id}"]`);
+  const button = page.locator(`#tools [data-tool="${id}"], #fill-section [data-tool="${id}"]`);
   if (!(await button.isVisible())) await page.locator(`#tools .tool-group:has([data-tool="${id}"]) .flyout-toggle`).click();
   await button.click();
 }

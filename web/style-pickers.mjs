@@ -212,9 +212,10 @@ const texturePreviews = new Map();
 const textureId = spec => spec.kind === "texture" ? "preset-" + spec.preset
   : spec.kind === "hatch" ? "hatch-" + spec.style : spec.kind;
 
-function textureImage(api, spec) {
+export function textureImage(api, spec) {
   // Size gradients to the preview card. Each SVG image has its own pattern ID namespace.
-  const docSpec = { ...spec, geometry: undefined };
+  const { name, geometry, ...docSpec } = spec;
+  if (spec.kind === "texture") docSpec.opts ??= {};
   const key = specKey(docSpec);
   if (!texturePreviews.has(key)) {
     const svg = api.svg(api.encode(JSON.stringify(texturePreviewDoc(docSpec))));

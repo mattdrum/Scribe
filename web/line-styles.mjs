@@ -1,5 +1,5 @@
 import catalog from "./picker-catalog.json" with { type: "json" };
-import { newDrawingDoc, span } from "./model.js";
+import { newDrawingDoc, span, wrapStyledPrimitive } from "./model.js";
 import { recentStore, specKey } from "./picker-store.mjs";
 
 const groupOrder = ["General", "Drafting and engineering", "Electrical and RF", "Waveforms",
@@ -80,15 +80,6 @@ export function lineStyleStart(list, index) {
   return index;
 }
 
-// POP restores both the stroke and the pen. Keep a following bare line connected
-// to its original start point when the selected primitive advances the pen.
-function penAfterShape([name, point, placement]) {
-  if (name === "POLYLINE" || name === "POLYGON") return point.at(-1);
-  if (name === "USE") return placement;
-  if (["MOVE", "LINE", "RECT", "RRECT", "CIRCLE", "ELLIPSE", "ARC", "PIE", "TEXT", "FIELD",
-    "IMAGE", "LINK", "CHART", "TABLE", "QR"].includes(name)) return point;
-}
-
 export function writeObjectLineStyle(list, index, sel, inherited) {
   const op = list[index];
   const styles = [];
@@ -118,11 +109,7 @@ export function writeObjectLineStyle(list, index, sel, inherited) {
     if (index + 1 < list.length) list.splice(index + 1, 0, ...restore);
   }
   if (!styles.length) return op;
-  const push = ["PUSH"];
-  const end = penAfterShape(op);
-  const restorePen = end && index + 1 < list.length ? [["MOVE", end.slice()]] : [];
-  list.splice(index, 1, push, ...styles, op, ["POP"], ...restorePen);
-  return push;
+  return wrapStyledPrimitive(list, index, styles);
 }
 
 export function lineStyleRow(operand) {

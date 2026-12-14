@@ -141,6 +141,24 @@ export function span(ops, i) {
   return [i, i + 1];
 }
 
+// POP restores both the stroke and the pen. Keep a following bare line connected
+// to its original start point when the selected primitive advances the pen.
+function penAfterShape([name, point, placement]) {
+  if (name === "POLYLINE" || name === "POLYGON") return point.at(-1);
+  if (name === "USE") return placement;
+  if (["MOVE", "LINE", "RECT", "RRECT", "CIRCLE", "ELLIPSE", "ARC", "PIE", "TEXT", "FIELD",
+    "IMAGE", "LINK", "CHART", "TABLE", "QR"].includes(name)) return point;
+}
+
+export function wrapStyledPrimitive(list, index, styles) {
+  const op = list[index];
+  const push = ["PUSH"];
+  const end = penAfterShape(op);
+  const restorePen = end && index + 1 < list.length ? [["MOVE", end.slice()]] : [];
+  list.splice(index, 1, push, ...styles, op, ["POP"], ...restorePen);
+  return push;
+}
+
 function bodyOf(op) {
   if (!op) return null;
   if (op[0] === "SYMDEF") return op[2];

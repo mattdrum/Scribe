@@ -21,7 +21,8 @@ test.beforeEach(async ({ page }) => {
 
 async function openPicker(page) {
   await page.locator("#fill-chip").click();
-  await page.locator("#palette-textures").click();
+  const tab = page.getByRole("tab", { name: "Texture" });
+  if (await tab.getAttribute("aria-selected") !== "true") await tab.click();
 }
 
 async function drag(page) {
@@ -48,9 +49,41 @@ async function roundTrip(page, { bytes, ops }) {
 
 const named = (ops, name) => ops.filter(op => op[0] === name);
 
+test("Solid opacity uses a COLORA fill and returns to the opaque palette slot", async ({ page }) => {
+  const chip = page.locator("#fill-chip");
+  await chip.click();
+  await expect(page.locator("#fill-tabs").getByRole("tab", { selected: true })).toHaveText("None");
+  await page.getByRole("tab", { name: "Solid" }).click();
+  const opacity = page.locator("#fill-solid-opacity");
+  await expect(opacity).toBeDisabled();
+  await page.locator("#palette-standard-5").click();
+  await drag(page);
+
+  await chip.click();
+  await expect(page.locator("#fill-tabs").getByRole("tab", { selected: true })).toHaveText("Solid");
+  await expect(opacity).toHaveValue("100");
+  await opacity.press("ArrowLeft");
+  await expect(opacity).toHaveValue("99");
+  await opacity.press("Escape");
+  const translucent = await exportCard(page);
+  const colors = named(translucent.ops, "COLORA");
+  expect(colors).toEqual([["COLORA", expect.any(Number), 255, 0, 0, 252]]);
+  expect(named(translucent.ops, "FILL")).toEqual([["FILL", colors[0][1] + 1]]);
+
+  await chip.click();
+  await opacity.press("End");
+  await expect(opacity).toHaveValue("100");
+  await opacity.press("Escape");
+  const opaque = await exportCard(page);
+  expect(named(opaque.ops, "FILL")).toEqual([["FILL", 5]]);
+  expect(named(opaque.ops, "COLORA")).toEqual([]);
+  expect(named(opaque.ops, "COLOR")).toEqual([]);
+});
+
 test("oak adds five bytes and scaling adds one removable PFX", async ({ page }) => {
   await page.locator("#fill-chip").click();
-  await page.locator('#palette-pop button[title$="· Yellow"]').click();
+  await page.getByRole("tab", { name: "Solid" }).click();
+  await page.locator("#palette-standard-7").click();
   await drag(page);
   const plain = await exportCard(page);
   await blank(page);
@@ -70,6 +103,7 @@ test("oak adds five bytes and scaling adds one removable PFX", async ({ page }) 
   expect(oak.bytes.length - plain.bytes.length).toBe(5);
 
   await openPicker(page);
+  await expect(page.locator("#fill-chip span")).toHaveCSS("background-image", /data:image\/svg/);
   await page.locator("#texture-scale").press("ArrowRight");
   const scaled = await exportCard(page);
   expect(named(scaled.ops, "PFX")).toEqual([["PFX", slot, 20, 259]]);
@@ -97,6 +131,10 @@ for (const [group, id, op] of [["Hatch", "hatch-1", "HATCH"], ["Gradients", "lin
     expect(named(ops, "FILL")).toContainEqual(["FILL", definitions[0][1] + 1]);
     expect(named(ops, "RECT")).toHaveLength(1);
 
+    await page.locator("#fill-chip").click();
+    const tab = page.locator("#fill-tabs").getByRole("tab", { selected: true });
+    await expect(tab).toHaveText(group === "Gradients" ? "Gradient" : "Texture");
+    await tab.press("Escape");
     await roundTrip(page, { bytes, ops });
   });
 }
@@ -114,7 +152,7 @@ test("Recent keeps oak after reload", async ({ page }) => {
   await page.locator("#texture-picker summary").last().scrollIntoViewIfNeeded();
   const groups = page.locator("#texture-picker .picker-groups");
   expect(await groups.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
-  for (const id of ["palette-pop", "texture-offset-x", "texture-offset-y", "texture-rotation", "texture-scale"])
+  for (const id of ["palette-pop", "fill-tabs", "texture-offset-x", "texture-offset-y", "texture-rotation", "texture-scale"])
     await expect(page.locator("#" + id)).toBeInViewport({ ratio: 1 });
   if (process.env.PICKER_SHOTS) {
     await groups.evaluate(el => { el.scrollTop = 0; });

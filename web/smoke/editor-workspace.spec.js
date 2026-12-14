@@ -29,7 +29,7 @@ test("every drawing tool is on screen without scrolling at 1280×800 and on a ph
   // Solo tools and flyout group faces are all on screen; each face shows its
   // current tool and a corner triangle opens the group.
   const faces = page.locator("#tools > [data-tool], #tools .tool-face");
-  expect(await faces.count()).toBe(8);
+  expect(await faces.count()).toBe(7);
   for (const face of await faces.all()) {
     await expect(face).toBeInViewport({ ratio: 1 });
     await expect(face).toHaveAttribute("title", /\(.\)/);
@@ -44,9 +44,8 @@ test("every drawing tool is on screen without scrolling at 1280×800 and on a ph
   // The face remembers the last tool used from its group.
   await pickTool(page, "ellipse");
   await expect(page.locator('#tools [data-group="shapes"] .tool-face')).toHaveAttribute("aria-label", "Shapes: Ellipse");
-  await page.keyboard.press("Escape");
-  await expect(page.locator("#stroke-chip")).toBeInViewport({ ratio: 1 });
-  await expect(page.locator("#fill-chip")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("#stroke-section #stroke-chip")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("#fill-section #fill-chip")).toBeInViewport({ ratio: 1 });
   await expect(page.locator("#menubar")).toBeInViewport();
   await expect(page.locator("#library-browser")).toBeInViewport();
   await blank(page, 420, 860);
@@ -165,6 +164,7 @@ test("fill and stroke colours apply to the selection and the fill bucket paints 
   await page.keyboard.press("Escape");
   await view.click({ position: { x: 140, y: 120 } });
   await page.locator("#fill-chip").click();
+  await page.getByRole("tab", { name: "Solid" }).click();
   await page.locator("#palette-pop button[title^='Colour 5 ']").click();
   await expect(paint(page, "FILL")).toHaveText(["5"]);
   await page.locator("#stroke-chip").click();
@@ -172,10 +172,11 @@ test("fill and stroke colours apply to the selection and the fill bucket paints 
   await expect(paint(page, "STROKE")).toHaveText(["13"]);
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
+  await page.keyboard.press("f");
   await page.locator("#fill-chip").click();
+  await page.getByRole("tab", { name: "Solid" }).click();
   await expect(page.locator("#palette-pop")).toContainText("Recent");
   await page.locator("#palette-pop button[title^='Colour 10 ']").click();
-  await page.keyboard.press("f");
   await view.click({ position: { x: 140, y: 120 } });
   await expect(paint(page, "FILL")).toHaveText(["10"]);
 });
@@ -527,10 +528,12 @@ test("hover outline, Alt-click cycling and a 6px hit tolerance", async ({ page }
 
 test("custom colours allocate a slot from 48, show the cost, and undo", async ({ page }) => {
   await blank(page);
+  await pickTool(page, "rect");
   await page.locator("#fill-chip").click();
   const pop = page.locator("#palette-pop");
   await expect(pop).toBeVisible();
-  await pop.getByRole("button", { name: "Custom…" }).click();
+  await pop.getByRole("tab", { name: "Solid" }).click();
+  await pop.locator("#palette-custom").click();
   await pop.locator("#custom-hex").fill("#336699");
   await expect(pop.locator("#custom-cost")).toHaveText(/^\d+ B$/);
   await pop.getByRole("button", { name: "Use colour" }).click();

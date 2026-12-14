@@ -38,6 +38,7 @@ A colour literal used inside an expression has single or double quotes around it
 | --- | --- |
 | `abs(x)`, `min(x,...)`, `max(x,...)`, `sqrt(x)` | Absolute value, minimum, maximum, nonnegative square root |
 | `sin(x)`, `cos(x)` | Radians. Divide by binary64 τ, then use the interpolated Q15 sin1024 table in linegeom. Add ¼ turn for cosine. |
+| `round(x)` | Nearest integer, ties to even |
 | `floor(x)`, `mod(x,y)` | Floor and Euclidean remainder of integral x with positive integral divisor y |
 | `sel(x,a,b)` | Select a for x < 0, otherwise b |
 | `mix(a,b,t)` | For each RGB8 channel round `a+(b-a)*t` to nearest, ties to even, and clamp to 0…255. Result is opaque. |
@@ -53,6 +54,12 @@ A named material contains five RGB8 slots in order of outline, shade, base, ligh
 
 | Material | Outline | Shade | Base | Light | Specular |
 | --- | --- | --- | --- | --- | --- |
+| bamboo | #43541a | #7d9232 | #adc455 | #d3e48a | #f0f7c4 |
+| stone | #3c3a36 | #6a665f | #938e85 | #b7b2a8 | #dedad2 |
+| dirt | #5a4326 | #8a6a3c | #b99461 | #d6b987 | #efdcb4 |
+| cactus | #1f4a32 | #2f6b46 | #46905b | #78b985 | #c4e6c6 |
+| sea | #0e3b5c | #1c6a94 | #2f94c0 | #6cc3e3 | #d6f3fb |
+| quilt | #3a2a52 | #614589 | #8a63c4 | #b39ad9 | #e8e0f3 |
 | wire_green | #173a1c | #235a2b | #2f7a3a | #4a9a55 | #9fd3a6 |
 | brick | #4f2119 | #86402e | #b4573f | #cf7656 | #eba98b |
 | mortar | #6e6860 | #a39d92 | #c9c3b8 | #e1ddd3 | #f4f1ea |
@@ -81,6 +88,9 @@ A named material contains five RGB8 slots in order of outline, shade, base, ligh
 
 | Cycle | Entries in order |
 | --- | --- |
+| flag | #d02a2a, #f2c200, #2a6fd6, #2e9e44, #e0568f |
+| paper | #e0302a, #2e9e44, #f2c200, #2a6fd6 |
+| candy | #e0302a, #2a8fd6, #f2c200, #2e9e44, #e0568f |
 | coin | gold, silver, copper |
 | bulb | #e0302a, #f2c200, #2e9e44, #2a6fd6, #e0701c |
 | petal | #e0568f, #f2c200, #b06ad8, #f28c28, #e0302a |
@@ -111,6 +121,15 @@ Apply the unit frame, nested group transforms and then the document transform to
 
 Use linegeom arc-length placement with centering enabled. For open length L and period p, let n = max(1, floor(L/p)). The origin is (L − (n−1)p)/2. Rings fit p to an integral count unless NOFIT is set, and start half a fitted period from the seam. Apply closed reverse and start before placement. Add PH/256 periods and the wire motion displacement (frame time floored to 1/30 s, signed speed in eighths, catalogue motion unit, AC and TRACK 9 as in linegeom). Enumerate all visible lattice indices including negative ones. Reduce motion by the period for locating positions and retain the quotient when assigning k. Each open subpath starts its own lattice. Insets restrict the drawn interval in the original path's distance domain.
 
+Entry lets, carriers and unit declarations also see `L` (spine length), `mv` (motion displacement), `phase` (PH/256), `period` (the fitted S period), and `origin` (the centred k=0 position for that period, including phase and motion). In rigid unit bindings and layers, `period` is the fitted period for that unit's `every`.
+
+Rigid units can use a `rows` expression (default 1, integral, 1…1000). Paint rows in ascending order. In each row, `row` is its zero-based index. The unit's optional `phase` expression adds a fraction of its fitted period to ordinary placement. Each row starts its own lattice and uses the same (SD, kind, k) stream. Use explicit `rand` indices for independent row variation.
+
+Two additional rigid placement forms use explicit distances. Both set `next_visible` to zero and use the ordinary unit frame, bindings and per-path unit budget.
+
+- `at` places one unit at the specified distance with k=0 when its anchor is inside the visible interval.
+- `advance` lays down a sequence starting at `from` (default 0) with k=0. While s < `until` (default L), evaluate the unit bindings and its strictly positive `advance`. Paint units whose interval [s, s+advance] intersects the visible interval. Add advance to s and increment k. Rows restart at their own `from`. All visited units count toward the budget. For both forms, expressions can explicitly include phase and motion displacement.
+
 A warp declaration uses `space: warp`, positive integer `rows`, distances `d0,d1`, odd-row phase fraction `stagger`, and expression `gap`. Row i has height h=(d1−d0)/rows and offsets top=d0+i*h+gap/2, bottom=top+h−gap. For lattice origin s=(k+PH/256+odd_stagger)*p+mv, clip [s+gap/2,s+p−gap/2] to the visible spine interval. Skip cells shorter than .6 or rows with h ≤ gap. Rows run from d0 to d1. Within each row cells run in travel order. Clip rails using linegeom's offset joins and trims. A rigid unit uses stream (SD,kind,k), a cell uses (SD,kind,k*rows+i). Use §6.2 item 7 xorshift32, three warm-up advances, then a new advance for each draw divided by 2³². Always reserve the first draw for j. Speckle draws still start at the second draw, independently of reads of r1 through r4.
 
 A group or layer can have a numeric `when` expression. Skip it entirely if the expression is zero.
@@ -133,11 +152,12 @@ A layer has `shape`, its geometry, optional `fill` and `stroke`, stroke width `w
 
 `carrier` and `carrier_top` use the same primitives. Each carrier evaluates controls and lets in the base environment.
 
-- **stroke** follows an offset curve with required `d` and `stroke`, optional `w` (default 1), `cap` (default 4), `alpha` (default 1) and positive `step` (default 8). The optional `start` and `end` default to 0 and the full spine length. A rigid rail adds its original lattice distance to both boundaries. Clip the interval to the visible spine, splitting it at wrapped seams on rings. Skip inverted or empty intervals and nonpositive widths. In the offset expression only, `t` is unwrapped spine distance, `u` is the fraction of the original unclipped interval, and `mv` is the motion displacement. On smooth spines fit the resulting offset curve with Hermite fitting using secants at ±.001 clamped to the clipped span and a maximum initial step of `step`. On corners use the ordinary offset curve with joins for the clipped section. Paint at the document transform.
+- **stroke** follows an offset curve with required `d` and `stroke`, optional `w` (default 1), `cap` (default 4), `alpha` (default 1) and positive `step` (default 8). The optional `start` and `end` default to 0 and the full spine length. A rigid rail adds its original lattice distance to both boundaries. Clip the interval to the visible spine, splitting it at wrapped seams on rings. Skip inverted or empty intervals and nonpositive widths. For each offset evaluation, `t` is unwrapped spine distance and `u` is the fraction of the original unclipped interval. An optional ordered `sample` object binds expressions in this environment before evaluating `d`. Its names are local to that sample. On smooth spines fit the resulting offset curve with Hermite fitting using secants at ±.001 clamped to the clipped span and a maximum initial step of `step`. On corners use the ordinary offset curve with joins for the clipped section. Paint at the document transform.
 - **band** fills between offsets `d0,d1` with `fill` and optional `alpha` (default 1). **edges** strokes each offset in array `d` with `stroke` and width `w`, butt caps.
+- **ribbon** fills between two variable offsets `d0` and `d1`. For each edge evaluate the offset at arc distance `t` and map through the spine with the same corner correction as the overhand detour. Fit each edge over the visible interval with the stroke primitive’s secants and positive maximum initial `step`. Connect the end of the first edge to the end of the second, follow the second edge in reverse and close the contour. For the fill, `gradient: [a,b]` gives the two right offsets of a linear gradient at the visible interval’s longitudinal midpoint. Use the ordered `stops` array and paint at the document transform.
 - **stripe** repeats a diagonal strip from offset `d0` to `d1` with longitudinal run `dx`, perpendicular width `w`, `fill` and optional `alpha` (default 1). Period comes from `every` with ordinary ring fitting. Starts lie at (k+PH/256)*period+mv+shift, where `shift` defaults to 0. Construct each strip as a quadrilateral in distance/offset space with vertices (a−h,d0), (a+h,d0), (a+dx+h,d1), (a+dx−h,d1), where h=w*sqrt(1+(dx/(d1−d0))²)/2. Skip coincident offsets and nonpositive widths or periods. Enumerate starts through the visible interval expanded by abs(dx)+h on both sides. Clip the quadrilateral to the visible distance interval. Map the edges through the spine's tangent normals with the same corner correction as the overhand detour. Fit each edge in linear parameter 0…1 with the stroke primitive's secants and maximum initial parameter step min(1,8/max(8,abs(edge's longitudinal run))). Fill the closed contour at the document transform.
 - **sag** uses the rigid S lattice as supports. Within a support span [a,b], u=(s−a)/(b−a) and the right offset is depth*4*u*(1−u). Open end stubs have offset zero. Wrap the support span at a closed seam. Draw `ramp[1]` at width `w`, then `ramp[3]` at another −.25*w offset, width .3*w, opacity .7. Use round ends.
-- **rope3** takes material `ramp`, overall width `w` and strand `pitch`. Strand width sw=w/1.85, amplitude A=(w−sw)/2. For j=0,1,2 use phase q=(s−mv)/pitch+j/3 turns and offset A*sin_turn(q). Split at q=¼+k/2. Paint the back half cycles first, then the front (positive midpoint cosine), in strand order. Fit the stack to the local curve and keep the strand phase across redraws.
+- **rope3** takes material `ramp`, overall width `w` and strand `pitch`. Strand width sw=w/1.85, amplitude A=(w−sw)/2. An optional `amplitude` expression sets A independently of w. An optional `phase` fraction (default 0) adds phase*pitch to the strand motion displacement. For j=0,1,2 use phase q=(s−mv)/pitch+j/3 turns and offset A*sin_turn(q). Split at q=¼+k/2. Paint the back half cycles first, then the front (positive midpoint cosine), in strand order. Fit the stack to the local curve and keep the strand phase across redraws.
 - Stroke the strand outline at sw, then six round-ended layers at t=i/5 (i=0…5). Inner width iw=sw−2*max(.25,.1*sw). Each layer has width max(.05,iw*(1−.84*t)) and offset −.31*(iw−width) from the strand. Interpolate through shade, base, light, specular at 3*t. On front spans [a,b], add grooves starting a+.6*g, step g=sw/2, while s<b−.3*g. For slope v=A*τ/pitch*cos_turn(q) and delta=.9*g/sqrt(1+v*v), join the two spine-offset points (s±v*delta, A*sin_turn(q)±delta) using outline at width .26, butt ends and .5 opacity.
 
 For reproducible strand vertices, share an arc-distance sample list across all seven layers of each half cycle. First bisect the clipped span. On each half compare the actual midpoint to the midpoint of the endpoint chord, both on the strand centre and at the last highlight's offset. Bisect left-first while either Euclidean error exceeds half of min(.05, .2/zoom), up to 18 further splits. Emit the left endpoint once, then each accepted right endpoint. Draw each layer as a polyline through its own offset at these arc distances. Reduce mv modulo pitch before evaluating strand phases.

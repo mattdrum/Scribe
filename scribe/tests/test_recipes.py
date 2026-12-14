@@ -2,6 +2,7 @@ import copy
 import hashlib
 import json
 from pathlib import Path
+from statistics import median
 import subprocess
 import sys
 
@@ -32,9 +33,11 @@ def test_invalid_expression(expr):
         recipes.ev(expr, {"r": ("#112233",)})
 
 
-RECIPE_COVERAGE = (13, 104, 105, 128, 130, 131, 132, 133, 134, 135, 136, 137, 140, 142, 143,
-                   146, 147, 148, 149, 150, 152, 153, 154, 158, 168, 170, 173, 175, 177, 178,
-                   180, 181, 183, 185, 186, 187, 188, 189, 194, 195, 196)
+RECIPE_COVERAGE = (13, 101, 104, 105, 109, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137,
+                   138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 152, 153,
+                   154, 155, 156, 157, 158, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177,
+                   178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192,
+                   193, 194, 195, 196, 197)
 
 
 def test_library_build():
@@ -42,7 +45,12 @@ def test_library_build():
     subprocess.run([sys.executable, root/"tools/build_lineart_library.py", "--check"], check=True)
     lib = recipes.library()
     assert list(lib) == sorted(lib)
-    assert set(RECIPE_COVERAGE) <= lib.keys()
+    catalogue = json.loads((root / "spec/v02/linekinds.json").read_bytes())
+    expected = {row["id"] for row in catalogue if row["tier"] == "recipe"}
+    bundled = [entry["kind"] for entry in json.loads(recipes.LIBRARY.read_bytes())]
+    assert len(expected) == 65
+    assert bundled == sorted(expected)
+    assert lib.keys() == expected == set(RECIPE_COVERAGE)
     assert libs.lib_hash(17) == hashlib.sha256(recipes.LIBRARY.read_bytes()).digest()[:4]
 
 
@@ -62,6 +70,26 @@ def rgba(doc, t=0):
     surface = render.render_png(doc, t=t, info=info)
     assert not info["notices"], info
     return bytes(surface.get_data())
+
+
+def test_minimum_ink_on_white_card():
+    fractions = {}
+    for kind in RECIPE_COVERAGE:
+        # Wire widths are half-grid units. WIDTH 2 renders a one-unit stroke.
+        ops = [("WIDTH", 2), ("LSTYLE", kind), ("MOVE", (4, 16)),
+               ("P_CUBIC", ((42, 0), (86, 32), (124, 16))), ("P_END", 2)]
+        doc = F.Doc([F.Chunk("D", ops=ops)])
+        doc.grammar = 2
+        doc.canvas = dict(w=128, h=32, bg=2, ops=[])
+        info = {}
+        surface = render.render_png(F.decode(F.encode(doc)), info=info)
+        assert not info["incomplete"] and not info["notices"], (kind, info)
+        rgb = render.surface_to_pil(surface).convert("RGB")
+        pixels = rgb.load()
+        fractions[kind] = sum(765 - sum(pixels[x, y]) > 24 for y in range(32) for x in range(128)) / (128 * 32)
+    required = .5 * median(fractions.values())
+    for kind in (197, 169, 176):
+        assert fractions[kind] >= required, (kind, fractions[kind], required)
 
 
 @pytest.mark.parametrize("kind", RECIPE_COVERAGE)

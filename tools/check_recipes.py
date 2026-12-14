@@ -17,7 +17,11 @@ from art_core import Spine
 import catalogue_v02
 from fcanvas import FCanvas
 
-known_diff = {}  # kind -> explanation printed for differences at or above 2%
+known_diff = {
+    169: "The three painted rails are wider and have darker edges for the minimum-ink rule.",
+    176: "The lattice uses broader, darker slat outlines and a more visible frame.",
+    197: "Darker wave fills, outlined crests and a stronger lower edge preserve ink on white.",
+}
 SIZE = (300, 110)
 
 

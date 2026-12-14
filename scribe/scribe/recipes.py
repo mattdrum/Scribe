@@ -145,7 +145,7 @@ _OP = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
 _CALL = {"abs": lambda x: abs(number(x)), "min": lambda *x: min(map(number, x)),
          "max": lambda *x: max(map(number, x)), "sqrt": lambda x: sqrt(number(x)),
          "sin": lambda x: g.sin_turn(number(x)/tau), "cos": lambda x: g.cos_turn(number(x)/tau),
-         "floor": lambda x: floor(number(x)), "mod": _mod,
+         "round": lambda x: round(number(x)), "floor": lambda x: floor(number(x)), "mod": _mod,
          "sel": lambda x, a, b: a if number(x) < 0 else b, "alpha": _alpha, "mix": mix,
          "rand": _random, "noise": _noise}
 
@@ -194,6 +194,12 @@ def ev(expr, env):
 
 
 RAMPS = {
+    "bamboo": ("#43541a", "#7d9232", "#adc455", "#d3e48a", "#f0f7c4"),
+    "stone": ("#3c3a36", "#6a665f", "#938e85", "#b7b2a8", "#dedad2"),
+    "dirt": ("#5a4326", "#8a6a3c", "#b99461", "#d6b987", "#efdcb4"),
+    "cactus": ("#1f4a32", "#2f6b46", "#46905b", "#78b985", "#c4e6c6"),
+    "sea": ("#0e3b5c", "#1c6a94", "#2f94c0", "#6cc3e3", "#d6f3fb"),
+    "quilt": ("#3a2a52", "#614589", "#8a63c4", "#b39ad9", "#e8e0f3"),
     "wire_green": ("#173a1c", "#235a2b", "#2f7a3a", "#4a9a55", "#9fd3a6"),
     "brick": ("#4f2119", "#86402e", "#b4573f", "#cf7656", "#eba98b"),
     "mortar": ("#6e6860", "#a39d92", "#c9c3b8", "#e1ddd3", "#f4f1ea"),
@@ -221,6 +227,9 @@ RAMPS = {
     "candy_red": ("#5b1012", "#971f1f", "#d8262c", "#e57376", "#f7d4d5"),
 }
 CYCLES = {
+    "flag": ("#d02a2a", "#f2c200", "#2a6fd6", "#2e9e44", "#e0568f"),
+    "paper": ("#e0302a", "#2e9e44", "#f2c200", "#2a6fd6"),
+    "candy": ("#e0302a", "#2a8fd6", "#f2c200", "#2e9e44", "#e0568f"),
     "coin": ("gold", "silver", "copper"),
     "bulb": ("#e0302a", "#f2c200", "#2e9e44", "#2a6fd6", "#e0701c"),
     "petal": ('#e0568f', '#f2c200', '#b06ad8', '#f28c28', '#e0302a'),
@@ -290,9 +299,12 @@ def _validate_entry(entry):
         for key in ("start", "end", "w", "stroke", "alpha", "step"):
             if key in spec:
                 expr(spec[key])
+        outer = names.copy()
         names.update(("t", "u", "mv"))
+        bindings(spec.get("sample", {}))
         expr(spec["d"])
-        names.difference_update(("t", "u", "mv"))
+        names.clear()
+        names.update(outer)
 
     def layers(items, warped, ordered=False):
         for layer in items:
@@ -371,10 +383,23 @@ def _validate_entry(entry):
         if (spec["lib"] if isinstance(spec, dict) else spec) not in RAMPS:
             raise InvalidRecipe("unknown ramp")
         names.add(name)
+    names.update(("L", "origin", "period", "mv", "phase"))
     bindings(entry.get("let", {}))
     for cr in [*entry.get("carrier", []), *entry.get("carrier_top", [])]:
         if cr["type"] == "stroke":
             rail(cr)
+            continue
+        if cr["type"] == "ribbon":
+            outer = names.copy()
+            names.add("t")
+            expr(cr["d0"])
+            expr(cr["d1"])
+            names.clear()
+            names.update(outer)
+            expr(cr["step"])
+            pair(cr["gradient"])
+            for stop in cr["stops"]:
+                pair(stop)
             continue
         if cr["type"] == "stripe":
             for key in ("every", "dx", "d0", "d1", "w", "fill"):
@@ -388,6 +413,10 @@ def _validate_entry(entry):
             expr(cr[key])
         if cr["type"] == "band":
             expr(cr.get("alpha", 1))
+        if cr["type"] == "rope3":
+            for key in ("amplitude", "phase"):
+                if key in cr:
+                    expr(cr[key])
         if cr["type"] == "edges":
             for value in cr["d"]:
                 expr(value)
@@ -409,6 +438,12 @@ def _validate_entry(entry):
             number(u["stagger"])
             for key in ("d0", "d1", "gap"):
                 expr(u[key])
+        if space == "rigid":
+            expr(u.get("rows", 1))
+            names.add("row")
+            for key in ("at", "from", "until", "phase"):
+                if key in u:
+                    expr(u[key])
         names.update(("j", "k"))
         names.update(("r1", "r2", "r3", "r4"))
         for role, cycle in entry.get("cycles", {}).items():
@@ -422,7 +457,7 @@ def _validate_entry(entry):
             names.update(("s", "L", "period", "next_visible"))
         bindings(u.get("let", {}))
         if space == "rigid":
-            for key in ("shift", "offset"):
+            for key in ("shift", "offset", "advance"):
                 expr(u.get(key, 0))
         layers(u["layers"], space == "warp")
 
@@ -543,7 +578,10 @@ def _rail_stroke(draw, spec, env, spine, anchor, lo, hi, mv):
         raise InvalidRecipe("rail step must be positive")
 
     def displacement(s):
-        return number(ev(spec["d"], dict(env, t=s, u=(s-a)/(b-a), mv=mv)))
+        local = dict(env, t=s, u=(s-a)/(b-a), mv=mv)
+        if "sample" in spec:
+            local = _bindings(local, spec["sample"])
+        return number(ev(spec["d"], local))
 
     # Unwrap the clipped interval at a ring seam and retain the original phase.
     ranges = [(lo, hi)]
@@ -830,13 +868,14 @@ def _strand(draw, point, a, b, offset, width, ramp, front, pitch, phase, amplitu
             draw.path(_poly(points), stroke=ramp[0], width=.26, cap=4, alpha=.5)
 
 
-def _rope(draw, sp, ramp, width, pitch, mv, knots, size):
+def _rope(draw, sp, ramp, width, pitch, mv, knots, size, amplitude=None):
     if width <= 0 or pitch <= 0:
         return
     mv %= pitch
     point = lru_cache(maxsize=16384)(sp.at)
     sw = width/1.85
-    amplitude = (width-sw)/2
+    if amplitude is None:
+        amplitude = (width-sw)/2
     def strands(start, end):
         for front in (False, True):
             for j in range(3):
@@ -910,10 +949,10 @@ def _expand(draw, sp, rec, env, seed, phase, mv, nofit, palette, lo, hi):
     def positions(every):
         return g.placements(sp, every, phase, mv, centered=True, nofit=nofit)
 
-    def unit_env(k, index):
+    def unit_env(k, index, row=0):
         rng = (v / 4294967296. for v in g.unit_stream(seed, rec["kind"], index))
         draws = [next(rng) for _ in range(4)]
-        local = dict(env, k=k, j=draws[0]*2-1)
+        local = dict(env, k=k, j=draws[0]*2-1, row=row)
         local.update((f"r{i}", value) for i, value in enumerate(draws, 1))
         for role, name in rec.get("cycles", {}).items():
             index = k
@@ -932,6 +971,19 @@ def _expand(draw, sp, rec, env, seed, phase, mv, nofit, palette, lo, hi):
         kind = cr["type"]
         if kind == "stroke":
             _rail_stroke(draw, cr, env, sp, 0, lo, hi, mv)
+        elif kind == "ribbon":
+            step = val("step")
+            if step <= 0:
+                raise InvalidRecipe("ribbon step must be positive")
+            point = _warp_point(sp)
+            def edge(key):
+                return _fit(lambda t: point(t, number(ev(cr[key], dict(env, t=t)))),
+                            lo, hi, step, draw.zoom)
+            top, bottom = edge("d0"), edge("d1")
+            reverse = [tuple(reversed(c)) for c in reversed(bottom)]
+            cell = Cell(sp, lo, hi, *(number(ev(d, env)) for d in cr["gradient"]), None)
+            paint = _paint({"across": {"stops": cr["stops"]}}, env, cell)
+            draw.path(_chain(top) + [("L", reverse[0][0])] + _chain(reverse)[1:] + [("Z",)], fill=paint)
         elif kind == "stripe":
             _stripes(draw, sp, cr, env, lo, hi, phase, mv, nofit)
         elif kind == "band":
@@ -980,9 +1032,66 @@ def _expand(draw, sp, rec, env, seed, phase, mv, nofit, palette, lo, hi):
                 pos = [(k, s-lo) for k, s in positions(number(ev(detour["every"], env)))]
                 draw.add_units(len(pos))
                 body, knots = _knotted(body, size, pos, detour.get("alternate", False), draw.zoom)
-            _rope(draw, body, env[cr["ramp"]], val("w"), val("pitch"), mv-lo, knots, size)
+            pitch = val("pitch")
+            shift = val("phase")*pitch if "phase" in cr else 0.
+            _rope(draw, body, env[cr["ramp"]], val("w"), pitch, mv-lo+shift, knots, size,
+                  val("amplitude") if "amplitude" in cr else None)
         else:
             raise InvalidRecipe("unknown carrier")
+
+    period = g.fitted_period(sp.length, env["S"], sp.closed, nofit)
+    centre = period/2
+    if period and not sp.closed:
+        centre = (sp.length - (max(1, floor(sp.length/period))-1)*period)/2
+    env.update(L=sp.length, mv=mv, phase=phase, period=period, origin=centre+phase*period+mv)
+    env = _bindings(env, rec.get("let", {}))
+
+    def rigid_units(u, every, row):
+        base = dict(env, row=row)
+        period = g.fitted_period(sp.length, every, sp.closed, nofit)
+        def environment(k, s, next_visible=False):
+            local, _ = unit_env(k, k, row)
+            local.update(s=s, period=period, next_visible=int(next_visible))
+            return _bindings(local, u["let"]) if "let" in u else local
+
+        def place(s, local):
+            anchor = s + number(ev(u.get("shift", 0), local))
+            x, y, tx, ty = sp.at(anchor)
+            offset = number(ev(u.get("offset", 0), local))
+            x, y = x-ty*offset, y+tx*offset
+            if u.get("rot") == "fixed":
+                tx, ty = 1., 0.
+            matrix = render.mul(draw.matrix, (tx, ty, -ty, tx, x, y))
+            _layers(draw, u["layers"], local, matrix, rail=(sp, s, lo, hi, mv))
+
+        if "at" in u:
+            draw.add_units(1)
+            s = number(ev(u["at"], base))
+            if lo <= s <= hi:
+                place(s, environment(0, s))
+        elif "advance" in u:
+            s = number(ev(u.get("from", 0), base))
+            end = number(ev(u.get("until", "L"), base))
+            k = 0
+            while s < end:
+                draw.add_units(1)
+                local = environment(k, s)
+                advance = number(ev(u["advance"], local))
+                if advance <= 0:
+                    raise InvalidRecipe("advance must be positive")
+                if s <= hi and s+advance >= lo:
+                    place(s, local)
+                s += advance
+                k += 1
+        else:
+            pos = g.placements(sp, every, phase + number(ev(u.get("phase", 0), base)),
+                               mv, centered=True, nofit=nofit)
+            draw.add_units(len(pos))
+            visible = {k for k, s in pos if lo <= s <= hi}
+            wrap = sp.closed and not nofit and lo == 0 and hi == sp.length
+            for k, s in pos:
+                if k in visible:
+                    place(s, environment(k, s, k+1 in visible or wrap))
 
     for cr in rec.get("carrier", []):
         carrier(cr)
@@ -990,25 +1099,11 @@ def _expand(draw, sp, rec, env, seed, phase, mv, nofit, palette, lo, hi):
         every = number(ev(u.get("every", "S"), env))
         space = u.get("space", "rigid")
         if space == "rigid":
-            pos = positions(every)
-            draw.add_units(len(pos))
-            period = g.fitted_period(sp.length, every, sp.closed, nofit)
-            visible = {k for k, s in pos if lo <= s <= hi}
-            wrap = sp.closed and not nofit and lo == 0 and hi == sp.length
-            for k, s in pos:
-                if k in visible:
-                    env_k, _ = unit_env(k, k)
-                    env_k.update(s=s, L=sp.length, period=period,
-                                 next_visible=int(k+1 in visible or wrap))
-                    env_k = _bindings(env_k, u["let"]) if "let" in u else env_k
-                    anchor = s + number(ev(u.get("shift", 0), env_k))
-                    x, y, tx, ty = sp.at(anchor)
-                    offset = number(ev(u.get("offset", 0), env_k))
-                    x, y = x-ty*offset, y+tx*offset
-                    if u.get("rot") == "fixed":
-                        tx, ty = 1., 0.
-                    matrix = render.mul(draw.matrix, (tx, ty, -ty, tx, x, y))
-                    _layers(draw, u["layers"], env_k, matrix, rail=(sp, s, lo, hi, mv))
+            rows = integer(ev(u.get("rows", 1), env))
+            if not 1 <= rows <= g.MAX_UNITS:
+                raise InvalidRecipe("invalid row count")
+            for row in range(rows):
+                rigid_units(u, every, row)
         elif space == "warp":
             rows = integer(u["rows"])
             if not 1 <= rows <= g.MAX_UNITS:
@@ -1073,8 +1168,6 @@ def draw_recipe(spine, rec, fields=None, width=1., zoom=1., *, matrix=(1, 0, 0, 
                 base = _hex(palette[f"{lib}.base"]) if f"{lib}.base" in palette else ramp[2]
                 ramp = ramp_from(base)
             env[name] = _slots(lib, ramp, palette)
-        for name, expr in rec.get("let", {}).items():
-            env[name] = ev(expr, env)
         nofit = bool(flags & 2)
         mv = g.motion(fields.get("motion", 0), g.frame_time(seconds), animate=bool(seconds),
                       period=g.fitted_period(sp.length, env["S"], sp.closed, nofit),

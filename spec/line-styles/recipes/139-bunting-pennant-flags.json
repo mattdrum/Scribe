@@ -1,0 +1,104 @@
+{
+  "v": 1,
+  "kind": 139,
+  "name": "bunting / pennant flags",
+  "tier": "recipe",
+  "controls": {
+    "PS": 13.0,
+    "PP": 16.0,
+    "SD": 11
+  },
+  "cycles": {
+    "flag": "flag"
+  },
+  "carrier": [
+    {
+      "type": "stroke",
+      "d": "P*.88*(t-max(0,origin+4*period*floor((t-origin)/(4*period))))*(min(L,origin+4*period*(floor((t-origin)/(4*period))+1))-t)/max(.000001,(min(L,origin+4*period*(floor((t-origin)/(4*period))+1))-max(0,origin+4*period*floor((t-origin)/(4*period))))**2)",
+      "stroke": "#3b3f48",
+      "w": "0.6*(W)",
+      "cap": 5,
+      "alpha": 1
+    }
+  ],
+  "units": [
+    {
+      "layers": [
+        {
+          "shape": "path",
+          "path": [
+            ["M", "-0.26*(P)", 0],
+            ["L", "0.26*(P)", 0],
+            ["C", "0.1976*(P)", "0.301*(P)", "0.0624*(P)", "0.645*(P)", 0, "0.86*(P)"],
+            ["C", "-0.0624*(P)", "0.645*(P)", "-0.1976*(P)", "0.301*(P)", "-0.26*(P)", 0],
+            ["Z"]
+          ],
+          "fill": {
+            "linear": {
+              "p0": [
+                "-0.26*(P)",
+                0
+              ],
+              "p1": [
+                "0.26*(P)",
+                "0.602*(P)"
+              ],
+              "stops": [
+                [
+                  0,
+                  "flag[3]"
+                ],
+                [
+                  0.55,
+                  "flag[2]"
+                ],
+                [
+                  1,
+                  "flag[1]"
+                ]
+              ]
+            }
+          },
+          "stroke": "flag[0]",
+          "w": 0.26,
+          "cap": 5,
+          "alpha": 1.0
+        },
+        {
+          "shape": "path",
+          "path": [
+            ["M", "-0.182*(P)", "0.0688*(P)"],
+            ["L", "0.182*(P)", "0.0688*(P)"]
+          ],
+          "stroke": "flag[0]",
+          "w": 0.3,
+          "cap": 5,
+          "alpha": 1.0
+        },
+        {
+          "shape": "path",
+          "path": [
+            ["M", "-0.052*(P)", "0.172*(P)"],
+            ["C", "-0.026*(P)", "0.387*(P)", 0, "0.516*(P)", 0, "0.688*(P)"]
+          ],
+          "stroke": "flag[4]",
+          "w": 0.25,
+          "cap": 5,
+          "alpha": 0.35
+        },
+        {
+          "shape": "path",
+          "path": [
+            ["M", "-0.2392*(P)", 0.35],
+            ["L", "0.2392*(P)", 0.35]
+          ],
+          "stroke": "flag[4]",
+          "w": 0.2,
+          "cap": 5,
+          "alpha": 0.5
+        }
+      ],
+      "offset": "P*.88*(s-max(0,origin+4*period*floor((s-origin)/(4*period))))*(min(L,origin+4*period*(floor((s-origin)/(4*period))+1))-s)/max(.000001,(min(L,origin+4*period*(floor((s-origin)/(4*period))+1))-max(0,origin+4*period*floor((s-origin)/(4*period))))**2)"
+    }
+  ]
+}

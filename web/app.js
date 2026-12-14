@@ -8,6 +8,7 @@ import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
 import { responseDrawing, stagedResponse } from "./form-bulletin.mjs";
 import { formRecordCodec, formRevision } from "./form-record.mjs";
 import { formMetadata } from "./saved-library.mjs";
+import { isBundleName, MAX_BUNDLE_BYTES, readCardBundle, writeCardBundle } from "./card-bundle.mjs";
 import { cardFile, readCompanion, saveCardFiles } from "./card-metadata.mjs";
 import { DocumentSession } from "./document-session.mjs";
 import {drawingText, reviewTransmission, showDrawingText} from "./send-review.mjs";
@@ -703,6 +704,7 @@ function updateFileActions() {
   const valid = admitted && fieldsValid;
   for (const id of ["export", "share", "save-new", "save-view", "export-svg", "export-png", "export-jpeg", "export-pdf", "fill-form"]) $(id).disabled = !valid;
   $("save").disabled = !state.bytes || !fieldsValid;
+  $("share-bundle").disabled = !admitted;
   $("export-gif").disabled = !valid || !state.view?.timeline?.duration_ms || exporting;
   $("export-webm").disabled = $("export-gif").disabled || !webmType();
   $("share").disabled = $("export").disabled = !valid || !outgoingBytes();
@@ -5244,7 +5246,7 @@ function doSymbol() {
 }
 
 function drawingFilename(suffix, fallback = "message") {
-  const stem = $("filename").value.trim().replace(/[\\/:*?"<>|]/g, "-").replace(/\.sbrd$/i, "");
+  const stem = $("filename").value.trim().replace(/[\\/:*?"<>|]/g, "-").replace(/\.(?:sbrd|scribe-bundle)$/i, "");
   return (stem || fallback) + suffix;
 }
 
@@ -5320,6 +5322,43 @@ async function shareCard(bytes = outgoingBytes(), silent = false) {
   }
   downloadBytes(name, bytes);
   if (!silent) setStatus(`This browser cannot share files directly, so ${name} was saved. Attach it to an email or message, or send it by radio.`);
+}
+
+function bundleDesign(bytes) {
+  const session = openSession(bytes);
+  session.startDesign(session.model, { scrub: true, confirmEdit: () => true });
+  return session.designBytes();
+}
+
+async function shareBundle() {
+  const name = drawingFilename(".scribe-bundle");
+  const meta = { ...state.session.meta, shared_by: station().call };
+  const card = bundleDesign(state.session.encode());
+  const frame = JSON.parse(state.api.receiver_export(card, 0, true, 0, 0, 1, 0));
+  const scale = Math.min(1, 320 / Math.max(frame.width, frame.height));
+  const width = Math.max(1, Math.round(frame.width * scale));
+  const height = Math.max(1, Math.round(frame.height * scale));
+  const svg = new DOMParser().parseFromString(frame.svg, "image/svg+xml").documentElement;
+  svg.setAttribute("width", width);
+  svg.setAttribute("height", height);
+  const canvas = await rasterFrame({ svg: new XMLSerializer().serializeToString(svg), width, height });
+  const png = await new Promise((resolve, reject) => {
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not create thumbnail.")), "image/png");
+  });
+  const bytes = writeCardBundle({ card, meta, thumb: new Uint8Array(await png.arrayBuffer()) });
+  const file = new File([bytes], name, { type: "application/octet-stream" });
+  if (navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file], title: name });
+  } else {
+    downloadBytes(name, bytes, file.type);
+  }
+}
+
+async function openBundle(bytes, name) {
+  const { card, meta: { shared_by, ...meta } } = await readCardBundle(bytes);
+  await openBytes(bundleDesign(card), name, {
+    meta, bundle: true, sharedBy: typeof shared_by === "string" ? shared_by : "",
+  });
 }
 
 const svgNS = "http://www.w3.org/2000/svg";
@@ -5403,6 +5442,8 @@ function setEditMode(editing) {
   animation?.mark();
 }
 function clearView() {
+  $("shared-by").hidden = true;
+  $("shared-by").textContent = "";
   state.cycle = null;
   circuit?.reset();
   player.reset();
@@ -5607,7 +5648,7 @@ function setReplyMode(reply) {
   layoutControls();
 }
 
-export async function openBytes(bytes, name, {autoplay = true, report, transportSender, receivedViaTransport = transportSender != null, meta, reply = null, draft = false, onReceipt} = {}) {
+export async function openBytes(bytes, name, {autoplay = true, report, transportSender, receivedViaTransport = transportSender != null, meta, reply = null, draft = false, onReceipt, bundle = false, sharedBy = ""} = {}) {
   checkInputSize(bytes.byteLength);
   state.unsaved = draft;
   cardForm.close();
@@ -5640,10 +5681,14 @@ export async function openBytes(bytes, name, {autoplay = true, report, transport
     state.doc.names = state.doc.names || {};
   }
   state.originalContent = state.doc ? wireContent(state.doc) : null;
-  setReceived(empty || reply || draft ? null : state.bytes, report, transportSender, receivedViaTransport);
+  setReceived(empty || reply || draft || bundle ? null : state.bytes, report, transportSender, receivedViaTransport);
   $("save-original").disabled = !state.received;
   $("name").textContent = name || "opened file";
-  $("filename").value = (name || "message").replace(/\.sbrd$/i, "");
+  if (!empty && sharedBy) {
+    $("shared-by").textContent = `Shared by ${sharedBy}`;
+    $("shared-by").hidden = false;
+  }
+  $("filename").value = (name || "message").replace(/\.(?:sbrd|scribe-bundle)$/i, "");
   showBytes(state.bytes);
   if (empty) {
     drawOverlay();
@@ -6421,8 +6466,12 @@ async function main() {
     const file = cardFile(files);
     if (!file || !await confirmReplace()) return;
     try {
-      const bytes = await readFileBytes(file);
-      await openBytes(bytes, file.name, { onReceipt, meta: await readCompanion(files, file.name, bytes) });
+      if (isBundleName(file.name)) {
+        await openBundle(await readFileBytes(file, MAX_BUNDLE_BYTES), file.name);
+      } else {
+        const bytes = await readFileBytes(file);
+        await openBytes(bytes, file.name, { onReceipt, meta: await readCompanion(files, file.name, bytes) });
+      }
     }
     catch (err) { setStatus(String(err.message || err)); }
   }
@@ -6442,12 +6491,20 @@ async function main() {
     try {
       const b64 = await tauriHost.invoke("opened_file");
       if (b64 != null && !state.session) {
-        await openBytes(readBase64Bytes(b64), "opened.sbrd", {onReceipt});
+        // UEsD is the first three bytes of a ZIP local file header in base64.
+        if (b64.startsWith("UEsD")) {
+          await openBundle(readBase64Bytes(b64, MAX_BUNDLE_BYTES), "opened.scribe-bundle");
+        } else {
+          await openBytes(readBase64Bytes(b64), "opened.sbrd", {onReceipt});
+        }
       }
     } catch (err) { setStatus(String(err.message || err)); }
   }
   $("save").addEventListener("click", () => saveLocalFile());
   $("share").addEventListener("click", () => shareCard());
+  $("share-bundle").addEventListener("click", () => shareBundle().catch(error => {
+    if (error?.name !== "AbortError") setStatus(String(error.message || error));
+  }));
   $("export").addEventListener("click", () => {
     const bytes = outgoingBytes();
     if (bytes) downloadBytes(drawingFilename(".sbrd"), bytes);

@@ -42,9 +42,10 @@
       <button id="new-card" type="button" class="primary">New card</button>
       <button id="new" type="button">New</button>
       <button id="open" type="button">Open</button>
-      <input id="file" multiple type="file" accept=".sbrd,.meta.json,application/octet-stream" hidden>
+      <input id="file" multiple type="file" accept=".sbrd,.scribe-bundle,.meta.json,application/octet-stream" hidden>
       <button id="save" type="button">Save</button>
       <button id="share" type="button" title="Share the .sbrd file by email, chat or another app">Share</button>
+      <button id="share-bundle" type="button" title="Share this design as a .scribe-bundle" disabled>Share bundle</button>
       <button id="reply-card" type="button" hidden>Reply</button>
       <button id="received-card" type="button" hidden>Received</button>
       <div id="send-control">
@@ -61,6 +62,7 @@
     <p class="airtime" id="airtime">—</p>
     <span id="playback" hidden><button id="play" data-play type="button">Play</button> <button data-stop type="button" hidden>Stop</button></span>
     </div>
+    <p id="shared-by" hidden></p>
     <p class="bytes" id="bytes">—</p>
     <details class="menu">
       <summary>Menu</summary>

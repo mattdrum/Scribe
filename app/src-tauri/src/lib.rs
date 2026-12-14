@@ -1,11 +1,17 @@
 use std::fs::File;
 use std::io::{self, Read};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+
+fn has_extension(path: &Path, extension: &str) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case(extension))
+}
 
 fn launched_file() -> Option<PathBuf> {
     std::env::args().skip(1).find_map(|a| {
         let p = PathBuf::from(&a);
-        if p.extension().and_then(|e| e.to_str()) == Some("sbrd") && p.is_file() {
+        if (has_extension(&p, "sbrd") || has_extension(&p, "scribe-bundle")) && p.is_file() {
             Some(p)
         } else {
             None
@@ -24,11 +30,17 @@ fn opened_file() -> Result<Option<String>, String> {
     // again before decoding it; no complete over-limit file reaches either.
     const MAX_INPUT_BYTES: u64 = 4_194_304;
     let Some(path) = launched_file() else { return Ok(None) };
+    // Matches the ZIP envelope limit in card-bundle.mjs.
+    let limit = if has_extension(&path, "scribe-bundle") {
+        35 * 1024 * 1024
+    } else {
+        MAX_INPUT_BYTES
+    };
     let file = File::open(path).map_err(|e| e.to_string())?;
-    if file.metadata().map_err(|e| e.to_string())?.len() > MAX_INPUT_BYTES {
+    if file.metadata().map_err(|e| e.to_string())?.len() > limit {
         return Err("Input exceeds the SCRIBE receive limit.".into());
     }
-    read_limited(file, MAX_INPUT_BYTES).map(base64_encode).map(Some).map_err(|e| e.to_string())
+    read_limited(file, limit).map(base64_encode).map(Some).map_err(|e| e.to_string())
 }
 
 fn read_limited(mut reader: impl Read, max: u64) -> io::Result<Vec<u8>> {

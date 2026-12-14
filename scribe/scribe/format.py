@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 import struct
 import threading
 
-from . import hdr02, v02_ops, v02_tables
+from . import hdr02, textures, v02_ops, v02_tables
 
 FILE_MAGIC = b"\x89SCRB\r\n\x1a"   # file form only (PNG-style): 89 53 43 52 42 0D 0A 1A. Never sent on the air.
 CORE_VERSION = 1
@@ -373,6 +373,11 @@ def register_ops(entries):
         CODEC[name] = (enc, dec)
         OP_CAPS[name] = cap
 
+# Native grammar-2 ops have no entry in the frozen alpha cross-reference.
+V02_NATIVE = {0x26: "TEXTURE"}
+BY_NAME["TEXTURE"] = (0x26, ["!"])
+CODEC["TEXTURE"] = (textures.encode, textures.decode)
+
 PROPS = {"tx": 0, "ty": 1, "rot": 2, "scale": 3, "opacity": 4, "visible": 5,
          "rx": 6, "ry": 7, "rz": 8}           # rx/ry/rz rotate 3D content inside the object (1/1024 turn)
 # Stream-header capability flags. (bit, must_understand). A decoder that lacks a
@@ -686,6 +691,8 @@ def encode_ops(ops, w: W, pen: Pen = None):
         _encode_list02(ops, w, pen)
     else:
         for name, *args in ops:
+            if name in V02_NATIVE.values():
+                raise ValueError(f"{name} requires grammar 2")
             w.u8(BY_NAME[name][0])
             _encode_fields(name, args, w, pen)
     return w
@@ -701,7 +708,8 @@ def _encode_list02(ops, w, pen):
         name, *args = ops[pos]
         code, size = v02_ops.fusion(ops, pos) if w.fusion else (None, 1)
         if code is None:
-            code = v02_tables.V02_OF_ALPHA[BY_NAME[name][0]]
+            op_code = BY_NAME[name][0]
+            code = op_code if name in V02_NATIVE.values() else v02_tables.V02_OF_ALPHA[op_code]
         if name == "USE":
             dest = next(pages, 0)
             if dest != page:
@@ -849,7 +857,10 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
         alpha_code = v02_tables.ALPHA_OF_V02.get(code) if v02 else code
         if v02 and code == v02_ops.USEG:
             alpha_code = BY_NAME["USE"][0]
-        if alpha_code not in BY_CODE:
+        entry = BY_CODE.get(alpha_code)
+        if v02 and code in V02_NATIVE:
+            entry = (V02_NATIVE[code], ["!"])
+        if entry is None:
             # Unknown skippable ops carry a length prefix in both grammars.
             skippable = (v02_tables.SKIPPABLE_LO <= code <= v02_tables.SKIPPABLE_HI
                          if v02 else version > CORE_VERSION)
@@ -873,7 +884,7 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
                     break
             error = ScribeReject if v02 else ValueError
             raise error(f"unknown opcode 0x{code:02x} at {r.p-1} (reserved; stream invalid)")
-        name, fields = BY_CODE[alpha_code]
+        name, fields = entry
         if name in CODEC:
             n = r.u()
             if r.p + n > end:

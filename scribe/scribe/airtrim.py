@@ -79,7 +79,7 @@ _PAINT = {"FILL", "STROKE", "TCOLOR"}
 
 
 _BODY = {"SYMDEF": 2, "PATTERN": 4, "REPEAT": 5}
-_PALETTE = {"COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"}
+_PALETTE = {"COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN", "TEXTURE"}
 
 
 def _states(ops, inherited):
@@ -189,11 +189,20 @@ def _palette(canvas, chunks):
             pending.append(ch.ops)
         else:
             return
+    from . import textures
+    texture_slots = set()
+    texture_defs = 0
     for ops in [entries, *pending]:
         for op in _walk(ops):
             if op[0] in _PALETTE:
                 if op[1] == (1 << 64) - 1:
                     return
+                if op[0] == "TEXTURE":
+                    texture_slots.add(op[1])
+                    texture_defs += 1
+                    # Pruning definitions could admit a texture that was flat.
+                    if len(texture_slots) > textures.SLOT_LIMIT or texture_defs > textures.CHUNK_LIMIT:
+                        return
                 paints.setdefault(op[1] + 1, []).append(op)
             elif op[0] == "SYMDEF":
                 symbols.setdefault(op[1], []).append(op[2])
@@ -210,10 +219,22 @@ def _palette(canvas, chunks):
             for op in paints.get(paint, ()):
                 if op[0] == "PATTERN":
                     pending.append(op[4])
-                elif op[0] in ("LINGRAD", "RADGRAD", "HATCH"):
-                    refs = op[-2:] if op[0] == "HATCH" else [p for _, p in op[-1]]
-                    needed.extend(refs)
-                    pinned.update(refs)
+                    continue
+                if op[0] == "TEXTURE":
+                    opts = op[3]
+                    refs = list(opts.get("colors", ()))
+                    if not refs and op[2] not in textures.registry():
+                        refs.append(textures.shade_ref())
+                    if "base" in opts:
+                        refs.append(opts["base"][1])
+                elif op[0] == "HATCH":
+                    refs = op[-2:]
+                elif op[0] in ("LINGRAD", "RADGRAD"):
+                    refs = [p for _, p in op[-1]]
+                else:
+                    continue
+                needed.extend(refs)
+                pinned.update(refs)
         else:
             for op in pending.pop():
                 name = op[0]

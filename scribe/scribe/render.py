@@ -8,7 +8,7 @@ from itertools import chain, pairwise
 from . import format as F, hdr02
 from .format import DEFAULT_STATE, STD_PALETTE
 from .geom import PathState
-from . import hershey, notice, outline, raster, textlayout
+from . import hershey, notice, outline, raster, textlayout, textures
 from .r3d import Scene
 
 K = 0.5522847498  # circle cubic constant
@@ -187,7 +187,7 @@ OFFSCREEN_PIXEL_LIMIT = 4 * 1024 * 1024
 _STATE_OPS = frozenset({
     "MARKERS", "DASHOFF", "FILL", "STROKE", "WIDTH", "FONT", "TSIZE", "TALIGN",
     "TCOLOR", "CAPJOIN", "DASH", "SHIFT", "ALPHA", "COLOR", "COLORA", "LINGRAD",
-    "RADGRAD", "HATCH", "PATTERN", "MOVE", "CLIP", "CLIPRECT", "PUSH", "POP",
+    "RADGRAD", "HATCH", "PATTERN", "TEXTURE", "MOVE", "CLIP", "CLIPRECT", "PUSH", "POP",
     "TRANSLATE", "SCALE", "ROTATE", "MATRIX", "OBJ", "OBJ_END", "NOP", "END",
     "SYMDEF", "TIMELINE", "TRACK", "LINK", "M3_LATHE", "M3_EXTRUDE", "M3_MESH",
     "M3_WIRE", "M3_PLACE", "M3_REPEAT", "M3_CAMERA", "M3_LIGHT", "MOPT",
@@ -203,9 +203,14 @@ _timeline_ms = F._timeline_ms
 class Budget:
     """One per render, shared with the interpreters that draw pattern tiles, so a tile cannot reset it."""
     __slots__ = ("steps", "cmds", "depth", "track_points", "resonance_work", "fuel",
-                 "offscreen_pixels_left")
+                 "offscreen_pixels_left", "texture_evals_left", "texture_slots", "texture_ops",
+                 "moving_texture_slots")
 
     def __init__(self):
+        self.texture_evals_left = textures.EVAL_LIMIT
+        self.texture_slots = set()
+        self.texture_ops = set()
+        self.moving_texture_slots = set()
         self.fuel = F.ReceiveFuel()
         self.offscreen_pixels_left = OFFSCREEN_PIXEL_LIMIT
         self.steps = self.cmds = self.depth = self.track_points = self.resonance_work = 0
@@ -276,6 +281,8 @@ class Interpreter:
             return (c[0], c[1], c[2], round(c[3] * a))
         if s[0] == "c":
             return ("solid", ca(s[1]))
+        if s[0] == "texture":
+            return textures.paint(self, s, m, alpha, ref - 1)
         if s[0] == "hatch":
             _, style, sp, wd, fg, bg = s
             return ("hatch", style, sp, wd, ca(self.color_of(fg)), ca(self.color_of(bg)) if bg else None)
@@ -302,7 +309,7 @@ class Interpreter:
                 self._limit()
                 return None
             sub_be = self.be.__class__(scale=getattr(self.be, "sx", 1.0))
-            sub = Interpreter(sub_be, stdlib=False, budget=self.budget)
+            sub = Interpreter(sub_be, stdlib=False, budget=self.budget, t=self.t)
             sub.incomplete = self.incomplete
             if sub_be.begin(tw, th, transparent=True) is False:
                 sub.offscreen_limit()
@@ -506,6 +513,7 @@ class Interpreter:
                 # object: preserve its hard failure and original diagnostic.
                 self.begin(c)
                 continue
+            self.budget.texture_ops.clear()
             with self._object_boundary("chunk"):
                 if c.type == "G":
                     page = c.page
@@ -860,7 +868,7 @@ class Interpreter:
                          kind=("rect", 0, 0, c.w, c.h, 0))
 
     def _canvas_record(self, op):
-        if op[0] in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"):
+        if op[0] in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN", "TEXTURE"):
             self.palette_op(op)
         elif op[0] == "LAYER":
             self.layer_flags[op[1]] = op[2]
@@ -882,6 +890,19 @@ class Interpreter:
             self.slots[op[1]] = ("lin", *op[2:6], op[6])
         elif n == "RADGRAD":
             self.slots[op[1]] = ("rad", *op[2:5], op[5])
+        elif n == "TEXTURE":
+            budget = self.budget
+            # Replaying a definition in a symbol or repeat is still one wire op.
+            op_key = id(op)
+            if len(budget.texture_ops) < textures.CHUNK_LIMIT:
+                budget.texture_ops.add(op_key)
+            admitted = (op_key in budget.texture_ops and
+                        (op[1] in budget.texture_slots or len(budget.texture_slots) < textures.SLOT_LIMIT))
+            if admitted:
+                budget.texture_slots.add(op[1])
+            else:
+                textures.limit_notice(self)
+            self.slots[op[1]] = ("texture", op[2], op[3], admitted)
         elif n == "HATCH":
             self.slots[op[1]] = ("hatch", *op[2:])
         elif n == "PATTERN":
@@ -1170,7 +1191,7 @@ class Interpreter:
                     elif n == "ALPHA":
                         st["local_alpha"] = a[0]
                         st["alpha"] = int(a[0] * st["object_opacity"])
-                    elif n in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"):
+                    elif n in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN", "TEXTURE"):
                         self.palette_op(op)
                     elif n == "MOVE":
                         cp = a[0]
@@ -1973,6 +1994,8 @@ MAX_CANVAS_PIXELS = 100_000_000
 
 
 class CairoBackend:
+    supports_textures = True
+
     def __init__(self, scale=1.0, size=None):
         import cairo
         self.cairo = cairo
@@ -2178,6 +2201,8 @@ class CairoBackend:
         c = self.ctx
         c.save()
         self._apply_clips()
+        if paint and paint[0] == "texture":
+            c.set_source(textures.cairo_source(self, paint, c.clip_extents()))
         c.transform(cairo.Matrix(*m))
         c.select_font_face("Noto Sans CJK JP", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
         c.set_font_size(size / 0.72)
@@ -2187,7 +2212,7 @@ class CairoBackend:
         ox = x - (ext.x_advance / 2 if ha == 1 else ext.x_advance if ha == 2 else 0)
         oy = y + (size / 2 if va == 1 else size if va == 2 else 0)
         c.move_to(ox, oy)
-        if paint:
+        if paint and paint[0] != "texture":
             c.set_source(self._src(paint))
         c.show_text(s)
         c.restore()
@@ -2291,11 +2316,13 @@ class CairoBackend:
         self._path(segs)
         if fp:
             c.set_fill_rule(self.cairo.FILL_RULE_EVEN_ODD if evenodd else self.cairo.FILL_RULE_WINDING)
-            c.set_source(self._src(fp))
+            c.set_source(textures.cairo_source(self, fp, c.fill_extents())
+                         if fp[0] == "texture" else self._src(fp))
             c.fill_preserve()
         if sp:
             self._stroke_style(width, st)
-            c.set_source(self._src(sp))
+            c.set_source(textures.cairo_source(self, sp, c.stroke_extents())
+                         if sp[0] == "texture" else self._src(sp))
             c.stroke_preserve()
         c.new_path()
 

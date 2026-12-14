@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from scribe import asm, format as F, paintfx, render
-from test_textures import card
+from test_textures import card, draw
 from test_airtrim import checked_trim, rust_core
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,6 +26,26 @@ def test_paint_card(case):
     doc = F.decode(wire, policy="reject")
     assert asm.assemble(asm.disassemble(wire)) == F.encode(doc) == wire
     assert hashlib.sha256(pixels(doc)).hexdigest() == case["rgba_sha256"]
+
+
+@pytest.mark.parametrize("geometry,samples", [
+    (("LINGRAD", 18, 32, 32, 96, 32), [(32, 32), (64, 32), (96, 32)]),
+    (("RADGRAD", 18, 32, 32, 64), [(32, 32), (64, 32), (96, 32)]),
+    (("CONIC", 18, 64, 32, 0), [(116, 35), (12, 32), (116, 28)]),
+], ids=["linear", "radial", "conic"])
+def test_gradient_colora_transparent_blue_end(geometry, samples):
+    # Pad both ends so pixel centres can hit the exact stop colours, including at the conic seam.
+    gradient = (*geometry, [(8, 17), (247, 18)])
+    doc = card([("COLOR", 16, 0, 0, 255), ("COLORA", 17, 0, 0, 255, 0), gradient],
+               [("STROKE", 0), ("FILL", 19), ("RECT", (0, 0), 128, 64)], 128, 64)
+    # Half-transparent pure blue composites to navy on black and light blue on white.
+    for bg, middle, end in [(1, (0, 0, 128), (0, 0, 0)), (2, (128, 128, 255), (255, 255, 255))]:
+        doc.canvas["bg"] = bg
+        image = draw(doc)
+        first, half, last = [image[y, x] for x, y in samples]
+        np.testing.assert_array_equal(first, (0, 0, 255))
+        np.testing.assert_allclose(half, middle, atol=3)
+        np.testing.assert_array_equal(last, end)
 
 
 def test_normative_atan():

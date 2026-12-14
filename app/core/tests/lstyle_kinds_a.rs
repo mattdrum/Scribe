@@ -168,3 +168,22 @@ fn tones_realize_pattern_slots_not_used_as_fill() {
     }
     assert!(used > 0, "tone pattern not referenced: {svg}");
 }
+
+#[test]
+fn textpath_glyphs_ignore_the_selected_line_style() {
+    let make = |style: bool| {
+        let mut ops = vec![serde_json::json!(["TSIZE", 8]), serde_json::json!(["STROKE", 16]),
+            serde_json::json!(["P_MOVE", [4, 20]]), serde_json::json!(["P_LINE", [60, 20]])];
+        if style { ops.insert(2, serde_json::json!(["LSTYLE", 9])); }
+        ops.push(serde_json::json!(["TEXTPATH", 0, 0, "abc"]));
+        ops.push(serde_json::json!(["P_END", 0]));
+        let doc = serde_json::json!({"form":"stream","grammar":2,"nocrc":true,
+            "canvas":{"w":64,"h":32,"bg":2,"ops":[]},
+            "chunks":[{"type":"D","pass":0,"ops":ops}]});
+        render_doc(&scribe_core::encode_doc(&doc).unwrap(), 0.0, 0).svg
+    };
+    let (styled, plain) = (make(true), make(false));
+    let glyphs = |svg: &str| svg.to_string();
+    assert!(plain.contains("<path"), "no glyphs: {plain}");
+    assert_eq!(glyphs(&styled), glyphs(&plain));
+}

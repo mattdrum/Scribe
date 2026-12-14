@@ -1,5 +1,3 @@
-import {fetchBytes} from "./receive-input.mjs";
-
 // Prerecorded UI fixtures for the offline session demo. These are display records,
 // never transmitted frames, modem measurements, or a station connection protocol.
 const recording = [
@@ -27,7 +25,7 @@ export function replaySession() {
     notify(received);
   }
   function stop() {
-    clearTimeout(timer);
+    clearInterval(timer);
     state.active = false;
     state.generation++;
     notify();
@@ -45,18 +43,10 @@ export function replaySession() {
       state.active = true;
       let index = 0;
       append(recording[index++]);
-      const generation = state.generation;
-      async function next() {
-        let entry = recording[index++];
-        if (entry.type === "card") {
-          try { entry = {...entry, bytes: await fetchBytes(entry.file)}; }
-          catch { /* Keep the receipt available for a later open. */ }
-          if (generation !== state.generation) return;
-        }
-        append(entry);
-        if (index < recording.length) timer = setTimeout(next, 450);
-      }
-      timer = setTimeout(next, 450);
+      timer = setInterval(() => {
+        append(recording[index++]);
+        if (index === recording.length) clearInterval(timer);
+      }, 450);
     },
     simulate(entry, generation) {
       if (!state.active || generation !== state.generation) throw Error("The replay session has ended. Review again in an active replay.");

@@ -141,14 +141,20 @@ export function createMonitor(session, {review, viewOf, readText, decode, onRece
   };
   session.subscribe((state, entry) => {
     if (entry?.type === "card" && !entry.outgoing) {
-      let msg;
-      if (entry.bytes) {
-        try { msg = decode(entry.bytes)?.msg; } catch { /* Preview may still be available. */ }
-      }
-      entry.toMe = addressedToStation(msg, entry.station);
-      const title = msg?.subject || entry.title;
-      if (entry.toMe) status.textContent = title + " · To you";
-      onReceipt?.(title, entry.toMe, entry.bytes);
+      const mark = bytes => {
+        let msg;
+        if (bytes) {
+          try { msg = decode(bytes)?.msg; } catch { /* Preview may still be available. */ }
+        }
+        entry.toMe = addressedToStation(msg, entry.station);
+        const title = msg?.subject || entry.title;
+        if (entry.toMe) status.textContent = title + " · To you";
+        onReceipt?.(title, entry.toMe, bytes);
+      };
+      // Read the header for the mark without holding the card: opening the receipt fetches the file again.
+      if (entry.bytes) mark(entry.bytes);
+      else if (entry.file) fetchBytes(entry.file).then(mark, () => mark(null));
+      else mark(null);
     }
     render();
   });

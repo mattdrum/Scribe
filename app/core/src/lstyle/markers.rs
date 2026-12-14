@@ -10,7 +10,7 @@ pub(crate) struct End {
     kind: u64,
     size: f64,
     offset: f64,
-    inset: f64,
+    pub(crate) inset: f64,
 }
 pub(crate) type Ends = [Option<End>; 2];
 

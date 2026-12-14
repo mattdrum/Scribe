@@ -8,6 +8,7 @@ use crate::casts::{f64_i64, f64_usize};
 mod carriers;
 mod colour;
 pub use colour::Material;
+pub(crate) use colour::mono_paint;
 use colour::{ramp, Swatch};
 mod noise;
 mod roads;

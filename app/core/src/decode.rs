@@ -1273,6 +1273,7 @@ const LIB_HASH2: &[(u64, &str, u64, &str)] = &[
 ];
 
 fn lib_info(id: u64) -> Option<(&'static str, u64, &'static str)> {
+    if id == 17 { return Some(("line-art", 1, crate::lstyle::recipe::HASH.get(..4)?)); }
     LIB_HASH2.iter().find(|e| e.0 == id).map(|e| (e.1, e.2, e.3))
 }
 

@@ -27,28 +27,40 @@ fn points_hash(svg: &str) -> String {
 }
 
 pub fn check(cases: &[&Value]) {
+    check_with(cases, |_, bytes, seconds| {
+        let view = render_doc(bytes, seconds, 0);
+        assert!(view.notices.is_empty(), "{:?}", view.notices);
+        view.svg
+    })
+}
+pub fn check_with(cases: &[&Value], render: impl Fn(&Value, &[u8], f64) -> String) {
     let mut svgs = vec![];
     let mut points = vec![];
     for &case in cases {
-        let bytes = case["card_hex"]
-            .as_str()
-            .unwrap()
-            .as_bytes()
-            .chunks_exact(2)
-            .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
-            .collect::<Vec<_>>();
-        let view = render_doc(&bytes, case["seconds"].as_f64().unwrap_or(0.), 0);
-        assert!(
-            view.notices.is_empty(),
-            "{}: {:?}",
-            case["name"],
-            view.notices
-        );
-        if points_hash(&view.svg) != case["points_sha256"] {
+        let bytes = bytes(case);
+        let svg = render(case, &bytes, case["seconds"].as_f64().unwrap_or(0.));
+        if points_hash(&svg) != case["points_sha256"] {
             points.push(&case["name"]);
         }
-        svgs.push(view.svg);
+        svgs.push(svg);
     }
+    let pixels = pixel_mismatches(cases, svgs);
+    assert!(
+        points.is_empty() && pixels.is_empty(),
+        "point mismatches {points:?}\nRGBA mismatches {pixels:?}"
+    );
+}
+
+pub fn bytes(case: &Value) -> Vec<u8> {
+    case["card_hex"]
+        .as_str()
+        .unwrap()
+        .as_bytes()
+        .chunks_exact(2)
+        .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
+        .collect::<Vec<_>>()
+}
+pub fn pixel_mismatches<'a>(cases: &[&'a Value], svgs: Vec<String>) -> Vec<&'a Value> {
     let python = std::env::var("SCRIBE_PYTHON").unwrap_or_else(|_| "python3".into());
     let mut child = Command::new(python)
         .arg(concat!(
@@ -69,14 +81,28 @@ pub fn check(cases: &[&Value]) {
     assert!(out.status.success());
     let hashes = String::from_utf8(out.stdout).unwrap();
     assert_eq!(hashes.lines().count(), cases.len());
-    let pixels = cases
+    cases
         .iter()
         .zip(hashes.lines())
         .filter(|(c, h)| c["rgba_sha256"] != *h)
         .map(|(c, _)| &c["name"])
-        .collect::<Vec<_>>();
-    assert!(
-        points.is_empty() && pixels.is_empty(),
-        "point mismatches {points:?}\nRGBA mismatches {pixels:?}"
-    );
+        .collect::<Vec<_>>()
+}
+
+// Notices have their own assertions. Omit only paths marked by the receiver's banner.
+pub fn artwork(svg: &str) -> String {
+    let mut out = String::new();
+    let mut rest = svg;
+    while let Some((before, path)) = rest.split_once("<path ") {
+        out.push_str(before);
+        let (attrs, tail) = path.split_once("/>").unwrap();
+        if !attrs.contains("class=\"scribe-notice\"") {
+            out.push_str("<path ");
+            out.push_str(attrs);
+            out.push_str("/>");
+        }
+        rest = tail;
+    }
+    out.push_str(rest);
+    out
 }

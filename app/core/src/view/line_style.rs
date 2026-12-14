@@ -113,8 +113,15 @@ impl Interp {
             .unwrap_or(self.st.capjoin);
         let (cap, join) = linegeom::capjoin(packed);
         let packed = cap | (join << 2);
+        let recipe_mode = crate::lstyle::recipe::catalogue(kind);
+        // Recipes resolve their paints from their own material bindings.
+        let decoration = if recipe_mode.is_some() {
+            &Value::Null
+        } else {
+            fields
+        };
         // A tone may name a PATTERN slot that no fill has realized yet.
-        for refer in fields["tones"].as_array().into_iter().flatten().map(nu) {
+        for refer in decoration["tones"].as_array().into_iter().flatten().map(nu) {
             if let Some(slot) = refer
                 .checked_sub(1)
                 .filter(|s| matches!(self.slots.get(s), Some(Slot::Pat { .. })))
@@ -122,7 +129,7 @@ impl Interp {
                 self.realize_pattern(slot);
             }
         }
-        let tones: Vec<_> = fields["tones"]
+        let tones: Vec<_> = decoration["tones"]
             .as_array()
             .into_iter()
             .flatten()
@@ -137,8 +144,8 @@ impl Interp {
                 f64_u8((f64::from(a) * self.st.alpha / 255.).round_ties_even()),
             ]
         };
-        let profile = kinds_a::pairs(fields, "profile");
-        let stops: Vec<_> = fields["pathgrad"]
+        let profile = kinds_a::pairs(decoration, "profile");
+        let stops: Vec<_> = decoration["pathgrad"]
             .as_array()
             .into_iter()
             .flatten()
@@ -150,13 +157,22 @@ impl Interp {
             || !tones.is_empty();
         let mut glow_color = rgba(self.st.stroke);
         glow_color[3] = f64_u8((self.st.alpha * 80. / 255.).floor());
-        let gl = &fields["glow"];
+        let gl = &decoration["glow"];
         if let Some(p) = gl[1].as_u64() {
             glow_color = rgba(p);
         }
         let glow = linegeom::glow(0., nbyte(&gl[0]), glow_color, Some(glow_color))?;
         let mut layers: Vec<Vec<Cmd>> = glow.iter().map(|_| Vec::new()).collect();
         let mut main = Vec::new();
+        let recipe = if let Some(mode) = recipe_mode {
+            let library = match &self.recipe_library {
+                Some(lib) => lib.as_ref(),
+                None => crate::lstyle::recipe::Library::bundled(),
+            };
+            Some(library.select(kind, mode)?)
+        } else {
+            None
+        };
         let mut state = self.line_state.clone();
         if let Some(selection) = selection.filter(|selection| {
             opts.seconds != 0.
@@ -171,7 +187,11 @@ impl Interp {
             Rc::make_mut(&mut state.moving).push(selection.clone());
         }
         let group = Rc::new(());
-        let minimum_width = if kinds_b::size_width(kind) { 0. } else { 0.5 };
+        let minimum_width = if recipe.is_some() || kinds_b::size_width(kind) {
+            0.
+        } else {
+            0.5
+        };
         let cmd = |segs, fill, stroke, width: f64, evenodd| Cmd {
             styled: Some(Rc::clone(&group)),
             miter_limit: Some(3),
@@ -198,6 +218,41 @@ impl Interp {
             let marked = ends.iter().any(Option::is_some) && !spine.closed();
             let wave = kinds_a::is_wave(kind);
             let drafting = matches!(kind, 61 | 62 | 64);
+            if let Some(recipe) = &recipe {
+                let insets = if marked {
+                    glyphs.extend(markers::paths(&spine, &[], ends, opts.width, opts.zoom)?);
+                    ends.map(|end| end.map_or(0., |e| e.inset))
+                } else {
+                    [0.; 2]
+                };
+                if legacy && !spine.closed() {
+                    legacy_frames.extend(markers::spine_frames(&spine));
+                }
+                let line = match stroke {
+                    Paint::Solid(r, g, b, a) => [*r, *g, *b, *a],
+                    _ => {
+                        let (r, g, b, _) = self.color_of(self.st.stroke);
+                        [r, g, b, f64_u8(self.st.alpha)]
+                    }
+                };
+                let paths = recipe.expand(
+                    spine,
+                    fields,
+                    opts,
+                    m,
+                    line,
+                    self.st.stroke_authored || self.st.stroke != 1,
+                    &self.line_palette,
+                    &mut state.budget,
+                    insets,
+                )?;
+                for p in paths {
+                    let mut c = cmd(p.segs, p.fill, p.stroke, p.width, false);
+                    c.capjoin = p.cap;
+                    main.push(c);
+                }
+                continue;
+            }
             if marked && !wave {
                 glyphs.extend(markers::paths(&spine, &[], ends, opts.width, opts.zoom)?);
                 if !drafting {
@@ -234,7 +289,8 @@ impl Interp {
                     markers::trim_drafting(&spine, pieces, ends, opts.zoom)?
                 }
             } else if marked {
-                let pieces = kinds_a::geometry(kind, spine.clone(), fields, opts, &mut state.budget)?;
+                let pieces =
+                    kinds_a::geometry(kind, spine.clone(), fields, opts, &mut state.budget)?;
                 markers::trim_pieces(&spine, pieces, ends)
             } else {
                 kinds_a::geometry(kind, spine, fields, opts, &mut state.budget)?

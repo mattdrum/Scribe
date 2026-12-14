@@ -112,7 +112,7 @@ fn luminance([r, g, b, _]: [u8; 4]) -> f64 {
     0.2126 * f64::from(r) + 0.7152 * f64::from(g) + 0.0722 * f64::from(b)
 }
 
-fn mono_paint(source: [u8; 4], line: [u8; 4]) -> [u8; 4] {
+pub(crate) fn mono_paint(source: [u8; 4], line: [u8; 4]) -> [u8; 4] {
     let [_, _, _, a] = source;
     at_luminance(line, luminance(source), luminance(line), a)
 }

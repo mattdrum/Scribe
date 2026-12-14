@@ -5355,7 +5355,7 @@ async function enterDesigner(proposed) {
     } catch { return false; }
     cardForm.close();
     restoreEntry();
-    state.unsaved ||= session.changed;
+    state.unsaved ||= scrub && session.changed;
     refresh();
   }
   setEditMode(true);

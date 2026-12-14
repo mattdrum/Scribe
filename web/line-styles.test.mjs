@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import vectors from "../spec/vectors/lstyle_wire.json" with { type: "json" };
 import { controlsOf, defaultMarkerSize, defaultsOf, groups, kindsOf, lineStylePlan, previewDoc, pushRecentLine,
-  recentLines, sliderToWire, specFromOps, wireToSlider, writeObjectLineStyle } from "./line-styles.mjs";
+  recentLines, keepRowsUsedElsewhere, sliderToWire, specFromOps, wireToSlider, writeObjectLineStyle } from "./line-styles.mjs";
 
 const docWith = ops => ({ canvas: { ops } });
 const vector = name => vectors.wire.find(v => v.name === name);
@@ -124,4 +124,19 @@ test("wasm round-trips preview styles at their vector byte costs", { skip: !exis
     assert.deepEqual(decoded.chunks[0].ops, doc.chunks[0].ops);
     assert.deepEqual(encode(decoded), bytes);
   }
+});
+
+test("style rows selected inside a PATTERN tile are kept", () => {
+  const own = ["LSTYLE", 16321];
+  const tile = ["PATTERN", 53, 8, 8, [["LSTYLE", 16321], ["LINE", [4, 4]]]];
+  assert.deepEqual([...keepRowsUsedElsewhere([tile], new Set([own]), new Set([2]))], []);
+  assert.deepEqual([...keepRowsUsedElsewhere([["LSTYLE", 16322]], new Set([own]), new Set([2]))], [2]);
+});
+
+test("a full card can reuse the selected object's replaceable row", () => {
+  const header = Array.from({ length: 63 }, (_, i) => ["SSTYLE", i + 1, { kind: 9, params: { PS: i + 1 } }]);
+  const spec = { kind: 9, params: { PS: 5, PP: 40 } };
+  assert.throws(() => lineStylePlan(docWith(header), spec), { message: "No free line-style row left in this card." });
+  const retained = header.filter(op => op[0] !== "SSTYLE" || op[1] !== 5);
+  assert.deepEqual(lineStylePlan(docWith(retained), spec), { ops: [["SSTYLE", 5, { kind: 9, params: { PS: 5, PP: 40 } }]], sel: 16324 });
 });

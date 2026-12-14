@@ -139,3 +139,11 @@ export function previewDoc(spec, w = 64, h = 40) {
   drawing.push(["RECT", [0, 0], w, h]);
   return doc;
 }
+
+// The PFX a transform edit writes: the edited transform, or a scoped reset (flags 0) when the edit
+// returns to identity but an earlier PFX gives this object a transform.
+export function editedTransformPfx(paint, pfx, key, value, inherited) {
+  const transform = transformFromPfx(pfx);
+  if (key === "scalePct") delete transform.scaleYPct;
+  return pfxFor(paint - 1, { ...transform, [key]: value }) ?? (inherited ? ["PFX", paint - 1, 0] : null);
+}

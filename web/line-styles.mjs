@@ -145,3 +145,15 @@ export function previewDoc(spec, w = 96, h = 24) {
   drawing.push(["MOVE", [pad, y]], ["LINE", [w - pad, y]]);
   return doc;
 }
+
+// Drop from rows every custom row that an LSTYLE outside replaced selects, looking inside
+// SYMDEF, REPEAT and PATTERN bodies too, so a row a pattern tile uses is never reused or removed.
+export function keepRowsUsedElsewhere(ops, replaced, rows) {
+  for (const op of ops || []) {
+    if (op[0] === "LSTYLE" && !replaced.has(op)) rows.delete(lineStyleRow(op[1]));
+    if (op[0] === "SYMDEF") keepRowsUsedElsewhere(op[2], replaced, rows);
+    if (op[0] === "REPEAT") keepRowsUsedElsewhere(op[5], replaced, rows);
+    if (op[0] === "PATTERN") keepRowsUsedElsewhere(op[4], replaced, rows);
+  }
+  return rows;
+}

@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { wrapStyledPrimitive } from "./model.js";
 import vectors from "../spec/vectors/paints.json" with { type: "json" };
 import { definedSlots, gradientAngle, gradientGeometry, nextFreeSlot, planPaints, resolvePaint } from "./document-colors.js";
-import { pickerColour, pickerSpec, transformFromPfx, writeGroupFill, pfxFor, previewDoc, pushRecentTexture, recentTextures, textureGroups, texturePlan } from "./texture-fills.mjs";
+import { pickerColour, pickerSpec, transformFromPfx, writeGroupFill, editedTransformPfx, pfxFor, previewDoc, pushRecentTexture, recentTextures, textureGroups, texturePlan } from "./texture-fills.mjs";
 
 const oak = { kind: "texture", preset: 1 };
 const docWith = ops => ({ canvas: { w: 64, h: 40, ops } });
@@ -183,4 +183,14 @@ test("selected hatch and gradient colours render in a preview and survive recall
     assert.deepEqual(previewDoc(spec).canvas.ops[0], ["COLORA", 48, 20, 30, 40, 128]);
     assert.equal(pickerColour(slots, paint.slot + 1, 2), 2);
   }
+});
+
+test("resetting sliders to identity clears a transform inherited from an earlier PFX", () => {
+  const inherited = ["PFX", 48, 20, 384];
+  assert.deepEqual(editedTransformPfx(49, inherited, "scalePct", 100, inherited), ["PFX", 48, 0]);
+  assert.equal(editedTransformPfx(49, null, "scalePct", 100, undefined), null);
+  assert.deepEqual(editedTransformPfx(49, inherited, "scalePct", 125, inherited), ["PFX", 48, 20, 320]);
+  const ops = [["PUSH"], ["FILL", 49], ["RECT", [0, 0], 8, 8], ["POP"]];
+  writeGroupFill(ops, 0, ops.length, { FILL: 49, STROKE: 1 }, 49, ["PFX", 48, 0], true);
+  assert.deepEqual(ops, [["PUSH"], ["PFX", 48, 0], ["FILL", 49], ["RECT", [0, 0], 8, 8], ["POP"]]);
 });

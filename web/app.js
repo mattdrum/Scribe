@@ -1,7 +1,7 @@
 import {animationPane, hiddenObject, highlightObject} from "./animation-pane.mjs";
 import {arrowPath, circlePath} from "./shape-tools.mjs";
-import { lineStylePlan, lineStyleRow, lineStyleStart, specFromOps, writeObjectLineStyle } from "./line-styles.mjs";
-import { texturePlan, pfxFor, transformFromPfx, pickerSpec, pickerColour, writeGroupFill } from "./texture-fills.mjs";
+import { lineStylePlan, lineStyleRow, lineStyleStart, keepRowsUsedElsewhere, specFromOps, writeObjectLineStyle } from "./line-styles.mjs";
+import { texturePlan, pfxFor, transformFromPfx, pickerSpec, pickerColour, writeGroupFill, editedTransformPfx } from "./texture-fills.mjs";
 import { mountGradientPicker, mountLinePicker, mountTexturePicker, textureImage } from "./style-pickers.mjs";
 import { installSnap } from "./editor-snap.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
@@ -3068,16 +3068,9 @@ function replaceableLineRows() {
   }
   const rows = new Set([...replaced].map(op => lineStyleRow(op[1])));
   if (rows.size) {
-    function retain(ops) {
-      for (const op of ops || []) {
-        if (op[0] === "LSTYLE" && !replaced.has(op)) rows.delete(lineStyleRow(op[1]));
-        if (op[0] === "SYMDEF") retain(op[2]);
-        if (op[0] === "REPEAT") retain(op[5]);
-      }
-    }
-    retain(state.doc.canvas?.ops);
-    for (const chunk of state.doc.chunks) retain(chunk.ops);
-    for (const slice of state.clipboard?.slices || []) retain(slice);
+    keepRowsUsedElsewhere(state.doc.canvas?.ops, replaced, rows);
+    for (const chunk of state.doc.chunks) keepRowsUsedElsewhere(chunk.ops, replaced, rows);
+    for (const slice of state.clipboard?.slices || []) keepRowsUsedElsewhere(slice, replaced, rows);
   }
   return rows;
 }
@@ -3088,19 +3081,22 @@ function commitLineStyle(spec) {
   const rows = replaceableLineRows();
   let plan, retained, explicitSolid = false;
   try {
-    plan = planCardLineStyle(spec);
+    // Plan against the header without rows that this edit can replace, so a full card can reuse them.
+    retained = rows.size ? header.ops.filter(op => op[0] !== "SSTYLE" || !rows.has(op[1])) : undefined;
+    const planFor = (explicit = false) => rows.size ? lineStylePlan({ canvas: { ops: retained } }, spec, explicit) : planCardLineStyle(spec, explicit);
+    plan = planFor();
+    if (plan.ops.length && !header) throw Error("This card has no header for a line style.");
     // The encoder omits LSTYLE 0. Only an inherited selector needs an explicit solid row.
     if (plan.sel == null) {
       explicitSolid = state.selected.some(id => {
         const hit = resolve(state.doc, id);
         return hit?.op && styleBefore(hit.list, lineStyleStart(hit.list, hit.index)).LSTYLE != null;
       });
-      if (explicitSolid) plan = planCardLineStyle(spec, true);
+      if (explicitSolid) plan = planFor(true);
     }
     if (!plan.ops.length) rows.delete(lineStyleRow(plan.sel));
     if (rows.size) {
       retained = header.ops.filter(op => op[0] !== "SSTYLE" || !rows.has(op[1]));
-      if (plan.ops.length) plan = lineStylePlan({ canvas: { ops: retained } }, spec, explicitSolid);
     }
   } catch (error) { setStatus(error.message); return false; }
   state.lineStyle = plan.sel == null ? null : spec;
@@ -5198,7 +5194,8 @@ function applyPaint(ids, key, value, already = false, refreshView = true, transf
         const style = styleBefore(hit.list, b - 1);
         const paint = transformEdit ? style.FILL : value;
         if (transformEdit && !pickerSpec(slots, paint)) continue;
-        const pfx = transformEdit ? editedPfx(paint, style.pfx.get(paint - 1), transformEdit.key, transformEdit.value) : state.fillPfx;
+        const pfx = transformEdit ? editedTransformPfx(paint, style.pfx.get(paint - 1), transformEdit.key, transformEdit.value,
+          styleBefore(hit.list, a).pfx.get(paint - 1)) : state.fillPfx;
         if (hit.op[0] === "PUSH") {
           writeGroupFill(hit.list, a, b, style, paint, pfx, !!transformEdit);
         } else if (pfx) {

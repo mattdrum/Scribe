@@ -1,6 +1,6 @@
 import { blankTemplateSlots, cleanAirContent, fillDesign, foreignCard, scrubDesign } from "./card-privacy.mjs";
 import { libraryMeta, splitMetadata } from "./card-metadata.mjs";
-import { formRevision, revisionNotice } from "./form-record.mjs";
+import { dropCustomRecords, formRevision, revisionNotice } from "./form-record.mjs";
 // Shared wire-document transaction used by Pages and the packaged browser, desktop and Android shells.
 import { clone, resolve, span, sourceOf, linkSource } from "./editor-model.mjs";
 import { checkInputSize } from "./receive-input.mjs";
@@ -195,6 +195,7 @@ function rewrite(codec, entry, draft, airFrames) {
   const destinations = new Map(mapping.map((source, dest) => [source, dest]));
   for (const [i, original] of doc.chunks.entries()) {
     const revision = formRevision(original);
+    if (revision === 3 && !destinations.has(i)) continue;
     if (revision > 1 && !same(original, draft.chunks[destinations.get(i)]))
       throw Error(revisionNotice(revision));
   }
@@ -304,9 +305,11 @@ export class DocumentSession {
   // Local design saves keep library metadata in the companion.
   designBytes({ blankStation = false } = {}) {
     const entry = this.#entry;
-    if (blankStation && !this.signed && entry.design.chunks.some(c => c.type === "x" && c.ext_id === 67)) {
+    if (blankStation && !this.signed && entry.design.chunks.some(c =>
+      c.type === "x" && (c.ext_id === 67 || formRevision(c) === 3))) {
       const draft = this.model;
       blankTemplateSlots(draft, this.#codec);
+      dropCustomRecords(draft);
       if (!this.matches(draft)) return rewrite(this.#codec, entry, draft);
     }
     if (entry.design === entry.doc || this.#originalSigned) return this.encode();
@@ -468,6 +471,13 @@ export class DocumentSession {
           c.ops = c.ops.filter((op) => op[0] !== "SIG" && op[0] !== "HASH");
     }
     prepare?.(draft);
+    // Structured reviews create a fresh drawing and record together. The drawing editor
+    // cannot map arbitrary changes back to answers, so detach the record in the same undo step.
+    if (draft.chunks.some(c => formRevision(c) === 3) &&
+        (!same(old.design.chunks, draft.chunks) || !same(old.design.canvas, draft.canvas) ||
+         !same(old.design.libs, draft.libs) || old.design.libset !== draft.libset)) {
+      dropCustomRecords(draft);
+    }
     const restored = !scrub && !this.#scrubbed && same(content(draft), content(this.#originalDesign)) && same(meta, this.#originalMeta);
     const bytes = restored ? this.#original : rewrite(this.#codec, old, draft);
     const doc = restored ? this.#originalDesign : decode(this.#codec, bytes);

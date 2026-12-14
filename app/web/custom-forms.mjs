@@ -332,11 +332,12 @@ function updateDefaults(forget) {
 $("remember-answers").onclick = action(() => updateDefaults(false));
 $("forget-answers").onclick = action(() => updateDefaults(true));
 bindStation(() => status("Station details saved. They apply to new forms."));
-function showFill(doc, metadata = null, savedId = null, reviewToken = undefined) {
+function showFill(doc, metadata = null, savedId = null, reviewToken = undefined, includeRecord = true) {
   closePreview(false);
   schema = doc.schema;
   activeResponseId = savedId;
   activeReviewToken = reviewToken;
+  $("include-form-data").checked = includeRecord;
   responseVersion = doc.schemaHash;
   draftMetadata = metadata;
   scene("fill");
@@ -526,8 +527,8 @@ function indexSavedResponses(saved) {
   return rows;
 }
 async function resumeReview(token) {
-  const {doc, savedId} = await stagedResponse(token);
-  showFill(doc, null, savedId, token);
+  const {doc, savedId, includeRecord} = await stagedResponse(token);
+  showFill(doc, null, savedId, token, includeRecord);
   history.replaceState(null, "", "?resume=" + encodeURIComponent(token));
   status("Reviewed answers restored.");
 }
@@ -652,7 +653,7 @@ document.querySelector(".masthead").addEventListener("click", event => {
 $("open-saved").onclick = action(() => { if (leave()) return showSaved(); });
 $("review-filled").onclick = $("prepare-bulletin").onclick = action(async () => {
   const doc = await makeForm(schema, currentAnswers());
-  const token = stageResponse(doc, activeResponseId, activeReviewToken);
+  const token = stageResponse(doc, activeResponseId, activeReviewToken, $("include-form-data").checked);
   activeReviewToken = token;
   history.replaceState(null, "", "?resume=" + encodeURIComponent(token));
   dirty = false;

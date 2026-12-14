@@ -102,6 +102,18 @@ export function fromHex(data) {
 export const hex = (bytes) =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 
+export const FORM_CAP = 262144;
+export function formChunk(bytes) {
+  return { type: "x", ext_id: 68, ops: [], cmode: 0, data: { $hex: hex(bytes) } };
+}
+
+export function dropCustomRecords(doc) {
+  if (!doc.chunks.some(c => formRevision(c) === 3)) return;
+  doc.chunks = doc.chunks.filter(c => formRevision(c) !== 3);
+  if (!doc.chunks.some(c => c.type === "x" && c.ext_id === 68))
+    doc.caps = Number(BigInt(doc.caps) & ~BigInt(FORM_CAP));
+}
+
 // Only this adapter interprets record revisions. WP2 can supply a new reader
 // and writer here after activation. Unknown revisions stay opaque on all hosts.
 export function formRevision(chunk) {
@@ -158,13 +170,7 @@ export function formRecordCodec(inspect) {
       for (const [id, v] of answers)
         if (present(v) && !same(fields.get(id), v))
           throw Error("The receiver could not reopen a field.");
-      return {
-        type: "x",
-        ext_id: 68,
-        ops: [],
-        cmode: 0,
-        data: { $hex: hex(wire) },
-      };
+      return formChunk(wire);
     },
   };
 }

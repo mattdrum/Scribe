@@ -1,5 +1,5 @@
 import { fillDesignSlots } from "./station.mjs";
-import { formRecordCodec, formRevision, fromHex, hex } from "./form-record.mjs";
+import { dropCustomRecords, formRecordCodec, formRevision, fromHex, hex } from "./form-record.mjs";
 
 // VCARD's wire keys include the value type bit.
 const NOTE = 17, CALL = 19, GRID = 20;
@@ -80,6 +80,7 @@ export function scrubDesign(doc, codec) {
   delete doc.msg;
   doc.caps = Number(BigInt(doc.caps) & ~(1024n | 16384n)); // SIG/HASH and REF
   blankTemplateSlots(doc, codec);
+  dropCustomRecords(doc);
   function scrubOps(ops, cardRecords) {
     return ops.filter(op => {
       if (["REF", "SIG", "HASH", "META", "VCARD"].includes(op[0])) return false;

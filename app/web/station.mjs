@@ -56,10 +56,10 @@ export function fillDesignSlots(slots, profile, names = fields) {
   return filled;
 }
 export function designAnswers(schema, answers) {
-  const saved = { ...answers };
-  for (const {id, type} of schema.fields) {
-    if (["text", "long"].includes(type) &&
-        (Object.hasOwn(aliases, id) || ["their_call", "their_name", "their_grid"].includes(id))) delete saved[id];
+  const saved = designSlots(answers);
+  for (const {id, role} of schema.fields) {
+    // To, From, Date/time, Location and Callsign belong to the individual response.
+    if ([1, 2, 3, 6, 7].includes(role)) delete saved[id];
   }
   return saved;
 }

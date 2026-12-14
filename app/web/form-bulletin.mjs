@@ -1,14 +1,15 @@
 import { FILE_CAP, readForm } from "./custom-form-model.mjs";
+import { FORM_CAP, formChunk } from "./form-record.mjs";
 
 const HANDOFF = "scribe.reviewed-form.v1";
 const REVIEW_PREFIX = HANDOFF + ".";
 
 // Each form keeps its own review in this tab. A failed write leaves earlier reviews intact.
-export function stageResponse(doc, savedId, token = crypto.randomUUID()) {
+export function stageResponse(doc, savedId, token = crypto.randomUUID(), includeRecord = true) {
   const data = JSON.stringify(doc);
   if (new TextEncoder().encode(data).length > FILE_CAP) throw Error("Shorten some answers before preparing this response.");
   try {
-    sessionStorage.setItem(REVIEW_PREFIX + token, JSON.stringify({token, savedId, data, updated: Date.now()}));
+    sessionStorage.setItem(REVIEW_PREFIX + token, JSON.stringify({token, savedId, data, includeRecord, updated: Date.now()}));
   } catch {
     throw Error("Couldn’t keep this review in tab storage. Your answers are still here. Save in SCRIBE to keep them on this device.");
   }
@@ -41,17 +42,29 @@ export async function stagedResponse(token) {
   if (!row || row.token !== token) throw Error("This response review has expired. Reopen the form.");
   const doc = await readForm(row.data);
   if (doc.kind !== "response") throw Error("Choose a completed response.");
-  return {doc, savedId: row.savedId ?? token};
+  return {doc, savedId: row.savedId ?? token, includeRecord: row.includeRecord !== false};
+}
+
+const wireTypes = {text: 1, long: 2, boolean: 3, one: 4, many: 5, combo: 6};
+
+function shownValue(field, answer) {
+  if (answer === undefined) return undefined;
+  const label = id => field.options.find(option => option.id === id).label;
+  if (field.type === "many") return answer.map(label);
+  if (field.type === "one") return label(answer);
+  if (field.type === "combo") return answer.text ?? label(answer.choice);
+  return answer;
+}
+
+function valueLines(value) {
+  if (value === undefined) return ["Not answered"];
+  if (Array.isArray(value)) return value.length ? value : ["None selected"];
+  if (typeof value === "boolean") return [value ? "Yes" : "No"];
+  return [value];
 }
 
 export function answerLines(field, answer) {
-  if (answer === undefined) return ["Not answered"];
-  if (field.type === "boolean") return [answer ? "Yes" : "No"];
-  const label = id => field.options.find(option => option.id === id).label;
-  if (field.type === "many") return answer.length ? answer.map(label) : ["None selected"];
-  if (field.type === "one") return [label(answer)];
-  if (field.type === "combo") return [answer.text ?? label(answer.choice)];
-  return [answer];
+  return valueLines(shownValue(field, answer));
 }
 
 function wrap(text, length) {
@@ -69,7 +82,7 @@ function wrap(text, length) {
   return lines;
 }
 
-export function responseDrawing({schema, answers}) {
+export function responseDrawing({schema, answers}, encodeCustomForm) {
   const width = 500, height = 640;
   const chunks = [{type: "H", w: width, h: height, bg: 0xffffff, ops: [], cmode: 0}];
   let ops, y, page = 0;
@@ -91,11 +104,21 @@ export function responseDrawing({schema, answers}) {
   newPage();
   print(schema.title, 18);
   y += 8;
+  const fields = [];
   for (const field of schema.fields) {
     if (y > height - 68) newPage();
     print(field.label, 14);
-    for (const value of answerLines(field, answers[field.id])) print(value, 13, 10);
+    const value = shownValue(field, answers[field.id]);
+    for (const line of valueLines(value)) print(line, 13, 10);
+    // Revision 3 has no null value. Preserve an absent answer separately from false or [].
+    if (value !== undefined) fields.push({id: field.id, label: field.label,
+      role: field.role ?? 0, type: wireTypes[field.type], value});
     y += 8;
   }
-  return {form: "file", grammar: 2, version: 2, libset: 1, caps: 1 | (page > 1 ? 512 : 0), libs: [], chunks};
+  let caps = 1 | (page > 1 ? 512 : 0);
+  if (encodeCustomForm) {
+    chunks.push(formChunk(encodeCustomForm({title: schema.title, fields})));
+    caps |= FORM_CAP;
+  }
+  return {form: "file", grammar: 2, version: 2, libset: 1, caps, libs: [], chunks};
 }

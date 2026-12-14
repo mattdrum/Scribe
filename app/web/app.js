@@ -762,8 +762,10 @@ function openDeskForm(href) {
   if (desktop.openForms(href) && location.hash !== "#forms") history.pushState(null, "", "#forms");
 }
 async function reviewedCard(token) {
-  const {doc} = await stagedResponse(token);
-  return {bytes: encode(responseDrawing(doc)), name: doc.schema.title, responseToken: token, meta: formMetadata(doc.schemaHash)};
+  const {doc, includeRecord} = await stagedResponse(token);
+  const encodeForm = form => writeDocument(form, n => core.scribe_encode_custom_form(n, true));
+  const drawing = responseDrawing(doc, includeRecord ? encodeForm : null);
+  return {bytes: encode(drawing), name: doc.schema.title, responseToken: token, meta: formMetadata(doc.schemaHash)};
 }
 async function desktopFormReview(token) {
   preparedCard = await reviewedCard(token);

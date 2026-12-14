@@ -5,6 +5,7 @@ import operator
 import re
 from dataclasses import dataclass
 from functools import lru_cache
+from itertools import chain
 from math import ceil, floor, isfinite, sqrt, tau
 
 from . import linegeom as g, lstyle_colour as colour
@@ -113,6 +114,13 @@ def mix(a, b, t):
     return _hex(max(0, min(255, round(x + (y-x)*t))) for x, y in zip(_rgba(a)[:3], _rgba(b)))
 
 
+def _mod(x, y):
+    divisor = integer(y)
+    if divisor <= 0:
+        raise InvalidRecipe("expected a positive divisor")
+    return integer(x) % divisor
+
+
 def _alpha(col, a):
     return _hex((*_rgba(col)[:3], floor(max(0., min(1., number(a))) * 255 + .5)))
 
@@ -122,6 +130,7 @@ _OP = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
 _CALL = {"abs": lambda x: abs(number(x)), "min": lambda *x: min(map(number, x)),
          "max": lambda *x: max(map(number, x)), "sqrt": lambda x: sqrt(number(x)),
          "sin": lambda x: g.sin_turn(number(x)/tau), "cos": lambda x: g.cos_turn(number(x)/tau),
+         "floor": lambda x: floor(number(x)), "mod": _mod,
          "sel": lambda x, a, b: a if number(x) < 0 else b, "alpha": _alpha, "mix": mix}
 
 
@@ -170,8 +179,31 @@ RAMPS = {
     "brick": ("#4f2119", "#86402e", "#b4573f", "#cf7656", "#eba98b"),
     "mortar": ("#6e6860", "#a39d92", "#c9c3b8", "#e1ddd3", "#f4f1ea"),
     "rope": ("#5a3f1c", "#8d6a38", "#c19a5b", "#e1c488", "#f6e8c3"),
+    "dark": ('#101216', '#23262d', '#3a3e47', '#5b6070', '#9097a3'),
+    "ginger": ('#5c3414', '#8e4f1f', '#b8742e', '#d99a52', '#f1c58a'),
+    "paper": ('#9a9690', '#cfcbc2', '#f1eee6', '#fbfaf6', '#ffffff'),
+    "green": ('#1e4a22', '#2f6e36', '#3f8a45', '#69b06c', '#b5dcb3'),
+    "leaf": ('#1d5a24', '#2f8334', '#4aa447', '#7cc765', '#c4eea6'),
+    "ice": ('#3a78a6', '#78b4dc', '#b2dbf2', '#dcf0fb', '#ffffff'),
+    "mud": ('#3a2f26', '#5a4a3c', '#7a6552', '#9a8670', '#bca98f'),
+    "wood": ('#5a3a1c', '#8f6234', '#c39560', '#dfba8a', '#f3dcb8'),
+    "gold": ('#7a5a08', '#b8870d', '#e0ad1e', '#f4cf5c', '#fff3bd'),
+    "silver": ('#4d565f', '#8a949e', '#c3cad1', '#e8ecef', '#ffffff'),
+    "copper": ('#5e3212', '#99561f', '#c47a35', '#e6a869', '#fde6c4'),
+    "heart_red": ('#571212', '#921d1d', '#d02a2a', '#e07575', '#f6d4d4'),
+    "star_gold": ('#614d00', '#a28100', '#e8b800', '#f0d159', '#faf1cc'),
+    "ribbon_pink": ('#5e243c', '#9d3c64', '#e0568f', '#eb91b6', '#f9dde9'),
 }
-CYCLES = {"bulb": ("#e0302a", "#f2c200", "#2e9e44", "#2a6fd6", "#e0701c")}
+CYCLES = {
+    "coin": ("gold", "silver", "copper"),
+    "bulb": ("#e0302a", "#f2c200", "#2e9e44", "#2a6fd6", "#e0701c"),
+    "petal": ('#e0568f', '#f2c200', '#b06ad8', '#f28c28', '#e0302a'),
+    "party": ('#e0302a', '#2a6fd6', '#f2c200', '#2e9e44', '#e0568f', '#7b2fa0'),
+    "fish": ('#3d7fbf', '#f29e4c', '#4fae8a', '#d9625c'),
+    "gem": ('#d0203c', '#2a5fd6', '#1f9a5a', '#8a3fc0', '#f0b020', '#cfe6f5'),
+    "shell": ('#f2b8b0', '#f0e2c6', '#f29a52', '#d9b7e0'),
+    "autumn": ('#c8321e', '#e8821c', '#e0b422', '#9a5a22', '#b83a1e'),
+}
 ROLES = ("outline", "shade", "base", "light", "specular")
 
 
@@ -191,7 +223,7 @@ def _validate_entry(entry):
             or entry["tier"] != "recipe" or not isinstance(entry["name"], str)
             or not isinstance(entry["controls"], dict)):
         raise InvalidRecipe("invalid recipe header")
-    names = {"P", "W", "S"}
+    names = {"P", "W", "S", "GAP"}
     def expr(value):
         if not isinstance(value, str):
             number(value)
@@ -216,12 +248,30 @@ def _validate_entry(entry):
         expr(x)
         expr(y)
 
+    def rail(spec):
+        for key in ("start", "end", "w", "stroke", "alpha", "step"):
+            if key in spec:
+                expr(spec[key])
+        names.update(("t", "u", "mv"))
+        expr(spec["d"])
+        names.difference_update(("t", "u", "mv"))
+
     def layers(items, warped):
         for layer in items:
+            if "when" in layer:
+                expr(layer["when"])
+            if layer.get("shape") == "rail":
+                if warped:
+                    raise InvalidRecipe("rail requires a rigid unit")
+                rail(layer)
+                continue
             if "group" in layer:
                 group = layer["group"]
                 pair(group.get("translate", [0, 0]))
                 expr(group.get("rotate", 0))
+                pair(group.get("scale", [1, 1]))
+                if group.get("rot", "local") not in ("local", "fixed"):
+                    raise InvalidRecipe("unknown group frame")
                 layers(layer["layers"], warped)
                 continue
             shape = layer["shape"]
@@ -270,6 +320,9 @@ def _validate_entry(entry):
         expr(value)
         names.add(name)
     for cr in [*entry.get("carrier", []), *entry.get("carrier_top", [])]:
+        if cr["type"] == "stroke":
+            rail(cr)
+            continue
         keys = {"sag": "depth w ramp", "edges": "stroke w", "rope3": "pitch w ramp",
                 "band": "d0 d1 fill"}[cr["type"]]
         for key in keys.split():
@@ -288,7 +341,7 @@ def _validate_entry(entry):
         names = base.copy()
         expr(u.get("every", "S"))
         space = u.get("space", "rigid")
-        if space not in ("warp", "rigid") or u.get("rot", "tangent") != "tangent":
+        if space not in ("warp", "rigid") or u.get("rot", "tangent") not in ("tangent", "fixed"):
             raise InvalidRecipe("unknown placement")
         if space == "warp":
             integer(u["rows"])
@@ -296,10 +349,17 @@ def _validate_entry(entry):
             for key in ("d0", "d1", "gap"):
                 expr(u[key])
         names.update(("j", "k"))
+        names.update(("r1", "r2", "r3", "r4"))
         for role, cycle in entry.get("cycles", {}).items():
+            if isinstance(cycle, dict):
+                expr(cycle.get("index", "k"))
+                cycle = cycle["lib"]
             if cycle not in CYCLES:
                 raise InvalidRecipe("unknown cycle")
             names.add(role)
+        if space == "rigid":
+            for key in ("shift", "offset"):
+                expr(u.get(key, 0))
         layers(u["layers"], space == "warp")
 
 
@@ -404,17 +464,68 @@ def _paint(spec, env, cell):
     raise InvalidRecipe("invalid gradient")
 
 
-def _layers(draw, layers, env, matrix, cell=None):
+def _rail_stroke(draw, spec, env, spine, anchor, lo, hi, mv):
+    def value(key, default):
+        return number(ev(spec.get(key, default), env))
+
+    a, b = anchor + value("start", 0), anchor + value("end", spine.length)
+    if b <= a:
+        return
+    width = value("w", 1)
+    if width <= 0:
+        return
+    step = value("step", 8)
+    if step <= 0:
+        raise InvalidRecipe("rail step must be positive")
+
+    def displacement(s):
+        return number(ev(spec["d"], dict(env, t=s, u=(s-a)/(b-a), mv=mv)))
+
+    # Unwrap the clipped interval at a ring seam and retain the original phase.
+    ranges = [(lo, hi)]
+    if spine.closed:
+        first, last = floor(a/spine.length), ceil(b/spine.length)
+        g._limit("rail turns", last-first, g.MAX_UNITS)
+        ranges = ((lo+i*spine.length, hi+i*spine.length) for i in range(first, last))
+    for left, right in ranges:
+        start, end = max(a, left), min(b, right)
+        if end <= start:
+            continue
+        local_start = start-left+lo
+        local_end = min(spine.length, end-left+lo)
+        if local_end <= local_start:
+            continue
+        if spine.corners:
+            section = _section(spine, local_start, local_end)
+            rail = g.offset_curve(section, lambda s: displacement(s+start), draw.zoom)
+            segs = _poly(rail.points)
+        else:
+            segs = _chain(_fit(lambda s: spine.point(s, displacement(s)), start, end, step, draw.zoom))
+        draw.path(segs, stroke=ev(spec["stroke"], env), width=width, cap=spec.get("cap", 4),
+                  alpha=value("alpha", 1))
+
+
+def _layers(draw, layers, env, matrix, cell=None, rail=None):
     from . import render
     for layer in layers:
         def val(key, default=None):
             return number(ev(layer.get(key, default), env))
+        if not val("when", 1):
+            continue
+        if layer.get("shape") == "rail" and rail:
+            _rail_stroke(draw, layer, env, *rail)
+            continue
         if "group" in layer:
             group = layer["group"]
             x, y = (number(ev(n, env)) for n in group.get("translate", (0, 0)))
             turns = number(ev(group.get("rotate", 0), env))/360
             c, s = (g.cos_turn(turns), g.sin_turn(turns)) if turns else (1., 0.)
-            _layers(draw, layer["layers"], env, render.mul(matrix, (c, s, -s, c, x, y)), cell)
+            sx, sy = (number(ev(n, env)) for n in group.get("scale", (1, 1)))
+            origin = render.mul(matrix, (1, 0, 0, 1, x, y))
+            if group.get("rot") == "fixed":
+                origin = (*draw.matrix[:4], *origin[4:])
+            transform = (c*sx, s*sx, -s*sy, c*sy, 0, 0)
+            _layers(draw, layer["layers"], env, render.mul(origin, transform), cell, rail)
             continue
         shape = layer["shape"]
         fill = _paint(layer.get("fill"), env, cell)
@@ -664,18 +775,27 @@ def _expand(draw, sp, rec, env, seed, phase, mv, nofit, palette, lo, hi):
 
     def unit_env(k, index):
         rng = (v / 4294967296. for v in g.unit_stream(seed, rec["kind"], index))
-        local = dict(env, k=k, j=next(rng)*2-1)
+        draws = [next(rng) for _ in range(4)]
+        local = dict(env, k=k, j=draws[0]*2-1)
+        local.update((f"r{i}", value) for i, value in enumerate(draws, 1))
         for role, name in rec.get("cycles", {}).items():
+            index = k
+            if isinstance(name, dict):
+                index = integer(ev(name.get("index", "k"), local))
+                name = name["lib"]
             cycle = CYCLES[name]
-            i = k % len(cycle)
-            local[role] = _slots(f"{name}.{i}", ramp_from(cycle[i]), palette)
-        return local, rng
+            i = index % len(cycle)
+            base = RAMPS[cycle[i]] if cycle[i] in RAMPS else ramp_from(cycle[i])
+            local[role] = _slots(f"{name}.{i}", base, palette)
+        return local, chain(draws[1:], rng)
 
     def carrier(cr):
         def val(key):
             return number(ev(cr[key], env))
         kind = cr["type"]
-        if kind == "band":
+        if kind == "stroke":
+            _rail_stroke(draw, cr, env, sp, 0, lo, hi, mv)
+        elif kind == "band":
             pts = [_rail(sp, val(key), lo, hi, draw.zoom) for key in ("d0", "d1")]
             draw.path(_poly(pts[0]+pts[1][::-1], True), fill=ev(cr["fill"], env))
         elif kind == "edges":
@@ -730,15 +850,20 @@ def _expand(draw, sp, rec, env, seed, phase, mv, nofit, palette, lo, hi):
     for u in rec.get("units", []):
         every = number(ev(u.get("every", "S"), env))
         space = u.get("space", "rigid")
-        if space == "rigid" and u.get("rot", "tangent") == "tangent":
+        if space == "rigid":
             pos = positions(every)
             draw.add_units(len(pos))
             for k, s in pos:
                 if lo <= s <= hi:
-                    x, y, tx, ty = sp.at(s)
                     env_k, _ = unit_env(k, k)
+                    anchor = s + number(ev(u.get("shift", 0), env_k))
+                    x, y, tx, ty = sp.at(anchor)
+                    offset = number(ev(u.get("offset", 0), env_k))
+                    x, y = x-ty*offset, y+tx*offset
+                    if u.get("rot") == "fixed":
+                        tx, ty = 1., 0.
                     matrix = render.mul(draw.matrix, (tx, ty, -ty, tx, x, y))
-                    _layers(draw, u["layers"], env_k, matrix)
+                    _layers(draw, u["layers"], env_k, matrix, rail=(sp, s, lo, hi, mv))
         elif space == "warp":
             rows = integer(u["rows"])
             if not 1 <= rows <= g.MAX_UNITS:
@@ -778,7 +903,7 @@ def draw_recipe(spine, rec, fields=None, width=1., zoom=1., *, matrix=(1, 0, 0, 
             raise InvalidRecipe("unsupported entry")
         ctl = rec["controls"].copy()
         params = fields.get("params", {})
-        for key in ("PS", "PP", "SD"):
+        for key in ("PS", "PP", "SD", "GAP"):
             if key in params:
                 ctl[key] = params[key] if key == "SD" else params[key]/2
         if "geometry" in fields and "PP" not in params:
@@ -788,7 +913,8 @@ def draw_recipe(spine, rec, fields=None, width=1., zoom=1., *, matrix=(1, 0, 0, 
         lo, hi = insets[0], sp.length-insets[1]
         if hi <= lo:
             return []
-        env = dict(W=number(width), P=number(ctl.get("PS", 1)), S=number(ctl.get("PP", 1)))
+        env = dict(W=number(width), P=number(ctl.get("PS", 1)), S=number(ctl.get("PP", 1)),
+                   GAP=number(ctl.get("GAP", 1)))
         mono = (KINDS[rec["kind"]]["default_colour_mode"] == "mono") != bool(params.get("CM"))
         palette = {} if mono else (palette or {})
         for name, spec in rec.get("ramps", {}).items():

@@ -29,12 +29,16 @@ def test_invalid_expression(expr):
         recipes.ev(expr, {"r": ("#112233",)})
 
 
+RECIPE_COVERAGE = (13, 104, 105, 128, 130, 131, 135, 137, 143, 147, 148, 153,
+                   154, 158, 168, 183, 185, 188, 189)
+
+
 def test_library_build():
     root = Path(__file__).resolve().parents[2]
     subprocess.run([sys.executable, root/"tools/build_lineart_library.py", "--check"], check=True)
     lib = recipes.library()
     assert list(lib) == sorted(lib)
-    assert {128, 130, 131} <= lib.keys()
+    assert set(RECIPE_COVERAGE) <= lib.keys()
     assert libs.lib_hash(17) == hashlib.sha256(recipes.LIBRARY.read_bytes()).digest()[:4]
 
 
@@ -56,7 +60,7 @@ def rgba(doc, t=0):
     return bytes(surface.get_data())
 
 
-@pytest.mark.parametrize("kind", [128, 130, 131])
+@pytest.mark.parametrize("kind", RECIPE_COVERAGE)
 def test_recipe_card(kind):
     doc = card(kind)
     assert doc.canvas["ops"] == [("REQLIB", 17, 1, libs.lib_hash(17))]
@@ -133,7 +137,7 @@ def test_unreadable_bundle_and_entry_isolation(tmp_path, monkeypatch):
     assert read().keys() == {e["kind"] for e in entries if e["kind"] != 128}
 
 
-@pytest.mark.parametrize("kind", [128, 130, 131])
+@pytest.mark.parametrize("kind", RECIPE_COVERAGE)
 def test_closed_recipe_wraps_corners(kind):
     paths = recipes.draw_recipe(linegeom.rect(0, 0, 32, 16), recipes.library()[kind],
                                 {"closed": [5, 3], "motion": -32}, seconds=25)

@@ -19,7 +19,7 @@ This example draws a simplified light. The three adjacent JSON source files cont
 
 ## Values and expressions
 
-Distances are local grid units. Screen axes point right and down. Evaluate numeric operations in binary64 in expression order, without fused multiply-add. Keep the seed and lattice indices as integers for stream selection. Width and explicit PS and PP reach the engine in grid units after dividing the wire values by two. Recipe control defaults are already in grid units. `W` is stroke width, `P` is PS (default 1), `S` is PP (default 1). SD defaults to zero. The legacy geometry spacing applies when the row omits PP. Marker size uses the ordinary marker rules independently.
+Distances are local grid units. Screen axes point right and down. Evaluate numeric operations in binary64 in expression order, without fused multiply-add. Keep the seed and lattice indices as integers for stream selection. Width and explicit PS, PP and GAP reach the engine in grid units after dividing the wire values by two. Recipe control defaults are already in grid units. `W` is stroke width, `P` is PS (default 1), `S` is PP (default 1) and `GAP` is GAP (default 1). SD defaults to zero. The legacy geometry spacing applies when the row omits PP. Marker size uses the ordinary marker rules independently.
 
 An expression is a JSON number, a literal colour string (`#rrggbb` or `#rrggbbaa`), or a string containing the following grammar. Whitespace is insignificant between tokens.
 
@@ -32,12 +32,13 @@ primary = number | name | name "[" sum "]" | "(" sum ")"
         | function "(" sum ("," sum)* ")"
 ```
 
-Names refer to the environment. Each `let` sees preceding bindings. Within a unit, `k` is its signed absolute lattice index and `j` is its first seeded draw scaled to [-1, 1). Indexing takes an integral slot from 0 through 4 on a ramp. Arithmetic takes finite numbers. Calls evaluate arguments left to right. Unknown names, other syntax, invalid arity, division by zero and nonfinite results fail the entry.
+Names refer to the environment. Each `let` sees preceding bindings. Within a unit, `k` is its signed absolute lattice index and `j` is its first seeded draw scaled to [-1, 1). The names `r1` through `r4` give the first four draws in [0, 1), including the unscaled first draw. Indexing takes an integral slot from 0 through 4 on a ramp. Arithmetic takes finite numbers. Calls evaluate arguments left to right. Unknown names, other syntax, invalid arity, division by zero and nonfinite results fail the entry.
 
 | Call | Result |
 | --- | --- |
 | `abs(x)`, `min(x,...)`, `max(x,...)`, `sqrt(x)` | Absolute value, minimum, maximum, nonnegative square root |
 | `sin(x)`, `cos(x)` | Radians. Divide by binary64 τ, then use the interpolated Q15 sin1024 table in linegeom. Add ¼ turn for cosine. |
+| `floor(x)`, `mod(x,y)` | Floor and Euclidean remainder of integral x with positive integral divisor y |
 | `sel(x,a,b)` | Select a for x < 0, otherwise b |
 | `mix(a,b,t)` | For each RGB8 channel round `a+(b-a)*t` to nearest, ties to even, and clamp to 0…255. Result is opaque. |
 | `alpha(c,a)` | Keep RGB, replace alpha by `floor(clamp(a,0,1)*255+.5)` |
@@ -46,7 +47,7 @@ For `x**y`, decompose abs(y) into its integer part and exact binary fraction. St
 
 ## Materials and paints
 
-A named material contains five RGB8 slots in order of outline, shade, base, light and specular. A ramp binding names a material, or uses an object with `lib` and optional `accent`. A cycle binding names an ordered list of base colours. Unit k takes index k modulo the list length (Euclidean remainder), then derives its ramp.
+A named material contains five RGB8 slots in order of outline, shade, base, light and specular. A ramp binding names a material, or uses an object with `lib` and optional `accent`. A cycle binding names an ordered list of base colours or named materials. It can also use an object with `lib` and an optional `index` expression (default k). Reduce the integral index modulo the list length (Euclidean remainder), then derive a ramp for a base colour or use the named material’s slots.
 
 | Material | Outline | Shade | Base | Light | Specular |
 | --- | --- | --- | --- | --- | --- |
@@ -54,8 +55,33 @@ A named material contains five RGB8 slots in order of outline, shade, base, ligh
 | brick | #4f2119 | #86402e | #b4573f | #cf7656 | #eba98b |
 | mortar | #6e6860 | #a39d92 | #c9c3b8 | #e1ddd3 | #f4f1ea |
 | rope | #5a3f1c | #8d6a38 | #c19a5b | #e1c488 | #f6e8c3 |
+| dark | #101216 | #23262d | #3a3e47 | #5b6070 | #9097a3 |
+| ginger | #5c3414 | #8e4f1f | #b8742e | #d99a52 | #f1c58a |
+| paper | #9a9690 | #cfcbc2 | #f1eee6 | #fbfaf6 | #ffffff |
+| green | #1e4a22 | #2f6e36 | #3f8a45 | #69b06c | #b5dcb3 |
+| leaf | #1d5a24 | #2f8334 | #4aa447 | #7cc765 | #c4eea6 |
+| ice | #3a78a6 | #78b4dc | #b2dbf2 | #dcf0fb | #ffffff |
+| mud | #3a2f26 | #5a4a3c | #7a6552 | #9a8670 | #bca98f |
+| wood | #5a3a1c | #8f6234 | #c39560 | #dfba8a | #f3dcb8 |
+| gold | #7a5a08 | #b8870d | #e0ad1e | #f4cf5c | #fff3bd |
+| silver | #4d565f | #8a949e | #c3cad1 | #e8ecef | #ffffff |
+| copper | #5e3212 | #99561f | #c47a35 | #e6a869 | #fde6c4 |
+| heart_red | #571212 | #921d1d | #d02a2a | #e07575 | #f6d4d4 |
+| star_gold | #614d00 | #a28100 | #e8b800 | #f0d159 | #faf1cc |
+| ribbon_pink | #5e243c | #9d3c64 | #e0568f | #eb91b6 | #f9dde9 |
 
-The bulb cycle is `[#e0302a, #f2c200, #2e9e44, #2a6fd6, #e0701c]`. For a derived ramp, mix the base toward black by .58 and .30, use the base itself, then mix toward white by .35 and .80. An accent derives its ramp from the authored stroke RGB in colour mode, otherwise from the material base. Natural slots accept theme overrides named `material.role` or `cycle.index.role`, with zero-based cycle indices. CM toggles the catalogue default. In mono, resolve each resulting RGB (including each gradient stop) with the v02-12 §6.2 item 8 luminance rule against the line colour. Preserve its alpha, multiplying by layer opacity and the resolved stroke alpha.
+| Cycle | Entries in order |
+| --- | --- |
+| coin | gold, silver, copper |
+| bulb | #e0302a, #f2c200, #2e9e44, #2a6fd6, #e0701c |
+| petal | #e0568f, #f2c200, #b06ad8, #f28c28, #e0302a |
+| party | #e0302a, #2a6fd6, #f2c200, #2e9e44, #e0568f, #7b2fa0 |
+| fish | #3d7fbf, #f29e4c, #4fae8a, #d9625c |
+| gem | #d0203c, #2a5fd6, #1f9a5a, #8a3fc0, #f0b020, #cfe6f5 |
+| shell | #f2b8b0, #f0e2c6, #f29a52, #d9b7e0 |
+| autumn | #c8321e, #e8821c, #e0b422, #9a5a22, #b83a1e |
+
+For a derived ramp, mix the base toward black by .58 and .30, use the base itself, then mix toward white by .35 and .80. An accent derives its ramp from the authored stroke RGB in colour mode, otherwise from the material base. Natural slots accept theme overrides named `material.role` or `cycle.index.role`, with zero-based cycle indices. CM toggles the catalogue default. In mono, resolve each resulting RGB (including each gradient stop) with the v02-12 §6.2 item 8 luminance rule against the line colour. Preserve its alpha, multiplying by layer opacity and the resolved stroke alpha.
 
 Layers can have a colour expression for fill or stroke. Fill also accepts exactly one of these gradient objects. All coordinates use the current frame. Stops are ordered `[offset, colour-expression]` pairs in the range 0…1.
 
@@ -65,11 +91,14 @@ Layers can have a colour expression for fill or stroke. Fill also accepts exactl
 
 ## Units, groups and shapes
 
-Each unit declaration repeats at `every` (expression, default S). Rigid placement defaults to `space: rigid` and `rot: tangent`. Use the derivative at the anchor for local +x and its right normal for +y. Apply the unit frame, nested group transforms and then the document transform to geometry and paints. A group is `{"group":{"translate":[x,y],"rotate":degrees},"layers":[...]}`. Both transforms are optional. Rotate local points first, then translate. Use the Q15 table with degrees/360 for rotation.
+Each unit declaration repeats at `every` (expression, default S). Rigid placement defaults to `space: rigid` and `rot: tangent`. Use the derivative at the anchor for local +x and its right normal for +y. Optional `shift` moves the anchor along the spine and `offset` moves the origin along its right normal. Evaluate both in the unit environment after checking the original lattice position against the insets. Clamp the shifted distance on an open spine and wrap it on a ring. With `rot: fixed` the unit axes align with the document grid.
+Apply the unit frame, nested group transforms and then the document transform to geometry and paints. A group is `{"group":{"translate":[x,y],"rotate":degrees,"scale":[sx,sy]},"layers":[...]}`. All transforms are optional. Scale first, then rotate, then translate. Use the Q15 table with degrees/360 for rotation. A group with `rot: fixed` retains its translated origin and resets the inherited axes to the document grid before applying its own scale and angle. Use the engine's ordinary affine stroke-width scale for transformed strokes.
 
 Use linegeom arc-length placement with centering enabled. For open length L and period p, let n = max(1, floor(L/p)). The origin is (L − (n−1)p)/2. Rings fit p to an integral count unless NOFIT is set, and start half a fitted period from the seam. Apply closed reverse and start before placement. Add PH/256 periods and the wire motion displacement (frame time floored to 1/30 s, signed speed in eighths, catalogue motion unit, AC and TRACK 9 as in linegeom). Enumerate all visible lattice indices including negative ones. Reduce motion by the period for locating positions and retain the quotient when assigning k. Each open subpath starts its own lattice. Insets restrict the drawn interval in the original path's distance domain.
 
-A warp declaration uses `space: warp`, positive integer `rows`, distances `d0,d1`, odd-row phase fraction `stagger`, and expression `gap`. Row i has height h=(d1−d0)/rows and offsets top=d0+i*h+gap/2, bottom=top+h−gap. For lattice origin s=(k+PH/256+odd_stagger)*p+mv, clip [s+gap/2,s+p−gap/2] to the visible spine interval. Skip cells shorter than .6 or rows with h ≤ gap. Rows run from d0 to d1. Within each row cells run in travel order. Clip rails using linegeom's offset joins and trims. A rigid unit uses stream (SD,kind,k), a cell uses (SD,kind,k*rows+i). Use §6.2 item 7 xorshift32, three warm-up advances, then a new advance for each draw divided by 2³². Consume the j draw even if the layers omit j.
+A warp declaration uses `space: warp`, positive integer `rows`, distances `d0,d1`, odd-row phase fraction `stagger`, and expression `gap`. Row i has height h=(d1−d0)/rows and offsets top=d0+i*h+gap/2, bottom=top+h−gap. For lattice origin s=(k+PH/256+odd_stagger)*p+mv, clip [s+gap/2,s+p−gap/2] to the visible spine interval. Skip cells shorter than .6 or rows with h ≤ gap. Rows run from d0 to d1. Within each row cells run in travel order. Clip rails using linegeom's offset joins and trims. A rigid unit uses stream (SD,kind,k), a cell uses (SD,kind,k*rows+i). Use §6.2 item 7 xorshift32, three warm-up advances, then a new advance for each draw divided by 2³². Always reserve the first draw for j. Speckle draws still start at the second draw, independently of reads of r1 through r4.
+
+A group or layer can have a numeric `when` expression. Skip it entirely if the expression is zero.
 
 A layer has `shape`, its geometry, optional `fill` and `stroke`, stroke width `w` (default 1), opacity `alpha` (default 1, clamped to 0…1) and packed `cap` (CAPJOIN, default 1 on line/polyline, otherwise 5). Missing fill and stroke are transparent. A layer paints fill, then stroke. Shapes take these fields.
 
@@ -79,6 +108,7 @@ A layer has `shape`, its geometry, optional `fill` and `stroke`, stroke width `w
 | rect | Top left x,y, width w2, height h, optional corner radius r (default 0) |
 | line, polyline | x1,y1,x2,y2 or ordered pts of [x,y]. Stroke only. |
 | path | Ordered path commands `["M",x,y]`, `["L",x,y]`, `["C",x1,y1,x2,y2,x,y]`, `["Z"]`. Begin with M. |
+| rail | Spine-relative stroke with the fields of the stroke carrier below. Starts and ends are distances relative to the original lattice anchor. Unit frame and group transforms do not affect its geometry. Rigid units only. |
 | cell | Closed contour along top offset from clipped a to b, then the bottom offset in reverse |
 | cell_edge | Butt-ended stroke at top+d from a+in to b−in |
 | speckle | n circles of radius r. For each, consume two more draws from the cell stream, lerping first between a,b and then between top,bottom. |
@@ -87,6 +117,7 @@ A layer has `shape`, its geometry, optional `fill` and `stroke`, stroke width `w
 
 `carrier` and `carrier_top` use the same primitives. Each carrier evaluates controls and lets in the base environment.
 
+- **stroke** follows an offset curve with required `d` and `stroke`, optional `w` (default 1), `cap` (default 4), `alpha` (default 1) and positive `step` (default 8). The optional `start` and `end` default to 0 and the full spine length. A rigid rail adds its original lattice distance to both boundaries. Clip the interval to the visible spine, splitting it at wrapped seams on rings. Skip inverted or empty intervals and nonpositive widths. In the offset expression only, `t` is unwrapped spine distance, `u` is the fraction of the original unclipped interval, and `mv` is the motion displacement. On smooth spines fit the resulting offset curve with Hermite fitting using secants at ±.001 clamped to the clipped span and a maximum initial step of `step`. On corners use the ordinary offset curve with joins for the clipped section. Paint at the document transform.
 - **band** fills between offsets `d0,d1` with `fill`. **edges** strokes each offset in array `d` with `stroke` and width `w`, butt caps.
 - **sag** uses the rigid S lattice as supports. Within a support span [a,b], u=(s−a)/(b−a) and the right offset is depth*4*u*(1−u). Open end stubs have offset zero. Wrap the support span at a closed seam. Draw `ramp[1]` at width `w`, then `ramp[3]` at another −.25*w offset, width .3*w, opacity .7. Use round ends.
 - **rope3** takes material `ramp`, overall width `w` and strand `pitch`. Strand width sw=w/1.85, amplitude A=(w−sw)/2. For j=0,1,2 use phase q=(s−mv)/pitch+j/3 turns and offset A*sin_turn(q). Split at q=¼+k/2. Paint the back half cycles first, then the front (positive midpoint cosine), in strand order. Fit the stack to the local curve and keep the strand phase across redraws.

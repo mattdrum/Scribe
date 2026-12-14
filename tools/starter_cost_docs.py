@@ -2,8 +2,6 @@
 import json
 from pathlib import Path
 
-import build_wiki
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -52,11 +50,6 @@ def sync(check=False):
         a = old.index("### 31.8 Byte cost")
         b = old.index("### 31.9 ", a)
         publish(path, old[:a] + section + old[b:])
-
-    wiki = "Starter-Pack"
-    sections = [build_wiki._take(path, prefix).strip() for path, prefix in build_wiki.PAGES[wiki]]
-    sections.append(build_wiki._starter_examples().strip())
-    publish(build_wiki.WIKI / f"{wiki}.md", build_wiki._page(wiki, "\n\n".join(sections)))
 
     path = ROOT / "docs/review/first-library.md"
     old = path.read_text()

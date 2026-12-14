@@ -3,6 +3,7 @@ import {arrowPath, circlePath} from "./shape-tools.mjs";
 import { LIB2, LIB5, LIB10, userSymbolIds } from "./editor-model.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
+import { customReplyRecipient } from "./form-record.mjs";
 import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
 import { designSlots, station } from "./station.mjs";
 import { DocumentSession } from "./document-session.mjs";
@@ -669,6 +670,7 @@ export function metadata(){return editor.session?.meta;}
 export function originalBytes(){return editor.session?.original()??fileBytes();}
 export function previewBytes(){return editor.hidden.size && editor.session ? editor.session.preview(displayDoc()) : fileBytes();}
 function signatureStatus(){
+  api.showReceivedForms(editor.doc);
   formRecordStatus($("form-version"),editor.doc);
   const status=$("signature-status");
   status.hidden=typeof editor.originalVerified!=="boolean";
@@ -829,6 +831,13 @@ function spawn(rel) {
   editor.thread.push({ rel: "opened", name: parentName, meta: metadata(), receivedViaTransport: api.current?.receivedViaTransport, id: state.id4, bytes, extra: api.current?.extra ?? null });
   const h = editor.doc.canvas || editor.doc.chunks.find((c) => c.type === "H") || editor.doc.chunks.find((c) => c.type === "T") || { w: 800, h: 500 };
   const doc = newDrawingDoc(h.w, h.h);
+  if (rel === 0) {
+    const to = customReplyRecipient(editor.doc, api.formInfo);
+    if (to !== undefined) {
+      const from = station().call.trim().toUpperCase();
+      doc.msg = {...(from && {from}), ...(to && {to: [{call: to}]})};
+    }
+  }
   doc.chunks.push({ type: "p", data: { $hex: record }, ops: [], cmode: 0 });
   startDocument(doc);
   editor.dirty = true;

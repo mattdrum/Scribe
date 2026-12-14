@@ -20,10 +20,10 @@ REL = Path("docs/media/readme-v2")
 sys.path.insert(0, str(ROOT / "scribe"))
 
 from PIL import Image
-from scribe import forms, hershey, records, refs, render, textlayout, tiles
+from scribe import forms, hershey, refs, render, textlayout, tiles
 from scribe.builder import Builder
-from scribe.format import FILE_MAGIC, Chunk, as_stream, compute_caps, decode, to_grammar2
-from scribe.format import encode as _encode
+from scribe.format import FILE_MAGIC, Chunk, compute_caps, decode, to_grammar2
+from trim_samples import encode_sample as encode, signed_sample
 from scribe.maps import MapBuilder
 from scribe.schematic import schem_op
 from scribe.schematic.examples import opamp_filter
@@ -123,11 +123,6 @@ def position():
     return b.build()
 
 
-def encode(doc, file=None):
-    """README examples are 0.2 messages, robust-compressed like every tool-made card."""
-    return _encode(to_grammar2(doc), compress="robust", file=file)
-
-
 def schematic():
     s, title, (w, h), _ = opamp_filter()
     b = heading("700 Hz CW audio filter", "SCHEMATIC", max(w+35, 640), h+119)
@@ -145,7 +140,6 @@ def message(value, title="Keyboard chat line"):
 
 
 def signed():
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
     b = heading("Signed drill receipt", "DEMO KEY", h=198)
     line_block(b, 24, 101, SIGNED, size=15)
@@ -153,13 +147,7 @@ def signed():
     doc = b.build()
     doc = to_grammar2(doc)
     doc.caps = compute_caps(doc) | 1024
-    prefix = as_stream(_encode(doc, compress="robust", file=False))    # the signature covers everything before its chunk
-    key = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))  # published fixture key
-    doc.append(Chunk("r", ops=[records.sign_stream(prefix, key, "WA4XAB", full_key=True)]))
-    result = _encode(doc, compress="robust", file=True)
-    assert as_stream(result).startswith(prefix)
-    assert records.verify_stream(result, {}) == [("WA4XAB", True)]
-    return result
+    return signed_sample(doc, "WA4XAB", True)
 
 
 def animation():
@@ -263,7 +251,7 @@ def native(obj):
     return obj if isinstance(obj, bytes) else encode(obj, file=True)
 
 
-def produce(stage, make_mp4=False):
+def produce(stage, make_mp4=False, native_only=False):
     dst=stage/REL
     dst.mkdir(parents=True, exist_ok=True)
     previews=[]
@@ -329,6 +317,9 @@ def produce(stage, make_mp4=False):
     exchange("position-report","Map and position report",turns,[position(),message(turns[1])])
     (dst/"examples.json").write_text(json.dumps({"examples":previews},indent=2)+"\n")
 
+    if native_only:
+        return
+
     # Basemaps are receiver data. This gallery permits only the offline Natural Earth
     # library; omit its optional public-domain credit from the art (in About).
     with patch.object(render.Interpreter,"paint_attributions",lambda self:None,create=True):
@@ -372,10 +363,11 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",action="store_true",help="fail if committed native/PNG/GIF/SVG output drifted")
     parser.add_argument("--mp4",action="store_true",help="also write the reproducible local MP4 baseline")
+    parser.add_argument("--native-only", action="store_true", help="refresh card bytes without re-rendering previews")
     args=parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="scribe-readme-") as temp:
         stage=Path(temp)
-        produce(stage, make_mp4=args.mp4)
+        produce(stage, make_mp4=args.mp4, native_only=args.native_only)
         bad=[]
         for path in sorted((stage/REL).iterdir()):
             destination=ROOT/REL/path.name

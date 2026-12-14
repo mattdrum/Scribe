@@ -48,12 +48,12 @@ does not include audio.
 | ![](winlink_template/thumb.png) [winlink_template](winlink_template/winlink_template.png) | 198 | 1499 | 100 | — | Cached Winlink-style ICS-213 template |
 | ![](qsl_fields/thumb.png) [qsl_fields](qsl_fields/qsl_fields.png) | 50 | 98686 | 2181 | — | Field-only QSL, 6 values |
 | ![](winlink_fields/thumb.png) [winlink_fields](winlink_fields/winlink_fields.png) | 123 | 35084 | 2181 | — | Field-only form message |
-| ![](qsl_card/thumb.png) [qsl_card](qsl_card/qsl_card.png) | 491 | 98912 | 1008 | — | QSL card, K2XYZ, Michael, Newington, FN42 |
+| ![](qsl_card/thumb.png) [qsl_card](qsl_card/qsl_card.png) | 412 | 98912 | 1008 | — | QSL card, K2XYZ, Michael, Newington, FN42 |
 | ![](qsl_plain/thumb.png) [qsl_plain](qsl_plain/qsl_plain.png) | 251 | 30646 | 495 | — | Print-friendly QSL variant |
-| ![](ics213/thumb.png) [ics213](ics213/ics213.png) | 525 | 61231 | 638 | — | ICS-213 general message |
+| ![](ics213/thumb.png) [ics213](ics213/ics213.png) | 471 | 61231 | 638 | — | ICS-213 general message |
 | ![](ics205/thumb.png) [ics205](ics205/ics205.png) | 489 | 66193 | 768 | — | ICS-205 radio plan |
 | ![](ics214/thumb.png) [ics214](ics214/ics214.png) | 480 | 57118 | 635 | — | ICS-214 activity log |
-| ![](ics213_form/thumb.png) [ics213_form](ics213_form/ics213_form.png) | 253 | 71109 | 12936 | — | ICS-213 as a form record (ext 68): the same message, values only; the receiver draws the form |
+| ![](ics213_form/thumb.png) [ics213_form](ics213_form/ics213_form.png) | 199 | 71109 | 12936 | — | ICS-213 as a form record (ext 68): the same message, values only; the receiver draws the form |
 | ![](ics205_form/thumb.png) [ics205_form](ics205_form/ics205_form.png) | 288 | 87284 | 16384 | — | ICS-205 as a form record: six channel rows, frequencies typed |
 | ![](ics214_form/thumb.png) [ics214_form](ics214_form/ics214_form.png) | 233 | 59544 | 11877 | — | ICS-214 as a form record: six activity-log rows |
 | ![](skywarn_report/thumb.png) [skywarn_report](skywarn_report/skywarn_report.png) | 429 | 83813 | 82905 | — | SKYWARN report form on a map with NWS zone TNZ042 (places dictionary codes) |
@@ -108,11 +108,11 @@ does not include audio.
 | ![](chart_scatter/thumb.png) [chart_scatter](chart_scatter/chart_scatter.png) | 144 | 10829 | 754 | — | Scatter chart |
 | ![](chart_pie/thumb.png) [chart_pie](chart_pie/chart_pie.png) | 262 | 27750 | 494 | — | Pie composed from PIE primitives |
 | ![](chart_spark/thumb.png) [chart_spark](chart_spark/chart_spark.png) | 113 | 10256 | 360 | — | Sparkline (a small line chart) |
-| ![](vcard_card/thumb.png) [vcard_card](vcard_card/vcard_card.png) | 208 | 13789 | 279 | — | vCard record |
+| ![](vcard_card/thumb.png) [vcard_card](vcard_card/vcard_card.png) | 193 | 13789 | 279 | — | vCard record |
 | ![](schedule_card/thumb.png) [schedule_card](schedule_card/schedule_card.png) | 287 | 22518 | 462 | — | Schedule record |
 | ![](links_page/thumb.png) [links_page](links_page/links_page.png) | 201 | 17401 | 1505 | — | QR symbol and LINK regions |
 | ![](newsletter/thumb.png) [newsletter](newsletter/newsletter.png) | 317 | 23528 | 288 | — | Two-page note |
-| ![](astro_log/thumb.png) [astro_log](astro_log/astro_log.png) | 355 | 22642 | 481 | — | Observing log |
+| ![](astro_log/thumb.png) [astro_log](astro_log/astro_log.png) | 304 | 22642 | 481 | — | Observing log |
 | ![](mismatch_demo/thumb.png) [mismatch_demo](mismatch_demo/mismatch_demo.png) | 184 | 27258 | 2531 | — | Newer symbol-library version, still rendered |
 | ![](signed_message/thumb.png) [signed_message](signed_message/signed_message.png) | 271 | 21436 | 304 | — | Ed25519 over the picture, published demo key |
 

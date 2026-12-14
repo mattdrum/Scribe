@@ -107,7 +107,8 @@ test("save as new file keeps the edit without a stamp and the sidecar leaves the
 test("an untouched save retains the verified receipt and image exports respect the mark option", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
-  await page.locator("#file").setInputFiles(fileURLToPath(new URL("../../samples/gallery/signed_message/signed_message.sbrd", import.meta.url)));
+  const packaged = new URL("../../app/web/examples/signed_message/signed_message.sbrd", import.meta.url);
+  await page.locator("#file").setInputFiles(fileURLToPath(packaged));
   await expect(page.locator("#verify")).toBeVisible();
   await expect(page.locator("#include-verify")).not.toBeChecked();
   const [plain] = await Promise.all([

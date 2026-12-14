@@ -12,16 +12,8 @@
    "type": "D",
    "ops": [
     [
-     "TALIGN",
-     0
-    ],
-    [
      "TSIZE",
      10
-    ],
-    [
-     "WIDTH",
-     2
     ],
     [
      "TEXT",
@@ -30,10 +22,6 @@
       18
      ],
      "CW audio filter: 2 x MFB band-pass, f0 700 Hz, Q 5 per stage"
-    ],
-    [
-     "TALIGN",
-     0
     ],
     [
      "TSIZE",

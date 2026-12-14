@@ -26,7 +26,8 @@ from scribe import threadview as TV  # noqa: E402
 from scribe import tiles  # noqa: E402
 from scribe.asm import disassemble  # noqa: E402
 from scribe.builder import Builder  # noqa: E402
-from scribe.format import Doc, as_stream, chunk_payload, crc16, decode, encode, frame_chunk, to_grammar2  # noqa: E402
+from scribe.format import Doc, as_file, decode, frame_chunk  # noqa: E402
+from trim_samples import encode_sample
 from scribe.maps import MapBuilder  # noqa: E402
 from scribe.transport import wire  # noqa: E402
 
@@ -38,14 +39,14 @@ BYTES: dict = {}
 
 
 def stream(doc) -> bytes:
-    return encode(to_grammar2(doc), compress="robust", file=False)
+    return encode_sample(doc, file=False)
 
 
 def save(folder: Path, name: str, doc_or_raw, note: str = ""):
     raw = doc_or_raw if isinstance(doc_or_raw, (bytes, bytearray)) else stream(doc_or_raw)
     raw = bytes(raw)
     folder.mkdir(parents=True, exist_ok=True)
-    f = encode(decode(raw, policy="best-effort"), compress="robust", file=True)
+    f = as_file(raw)
     (folder / f"{name}.sbrd").write_bytes(f)
     (folder / f"{name}.asm").write_text(disassemble(f))
     BYTES[f"{folder.name}/{name}"] = dict(on_air=len(raw), file=len(f), id=RF.message_id(raw, 8).hex(), note=note)
@@ -182,7 +183,7 @@ def net_report_parts():
 def fields_v2(b, tid, values):
     """The fields chunk bound to the grammar-2 receipt (checksum) of its template chunk."""
     c = b.fields_chunk(tid, values)
-    c.tcrc = crc16(chunk_payload(b.template_chunk(tid), version=2))
+    c.tcrc = decode(stream(Doc([b.template_chunk(tid)])))[0].received_tcrc
     return c
 
 
@@ -268,11 +269,18 @@ def sfsim_run():
 
 
 def main():
+    global HERE
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=HERE)
+    parser.add_argument("--no-sim", action="store_true")
+    args = parser.parse_args()
+    HERE = args.out
     ann, parent = sar_markup()
     m1, m2, m3 = thread3()
     report, corr = correction()
     orphans(ann, m3, corr)
-    if "--no-sim" not in sys.argv:
+    if not args.no_sim:
         sfsim_run()
     (HERE / "bytes.json").write_text(json.dumps(BYTES, indent=1, default=str))
     print(json.dumps({k: v for k, v in BYTES.items() if k.endswith("summary") or "stranger" in k}, indent=1, default=str))

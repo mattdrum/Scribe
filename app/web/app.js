@@ -5,6 +5,7 @@ import {createMonitor} from "./quill-monitor.mjs";
 import {replaySession} from "./quill-replay.mjs";
 import {cardFile, readCompanion, saveCardFiles} from "./card-metadata.mjs";
 import {formMetadata, libraryEntries, savedSetups} from "./saved-library.mjs";
+import {bindReceivedForms} from "./form-entry.mjs";
 import {responseDrawing, stagedResponse} from "./form-bulletin.mjs";
 import { station, bindStation } from "./station.mjs";
 import { loadCountryTable } from "./address-match.mjs";
@@ -762,8 +763,10 @@ function openDeskForm(href) {
   if (desktop.openForms(href) && location.hash !== "#forms") history.pushState(null, "", "#forms");
 }
 async function reviewedCard(token) {
-  const {doc} = await stagedResponse(token);
-  return {bytes: encode(responseDrawing(doc)), name: doc.schema.title, responseToken: token, meta: formMetadata(doc.schemaHash)};
+  const {doc, includeRecord} = await stagedResponse(token);
+  const encodeForm = form => writeDocument(form, n => core.scribe_encode_custom_form(n, true));
+  const drawing = responseDrawing(doc, includeRecord ? encodeForm : null);
+  return {bytes: encode(drawing), name: doc.schema.title, responseToken: token, meta: formMetadata(doc.schemaHash)};
 }
 async function desktopFormReview(token) {
   preparedCard = await reviewedCard(token);
@@ -780,8 +783,17 @@ async function detectDesktop() {
   route(false);
 }
 
+const formInfo = raw => JSON.parse(new TextDecoder().decode(pull(core.scribe_form_info(push(raw)))));
+const showReceivedForms = bindReceivedForms($("received-forms"), {
+  info: formInfo, writeFile: writeDocumentFile,
+  openForms(url) {
+    if (desktop) openDeskForm(url);
+    else if (canLeaveDrawing()) location.assign(url);
+  },
+});
+
 editor.bind({
-  player, paintAnimationFrame,
+  player, paintAnimationFrame, showReceivedForms, formInfo,
   get current() { return current; },
   set current(v) { current = v; },
   reviewCard(bytes, name) {
@@ -800,7 +812,7 @@ editor.bind({
     return bytes;
   },
   transmittingCall, encodeForAir: doc => writeDocument(doc, core.scribe_encode_for_air),
-  ready: () => Boolean(core), docOf, refsOf, encode, frameTable, patchFrame, formInfo:raw=>JSON.parse(new TextDecoder().decode(pull(core.scribe_form_info(push(raw))))), editAdmitted:bytes=>Boolean(core.scribe_edit_admitted(push(bytes))), dimMove, cardOf, installRegion, viewOf, show, applyPan, download, writeDocumentFile, enterDocument, canReplace,
+  ready: () => Boolean(core), docOf, refsOf, encode, frameTable, patchFrame, editAdmitted:bytes=>Boolean(core.scribe_edit_admitted(push(bytes))), dimMove, cardOf, installRegion, viewOf, show, applyPan, download, writeDocumentFile, enterDocument, canReplace,
 });
 
 let drag = null;

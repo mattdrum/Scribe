@@ -102,16 +102,59 @@ export function fromHex(data) {
 export const hex = (bytes) =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 
-// Only this adapter interprets record revisions. WP2 can supply a new reader
-// and writer here after activation. Unknown revisions stay opaque on all hosts.
+export const FORM_CAP = 262144;
+export function formChunk(bytes) {
+  return { type: "x", ext_id: 68, ops: [], cmode: 0, data: { $hex: hex(bytes) } };
+}
+
+export function dropCustomRecords(doc) {
+  if (!doc.chunks.some(c => formRevision(c) === 3)) return;
+  doc.chunks = doc.chunks.filter(c => formRevision(c) !== 3);
+  if (!doc.chunks.some(c => c.type === "x" && c.ext_id === 68))
+    doc.caps = Number(BigInt(doc.caps) & ~BigInt(FORM_CAP));
+}
+
+// Unknown revisions stay opaque on all hosts.
 export function formRevision(chunk) {
   if (chunk?.type !== "x" || chunk.ext_id !== 68) return null;
   const tag = chunk.data?.$hex?.slice(0, 2);
   return /^[a-f0-9]{2}$/i.test(tag) ? parseInt(tag, 16) : null;
 }
 export function revisionNotice(revision) {
+  if (revision === 3) return "Filled form · read-only";
   return "Form record revision " + revision + " · newer version · read-only";
 }
+export function readCustomForm(chunk, inspect) {
+  if (formRevision(chunk) !== 3 || chunk.data.$hex.length > 65536 * 2) return null;
+  return inspect(fromHex(chunk.data.$hex));
+}
+
+export function customReplyRecipient(parent, inspect) {
+  for (const chunk of parent.chunks) {
+    const form = readCustomForm(chunk, inspect);
+    if (!form) continue;
+    const call = role => {
+      const value = form.fields.find(field => field.role === role)?.value;
+      const text = typeof value === "string" ? value.trim().toUpperCase() : "";
+      return /^[A-Z0-9/]+$/u.test(text) ? text : "";
+    };
+    return call(1) || call(2) || (parent.msg?.from ?? "").trim().toUpperCase();
+  }
+}
+
+export function exportCustomForm({title, fields}, format) {
+  if (format === "json") {
+    const rows = fields.map(({label, role, type, value}) => ({label, role, type, value}));
+    return JSON.stringify({title, fields: rows}, null, 2) + "\n";
+  }
+  const row = cells => cells.map(cell => {
+    const text = String(cell);
+    return /[",\r\n]/u.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text;
+  }).join(",") + "\r\n";
+  return row(fields.map(f => f.label)) +
+    row(fields.map(f => Array.isArray(f.value) ? f.value.join("; ") : f.value));
+}
+
 export function formRecordCodec(inspect) {
   let catalog;
   const dictionary = () => (catalog ??= inspect(new Uint8Array()));
@@ -127,6 +170,8 @@ export function formRecordCodec(inspect) {
     },
     read(chunk) {
       const revision = formRevision(chunk);
+      if (revision === 3) return {revision, readOnly: true, custom: readCustomForm(chunk, inspect),
+        message: "Unreadable form record"};
       if (revision > 1)
         return { revision, readOnly: true, message: revisionNotice(revision) };
       const original = fromHex(chunk.data.$hex),
@@ -158,13 +203,7 @@ export function formRecordCodec(inspect) {
       for (const [id, v] of answers)
         if (present(v) && !same(fields.get(id), v))
           throw Error("The receiver could not reopen a field.");
-      return {
-        type: "x",
-        ext_id: 68,
-        ops: [],
-        cmode: 0,
-        data: { $hex: hex(wire) },
-      };
+      return formChunk(wire);
     },
   };
 }

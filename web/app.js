@@ -4,9 +4,9 @@ import { installSnap } from "./editor-snap.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
 import { measureProjections, sampleTrack, setInkMeasurer, sourceOf } from "./model.js";
-import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
+import { bindFormEntry, bindReceivedForms, formRecordStatus } from "./form-entry.mjs";
 import { responseDrawing, stagedResponse } from "./form-bulletin.mjs";
-import { formRecordCodec, formRevision } from "./form-record.mjs";
+import { dropCustomRecords, formRecordCodec, formRevision } from "./form-record.mjs";
 import { formMetadata } from "./saved-library.mjs";
 import { isBundleName, MAX_BUNDLE_BYTES, readCardBundle, writeCardBundle } from "./card-bundle.mjs";
 import { cardFile, readCompanion, saveCardFiles } from "./card-metadata.mjs";
@@ -349,6 +349,8 @@ function refresh(message, { updateProperties = true, confirmed=false } = {}) {
         if(!state.session.matches(state.doc)){state.doc=state.session.model;state.doc.names=names||{};updateProperties=true;}
       }else{
         stripSignatures(state.doc);
+        if (state.doc.chunks.some(c => formRevision(c) === 3) &&
+            !state.session.model.chunks.some(c => formRevision(c) === 3)) dropCustomRecords(state.doc);
       }
     }
     if(!drag)state.pending=null;
@@ -630,7 +632,14 @@ function onPage(id) {
   return hit?.chunk.type === "D" && state.chunkPages[Number(/^c(\d+)/.exec(id)?.[1])] === state.page;
 }
 
+const showReceivedForms = bindReceivedForms($("received-forms"), {
+  info: raw => JSON.parse(state.api.form_info(raw)),
+  writeFile: writeFileBytes,
+  async openForms(url) { if (await confirmReplace()) location.assign(url); },
+});
+
 function showBytes(bytes) {
+  showReceivedForms(state.doc);
   formRecordStatus($("form-version"),state.doc);
   const info = state.doc ? receiver(bytes, state.time || 0) : emptyCardView();
   state.view = info;
@@ -6737,7 +6746,9 @@ if ("serviceWorker" in navigator) {
 main().then(async () => {
   const token = new URLSearchParams(location.search).get("response");
   if (!token) return;
-  const { doc } = await stagedResponse(token);
-  const bytes = state.api.encode(JSON.stringify(responseDrawing(doc)));
+  const { doc, includeRecord } = await stagedResponse(token);
+  const encodeForm = form => state.api.encode_custom_form(JSON.stringify(form), true);
+  const drawing = responseDrawing(doc, includeRecord ? encodeForm : null);
+  const bytes = state.api.encode(JSON.stringify(drawing));
   await openBytes(bytes, doc.schema.title, { meta: formMetadata(doc.schemaHash) });
 }).catch((err) => setStatus(String(err.message || err)));

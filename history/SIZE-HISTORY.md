@@ -18,3 +18,9 @@ Baseline ledger. 194 shipped sample cards, alpha (0.1) as committed on main 6e7e
 Per-card sizes are in `size-ledger.json`. Cards that are a few bytes bigger in 0.2 than in alpha (for example
 `scribe/samples/p2/chart.sbrd`, 459 to 461) are fields-only or tiny cards where the 0.2 header costs more than the
 removed H chunk saved.
+
+## 0.2 on-air trims (Slice 6c)
+
+The 194 shipped cards total 67,345 bytes, down 888 bytes from 68,233.
+The regenerated files omit local metadata, duplicate contact fields and unused template slots.
+The sample alias `conformance/valid/chart.sbrd` changed from 461 to 396 bytes.

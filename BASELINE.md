@@ -55,11 +55,13 @@ with a tolerance, because cairo builds anti-alias differently. `scribe/tests/tes
 checks the digests below.
 
 ```digests
-5f3d5e81507e05b2e3386a87a8c2cc93f267b2faf8ae02e9e1153bc6edef79de  conformance/SHA256SUMS
+7650925110aca44597f8836b172d3e06819aa9b17c4e2b8390952dd23ecd8e45  conformance/SHA256SUMS
 509a2153482010b3d14ce2c49521babe861100979eae7d8341b115067abd09cf  app/core/Cargo.lock
 4f982cb6d5edc45b7b5701e2965e3035691277c1f63c2476b3259a5d68d7a8d3  scribe/constraints-alpha.txt
 3cdd96c6809cda5a2b3fe11fd5db935516a67055479d1ca028e8c0ee47fef97f  scribe/dict/scribe_std_4k.zdict
 ```
+
+Slice 6c refreshed the chart alias in the conformance checksum list after trimming its shipped sample.
 
 A change to any of these files is a change to the baseline: update the digest here in the same commit
 and say why.

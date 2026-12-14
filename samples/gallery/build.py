@@ -31,13 +31,8 @@ from scribe import records as RC  # noqa: E402
 from scribe.asm import disassemble  # noqa: E402
 from scribe.audio import SR as SAMPLE_RATE, render_audio, write_wav  # noqa: E402
 from scribe.builder import Builder  # noqa: E402
-from scribe.format import Chunk, Doc, as_stream, compute_caps, decode, to_grammar2  # noqa: E402
-from scribe.format import encode as _encode  # noqa: E402
-
-
-def encode(doc, file=None):
-    """Gallery samples are 0.2 messages, robust-compressed like every tool-made card."""
-    return _encode(to_grammar2(doc), compress="robust", file=file)
+from scribe.format import Doc, compute_caps, decode, to_grammar2  # noqa: E402
+from trim_samples import encode_sample as encode, signed_sample
 from scribe import maps  # noqa: E402
 from scribe.maps import MapBuilder  # noqa: E402
 from scribe.render import render_png, surface_to_pil  # noqa: E402
@@ -1041,7 +1036,6 @@ def mismatch_demo():
 
 
 def signed_message():
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     b = _paper(520, 200, "SIGNED MESSAGE", "Ed25519")
     b.text(20, 80, "The bytes before the signature record are signed.", size=13, width=1)
     b.text(20, 108, "The picture stays readable. The signature is not encryption.", size=13, width=1)
@@ -1049,12 +1043,7 @@ def signed_message():
     doc = b.build()
     doc = to_grammar2(doc)
     doc.caps = compute_caps(doc) | 1024
-    blob = as_stream(_encode(doc, compress="robust", file=False))      # the signature covers everything before its chunk
-    priv = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))  # published demo key
-    doc.append(Chunk("r", ops=[RC.sign_stream(blob, priv, CALL, full_key=True)]))
-    result = _encode(doc, compress="robust", file=True)
-    assert as_stream(result).startswith(blob)
-    return result
+    return signed_sample(doc, CALL, True)
 
 
 
@@ -1297,11 +1286,7 @@ def _write_pair(name, doc, templates=None):
         shutil.rmtree(folder)
     folder.mkdir(parents=True)
     raw = encode(doc, file=True) if not isinstance(doc, (bytes, bytearray)) else bytes(doc)
-    if isinstance(doc, (bytes, bytearray)):
-        decoded = decode(raw)
-    else:
-        decoded = decode(raw)
-        raw = encode(doc, file=True)
+    decoded = decode(raw)
     (folder / f"{name}.sbrd").write_bytes(raw)
     (folder / f"{name}.asm").write_text(disassemble(raw))
     png = folder / f"{name}.png"
@@ -1319,35 +1304,19 @@ def blurbs_title(name):
     return name
 
 
-def build_one(name, factory, kind):
+def make_sample(name, factory):
     if name in MAP_SOURCE:
         tiles.configure(source=MAP_SOURCE[name])
     made = factory()
-    templates = None
+    if isinstance(made, bytes):
+        return made
+    return encode(made if isinstance(made, Doc) else made.build(), file=True)
+
+
+def build_one(name, factory, kind):
+    raw, decoded, png = _write_pair(name, make_sample(name, factory))
+    folder = OUT / name
     extra = []
-    if isinstance(made, tuple):
-        tmpl_doc, field_doc = made
-        # template is its own sample only when asked; here the caller handles pairs
-        return None
-    if isinstance(made, (bytes, bytearray)):
-        raw = bytes(made)
-        decoded = decode(raw)
-        folder = OUT / name
-        if folder.exists():
-            shutil.rmtree(folder)
-        folder.mkdir(parents=True)
-        (folder / f"{name}.sbrd").write_bytes(raw)
-        (folder / f"{name}.asm").write_text(disassemble(raw))
-        png = folder / f"{name}.png"
-        render_png(decoded, png)
-        Image.open(png).resize((1, 1))  # touch
-        im = Image.open(png)
-        im.thumbnail((220, 160))
-        im.save(folder / "thumb.png")
-    else:
-        doc = made if isinstance(made, Doc) else made.build()
-        raw, decoded, png = _write_pair(name, doc, templates)
-        folder = OUT / name
     for c in decoded:
         if c.type == "G":
             render_png(decoded, folder / f"{name}_p{c.page}.png", page=c.page)
@@ -1400,39 +1369,43 @@ def build_one(name, factory, kind):
     }
 
 
+def template_pairs():
+    for prefix, factory in (("qsl", qsl_template_and_fields), ("winlink", winlink_forms)):
+        template, fields = factory()
+        layout = encode(template, file=True)
+        tchunk = next(c for c in decode(layout) if c.type == "T")
+        for fill in fields:
+            if fill.type == "F":
+                fill.tcrc = tchunk.received_tcrc
+        yield prefix, layout, tchunk, encode(fields, file=True)
+
+
 def build_templates():
-    """Template plus field-only pairs. The PNG of the field file is rendered with the template cached."""
+    """Render the field-only sample against the exact cached layout."""
     out = []
-    qsl_t, qsl_f = qsl_template_and_fields()
-    win_t, win_f = winlink_forms()
-    for name, doc in (("qsl_template", qsl_t), ("winlink_template", win_t)):
-        raw, decoded, png = _write_pair(name, doc)
+    for prefix, layout, tchunk, values in template_pairs():
+        name = prefix + "_template"
+        raw, decoded, png = _write_pair(name, layout)
         out.append({"name": name, "sbrd": len(raw), "png": png.stat().st_size,
                     "svg_brotli": _svg_brotli(decoded), "extra": []})
-    # field messages: render against the template chunk
-    pairs = (("qsl_fields", qsl_f, qsl_t), ("winlink_fields", win_f, win_t))
-    for name, fields, tmpl in pairs:
-        folder = OUT / name
-        if folder.exists():
-            shutil.rmtree(folder)
-        folder.mkdir(parents=True)
-        tchunk = next(c for c in tmpl if c.type == "T")
-        receipt = next(c for c in decode(encode(tmpl)) if c.type == "T").received_tcrc   # the checksum a 0.2 receiver computes
-        for c in fields:
-            if c.type == "F":
-                c.tcrc = receipt
-        raw = encode(fields, file=True)
-        (folder / f"{name}.sbrd").write_bytes(raw)
-        (folder / f"{name}.asm").write_text(disassemble(raw))
-        decoded = decode(raw)
-        png = folder / f"{name}.png"
-        render_png(decoded, png, templates={tchunk.tid: tchunk})
-        im = Image.open(png)
-        im.thumbnail((220, 160))
-        im.save(folder / "thumb.png")
+        name = prefix + "_fields"
+        raw, decoded, png = _write_pair(name, values, {tchunk.tid: tchunk})
         out.append({"name": name, "sbrd": len(raw), "png": png.stat().st_size,
                     "svg_brotli": None, "extra": ["fields"]})
     return out
+
+
+def native_samples():
+    for name, factory, _kind, _blurb in CATALOG:
+        if name not in {"holiday_qsl", "pota_spot"}:
+            yield OUT / name / f"{name}.sbrd", make_sample(name, factory)
+    for name, factory in DRAWINGS.items():
+        yield OUT / name / f"{name}_drawing.sbrd", encode(factory().build(), file=True)
+    for prefix, layout, _tchunk, fields in template_pairs():
+        for suffix, wire in (("_template", layout), ("_fields", fields)):
+            name = prefix + suffix
+            yield OUT / name / f"{name}.sbrd", wire
+
 
 
 ALSO_FILES = {
@@ -1634,6 +1607,10 @@ def rows_from_readme(refresh):
 
 
 def main():
+    if "--native-only" in sys.argv:
+        for path, wire in native_samples():
+            path.write_bytes(wire)
+        return
     if "--readme" in sys.argv:
         names = set(a for a in sys.argv[1:] if not a.startswith("--"))
         blurbs = {n: b for n, _f, _k, b in CATALOG}
@@ -1656,7 +1633,10 @@ def main():
         if only and name not in only:
             continue
         print(name, flush=True)
-        rows.append(build_one(name, factory, kind))
+        if name in {"holiday_qsl", "pota_spot"}:
+            rows.append(row_from_disk(name))
+        else:
+            rows.append(build_one(name, factory, kind))
     if not only or "hero" in only:
         info = build_hero()
         print(f"hero {info}", flush=True)

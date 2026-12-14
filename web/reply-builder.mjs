@@ -1,5 +1,5 @@
 import { bindHeaderCalls, familyOf } from "./qso-cards.js";
-import { formRecordCodec, formRevision } from "./form-record.mjs";
+import { customReplyRecipient, formRecordCodec, formRevision } from "./form-record.mjs";
 import { checkInputSize } from "./receive-input.mjs";
 
 const normalizeCall = call => (call ?? "").trim().toUpperCase();
@@ -124,12 +124,12 @@ export async function chooseReplyLook({ api, parentBytes, picker, current }) {
   }));
 }
 
-function starterReply(api, layout, { spec, original }, sender, profile, report) {
+function starterReply(api, layout, { spec, original }, recipient, profile, report) {
   if (!layout) throw Error("Reply template is unavailable.");
   const parent = spec?.slots ?? {};
   const values = {
     call: normalizeCall(profile.call), name: profile.name, grid: profile.grid,
-    their_call: sender, their_name: parent.name, their_grid: parent.grid,
+    their_call: recipient, their_name: parent.name, their_grid: parent.grid,
     rst_s: typeof report === "string" ? report : undefined, rst_r: parent.rst_s,
     qth: parent.qth, park_ref: parent.park_ref, summit_ref: parent.summit_ref, venue: parent.venue,
     date: parent.date, utc: parent.utc, band: parent.band, mode: parent.mode, freq: parent.freq,
@@ -149,8 +149,9 @@ export function buildReply(api, parentBytes, info, profile, { template, report, 
     : looks.custom || looks.cq ? customReplyLayout(layouts, profile.replies ?? {}, starred) : original ?? layouts[0];
   if (template !== undefined && !layout) throw Error("Reply template is not valid for this card.");
   const sender = normalizeCall(parent.msg?.from) || (info.sender_source === "transport" ? normalizeCall(info.sender) : "");
+  const recipient = (relation === "reply" && customReplyRecipient(parent, raw => JSON.parse(api.form_info(raw)))) || sender;
   const form = !spec && template === undefined && formReply(api, parent, profile, sender);
-  const doc = form || starterReply(api, layout, looks, sender, profile, report);
+  const doc = form || starterReply(api, layout, looks, recipient, profile, report);
   const ref = info.reply_ref;
   // The top three bits of the first REF byte encode the relation.
   const refHex = relation === "ack" ? (parseInt(ref.slice(0, 2), 16) | 0x80).toString(16) + ref.slice(2) : ref;
@@ -159,6 +160,6 @@ export function buildReply(api, parentBytes, info, profile, { template, report, 
   if (call) {
     doc.msg = { from: call };
   }
-  if (sender) doc.msg = { ...doc.msg, to: [{ call: sender }] };
-  return { bytes: api.encode(JSON.stringify(doc)), name: (sender || "card") + "-reply" };
+  if (recipient) doc.msg = { ...doc.msg, to: [{ call: recipient }] };
+  return { bytes: api.encode(JSON.stringify(doc)), name: (recipient || "card") + "-reply" };
 }

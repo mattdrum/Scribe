@@ -331,8 +331,8 @@ def render_png_bytes(data: bytes) -> bytes | None:
     return buf.getvalue()
 
 
-def vectors():
-    """-> {relative path: bytes}"""
+def valid_vectors(*, pictures=True):
+    """Sample aliases and their decoder summaries."""
     files = {}
     for name, src, want_png in VALID:
         data = (SAMPLES / src).read_bytes()
@@ -340,9 +340,16 @@ def vectors():
         files[d + ".sbrd"] = data
         meta = {"source": f"scribe/samples/{src}", "description": f"valid: {src}", **summarize(data)}
         if want_png:
-            files[d + ".png"] = render_png_bytes(data)
+            if pictures:
+                files[d + ".png"] = render_png_bytes(data)
             meta["png"] = f"{name}.png"
         files[d + ".json"] = (json.dumps(meta, indent=1) + "\n").encode()
+    return files
+
+
+def vectors():
+    """-> {relative path: bytes}"""
+    files = valid_vectors()
     for name, (data, desc, expect) in invalid_vectors().items():
         s = summarize(data)
         check_expect(name, s, expect)

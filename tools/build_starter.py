@@ -24,13 +24,8 @@ from scribe import themes as TH  # noqa: E402
 from scribe import tplref as TR  # noqa: E402
 from scribe.asm import disassemble  # noqa: E402
 from scribe.builder import Builder  # noqa: E402
-from scribe.format import decode, to_grammar2  # noqa: E402
-from scribe.format import encode as _encode  # noqa: E402
-
-
-def encode(doc, file=False):
-    """The committed starter files are 0.2 messages, robust-compressed like every tool-made card."""
-    return _encode(to_grammar2(doc), compress="robust", file=file)
+from scribe.format import decode  # noqa: E402
+from trim_samples import encode_sample as encode
 from scribe.render import render_png, surface_to_pil  # noqa: E402
 
 SPEC = ROOT / "spec" / "starter"
@@ -121,8 +116,8 @@ def sizes_for(key, theme=None, **over):
     a = T.fill(key, theme=theme, **ex)
     b = T.fill_ref(key, theme=theme, **ex)
     ra, rb = encode(a, file=True), encode(b, file=True)
-    ref = next(c for c in b if c.type == "x" and c.ext_id == TR.EXT_ID)
-    return len(ra), len(rb), len(TR.encode(TR.from_chunk(ref))), ex
+    ref = next(c for c in decode(rb) if c.type == "x" and c.ext_id == TR.EXT_ID)
+    return len(ra), len(rb), len(ref.data), ex
 
 
 def grid_sheet(cells, cols, cw, ch, pad=8, title=None, label_h=16):
@@ -151,8 +146,6 @@ def previews():
     (OUT / "templates").mkdir(parents=True)
     (OUT / "blocks").mkdir()
     (OUT / "themes").mkdir()
-    rows = []
-    tpl_ims = []
     for t in T.TEMPLATES.values():
         key = t["key"]
         d = OUT / "templates" / key
@@ -169,12 +162,6 @@ def previews():
         (d / f"{key}.ref.sbrd").write_bytes(raw2)
         if list(im.getdata()) != list(im2.getdata()):
             print("MISMATCH fill vs ref", key)
-        ref = next(c for c in b if c.type == "x" and c.ext_id == TR.EXT_ID)
-        rows.append({"key": key, "filled": len(raw), "ref": len(raw2), "slots_only": len(TR.encode(TR.from_chunk(ref)))})
-        tpl_ims.append((im, f"{key}  {len(raw)} B / ref {len(raw2)} B"))
-        print(f"  {key}: filled {len(raw)} B, by reference {len(raw2)} B", flush=True)
-    grid_sheet(tpl_ims, 4, 300, 300, title="SCRIBE starter pack: every template, default theme (filled-in bytes / by-reference bytes)").save(
-        OUT / "contact_sheet.png", optimize=True)
 
     # theme swatches: one template under every theme
     th_ims = []
@@ -253,7 +240,6 @@ def previews():
         BL.place(b, "frame", 10, 10, 120, 50, theme=1, style=st)
         var.append((pil_of(b.build(), 1.5)[0], f"frame {st}"))
     grid_sheet(var, 8, 130, 100, title="Block variants: icons, badges, separators, frames").save(OUT / "block_variants_sheet.png", optimize=True)
-    return rows
 
 
 def costs(rows):
@@ -307,7 +293,28 @@ def costs(rows):
     return tot_f // n, tot_r // n
 
 
+def shipped_costs():
+    """Measure the final TPLREF payloads and label the published contact sheet."""
+    rows, cells = [], []
+    for key in T.TEMPLATES:
+        stem = OUT / "templates" / key / key
+        filled = stem.with_suffix(".sbrd").stat().st_size
+        wire = stem.with_suffix(".ref.sbrd").read_bytes()
+        ref = next(c for c in decode(wire) if c.type == "x" and c.ext_id == TR.EXT_ID)
+        rows.append(dict(key=key, filled=filled, ref=len(wire), slots_only=len(ref.data)))
+        with Image.open(stem.with_suffix(".png")) as image:
+            cells.append((image.convert("RGB"), f"{key}  {filled} B / ref {len(wire)} B"))
+    grid_sheet(cells, 4, 300, 300, title="SCRIBE starter pack: every template, default theme (filled-in bytes / by-reference bytes)").save(
+        OUT / "contact_sheet.png", optimize=True)
+    result = costs(rows)
+    starter_cost_docs.sync()
+    return result
+
+
 def main():
+    if "--shipped-costs" in sys.argv:
+        shipped_costs()
+        return
     if "--check" in sys.argv:
         sys.exit(check())
     _, compiled, data, _ = build_pack()
@@ -319,9 +326,8 @@ def main():
     if "--pack" in sys.argv:
         return
     TR.uninstall(1)
-    rows = previews()
-    af, ar = costs(rows)
-    starter_cost_docs.sync()
+    previews()
+    af, ar = shipped_costs()
     print(f"average filled {af} B, by reference {ar} B")
 
 

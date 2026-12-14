@@ -82,8 +82,8 @@
  "qrp_schematic": {
   "title": "QRP TX schematic (netlist)",
   "file": "samples/schematic/qrp_tx_schem_netlist.sbrd",
-  "bytes_file_form": 267,
-  "bytes_stream_form": 259,
+  "bytes_file_form": 261,
+  "bytes_stream_form": 253,
   "ecc": {
    "L": {
     "version": 10,
@@ -122,8 +122,8 @@
  "qrp_schematic_wires": {
   "title": "QRP TX schematic (with wires)",
   "file": "samples/schematic/qrp_tx_schem_wires.sbrd",
-  "bytes_file_form": 297,
-  "bytes_stream_form": 289,
+  "bytes_file_form": 291,
+  "bytes_stream_form": 283,
   "ecc": {
    "L": {
     "version": 11,
@@ -142,10 +142,10 @@
     "scan_roundtrip": true
    },
    "Q": {
-    "version": 16,
+    "version": 15,
     "codes": 1,
     "modules": [
-     81
+     77
     ],
     "scan_roundtrip": true
    },

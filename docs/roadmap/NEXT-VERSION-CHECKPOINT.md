@@ -177,4 +177,5 @@ Still deferred:
 - Value-map sources 2 and 3 for line styles: they parse and round-trip but do not drive drawing in 0.2.
 - The animation track override of line-style properties (TRACK property 9) is not built.
 - Editor picker for line styles (kind, WIDTH, PATTERN SIZE, SPACING, MARKER SIZE, end markers); pending Matthew's decision, assumed deferred as with textures.
-- Slice 7b is split: 7b-1 wire and tables is done; 7b-2 engine, 7b-3 built-ins and markers, 7b-4 recipe engine and library (library id 17, REQLIB) are still to do.
+- Slice 7b is complete (7b-1 to 7b-4).
+- Line-art library 17 size: many recipes store traced, flattened outlines as expressions (1.31 MB raw, about 110 KB compressed in the core). Re-authoring them as compact procedural recipes would shrink the library and speed up expression evaluation.

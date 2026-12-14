@@ -148,3 +148,23 @@ fn failed_style_leaves_room_for_the_fallback_and_next_shape() {
     );
     assert_eq!(budget.shapes, 100_000);
 }
+
+#[test]
+fn tones_realize_pattern_slots_not_used_as_fill() {
+    let doc = serde_json::json!({"form":"stream","grammar":2,"nocrc":true,
+        "canvas":{"w":64,"h":16,"bg":2,"ops":[
+            ["PATTERN", 18, 4, 4, [["USE", 1, [0, 0], 16]]],
+            ["SSTYLE", 1, {"kind": 4, "tones": [19, 3]}]]},
+        "chunks":[{"type":"D","pass":0,"ops":[["LSTYLE",16320],["MOVE",[2,8]],["LINE",[62,8]]]}]});
+    let wire = scribe_core::encode_doc(&doc).unwrap();
+    let svg = render_doc(&wire, 0.0, 0).svg;
+    let mut rest = svg.as_str();
+    let mut used = 0;
+    while let Some(i) = rest.find("url(#") {
+        rest = &rest[i + 5..];
+        let id = &rest[..rest.find(')').unwrap()];
+        assert!(svg.contains(&format!("id=\"{id}\"")), "undefined paint {id}");
+        used += 1;
+    }
+    assert!(used > 0, "tone pattern not referenced: {svg}");
+}

@@ -315,7 +315,7 @@ export function textureImage(api, spec) {
   return texturePreviews.get(key);
 }
 
-export function mountTexturePicker(host, { api, storage, getStyle, commitStyle, commitTransform, placePop, close }) {
+export function mountTexturePicker(host, { api, storage, getStyle, commitStyle, commitTransform, getOpacity, commitOpacity, placePop, close }) {
   const panel = Object.assign(document.createElement("div"), { id: "texture-picker" });
   const groups = textureGroups();
   const items = new Map(groups.flatMap(group => group.items.map(item => [textureId(item), item])));
@@ -407,7 +407,9 @@ export function mountTexturePicker(host, { api, storage, getStyle, commitStyle, 
     };
   });
 
+  let syncOpacity = () => {};
   function refresh() {
+    syncOpacity();
     const { spec, transform, colours } = getStyle();
     for (const populate of sections) populate(colours);
     for (const sync of sliders) sync(spec, transform);
@@ -416,6 +418,18 @@ export function mountTexturePicker(host, { api, storage, getStyle, commitStyle, 
   }
   panel.append(catalogue);
   renderRecent();
+  if (getOpacity && commitOpacity) {
+    const row = Object.assign(document.createElement("label"), { htmlFor: "texture-opacity", className: "texture-slider" });
+    const input = Object.assign(document.createElement("input"), { type: "range", id: "texture-opacity", title: "Opacity", min: 0, max: 100 });
+    const output = document.createElement("output");
+    output.htmlFor = input.id;
+    const show = () => { output.value = input.value + "%"; };
+    input.oninput = show;
+    input.onchange = async () => { await commitOpacity(Number(input.value)); syncOpacity(); };
+    row.append("Opacity", input, output);
+    panel.append(row);
+    syncOpacity = () => { input.value = Math.round(getOpacity()); show(); };
+  }
   refresh();
   placePop();
   panel.querySelector("summary").focus({ preventScroll: true });

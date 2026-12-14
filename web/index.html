@@ -158,7 +158,6 @@
     </nav>
     <section class="stage-wrap">
       <section id="draw-panel" class="tool-options" aria-label="Tool options">
-        <p id="tool-hint" class="muted" aria-live="polite"></p>
         <div class="opt-section" data-for="text qr pin textpath field"><label for="label">Label</label>
         <input id="label" type="text" value="73" maxlength="80"></div>
         <div class="opt-section" data-for="curve" id="curve-section"><label class="check" title="Closed loop"><input type="checkbox" id="curve-closed"> Closed</label></div>
@@ -201,11 +200,9 @@
           <label for="map-grid">Grid</label><input id="map-grid" type="text" size="7" maxlength="8" spellcheck="false" title="Maidenhead grid square">
           <span id="map-centre" class="muted map-centre" title="Centre"></span>
           <button type="button" id="map-zoom-in" title="Zoom map in" aria-label="Zoom map in">+</button><button type="button" id="map-zoom-out" title="Zoom map out" aria-label="Zoom map out">−</button>
-          <span class="pin-size" title="Coming in 0.2"><label for="map-pin-size">Pin size</label><select id="map-pin-size" disabled title="Coming in 0.2"><option>Small</option><option selected>Medium</option><option>Large</option></select><input id="map-pin-size-n" type="number" value="100" min="25" max="400" step="25" disabled title="Coming in 0.2" aria-label="Pin size (%)"></span>
         </div>
         <div class="opt-section" data-for="pin" id="pin-section">
           <span class="opt-heading">Pin</span>
-          <span class="pin-size" title="Coming in 0.2"><label for="pin-size">Size</label><select id="pin-size" disabled title="Coming in 0.2"><option selected>Map default</option><option>Small</option><option>Medium</option><option>Large</option></select><input id="pin-size-n" type="number" value="100" min="25" max="400" step="25" disabled title="Coming in 0.2" aria-label="Pin size override (%)"></span>
         </div>
         <div class="opt-section" data-for="text" id="text-section">
           <span class="opt-heading">Text</span>
@@ -305,7 +302,7 @@
         <div class="opt-section opt-always"><label class="check"><input id="viewonly" type="checkbox"> Move on this screen only</label></div>
         <details id="help" class="help-pop">
           <summary aria-label="How to edit" title="How to edit">?</summary>
-          <p>Click a shape to select it. Click again in the same spot to select the layer beneath it. Shift-click adds to the selection. Drag on empty paper to box-select. Handles resize and rotate. Select a command in the tree and choose Edit properties to change its dimensions, colours, or text. Press Enter or Tab to apply a value. On a schematic, select a part or its label to edit its value or placement in Properties. Select a net in the command tree to see its connected pins. Tap Finish or press Enter to complete a polyline or path.</p>
+          <p>Click a shape to select it. Click again in the same spot to select the layer beneath it. Shift-click adds to the selection. Drag on empty paper to box-select. Handles resize and rotate. Open Layers > Advanced to see the command tree, then select a command and choose Edit properties to change its dimensions, colours, or text. Press Enter or Tab to apply a value. On a schematic, select a part or its label to edit its value or placement in Properties. Select a net in the command tree (Layers > Advanced) to see its connected pins. Tap Finish or press Enter to complete a polyline or path.</p>
         </details>
           </section>
       <div class="stage" id="view" tabindex="-1" aria-label="Card preview">
@@ -478,7 +475,6 @@
           <label class="examples-find">Find an example<input id="examples-search" type="search"></label>
           <div class="samples" id="examples-list"></div>
         </details>
-        <p class="note">Drop a .sbrd file on the picture. Maps include offline boundaries and place names. With a connection, local and regional maps load online detail.</p>
       </details>
       </section>
       <section id="animation-pane" hidden></section>
@@ -510,12 +506,10 @@
         <summary>Advanced</summary>
         <details id="op-inserter">
           <summary>Add any command</summary>
-          <p class="muted">Every V1 command — drawing, maps, 3D, animation, audio and data records — with a working example. Drawing commands go inside the selected group, or become a new object in the middle of the page; the others go into the card’s animation, audio or record list. Edit values in Properties or here before inserting.</p>
           <label for="op-choice">Command</label>
           <select id="op-choice"></select>
           <label for="op-args">Commands to insert (editable)</label>
           <textarea id="op-args" rows="4" spellcheck="false"></textarea>
-          <p id="op-where" class="note"></p>
           <button id="op-insert" type="button">Insert command</button>
         </details>
         <button id="edit-properties" type="button" disabled>Edit properties</button>
@@ -534,7 +528,6 @@
       <details class="panel" id="quill-chat-panel"><summary><img src="icons/quill-24.png" width="24" height="24" alt=""> QUILL chat and monitor</summary></details>
       <details class="panel" id="browser-radio" open>
         <summary>FM / Rattlegram radio</summary>
-        <p>On the receiving device, choose Listen and allow microphone access. On the sending device, enter your callsign, hold the radio’s push-to-talk button, then play the bulletin. Release PTT when playback finishes.</p>
         <label for="radio-call">Transmitting callsign
           <input id="radio-call" placeholder="Your callsign" autocomplete="off">
         </label>
@@ -569,7 +562,6 @@
           <button id="clear-adjustments" type="button" disabled>Reset view adjustments</button>
           <button id="save-view" type="button">Save view sidecar</button>
         </div>
-        <p>Graphics exports are for the current page only. Save keeps the whole drawing.</p>
         <div class="row">
           <button id="export-png" type="button">PNG</button>
           <button id="export-jpeg" type="button">JPEG</button>
@@ -599,7 +591,7 @@
   <section id="send-review" aria-labelledby="send-review-title" hidden>
   <h2 id="send-review-title" tabindex="-1">Review before sending</h2>
   <p id="review-source"></p><p id="review-info"></p>
-  <div id="review-font-note" class="text-copy" hidden><p>Some characters may be missing from a reader’s display font. The document includes the original text.</p>
+  <div id="review-font-note" class="text-copy" hidden>
     <details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
   <select id="review-pages" aria-label="Page to review" hidden></select><div id="review-picture"></div><p id="review-text" dir="auto"></p>
   <div class="actions"><button type="button" id="review-back">Back</button><button class="primary" type="button" id="review-confirm">Confirm send</button></div>

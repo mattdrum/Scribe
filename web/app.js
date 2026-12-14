@@ -105,46 +105,10 @@ const TOOL_GROUPS = [
 const PLACE_TOOLS = new Set(["table", "textpath", "field", "link", "polygon", "curve", "text", "icon", "pin", "chart", "qr", "image", "line", "polyline", "arrow", "arc", "pie", "dim", "rect", "ellipse", "circle", "path"]);
 const PALETTE_NAMES = ["Black", "White", "Grey", "Silver", "Red", "Maroon", "Yellow", "Olive", "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Magenta", "Purple"];
 
-const toolHints = {
-  pencil: "Pencil · Draw freehand. Each stroke becomes one curve object; Smoothing trades detail for bytes. Escape returns to Select.",
-  select: "Select · Tap an object to edit it or drag it to move. Tap again to cycle layers.",
-  rect: "Rectangle · Drag from one corner to the opposite corner.",
-  circle: "Circle · Drag from its centre to its rim.",
-  ellipse: "Ellipse · Drag across the area the ellipse should fill.",
-  line: "Line · Drag from the start to the end.",
-  arrow: "Arrow · Drag toward the arrowhead.",
-  dim: "Dimension · Drag between the two points to measure.",
-  text: "Text · Enter your words, then tap the canvas. Change text size in Properties.",
-  qr: "QR · Enter a link or text in Draw, then tap to place the code.",
-  image: "Image · Choose a PNG or JPEG in Draw, then tap to place it.",
-  chart: "Chart · Tap to place a chart.",
-  icon: "Symbol · Tap to place the symbol chosen in the Library.",
-  fill: "Fill bucket · Tap a shape to paint it with the fill colour. Choose No fill to clear it.",
-  eyedrop: "Eyedropper · Tap a shape to sample its colour into the active chip (stroke or fill). Shift samples the other. Escape returns to Select.",
-  wire: "Wire · Tap the first pin, then the second.",
-  part: "Schematic part · Tap to place the selected component.",
-  pin: "Pin · Enter a waypoint label, then tap the map.",
-  arc: "Arc · Tap the centre, start, then end.",
-  pie: "Pie · Tap the centre, start, then end.",
-  polyline: "Polyline · Tap each corner, then choose Finish.",
-  path: "Path · Tap each waypoint, then choose Finish.",
-  table: "Table · Drag to size the table. Click a cell of a selected table to type.",
-  mapview: "Map view · Drag out a frame. With a map selected, drag inside it to pan and scroll to zoom.",
-  pen: "Pen · Tap for corner points, drag to pull curve handles. Finish or Enter ends it.",
-  curve: "Curve · Click each point the curve passes through, then choose Finish.",
-  polygon: "Polygon · Drag from the centre to a corner.",
-  clip: "Clip · Drag a rectangle; the objects inside it are clipped to it.",
-  textpath: "Text on a path · Type the text, click points along the path, then choose Finish.",
-  field: "Form field · Type the field name, then drag out the entry box.",
-  link: "Link · Drag over the area a viewer clicks.",
-};
 
 function updateGuide() {
   const count = state.points.length;
   const multi = ["polyline", "pen", "path", "curve", "textpath"].includes(state.tool);
-  const arcSteps = ["Tap the centre.","Tap the start of the arc.","Tap the end of the arc."];
-  $("tool-hint").textContent = state.tool === "arc" || state.tool === "pie" ? (state.tool === "pie" ? "Pie" : "Arc") + " · " + arcSteps[count] :
-    toolHints[state.tool] + (multi && count ? " Points placed: " + count : "");
   $("finish-points").hidden = false;
   $("finish-points").disabled = !multi || count < 2;
   $("cancel-points").hidden = false;
@@ -682,12 +646,7 @@ function showBytes(bytes) {
     .concat(info.notices || []);
   const seen = new Set();
   const unique = list.filter((w) => w && !seen.has(w) && seen.add(w));
-  if (!unique.length && state.doc) {
-    const p = document.createElement("p");
-    p.className = "ok";
-    p.textContent = "No decode warnings.";
-    notes.append(p);
-  } else {
+  if (unique.length || !state.doc) {
     for (const w of unique) {
       const p = document.createElement("p");
       p.className = "warn";
@@ -697,12 +656,6 @@ function showBytes(bytes) {
   }
   const media = player.configure(info, state.doc);
   state.duration = media.duration;
-  if (media.limited) {
-    const warning = document.createElement("p");
-    warning.className = "warn";
-    warning.textContent = "Playback stops at the receiver’s preview limit.";
-    notes.append(warning);
-  }
   $("scrub").hidden = document.querySelector('label[for="scrub"]').hidden = !state.duration || state.editing;
   $("scrub").max = String(Math.round(state.duration * 1000));
   animation?.sync();
@@ -1495,7 +1448,6 @@ function renderTimeline() {
     row.append(name, lane);
     return row;
   }));
-  if (!objs.length) rows.append(Object.assign(document.createElement("p"), { className: "muted tl-empty", textContent: "No animated objects" }));
   const head = $("tl-head");
   head.style.left = `${Math.min(100, ((state.time || 0) * 100 / dur) * 100)}%`;
   const ease = selOid != null ? tracksOf(selOid)[0]?.[3] : null;
@@ -1941,7 +1893,6 @@ function renderLayers() {
   };
   for (const node of layerNodes()) add(node, 0);
   host.replaceChildren(...rows);
-  if (!rows.length) host.append(Object.assign(document.createElement("p"), { className: "muted layer-empty", textContent: "No objects" }));
 }
 // Above in the list means in front, which is later in the drawing.
 function reorderLayer(from, to, above) {
@@ -4006,9 +3957,6 @@ function renderProps() {
   if (grouped && !composite && lastDrawing) exposed.splice(exposed.indexOf(lastDrawing) + 1);
   for (const op of exposed) operands(op, grouped);
   if (composite) {
-    const hint = document.createElement("p");
-    hint.textContent = "Select a child in the command tree to edit its geometry and appearance.";
-    host.append(hint);
   }
   const shape = grouped ? drawings.filter(op => op[0] !== "MOVE")[0] : node.op;
   const kind = shape?.[0];
@@ -4075,7 +4023,7 @@ function renderInventory() {
   const defined = userSymbolIds(state.doc);
   host.textContent = ids.length || defined.length
     ? `In this message: ${[...new Set(ids)].map((id) => symbolName(id)).join(", ")}`
-    : "No symbols in this message yet.";
+    : "";
 }
 
 function symbolName(id) {
@@ -4917,6 +4865,35 @@ function editedPfx(paint, pfx, key, value) {
   return pfxFor(paint - 1, { ...transform, [key]: value });
 }
 
+// Texture fill opacity uses the existing ALPHA drawing state (0-255), scoped by the object's PUSH/POP.
+function selectedOpacityGroups() {
+  return state.selected.filter(id => resolve(state.doc, id)?.op?.[0] === "PUSH");
+}
+function textureOpacity() {
+  const ids = selectedOpacityGroups();
+  if (!ids.length) return state.opacity ?? 100;
+  const hit = resolve(state.doc, ids[0]);
+  const [a, b] = span(hit.list, hit.index);
+  const alpha = hit.list.slice(a + 1, b).find(op => op[0] === "ALPHA");
+  return alpha ? alpha[1] * 100 / 255 : 100;
+}
+async function commitTextureOpacity(pct) {
+  pct = Math.max(0, Math.min(100, pct));
+  if (!state.editing || !admitted) return false;
+  if (!selectedOpacityGroups().length) { state.opacity = pct; return true; }
+  const byte = Math.round(pct * 2.55);
+  return editSelectedGroup(() => true, (list, a, b) => {
+    for (let i = a + 1; i < b; i++) if (list[i][0] === "ALPHA") {
+      if (byte >= 255) list.splice(i, 1); else list[i] = ["ALPHA", byte];
+      return true;
+    }
+    if (byte >= 255) return false;
+    let at = a + 1;
+    while (["TRANSLATE", "ROTATE", "SCALE", "MATRIX", "OBJ"].includes(list[at]?.[0])) at++;
+    list.splice(at, 0, ["ALPHA", byte]);
+    return true;
+  }, "Opacity updated.");
+}
 function commitTextureTransform(key, value) {
   if (!state.editing || !admitted || !state.fill) return false;
   if (state.selected.length) return applyPaint(state.selected, "FILL", state.fill, false, true, { key, value });
@@ -5004,7 +4981,8 @@ function togglePalette(which) {
         try { storage = window.localStorage; } catch { /* Storage may be unavailable. */ }
         pop.refreshPanel = mountTexturePicker(panel, {
           api: state.api, storage, getStyle: texturePickerStyle,
-          commitStyle: commitTexture, commitTransform: commitTextureTransform, placePop, close,
+          commitStyle: commitTexture, commitTransform: commitTextureTransform,
+          getOpacity: textureOpacity, commitOpacity: commitTextureOpacity, placePop, close,
         });
         break;
       }
@@ -6201,7 +6179,6 @@ function layoutControls() {
 function showTools() {
   $("draw-panel").hidden = $("tool-palette").hidden = false;
   document.body.classList.add("tools-shown");
-  if (!state.editing) $("tool-hint").textContent = "Choose Edit to use the drawing tools.";
   if (narrow.matches) $("view").scrollIntoView({block: "start"});
   $("view").focus({preventScroll: true});
 }
@@ -6217,7 +6194,6 @@ function bindOpInserter() {
   const show = () => {
     const entry = findEntry(choice.value);
     $("op-args").value = JSON.stringify(entry.ops);
-    $("op-where").textContent = OP_CHUNKS[entry.chunk];
   };
   choice.onchange = show;
   show();
@@ -6230,7 +6206,6 @@ function bindOpInserter() {
     else insertRecord(ops, chunk, choice.value.split(" ")[0]);
   };
 }
-const OP_CHUNKS = { D: "Goes into the drawing at the page centre, or into the selected group.", A: "Goes into the card’s animation list.", u: "Goes into the card’s audio list.", r: "Goes into the card’s data records." };
 // Non-drawing commands append to the first chunk of their kind, creating it
 // when the card has none, so a card can carry audio, animation and records
 // built from scratch in the editor.

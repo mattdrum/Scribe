@@ -317,7 +317,7 @@ test("international and multipage forms send native text readable on a fresh rec
   await expect(page.locator("#radio-source")).toContainText("Field log");
   const review = page.getByRole("region", {name:"Review before sending"});
   await expect(review.locator("svg image")).toHaveCount(0);
-  await expect(review.locator("#review-font-note")).toContainText("Recipient text follows the drawing");
+  await expect(review.locator("#review-font-note pre")).toContainText("Dépôt");
   await expect(review.locator("pre")).toContainText("Dépôt");
   await expect(review.locator("pre")).toContainText("東京 🧭");
   const pages = review.getByRole("combobox", {name:"Page to review"});

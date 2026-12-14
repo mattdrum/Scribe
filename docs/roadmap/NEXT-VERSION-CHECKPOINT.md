@@ -179,3 +179,10 @@ Still deferred:
 - Line-art library 17 size: many recipes store traced, flattened outlines as expressions (1.31 MB raw, about 110 KB compressed in the core). Re-authoring them as compact procedural recipes would shrink the library and speed up expression evaluation.
 - Issue #264: sharp corners lose their miter when a path-gradient or width-profile split lands on a corner (deferred with Matthew's approval, Dec 14, 2026).
 - Issue #265: the filled-band gradient axis ignores the travelled spine on reversed or offset closed roads (deferred with Matthew's approval, Dec 14, 2026).
+
+## 0.2 design cleanup deferrals (Dec 14, 2026)
+
+- 3D authoring (SPA-78): no editor tools for the nine 3D commands (M3_LATHE, M3_EXTRUDE, M3_MESH, M3_WIRE, M3_PLACE, M3_REPEAT, M3_CAMERA, M3_LIGHT, M3_DRAW). They can only be added through "Any command…".
+- Full tune editor: not built; audio and tune commands are only addable through "Any command…".
+- Pattern along a path (ADR 0016 section 5): not built as an editor tool.
+- Map pin size: the editor's pin size controls were disabled placeholders and have been removed. The planned PINSIZE drawing state (0x1D) is not decoded or drawn by the core yet, so pin size needs that first.

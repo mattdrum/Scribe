@@ -2,7 +2,7 @@ import {answerLines, removeReview, reviewedForms, stageResponse, stagedResponse}
 import {bindStation, designAnswers, profileAnswers} from "./station.mjs";
 import { FILE_CAP, MAX_FIELDS, answersOf, controls, demo, makeForm, readForm, schemaOf } from "./custom-form-model.mjs";
 
-import {LEGACY_KEY, SAVED_CAP, responseShelfWithWarning} from "./response-store.mjs";
+import {LEGACY_KEY, SAVED_CAP, openReceivedResponse, responseShelfWithWarning} from "./response-store.mjs";
 import {KEY, LIB_MAX, LIB_CAP, libraryEntries} from "./saved-library.mjs";
 
 const $ = id => document.getElementById(id);
@@ -20,6 +20,7 @@ let responseIndex = [];
 let schema = null;
 let responseVersion = null;
 let draftMetadata = null;
+let receivedDesign = null;
 let designRows = [];
 let generation = 0;
 let answerReaders = [];
@@ -129,6 +130,7 @@ function addField(field = { id: "", label: "", type: "text", required: false }) 
   row.append(el("legend", `Field ${number}`));
   const key = input("text", field.id, 32);
   const name = input("text", field.label, 100);
+  const initialName = name.value;
   const type = select(Object.entries(controls), field.type);
   const roleLabel = $("field-role").content.firstElementChild.cloneNode(true);
   const role = roleLabel.querySelector("select");
@@ -139,6 +141,7 @@ function addField(field = { id: "", label: "", type: "text", required: false }) 
   options.rows = 3;
   options.maxLength = 2048;
   options.value = (field.options ?? []).map(o => `${o.id} | ${o.label}`).join("\n");
+  const initialOptions = options.value;
   options.dataset.growing = "";
   const optionsLabel = labeled("Choices", options);
   const allowText = input("checkbox", field.allowText);
@@ -153,10 +156,10 @@ function addField(field = { id: "", label: "", type: "text", required: false }) 
   options.addEventListener("input", () => grow(options));
   const record = { row, name,
     read() {
-      const base = { id: key.value, label: name.value, type: type.value, required: required.checked,
+      const base = { id: key.value, label: name.value === initialName ? field.label : name.value, type: type.value, required: required.checked,
         role: Number(role.value) };
       if (["many", "one", "combo"].includes(base.type)) {
-        base.options = options.value.split(/\r?\n/u).filter(line => line.trim()).map(line => {
+        base.options = field.options && options.value === initialOptions ? field.options : options.value.split(/\r?\n/u).filter(line => line.trim()).map(line => {
           const divider = line.indexOf("|");
           if (divider < 1) throw new Error(`${base.label}: enter choices as key | label.`);
           return { id: line.slice(0, divider).trim(), label: line.slice(divider + 1).trim() };
@@ -193,6 +196,7 @@ function addField(field = { id: "", label: "", type: "text", required: false }) 
 
 function showDesign(value, metadata = {}) {
   draftMetadata = metadata;
+  receivedDesign = value.received ? value : null;
   closePreview(false);
   $("title").value = value.title;
   $("tags").value = metadata.tags || metadata.meta?.KEYWORDS || "";
@@ -207,7 +211,10 @@ function showDesign(value, metadata = {}) {
   $("design-title").focus({ preventScroll: true });
 }
 function draft() {
-  return { title: $("title").value, fields: designRows.map(row => row.read()) };
+  const title = $("title").value;
+  const original = receivedDesign?.title;
+  return { ...(receivedDesign && {received: true}),
+    title: original?.replace(/[\r\n]/gu, "") === title ? original : title, fields: designRows.map(row => row.read()) };
 }
 function grow(node) {
   if (node.clientWidth === 0) return;
@@ -246,8 +253,9 @@ function drawAnswer(field, value) {
       const choices = el("div");
       choices.className = "choices";
       const none = input("checkbox", value?.length === 0);
+      const selected = new Set(value);
       const checks = field.options.map(({id, label}) => {
-        const check = input("checkbox", value?.includes(id));
+        const check = input("checkbox", selected.has(id));
         check.onchange = () => { if (check.checked) none.checked = false; };
         choices.append(labeled(label, check));
         return [id, check];
@@ -281,8 +289,8 @@ function drawAnswer(field, value) {
       break;
     }
     default: {
-      const widget = field.type === "long" ? el("textarea") : input("text");
-      widget.maxLength = field.type === "long" ? 2048 : 240;
+      const widget = field.type === "long" || /[\r\n]/u.test(value ?? "") ? el("textarea") : input("text");
+      widget.maxLength = schema.received ? 8192 : field.type === "long" ? 2048 : 240;
       widget.value = value ?? "";
       if (field.type === "long") widget.dataset.growing = "";
       let edited = false;
@@ -341,7 +349,7 @@ function showFill(doc, metadata = null, savedId = null, reviewToken = undefined,
   responseVersion = doc.schemaHash;
   draftMetadata = metadata;
   scene("fill");
-  $("fill-title").textContent = schema.title;
+  $("fill-title").textContent = schema.title || "Custom form";
   $("form-version").textContent = `Local form version ${doc.schemaHash.slice(0, 12)}`;
   $("answer-fields").replaceChildren();
   let defaults = {};
@@ -619,16 +627,16 @@ window.addEventListener("storage", event => {
 window.addEventListener("pageshow", event => {
   if (event.persisted) refreshVisibleShelf();
 });
-function responseJson(doc) {
+function localFormJson(doc) {
   const json = JSON.stringify(doc);
-  if (new TextEncoder().encode(json).length > FILE_CAP) throw new Error("Response is too large to reopen. Shorten some answers before saving.");
+  if (new TextEncoder().encode(json).length > FILE_CAP) throw new Error("Local form file is too large.");
   return json;
 }
 const storeResponse = action(async () => {
   const id = activeResponseId ??= activeReviewToken ?? crypto.randomUUID();
   const answers = currentAnswers();
   const doc = await makeForm(schema, answers);
-  const row = {id, title: doc.schema.title, updated: new Date().toISOString(), data: responseJson(doc)};
+  const row = {id, title: doc.schema.title.slice(0, 100), updated: new Date().toISOString(), data: localFormJson(doc)};
   const shelf = await responseShelfWithWarning(entries => [row, ...entries.filter(entry => entry.id !== id)]);
   shelfChanges?.postMessage("updated");
   if (activeResponseId !== id || ($("fill").hidden && $("preview").hidden)) return;
@@ -697,19 +705,20 @@ $("edit-design").onclick = action(() => {
   if (!schema || !leave()) return;
   showDesign(schema, draftMetadata ?? matchingMetadata(responseVersion) ?? {});
 });
-$("save-design").onclick = action(async () => {
-  const data = await makeForm(draft());
+function storeDesign(data, tags, favorite, metadata) {
   const rows = libraryEntries().filter(row => row.hash !== data.schemaHash);
   if (rows.length >= LIB_MAX) throw new Error("The local library holds up to 24 versions. Download this design instead.");
-  const tags = $("tags").value;
-  const meta = { ...draftMetadata?.meta };
+  const meta = {...metadata};
   if (tags) meta.KEYWORDS = tags;
   else delete meta.KEYWORDS;
-  rows.unshift({ hash: data.schemaHash, title: data.schema.title, tags, meta,
-    favorite: $("favorite").checked, data: JSON.stringify(data) });
+  const design = localFormJson(data);
+  rows.unshift({hash: data.schemaHash, title: data.schema.title, tags, meta, favorite, data: design});
   const json = JSON.stringify(rows);
   if (new TextEncoder().encode(json).length > LIB_CAP) throw new Error("The library is full. Download this design instead.");
   localStorage.setItem(KEY, json);
+}
+$("save-design").onclick = action(async () => {
+  storeDesign(await makeForm(draft()), $("tags").value, $("favorite").checked, draftMetadata?.meta);
   dirty = false;
   listLibrary();
   status("Design saved to this device’s library.");
@@ -752,4 +761,14 @@ if (version) action(async () => {
   const row = libraryEntries().find(entry => entry.hash === version);
   if (!row) throw Error("This saved form version is no longer on this device.");
   showFill(await readForm(row.data), row);
+})();
+
+const received = new URLSearchParams(location.search).get("received");
+if (received) action(async () => {
+  const doc = await openReceivedResponse(received);
+  showFill(doc);
+  if (!libraryEntries().some(row => row.hash === doc.schemaHash)) {
+    storeDesign(await makeForm(doc.schema), "", false);
+    listLibrary();
+  }
 })();

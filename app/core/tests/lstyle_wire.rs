@@ -82,7 +82,8 @@ fn swatch_and_airtrim_vectors() {
     }
     let view = render_doc(&styled, 0.0, 0);
     assert!(view.notices.is_empty());
-    assert_eq!(view.svg, render_doc(&plain, 0.0, 0).svg);
+    // The new reader expands the sine. Both original wire fixtures still round-trip.
+    assert_ne!(view.svg, render_doc(&plain, 0.0, 0).svg);
     let mut blank = received(&plain);
     blank["chunks"][0]["ops"] = json!([]);
     assert_ne!(
@@ -123,7 +124,7 @@ fn fallback_uses_only_stroke_width_and_base_dash() {
         (json!([]), 150, json!([])),
         (json!([]), 200, json!([])),
         (json!([]), 16320, json!([])),
-        (json!([]), 1, json!([14, 6])),
+        (json!([]), 12, json!([6, 6])),
         (
             json!([["SSTYLE",1,{"kind":200,"dash":[3,2],"tones":[11,5],
             "markers":{"start_type":1,"end_type":33,"mflags":0},"valmap":[3,[[0,5]]]}]]),

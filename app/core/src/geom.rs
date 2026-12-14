@@ -7,7 +7,7 @@ pub const K: f64 = 0.5522847498;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Pt(pub f64, pub f64);
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Seg {
     M(Pt),
     L(Pt),

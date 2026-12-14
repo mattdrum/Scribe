@@ -161,7 +161,7 @@ impl Spine {
     }
 
     /// Bisect the length table, then invert its integral using bracketed Newton steps.
-    pub(super) fn locate(&self, mut s: f64) -> (usize, f64) {
+    pub(in crate::lstyle) fn locate(&self, mut s: f64) -> (usize, f64) {
         if self.closed {
             s = s.rem_euclid(self.length);
         }
@@ -346,7 +346,7 @@ pub fn path_spines(segments: &[Seg]) -> Vec<Spine> {
     result
 }
 
-fn arc(center: Pt, radii: Pt, start: f64, sweep: f64, zoom: f64) -> StyleResult<Vec<Cubic>> {
+pub(crate) fn arc(center: Pt, radii: Pt, start: f64, sweep: f64, zoom: f64) -> StyleResult<Vec<Cubic>> {
     let n = f64_usize((sweep.abs() * 4.0).ceil()).max(1);
     limit("arc pieces", n, MAX_SAMPLES)?;
     let mut error = radii.0.max(radii.1) * 0.00028;

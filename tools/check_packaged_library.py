@@ -1,4 +1,4 @@
-"""Check the pinned inventory and its three installed assets in a wheel and sdist."""
+"""Check the pinned inventory and its installed assets in a wheel and sdist."""
 import argparse
 import hashlib
 import json

@@ -77,6 +77,14 @@ for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html",
 }
 if (existsSync(join(web, "library-catalog"))) cpSync(join(web, "library-catalog"), join(dist, "library-catalog"), {recursive:true});
 
+const appDist = join(root, "app/web/dist");
+mkdirSync(appDist, { recursive: true });
+for (const name of ["cty.dat", "cty-LICENSE.txt"]) {
+  const source = join(root, "scribe/lib", name);
+  copyFileSync(source, join(dist, name));
+  copyFileSync(source, join(appDist, name));
+}
+
 for (const asset of ["appearance.css", "form-entry.css", "animation-pane.css", "animation-pane.mjs", "appearance.js", "quill-monitor.css", "quill-monitor.mjs", "quill-replay.mjs", "send-review.mjs", "station.mjs", "audio.js", "card-playback.mjs", "button-help.mjs"]) {
   copyFileSync(join(root, "app/web", asset), join(dist, asset));
 }

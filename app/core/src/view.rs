@@ -6,6 +6,8 @@ use crate::decode::{self, Policy};
 use crate::geom::*;
 use crate::fuel;
 mod texture_paint;
+mod paintfx;
+use paintfx::Pfx;
 use texture_paint::{Bounds, TextureBudget};
 use crate::hershey;
 use crate::r3d::Scene;
@@ -163,7 +165,8 @@ pub(crate) enum Slot {
     C(u8, u8, u8, u8),
     Lin { x1: f64, y1: f64, x2: f64, y2: f64, stops: Arc<[(u8, u64)]> },
     Rad { cx: f64, cy: f64, r: f64, stops: Arc<[(u8, u64)]> },
-    Hatch { style: u8, spacing: f64, width: f64, fg: u64, bg: u64 },
+    Conic { cx: i64, cy: i64, start: i64, stops: Arc<[(u8,u64)]> },
+    Hatch { style: u8, angle: Option<i64>, spacing: u64, width: u64, fg: u64, bg: u64 },
     Texture { preset: u64, opts: Arc<Value>, admitted: bool },
     Pat { tw: f64, th: f64, ops: Arc<[Value]> },
 }
@@ -176,6 +179,7 @@ pub(crate) enum Paint {
     Hatch { style: u8, spacing: f64, width: f64, fg: (u8, u8, u8, u8), bg: Option<(u8, u8, u8, u8)> },
     Texture { x: i32, y: i32, w: u32, h: u32, png: Arc<[u8]> },
     Pat(u64),
+    Affine(Box<Paint>, Mat),
 }
 
 #[derive(Clone)]
@@ -204,6 +208,8 @@ impl Default for MapOpt {
 
 #[derive(Clone)]
 pub(crate) struct St {
+    pfx: Arc<HashMap<u64, Pfx>>,
+    paint_matrix: Option<Mat>,
     pub fill: u64,
     pub stroke: u64,
     pub width: f64,
@@ -232,6 +238,7 @@ pub(crate) struct St {
 impl St {
     fn fresh() -> Self {
         Self {
+            pfx: Arc::default(), paint_matrix: None,
             fill: 0, stroke: 1, width: 2.0, font: 0, tsize: 20.0, talign: 0, tcolor: 1,
             capjoin: 0, dash: Arc::from([]), alpha: 255.0, local_alpha: 255.0, object_opacity: 1.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
             clips: None, map: None, map_outer: None, hidden: false, rot3: (0.0, 0.0, 0.0), dim_view: None,
@@ -437,6 +444,7 @@ pub(crate) struct Interp {
     view_yaw: f64,
     view_pitch: f64,
     view_dist_mul: f64,
+    canvas_pfx: Arc<HashMap<u64, Pfx>>,
     texture_budget: Rc<RefCell<TextureBudget>>,
     track_points_left: u64,
     resonance_work_left: u64,
@@ -513,6 +521,7 @@ impl Interp {
             view_yaw: 0.0,
             view_pitch: 0.0,
             view_dist_mul: 0.0,
+            canvas_pfx: Arc::default(),
             texture_budget: Rc::new(RefCell::new(TextureBudget::new(t))),
             track_points_left: 50_000,
             resonance_work_left: crate::track::MAX_RESONANCE_WORK,
@@ -633,15 +642,15 @@ impl Interp {
                 let stops = stops.iter().map(|&(o, p)| (o as f64 / 255.0, ca(self.color_of(p)))).collect();
                 Some(Paint::Rad { c: apply(m, Pt(*cx, *cy)), r: *r * mscale(m), stops })
             }
-            Slot::Hatch { style, spacing, width, fg, bg } => Some(Paint::Hatch {
+            Slot::Hatch { style, spacing, width, fg, bg, .. } => Some(Paint::Hatch {
                 style: *style,
-                spacing: *spacing,
-                width: *width,
+                spacing: *spacing as f64,
+                width: *width as f64,
                 fg: ca(self.color_of(*fg)),
                 bg: if *bg == 0 { None } else { Some(ca(self.color_of(*bg))) },
             }),
             Slot::Pat { .. } => Some(Paint::Pat(slot)),
-            Slot::Texture { .. } => None, // resolved against the path bounds in shape_paint
+            Slot::Texture { .. } | Slot::Conic { .. } => None, // resolved against the path bounds in shape_paint
         }
     }
 
@@ -699,8 +708,9 @@ impl Interp {
             return;
         }
         let m = self.st.m;
-        if let Some(slot) = do_fill.then(|| self.st.fill.checked_sub(1)).flatten() {
-            if matches!(self.slots.get(&slot), Some(Slot::Pat { .. })) {
+        let transformed_stroke = do_stroke && self.st.stroke.checked_sub(1).is_some_and(|s| self.st.pfx.contains_key(&s));
+        for refer in [do_fill.then_some(self.st.fill), transformed_stroke.then_some(self.st.stroke)].into_iter().flatten() {
+            if let Some(slot) = refer.checked_sub(1).filter(|s| matches!(self.slots.get(s), Some(Slot::Pat { .. }))) {
                 self.realize_pattern(slot);
             }
         }
@@ -1158,10 +1168,18 @@ impl Interp {
                 let Some(stops) = self.gradient_stops(a.get(5).unwrap_or(&Value::Null)) else { return };
                 self.set_slot(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Rad { cx: nf(a.get(2).unwrap_or(&Value::Null)), cy: nf(a.get(3).unwrap_or(&Value::Null)), r: nf(a.get(4).unwrap_or(&Value::Null)), stops });
             }
+            "PFX" => self.define_pfx(op),
+            "CONIC" => {
+                let stops = op[5].as_array().map(Vec::as_slice).unwrap_or_default();
+                if stops.len() > 16 { self.note_once("Conic stop limit exceeded. Using the first 16 stops."); }
+                let stops = stops.iter().take(16).map(|p| (nbyte(&p[0]),nu(&p[1]))).collect();
+                self.set_slot(nu(&op[1]), Slot::Conic {cx: op[2].as_i64().unwrap_or(0), cy: op[3].as_i64().unwrap_or(0),
+                    start: op[4].as_i64().unwrap_or(0), stops});
+            }
             "TEXTURE" => self.define_texture(op),
             "HATCH" => {
                 self.set_slot(nu(a.get(1).unwrap_or(&Value::Null)), Slot::Hatch {
-                    style: nbyte(a.get(2).unwrap_or(&Value::Null)), spacing: nf(a.get(3).unwrap_or(&Value::Null)), width: nf(a.get(4).unwrap_or(&Value::Null)), fg: nu(a.get(5).unwrap_or(&Value::Null)), bg: nu(a.get(6).unwrap_or(&Value::Null)),
+                    angle: a.get(7).and_then(Value::as_i64), style: nbyte(a.get(2).unwrap_or(&Value::Null)), spacing: nu(a.get(3).unwrap_or(&Value::Null)), width: nu(a.get(4).unwrap_or(&Value::Null)), fg: nu(a.get(5).unwrap_or(&Value::Null)), bg: nu(a.get(6).unwrap_or(&Value::Null)),
                 });
             }
             "PATTERN" => {
@@ -1293,7 +1311,7 @@ impl Interp {
                 }
                 "DASHOFF" => self.st.dashoff = nf(a.get(1).unwrap_or(&Value::Null)),
                 "MARKERS" => self.st.markers = (nbyte(a.get(1).unwrap_or(&Value::Null)), nbyte(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null))),
-                "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN" | "TEXTURE" => self.palette(op),
+                "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "CONIC" | "PFX" | "HATCH" | "PATTERN" | "TEXTURE" => self.palette(op),
                 "MOVE" => cp = npt(a.get(1).unwrap_or(&Value::Null)),
                 "LINE" => {
                     let p = npt(a.get(1).unwrap_or(&Value::Null));
@@ -1427,17 +1445,17 @@ impl Interp {
                         cp = p;
                     }
                 }
-                "TRANSLATE" => self.st.m = mul(self.st.m, [1.0, 0.0, 0.0, 1.0, nf(a.get(1).unwrap_or(&Value::Null)), nf(a.get(2).unwrap_or(&Value::Null))]),
-                "SCALE" => self.st.m = mul(self.st.m, [nf(a.get(1).unwrap_or(&Value::Null)) / 256.0, 0.0, 0.0, nf(a.get(2).unwrap_or(&Value::Null)) / 256.0, 0.0, 0.0]),
+                "TRANSLATE" => self.st.concat([1.0, 0.0, 0.0, 1.0, nf(a.get(1).unwrap_or(&Value::Null)), nf(a.get(2).unwrap_or(&Value::Null))], None),
+                "SCALE" => self.st.concat([nf(a.get(1).unwrap_or(&Value::Null)) / 256.0, 0.0, 0.0, nf(a.get(2).unwrap_or(&Value::Null)) / 256.0, 0.0, 0.0], None),
                 "ROTATE" => {
                     let t = nf(a.get(1).unwrap_or(&Value::Null)) / 1024.0 * std::f64::consts::TAU;
                     let (c, s) = (t.cos(), t.sin());
-                    self.st.m = mul(self.st.m, [c, s, -s, c, 0.0, 0.0]);
+                    self.st.concat([c, s, -s, c, 0.0, 0.0], a.get(1).and_then(Value::as_i64));
                 }
                 "MATRIX" => {
-                    self.st.m = mul(self.st.m, [
+                    self.st.concat([
                         nf(a.get(1).unwrap_or(&Value::Null)) / 1024.0, nf(a.get(2).unwrap_or(&Value::Null)) / 1024.0, nf(a.get(3).unwrap_or(&Value::Null)) / 1024.0, nf(a.get(4).unwrap_or(&Value::Null)) / 1024.0, nf(a.get(5).unwrap_or(&Value::Null)), nf(a.get(6).unwrap_or(&Value::Null)),
-                    ]);
+                    ], None);
                 }
                 "SYMDEF" => {
                     let body = a.get(2).unwrap_or(&Value::Null);
@@ -1452,7 +1470,7 @@ impl Interp {
                     let sc = nf(a.get(3).unwrap_or(&Value::Null));
                     if let Some(body) = self.syms.get(&sid).cloned() {
                         let saved = self.st.clone();
-                        self.st.m = mul(self.st.m, [sc / 16.0, 0.0, 0.0, sc / 16.0, p.0, p.1]);
+                        self.st.concat([sc / 16.0, 0.0, 0.0, sc / 16.0, p.0, p.1], None);
                         self.exec(&body);
                         self.st = saved;
                     } else {
@@ -1478,7 +1496,8 @@ impl Interp {
                         let t = dr * i as f64 / 1024.0 * std::f64::consts::TAU;
                         let (c, s) = (t.cos(), t.sin());
                         let saved = self.st.clone();
-                        self.st.m = mul(saved.m, [c, s, -s, c, dx * i as f64, dy * i as f64]);
+                        let angle = op[4].as_i64().unwrap_or(0).wrapping_mul(i64::try_from(i).unwrap());
+                        self.st.concat([c, s, -s, c, dx * i as f64, dy * i as f64], Some(angle));
                         self.exec(body);
                         self.st = saved;
                     }
@@ -1496,7 +1515,8 @@ impl Interp {
                         self.tracks.get(&oid).and_then(|m| m.get(&prop)).map(|(e, k)| crate::maps::ease(*e, k, tick)).unwrap_or(d)
                     };
                     let (tx, ty) = (val(0, 0.0), val(1, 0.0));
-                    let rot = val(2, 0.0) / 1024.0 * std::f64::consts::TAU;
+                    let turn = val(2, 0.0);
+                    let rot = turn / 1024.0 * std::f64::consts::TAU;
                     let sc = val(3, 256.0) / 256.0;
                     let opv = val(4, 255.0);
                     let vis = val(5, 1.0);
@@ -1508,6 +1528,14 @@ impl Interp {
                     m = mul(m, [1.0, 0.0, 0.0, 1.0, p.0 + tx, p.1 + ty]);
                     m = mul(m, [c * sc, s * sc, -s * sc, c * sc, 0.0, 0.0]);
                     m = mul(m, [1.0, 0.0, 0.0, 1.0, -p.0, -p.1]);
+                    if self.st.paint_matrix.is_some() || rot != 0.0 {
+                        let pm = mul(self.st.paint_matrix.unwrap_or(self.st.m), [1.0,0.0,0.0,1.0,p.0+tx,p.1+ty]);
+                        let angle = crate::casts::f64_i64(turn.round_ties_even());
+                        let ps = crate::texture::sin(angle) as f64 * sc / 32768.0;
+                        let pc = crate::texture::sin(angle.wrapping_add(256)) as f64 * sc / 32768.0;
+                        let pm = mul(pm, [pc,ps,-ps,pc,0.0,0.0]);
+                        self.st.paint_matrix = Some(mul(pm,[1.0,0.0,0.0,1.0,-p.0,-p.1]));
+                    }
                     self.st.m = m;
                     self.st.object_opacity *= opv.clamp(0.0, 255.0) / 255.0;
                     self.st.alpha = (self.st.local_alpha * self.st.object_opacity).floor();
@@ -2830,6 +2858,14 @@ fn rgba(c: (u8, u8, u8, u8)) -> String {
 
 fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, patterns: &HashMap<u64, (f64, f64, Vec<Cmd>)>) -> String {
     let attr = if fill { "fill" } else { "stroke" };
+    let (p, matrix) = match p {
+        Some(Paint::Affine(inner, m)) => (Some(inner.as_ref()), Some(m)),
+        _ => (p.as_ref(), None),
+    };
+    let transform = |name| matrix.map_or_else(String::new, |m| {
+        let values = m.map(|v| v.to_string()).join(" ");
+        format!(" {name}=\"matrix({values})\"")
+    });
     match p {
         None => format!(" {attr}=\"none\""),
         Some(Paint::Solid(r, g, b, a)) => format!(" {attr}=\"{}\"", rgba((*r, *g, *b, *a))),
@@ -2842,8 +2878,8 @@ fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, p
                 st.push_str(&format!("<stop offset=\"{}\" stop-color=\"{}\"/>", fmt(*o), rgba(*c)));
             }
             defs.push_str(&format!(
-                "<linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\" x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\">{st}</linearGradient>",
-                fmt(a.0), fmt(a.1), fmt(b.0), fmt(b.1)
+                "<linearGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\"{} x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\">{st}</linearGradient>",
+                transform("gradientTransform"), fmt(a.0), fmt(a.1), fmt(b.0), fmt(b.1)
             ));
             format!(" {attr}=\"url(#{id})\"")
         }
@@ -2856,8 +2892,8 @@ fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, p
                 st.push_str(&format!("<stop offset=\"{}\" stop-color=\"{}\"/>", fmt(*o), rgba(*col)));
             }
             defs.push_str(&format!(
-                "<radialGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\" cx=\"{}\" cy=\"{}\" r=\"{}\">{st}</radialGradient>",
-                fmt(c.0), fmt(c.1), fmt((*r).max(0.01))
+                "<radialGradient id=\"{id}\" gradientUnits=\"userSpaceOnUse\"{} cx=\"{}\" cy=\"{}\" r=\"{}\">{st}</radialGradient>",
+                transform("gradientTransform"), fmt(c.0), fmt(c.1), fmt((*r).max(0.01))
             ));
             format!(" {attr}=\"url(#{id})\"")
         }
@@ -2873,6 +2909,7 @@ fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, p
                 1 => format!("<path d=\"M{} 0 V{}\" stroke=\"{fg}\" stroke-width=\"{sw}\"/>", fmt(sp / 2.0), fmt(sp)),
                 2 => format!("<path d=\"M0 {sp} L{sp} 0 M-{sp} {sp} L{sp} -{sp} M0 {s2} L{s2} 0\" stroke=\"{fg}\" stroke-width=\"{sw}\"/>", sp = fmt(sp), s2 = fmt(sp * 2.0)),
                 3 => format!("<path d=\"M0 0 L{sp} {sp}\" stroke=\"{fg}\" stroke-width=\"{sw}\"/>", sp = fmt(sp)),
+                7..=255 => String::new(),
                 _ => format!("<path d=\"M0 {} H{}\" stroke=\"{fg}\" stroke-width=\"{sw}\"/>", fmt(sp / 2.0), fmt(sp)),
             };
             defs.push_str(&format!(
@@ -2886,6 +2923,14 @@ fn paint_attr(p: &Option<Paint>, defs: &mut String, gid: &mut u32, fill: bool, p
             *gid = gid.saturating_add(1);
             let data = b64(png);
             defs.push_str(&format!(r#"<pattern id="{id}" x="{x}" y="{y}" width="{w}" height="{h}" patternUnits="userSpaceOnUse" viewBox="0 0 {w} {h}"><image width="{w}" height="{h}" image-rendering="pixelated" href="data:image/png;base64,{data}"/></pattern>"#));
+            format!(" {attr}=\"url(#{id})\"")
+        }
+        Some(Paint::Affine(..)) => unreachable!("affine paint unwrapped above"),
+        Some(Paint::Pat(slot)) if matrix.is_some() => {
+            let id = format!("g{gid}");
+            *gid = gid.saturating_add(1);
+            let transform = transform("patternTransform");
+            defs.push_str(&format!(r##"<pattern id="{id}" href="#pat{slot}"{transform}/>"##));
             format!(" {attr}=\"url(#{id})\"")
         }
         Some(Paint::Pat(slot)) => format!(" {attr}=\"url(#pat{slot})\""),
@@ -3198,6 +3243,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     for c in &chunks {
         if !fuel::charge(1) { break; }
         it.texture_budget.borrow_mut().ops.clear();
+        it.texture_budget.borrow_mut().pfx_ops.clear();
         let t = c["type"].as_str().unwrap_or("");
         if t == "G" {
             cur_page = nu(&c["page"]);
@@ -3254,6 +3300,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
             // cached
         } else if t == "D" {
             it.st = St::fresh();
+            it.st.pfx = Arc::clone(&it.canvas_pfx);
             if let Some(mv) = it.st.map.clone() { let _ = mv; }
             it.exec(c["ops"].as_array().unwrap_or(&vec![]));
         } else if t == "F" {
@@ -3395,10 +3442,11 @@ impl Interp {
         let old_dimensions = (self.w, self.h, self.bg);
         self.w = w;
         self.h = h;
+        self.st.pfx = Arc::clone(&self.canvas_pfx);
         for op in ops {
             if !self.spend(1) { break; }
             let n = op[0].as_str().unwrap_or("");
-            if matches!(n, "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN" | "TEXTURE") {
+            if matches!(n, "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "CONIC" | "PFX" | "HATCH" | "PATTERN" | "TEXTURE") {
                 self.palette(op);
             }
         }
@@ -3411,7 +3459,9 @@ impl Interp {
                 None => (255, 255, 255),
             }
         };
+        self.canvas_pfx = Arc::clone(&self.st.pfx);
         self.st = St::fresh();
+        self.st.pfx = Arc::clone(&self.canvas_pfx);
         // Probe the slot map without materializing a second gradient. shape()
         // charges and resolves the background paint only when it is emitted.
         if !fuel::denied() && bg.checked_sub(1).is_some_and(|slot| self.slots.contains_key(&slot)) {
@@ -3922,7 +3972,7 @@ impl Interp {
 
     fn lbox_state_op(name: &str) -> bool {
         matches!(name, "FILL" | "STROKE" | "WIDTH" | "FONT" | "TSIZE" | "TALIGN" | "TCOLOR" | "CAPJOIN" | "DASH"
-            | "SHIFT" | "ALPHA" | "MARKERS" | "DASHOFF" | "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "TEXTURE"
+            | "SHIFT" | "ALPHA" | "MARKERS" | "DASHOFF" | "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "CONIC" | "PFX" | "HATCH" | "TEXTURE"
             | "PUSH" | "POP" | "TRANSLATE" | "SCALE" | "ROTATE" | "MATRIX" | "NOP")
     }
 

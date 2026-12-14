@@ -235,3 +235,11 @@ def test_seeded_stipple_wire_render():
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == case["sha256"]
     np.testing.assert_array_equal(draw(flat_doc(58, {"seed": case["seed"]})), pixels[..., :3])
     assert not np.array_equal(pixels[..., :3], draw(flat_doc(58, {})))
+
+
+def test_sar_searched_cross_and_stored_averages():
+    row = textures.registry()[117]
+    assert row["layers"][0]["P"]["cross"] == 256
+    assert texgen.flat_average(row) == row["avg_rgba"] == [205, 218, 197, 255]
+    field = texgen.render_texture(row, 192, 192, 12 / row["scale"], field=True)
+    assert round(float(field.mean())) == row["avg_v"] == 13282

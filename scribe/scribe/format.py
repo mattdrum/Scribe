@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 import struct
 import threading
 
-from . import hdr02, textures, v02_ops, v02_tables
+from . import hdr02, paintfx, textures, v02_ops, v02_tables
 
 FILE_MAGIC = b"\x89SCRB\r\n\x1a"   # file form only (PNG-style): 89 53 43 52 42 0D 0A 1A. Never sent on the air.
 CORE_VERSION = 1
@@ -374,7 +374,10 @@ def register_ops(entries):
         OP_CAPS[name] = cap
 
 # Native grammar-2 ops have no entry in the frozen alpha cross-reference.
-V02_NATIVE = {0x26: "TEXTURE"}
+V02_NATIVE = {0x26: "TEXTURE", 0x27: "CONIC", 0xDA: "PFX"}
+BY_NAME["CONIC"] = (0x27, "u s s s stops".split())
+BY_NAME["PFX"] = (0xDA, ["!"])
+CODEC["PFX"] = (paintfx.encode, paintfx.decode)
 BY_NAME["TEXTURE"] = (0x26, ["!"])
 CODEC["TEXTURE"] = (textures.encode, textures.decode)
 
@@ -739,6 +742,8 @@ def _encode_fields(name, args, w, pen):
         w.u(len(sub.b))
         w.raw(bytes(sub.b))
         return
+    if name == "HATCH" and w.version == hdr02.GRAMMAR and args[1] in (7, 8):
+        fields = [*fields, "s"]
     assert len(args) == len(fields), (name, args, fields)
     for f, a in zip(fields, args):
         if f == "u":
@@ -859,7 +864,8 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
             alpha_code = BY_NAME["USE"][0]
         entry = BY_CODE.get(alpha_code)
         if v02 and code in V02_NATIVE:
-            entry = (V02_NATIVE[code], ["!"])
+            name = V02_NATIVE[code]
+            entry = (name, BY_NAME[name][1])
         if entry is None:
             # Unknown skippable ops carry a length prefix in both grammars.
             skippable = (v02_tables.SKIPPABLE_LO <= code <= v02_tables.SKIPPABLE_HI
@@ -992,6 +998,8 @@ def _decode_fields(name, fields, r, pen, version, skipped, table_work, page):
         if args[0] >= 1 << 32:
             raise DecodeArithmeticLimit("decoded arithmetic is outside supported bounds")
         pen.shift = args[0]
+    if name == "HATCH" and version == hdr02.GRAMMAR and args[1] in (7, 8):
+        args.append(r.s())
     return (name, *args)
 
 

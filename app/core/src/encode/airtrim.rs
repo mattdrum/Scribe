@@ -147,7 +147,7 @@ fn paint(n: &str) -> bool {
 }
 
 fn palette_entry(n: &str) -> bool {
-    matches!(n, "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN" | "TEXTURE")
+    matches!(n, "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "CONIC" | "PFX" | "HATCH" | "PATTERN" | "TEXTURE")
 }
 
 fn paint_id(op: &Value) -> Option<u64> {
@@ -269,7 +269,13 @@ fn palette(canvas: &mut Value, chunks: &mut [Value]) {
     // admission limit. Use the same conservative stream bound as Python.
     let mut texture_slots = 0usize;
     let mut texture_defs = 0usize;
+    let mut pfx_defs = 0usize;
     for defs in paints.values() {
+        if defs.iter().any(|op| name(op) == "CONIC" && op[5].as_array().is_some_and(|s| s.len() > 16)) {
+            return; // Preserve the stop-limit notice even for an unused slot.
+        }
+        pfx_defs = pfx_defs.saturating_add(defs.iter().filter(|op| name(op) == "PFX").count());
+        if pfx_defs > 64 { return; }
         let count = defs.iter().filter(|op| name(op) == "TEXTURE").count();
         texture_slots = texture_slots.saturating_add(usize::from(count != 0));
         texture_defs = texture_defs.saturating_add(count);
@@ -302,7 +308,7 @@ fn palette(canvas: &mut Value, chunks: &mut [Value]) {
                             pinned.insert(id);
                         }
                     }
-                    "LINGRAD" | "RADGRAD" | "HATCH" => {
+                    "LINGRAD" | "RADGRAD" | "CONIC" | "HATCH" => {
                         let mut dependency = |p| {
                             needed.push(p);
                             pinned.insert(p);

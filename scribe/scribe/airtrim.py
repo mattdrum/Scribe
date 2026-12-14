@@ -79,7 +79,7 @@ _PAINT = {"FILL", "STROKE", "TCOLOR"}
 
 
 _BODY = {"SYMDEF": 2, "PATTERN": 4, "REPEAT": 5}
-_PALETTE = {"COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN", "TEXTURE"}
+_PALETTE = {"COLOR", "COLORA", "LINGRAD", "RADGRAD", "CONIC", "PFX", "HATCH", "PATTERN", "TEXTURE"}
 
 
 def _states(ops, inherited):
@@ -191,12 +191,18 @@ def _palette(canvas, chunks):
             return
     from . import textures
     texture_slots = set()
-    texture_defs = 0
+    texture_defs = pfx_defs = 0
     for ops in [entries, *pending]:
         for op in _walk(ops):
             if op[0] in _PALETTE:
                 if op[1] == (1 << 64) - 1:
                     return
+                if op[0] == "CONIC" and len(op[5]) > 16:
+                    return  # even an unused definition emits the stop-limit notice
+                if op[0] == "PFX":
+                    pfx_defs += 1
+                    if pfx_defs > 64:
+                        return
                 if op[0] == "TEXTURE":
                     texture_slots.add(op[1])
                     texture_defs += 1
@@ -228,8 +234,8 @@ def _palette(canvas, chunks):
                     if "base" in opts:
                         refs.append(opts["base"][1])
                 elif op[0] == "HATCH":
-                    refs = op[-2:]
-                elif op[0] in ("LINGRAD", "RADGRAD"):
+                    refs = op[5:7]
+                elif op[0] in ("LINGRAD", "RADGRAD", "CONIC"):
                     refs = [p for _, p in op[-1]]
                 else:
                     continue

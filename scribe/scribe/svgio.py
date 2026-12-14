@@ -93,9 +93,36 @@ class SvgBackend:
     def begin(self, w, h, transparent=False):
         self.w, self.h = w, h
 
+    def _sampled(self, paint, prop):
+        import base64
+        import io
+        import numpy as np
+        from PIL import Image
+
+        _, sample, fallback, renderer = paint
+        w, h = self.w, self.h
+        if not renderer.admit_offscreen(w * h):
+            return self._paint(fallback, prop)
+        rgba = np.empty((h, w, 4), dtype=np.uint8)
+        x = (np.arange(w)[None, :] << 16) + 32768
+        rows = max(1, 32768 // w)
+        for top in range(0, h, rows):
+            strip = rgba[top:top + rows]
+            y = ((np.arange(len(strip))[:, None] + top) << 16) + 32768
+            strip[:] = sample(*np.broadcast_arrays(x, y))
+        stream = io.BytesIO()
+        Image.fromarray(rgba).save(stream, format="PNG")
+        data = base64.b64encode(stream.getvalue()).decode("ascii")
+        ident = f"paint{len(self.defs)}"
+        self.defs.append(f'<pattern id="{ident}" width="{w}" height="{h}" patternUnits="userSpaceOnUse">'
+                         f'<image width="{w}" height="{h}" href="data:image/png;base64,{data}"/></pattern>')
+        return f'{prop}="url(#{ident})"'
+
     def _paint(self, p, prop):
         if p is None:
             return f'{prop}="none"' if prop == "fill" else ""
+        if p[0] == "sampled":
+            return self._sampled(p, prop)
         if p[0] in ("hatch", "surf"):        # patterns: flat fallback colour in SVG export
             p = ("solid", p[4] if p[0] == "hatch" else (128, 128, 128, 255))
         if p[0] == "solid":
@@ -105,6 +132,11 @@ class SvgBackend:
             return s
         key = repr(p)
         if key not in self.grads:
+            transform = ""
+            if p[0] == "affine":
+                matrix = " ".join(str(n) for n in p[2])
+                transform = f'gradientTransform="matrix({matrix})" '
+                p = p[1]
             gid = f"g{len(self.grads)}"
             self.grads[key] = gid
             stops = "".join(
@@ -113,11 +145,11 @@ class SvgBackend:
                 for o, c in p[-1])
             if p[0] == "lin":
                 (x1, y1), (x2, y2) = p[1], p[2]
-                self.defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" '
+                self.defs.append(f'<linearGradient id="{gid}" {transform}gradientUnits="userSpaceOnUse" '
                                  f'x1="{fmt(x1)}" y1="{fmt(y1)}" x2="{fmt(x2)}" y2="{fmt(y2)}">{stops}</linearGradient>')
             else:
                 (cx, cy), r = p[1], p[2]
-                self.defs.append(f'<radialGradient id="{gid}" gradientUnits="userSpaceOnUse" '
+                self.defs.append(f'<radialGradient id="{gid}" {transform}gradientUnits="userSpaceOnUse" '
                                  f'cx="{fmt(cx)}" cy="{fmt(cy)}" r="{fmt(r)}">{stops}</radialGradient>')
         return f'{prop}="url(#{self.grads[key]})"'
 

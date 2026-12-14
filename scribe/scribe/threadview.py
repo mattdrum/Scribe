@@ -178,7 +178,7 @@ def _palette(doc):
     return [op for op in (cv or {}).get("ops", ()) if op[0] in PALETTE_OPS]
 
 
-PALETTE_OPS = ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN", "TEXTURE")
+PALETTE_OPS = ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "CONIC", "PFX", "HATCH", "PATTERN", "TEXTURE")
 
 
 def _copy_doc(src, chunks):

@@ -885,6 +885,20 @@ fn enc_legend(w: &mut W, args: &[Value]) -> Result<(), String> {
 
 fn enc_codec(w: &mut W, name: &str, args: &[Value]) -> Result<(), String> {
     match name {
+        "PFX" => {
+            let mut values = args.iter();
+            w.u(u_of(values.next().ok_or("missing PFX slot")?)?);
+            let flags = byte_of(values.next().ok_or("missing PFX flags")?)?;
+            if flags > 31 { return Err("reserved PFX flags".into()); }
+            w.u8(flags);
+            for bit in [1, 1, 2, 4, 8] {
+                if flags & bit != 0 {
+                    let v = values.next().ok_or("missing PFX operand")?;
+                    if bit < 4 { w.s(i_of(v)?); } else { w.u(u_of(v)?); }
+                }
+            }
+            if values.next().is_some() { return Err("extra PFX operand".into()); }
+        }
         "TEXTURE" => crate::texture::wire::encode(w, args)?,
         "SCHEM" => {
             let b = hex_bytes(args.get(0).ok_or("missing encoding operand")?)?;
@@ -921,6 +935,8 @@ fn enc_codec(w: &mut W, name: &str, args: &[Value]) -> Result<(), String> {
 
 impl W {
     fn code_of(&self, name: &str) -> Option<(u8, &'static [&'static str])> {
+        if self.options.is_some() && name == "CONIC" { return Some((0x27, &["u","s","s","s","stops"])); }
+        if self.options.is_some() && name == "PFX" { return Some((0xda, &["!"])); }
         if self.options.is_some() && name == "TEXTURE" { return Some((crate::texture::OPCODE, &["!"])); }
         let (alpha_code, fields) = code_of(name)?;
         let code = if self.options.is_some() {
@@ -1102,6 +1118,12 @@ fn enc_base(w: &mut W, pen: &mut Pen, op: &Value, write_code: bool, page: u64) -
         } else {
             enc_one(w, pen, f, a)?;
         }
+    }
+    if w.options.is_some() && name == "HATCH" && matches!(args.get(1).and_then(Value::as_u64), Some(7 | 8)) {
+        if args.len() != 7 { return Err("angled HATCH requires one angle".into()); }
+        w.s(i_of(args.get(6).ok_or("missing HATCH angle")?)?);
+    } else if name == "HATCH" && args.len() != 6 {
+        return Err("unexpected HATCH tail".into());
     }
     if name == "SHIFT" {
         pen.shift = u32::try_from(u_of(args.get(0).ok_or("missing encoding operand")?)?).map_err(|_| "shift out of range")?;

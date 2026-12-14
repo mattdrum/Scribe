@@ -14,7 +14,7 @@ pub(super) static SIN: LazyLock<Vec<i32>> = LazyLock::new(|| {
         .expect("bundled sine table")
 });
 
-pub(super) fn sin(angle: i64) -> i64 {
+pub(crate) fn sin(angle: i64) -> i64 {
     i64::from(
         *SIN.get(usize::try_from(angle & 1023).unwrap())
             .expect("1024 sine entries"),

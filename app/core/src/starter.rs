@@ -1276,7 +1276,7 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
             let pos = op.get(1).ok_or("missing field position")?;
             let index = op.get(2).ok_or("missing field index")?;
             ops.push(json!(["TEXT", pos, field(index)?]));
-        } else if matches!(name, Some("COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN" | "TEXTURE")) {
+        } else if matches!(name, Some("COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "CONIC" | "HATCH" | "PATTERN" | "TEXTURE")) {
             header.push(op);
         } else {
             if name == Some("TABLE") {

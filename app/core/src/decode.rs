@@ -672,7 +672,7 @@ fn is_op_name(s: &str) -> bool {
         s,
         "NOP" | "END" | "REQLIB" | "LAYER" | "XOP" | "XOPM" | "FILL" | "STROKE" | "WIDTH" | "FONT"
             | "TSIZE" | "TALIGN" | "TCOLOR" | "CAPJOIN" | "DASH" | "SHIFT" | "ALPHA" | "MARKERS"
-            | "DASHOFF" | "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN" | "TEXTURE" | "MOVE"
+            | "DASHOFF" | "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "CONIC" | "PFX" | "HATCH" | "PATTERN" | "TEXTURE" | "MOVE"
             | "LINE" | "POLYLINE" | "POLYGON" | "RECT" | "RRECT" | "CIRCLE" | "ELLIPSE" | "ARC"
             | "PIE" | "CLIP" | "CLIPRECT" | "P_MOVE" | "P_LINE" | "P_LINES" | "P_CUBIC" | "P_CUBICS"
             | "P_SCUBIC" | "P_SCUBICS" | "P_QUAD" | "P_QUADS" | "P_TQUAD" | "P_TQUADS" | "P_CATMULL"
@@ -945,6 +945,18 @@ fn dec_legend(r: &mut R) -> Result<Vec<Value>, ReadError> {
 
 pub(crate) fn dec_codec(name: &str, r: &mut R, table_work: &mut usize) -> Result<Vec<Value>, ReadError> {
     Ok(match name {
+        "PFX" => {
+            let slot = r.u()?;
+            let flags = r.u8()?;
+            if flags > 31 { return Err(ReadError("reserved PFX flags".into())); }
+            let mut args = vec![json!(slot), json!(flags)];
+            for bit in [1, 1, 2, 4, 8] {
+                if flags & bit != 0 {
+                    args.push(if bit < 4 { json!(r.s()?) } else { json!(r.u()?) });
+                }
+            }
+            args
+        }
         "TEXTURE" => crate::texture::wire::decode(r)?,
         "SCHEM" => {
             let rest = r.raw(r.end.saturating_sub(r.p))?;
@@ -1034,6 +1046,10 @@ impl OpReader<'_> {
         let v02 = self.version == hdr02::GRAMMAR;
         let schema = if v02 && code == crate::texture::OPCODE {
             Some(("TEXTURE", &["!"][..]))
+        } else if v02 && code == 0x27 {
+            Some(("CONIC", &["u", "s", "s", "s", "stops"][..]))
+        } else if v02 && code == 0xda {
+            Some(("PFX", &["!"][..]))
         } else if v02 {
             if code == v02_tables_ext::CLASS {
                 self.page = r.u()?;
@@ -1112,6 +1128,9 @@ impl OpReader<'_> {
                 field_one(r, pen, f, self.version, self.skipped, self.table_work)?
             };
             args.push(arg);
+        }
+        if self.version == hdr02::GRAMMAR && name == "HATCH" && matches!(args.get(1).and_then(Value::as_u64), Some(7 | 8)) {
+            args.push(json!(r.s()?));
         }
         if name == "TIMELINE"
             && args.first().and_then(Value::as_u64).and_then(timeline_ms).is_none()

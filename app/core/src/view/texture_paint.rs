@@ -7,9 +7,15 @@ use crate::texture::{self, Rgba, Texture, LIMIT_NOTE};
 // Symbol and pattern bodies outlive the current exec call. Keep the source
 // identity of a TEXTURE when copying a body, so replaying a definition costs
 // one wire op even if the owner redefines the symbol on every iteration.
-fn op_key(op: &Value) -> usize {
-    op.get(4)
-        .and_then(Value::as_u64)
+pub(super) fn op_key(op: &Value) -> usize {
+    let tag = if op[0] == "PFX" {
+        op.as_array()
+            .and_then(|a| a.last())
+            .and_then(|v| v.get("source"))
+    } else {
+        op.get(4)
+    };
+    tag.and_then(Value::as_u64)
         .and_then(|n| usize::try_from(n).ok())
         .unwrap_or_else(|| std::ptr::from_ref(op) as usize)
 }
@@ -20,6 +26,15 @@ pub(super) fn copy_body(ops: &[Value]) -> Arc<[Value]> {
                 Some("TEXTURE") => {
                     if let Some(args) = copy.as_array_mut().filter(|a| a.len() == 4) {
                         args.push(json!(op_key(op)));
+                    }
+                    continue;
+                }
+                Some("PFX") => {
+                    if let Some(a) = copy
+                        .as_array_mut()
+                        .filter(|a| a.last().is_some_and(|v| !v.is_object()))
+                    {
+                        a.push(json!({"source":op_key(op)}));
                     }
                     continue;
                 }
@@ -45,6 +60,8 @@ pub(super) struct TextureBudget {
     remaining: u64,
     time_ms: i64,
     pub(super) ops: HashSet<usize>,
+    pub(super) pfx_ops: HashSet<usize>,
+    pub(super) paint_pixels: u64,
     slots: HashSet<u64>,
     moving: HashSet<u64>,
 }
@@ -52,6 +69,8 @@ impl TextureBudget {
     pub(super) fn new(time: f64) -> Self {
         Self {
             remaining: 8_000_000,
+            pfx_ops: HashSet::new(),
+            paint_pixels: 4 * 1024 * 1024,
             time_ms: f64_i64((time * 1000.0).round_ties_even()),
             ops: HashSet::new(),
             slots: HashSet::new(),
@@ -236,15 +255,45 @@ impl Interp {
         );
     }
 
+    pub(super) fn paint_bounds(&self, segs: &[Seg], pad: f64) -> (i32, i32, i32, i32) {
+        let bounds = Bounds::path(segs, pad).clipped(self.st.clips.as_deref());
+        let left = f64_i32(bounds.left.floor().max(0.0));
+        let top = f64_i32(bounds.top.floor().max(0.0));
+        let right = f64_i32(bounds.right.ceil().min(self.w.ceil()));
+        let bottom = f64_i32(bounds.bottom.ceil().min(self.h.ceil()));
+        (left, top, right, bottom)
+    }
+
     pub(super) fn shape_paint(&mut self, refer: u64, segs: &[Seg], pad: f64) -> Option<Paint> {
         let slot = refer.checked_sub(1)?;
         let alpha = self.st.alpha;
+        let matrix = self.st.paint_matrix.unwrap_or(self.st.m);
+        let pfx = self
+            .st
+            .pfx
+            .get(&slot)
+            .copied()
+            .filter(|p| !p.is_identity(matrix));
+        let coords = pfx.map(|p| p.coordinates(matrix));
+        if let Some(paint) = self.pixel_paint(slot, alpha, pfx.is_some()) {
+            return self.raster_paint(paint, coords, segs, pad);
+        }
         let Some(Slot::Texture {
             preset,
             opts,
             admitted,
         }) = self.slots.get(&slot)
         else {
+            if let Some(pfx) = pfx.filter(|_| {
+                matches!(
+                    self.slots.get(&slot),
+                    Some(Slot::Pat { .. } | Slot::Lin { .. } | Slot::Rad { .. })
+                )
+            }) {
+                return self
+                    .paint(refer, IDENT, alpha)
+                    .map(|p| Paint::Affine(Box::new(p), pfx.forward(matrix)));
+            }
             return self.paint(refer, self.st.m, alpha);
         };
         let (preset, opts, admitted) = (*preset, Arc::clone(opts), *admitted);
@@ -284,26 +333,44 @@ impl Interp {
         };
         let mode = opts["base"].get(0).and_then(Value::as_u64).unwrap_or(0);
         let base_ref = opts["base"].get(1).and_then(Value::as_u64).unwrap_or(0);
-        let base_slot = base_ref.checked_sub(1).and_then(|s| self.slots.get(&s));
+        let base_id = base_ref.checked_sub(1);
+        let base_pfx = base_id.and_then(|s| self.st.pfx.get(&s)).copied();
+        let base_slot = base_id.and_then(|s| self.slots.get(&s));
         let mut base = match base_slot {
             Some(Slot::Lin { stops, .. } | Slot::Rad { stops, .. }) => {
                 if !self.spend(stops.len()) {
                     return None;
                 }
-                self.paint(base_ref, self.st.m, alpha)
+                let base_matrix = if pfx.is_some() || base_pfx.is_some() {
+                    IDENT
+                } else {
+                    self.st.m
+                };
+                self.paint(base_ref, base_matrix, alpha)
             }
             Some(Slot::C(..)) => self.paint(base_ref, self.st.m, alpha),
             _ => None,
         };
+        let base_matrix = match (pfx, base_pfx) {
+            (Some(p), Some(b)) => Some(mul(p.forward(matrix), b.forward(matrix))),
+            (Some(p), None) | (None, Some(p)) => Some(p.forward(matrix)),
+            _ => None,
+        };
+        let base_coords = base_matrix.map(paintfx::Coordinates::inverse_matrix);
+        let flat = |base| {
+            let paint = fallback(base, mode, row, alpha);
+            match base_matrix {
+                Some(m) if matches!(paint, Paint::Lin { .. } | Paint::Rad { .. }) => {
+                    Paint::Affine(Box::new(paint), m)
+                }
+                _ => paint,
+            }
+        };
         let scale = opts["scale"].as_u64().or(row["scale"].as_u64()).unwrap();
         if !admitted || scale < 3 {
-            return Some(fallback(base, mode, row, alpha));
+            return Some(flat(base));
         }
-        let bounds = Bounds::path(segs, pad).clipped(self.st.clips.as_deref());
-        let left = f64_i32(bounds.left.floor().max(0.0));
-        let top = f64_i32(bounds.top.floor().max(0.0));
-        let right = f64_i32(bounds.right.ceil().min(self.w.ceil()));
-        let bottom = f64_i32(bounds.bottom.ceil().min(self.h.ceil()));
+        let (left, top, right, bottom) = self.paint_bounds(segs, pad);
         if right <= left || bottom <= top {
             return Some(Paint::Solid(0, 0, 0, 0));
         }
@@ -326,7 +393,7 @@ impl Interp {
             budget.remaining = 0;
             drop(budget);
             self.note_once(LIMIT_NOTE);
-            return Some(fallback(base, mode, row, alpha));
+            return Some(flat(base));
         };
         budget.remaining = leftover;
         drop(budget);
@@ -342,9 +409,19 @@ impl Interp {
         let mut bytes = Vec::with_capacity(usize::try_from(pixels.checked_mul(4)?).ok()?);
         for y in top..bottom {
             for x in left..right {
-                let ([r, g, b, a], field) = texture.pixel(x, y);
+                let ([r, g, b, a], field) =
+                    texture.pixel_at(x, y, |x, y| coords.map_or((x, y), |c| c.at(x, y)));
                 let rgba = if let Some(base) = &base {
-                    let c = base_at(base, f64::from(x) + 0.5, f64::from(y) + 0.5);
+                    let (u, v) = if let Some(coords) = base_coords {
+                        let (u, v) = coords.at(
+                            (i64::from(x) << 16).wrapping_add(32768),
+                            (i64::from(y) << 16).wrapping_add(32768),
+                        );
+                        (u as f64 / 65536.0, v as f64 / 65536.0)
+                    } else {
+                        (f64::from(x) + 0.5, f64::from(y) + 0.5)
+                    };
+                    let c = base_at(base, u, v);
                     modulate_pixel(c, mode, field)
                 } else {
                     [
@@ -360,13 +437,17 @@ impl Interp {
                 bytes.extend_from_slice(&rgba);
             }
         }
+        Self::png_paint(left, top, w, h, &bytes)
+    }
+
+    pub(super) fn png_paint(left: i32, top: i32, w: u32, h: u32, bytes: &[u8]) -> Option<Paint> {
         let mut png = Vec::new();
         {
             let mut enc = png::Encoder::new(&mut png, w, h);
             enc.set_color(png::ColorType::Rgba);
             enc.set_depth(png::BitDepth::Eight);
             let mut writer = enc.write_header().ok()?;
-            writer.write_image_data(&bytes).ok()?;
+            writer.write_image_data(bytes).ok()?;
             writer.finish().ok()?;
         }
         Some(Paint::Texture {

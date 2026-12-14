@@ -107,12 +107,16 @@ def flat_base(base, mode, value):
         if mode == 1:
             return (r * value // 65535, g * value // 65535, b * value // 65535, a)
         return (r, g, b, a * value // 65535)
+    if base[0] == "affine":
+        return ("affine", flat_base(base[1], mode, value), base[2])
     if base[0] == "solid":
         return ("solid", modulate(base[1]))
     return (*base[:-1], [(pos, modulate(color)) for pos, color in base[-1]])
 
 
-def paint(renderer, slot, matrix, alpha, slot_id):
+def paint(renderer, slot, matrix, alpha, slot_id, pfx, paint_matrix, state):
+    from . import paintfx
+    from .render import IDENT, mul
     _, preset, opts, admitted = slot
     row = registry().get(preset)
     colors = [renderer.color_of(ref) if ref else (0, 0, 0, 0) for ref in opts.get("colors", ())]
@@ -131,7 +135,12 @@ def paint(renderer, slot, matrix, alpha, slot_id):
         base_slot = renderer.slots[ref - 1]
         if base_slot[0] != "c":
             renderer.budget.fuel.charge(len(base_slot[-1]))
-        base = renderer.paint(ref, matrix, alpha)
+        base = renderer.paint(ref, IDENT if pfx else matrix, alpha, state)
+        if pfx and base[0] != "solid":
+            forward = paintfx.forward(pfx, paint_matrix)
+            if base[0] == "affine":
+                forward, base = mul(forward, base[2]), base[1]
+            base = ("affine", base, forward)
     avg = row["avg_rgba"]
     fallback = (flat_base(base, mode, row["avg_v"]) if base else
                 ("solid", (*avg[:3], round(avg[3] * alpha / 255))))
@@ -148,7 +157,7 @@ def paint(renderer, slot, matrix, alpha, slot_id):
             moving.add(slot_id)
         if slot_id not in moving:
             speed = 0
-    params = dict(scale=scale, cols=colors, seed=opts.get("seed", 0), angle=opts.get("angle"),
+    params = dict(transform=paintfx.coordinates(pfx, paint_matrix) if pfx else None, scale=scale, cols=colors, seed=opts.get("seed", 0), angle=opts.get("angle"),
                   speed=speed, t_ms=round(renderer.t * 1000) if speed else 0,
                   amount=opts.get("amount"), variant=opts.get("variant"))
     return ("texture", row, params, alpha, base, mode, fallback, renderer)
@@ -160,7 +169,6 @@ def cairo_source(be, paint, bounds):
     import numpy as np
     from .texgen import render_texture
 
-    _, row, params, alpha, base, mode, fallback, renderer = paint
     cairo = be.cairo
     cx, cy, cr, cb = be.ctx.clip_extents()
     x, y, right, bottom = bounds
@@ -171,13 +179,20 @@ def cairo_source(be, paint, bounds):
     w, h = right - left, bottom - top
     if w <= 0 or h <= 0:
         return cairo.SolidPattern(0, 0, 0, 0)
-    samples_per_pixel = sample_grid(row) ** 2
-    cost = w * h * len(row["layers"]) * samples_per_pixel
-    if cost > renderer.budget.texture_evals_left:
-        renderer.budget.texture_evals_left = 0
-        limit_notice(renderer)
-        return be._src(fallback)
-    renderer.budget.texture_evals_left -= cost
+    if paint[0] == "sampled":
+        _, sample, fallback, renderer = paint
+        if not renderer.admit_offscreen(w * h):
+            return be._src(fallback)
+        samples_per_pixel, base, alpha = 1, None, 255
+    else:
+        _, row, params, alpha, base, mode, fallback, renderer = paint
+        samples_per_pixel = sample_grid(row) ** 2
+        cost = w * h * len(row["layers"]) * samples_per_pixel
+        if cost > renderer.budget.texture_evals_left:
+            renderer.budget.texture_evals_left = 0
+            limit_notice(renderer)
+            return be._src(fallback)
+        renderer.budget.texture_evals_left -= cost
 
     # Cairo consumes native-endian premultiplied ARGB32. Generate in strips
     # to bound scratch memory even for one large, single-layer paint.
@@ -194,8 +209,13 @@ def cairo_source(be, paint, bounds):
     rows = max(1, 32768 // (w * samples_per_pixel))
     for dy in range(0, h, rows):
         strip = pixels[dy:dy + rows]
-        samples = render_texture(row, w, len(strip), (be.sx, be.sy),
-                                 pixel_origin=(left, top + dy), field=bool(base), **params)
+        if paint[0] == "sampled":
+            x = np.rint((np.arange(w) + left + 0.5) * 65536 / be.sx).astype(np.int64)[None, :]
+            y = np.rint((np.arange(len(strip)) + top + dy + 0.5) * 65536 / be.sy).astype(np.int64)[:, None]
+            samples = sample(*np.broadcast_arrays(x, y))
+        else:
+            samples = render_texture(row, w, len(strip), (be.sx, be.sy),
+                                     pixel_origin=(left, top + dy), field=bool(base), **params)
         if base:
             packed = np.zeros_like(strip)
             for shift in (0, 8, 16, 24):

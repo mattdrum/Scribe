@@ -1,6 +1,7 @@
 //! Grammar-2 TEXTURE registry and integer RGBA sampler. The same sampler
 //! feeds both native and browser paint servers.
 mod field;
+pub(crate) use field::sin;
 pub(crate) mod wire;
 use field::{compile, Field, Sample, Q};
 use serde_json::Value;
@@ -244,9 +245,15 @@ impl Texture {
         })
     }
 
+    #[cfg(test)]
+    pub(crate) fn pixel(&self, x: i32, y: i32) -> (Rgba, u16) {
+        self.pixel_at(x, y, |x, y| (x, y))
+    }
+
     // Canvas pixel indices are i32. T samples use the 16 subpixel centres,
     // and resolve both straight RGBA and the scalar tint/mask field half up.
-    pub(crate) fn pixel(&self, x: i32, y: i32) -> (Rgba, u16) {
+    pub(crate) fn pixel_at(&self, x: i32, y: i32, transform: impl Fn(i64, i64) -> (i64, i64)) -> (Rgba, u16) {
+        let sample = |x, y| { let (u, v) = transform(x, y); self.sample(u, v) };
         let half_step = if self.grid == 1 { Q / 2 } else { Q / 8 };
         let centre = |p: i32, i: i64| {
             i64::from(p)
@@ -254,14 +261,14 @@ impl Texture {
                 .wrapping_add(i.wrapping_mul(2).wrapping_add(1).wrapping_mul(half_step))
         };
         if self.grid == 1 {
-            let (rgba, field) = self.sample(centre(x, 0), centre(y, 0));
+            let (rgba, field) = sample(centre(x, 0), centre(y, 0));
             return (rgba, u16::try_from(field).unwrap());
         }
         let mut sum = [0i64; 4];
         let mut field = 0i64;
         for j in 0..4 {
             for i in 0..4 {
-                let (rgba, f) = self.sample(centre(x, i), centre(y, j));
+                let (rgba, f) = sample(centre(x, i), centre(y, j));
                 for (s, c) in sum.iter_mut().zip(rgba) {
                     *s = (*s).wrapping_add(i64::from(c));
                 }

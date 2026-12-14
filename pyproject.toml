@@ -24,7 +24,7 @@ include = [
   "/app/core/assets/schem.json", "/spec/library/manifest-v1.json",
   "/scribe/lib", "/scribe/fonts", "/scribe/dict", "/scribe/layers/dem",
   "/spec/dictionaries", "/spec/equipment", "/spec/lexicon", "/spec/places",
-  "/spec/v02/textures.json", "/spec/v02/sin1024.json",
+  "/spec/library/atan256.json", "/spec/v02/textures.json", "/spec/v02/sin1024.json",
   "/spec/forms", "/spec/weather", "/spec/phrases", "/spec/starter", "/spec/library/slot-registry-v1.json", "/spec/library/starter-fallbacks.json", "/spec/regions",
 ]
 
@@ -54,6 +54,7 @@ exclude = ["**/tests/**", "**/transport/results/**"]
 "spec/library/starter-fallbacks.json" = "scribe/_data/spec/library/starter-fallbacks.json"
 
 "spec/v02/textures.json" = "scribe/_data/spec/v02/textures.json"
+"spec/library/atan256.json" = "scribe/_data/spec/library/atan256.json"
 "spec/v02/sin1024.json" = "scribe/_data/spec/v02/sin1024.json"
 
 [tool.pytest.ini_options]

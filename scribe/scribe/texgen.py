@@ -766,7 +766,7 @@ def layer_params(layer, amount, variant):
 
 def render_texture(row, w, h, ppu, seed=0, angle=None, scale=None, cols=None, N=1,
                    ox=0, oy=0, t_ms=0, speed=0, amount=None, variant=None,
-                   pixel_origin=(0, 0), field=False):
+                   pixel_origin=(0, 0), field=False, transform=None):
     """Sample an RGBA swatch, or its Q16 intensity for a tint/mask base."""
     row = variant_row(row, variant)
     angle = row["angle"] if angle is None else angle
@@ -779,6 +779,8 @@ def render_texture(row, w, h, ppu, seed=0, angle=None, scale=None, cols=None, N=
     py = (np.arange(h * ss) + pixel_origin[1] * ss + 0.5) / ss
     X = np.rint((px / sx + ox) * 65536).astype(np.int64)[None, :]
     Y = np.rint((py / sy + oy) * 65536).astype(np.int64)[:, None]
+    if transform:
+        X, Y = transform(X, Y)
     motion = (speed * t_ms << 16) // 16000 if row["flow"] else 0
     u, v = texture_space(X, Y, angle, scale_q, motion)
     seed &= 0xffffffff

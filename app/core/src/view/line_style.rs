@@ -87,6 +87,15 @@ impl Interp {
             .unwrap_or(self.st.capjoin);
         let (cap, join) = linegeom::capjoin(packed);
         let packed = cap | (join << 2);
+        // A tone may name a PATTERN slot that no fill has realized yet.
+        for refer in fields["tones"].as_array().into_iter().flatten().map(nu) {
+            if let Some(slot) = refer
+                .checked_sub(1)
+                .filter(|s| matches!(self.slots.get(s), Some(Slot::Pat { .. })))
+            {
+                self.realize_pattern(slot);
+            }
+        }
         let tones: Vec<_> = fields["tones"]
             .as_array()
             .into_iter()

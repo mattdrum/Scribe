@@ -211,10 +211,10 @@ def test_opcode_numbering(row):
 
 def test_unknown_opcode_rules():
     # The skippable body contains bytes that would otherwise be interpreted as opcodes.
-    wire = b"\x02\x00" + F._frame("D", bytes.fromhex("df02066a01"))
+    wire = b"\x02\x00" + F._frame("D", bytes.fromhex("d202066a01"))
     doc = F.decode(wire)
     assert doc[0].ops == [("END",)]
-    assert doc.warnings == ("Skipped 1 unknown op(s) (0xdf) from a newer core version.",)
+    assert doc.warnings == ("Skipped 1 unknown op(s) (0xd2) from a newer core version.",)
 
     reserved = b"\x02\x00" + F._frame("D", bytes.fromhex("0600"))
     for policy in ("reject", "best-effort"):

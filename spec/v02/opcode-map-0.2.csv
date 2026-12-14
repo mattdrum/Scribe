@@ -6,8 +6,8 @@ new_code,name,family,old_code,status,grammar,note
 0x04,XOP,control and structure,0x0E,moved,fixed,
 0x05,XOPM,control and structure,0x0F,moved,fixed,
 0x06,CDIV,control and structure,,reserved for pending ADR,fixed,CDIV (ADR 0015 draft)
-0x07,SSTYLE,control and structure,,reserved for pending ADR,fixed,SSTYLE (ADR 0016 draft)
-0x08,LSTYLE,control and structure,,reserved for pending ADR,fixed,LSTYLE (ADR 0016 draft)
+0x07,,control and structure,,free,fixed,
+0x08,,control and structure,,free,fixed,
 0x09,,control and structure,,free,fixed,
 0x0A,,control and structure,,free,fixed,
 0x0B,,control and structure,,free,fixed,
@@ -221,8 +221,8 @@ new_code,name,family,old_code,status,grammar,note
 0xDB,M3PAINT,skippable: records and data,,reserved for pending ADR,skippable,"M3PAINT: 3D paint plan, mode/projection/smooth, base/group/facet paints (textures ADR draft; skippable); textured/plain/override mode lives only here; receivers that do not know the optional glow flags list ignore trailing bytes inside len"
 0xDC,M3_USE3D,skippable: records and data,,reserved for pending ADR,skippable,"M3_USE3D: reference to a 3D object library entry, `u len, u entry_id, [u nparams, params...]` (import3d design record; skippable; 3D object library = library 15, tunes keep 14)"
 0xDD,M3_PRIM,skippable: records and data,,reserved for pending ADR,skippable,"M3_PRIM: native parametric primitive (sphere, torus, box, cylinder, cone, capsule, wedge, pyramid, wheel) (import3d design record; skippable)"
-0xDE,,skippable: records and data,,reserved (skippable growth),skippable,
-0xDF,,skippable: records and data,,reserved (skippable growth),skippable,
+0xDE,SSTYLE,skippable: records and data,,reserved for pending ADR,skippable,"code u len body (ADR v02-12)"
+0xDF,LSTYLE,skippable: records and data,,reserved for pending ADR,skippable,"code u len body (ADR v02-12)"
 0xE0,FUSE_COLOR_COLOR,fused shortcuts,,fused,fixed,= COLOR + COLOR  (972 uses in 166 cards)
 0xE1,FUSE_TCOLOR_TEXT,fused shortcuts,,fused,fixed,= TCOLOR + TEXT  (883 uses in 157 cards)
 0xE2,FUSE_FILL_STROKE,fused shortcuts,,fused,fixed,= FILL + STROKE  (1110 uses in 153 cards)

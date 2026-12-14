@@ -8,7 +8,7 @@ Matthew chose a **full re-sort** of all opcodes (Q1, Dec 7 2026): every op sits 
 
 | family | range | kept | moved | new | reserved (drafts and growth) | fused | free (headroom) |
 |---|---|---:|---:|---:|---:|---:|---:|
-| control and structure | 0x00 to 0x0F | 2 | 4 | 0 | 3 | 0 | 7 |
+| control and structure | 0x00 to 0x0F | 2 | 4 | 0 | 1 | 0 | 9 |
 | drawing state | 0x10 to 0x1F | 3 | 10 | 1 | 1 | 0 | 1 |
 | paint | 0x20 to 0x2F | 6 | 0 | 0 | 2 | 0 | 8 |
 | shapes and clipping | 0x30 to 0x3F | 12 | 0 | 0 | 0 | 0 | 4 |
@@ -28,9 +28,9 @@ Matthew chose a **full re-sort** of all opcodes (Q1, Dec 7 2026): every op sits 
 | skippable: records and data | 0xD8 to 0xDF | 0 | 0 | 0 | 8 | 0 | 0 |
 | fused shortcuts | 0xE0 to 0xEF | 0 | 0 | 0 | 4 | 12 | 0 |
 | private use | 0xF0 to 0xFF | 16 | 0 | 0 | 0 | 0 | 0 |
-| **all** | 0x00 to 0xFF | 74 | 75 | 8 | 34 | 12 | 53 |
+| **all** | 0x00 to 0xFF | 74 | 75 | 8 | 32 | 12 | 55 |
 
-Reading the table: the skippable block has 15 reserved growth slots, and the plain families have 57 free codes between them, so a new op never needs to move anything.
+Reading the table: the skippable block has 9 reserved growth slots, and the plain families have 55 free codes between them, so a new op never needs to move anything.
 
 ### Moved and new ops
 
@@ -125,8 +125,6 @@ Reading the table: the skippable block has 15 reserved growth slots, and the pla
 | code | draft |
 |---|---|
 | 0x06 | CDIV (ADR 0015 draft) |
-| 0x07 | SSTYLE (ADR 0016 draft) |
-| 0x08 | LSTYLE (ADR 0016 draft) |
 | 0x1E | TFX (ADR 0017 draft) |
 | 0x26 | TEXTURE (ADR 0017 draft) |
 | 0x27 | CONIC: conic (sweep) gradient (textures ADR draft; paint family, fixed grammar: u slot, s cx cy, s start, stops) |
@@ -158,13 +156,17 @@ PR 160 (label box) and PR 162 (FLAG) currently use XOP ext 70 and 71. Decided (Q
 | 0xD2 | (released) | skippable growth | was reserved for TUNE; given back Dec 7 |
 | 0xDC | M3_USE3D | skippable: records and data (`code u len body`) | import3d design record; PM decided Dec 7 (not 0x86) |
 | 0xDD | M3_PRIM | skippable: records and data (`code u len body`) | import3d design record; PM decided Dec 7 (not 0x87) |
+| 0xDE | SSTYLE | skippable: records and data (`code u len body`) | line-style row (ADR v02-12) |
+| 0xDF | LSTYLE | skippable: records and data (`code u len body`) | line-style selection (ADR v02-12) |
+
+Slots 0x07 and 0x08 are free.
 
 CONIC is fixed grammar, so it must sit below 0xB0; 0x27 is the next free paint code after 0x26 TEXTURE. PFX and M3PAINT are length-prefixed, so they can live in the skippable block where old readers skip them.
 
 
 ### TUNE
 
-**Decided (Matthew, Dec 7 2026):** plain audio-family codes **0x95 TUNE** (`u id`) and **0x96 TUNEX** (`u len u id b flags fields...`), designed in `tunes/0019-tunes-and-music-library.md`. **0xD2 is released** back to the skippable growth pool (D2 to DF, 14 free). The audio family 0x88 to 0x97 now has one free code left (0x97). See also "Slot assignments made after the first draft".
+**Decided (Matthew, Dec 7 2026):** plain audio-family codes **0x95 TUNE** (`u id`) and **0x96 TUNEX** (`u len u id b flags fields...`), designed in `tunes/0019-tunes-and-music-library.md`. **0xD2 is released** back to the skippable growth pool. The audio family 0x88 to 0x97 now has one free code left (0x97). See also "Slot assignments made after the first draft".
 
 ### 3D: object library, primitives and paint (PM decisions, Dec 7 2026)
 

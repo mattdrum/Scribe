@@ -30,7 +30,7 @@ const contactFields = ["Callsign", "UTC", "Band", "Mode", "Sent", "Received"];
 
 // These layouts already ship in starter pack 1. A card carries its reference,
 // field values, and any ordinary drawing chunks the operator adds above it.
-export function qsoCards(api, { display, unlock, changeLook, layoutControls, openSession, currentSession, availability, profile, designProfile, outgoingCall }) {
+export function qsoCards(api, { display, unlock, changeLook, layoutControls, openSession, currentSession, availability, profile, designProfile, headerBytes }) {
   const palette = JSON.parse(api.starter_palette());
   const layouts = palette.templates;
   const form = document.getElementById("qso-form");
@@ -46,9 +46,8 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
 
   function updateCost() {
     if (!spec || !expandedSession) return;
-    const call = outgoingCall();
     const describe = bytes => bytes ? bytes.length + " bytes · " + airtime(bytes.length).seconds.toFixed(2) + " s" : "—";
-    cost.textContent = "By reference " + describe(session.airBytes(call, designProfile())) + " / Expanded " + describe(expandedSession.airBytes(call));
+    cost.textContent = "By reference " + describe(headerBytes(session, designProfile())) + " / Expanded " + describe(headerBytes(expandedSession));
   }
   function costs() {
     expandedSession = openSession(make(true));

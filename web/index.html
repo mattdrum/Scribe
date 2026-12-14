@@ -460,6 +460,19 @@
         <button id="choose-look" type="button">Choose a look</button>
         <p id="form-version" role="status" hidden></p><button id="fill-form" type="button">Fill form data</button>
           <div id="qso-form"></div>
+          <fieldset id="message-header" hidden>
+            <legend>Message header</legend>
+            <label for="header-to">To</label>
+            <div id="header-chips"></div>
+            <input id="header-to" placeholder="W1AW, @group, CQ DX" title="Enter or comma adds a recipient" autocomplete="off">
+            <label>Subject<input id="header-subject" autocomplete="off"></label>
+            <label>Date/time (UTC)<input id="header-time" type="datetime-local" min="1970-01-01T00:00" max="10136-02-16T04:15" step="60"></label>
+            <label>Location<input id="header-location" placeholder="FN31pr or lat, lon"></label>
+            <label>Priority<select id="header-priority">
+              <option value="0">Routine</option><option value="1">Welfare</option>
+              <option value="2">Priority</option><option value="3">Emergency</option>
+            </select></label>
+          </fieldset>
       </details>
       <details class="panel" id="sample-library" data-lib="samples">
         <summary>Samples</summary>

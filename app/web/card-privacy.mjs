@@ -15,15 +15,23 @@ function packedGrid(text) {
 }
 
 // The session supplies a private working copy with inline META already split out.
-export function cleanAirContent(doc, call) {
+export function cleanAirContent(doc, call, header, subjectDrawn) {
+  if (doc.grammar === 2 && header) {
+    const msg = doc.msg ??= {};
+    delete msg.from;
+    for (const key of ["to", "loc", "priority", "time"]) {
+      if (header[key] === undefined) delete msg[key];
+      else msg[key] = header[key];
+    }
+  }
   if (doc.grammar === 2 && call) (doc.msg ??= {}).from = call;
   if (doc.msg) {
-    // There is no Subject input in 6a. Every carried Subject lacks local provenance.
     delete doc.msg.subject;
     if (doc.msg.unknown) {
-      doc.msg.unknown = doc.msg.unknown.filter(entry => entry.tag !== 48);
+      doc.msg.unknown = doc.msg.unknown.filter(entry => entry.tag !== 48 && !(header && entry.tag === 34));
       if (!doc.msg.unknown.length) delete doc.msg.unknown;
     }
+    if (doc.grammar === 2 && header?.subject && !subjectDrawn(doc, header.subject)) doc.msg.subject = header.subject;
     if (!Object.keys(doc.msg).length) delete doc.msg;
   }
   const from = doc.msg?.from?.trim().toUpperCase();

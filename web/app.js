@@ -21,6 +21,7 @@ import { emptyRequired, requiredFields } from "./send-check.mjs";
 import { radioControls } from "./radio/receiver.js";
 import { createTemplatePicker, starredFamilies } from "./template-picker.mjs";
 import { families, familyOf, qsoCards } from "./qso-cards.js";
+import { bindMessageHeader, subjectDrawn } from "./message-header.mjs";
 import { bindStation, station } from "./station.mjs";
 import { OP_GROUPS, MORE_GROUPS, findEntry } from "./op-inserter.js";
 import { documentSolids, documentGradients, planPaints, resolvePaint, parseHex, cssOf } from "./document-colors.js";
@@ -43,7 +44,7 @@ import { mountFontPicker, DEFAULT_NEW_FONT } from "./outline-fonts.js";
 
 const showMapDetail = mapDetail();
 let exporting = false;
-let cardForm, updateRadio, sendChoices, animation;
+let messageHeader, cardForm, updateRadio, sendChoices, animation;
 let admitted = false, fieldsValid = true;
 const $ = (id) => document.getElementById(id);
 const pageNav = createPageNav(showPage);
@@ -240,6 +241,7 @@ function openSession(bytes, meta) {
   const core=state.api;
   return new DocumentSession({
     decode:b=>JSON.parse(core.decode_json(b)),encode:d=>core.encode(JSON.stringify(d)),
+    subjectDrawn: (doc, subject) => subjectDrawn(core, doc, subject),
     encodeForAir:d=>core.encode_for_air(JSON.stringify(d)),
     readStarter(hex) {
       try { return JSON.parse(core.starter_read(hex)); } catch { return null; }
@@ -693,6 +695,7 @@ function showBytes(bytes) {
 }
 
 function updateFileActions() {
+  $("message-header").hidden = !admitted || state.doc?.grammar !== 2 || state.session?.signed;
   const valid = admitted && fieldsValid;
   for (const id of ["export", "share", "save-new", "save-view", "export-svg", "export-png", "export-jpeg", "export-pdf", "fill-form"]) $(id).disabled = !valid;
   $("save").disabled = !state.bytes || !fieldsValid;
@@ -5354,6 +5357,7 @@ async function enterDesigner(proposed) {
       session.startDesign(proposed ?? session.model, { scrub, confirmEdit: () => true });
     } catch { return false; }
     cardForm.close();
+    if (scrub) messageHeader.reset();
     restoreEntry();
     state.unsaved ||= scrub && session.changed;
     refresh();
@@ -5586,11 +5590,13 @@ function setReplyMode(reply) {
   $("change-look").hidden = !!reply && reply.allowedIds.length <= 1;
   const fill = $("fill-form");
   if (reply?.kind === "form") {
+    $("view").after($("message-header"));
     fill.textContent = "Fill form";
     $("fill-bar").append(fill);
   } else if ($("fill-bar").contains(fill)) {
     fill.textContent = "Fill form data";
     $("form-version").after(fill);
+    $("qso-form").after($("message-header"));
   }
   const radioCall = $("radio-call");
   if ($("fill-bar").contains(radioCall)) $("radio-send").before(radioCall.closest("label"));
@@ -5615,6 +5621,7 @@ export async function openBytes(bytes, name, {autoplay = true, report, transport
   state.selected = [];
   state.pending=null;
   state.doc = state.session.model;
+  messageHeader.reset(state.doc.msg, !!reply);
   const empty = isEmptyCard(state.doc, () => admitted);
   if (empty) {
     state.doc = null;
@@ -5668,6 +5675,7 @@ async function newDrawing() {
   clearView();
   state.receipt = null;
   state.loadNotice = "";
+  messageHeader.reset();
   // Open the authored bytes so the session and the editor start with the same canvas model.
   state.session = openSession(state.api.encode(JSON.stringify(newDrawingDoc())));
   state.doc = state.session.model;
@@ -5981,16 +5989,17 @@ function bindDockTabs() {
   });
   showDock(state.dockTab || "library-browser");
 }
-function outgoingCall() {
-  return station().call || (state.reply ? "" : $("radio-call").value);
-}
-
 function designProfile() {
   const localDesign = state.session?.scrubbed || (state.received && !state.receivedViaTransport && !state.session?.changed);
   return localDesign && !state.reply ? station() : undefined;
 }
+function headerBytes(session, profile) {
+  if (session.signed) return session.airBytes();
+  const header = messageHeader.read();
+  return header && session.airBytes(station().call, profile, header);
+}
 function outgoingBytes() {
-  return admitted && state.session ? state.session.airBytes(outgoingCall(), designProfile()) : null;
+  return admitted && state.session ? headerBytes(state.session, designProfile()) : null;
 }
 
 function updateSize() {
@@ -6251,6 +6260,7 @@ async function main() {
           if (!await confirmReplace()) return;
           state.unsaved = false;
           setReplyMode(null);
+          messageHeader.reset();
         } else if (state.reply) {
           const current = cardForm.current();
           if (layout.id !== current.template || theme !== current.theme) state.unsaved = true;
@@ -6261,10 +6271,14 @@ async function main() {
     });
   }
   $("new-card").onclick = $("choose-look").onclick = () => pickCard();
+  messageHeader = bindMessageHeader($("message-header"), () => {
+    cardForm.updateCost();
+    updateFileActions();
+  });
   cardForm = qsoCards(state.api, {
     changeLook: () => pickCard(true),
     layoutControls,
-    profile: station, designProfile, outgoingCall,
+    profile: station, designProfile, headerBytes,
     availability(ok) { fieldsValid = ok; updateFileActions(); },
     async unlock(doc, label) {
       const name = state.received ? "Custom card" : label;

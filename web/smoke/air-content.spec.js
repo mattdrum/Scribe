@@ -8,11 +8,11 @@ const file = doc => Buffer.from(core.encode(JSON.stringify(doc)));
 
 for (const sender of ["K2XYZ", "W1AW", undefined]) {
   test(`export cleans nested records against the outgoing header (${sender ?? "no From"})`, async ({page}) => {
-    await page.addInitScript(() => localStorage.setItem("scribe.station.v1", JSON.stringify({ send: "file" })));
+    await page.addInitScript(call => localStorage.setItem("scribe.station.v1", JSON.stringify({ call, send: "file" })), sender ?? "");
     await page.goto("/");
     await expect(page.locator("#bytes")).toContainText("bytes");
     const doc = newDrawingDoc();
-    doc.msg = { from: sender, loc: {grid: "FN31pr"}, subject: "  field   NOTE " };
+    doc.msg = { from: "W1AW", loc: {grid: "FN31pr"}, subject: "  field   NOTE " };
     doc.caps |= 32;
     doc.chunks[0].ops.push(["REPEAT", 1, 0, 0, 0, [
       ["TEXT", [1, 20], "Field note"], ["META", [[7, "private"]]],

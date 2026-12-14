@@ -55,7 +55,7 @@ with a tolerance, because cairo builds anti-alias differently. `scribe/tests/tes
 checks the digests below.
 
 ```digests
-7650925110aca44597f8836b172d3e06819aa9b17c4e2b8390952dd23ecd8e45  conformance/SHA256SUMS
+23dd45a4657bc3f851655d040decf8df1c3b2c749bf0c0e462c2d693829cd0b0  conformance/SHA256SUMS
 0d587eeb6f14d6249a8a5335b9e4373078993d7176c9c2ae12a5d9d681f0e03d  app/core/Cargo.lock
 4f982cb6d5edc45b7b5701e2965e3035691277c1f63c2476b3259a5d68d7a8d3  scribe/constraints-alpha.txt
 3cdd96c6809cda5a2b3fe11fd5db935516a67055479d1ca028e8c0ee47fef97f  scribe/dict/scribe_std_4k.zdict

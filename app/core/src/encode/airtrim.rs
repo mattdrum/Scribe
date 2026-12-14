@@ -1,5 +1,5 @@
 //! Optional grammar-2 authoring trims. Paint references are one-based.
-use super::encode_doc;
+use super::{encode_doc, pathpick};
 use crate::{fuel, hdr02, starter};
 use serde_json::{json, Value};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -9,7 +9,7 @@ fn ops(c: &Value) -> &[Value] {
     c["ops"].as_array().map(Vec::as_slice).unwrap_or_default()
 }
 
-fn name(op: &Value) -> &str {
+pub(super) fn name(op: &Value) -> &str {
     op.get(0).and_then(Value::as_str).unwrap_or("")
 }
 
@@ -94,6 +94,11 @@ pub(super) fn body_index(n: &str) -> Option<usize> {
 
 fn body(op: &Value, at: usize) -> &[Value] {
     op[at].as_array().map(Vec::as_slice).unwrap_or_default()
+}
+
+pub(super) fn body_mut(op: &mut Value) -> Option<&mut Vec<Value>> {
+    let at = body_index(name(op))?;
+    op.get_mut(at)?.as_array_mut()
 }
 
 // A row can be selected in another chunk, a symbol, or a pattern tile.
@@ -854,12 +859,18 @@ pub fn encode_for_air(doc: &Value) -> Result<Vec<u8>, String> {
     if state_work_fits(canvas.as_ref(), chunks) {
         if let Some(entries) = canvas.as_mut().and_then(|c| c["ops"].as_array_mut()) {
             for op in entries.iter_mut().filter(|op| name(op) == "PATTERN") {
-                if let Some(children) = op[4].as_array_mut() { states(children, defaults()); }
+                if let Some(children) = body_mut(op) {
+                    states(children, defaults());
+                    pathpick::paths(children);
+                }
             }
         }
         for c in chunks.iter_mut().filter(|c| matches!(c["type"].as_str(), Some("D" | "S"))) {
             let entry = if c["type"] == "D" { defaults() } else { State::new() };
-            if let Some(ops) = c["ops"].as_array_mut() { states(ops, entry); }
+            if let Some(ops) = c["ops"].as_array_mut() {
+                states(ops, entry);
+                pathpick::paths(ops);
+            }
         }
     }
     grids(chunks, canvas.as_ref(), &msg, &drawn);

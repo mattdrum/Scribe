@@ -17,7 +17,7 @@ mod hdr02;
 mod v02_tables;
 mod v02_tables_ext;
 pub use hdr02::skip_stream_header;
-pub use forms::editor_info as form_editor_info;
+pub use forms::{editor_info as form_editor_info, encode_custom_form};
 pub mod hershey;
 pub mod keyed_slots;
 mod compact_slots;
@@ -221,7 +221,12 @@ pub extern "C" fn scribe_encode_for_air(n: usize) -> *const u8 {
     encode_input(n, encode_for_air)
 }
 
-fn encode_input(n: usize, encode: fn(&serde_json::Value) -> Result<Vec<u8>, String>) -> *const u8 {
+#[no_mangle]
+pub extern "C" fn scribe_encode_custom_form(n: usize, with_schema_hash: bool) -> *const u8 {
+    encode_input(n, |form| encode_custom_form(form, with_schema_hash))
+}
+
+fn encode_input(n: usize, encode: impl FnOnce(&serde_json::Value) -> Result<Vec<u8>, String>) -> *const u8 {
     let bytes = INPUT.lock().unwrap();
     let Some(data) = input_buffer(&bytes, n) else {
         return finish_out(format!("ERR:{INPUT_MISMATCH}").as_bytes());

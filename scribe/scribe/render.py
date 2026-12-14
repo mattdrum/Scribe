@@ -712,6 +712,9 @@ class Interpreter:
                                              "skipped. Upgrade recommended.")
                 if rec is None:
                     continue
+                if isinstance(rec, FM.CustomForm):
+                    self.form_records.append(rec)
+                    continue
                 try:
                     if any(FD.version(i) < v for i, v in rec.dict_versions):
                         raise ValueError("dictionary version not installed")

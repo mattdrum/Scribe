@@ -766,3 +766,10 @@ pub fn edit_admitted(bytes: &[u8]) -> bool {
 pub fn form_info(bytes: &[u8]) -> String {
     scribe_core::form_editor_info(bytes).to_string()
 }
+
+#[wasm_bindgen]
+pub fn encode_custom_form(form: &str, with_schema_hash: bool) -> Result<Vec<u8>, JsValue> {
+    scribe_core::with_authoring_json([form], |[form]| {
+        scribe_core::encode_custom_form(&form, with_schema_hash)
+    }).map_err(err)
+}

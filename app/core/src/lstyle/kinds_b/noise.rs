@@ -219,8 +219,35 @@ impl Drawing<'_> {
                 knots,
             )
         };
-        let rail = offset_curve(&self.sp, Offset::Profile(&distance), self.opts.zoom, &cuts)?;
-        self.emit(rail.points, 0., len, Ink { closed, ..ink })
+        if self.breaks.is_empty() {
+            let rail = offset_curve(&self.sp, Offset::Profile(&distance), self.opts.zoom, &cuts)?;
+            return self.emit(rail.points, 0., len, Ink { closed, ..ink });
+        }
+        // Along-path paint stops split the strand, keeping centreline distances.
+        let bounds: Vec<f64> = std::iter::once(0.)
+            .chain(self.breaks.iter().copied())
+            .chain(std::iter::once(len))
+            .collect();
+        for &[a, b] in bounds.array_windows() {
+            let sub = section(&self.sp, a, b);
+            let local: Vec<f64> = cuts
+                .iter()
+                .filter(|&&s| a < s && s < b)
+                .map(|s| s - a)
+                .collect();
+            let shifted = |s: f64| distance(s + a);
+            let rail = offset_curve(&sub, Offset::Profile(&shifted), self.opts.zoom, &local)?;
+            self.emit(
+                rail.points,
+                a,
+                b,
+                Ink {
+                    continues: a > 0.,
+                    ..ink
+                },
+            )?;
+        }
+        Ok(())
     }
 
     pub(super) fn map_wave(&mut self) -> StyleResult<()> {
@@ -260,8 +287,15 @@ impl Drawing<'_> {
             let first = curves.first().map(|c| frame(c, 0., 0.));
             let last = curves.last().map(|c| frame(c, 1., self.sp.length()));
             if let Some(piece) = self.pieces.last_mut() {
-                piece.start_tangent = first;
                 piece.end_tangent = last;
+            }
+            if let Some(piece) = self
+                .pieces
+                .iter_mut()
+                .skip(before)
+                .find(|p| p.start == 0.)
+            {
+                piece.start_tangent = first;
             }
         }
         Ok(())

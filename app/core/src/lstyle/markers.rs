@@ -129,6 +129,37 @@ fn slice(points: &[Pt], t0: f64, t1: f64) -> Vec<Pt> {
 
 /// Clip generated pieces to the inset carrier. Dashes, gradients and width
 /// profiles keep the distance domain of the full path.
+/// Sutherland-Hodgman clip of a closed polygon to dot(P - origin, normal) >= 0.
+fn clip_half(points: &[Pt], origin: Pt, normal: Pt) -> Vec<Pt> {
+    let mut out = Vec::new();
+    let side: Vec<f64> = points.iter().map(|&p| dot(sub(p, origin), normal)).collect();
+    for (i, &p) in points.iter().enumerate() {
+        let j = i.saturating_add(1).checked_rem(points.len()).unwrap_or(0);
+        let (Some(&q), Some(&sp), Some(&sq)) = (points.get(j), side.get(i), side.get(j)) else {
+            continue;
+        };
+        if sp >= 0. {
+            out.push(p);
+        }
+        if (sp >= 0.) != (sq >= 0.) {
+            out.push(lerp(p, q, sp / (sp - sq)));
+        }
+    }
+    out
+}
+
+fn clip_band(sp: &Spine, mut points: Vec<Pt>, lo: f64, hi: f64) -> Vec<Pt> {
+    if lo > 0. {
+        let (origin, normal) = sp.at(lo);
+        points = clip_half(&points, origin, normal);
+    }
+    if hi < sp.length() {
+        let (origin, Pt(tx, ty)) = sp.at(hi);
+        points = clip_half(&points, origin, Pt(-tx, -ty));
+    }
+    points
+}
+
 pub(crate) fn trim_pieces(sp: &Spine, pieces: Vec<Piece>, ends: Ends) -> Vec<Piece> {
     let [start, end] = ends.map(|e| e.map_or(0., |m| m.inset));
     if start == 0. && end == 0. {
@@ -138,6 +169,25 @@ pub(crate) fn trim_pieces(sp: &Spine, pieces: Vec<Piece>, ends: Ends) -> Vec<Pie
     let mut out = vec![];
     let mut joined = false;
     for mut p in pieces {
+        if p.filled && p.start != p.end && !sp.closed() {
+            // Continuous filled bands are clipped to the surviving interval.
+            let (lo, hi) = (a.max(p.start), b.min(p.end));
+            let points = if lo < hi {
+                clip_band(sp, std::mem::take(&mut p.points), lo, hi)
+            } else {
+                Vec::new()
+            };
+            let keep = points.len() >= 3;
+            let reaches_end = hi == p.end;
+            if keep {
+                p.points = points;
+                p.continues = p.continues && joined && lo == p.start;
+                (p.start, p.end) = (lo, hi);
+                out.push(p);
+            }
+            joined = keep && reaches_end;
+            continue;
+        }
         if p.start == p.end || p.closed || p.filled {
             let keep = a <= (p.start + p.end) / 2. && (p.start + p.end) / 2. <= b;
             if keep {

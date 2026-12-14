@@ -1833,8 +1833,8 @@
         }
       },
       "card_hex": "42008001400201de060109720104005e5e440e11011203df02c07fea2040c00100cf08",
-      "points_sha256": "34ac6979afee3390b2bb44393f4d89f3e907cb660c07a2d9c684bb1bd0a9fdde",
-      "rgba_sha256": "1c613ecb820a0918af03b4e80bb29356fed2dd703a0dfaf72c94c046820dc905"
+      "points_sha256": "2a329d35ca2d56669ea96ab50e127595028c836ccb2264bd104d310001348f6c",
+      "rgba_sha256": "49d70629bbeadccd5ec0866ff53b2d3c13ec198877f60be9045960f29343d521"
     },
     {
       "name": "kind 114 changed marker size",
@@ -1852,8 +1852,8 @@
         }
       },
       "card_hex": "42008001400201de080149720104000429419f440e11011207df02c07fea2040c001009e4f",
-      "points_sha256": "9f8b0ee2c0d105a5673f4f9887c39e699da5d1545a270befd3b3390588b13a4b",
-      "rgba_sha256": "50fcfc34839468373e63b61123e9e0cd840621ac9606d6b2c9089ed59565061e"
+      "points_sha256": "d9af2fa760a6ccd95bd1ff9ed42cf9d75a8dfcebf01ec31ad74b4c6dd1075404",
+      "rgba_sha256": "c48d3f1ce8dea415eff075de1e4b9fd7340f29d9c4e13e5455303fd7b7c35241"
     },
     {
       "name": "kind 128 default marker size",

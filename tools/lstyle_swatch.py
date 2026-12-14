@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the 7b-2 or 7b-3 line-style swatch to a PNG."""
+"""Render the 7b-2, 7b-3 or 7b-4 line-style swatch to a PNG."""
 import argparse
 from pathlib import Path
 import sys
@@ -7,7 +7,7 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scribe"))
-from scribe import format as F, lstyle_kinds_a as kinds, lstyle_kinds_b as kinds_b, render
+from scribe import format as F, lstyle_kinds_a as kinds, lstyle_kinds_b as kinds_b, recipes, render
 
 
 def sample(kind, shape, *, width=3, params=None, markers=None, ink=None, size=(210, 52)):
@@ -29,7 +29,7 @@ def sample(kind, shape, *, width=3, params=None, markers=None, ink=None, size=(2
     doc.canvas = dict(w=size[0], h=size[1], bg=2, ops=palette)
     info = {}
     surface = render.render_png(doc, info=info)
-    if info["warnings"] or info["incomplete"]:
+    if info["warnings"] or info["incomplete"] or info["notices"]:
         raise ValueError(f"kind {kind}: {info}")
     return render.surface_to_pil(surface)
 
@@ -129,9 +129,34 @@ def swatch_7b3(path):
     image.crop((0, 0, image.width, y+31+2*row_height)).save(path)
 
 
+def swatch_7b4(path):
+    size = (280, 74)
+    column, rows = 505, 22
+    image = Image.new("RGB", (3*column, 42+(rows+1)*size[1]), "white")
+    draw = ImageDraw.Draw(image)
+    font = ImageFont.load_default(size=14)
+    colour = "#172232"
+    draw.text((12, 10), "7b-4 recipe defaults · WIDTH 1 grid unit",
+              font=ImageFont.load_default(size=22), fill=colour)
+
+    def row(x, y, label, kind, sample_size=size, **options):
+        draw.text((x+12, y+size[1]//2-8), label, font=font, fill=colour)
+        image.paste(sample(kind, curve(sample_size), width=2, size=sample_size, **options), (x+220, y))
+
+    for i, kind in enumerate(sorted(recipes.RECIPE_KINDS)):
+        row(i//rows*column, 42+i%rows*size[1], f'{kind:03}  {kinds.KINDS[kind]["name"]}', kind)
+
+    row(0, 42+rows*size[1], "128  Christmas lights · markers", 128, sample_size=(190, size[1]),
+        markers=dict(start_type=3, end_type=1, mflags=3, start_size=24, end_size=28))
+    image.save(path)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--7b-3", dest="slice_7b3", action="store_true", help="render the 7b-3 kinds and markers")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--7b-3", dest="slice_7b3", action="store_true", help="render the 7b-3 kinds and markers")
+    mode.add_argument("--7b-4", dest="slice_7b4", action="store_true", help="render the 7b-4 recipes")
     args = parser.parse_args()
-    (swatch_7b3 if args.slice_7b3 else main)(args.output)
+    swatch = swatch_7b4 if args.slice_7b4 else swatch_7b3 if args.slice_7b3 else main
+    swatch(args.output)

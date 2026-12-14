@@ -1,0 +1,677 @@
+{
+  "description": "Python reference. Exact SHA-256. Canvas 128 x 64, opaque white, default stroke slot ref 1 and WIDTH 2 (1 grid unit), zoom 1. Points hash concatenates contours in paint order: uint32 little-endian vertex count then signed int64 little-endian x,y pairs rounded to 1/1024 (nearest, ties away from zero). Lines contribute their endpoints, cubics use linegeom.flatten at zoom 1, and Z adds no closing vertex. RGBA8 is top-down and row-major from the decoded card. Fallback artwork excludes the notice banner; notices are checked separately. WIDTH and SSTYLE fields use wire units. Time in seconds.",
+  "library_hash": "0adf03f1",
+  "shapes": {
+    "s_curve": [
+      [
+        "MOVE",
+        [
+          16,
+          32
+        ]
+      ],
+      [
+        "P_CUBIC",
+        [
+          [
+            48,
+            -8
+          ],
+          [
+            80,
+            72
+          ],
+          [
+            112,
+            32
+          ]
+        ]
+      ],
+      [
+        "P_END",
+        2
+      ]
+    ]
+  },
+  "groups": {
+    "Decorative": [
+      {
+        "kind": 13,
+        "name": "beads",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444121202df010d30204043404fc001003f505002260f",
+        "points_sha256": "c9250c91d0c675c06311150c35e478a4b0f983ed16e663126b1f6169fb15cb46",
+        "rgba_sha256": "3bea84484b0bf27d0029e9979124a4fe8d83eb9ee85b424c56e686e741bfd186"
+      },
+      {
+        "kind": 101,
+        "name": "chain",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444121202df016530204043404fc001003f5050027b14",
+        "points_sha256": "9510e79cf94c99c47314cdd8c469243cb4f6e2396e43e134071951ffc668bffd",
+        "rgba_sha256": "cc378863904806a59bcd999edeee649c9e46ce37229951dd1124c36bea7e3fef"
+      },
+      {
+        "kind": 104,
+        "name": "hearts",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444121202df016830204043404fc001003f50500216bb",
+        "points_sha256": "8dfce56cb5dcf86f633d945154f2002152a3bbf1504577018778a1acc4dfaf59",
+        "rgba_sha256": "5f16e8cc9fe1bf2a57d5787a7d61307eb95d22abbdb2ff5471b21cbe01d2f40a"
+      },
+      {
+        "kind": 105,
+        "name": "stars",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444121202df016930204043404fc001003f5050026dda",
+        "points_sha256": "1d265c88c6e6245355212e118c4ec019d086faf252b6f26ee20263c48e26903b",
+        "rgba_sha256": "96727e0a37792457ec88ba27a4f335fbd73070e368f612ba7a27ff6df08d994c"
+      }
+    ],
+    "Hand-drawn": [
+      {
+        "kind": 109,
+        "name": "rope (twisted)",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444121202df016d30204043404fc001003f505002907f",
+        "points_sha256": "2825df8a92d632c891835b091ec73ad3752607476f8251fd80ba21f4c97a2482",
+        "rgba_sha256": "d0ca650e848cf92013c7a0de80ce71e4345aa0402f3ed483f28220e2f05a6653"
+      }
+    ],
+    "Fun": [
+      {
+        "kind": 128,
+        "name": "Christmas lights",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02800130204043404fc001003f505002070c",
+        "points_sha256": "08433a54f97b722db5b8c45c962dc6e61a26fd8279c6d6432a359c97cd09f183",
+        "rgba_sha256": "9311e3df92571d083789d698d213e57a5d5633419f39cfb979888c054b36aca5"
+      },
+      {
+        "kind": 129,
+        "name": "bamboo",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02810130204043404fc001003f505002a9f0",
+        "points_sha256": "c35e8e86ca66a2b75763958892f66e3cebb74b135c2250a8413a1635259867cd",
+        "rgba_sha256": "54069b36a6dc2c433f196f51adfa0781635dfaa69a55586ab5715e447cfa9eda"
+      },
+      {
+        "kind": 130,
+        "name": "bricks (brick-course band)",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02820130204043404fc001003f5050024ad5",
+        "points_sha256": "adddbb190423c58037b0a6e5c89dec823404660c964f6208f51367b9ceedcb13",
+        "rgba_sha256": "ded7f083f867fccc9f589cf6ea6a0dcc0a020dd88d1ae34550d803df576c50fb"
+      },
+      {
+        "kind": 131,
+        "name": "rope with knots",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02830130204043404fc001003f505002e429",
+        "points_sha256": "87c2e6f1724caa256fd0f5bcfc7813519e98afdee18efb33a7aef42bf6aeed0f",
+        "rgba_sha256": "a021094f6047fabb6033f2282069a1800e8707670636b98d8536742692aac61c"
+      },
+      {
+        "kind": 132,
+        "name": "garland / tinsel",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02840130204043404fc001003f5050029cbe",
+        "points_sha256": "2f02a2e65cf70f5df9ce069f82c11e35bb33898eb4b156cc75dbc33b7685534e",
+        "rgba_sha256": "e82a42c272cad31bd0eb3b02f866e9509c5441cbdd53dbefaf89b5002334846a"
+      },
+      {
+        "kind": 133,
+        "name": "candy cane stripe",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02850130204043404fc001003f5050023242",
+        "points_sha256": "a6d7f7f87dde1ad100b135401a5e82381ae0ff30f74ff09e8b3c8db9715b08f1",
+        "rgba_sha256": "942d3b60c1911cd05860627f3f26e396277054b73a014c3e6a39079f767c77f3"
+      },
+      {
+        "kind": 134,
+        "name": "holly",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02860130204043404fc001003f505002d167",
+        "points_sha256": "374bc02e37d979721e84e414ac164864cbb6b94d184bfcf516a627ec16e22168",
+        "rgba_sha256": "5338a2a9a0504b35e9f10ac4583a8667638a8059d909f0e5f34035f20479e007"
+      },
+      {
+        "kind": 135,
+        "name": "snowflakes",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02870130204043404fc001003f5050027f9b",
+        "points_sha256": "34ee7bf4e4a4f437e30df783cde7b1ce3ca0b8e31dc13cf523ee2e0d7412ff69",
+        "rgba_sha256": "3ce43dcf5978b8b8cbc060876a4a9176e448235c45911afc027d53e17b766740"
+      },
+      {
+        "kind": 136,
+        "name": "icicles",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02880130204043404fc001003f5050022049",
+        "points_sha256": "7196e33aa7060e0d2ffc100324d97369780cfe5b6cda72f3e733414cbc3eb3a5",
+        "rgba_sha256": "619152933c7eb5387880c091d9d9c807f25222fd68c9f7a872cd407fdef7dcbf"
+      },
+      {
+        "kind": 137,
+        "name": "gingerbread trim",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02890130204043404fc001003f5050028eb5",
+        "points_sha256": "0e0da2d1394c9a8a31b7b71a87133aad631211d3f4781955ac608ea996d87fd6",
+        "rgba_sha256": "fbeef1ecad0f31c51e70df5663aba4fa198bf9d58cefa6069391543789f8e9d5"
+      },
+      {
+        "kind": 138,
+        "name": "ornaments on a string",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df028a0130204043404fc001003f5050026d90",
+        "points_sha256": "6bb8a306e3fe3c824adbe28b57f90fc791b8f4f69eaf0fdf5f1cf4ee1b4906cc",
+        "rgba_sha256": "f7bede6edb4052a734303cbff7a4969f11a7af64ae5f7df08cbb4c7c0051604c"
+      },
+      {
+        "kind": 139,
+        "name": "bunting / pennant flags",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df028b0130204043404fc001003f505002c36c",
+        "points_sha256": "d8f03961701901abf87feeae5be52f849d002c9632d64006f12ef742e3e1a2d6",
+        "rgba_sha256": "243efa8809a23fdc9e12c5278185f8f18a7b6755fe699828ac49a097a091b9bb"
+      },
+      {
+        "kind": 140,
+        "name": "balloons on a string",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df028c0130204043404fc001003f505002bbfb",
+        "points_sha256": "020ce999fe6ff397a7fcb82b10d122bfd4c06b79358a42f3d4b867d045e1dac5",
+        "rgba_sha256": "9772e7bd07ab10d86e8a98b2022f849b6f7a92d3eddffda014c82de9bbca692f"
+      },
+      {
+        "kind": 141,
+        "name": "paper chain",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df028d0130204043404fc001003f5050021507",
+        "points_sha256": "fe8ef93eef135ef20ea3c3a96dbe0a5f515f9a22959a404258fc355c95b3564f",
+        "rgba_sha256": "1d8b036ac7b050fb4c3d555e5c1268b3f96fe53abe27cff2abfcb4191d43c8cb"
+      },
+      {
+        "kind": 142,
+        "name": "popcorn string",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df028e0130204043404fc001003f505002f622",
+        "points_sha256": "520033d460b8fe97c92de35cd9ff52d8107fae2eff45c83c456ce0e0587586d0",
+        "rgba_sha256": "adf3ac559785911e221ccb16f6cc763da6a99bd74123e725bf2d19a2e85f0af6"
+      },
+      {
+        "kind": 143,
+        "name": "pearls",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df028f0130204043404fc001003f50500258de",
+        "points_sha256": "580b3854f5a01430a679589c245be68b6022a213c6a9c9e574d814514bfae3e0",
+        "rgba_sha256": "9244965f3a0bff317e89e8f0ed58abea06f2777c68ee0ebf9d7ea411e453cf72"
+      },
+      {
+        "kind": 144,
+        "name": "quilt seam (stitched)",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02900130204043404fc001003f5050024986",
+        "points_sha256": "a6a8dd17012c86e5097d01ddb8da9c48a63aac423ed9579909472aa5b83e1d5e",
+        "rgba_sha256": "7912741cdc1cc0b2da07148b7145d5be7093309e291f19da1aadb1b4f9f3365b"
+      },
+      {
+        "kind": 145,
+        "name": "picket fence",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02910130204043404fc001003f505002e77a",
+        "points_sha256": "0ab70d75bf347b65280d1385207edc6248a9d8b2fe0607ecb32f1bbc88572ff8",
+        "rgba_sha256": "eb1b69530dba2630448a040b5f9a99c20c42ac5df31542bf9a57d66a54814cae"
+      },
+      {
+        "kind": 146,
+        "name": "vine with leaves",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02920130204043404fc001003f505002045f",
+        "points_sha256": "0258a1ba78073d78e929f2eb09af8c405f1c85dab9168e13e5c2aa554a208528",
+        "rgba_sha256": "59174b8af7a8c0254cb9d99e4010060c6539df692f4278d00d13b88429f9cc4c"
+      },
+      {
+        "kind": 147,
+        "name": "flowers",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02930130204043404fc001003f505002aaa3",
+        "points_sha256": "afc5325c6f08bdd394d1e17545025684a88fb8ab440dbe942254dd680d41f600",
+        "rgba_sha256": "7ca6a309c0c6e4bef068ca4fb61ed805a686a171ff15363dcb4a4b05ec3895ba"
+      },
+      {
+        "kind": 148,
+        "name": "footprints",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02940130204043404fc001003f505002d234",
+        "points_sha256": "b06021672c2ca502b65d7e51877645903b7f0324e7e24c04a8662ce36c11bfab",
+        "rgba_sha256": "64149eaeb8ea511fbaaf9226d3128a91e5ba4d7aa998b95859a9926c9769e845"
+      },
+      {
+        "kind": 149,
+        "name": "paw prints",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02950130204043404fc001003f5050027cc8",
+        "points_sha256": "0662c034c6312e6934202a308a7da3ca1c4ac38b3e81c1ff89ba35c1f347aa65",
+        "rgba_sha256": "355b0fd5a559f6fbe2e01af925d2a4c50b780457f1b27313421b71eb31fc7de2"
+      },
+      {
+        "kind": 150,
+        "name": "tire tracks",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02960130204043404fc001003f5050029fed",
+        "points_sha256": "4b137eb22edf2e1ecfeaabbba85bdbd6834172d86d6cb92c6d42c2403e7744d9",
+        "rgba_sha256": "2dff687777187891d754a0c9a3e7a40a19be02863a077f4e832253ba9d357742"
+      },
+      {
+        "kind": 152,
+        "name": "music notes",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02980130204043404fc001003f5050026ec3",
+        "points_sha256": "677c953229382b5518799ac227a0b6c3ee820ee7ce79f953235c26d9424d85f3",
+        "rgba_sha256": "e5663c0ceb26409a79d800acb28ba417c9a6b90e0bb83ecba64c23c4f3af6bc9"
+      },
+      {
+        "kind": 153,
+        "name": "confetti",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02990130204043404fc001003f505002c03f",
+        "points_sha256": "d5a56e5dd7cc03c75772c06daa836bb2deca03c6eca4baa57585d779cdfdc74a",
+        "rgba_sha256": "e09761d3eda877284bd0dd26af239f5c60fb26598073542c628b0401a330b3ab"
+      },
+      {
+        "kind": 154,
+        "name": "ribbon with bows",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df029a0130204043404fc001003f505002231a",
+        "points_sha256": "22824404e8e807a06a3d71604858e17b3250c9636da16770cfcb501053974d29",
+        "rgba_sha256": "d32873addf0d64df1ea0843f6d2cecf3126e36394b200b856f27f107c2e0a56c"
+      },
+      {
+        "kind": 155,
+        "name": "zipper",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df029b0130204043404fc001003f5050028de6",
+        "points_sha256": "4989410aa0212712ba96fb7bb565d92e3f22803f88a92a9b57beb52ca47232bf",
+        "rgba_sha256": "791c163a24ecd01cb8409015aed2b835fbd77e780da005a858a14ebc73abcf61"
+      },
+      {
+        "kind": 156,
+        "name": "cobblestone",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df029c0130204043404fc001003f505002f571",
+        "points_sha256": "668877d132b0a1500fd4522fd405cec82b5e6608629dd1b4cd95f0cfddfe3227",
+        "rgba_sha256": "85cbf0e68af4055d7f5d65687bbca627095b138cd422640b8a13637a99802d94"
+      },
+      {
+        "kind": 157,
+        "name": "wood grain plank",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df029d0130204043404fc001003f5050025b8d",
+        "points_sha256": "b1748642691234878d4f71019e1467365eacfe1236844424e423c1db233ec26f",
+        "rgba_sha256": "05c589937f7532521e66ca9f3396b252a8b8165b8a152a908818acc3c2bbeaf4"
+      },
+      {
+        "kind": 158,
+        "name": "fish / waves border",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df029e0130204043404fc001003f505002b8a8",
+        "points_sha256": "0c5168ddc4fa0051f1fe4a95b41be3e066a61120cd195d42767ad200f070f36d",
+        "rgba_sha256": "eb8a6435f86dc2559cf18164f28009d494263de457626aa06f3ea45ff3700d3b"
+      },
+      {
+        "kind": 168,
+        "name": "split-rail fence",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02a80130204043404fc001003f505002bd5d",
+        "points_sha256": "c0653c6a4fa356bf6b3caf921db62a2e3ce62ac41d7bca1466408f8dc6a8cbd3",
+        "rgba_sha256": "8f9a2a977eb2b0bb37090ad288b3c4d4f0aeed4ccde6d0fe422a55553aa59fb4"
+      },
+      {
+        "kind": 169,
+        "name": "post-and-rail fence",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02a90130204043404fc001003f50500213a1",
+        "points_sha256": "1607bea2751bc6594dfb81d88633a81741153721434d330059b6f45ef8861864",
+        "rgba_sha256": "1e2865d906ad85a870d156aaa222328e37cd9b541a4f9b10bbe40ae66c722044"
+      },
+      {
+        "kind": 170,
+        "name": "chain-link fence",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02aa0130204043404fc001003f505002f084",
+        "points_sha256": "074ed8a34a791e6436ae91f61569721909124b9180eabf9d501ff472f6415c0e",
+        "rgba_sha256": "28a34fd55bd368050ed768e3846658476ea64a7c072ededc1832aed73d5c5c30"
+      },
+      {
+        "kind": 171,
+        "name": "wrought iron fence",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02ab0130204043404fc001003f5050025e78",
+        "points_sha256": "12df80b47b16929d8ef20a1374014bfa6aaac0312f8b67ff40304803be952c87",
+        "rgba_sha256": "628b657af9eb12512e72080ae40354f1a5f24049b1efab4ce6f7b51da9b1fd7c"
+      },
+      {
+        "kind": 172,
+        "name": "dry stone wall",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02ac0130204043404fc001003f50500226ef",
+        "points_sha256": "d7fa2a961b471a022bd0bfaa9838d5ae204edbd1e6e4d6d9db3b1173b0f9d6b0",
+        "rgba_sha256": "cf182195b1f63be489153f3613abcd97a533bd37769956eaf8bd3881c05cc8f6"
+      },
+      {
+        "kind": 173,
+        "name": "hedge",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02ad0130204043404fc001003f5050028813",
+        "points_sha256": "d9c43fc3550e24a45470e492aad621ab8316e1aba032dc3200ee5e9730b2751f",
+        "rgba_sha256": "dfd5c8c9d7325ed68397b5ca202edb88ac67b9319bcff0e43156c714558f49d3"
+      },
+      {
+        "kind": 174,
+        "name": "electric fence",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02ae0130204043404fc001003f5050026b36",
+        "points_sha256": "e0eb128903dfe85dd690c95dce25f4ee448b5896264365bf1e780d6930b80744",
+        "rgba_sha256": "b43d2b618d7ecc0f702b313017c1fae83fcf9e976e7f3c2e9c8673c7b50ecc4e"
+      },
+      {
+        "kind": 175,
+        "name": "privacy board fence",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02af0130204043404fc001003f505002c5ca",
+        "points_sha256": "b66e7c031cbe9d002a9593ff99088a99bc2933886cea2617d0f53fab3d13be37",
+        "rgba_sha256": "e7c98aef04a56150861ca0f4361bd62b0c94744c32ece9a289967c92e2da6f95"
+      },
+      {
+        "kind": 176,
+        "name": "lattice fence",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02b00130204043404fc001003f505002d492",
+        "points_sha256": "7aa93d514abd6b25ba7931bad8ff1064338364f6025b5061a960b3d9a9a84ce0",
+        "rgba_sha256": "c4d3c54f18479130a5d941ccf71903fd6d2ae155bc08a35439c2c96d32154e11"
+      },
+      {
+        "kind": 177,
+        "name": "deciduous trees",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02b10130204043404fc001003f5050027a6e",
+        "points_sha256": "bcd2857fd6dd46babe3788296d4970a0cebfe1c1523693fb874d35a27f8c2fb1",
+        "rgba_sha256": "95a7384331266fa4f6c11d8f03c31ac53866e0e166e1713d148714a709ac06db"
+      },
+      {
+        "kind": 178,
+        "name": "pine / conifer trees",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02b20130204043404fc001003f505002994b",
+        "points_sha256": "b63ddf483ee42166446a8e32774bf35f74338cb43cfe99b174a2d35ec56c17f6",
+        "rgba_sha256": "35e06eb95c1af1b3c4f292765f11cf43dd90a679b946643c7ae07dc583f2544b"
+      },
+      {
+        "kind": 179,
+        "name": "palm trees",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02b30130204043404fc001003f50500237b7",
+        "points_sha256": "322557c45a11e899d85ca063e99d2aebe83f964d6c43cab4ff2ebbb4fa3a6237",
+        "rgba_sha256": "dcc03fb7eb79ecf680725fad65f9c91f5de9f1803f9b59cc18c306e14fd06c54"
+      },
+      {
+        "kind": 180,
+        "name": "round shrubs",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02b40130204043404fc001003f5050024f20",
+        "points_sha256": "c02253b925fdb9f5da8122a40b78d65f705d4ee382b9ccacb98ba87cc4d71f5c",
+        "rgba_sha256": "1afd9145e83fefd34dfa2b5878318bf5264cf662e06ee2f65507a6b1bd58494d"
+      },
+      {
+        "kind": 181,
+        "name": "grass tufts",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02b50130204043404fc001003f505002e1dc",
+        "points_sha256": "d7f0a91c4e5eae98e725d63f07c4c89b96a094dd19c9bc4ab073524d8aec0bdc",
+        "rgba_sha256": "614376593726efb5b7d8bcdb5f3e46a9290a3a34e31987b2988de7bc22331d5b"
+      },
+      {
+        "kind": 182,
+        "name": "cactus",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02b60130204043404fc001003f50500202f9",
+        "points_sha256": "3dfdbdb3b57f291c4f6d0257e10caa0bc904ceedd65b092953b98825f403b651",
+        "rgba_sha256": "5e430cf080cb2eabc50e158385be07c1cda38182bc1afebfba4241eeaebd91aa"
+      },
+      {
+        "kind": 183,
+        "name": "coins",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02b70130204043404fc001003f505002ac05",
+        "points_sha256": "e7238faeea50f5e5338f9d296c3bbcdeae8c5f4e81ea067fe7b2965577f027fd",
+        "rgba_sha256": "98766b70a5b7cbcdebe22bc86c2ca234c47a2471eee80918f580a0244b26e8e1"
+      },
+      {
+        "kind": 184,
+        "name": "coin stacks (edge-on)",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02b80130204043404fc001003f505002f3d7",
+        "points_sha256": "15ecf5fc02e4b6aa19cd32e4cf97df8b9e0fa0b5196a9dfbe5a7a854c7739da0",
+        "rgba_sha256": "e5a76870f522b0d0f04c9c8f19d9c43ec8c1b71cdc967671a670a258cc4ac06a"
+      },
+      {
+        "kind": 185,
+        "name": "gems",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02b90130204043404fc001003f5050025d2b",
+        "points_sha256": "fcc81245541de98f7c9872e1454542686b9b312b800f79cbbb5bdeef8119916e",
+        "rgba_sha256": "a761b8387fc2f9c594b61f1988a818ac949d36832c9767622d3dec827ef7fd97"
+      },
+      {
+        "kind": 186,
+        "name": "banknotes",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02ba0130204043404fc001003f505002be0e",
+        "points_sha256": "0a0d2fd50c4b0585702fdf72e8daa066fc0d51ede6db434bb96e82cf2c8fae29",
+        "rgba_sha256": "2cc8baf1d62eee133ebc69ce3e7506cdda5531f8cb9994fa20dfa0fbc2077070"
+      },
+      {
+        "kind": 187,
+        "name": "pebbles",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02bb0130204043404fc001003f50500210f2",
+        "points_sha256": "8d1299b7db49c18d33a384a8e13bd8773a2d0cdc8bc1fc9cd15024a63fe1de5e",
+        "rgba_sha256": "9c3cba35f4d2f642454ccc8b22b1a41e2de0935c9462de8315ed6ca4d99cc622"
+      },
+      {
+        "kind": 188,
+        "name": "sea shells",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02bc0130204043404fc001003f5050026865",
+        "points_sha256": "378c299ce65fa4587526e5c96f036d295cfd8b8efac696ddb41e5983b9dd48df",
+        "rgba_sha256": "639c69a0e3bcf6ed9d9ee3a735c720961067155affc01f22ca3cba158260011f"
+      },
+      {
+        "kind": 189,
+        "name": "autumn leaves",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02bd0130204043404fc001003f505002c699",
+        "points_sha256": "85978ee71e3dffc47ecfa80e2aef2cbdf0706cf31f771787ef095269a51a6277",
+        "rgba_sha256": "641080dcaf6d8886ef98f55fecaf70549556b8dbc125a43b43848f14142fd74c"
+      },
+      {
+        "kind": 190,
+        "name": "mushrooms",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02be0130204043404fc001003f50500225bc",
+        "points_sha256": "c7aaa8b44a82009ab26f78a0396772a7dd476ff1199aac4f8bb6f21a5764f187",
+        "rgba_sha256": "ca6a5df079c76902f5e68876320263e1a417e60d47197d5a2e9229d4ab1e2d70"
+      },
+      {
+        "kind": 191,
+        "name": "candy",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02bf0130204043404fc001003f5050028b40",
+        "points_sha256": "cb59353d95e71e2ba2f1b927afc7babdac86f22b7270268171b71d9986f11d2a",
+        "rgba_sha256": "390bdf7ff9c1e23570bbcf4941bfdae9ee6122aa8d19a90cf9c0f47ba7bc82ad"
+      },
+      {
+        "kind": 192,
+        "name": "dominoes",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02c00130204043404fc001003f5050022d05",
+        "points_sha256": "aa16139832bfcc89bd2d2c035610d44b3a33709467f8d297801e101e06135b0b",
+        "rgba_sha256": "d89abafea4ff85b82b4a9dc6a0b387511d6f621dc31c8a4cb57e31ef9fbcb625"
+      },
+      {
+        "kind": 193,
+        "name": "chess pieces",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02c10130204043404fc001003f50500283f9",
+        "points_sha256": "072b8cbc797f9e46821061fe0fff620f6e8230f2bf345cdd8dde802678350c3a",
+        "rgba_sha256": "fde231010613edf37227f7b84f78ad902407579bc64b0eae988559adbc86f93e"
+      },
+      {
+        "kind": 194,
+        "name": "arrows",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02c20130204043404fc001003f50500260dc",
+        "points_sha256": "d61a424bdf9ce5b9d103d4a974635491fa3eef558f4eac00d9601ad8ec9614d7",
+        "rgba_sha256": "4ed31586227466c9fbd18561f7a68ae23ae6d9c4b501bfebdab43ff52b11c49a"
+      },
+      {
+        "kind": 195,
+        "name": "feathers",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02c30130204043404fc001003f505002ce20",
+        "points_sha256": "38d79b764e0dd0accc3eb06a935bf204ce550bf2ac32fb2ebe9d60cd30e7ce83",
+        "rgba_sha256": "91e677ed5feed70aa90f41881c4ed645b5801df0f3ac5f757175ca9e7f301f28"
+      },
+      {
+        "kind": 196,
+        "name": "clouds",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02c40130204043404fc001003f505002b6b7",
+        "points_sha256": "e2431b3687058260e90ffbf2a375c5c57e6c95e6a646b126dccb0989befdf2ae",
+        "rgba_sha256": "a98d2b3e7fb59b0908a8c7e0ab07fc3715686a98ccfe42e288160af08810147c"
+      },
+      {
+        "kind": 197,
+        "name": "ocean waves",
+        "shape": "s_curve",
+        "card_hex": "420080014002010211010adf03f1eba444131202df02c50130204043404fc001003f505002184b",
+        "points_sha256": "fef3f3976eab9ba8167348285e325e4540f98acb6910bb46e4983600e7cbd090",
+        "rgba_sha256": "a9c7b90107ce80950347980d73970d41c61f277e65127e7daca39b7704af9996"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "kind": 128,
+      "name": "lights with larger bulbs and wider spacing",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 17,
+          "PP": 42
+        }
+      },
+      "card_hex": "42008001400202de070141800103112a0211010adf03f13b0744131202df02c07f30204043404fc001003f505002bd8e",
+      "points_sha256": "74e6429a6b0cf7b79e54949491294cfe87656af2712316ad5461321832bdbaa8",
+      "rgba_sha256": "225d4b7c91ce7e95107e82209ed234fbf3dd66f66d09f595c4371dd8f9916d37"
+    },
+    {
+      "kind": 130,
+      "name": "bricks with explicit pitch and seed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PP": 35,
+          "SD": 9
+        }
+      },
+      "card_hex": "42008001400202de0801418201820223090211010adf03f1848144131202df02c07f30204043404fc001003f505002bd8e",
+      "points_sha256": "313b1610d401d62bd282809695a0cbac5acfcd2e1c5184f260fb8185a9b2498a",
+      "rgba_sha256": "09cee054f1f277ee736876fddc767ff422f68d88cd4cce39a12204d89f0c32cd"
+    },
+    {
+      "kind": 131,
+      "name": "rope at WIDTH 4 grid units",
+      "shape": "s_curve",
+      "width": 8,
+      "card_hex": "420080014002010211010adf03f1eba444131208df02830130204043404fc001003f505002e505",
+      "points_sha256": "9a0f02e4e29018bc053f15687013bf5fefca07c1a95fce34bed405531b640b24",
+      "rgba_sha256": "4d77e10b321fe90c861bcb9d33b3b9a0a2d9d9a9a4574b3fb9f932036d7f666d"
+    },
+    {
+      "kind": 128,
+      "name": "lights in mono mode",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "CM": true
+        }
+      },
+      "stroke": 5,
+      "card_hex": "42008001400202de07014180018080010211010adf03f1c454441512021105df02c07f30204043404fc001003f505002ebf3",
+      "points_sha256": "08433a54f97b722db5b8c45c962dc6e61a26fd8279c6d6432a359c97cd09f183",
+      "rgba_sha256": "83424853d40a18b8bd86111af5b0a056f93c3f3e88d5de9cb08ca42ba2dad112"
+    },
+    {
+      "kind": 128,
+      "name": "lights with negative motion and phase",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PH": 64
+        },
+        "motion": -64
+      },
+      "seconds": 0.79,
+      "card_hex": "42008001400202de07016180017f08400211010adf03f1a37644131202df02c07f30204043404fc001003f505002bd8e",
+      "points_sha256": "086f8a73b9ff3fc8900f6f10ad7501e648c63b26a61113323be24ed295d2b23c",
+      "rgba_sha256": "7ad57469f6452a713a687e785ac5e2ef91622c809ea8cf1504903adae0cd87c5"
+    },
+    {
+      "kind": 128,
+      "name": "lights fallback: missing",
+      "shape": "s_curve",
+      "width": 7,
+      "stroke": 5,
+      "library_entry": "missing",
+      "card_hex": "420080014002010211010adf03f1eba4441512071105df02800130204043404fc001003f505002b20e",
+      "points_sha256": "e45d6d82372684a14a1874a523b431b3a2b02b542e2872b8c73735f304a31b63",
+      "rgba_sha256": "290859935d20b66f5036b3123c805a7bd24e2570ca2f6494e304ab439555de59",
+      "notices": [
+        "Library mismatch: line-art v1 (sender hash differs from local v1). Upgrade recommended.",
+        "Library mismatch: line-art v1 required, v1 installed. Upgrade recommended. Recipe 128 unavailable. Using plain stroke."
+      ]
+    },
+    {
+      "kind": 128,
+      "name": "lights fallback: too_new",
+      "shape": "s_curve",
+      "width": 7,
+      "stroke": 5,
+      "library_entry": "too_new",
+      "card_hex": "420080014002010211010adf03f1eba4441512071105df02800130204043404fc001003f505002b20e",
+      "points_sha256": "e45d6d82372684a14a1874a523b431b3a2b02b542e2872b8c73735f304a31b63",
+      "rgba_sha256": "290859935d20b66f5036b3123c805a7bd24e2570ca2f6494e304ab439555de59",
+      "notices": [
+        "Library mismatch: line-art v1 (sender hash differs from local v1). Upgrade recommended.",
+        "Library mismatch: line-art v1 required, v1 installed. Upgrade recommended. Recipe 128 unavailable. Using plain stroke."
+      ]
+    },
+    {
+      "kind": 128,
+      "name": "lights fallback: unparseable",
+      "shape": "s_curve",
+      "width": 7,
+      "stroke": 5,
+      "library_entry": "unparseable",
+      "card_hex": "420080014002010211010adf03f1eba4441512071105df02800130204043404fc001003f505002b20e",
+      "points_sha256": "e45d6d82372684a14a1874a523b431b3a2b02b542e2872b8c73735f304a31b63",
+      "rgba_sha256": "290859935d20b66f5036b3123c805a7bd24e2570ca2f6494e304ab439555de59",
+      "notices": [
+        "Library mismatch: line-art v1 (sender hash differs from local v1). Upgrade recommended.",
+        "Library mismatch: line-art v1 required, v1 installed. Upgrade recommended. Recipe 128 unavailable. Using plain stroke."
+      ]
+    }
+  ]
+}

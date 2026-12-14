@@ -293,7 +293,7 @@ impl Interp {
                     kinds_a::geometry(kind, spine.clone(), fields, opts, &mut state.budget)?;
                 markers::trim_pieces(&spine, pieces, ends)
             } else {
-                kinds_a::geometry(kind, spine, fields, opts, &mut state.budget)?
+                kinds_a::geometry(kind, spine.clone(), fields, opts, &mut state.budget)?
             };
             if let Some(base) = base_frames {
                 legacy_frames.push(markers::frames(base, if wave { &pieces } else { &[] }));
@@ -312,8 +312,16 @@ impl Interp {
                     let stops: Vec<_> = stops.iter().map(|&(s, c)| (s, colour(c))).collect();
                     let first = linegeom::pathgrad(&stops, p.start, len, [0; 4])?;
                     let last = linegeom::pathgrad(&stops, p.end, len, [0; 4])?;
-                    let a = *p.points.first().expect("drawable piece");
-                    let b = *p.points.last().expect("drawable piece");
+                    let (mut a, mut b) = (
+                        *p.points.first().expect("drawable piece"),
+                        *p.points.last().expect("drawable piece"),
+                    );
+                    if p.filled && p.start != p.end {
+                        // A filled band runs out along one rail and back along
+                        // the other, so its ends both sit at the interval start.
+                        a = spine.point(p.start, 0.);
+                        b = spine.point(p.end, 0.);
+                    }
                     if first != last && a != b {
                         return Ok(Some(Paint::Lin {
                             a: apply(m, a),
@@ -354,6 +362,36 @@ impl Interp {
                 if let [p] = chain {
                     let (w0, w1) = *widths.first().unwrap();
                     let w = (w0 + w1) / 2.;
+                    let square_dot = !p.filled
+                        && p.start == p.end
+                        && packed & 3 == 2
+                        && p.points.len() >= 2
+                        && p
+                            .points
+                            .first()
+                            .is_some_and(|first| p.points.iter().all(|q| q == first));
+                    if let (true, Some(&Pt(x, y))) = (square_dot, p.points.first()) {
+                        // Cairo strokes no zero-length segment with square caps, so
+                        // fill the square the two caps would cover.
+                        let (_, Pt(tx, ty)) = spine.at(p.start);
+                        let square = |half: f64| {
+                            path(
+                                &[
+                                    Pt(x + (tx - ty) * half, y + (ty + tx) * half),
+                                    Pt(x + (tx + ty) * half, y + (ty - tx) * half),
+                                    Pt(x - (tx - ty) * half, y - (ty + tx) * half),
+                                    Pt(x - (tx + ty) * half, y - (ty - tx) * half),
+                                ],
+                                true,
+                            )
+                        };
+                        for (layer, &(extra, col)) in layers.iter_mut().zip(&glow) {
+                            layer.push(cmd(square((w + extra) / 2.), Some(solid(col)), None, 0., false));
+                        }
+                        let paint = paints.into_iter().next().flatten();
+                        main.push(cmd(square(w / 2.), paint, None, 0., false));
+                        continue;
+                    }
                     let segs = path(&p.points, p.closed);
                     for (layer, &(extra, col)) in layers.iter_mut().zip(&glow) {
                         layer.push(cmd(

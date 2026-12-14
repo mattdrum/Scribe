@@ -1220,7 +1220,12 @@ class Interpreter:
                 first = linegeom.pathgrad(layer_stops, piece.start, length, ())
                 last = linegeom.pathgrad(layer_stops, piece.end, length, ())
                 if first != last and piece.points[0] != piece.points[-1]:
-                    return ("lin", apply(m, piece.points[0]), apply(m, piece.points[-1]),
+                    a, b = piece.points[0], piece.points[-1]
+                    if piece.filled and piece.start != piece.end:
+                        # A filled band runs out along one rail and back along
+                        # the other, so its ends both sit at the interval start.
+                        a, b = spine.point(piece.start), spine.point(piece.end)
+                    return ("lin", apply(m, a), apply(m, b),
                             [(0., first), (1., last)])
                 return ("solid", first)
             if (mode and piece.colour is not None) or piece.opacity != 1:
@@ -1302,6 +1307,22 @@ class Interpreter:
                     seg = path(piece.points, piece.closed)
                     paint = paints[0]
                     w = sum(widths[0])/2
+                    square_dot = (not piece.filled and piece.start == piece.end
+                                  and ink["capjoin"] & 3 == 2 and len(piece.points) >= 2
+                                  and all(q == piece.points[0] for q in piece.points))
+                    if square_dot:
+                        # Cairo strokes no zero-length segment with square caps, so
+                        # fill the square the two caps would cover.
+                        (x, y), (_, _, tx, ty) = piece.points[0], spine.at(piece.start)
+                        def square(half):
+                            return path([(x + (tx-ty)*half, y + (ty+tx)*half),
+                                         (x + (tx+ty)*half, y + (ty-tx)*half),
+                                         (x - (tx-ty)*half, y - (ty+tx)*half),
+                                         (x - (tx+ty)*half, y - (ty-tx)*half)], True)
+                        for j, (extra, col) in enumerate(glow):
+                            passes[j].append((square((w+extra)/2), ("solid", col), None, 0))
+                        passes[-1].append((square(w/2), paint, None, 0))
+                        continue
                     for j, (extra, col) in enumerate(glow):
                         passes[j].append((seg, None, ("solid", col), ((0 if piece.filled else w)+extra)*sc))
                     passes[-1].append((seg, paint if piece.filled else None,

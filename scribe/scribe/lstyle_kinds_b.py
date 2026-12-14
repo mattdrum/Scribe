@@ -55,8 +55,22 @@ class _Art(_Drawing):
         # Opposite windings joined along a single retraced seam also give
         # a hole on closed outlines, in the shared single-contour Piece format.
         edges = [g.offset_curve(self.sp, off, self.zoom, breaks).points for off in (left, right)]
-        self.emit(edges[0] + edges[1][::-1], 0., self.sp.length, closed=True, filled=True,
-                  colour=colour, opacity=opacity, stroke_width=0)
+        if self.breaks:
+            # Path gradients paint along the centreline, so split the band at
+            # the gradient stops instead of shading across its width.
+            def shifted(off, a):
+                return (lambda s: off(s + a)) if callable(off) else off
+            bounds = [0., *self.breaks, self.sp.length]
+            for a, b in zip(bounds, bounds[1:]):
+                sub = _section(self.sp, a, b)
+                cuts = [s - a for s in breaks if a < s < b]
+                ea, eb = [g.offset_curve(sub, shifted(off, a), self.zoom, cuts).points
+                          for off in (left, right)]
+                self.emit(ea + eb[::-1], a, b, closed=True, filled=True,
+                          colour=colour, opacity=opacity, stroke_width=0)
+        else:
+            self.emit(edges[0] + edges[1][::-1], 0., self.sp.length, closed=True, filled=True,
+                      colour=colour, opacity=opacity, stroke_width=0)
         return edges
 
     def stripe(self, distance, width, colour, lengths=None):

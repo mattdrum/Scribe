@@ -301,6 +301,10 @@ fn outline(mut cubics: Vec<Cubic>, closed: bool, origin: Pt) -> Spine {
 
 /// Consume absolute M/L/Q/C/Z segments, preserving authored subpaths.
 pub fn path_spines(segments: &[Seg]) -> Vec<Spine> {
+    path_spines_with_direction(segments, true)
+}
+
+pub(crate) fn path_spines_with_direction(segments: &[Seg], normalize: bool) -> Vec<Spine> {
     let mut result = Vec::new();
     let mut cubics = Vec::new();
     let mut start = Pt(0.0, 0.0);
@@ -318,7 +322,8 @@ pub fn path_spines(segments: &[Seg]) -> Vec<Spine> {
                 if current != start {
                     cubics.push(line(current, start));
                 }
-                result.push(outline(std::mem::take(&mut cubics), true, start));
+                let curves = std::mem::take(&mut cubics);
+                result.push(if normalize { outline(curves, true, start) } else { Spine::new(curves,true,start) });
                 current = start;
             }
             Seg::L(end) => {

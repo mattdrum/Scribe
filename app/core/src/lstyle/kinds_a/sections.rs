@@ -64,7 +64,7 @@ pub fn stroke_sections(
         let mut walked = 0.;
         for (&p, step) in piece.points.iter().zip(std::iter::once(0.).chain(lengths)) {
             walked += step;
-            if Some(&p) != points.last() {
+            if points.last().is_none_or(|&q| length(sub(p, q)) > 1e-9) {
                 points.push(p);
                 let w = if len != 0. {
                     w0 + (w1 - w0) * (walked / len)

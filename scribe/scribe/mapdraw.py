@@ -452,7 +452,7 @@ def _h_mroute(it, st, rid, flags):
     it.shape(st, _poly(line), fill=False, open_=True)
     sp = _stroke_paint(it, st)
     px = [_px(mv, *q) for q in pts]
-    if flags & 4:
+    if flags & 4 and not st.get("marker_row"):
         for a, b in zip(px, px[1:]):
             mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
             ux, uy = b[0] - a[0], b[1] - a[1]
@@ -722,7 +722,7 @@ def h_mline(it, st, la1, lo1, la2, lo2, flags, label, prec=None):
     px = [_px(mv, *q) for q in pts]
     it.shape(st, _poly(px), fill=False, open_=True)
     sp = _stroke_paint(it, st)
-    if flags & 16 and len(px) > 1:
+    if flags & 16 and len(px) > 1 and not st.get("marker_row"):
         _arrow(it, st, px[-2], px[-1], 8, sp)
     _draw(it, st, ellipse_segs(px[-1][0], px[-1][1], 3, 3), sp, ("solid", (255, 255, 255, 255)), 0.8)
     _line_label(it, st, mv, px, la1, lo1, la2, lo2, flags, label, rhumb=mode == 2)
@@ -745,7 +745,7 @@ def h_mray(it, st, la, lo, brg10, length, unit, flags, label, prec=None):
     it.shape(st, _poly(px), fill=False, open_=True)
     sp = _stroke_paint(it, st)
     last = max((i for i, p in enumerate(px) if _inside(mv, p, 10)), default=0)
-    if flags & 16 and last > 0:
+    if flags & 16 and last > 0 and not st.get("marker_row"):
         _arrow(it, st, px[last - 1], px[last], 8, sp)
     txt = [label] if label else []
     if flags & 4:

@@ -12,11 +12,13 @@ from math import ceil, exp, floor, log1p, sqrt, tau
 
 from . import hershey, linegeom as g
 from .lstyle import StyleLimit, resolve
+from .lstyle_colour import Slot
 from .resources import RESOURCE_ROOT
 
 GROUPS = ("General", "Drafting and engineering", "Electrical and RF", "Waveforms")
-CATALOGUE = {r["id"]: r for r in json.loads((RESOURCE_ROOT / "spec/v02/linekinds.json").read_bytes())
-             if r["tier"] == "builtin" and r["group"] in GROUPS and r["id"] < 160}
+KINDS = {r["id"]: r for r in json.loads((RESOURCE_ROOT / "spec/v02/linekinds.json").read_bytes())}
+BUILTINS = {i: r for i, r in KINDS.items() if r["tier"] == "builtin"}
+CATALOGUE = {i: r for i, r in BUILTINS.items() if r["group"] in GROUPS and i < 160}
 WAVES = {7, 8, 9, 40, 46, 47, 48, *range(50, 59), *range(79, 90)}
 ECG = ((0, 0), (.12, 0), (.17, .18), (.22, 0), (.30, 0), (.33, -.15),
        (.37, 1), (.41, -.35), (.45, 0), (.55, 0), (.62, .3), (.72, 0), (1, 0))
@@ -35,6 +37,9 @@ class Piece:
     opacity: float = 1.0
     continues: bool = False
     ring: bool = False
+    colour: int | Slot | tuple[Slot, Slot] | None = None
+    start_tangent: tuple | None = None
+    end_tangent: tuple | None = None
 
 
 def paint_chains(pieces):
@@ -73,7 +78,7 @@ def stroke_sections(chain, widths, extra, capjoin, zoom):
         for i, p in enumerate(source):
             if i:
                 walked += lengths[i-1]
-            if not points or p != points[-1]:
+            if not points or g.length(g.sub(p, points[-1])) > 1e-9:
                 points.append(p)
                 w = w0 + (w1-w0)*(walked/length) if length else w0
                 radii.append((w+extra)/2)
@@ -125,7 +130,7 @@ def stroke_sections(chain, widths, extra, capjoin, zoom):
 
 
 def parameters(kind, wire):
-    p = {v["code"]: v["default"] for v in CATALOGUE[kind]["params"]}
+    p = {v["code"]: v["default"] for v in BUILTINS[kind]["params"]}
     for key, n in wire.items():
         if key not in p and key not in ("CY", "PH", "BT"):
             continue
@@ -260,6 +265,18 @@ def _smooth(kind, p, s, u, period, length, mv):
     return v, d
 
 
+def _curve_frame(c, t):
+    """Position, tangent, normal and their arc-length derivatives."""
+    v = g.derivative(c, t)
+    speed = g.length(v)
+    tangent = g.tangent(c, t)
+    normal = g.right(tangent)
+    e0, e1, e2 = (g.sub(q, p) for p, q in zip(c, c[1:]))
+    acc = g.mul(g.lerp(g.sub(e1, e0), g.sub(e2, e1), t), 6)
+    curvature = g.cross(tangent, acc) / (speed*speed) if speed else 0
+    return g.bezier(c, t), tangent, normal, g.mul(tangent, -curvature), g.mul(normal, curvature)
+
+
 class _Wave:
     def __init__(self, draw, period, amplitude):
         self.draw = draw
@@ -284,14 +301,7 @@ class _Wave:
         a = sp.ends[i-1] if i else 0
         b = sp.ends[i]
         t = 0 if s <= a else 1 if s >= b else sp._locate(s)[1]
-        v = g.derivative(c, t)
-        speed = g.length(v)
-        tangent = g.tangent(c, t)
-        normal = g.right(tangent)
-        e0, e1, e2 = (g.sub(q, p) for p, q in zip(c, c[1:]))
-        acc = g.mul(g.lerp(g.sub(e1, e0), g.sub(e2, e1), t), 6)
-        curvature = g.cross(tangent, acc) / (speed*speed) if speed else 0
-        return g.bezier(c, t), tangent, normal, g.mul(tangent, -curvature), g.mul(normal, curvature)
+        return _curve_frame(c, t)
 
     def interval(self, origin, lo, hi, fn):
         sp, kind = self.sp, self.draw.kind
@@ -347,6 +357,9 @@ class _Wave:
 
             curves = g.fit_curve(lambda t: sample(t)[0], lambda t: sample(t)[1],
                                  (0., 1.), self.draw.zoom)
+            if self.start_tangent is None:
+                self.start_tangent = g.tangent(curves[0], 0)
+            self.last_curve = curves[-1]
             pts = g.flatten(curves, self.draw.zoom)
             # Adjacent levels at the same s explicitly draw the normal edge.
             if self.points and pts and g.length(g.sub(self.points[-1], pts[0])) < 1e-10:
@@ -362,6 +375,8 @@ class _Wave:
         kind, p = d.kind, d.p
         ring_cycles = max(1, floor(sp.length/pp + .5)) if sp.closed and not d.nofit else 0
         self.index = index
+        first_piece = len(d.pieces)
+        self.start_tangent = None
         for k, origin, lo, hi in g.cycle_spans(sp.length, pp, phase, d.mv):
             verts = _vertices(kind, p, k % ring_cycles if ring_cycles else k, ring_cycles)
             if verts:
@@ -392,6 +407,9 @@ class _Wave:
                         self.interval(origin, a, b, fn)
         d.emit(self.points, self.start, sp.length, index=index, closed=sp.closed and not d.breaks,
                continues=self.start > 0, ring=sp.closed)
+        if len(d.pieces) > first_piece:
+            d.pieces[first_piece].start_tangent = self.start_tangent
+            d.pieces[-1].end_tangent = g.tangent(self.last_curve, 1)
         self.frame.cache_clear()
 
 
@@ -406,10 +424,16 @@ _GLYPHS = {
     74: (((-.5, .15), (.5, .15)), ((-.32, .42), (.32, .42)), ((-.15, .68), (.15, .68))),
     75: (((.06, -.55), (-.27, .04), (-.05, .04), (-.13, .55), (.28, -.12), (.06, -.12)),),
 }
+DRAIN = Slot("drain.base", 0x9a6a3a)
+HIGH_VOLTAGE = Slot("high_voltage.base", 0xd02a2a)
+DATA_LINK = Slot("data_link.base", 0x1f5fd0)
+CONDUIT = Slot("conduit.base", 0x1b1f2a)
 _DASH_KINDS = {1, 2, 4, 5, 10, 11, 49, 61, 65, 77, 78}
 
 
 class _Drawing:
+    cycle_kinds = WAVES
+
     def __init__(self, kind, sp, fields, width, zoom, budget, seconds, track, dashoff, charge):
         self.kind, self.sp, self.fields = kind, sp, fields
         self.width, self.zoom, self.budget = width, zoom, budget
@@ -423,7 +447,7 @@ class _Drawing:
         self.pp = self.p.get("PP", 0)
         self.gap = self.p.get("GAP", 0)
         self.nofit = bool(fields.get("closed", (0,))[0] & 2)
-        if kind in WAVES and self.p.get("CY"):
+        if kind in self.cycle_kinds and self.p.get("CY"):
             self.pp = sp.length / self.p["CY"]
         # Integrate the changing wavelength of a chirp over the path.
         # On a ring, or with CY, fit the integrated cycle count exactly.
@@ -435,7 +459,7 @@ class _Drawing:
             self.nofit = True
         period = g.fitted_period(sp.length, self.pp, sp.closed, self.nofit)
         self.mv = g.motion(fields.get("motion", 0), g.frame_time(seconds), animate=bool(seconds),
-                           period=period, cycles=kind in WAVES, ac=fields.get("ac", 0),
+                           period=period, cycles=kind in self.cycle_kinds, ac=fields.get("ac", 0),
                            track=track).mv
         self.dashoff = dashoff
         self.pieces = []
@@ -456,12 +480,13 @@ class _Drawing:
     def interior_breaks(self, a, b):
         return self.breaks[bisect_right(self.breaks, a):bisect_left(self.breaks, b)]
 
-    def emit(self, points, a, b, *, weight=1, **kw):
+    def emit(self, points, a, b, *, weight=1, stroke_width=None, **kw):
         if len(points) >= 2:
             if self.charge:
                 self.charge(len(points)+1)
             self.count += len(points)
-            self.pieces.append(Piece(points, a, b, self.width*weight, **kw))
+            w = self.width*weight if stroke_width is None else stroke_width
+            self.pieces.append(Piece(points, a, b, w, **kw))
 
     def rail(self, distance=0, a=0., b=None, **kw):
         sp = self.sp
@@ -485,18 +510,18 @@ class _Drawing:
             pts = [(x + size*(tx*a - ty*b), y + size*(ty*a + tx*b)) for a, b in shape]
             self.emit(pts, s, s, index=index, closed=filled, filled=filled, **kw)
 
-    def dot(self, s, diameter, k):
+    def dot(self, s, diameter, k, **kw):
         if diameter > 0:
             ring = g.circle(*self.sp.point(s), diameter/2, self.zoom)
-            self.emit(g.flatten(ring.cubics, self.zoom), s, s, index=k, filled=True, closed=True)
+            self.emit(g.flatten(ring.cubics, self.zoom), s, s, index=k, filled=True, closed=True, **kw)
 
-    def dash(self, lengths, distance=0, weight=1):
+    def dash(self, lengths, distance=0, weight=1, **kw):
         lengths = self.fields.get("dash", lengths)
         if len(lengths) % 2:
             lengths = (*lengths, *lengths)
         total = sum(lengths)
         if not total:
-            self.rail(distance, weight=weight)
+            self.rail(distance, weight=weight, **kw)
             return
         sp = self.sp
         pp = g.fitted_period(sp.length, total, sp.closed, self.nofit)
@@ -519,15 +544,15 @@ class _Drawing:
                         # A zero-length on dash is a dot when the caps are round or square.
                         point = sp.point(start, distance)
                         self.emit([point, point], start, end, weight=weight,
-                                  index=k*len(lengths)+i, gap=gap)
+                                  index=k*len(lengths)+i, gap=gap, **kw)
                     else:
                         self.rail(distance, start, end, weight=weight,
-                                  index=k*len(lengths)+i, gap=gap)
+                                  index=k*len(lengths)+i, gap=gap, **kw)
                 if gap and self.kind in (77, 78) and lo <= (a+b)/2 < hi:
                     if self.kind == 77:
-                        self.glyph((a+b)/2, _GLYPHS[75], self.p["DS"], k, filled=True)
+                        self.glyph((a+b)/2, _GLYPHS[75], self.p["DS"], k, filled=True, colour=DATA_LINK)
                     else:
-                        self.dot((a+b)/2, 3, k)
+                        self.dot((a+b)/2, 3, k, colour=CONDUIT)
 
         if self.budget:
             self.budget.add_units(count)
@@ -564,6 +589,7 @@ class _Drawing:
                 self.glyph(s, (((0, 0), (sign*h, .38*w), (sign*h, -.38*w)),), 1, filled=True)
 
     def pipe(self):
+        colour = DRAIN if self.kind == 70 else None
         tag = ("HWS", "CWS", "G", "ST", "D")[self.kind-66]
         strokes, width = hershey.place(0, tag, 0, 0, self.ps, 5)
         half = width/2 + self.width
@@ -577,10 +603,10 @@ class _Drawing:
         cursor = 0
         for a, b in sorted(gaps) + [(L, L)]:
             for d in (-self.gap/2, self.gap/2):
-                self.rail(d, cursor, min(a, L))
+                self.rail(d, cursor, min(a, L), colour=colour)
             cursor = max(cursor, b)
         for k, s in anchors:
-            self.glyph(s, strokes, 1, k, weight=.8)
+            self.glyph(s, strokes, 1, k, weight=.8, colour=colour)
 
     def build(self):
         kind, sp = self.kind, self.sp
@@ -601,7 +627,8 @@ class _Drawing:
         if kind in _DASH_KINDS or kind == 0 and "dash" in self.fields:
             _, base = resolve(kind, {})
             pattern = [self.pp if i % 2 else self.ps*(n/base[0]) for i, n in enumerate(base)]
-            self.dash(pattern, weight={61: 1.7, 65: .7}.get(kind, 1))
+            self.dash(pattern, weight={61: 1.7, 65: .7}.get(kind, 1),
+                      colour={77: DATA_LINK, 78: CONDUIT}.get(kind))
             if kind == 61:
                 self.arrows()
             return
@@ -642,7 +669,8 @@ class _Drawing:
             self.dash((10, 4, 1, 4), weight=.7)
         if kind in (0, 17, 18, 19, 39, 41, 42, 43, 59, 74, 75, 76):
             weight = {39: .75, 42: 2., 76: self.p.get("WD", 1)/max(.5, self.width)}.get(kind, 1)
-            self.rail(weight=weight, index=2 if kind in (39, 43, 59) else 0)
+            self.rail(weight=weight, index=2 if kind in (39, 43, 59) else 0,
+                      colour=HIGH_VOLTAGE if kind == 75 else None)
         if kind in _GLYPHS:
             size = self.gap if kind == 73 else self.ps
             for k, s in self.units(size):
@@ -650,26 +678,30 @@ class _Drawing:
                     shapes = _GLYPHS[kind]
                     if kind in (17, 18) and sp.closed and not sp.clockwise:
                         shapes = [[(a, -b) for a, b in line] for line in shapes]
-                    self.glyph(s, shapes, size, k, filled=kind == 75)
+                    self.glyph(s, shapes, size, k, filled=kind == 75,
+                               colour=HIGH_VOLTAGE if kind == 75 else None)
+
+    @classmethod
+    def geometry(cls, kind, spine, fields=None, width=1., zoom=1., *, seconds=0., track=None,
+                 dashoff=0., budget=None, charge=None):
+        """Build one selected subpath, before transforms. Fields use SSTYLE wire units."""
+        if not spine.length:
+            return []
+        fields = fields or {}
+        flags, *start = fields.get("closed", (0,))
+        sp = spine.travel(flags & 1, start[0] if start else 0)
+        draw = cls(kind, sp, fields, width, zoom, budget, seconds, track, dashoff, charge)
+        units_before = budget.units if budget else 0
+        draw.build()
+        if budget:
+            # placements and dashes have already charged one shape per unit.
+            extra = max(0, len(draw.pieces) - (budget.units - units_before))
+            if budget.shapes + extra > 100000:
+                raise StyleLimit("Line style shapes per picture exceeds 100000.")
+            budget.shapes += extra
+        if budget and seconds and (fields.get("motion") or track is not None):
+            budget.add_animation(vertices=draw.count)
+        return draw.pieces
 
 
-def geometry(kind, spine, fields=None, width=1., zoom=1., *, seconds=0., track=None,
-             dashoff=0., budget=None, charge=None):
-    """Build one selected subpath, before transforms. Fields use SSTYLE wire units."""
-    if not spine.length:
-        return []
-    fields = fields or {}
-    flags, *start = fields.get("closed", (0,))
-    sp = spine.travel(flags & 1, start[0] if start else 0)
-    draw = _Drawing(kind, sp, fields, width, zoom, budget, seconds, track, dashoff, charge)
-    units_before = budget.units if budget else 0
-    draw.build()
-    if budget:
-        # placements and dashes have already charged one shape per unit.
-        extra = max(0, len(draw.pieces) - (budget.units - units_before))
-        if budget.shapes + extra > 100000:
-            raise StyleLimit("Line style shapes per picture exceeds 100000.")
-        budget.shapes += extra
-    if budget and seconds and (fields.get("motion") or track is not None):
-        budget.add_animation(vertices=draw.count)
-    return draw.pieces
+geometry = _Drawing.geometry

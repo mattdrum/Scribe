@@ -48,7 +48,7 @@ pub mod wmm;
 
 pub use fuel::MAX_INPUT_BYTES;
 pub use encode::with_authoring_json;
-pub use view::{render_doc, render_with, render_with_opts, RenderOpts, ATTRIBUTION_CLASS};
+pub use view::{render_doc, render_with, render_with_line_palette, render_with_opts, LinePalette, RenderOpts, ATTRIBUTION_CLASS};
 
 #[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 mod wasm_glue {

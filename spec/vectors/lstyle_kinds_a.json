@@ -305,7 +305,7 @@
         "shape": "s_curve",
         "card_hex": "42008001400200636a441411011203df014630204043404fc001003f505002fee7",
         "points_sha256": "c1e20175fccf3ff14d40194c702e805a379f34af9b56d6de1121dd2c050ade17",
-        "rgba_sha256": "9c893f43c381c3f8185ee9888665247aa6fd239d6ba06501652177278b237a32"
+        "rgba_sha256": "175d0bffd11672f548c8cf208b3703178ecd721f1d19c149272b9880aab8fecc"
       },
       {
         "kind": 71,
@@ -427,7 +427,7 @@
         "shape": "s_curve",
         "card_hex": "42008001400200636a441411011203df014b30204043404fc001003f5050029348",
         "points_sha256": "e825e4eba20caf5b699081d1c9340b84b78754fe0f1dd31032e2dcec491c927a",
-        "rgba_sha256": "c850f6af078aee4a58d5fedc50d870d9be056f77302415ca36c433c917747152"
+        "rgba_sha256": "65584692d0a1c7d85f29f0596599c6dd22a71dc9b8c113196f8d318eb240b321"
       },
       {
         "kind": 76,
@@ -443,7 +443,7 @@
         "shape": "s_curve",
         "card_hex": "42008001400200636a441411011203df014d30204043404fc001003f505002982f",
         "points_sha256": "bc2ba2a68a9f6e99f1de85014deec4dcef667dcbcc1dcb3b51a0499c460ed436",
-        "rgba_sha256": "02b6a55da6319e772a577eaeb27d743cf1ebb6ae2853657d4283e0a83d896272"
+        "rgba_sha256": "c4b61b31d22badfbb5229ff501f5bc241a95f958cbc4b9c79fe84c3eaad3da9a"
       },
       {
         "kind": 78,
@@ -451,7 +451,7 @@
         "shape": "s_curve",
         "card_hex": "42008001400200636a441411011203df014e30204043404fc001003f505002158c",
         "points_sha256": "7930f22e070855b0c7473a52652b9de83bb9e77a164033ba46e0509519344e6a",
-        "rgba_sha256": "8de7099f119ed9c988295d3cd6444b0f2e86296576d0454084d949f6dd336155"
+        "rgba_sha256": "37cdc83398a8a0574577fd636d2c006bcdd86875cd134142daa02c0455564793"
       }
     ],
     "Waveforms": [
@@ -814,7 +814,7 @@
       },
       "card_hex": "42008001400201de0701414d8080021c5564441511011203df02c07f30204043404fc001003f505002a9f9",
       "points_sha256": "cea14c4773d868430b01dddf9a39517e5d0b9e69f5df1ee4522784c6fcaf40c1",
-      "rgba_sha256": "e05f4359132bb45a6b80e24d1e4dd058a3dfe274c2c6f7633e0ec9e9fcbc7fb8"
+      "rgba_sha256": "c1f249777405835919d7c055c91fcc379d79c6ffe0ec8b3153543ff8a037c69b"
     },
     {
       "kind": 45,

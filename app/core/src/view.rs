@@ -9,7 +9,7 @@ mod texture_paint;
 mod paintfx;
 mod line_style;
 use line_style::{LineState, Outline, Selected};
-use crate::lstyle::{geom as linegeom, kinds_a};
+use crate::lstyle::{geom as linegeom, kinds_a, kinds_b, markers};
 use paintfx::Pfx;
 use texture_paint::{Bounds, TextureBudget};
 use crate::hershey;
@@ -217,6 +217,7 @@ pub(crate) struct St {
     paint_matrix: Option<Mat>,
     pub fill: u64,
     pub stroke: u64,
+    stroke_authored: bool,
     pub width: f64,
     pub font: usize,
     pub tsize: f64,
@@ -225,6 +226,7 @@ pub(crate) struct St {
     pub capjoin: u8,
     pub dash: Arc<[f64]>,
     selected: Option<Selected>,
+    marker_row: Option<Selected>,
     line_track: Option<f64>,
     dash_before_style: Option<Arc<[f64]>>,
     pub alpha: f64, // effective paint opacity
@@ -247,8 +249,8 @@ impl St {
     fn fresh() -> Self {
         Self {
             pfx: Arc::default(), paint_matrix: None,
-            fill: 0, stroke: 1, width: 2.0, font: 0, tsize: 20.0, talign: 0, tcolor: 1,
-            capjoin: 0, dash: Arc::from([]), dash_before_style: None, selected: None, line_track: None, alpha: 255.0, local_alpha: 255.0, object_opacity: 1.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
+            fill: 0, stroke: 1, stroke_authored: false, width: 2.0, font: 0, tsize: 20.0, talign: 0, tcolor: 1,
+            capjoin: 0, dash: Arc::from([]), dash_before_style: None, selected: None, marker_row: None, line_track: None, alpha: 255.0, local_alpha: 255.0, object_opacity: 1.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
             clips: None, map: None, map_outer: None, hidden: false, rot3: (0.0, 0.0, 0.0), dim_view: None,
             mapopt: MapOpt::default(),
             lbox: None,
@@ -258,6 +260,7 @@ impl St {
 
 struct Cmd {
     styled: Option<Rc<()>>,
+    miter_limit: Option<u8>,
     form_title: Option<String>,
     segs: Vec<Seg>,
     fill: Option<Paint>,
@@ -407,7 +410,11 @@ pub(crate) struct LBoxGroup {
     pub box_: crate::lbox::LBox,
 }
 
+/// Optional RGB8 overrides for the built-in line-style material slots.
+pub type LinePalette = HashMap<String, [u8; 3]>;
+
 pub(crate) struct Interp {
+    line_palette: Rc<LinePalette>,
     style_rows: Rc<HashMap<u64, Arc<Value>>>,
     line_state: LineState,
     dimension_cache: Rc<RefCell<DimCache>>,
@@ -491,6 +498,7 @@ impl Interp {
         }
         Self {
             style_rows: Rc::default(),
+            line_palette: Rc::default(),
             line_state: LineState::default(),
             dimension_cache: Rc::default(),
             object_depth: 0,
@@ -682,6 +690,7 @@ impl Interp {
         let mut sub = Interp::new(0.0);
         if !self.spend(self.slots.len().saturating_add(self.syms.len())) { return; }
         sub.style_rows = Rc::clone(&self.style_rows);
+        sub.line_palette = Rc::clone(&self.line_palette);
         sub.line_state = self.line_state.clone();
         sub.dimension_cache = Rc::clone(&self.dimension_cache);
         sub.texture_budget = Rc::clone(&self.texture_budget);
@@ -768,21 +777,43 @@ impl Interp {
             self.fail_object(BAD_GEOMETRY);
             return;
         }
-        if let (Some(selection), Some(stroke)) = (self.st.selected.clone(), sp.as_ref()) {
-            match self.styled_shape(&selection, outline, &segs, &dsegs, &fp, stroke, evenodd) {
-                Ok(()) => {
-                    if open && (self.st.markers.0 != 0 || self.st.markers.1 != 0) { self.markers(&segs); }
-                    return;
+        let ends = self.st.marker_row.as_ref().filter(|_| open)
+            .map_or([None; 2], |row| markers::ends(row.kind, &row.fields, self.st.width / 2.));
+        let marked = ends.iter().any(Option::is_some);
+        let legacy = open && self.st.marker_row.is_none() && (self.st.markers.0 != 0 || self.st.markers.1 != 0);
+        if let Some(stroke) = sp.as_ref() {
+            if let Some(selection) = self.st.selected.clone() {
+                match self.styled_shape(Some(&selection), outline, &segs, &dsegs, &fp, stroke, evenodd, ends, legacy) {
+                    Ok(frames) => {
+                        if legacy {
+                            match frames {
+                                // Standalone markers follow the generated endpoint frames.
+                                Some(frames) => for f in frames { self.marker_frames(f); },
+                                None => self.markers(&segs),
+                            }
+                        }
+                        return;
+                    }
+                    Err(limit) => {
+                        self.note_once(&limit.0);
+                        if fuel::denied() { return; }
+                    }
                 }
-                Err(limit) => {
-                    self.note_once(&limit.0);
-                    if fuel::denied() { return; }
+            }
+            if marked {
+                match self.styled_shape(None, outline, &segs, &dsegs, &fp, stroke, evenodd, ends, false) {
+                    Ok(_) => return,
+                    Err(limit) => {
+                        self.note_once(&limit.0);
+                        if fuel::denied() { return; }
+                    }
                 }
             }
         }
         let has_stroke = sp.is_some();
         self.cmds.push(Cmd {
             styled: None,
+            miter_limit: None,
             form_title: None,
             segs: dsegs,
             fill: fp,
@@ -795,7 +826,7 @@ impl Interp {
             clips: self.st.clips.clone(),
             cls: self.mark.clone(),
         });
-        if has_stroke && open && (self.st.markers.0 != 0 || self.st.markers.1 != 0) {
+        if has_stroke && open && self.st.marker_row.is_none() && (self.st.markers.0 != 0 || self.st.markers.1 != 0) {
             self.markers(&segs);
         }
     }
@@ -824,9 +855,7 @@ impl Interp {
     }
 
     fn markers(&mut self, segs: &[Seg]) {
-        let (ms, me, size0) = self.st.markers;
-        let sc = mscale(self.st.m);
-        let size = size0 * sc;
+        let (ms, me, _) = self.st.markers;
         let scans = usize::from(ms != 0).saturating_add(usize::from(me != 0));
         if !self.spend(segs.len().saturating_mul(scans)) { return; }
         let m = self.st.m;
@@ -845,6 +874,34 @@ impl Interp {
             (ms != 0).then(|| find_end(ms, &mut segs.iter().filter_map(endpoint))).flatten(),
             (me != 0).then(|| find_end(me, &mut segs.iter().rev().filter_map(endpoint))).flatten(),
         ];
+        let ends = ends.map(|e| e.map(|(style, tip, frm)| {
+            let (dx, dy) = (tip.0 - frm.0, tip.1 - frm.1);
+            let l = (dx * dx + dy * dy).sqrt().max(1.0);
+            (style, tip, dx / l, dy / l)
+        }));
+        self.draw_markers(ends.to_vec());
+    }
+
+    /// Standalone markers on the generated endpoint frames (tip and inward tangent in user space).
+    fn marker_frames(&mut self, frames: markers::Frames) {
+        let (ms, me, _) = self.st.markers;
+        let m = self.st.m;
+        let ends = [ms, me].into_iter().zip(frames).map(|(style, (tip, inward))| {
+            if style == 0 {
+                return None;
+            }
+            let dx = -(m[0] * inward.0 + m[2] * inward.1);
+            let dy = -(m[1] * inward.0 + m[3] * inward.1);
+            let l = dx.hypot(dy);
+            let l = if l == 0. { 1. } else { l };
+            Some((style, apply(m, tip), dx / l, dy / l))
+        }).collect::<Vec<_>>();
+        self.draw_markers(ends);
+    }
+
+    fn draw_markers(&mut self, ends: Vec<Option<(u8, Pt, f64, f64)>>) {
+        let (_, _, size0) = self.st.markers;
+        let size = size0 * mscale(self.st.m);
         let saved_dash = self.st.dash.clone();
         let saved_cap = self.st.capjoin;
         let saved_style = self.st.selected.take();
@@ -852,10 +909,7 @@ impl Interp {
         self.st.markers = (0, 0, 0.0);
         self.st.dash = Arc::from([]);
         self.st.capjoin = 5;
-        for (style, tip, frm) in ends.into_iter().flatten() {
-            let (dx, dy) = (tip.0 - frm.0, tip.1 - frm.1);
-            let l = (dx * dx + dy * dy).sqrt().max(1.0);
-            let (ux, uy) = (dx / l, dy / l);
+        for (style, tip, ux, uy) in ends.into_iter().flatten() {
             let (px, py) = (-uy, ux);
             let segs = if style == 1 || style == 2 {
                 let a = Pt(tip.0 - ux * size + px * size * 0.45, tip.1 - uy * size + py * size * 0.45);
@@ -898,8 +952,10 @@ impl Interp {
 
     pub(crate) fn text_at(&mut self, x: f64, y: f64, s: &str, talign: Option<u8>, width_mul: f64) {
         let style = self.st.selected.take();
+        let marker_row = self.st.marker_row.take();
         self.text_at_inner(x, y, s, talign, width_mul);
         self.st.selected = style;
+        self.st.marker_row = marker_row;
     }
 
     fn text_at_inner(&mut self, x: f64, y: f64, s: &str, talign: Option<u8>, width_mul: f64) {
@@ -1205,6 +1261,7 @@ impl Interp {
     fn select_style(&mut self, kind: u64) {
         if let Some(dash) = self.st.dash_before_style.take() { self.st.dash = dash; }
         self.st.selected = None;
+        self.st.marker_row = None;
         if kind == 0 { return; }
         let row = crate::lstyle::row_number(kind);
         let fields = row.and_then(|r| self.style_rows.get(&r)).cloned();
@@ -1212,9 +1269,11 @@ impl Interp {
         let dash = fields.as_deref().and_then(|f| f["dash"].as_array())
             .map_or_else(|| Self::base_dash(selected), |d| d.iter().map(nf).collect());
         self.st.dash_before_style = Some(std::mem::replace(&mut self.st.dash, dash));
-        if kinds_a::supported(selected) && (row.is_none() || fields.is_some())
+        if (row.is_none() || fields.is_some())
             && fields.as_ref().is_none_or(|f| f.get("unknown_mask").is_none() && f.get("unknown_pmask").is_none()) {
-            self.st.selected = Some(Selected { kind: selected, fields: fields.unwrap_or_else(|| Arc::new(Value::Null)) });
+            let selection = Selected { kind: selected, fields: fields.unwrap_or_else(|| Arc::new(Value::Null)) };
+            if selection.fields.get("markers").is_some() { self.st.marker_row = Some(selection.clone()); }
+            if kinds_a::supported(selected) || kinds_b::supported(selected) { self.st.selected = Some(selection); }
         }
     }
 
@@ -1367,7 +1426,10 @@ impl Interp {
                     }
                 }
                 "FILL" => self.st.fill = nu(a.get(1).unwrap_or(&Value::Null)),
-                "STROKE" => self.st.stroke = nu(a.get(1).unwrap_or(&Value::Null)),
+                "STROKE" => {
+                    self.st.stroke = nu(a.get(1).unwrap_or(&Value::Null));
+                    self.st.stroke_authored = true;
+                }
                 "WIDTH" => self.st.width = nf(a.get(1).unwrap_or(&Value::Null)),
                 "FONT" => self.st.font = usize::try_from(nu(a.get(1).unwrap_or(&Value::Null))).unwrap_or(usize::MAX),
                 "TSIZE" => self.st.tsize = nf(a.get(1).unwrap_or(&Value::Null)),
@@ -1388,7 +1450,7 @@ impl Interp {
                     self.st.alpha = (self.st.local_alpha * self.st.object_opacity).floor();
                 }
                 "DASHOFF" => self.st.dashoff = nf(a.get(1).unwrap_or(&Value::Null)),
-                "MARKERS" => self.st.markers = (nbyte(a.get(1).unwrap_or(&Value::Null)), nbyte(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null))),
+                "MARKERS" => { self.st.marker_row = None; self.st.markers = (nbyte(a.get(1).unwrap_or(&Value::Null)), nbyte(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null))); }
                 "SSTYLE" | "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "CONIC" | "PFX" | "HATCH" | "PATTERN" | "TEXTURE" => self.palette(op),
                 "MOVE" => cp = npt(a.get(1).unwrap_or(&Value::Null)),
                 "LINE" => {
@@ -1451,7 +1513,12 @@ impl Interp {
                     if n == "P_END" {
                         if let Some(path) = path.take() {
                             let fl = nu(a.get(1).unwrap_or(&Value::Null));
-                            let open = !path.segs.iter().any(|s| matches!(s, Seg::Z));
+                            let open = if self.st.marker_row.is_some() {
+                                path.segs.split(|s| matches!(s, Seg::M(_)))
+                                    .any(|sub| !sub.is_empty() && !matches!(sub.last(), Some(Seg::Z)))
+                            } else {
+                                !path.segs.iter().any(|s| matches!(s, Seg::Z))
+                            };
                             self.shape(path.segs, fl & 1 != 0, fl & 2 != 0, fl & 4 != 0, open);
                             cp = path.cp;
                         }
@@ -2258,6 +2325,7 @@ impl Interp {
                     Seg::M(Pt(p.0 + w, p.1)), Seg::L(Pt(p.0, p.1 + h))]);
                 self.cmds.push(Cmd {
                     styled: None,
+                    miter_limit: None,
                     form_title: None,
                     segs: tf_segs(self.st.m, &segs),
                     fill: None,
@@ -2924,11 +2992,7 @@ fn svg_cmd(c: &Cmd, defs: &mut String, gid: &mut u32, clip_attr: &str) -> String
     } else {
         fmt
     };
-    let miter = if c.styled.is_some() {
-        " stroke-miterlimit=\"3\""
-    } else {
-        ""
-    };
+    let miter = c.miter_limit.map_or_else(String::new, |limit| format!(" stroke-miterlimit=\"{limit}\""));
     if let Some(Paint::Sections(bands)) = &c.fill {
         let id = *gid;
         *gid = gid.saturating_add(1);
@@ -2965,7 +3029,7 @@ fn svg_cmd(c: &Cmd, defs: &mut String, gid: &mut u32, clip_attr: &str) -> String
         ""
     };
     let sw = if c.stroke.is_some() {
-        format!(" stroke-width=\"{}\"", number(c.width.max(0.5)))
+        format!(" stroke-width=\"{}\"", number(if c.styled.is_some() { c.width } else { c.width.max(0.5) }))
     } else {
         String::new()
     };
@@ -3262,8 +3326,15 @@ fn fixed_hex<const N: usize>(s: &str) -> Option<[u8; N]> {
     Some(out)
 }
 
-#[deny(clippy::arithmetic_side_effects)]
 pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts: RenderOpts) -> Rendered {
+    render_with_line_palette(bytes, extra, t_sec, page, opts, LinePalette::new())
+}
+
+/// Render with overrides such as `copper.base` or `kind.34.7b2fa0`.
+#[deny(clippy::arithmetic_side_effects)]
+pub fn render_with_line_palette(
+    bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts: RenderOpts, palette: LinePalette,
+) -> Rendered {
     let _fuel = fuel::Scope::enter();
     let (mut doc, complete_parse) = match decode::decode(bytes, Policy::BestEffort) {
         Ok(d) => (d.value, d.complete_parse),
@@ -3279,6 +3350,7 @@ pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts:
     // Never advertise complete geometry from records skipped during decoding.
     let mut complete_geography = complete_parse;
     let mut it = Interp::new(t_sec);
+    it.line_palette = Rc::new(palette);
     it.scene.camera.0 += opts.yaw_add;
     it.scene.camera.1 += opts.pitch_add;
     it.local_maps = opts.local_maps;
@@ -3937,6 +4009,7 @@ impl Interp {
         if !self.spend(8) { return; }
         self.cmds.push(Cmd {
             styled: None,
+            miter_limit: None,
             form_title: None,
             segs: rrect_segs(x, y, w, h, 0.0),
             fill: background.map(|(r, g, b)| Paint::Solid(r, g, b, 255)),
@@ -3993,6 +4066,7 @@ impl Interp {
         let (r, g, b) = color;
         self.cmds.push(Cmd {
             styled: None,
+            miter_limit: None,
             form_title, segs, fill: None, stroke: Some(Paint::Solid(r, g, b, 255)),
             width: 0.5, capjoin: 5, dash: Arc::from([]), dashoff: 0.0,
             evenodd: false, clips: None, cls: Some("scribe-form-strokes".into()),
@@ -4353,7 +4427,10 @@ fn lbox_apply_state(st: &mut St, stack: &mut Vec<St>, name: &str, a: &[Value]) {
     let v = |k: usize| a.get(k).unwrap_or(&Value::Null);
     match name {
         "FILL" => st.fill = nu(v(1)),
-        "STROKE" => st.stroke = nu(v(1)),
+        "STROKE" => {
+            st.stroke = nu(v(1));
+            st.stroke_authored = true;
+        }
         "WIDTH" => st.width = nf(v(1)),
         "FONT" => st.font = usize::try_from(nu(v(1))).unwrap_or(usize::MAX),
         "TSIZE" => st.tsize = nf(v(1)),

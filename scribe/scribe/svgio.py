@@ -228,7 +228,8 @@ class SvgBackend:
             self.out.append(f'<{kind[0]} points="{pts}" {at}/>')
         else:
             # Keep fitted line-style vertices precise at high export zoom.
-            data = self.d(segs, _style_number if st.get("styled_path") else fmt)
+            precise = st.get("styled_path") or st.get("precise_path")
+            data = self.d(segs, _style_number if precise else fmt)
             self.out.append(f'<path d="{data}" {at}/>')
 
     @_svg_element

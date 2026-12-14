@@ -15,8 +15,8 @@ from .lstyle import StyleLimit, resolve
 from .resources import RESOURCE_ROOT
 
 GROUPS = ("General", "Drafting and engineering", "Electrical and RF", "Waveforms")
-BUILTINS = {r["id"]: r for r in json.loads((RESOURCE_ROOT / "spec/v02/linekinds.json").read_bytes())
-            if r["tier"] == "builtin"}
+KINDS = {r["id"]: r for r in json.loads((RESOURCE_ROOT / "spec/v02/linekinds.json").read_bytes())}
+BUILTINS = {i: r for i, r in KINDS.items() if r["tier"] == "builtin"}
 CATALOGUE = {i: r for i, r in BUILTINS.items() if r["group"] in GROUPS and i < 160}
 WAVES = {7, 8, 9, 40, 46, 47, 48, *range(50, 59), *range(79, 90)}
 ECG = ((0, 0), (.12, 0), (.17, .18), (.22, 0), (.30, 0), (.33, -.15),
@@ -37,6 +37,8 @@ class Piece:
     continues: bool = False
     ring: bool = False
     colour: int | None = None
+    start_tangent: tuple | None = None
+    end_tangent: tuple | None = None
 
 
 def paint_chains(pieces):
@@ -262,6 +264,18 @@ def _smooth(kind, p, s, u, period, length, mv):
     return v, d
 
 
+def _curve_frame(c, t):
+    """Position, tangent, normal and their arc-length derivatives."""
+    v = g.derivative(c, t)
+    speed = g.length(v)
+    tangent = g.tangent(c, t)
+    normal = g.right(tangent)
+    e0, e1, e2 = (g.sub(q, p) for p, q in zip(c, c[1:]))
+    acc = g.mul(g.lerp(g.sub(e1, e0), g.sub(e2, e1), t), 6)
+    curvature = g.cross(tangent, acc) / (speed*speed) if speed else 0
+    return g.bezier(c, t), tangent, normal, g.mul(tangent, -curvature), g.mul(normal, curvature)
+
+
 class _Wave:
     def __init__(self, draw, period, amplitude):
         self.draw = draw
@@ -286,14 +300,7 @@ class _Wave:
         a = sp.ends[i-1] if i else 0
         b = sp.ends[i]
         t = 0 if s <= a else 1 if s >= b else sp._locate(s)[1]
-        v = g.derivative(c, t)
-        speed = g.length(v)
-        tangent = g.tangent(c, t)
-        normal = g.right(tangent)
-        e0, e1, e2 = (g.sub(q, p) for p, q in zip(c, c[1:]))
-        acc = g.mul(g.lerp(g.sub(e1, e0), g.sub(e2, e1), t), 6)
-        curvature = g.cross(tangent, acc) / (speed*speed) if speed else 0
-        return g.bezier(c, t), tangent, normal, g.mul(tangent, -curvature), g.mul(normal, curvature)
+        return _curve_frame(c, t)
 
     def interval(self, origin, lo, hi, fn):
         sp, kind = self.sp, self.draw.kind
@@ -349,6 +356,9 @@ class _Wave:
 
             curves = g.fit_curve(lambda t: sample(t)[0], lambda t: sample(t)[1],
                                  (0., 1.), self.draw.zoom)
+            if self.start_tangent is None:
+                self.start_tangent = g.tangent(curves[0], 0)
+            self.last_curve = curves[-1]
             pts = g.flatten(curves, self.draw.zoom)
             # Adjacent levels at the same s explicitly draw the normal edge.
             if self.points and pts and g.length(g.sub(self.points[-1], pts[0])) < 1e-10:
@@ -364,6 +374,8 @@ class _Wave:
         kind, p = d.kind, d.p
         ring_cycles = max(1, floor(sp.length/pp + .5)) if sp.closed and not d.nofit else 0
         self.index = index
+        first_piece = len(d.pieces)
+        self.start_tangent = None
         for k, origin, lo, hi in g.cycle_spans(sp.length, pp, phase, d.mv):
             verts = _vertices(kind, p, k % ring_cycles if ring_cycles else k, ring_cycles)
             if verts:
@@ -394,6 +406,9 @@ class _Wave:
                         self.interval(origin, a, b, fn)
         d.emit(self.points, self.start, sp.length, index=index, closed=sp.closed and not d.breaks,
                continues=self.start > 0, ring=sp.closed)
+        if len(d.pieces) > first_piece:
+            d.pieces[first_piece].start_tangent = self.start_tangent
+            d.pieces[-1].end_tangent = g.tangent(self.last_curve, 1)
         self.frame.cache_clear()
 
 

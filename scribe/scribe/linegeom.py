@@ -368,7 +368,7 @@ def _outline_spine(cubics, closed, normalize, origin):
     return Spine(cubics, closed, origin)
 
 
-def path_spines(segments):
+def path_spines(segments, *, normalize=True):
     """Consume geom.PathState's absolute M/L/Q/C/Z, one spine per subpath."""
     result = []
     cubics = []
@@ -383,7 +383,7 @@ def path_spines(segments):
         elif op == "Z":
             if current != start:
                 cubics.append(line(current, start))
-            result.append(_outline_spine(cubics, True, True, start))
+            result.append(_outline_spine(cubics, True, normalize, start))
             cubics = []
             current = start
         else:

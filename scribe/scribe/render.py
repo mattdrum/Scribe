@@ -9,7 +9,7 @@ from itertools import chain, pairwise
 from . import format as F, hdr02
 from .format import DEFAULT_STATE, STD_PALETTE
 from .geom import PathState
-from . import linegeom, lstyle_kinds_a, lstyle_kinds_b
+from . import linegeom, lstyle_kinds_a, lstyle_kinds_b, lstyle_markers
 from . import hershey, lstyle, notice, outline, paintfx, raster, textlayout, textures
 from .r3d import Scene
 
@@ -1058,24 +1058,80 @@ class Interpreter:
         self.be.clips = st["clips"]
         dsegs = tf_segs(m, segs)
         style = st.get("line_style")
-        if sp and style and self.styled_shape(st, segs, dsegs, fp, sp, evenodd, kind, *style):
-            if open_ and any(st["markers"][:2]):
-                self.markers(st, dsegs, sp, mscale(m))
+        row = st.get("marker_row")
+        ends = lstyle_markers.ends(*row, st["width"]/2) if row and open_ and sp else ()
+        legacy = sp and open_ and not row and any(st["markers"][:2])
+        if sp and style and self.styled_shape(st, segs, dsegs, fp, sp, evenodd, kind, *style,
+                                              ends=ends, legacy=legacy):
+            return
+        if any(ends) and self.plain_marked_shape(st, segs, dsegs, fp, sp, evenodd, kind, ends):
             return
         self.be.draw(dsegs, fp, sp, st["width"] / 2 * mscale(m), st, evenodd,
                      kind=kind if (m == IDENT and not st["clips"] and not any(st["markers"][:2])) else None)
-        if sp and open_ and any(st["markers"][:2]):
-            self.markers(st, dsegs, sp, mscale(m))
+        if legacy:
+            for spine in lstyle_kinds_a.outline(segs, kind, self.line_zoom(m)):
+                if spine.length and not spine.closed:
+                    self.markers(st, lstyle_markers.frames(spine), sp)
 
-    def styled_shape(self, st, segs, dsegs, fp, sp, evenodd, shape, kind, fields):
+    def marker_paths(self, spine, ends, width, zoom, waves=None):
+        paths = []
+        for marker, frame in zip(ends, lstyle_markers.frames(spine, waves)):
+            if marker:
+                paths.extend(lstyle_markers.geometry(marker, frame, width, zoom))
+        return paths
+
+    def paint_markers(self, st, paths, paint):
+        ink = dict(st, dash=(), capjoin=5, styled_path=True)
+        for p in paths:
+            segs = [("M", p.points[0]), *(("L", pt) for pt in p.points[1:])]
+            if p.closed:
+                segs.append(("Z",))
+            if self.draw_work(ink, len(segs)):
+                self.be.draw(tf_segs(st["m"], segs), paint if p.filled else None,
+                             paint, p.width*mscale(st["m"]), ink, False)
+
+    def line_zoom(self, m):
+        # Largest singular value bounds the device-space error under shear.
+        sx, sy = getattr(self.be, "sx", 1), getattr(self.be, "sy", 1)
+        a, b, c, d = m[0]*sx, m[1]*sy, m[2]*sx, m[3]*sy
+        return max(1., (math.hypot(a+d, b-c) + math.hypot(a-d, b+c)) / 2)
+
+    def plain_marked_shape(self, st, segs, dsegs, fp, sp, evenodd, shape, ends):
+        # Recipe and unknown-kind fallbacks keep their native cubic and dash.
+        width, m = st["width"]/2, st["m"]
+        zoom = self.line_zoom(m)
+        paths, strokes = [], []
+        # Native dashes on a closed sibling retain the authored travel direction.
+        spines = (lstyle_kinds_a.outline(segs, shape, zoom) if shape else
+                  linegeom.path_spines(segs, normalize=False))
+        for spine in spines:
+            if not spine.length:
+                continue
+            if not spine.closed:
+                paths.extend(self.marker_paths(spine, ends, width, zoom))
+                spine = lstyle_markers.trim_spine(spine, ends)
+                if spine is None:
+                    continue
+            strokes.append(("M", spine.origin))
+            strokes.extend(("C", *c[1:]) for c in spine.cubics)
+            if spine.closed:
+                strokes.append(("Z",))
+        if not paths:
+            return False
+        if fp:
+            self.be.draw(dsegs, fp, None, 0, st, evenodd)
+        if strokes and self.draw_work(st, len(strokes)):
+            self.be.draw(tf_segs(m, strokes), None, sp, width*mscale(m),
+                         dict(st, precise_path=True), False)
+        self.paint_markers(st, paths, sp)
+        return True
+
+    def styled_shape(self, st, segs, dsegs, fp, sp, evenodd, shape, kind, fields, *, ends=(), legacy=False):
         """Expand in local units, then apply the same transform as the fill."""
         m = st["m"]
         width = st["width"] / 2
         sc = mscale(m)
-        # Largest singular value bounds the device-space error under shear.
-        sx, sy = getattr(self.be, "sx", 1), getattr(self.be, "sy", 1)
-        a, b, c, d = m[0]*sx, m[1]*sy, m[2]*sx, m[3]*sy
-        zoom = max(1., (math.hypot(a+d, b-c) + math.hypot(a-d, b+c)) / 2)
+        zoom = self.line_zoom(m)
         ink = dict(st, dash=(), capjoin=fields.get("capjoin", st["capjoin"]), styled_path=True)
         if kind in lstyle_kinds_b.SIZE_WIDTH_KINDS:
             # Material highlights and stripes can be finer than one WIDTH step.
@@ -1128,10 +1184,27 @@ class Interpreter:
                 if key not in self.budget.moving_styles:
                     budget.add_animation(styles=1)
                     new_style = key
+            markers, legacy_frames = [], []
             for spine in lstyle_kinds_a.outline(segs, shape, zoom):
+                marked = any(ends) and spine.length and not spine.closed
+                wave = kind in lstyle_kinds_a.WAVES or kind in (93, 103)
+                fixed_heads = kind in (61, 62, 64)
+                if marked and not wave:
+                    markers.extend(self.marker_paths(spine, ends, width, zoom))
+                    if not fixed_heads:
+                        spine = lstyle_markers.trim_spine(spine, ends)
+                        if spine is None:
+                            continue
                 pieces = _KIND_GEOMETRY[kind](kind, spine, fields, width, zoom, seconds=self.t,
                                               track=st.get("line_track"), dashoff=st.get("dashoff", 0),
                                               budget=budget, charge=self.spend)
+                if legacy and spine.length and not spine.closed:
+                    legacy_frames.append(lstyle_markers.frames(spine, pieces if wave else None))
+                if marked and wave:
+                    markers.extend(self.marker_paths(spine, ends, width, zoom, pieces))
+                    pieces = lstyle_markers.trim_waves(pieces, ends)
+                elif marked and fixed_heads:
+                    pieces = lstyle_markers.trim_drafting(spine, pieces, ends, zoom)
                 for chain in lstyle_kinds_a.paint_chains(pieces):
                     paints = [piece_paint(p, spine.length) for p in chain]
                     if not any(paints):
@@ -1179,24 +1252,26 @@ class Interpreter:
             for seg, fill, stroke, line_width in layer:
                 if self.draw_work(ink, len(seg)):
                     self.be.draw(seg, fill, stroke, line_width, ink, False)
+        self.paint_markers(st, markers, sp)
+        for frames in legacy_frames:
+            self.markers(st, frames, sp)
         return True
 
-    def markers(self, st, segs, sp, sc):
+    def markers(self, st, frames, sp):
+        """The standalone MARKERS op keeps its original glyph sizes and silhouettes."""
         ms, me, size = st["markers"]
-        size = size * sc
-        pts = [p for s in segs for p in s[1:]]
-        if len(pts) < 2:
-            return
-        ends = []
-        if ms:
-            ends.append((ms, pts[0], next((p for p in pts[1:] if p != pts[0]), pts[1])))
-        if me:
-            ends.append((me, pts[-1], next((p for p in reversed(pts[:-1]) if p != pts[-1]), pts[-2])))
-        mst = dict(st); mst["dash"] = (); mst["capjoin"] = 5
-        for style, tip, frm in ends:
+        m = st["m"]
+        sc = mscale(m)
+        size *= sc
+        mst = dict(st, dash=(), capjoin=5)
+        for style, (tip, inward) in zip((ms, me), frames):
+            if not 1 <= style <= 5:
+                continue
             if not self.draw_work(mst, 6):
                 return
-            dx, dy = tip[0] - frm[0], tip[1] - frm[1]
+            tip = apply(m, tip)
+            dx = -(m[0]*inward[0] + m[2]*inward[1])
+            dy = -(m[1]*inward[0] + m[3]*inward[1])
             L = math.hypot(dx, dy) or 1
             ux, uy = dx / L, dy / L
             px, py = -uy, ux
@@ -1397,6 +1472,9 @@ class Interpreter:
                         row = lstyle.row_number(a[0])
                         fields_used = self.style_rows.get(row, {}) if row is not None else {}
                         selected = fields_used.get("kind", 0) if row is not None else a[0]
+                        st.pop("marker_row", None)
+                        if "markers" in fields_used and not ({"unknown_mask", "unknown_pmask"} & fields_used.keys()):
+                            st["marker_row"] = (selected, fields_used)
                         st.pop("line_style", None)
                         if a[0] and not plain and selected in _KIND_GEOMETRY:
                             st["line_style"] = (selected, fields_used)
@@ -1405,6 +1483,7 @@ class Interpreter:
                             st["dash_before_style"] = st["dash"]
                             st["dash"] = dash
                     elif n == "MARKERS":
+                        st.pop("marker_row", None)
                         st["markers"] = a
                     elif n == "DASHOFF":
                         st["dashoff"] = a[0]
@@ -1470,7 +1549,7 @@ class Interpreter:
                             if path:
                                 fl = a[0]
                                 self.shape(st, path.segs, fill=bool(fl & 1), stroke=bool(fl & 2),
-                                           evenodd=bool(fl & 4), open_=not any(s[0] == "Z" for s in path.segs))
+                                           evenodd=bool(fl & 4), open_=True)
                                 cp = path.cp
                             path = None
                         else:

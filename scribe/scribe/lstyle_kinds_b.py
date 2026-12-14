@@ -2,7 +2,7 @@
 from math import ceil, floor
 
 from . import linegeom as g
-from .lstyle_kinds_a import BUILTINS, _Drawing, _section
+from .lstyle_kinds_a import BUILTINS, _Drawing, _curve_frame, _section, _sine
 
 ROADS = {*range(114, 126), 159}
 WIRES = set(range(160, 168))
@@ -581,7 +581,20 @@ class _Art(_Drawing):
         for separation in (0,) if kind == 93 else (-1.3, 1.3):
             def level(k, u, knots):
                 return self.ps*(g.sin_turn(u) + separation)
+            before = len(self.pieces)
             self.variable_rail(self.pp, level, colour=WATER if kind == 93 else None)
+            if self.sp.closed or not self.pp or len(self.pieces) == before:
+                continue
+            piece = self.pieces[-1]
+            # Derivative of the displaced curve P(s) + d(s) N(s).
+            def tangent(c, t, s):
+                u = (s-self.mv)/self.pp + self.p["PH"]
+                value, slope = _sine(u)
+                d = self.ps*(value + separation)
+                _, axis, normal, dn, _ = _curve_frame(c, t)
+                return g.unit(g.add(g.add(axis, g.mul(dn, d)), g.mul(normal, self.ps*slope/self.pp)))
+            piece.start_tangent = tangent(self.sp.cubics[0], 0, 0)
+            piece.end_tangent = tangent(self.sp.cubics[-1], 1, self.sp.length)
 
     def rough_stroke(self, seed, period, amplitude, offset, colour, weight, opacity):
         def level(k, u, knots):

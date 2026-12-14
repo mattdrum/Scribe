@@ -1,3 +1,6 @@
+import catalog from "./picker-catalog.json" with { type: "json" };
+import { specKey } from "./picker-store.mjs";
+
 // Palette helpers for the colour pop-up. Slots 0–15 are the standard V1
 // palette; 16–27 are theme role slots on compiled templates; 28–47 are
 // template shades and gradients; sender-defined colours start at 48.
@@ -41,8 +44,9 @@ function walkOps(doc, fn) {
   for (const chunk of doc?.chunks || []) walk(chunk.ops);
 }
 
-export function definedSlots(doc) {
+function collectSlots(doc, definitions) {
   const map = new Map();
+  const headerOps = definitions && new Set(doc?.canvas?.ops ?? doc?.chunks?.find(c => c.type === "H")?.ops);
   STANDARD_RGB.forEach(([r, g, b], slot) => {
     map.set(slot, { kind: "standard", slot, r, g, b, a: 255, css: cssOf(r, g, b) });
   });
@@ -52,9 +56,26 @@ export function definedSlots(doc) {
     else if (n === "COLORA") map.set(op[1], { kind: "COLORA", slot: op[1], r: op[2], g: op[3], b: op[4], a: op[5], css: cssOf(op[2], op[3], op[4], op[5]) });
     else if (n === "LINGRAD") map.set(op[1], { kind: "LINGRAD", slot: op[1], x1: op[2], y1: op[3], x2: op[4], y2: op[5], stops: op[6] });
     else if (n === "RADGRAD") map.set(op[1], { kind: "RADGRAD", slot: op[1], cx: op[2], cy: op[3], r: op[4], stops: op[5] });
-    else if (n === "HATCH" || n === "PATTERN") map.set(op[1], { kind: n, slot: op[1] });
+    else if (n === "CONIC") map.set(op[1], { kind: n, slot: op[1], cx: op[2], cy: op[3], start: op[4], stops: op[5] });
+    else if (n === "TEXTURE") {
+      const texture = catalog.textures.find(t => t.id === op[2]);
+      const css = texture ? cssOf(...texture.avg_rgba) : "#888";
+      map.set(op[1], { kind: n, slot: op[1], preset: op[2], name: texture?.name, css });
+    } else if (n === "HATCH" || n === "PATTERN") map.set(op[1], { kind: n, slot: op[1] });
+    else return;
+    // A picker may apply before any drawing op. Only an unshadowed header
+    // definition can be reused independently of the object's position.
+    if (definitions) {
+      const fields = [n, ...op.slice(2)];
+      if (headerOps.has(op)) definitions.set(op[1], fields);
+      else if (definitions.has(op[1]) && specKey(definitions.get(op[1])) !== specKey(fields)) definitions.delete(op[1]);
+    }
   });
   return map;
+}
+
+export function definedSlots(doc) {
+  return collectSlots(doc);
 }
 
 export function matchSolid(slots, r, g, b, a) {
@@ -98,6 +119,8 @@ export function resolvePaint(doc, n) {
   const slots = definedSlots(doc);
   const p = slots.get(n - 1);
   if (!p) return { none: false, css: "#888", title: `Slot ${n - 1}` };
+  if (p.kind === "TEXTURE") return { none: false, css: p.css, title: `${p.name ?? "Texture"} · slot ${p.slot}` };
+  if (p.kind === "CONIC") return { none: false, css: "#888", title: `Conic gradient · slot ${p.slot}` };
   if (p.kind === "LINGRAD" || p.kind === "RADGRAD") {
     return { none: false, css: gradientCss(p, slots), title: `${p.kind === "LINGRAD" ? "Linear" : "Radial"} gradient · slot ${p.slot}`, gradient: true };
   }
@@ -112,10 +135,10 @@ function nextExtra(used) {
   throw Error("No free palette slot left in this card.");
 }
 
-// Plan COLOR / COLORA / LINGRAD / RADGRAD ops. Reuses an identical slot
-// (including the 16 standard colours). New slots start at 48, never 16–27.
+// All paint constructors return FILL/STROKE references (slot + 1).
 export function planPaints(doc) {
-  const slots = definedSlots(doc);
+  const definitions = new Map();
+  const slots = collectSlots(doc, definitions);
   const used = new Set(slots.keys());
   const ops = [];
   const solid = (r, g, b, a = 255) => {
@@ -128,16 +151,34 @@ export function planPaints(doc) {
     slots.set(slot, { kind: op[0], slot, r, g, b, a, css: cssOf(r, g, b, a) });
     return slot + 1;
   };
-  const gradient = (kind, geometry, stops) => {
-    const painted = stops.map(s => [s.offset, solid(s.r, s.g, s.b, s.a ?? 255)]);
+  const define = (definition, reuse = true) => {
+    if (reuse) {
+      const key = specKey(definition);
+      for (const [slot, existing] of definitions) {
+        if (existing[0] === definition[0] && specKey(existing) === key) return slot + 1;
+      }
+    }
     const slot = nextExtra(used);
     used.add(slot);
-    ops.push(kind === "RADGRAD"
-      ? ["RADGRAD", slot, geometry.cx, geometry.cy, geometry.r, painted]
-      : ["LINGRAD", slot, geometry.x1, geometry.y1, geometry.x2, geometry.y2, painted]);
+    definitions.set(slot, definition);
+    ops.push([definition[0], slot, ...definition.slice(1)]);
     return slot + 1;
   };
-  return { solid, gradient, ops: () => ops };
+  // Existing gradient-panel callers supply RGBA stops and allocate a fresh gradient.
+  // The texture picker can supply [offset, paint reference] stops directly.
+  const paintStops = stops => stops.map(s => Array.isArray(s) ? s : [s.offset, solid(s.r, s.g, s.b, s.a ?? 255)]);
+  const gradient = (kind, geometry, stops) => {
+    const painted = paintStops(stops);
+    const fields = kind === "RADGRAD"
+      ? ["RADGRAD", geometry.cx, geometry.cy, geometry.r, painted]
+      : ["LINGRAD", geometry.x1, geometry.y1, geometry.x2, geometry.y2, painted];
+    return define(fields, stops.length > 0 && stops.every(Array.isArray));
+  };
+  const conic = ({ cx, cy, start = 0 }, stops) => define(["CONIC", cx, cy, start, paintStops(stops)]);
+  const texture = (preset, opts = {}) => define(["TEXTURE", preset, opts]);
+  const hatch = (style, spacing, width, fg, bg, angle = 0) =>
+    define(["HATCH", style, spacing, width, fg, bg, ...([7, 8].includes(style) ? [angle] : [])]);
+  return { solid, gradient, conic, texture, hatch, ops: () => ops };
 }
 
 export const nextFreeSlot = doc => nextExtra(new Set(definedSlots(doc).keys()));

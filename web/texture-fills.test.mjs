@@ -1,0 +1,121 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import vectors from "../spec/vectors/paints.json" with { type: "json" };
+import { definedSlots, nextFreeSlot, planPaints, resolvePaint } from "./document-colors.js";
+import { pfxFor, previewDoc, pushRecentTexture, recentTextures, textureGroups, texturePlan } from "./texture-fills.mjs";
+
+const oak = { kind: "texture", preset: 1 };
+const docWith = ops => ({ canvas: { w: 64, h: 40, ops } });
+
+test("all presets and hatch styles have selectable entries", () => {
+  const groups = textureGroups();
+  assert.equal(groups.slice(0, -2).flatMap(g => g.items).length, 127);
+  assert.deepEqual(groups.slice(-2).map(g => g.name), ["Hatch", "Gradients"]);
+  assert.deepEqual(groups.at(-2).items.map(s => s.style), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  for (const item of groups.flatMap(g => g.items)) assert.equal(texturePlan(null, item).ops.length, 1);
+});
+
+test("default texture emits only a TEXTURE definition, resolves its average and reuses its slot", () => {
+  const { ops, slot, pfx } = texturePlan(null, oak);
+  assert.deepEqual(ops, [["TEXTURE", 48, 1, {}]]);
+  assert.equal(slot, 48);
+  assert.equal(pfx, null);
+  const doc = docWith(ops);
+  assert.equal(nextFreeSlot(doc), 49);
+  assert.deepEqual(texturePlan(doc, oak), { ops: [], slot: 48, pfx: null });
+  assert.equal(definedSlots(doc).get(48).preset, 1);
+  assert.deepEqual(resolvePaint(doc, 49), { none: false, css: "#cea56d", title: "oak · slot 48" });
+});
+
+test("scale uses one scoped PFX on the raw slot and inherits sy from sx", () => {
+  const spec = { ...oak, scalePct: 150 };
+  const doc = previewDoc(spec);
+  assert.deepEqual(doc.canvas.ops, [["TEXTURE", 48, 1, {}]]);
+  assert.deepEqual(doc.chunks[0].ops, [["STROKE", 0], ["FILL", 49], ["PFX", 48, 20, 384], ["RECT", [0, 0], 64, 40]]);
+  assert.equal(pfxFor(48, { ox: 0, oy: 0, angleDeg: 360, scalePct: 100 }), null);
+  assert.deepEqual(pfxFor(48, { ox: -3, oy: 2, angleDeg: 30 }), ["PFX", 48, 19, -3, 2, 85]);
+});
+
+test("a drawing-local definition reserves a slot but cannot supply an earlier object's paint", () => {
+  const doc = docWith([["TEXTURE", 48, 1, {}]]);
+  doc.chunks = [{ type: "D", ops: [["TEXTURE", 48, 2, {}], ["TEXTURE", 49, 3, {}]] }];
+  for (const preset of [1, 2, 3]) {
+    assert.deepEqual(texturePlan(doc, { kind: "texture", preset }).ops, [["TEXTURE", 50, preset, {}]]);
+  }
+});
+
+test("paint matching respects full options, hatch angle and gradient stops", () => {
+  const plan = planPaints(null);
+  assert.equal(plan.texture(2, { seed: 5, scale: 2 }), 49);
+  assert.equal(plan.texture(2, { scale: 2, seed: 5 }), 49);
+  assert.equal(plan.texture(2, { seed: 4, scale: 2 }), 50);
+  const doc = docWith(plan.ops());
+  for (const style of [0, 7, 8]) {
+    const hatch = { kind: "hatch", style, fg: 3, bg: 4, spacing: 6, width: 3, angle: 85 };
+    const result = texturePlan(doc, hatch);
+    assert.deepEqual(result.ops, [["HATCH", result.slot, style, 6, 3, 3, 4, ...(style === 0 ? [] : [85])]]);
+    doc.canvas.ops.push(...result.ops);
+    assert.deepEqual(texturePlan(doc, hatch), { ops: [], slot: result.slot, pfx: null });
+  }
+  const stops = [[0, 3], [255, 4]];
+  for (const [kind, expected] of [["linear", ["LINGRAD", 0, 20, 64, 20]], ["radial", ["RADGRAD", 32, 20, 20]], ["conic", ["CONIC", 32, 20, 0]]]) {
+    const spec = { kind, stroke: 3, fill: 4 };
+    const { slot, ops } = texturePlan(doc, spec);
+    assert.deepEqual(ops, [[expected[0], slot, ...expected.slice(1), stops]]);
+    doc.canvas.ops.push(...ops);
+    assert.deepEqual(texturePlan(doc, spec), { slot, ops: [], pfx: null });
+    assert.equal(definedSlots(doc).get(slot).kind, expected[0]);
+    assert.match(resolvePaint(doc, slot + 1).title, /gradient/);
+  }
+});
+
+test("legacy gradient panel still accepts RGBA stops and allocates its own slot", () => {
+  const plan = planPaints(null);
+  const geometry = { x1: 0, y1: 0, x2: 20, y2: 0 };
+  const stops = [{ offset: 0, r: 0, g: 0, b: 0 }, { offset: 255, r: 18, g: 52, b: 86 }];
+  assert.equal(plan.gradient("LINGRAD", geometry, stops), 50);
+  assert.equal(plan.gradient("LINGRAD", geometry, stops), 51);
+  assert.deepEqual(plan.ops()[0], ["COLOR", 48, 18, 52, 86]);
+  assert.deepEqual(plan.ops()[1].at(-1), [[0, 1], [255, 49]]);
+});
+
+test("recent textures cap at 12 and distinguish transforms while deduplicating defaults", () => {
+  const data = new Map();
+  const storage = { getItem: key => data.get(key), setItem: (key, value) => data.set(key, value) };
+  for (let preset = 1; preset <= 13; preset++) pushRecentTexture(storage, { kind: "texture", preset });
+  pushRecentTexture(storage, { kind: "texture", preset: 8, scalePct: 100 });
+  assert.deepEqual(recentTextures(storage).map(s => s.preset), [8, 13, 12, 11, 10, 9, 7, 6, 5, 4, 3, 2]);
+  pushRecentTexture(storage, { kind: "texture", preset: 8, scalePct: 150 });
+  assert.deepEqual(recentTextures(storage).slice(0, 2).map(s => s.scalePct), [150, 100]);
+  assert.ok(data.has("scribe.picker.recent.texture.v1"));
+});
+
+const wasm = new URL("./dist/pkg/scribe_preview_bg.wasm", import.meta.url);
+test("wasm round-trips previews, a 5-byte texture definition and 6-byte scale transform", { skip: !existsSync(wasm) && "build web/dist/pkg first" }, async () => {
+  const api = await import("./dist/pkg/scribe_preview.js");
+  api.initSync({ module: readFileSync(wasm) });
+  const encode = doc => api.encode(JSON.stringify(doc));
+  const plain = previewDoc(oak);
+  plain.canvas.ops = [];
+  plain.canvas.npal = 0;
+  plain.chunks[0].ops[1] = ["FILL", 1];
+  const base = encode(plain).length;
+  for (const [spec, delta] of [[oak, 5], [{ ...oak, scalePct: 150 }, 11]]) {
+    const doc = previewDoc(spec);
+    const bytes = encode(doc);
+    assert.equal(bytes.length - base, delta);
+    const decoded = JSON.parse(api.decode_json(bytes));
+    assert.deepEqual(decoded.canvas.ops, doc.canvas.ops);
+    assert.deepEqual(decoded.chunks[0].ops, doc.chunks[0].ops);
+    assert.deepEqual(encode(decoded), bytes);
+  }
+  for (const [name, spec] of [
+    ["hatch-7-30", { kind: "hatch", style: 7, spacing: 6, width: 3, fg: 3, bg: 4, angle: 85 }],
+    ["conic-2", { kind: "conic", geometry: { cx: 7, cy: 9, start: -173 }, stroke: 3, fill: 4 }],
+  ]) {
+    const vector = vectors.swatches_16x16_rgba8.find(v => v.name === name);
+    const doc = JSON.parse(api.decode_json(Buffer.from(vector.card_hex, "hex")));
+    assert.deepEqual(texturePlan(doc, spec), { slot: 16, ops: [], pfx: null });
+  }
+});

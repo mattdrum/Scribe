@@ -1,0 +1,95 @@
+#[path = "support/lstyle_vectors.rs"]
+mod vectors;
+use scribe_core::lstyle::{
+    geom::{add, dot, length, mul, sub, tolerance, PictureBudget, Pt, Spine},
+    kinds_a::Options,
+    kinds_b::geometry,
+};
+use serde_json::Value;
+
+#[test]
+fn roads_wires_and_torn_edge_match_python() {
+    let v: Value =
+        serde_json::from_str(include_str!("../../../spec/vectors/lstyle_kinds_b.json")).unwrap();
+    let cases = v["groups"]
+        .as_object()
+        .unwrap()
+        .values()
+        .chain([&v["cases"]])
+        .flat_map(|group| group.as_array().unwrap())
+        .filter(|c| matches!(c["kind"].as_u64(), Some(113..=125 | 159..=167)))
+        .collect::<Vec<_>>();
+    assert_eq!(cases.len(), 70);
+    for case in &cases {
+        if case["invariant"] == "width_independent" {
+            let default = v["groups"]
+                .as_object()
+                .unwrap()
+                .values()
+                .flat_map(|g| g.as_array().unwrap())
+                .find(|c| c["kind"] == case["kind"])
+                .unwrap();
+            assert_ne!(
+                case["width"].as_u64().unwrap(),
+                default["width"].as_u64().unwrap_or(3)
+            );
+            for hash in ["points_sha256", "rgba_sha256"] {
+                assert_eq!(case[hash], default[hash]);
+            }
+        }
+    }
+    vectors::check(&cases);
+}
+
+#[test]
+fn torn_backing_follows_the_curve_normal() {
+    let v: Value =
+        serde_json::from_str(include_str!("../../../spec/vectors/lstyle_kinds_b.json")).unwrap();
+    let case = v["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c.get("inner_depth").is_some())
+        .unwrap();
+    let ops = &v["shapes"][case["shape"].as_str().unwrap()];
+    let pt = |v: &Value| Pt(v[0].as_f64().unwrap(), v[1].as_f64().unwrap());
+    let start = pt(&ops[0][1]);
+    let controls = &ops[1][1];
+    let sp = Spine::new(
+        vec![[start, pt(&controls[0]), pt(&controls[1]), pt(&controls[2])]],
+        false,
+        start,
+    );
+    let pieces = geometry(
+        113,
+        sp.clone(),
+        &case["fields"],
+        Options {
+            width: 1.5,
+            ..Options::default()
+        },
+        &mut PictureBudget::default(),
+    )
+    .unwrap();
+    let [band, edge, _fibres] = pieces.as_slice() else {
+        panic!("expected band, edge and fibres")
+    };
+    assert!(band.filled && band.closed && band.points.starts_with(&edge.points));
+    let backing = &band.points[edge.points.len()..];
+    let depth = case["inner_depth"].as_f64().unwrap();
+    for i in 0..=512 {
+        let p = sp.point(sp.length() * f64::from(i) / 512., -depth);
+        let distance = backing
+            .array_windows()
+            .map(|&[a, b]| {
+                let d = sub(b, a);
+                let t = (dot(sub(p, a), d) / dot(d, d).max(1e-24)).clamp(0., 1.);
+                length(sub(p, add(a, mul(d, t))))
+            })
+            .fold(f64::INFINITY, f64::min);
+        assert!(
+            distance <= tolerance(1.),
+            "backing deviates by {distance} at sample {i}"
+        );
+    }
+}

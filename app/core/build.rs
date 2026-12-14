@@ -1,4 +1,4 @@
-// Compile only the receiver's parameter defaults from the shared catalogue.
+// End markers also use catalogue sizes on recipe carriers that fall back to plain strokes.
 use serde_json::Value;
 use std::{env, fs, path::PathBuf};
 
@@ -9,15 +9,6 @@ fn main() {
     let mut cases = String::from("match kind {\n");
     for row in rows {
         let id = row.get("id").unwrap().as_u64().unwrap();
-        if row.get("tier").and_then(Value::as_str) != Some("builtin")
-            || id >= 160
-            || !matches!(
-                row.get("group").unwrap().as_str(),
-                Some("General" | "Drafting and engineering" | "Electrical and RF" | "Waveforms")
-            )
-        {
-            continue;
-        }
         let mut params = Vec::new();
         for p in row.get("params").unwrap().as_array().unwrap() {
             if let Some(v) = p["default"].as_f64() {

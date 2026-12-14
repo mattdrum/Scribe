@@ -13,6 +13,7 @@ pub(super) struct LineState {
     moving: Rc<Vec<Selected>>,
 }
 
+#[derive(Clone, Copy)]
 pub(super) enum Outline {
     Path,
     Rect(Pt, f64, f64, f64),
@@ -26,9 +27,9 @@ pub(super) enum Outline {
     },
 }
 impl Outline {
-    fn spines(self, segs: &[Seg], zoom: f64) -> StyleResult<Vec<Spine>> {
+    fn spines(self, segs: &[Seg], zoom: f64, normalize: bool) -> StyleResult<Vec<Spine>> {
         let spine = match self {
-            Self::Path => return Ok(linegeom::path_spines(segs)),
+            Self::Path => return Ok(linegeom::path_spines_with_direction(segs, normalize)),
             Self::Rect(Pt(x, y), w, h, r) => linegeom::rect(x, y, w, h, r, zoom)?,
             Self::Ellipse(Pt(x, y), rx, ry) => linegeom::ellipse(x, y, rx, ry, zoom)?,
             Self::Arc {
@@ -57,22 +58,46 @@ fn solid([r, g, b, a]: [u8; 4]) -> Paint {
     Paint::Solid(r, g, b, a)
 }
 
+fn shade_paint(paint: &mut Paint, colour: &impl Fn([u8; 4]) -> [u8; 4]) {
+    match paint {
+        Paint::Solid(r, g, b, a) => *paint = solid(colour([*r, *g, *b, *a])),
+        Paint::Lin { stops, .. } | Paint::Rad { stops, .. } => {
+            for (_, c) in stops {
+                *c = colour((*c).into()).into();
+            }
+        }
+        Paint::Affine(inner, _) => shade_paint(inner, colour),
+        Paint::Hatch { fg, bg, .. } => {
+            *fg = colour((*fg).into()).into();
+            *bg = bg.map(|c| colour(c.into()).into());
+        }
+        _ => {}
+    }
+}
+
 impl Interp {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn styled_shape(
         &mut self,
-        selection: &Selected,
+        selection: Option<&Selected>,
         outline: Outline,
         segs: &[Seg],
         dsegs: &[Seg],
         fill: &Option<Paint>,
         stroke: &Paint,
         evenodd: bool,
+        ends: markers::Ends,
     ) -> StyleResult<()> {
-        let fields = selection.fields.as_ref();
+        let (kind, fields) =
+            selection.map_or((0, &Value::Null), |sel| (sel.kind, sel.fields.as_ref()));
+        let toggle = fields["params"]
+            .get("CM")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
         let m = self.st.m;
         let [a, b, c, d, _, _] = m;
         let zoom = ((a + d).hypot(b - c) + (a - d).hypot(b + c)) / 2.;
+        let plain = selection.is_none();
         let opts = Options {
             width: self.st.width / 2.,
             zoom: zoom.max(1.),
@@ -119,24 +144,27 @@ impl Interp {
         let mut layers: Vec<Vec<Cmd>> = glow.iter().map(|_| Vec::new()).collect();
         let mut main = Vec::new();
         let mut state = self.line_state.clone();
-        if opts.seconds != 0.
-            && (opts.track.is_some() || fields["motion"].as_i64().unwrap_or(0) != 0)
-            && !state.moving.iter().any(|s| {
-                s.kind == selection.kind
-                    && (Arc::ptr_eq(&s.fields, &selection.fields)
-                        || s.fields.is_null() && fields.is_null())
-            })
-        {
+        if let Some(selection) = selection.filter(|selection| {
+            opts.seconds != 0.
+                && (opts.track.is_some() || fields["motion"].as_i64().unwrap_or(0) != 0)
+                && !state.moving.iter().any(|s| {
+                    s.kind == selection.kind
+                        && (Arc::ptr_eq(&s.fields, &selection.fields)
+                            || s.fields.is_null() && fields.is_null())
+                })
+        }) {
             state.budget.add_animation(1, 0)?;
             Rc::make_mut(&mut state.moving).push(selection.clone());
         }
         let group = Rc::new(());
-        let cmd = |segs, fill, stroke, width, evenodd| Cmd {
+        let minimum_width = if kinds_b::size_width(kind) { 0. } else { 0.5 };
+        let cmd = |segs, fill, stroke, width: f64, evenodd| Cmd {
             styled: Some(Rc::clone(&group)),
+            miter_limit: Some(3),
             segs,
             fill,
             stroke,
-            width,
+            width: width.max(minimum_width),
             evenodd,
             capjoin: packed,
             dash: Arc::default(),
@@ -146,13 +174,60 @@ impl Interp {
             form_title: None,
         };
         let path = |points: &[Pt], closed| tf_segs(m, &self.poly(points, closed));
-        for spine in outline.spines(segs, opts.zoom)? {
+        let mut glyphs = Vec::new();
+        let mut plain_segs = Vec::new();
+        for mut spine in outline.spines(segs, opts.zoom, !plain)? {
+            if spine.length() == 0. {
+                continue;
+            }
+            let marked = ends.iter().any(Option::is_some) && !spine.closed();
+            let wave = kinds_a::is_wave(kind);
+            let drafting = matches!(kind, 61 | 62 | 64);
+            if marked && !wave {
+                glyphs.extend(markers::paths(&spine, &[], ends, opts.width, opts.zoom)?);
+                if !drafting {
+                    let Some(trimmed) = markers::trim(spine, ends) else {
+                        continue;
+                    };
+                    spine = trimmed;
+                }
+            }
+            if plain {
+                if let Some(first) = spine.cubics().first() {
+                    plain_segs.push(Seg::M(first[0]));
+                    plain_segs.extend(spine.cubics().iter().map(|&[_, b, c, d]| Seg::C(b, c, d)));
+                    if spine.closed() {
+                        plain_segs.push(Seg::Z);
+                    }
+                }
+                continue;
+            }
             let len = spine.length();
-            let pieces = kinds_a::geometry(selection.kind, spine, fields, opts, &mut state.budget)?;
+            let pieces = if marked && (wave || drafting) {
+                let mut pieces =
+                    kinds_a::geometry(kind, spine.clone(), fields, opts, &mut state.budget)?;
+                if wave {
+                    glyphs.extend(markers::paths(
+                        &spine, &pieces, ends, opts.width, opts.zoom,
+                    )?);
+                    markers::trim_waves(&mut pieces, ends);
+                    pieces
+                } else {
+                    markers::trim_drafting(&spine, pieces, ends, opts.zoom)?
+                }
+            } else {
+                kinds_a::geometry(kind, spine, fields, opts, &mut state.budget)?
+            };
             let piece_paint = |p: &Piece| -> StyleResult<Option<Paint>> {
+                let colour = |rgba: [u8; 4]| {
+                    let mut col = p.material.map_or(rgba, |mat| mat.paint(kind, toggle, rgba));
+                    col[3] = f64_u8((f64::from(col[3]) * p.opacity).round_ties_even());
+                    col
+                };
                 let mut paint =
                     linegeom::tone(&tones, p.index, Some(stroke.clone()), p.gap)?.flatten();
                 if paint.is_some() && !stops.is_empty() {
+                    let stops: Vec<_> = stops.iter().map(|&(s, c)| (s, colour(c))).collect();
                     let first = linegeom::pathgrad(&stops, p.start, len, [0; 4])?;
                     let last = linegeom::pathgrad(&stops, p.end, len, [0; 4])?;
                     let a = *p.points.first().expect("drawable piece");
@@ -164,10 +239,12 @@ impl Interp {
                             stops: vec![(0., first.into()), (1., last.into())],
                         }));
                     }
-                    paint = Some(solid(first));
+                    return Ok(Some(solid(first)));
                 }
-                if let Some(Paint::Solid(_, _, _, alpha)) = &mut paint {
-                    *alpha = f64_u8((f64::from(*alpha) * p.opacity).round_ties_even());
+                if let Some(paint) = &mut paint {
+                    if p.material.is_some() || p.opacity != 1. {
+                        shade_paint(paint, &colour);
+                    }
                 }
                 Ok(paint)
             };
@@ -182,7 +259,7 @@ impl Interp {
                 let widths = chain
                     .iter()
                     .map(|p| {
-                        if profile.is_empty() {
+                        if profile.is_empty() || kinds_b::size_width(kind) {
                             return Ok((p.width, p.width));
                         }
                         let w = |s| {
@@ -251,6 +328,31 @@ impl Interp {
         }
         staged.extend(layers.into_iter().flatten());
         staged.extend(main);
+        if !plain_segs.is_empty() {
+            let mut body = cmd(
+                tf_segs(m, &plain_segs),
+                None,
+                Some(stroke.clone()),
+                opts.width * sc,
+                false,
+            );
+            body.miter_limit = Some(10);
+            body.dash = self.st.dash.clone();
+            body.dashoff = self.st.dashoff;
+            body.capjoin = self.st.capjoin;
+            staged.push(body);
+        }
+        for p in glyphs {
+            let mut glyph = cmd(
+                path(&p.points, p.closed),
+                p.filled.then(|| stroke.clone()),
+                Some(stroke.clone()),
+                (p.width * sc).max(0.5),
+                false,
+            );
+            glyph.capjoin = 5;
+            staged.push(glyph);
+        }
         if self
             .cmds
             .len()

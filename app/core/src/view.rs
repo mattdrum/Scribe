@@ -9,7 +9,7 @@ mod texture_paint;
 mod paintfx;
 mod line_style;
 use line_style::{LineState, Outline, Selected};
-use crate::lstyle::{geom as linegeom, kinds_a};
+use crate::lstyle::{geom as linegeom, kinds_a, kinds_b, markers};
 use paintfx::Pfx;
 use texture_paint::{Bounds, TextureBudget};
 use crate::hershey;
@@ -225,6 +225,7 @@ pub(crate) struct St {
     pub capjoin: u8,
     pub dash: Arc<[f64]>,
     selected: Option<Selected>,
+    marker_row: Option<Selected>,
     line_track: Option<f64>,
     dash_before_style: Option<Arc<[f64]>>,
     pub alpha: f64, // effective paint opacity
@@ -248,7 +249,7 @@ impl St {
         Self {
             pfx: Arc::default(), paint_matrix: None,
             fill: 0, stroke: 1, width: 2.0, font: 0, tsize: 20.0, talign: 0, tcolor: 1,
-            capjoin: 0, dash: Arc::from([]), dash_before_style: None, selected: None, line_track: None, alpha: 255.0, local_alpha: 255.0, object_opacity: 1.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
+            capjoin: 0, dash: Arc::from([]), dash_before_style: None, selected: None, marker_row: None, line_track: None, alpha: 255.0, local_alpha: 255.0, object_opacity: 1.0, m: IDENT, dashoff: 0.0, markers: (0, 0, 0.0),
             clips: None, map: None, map_outer: None, hidden: false, rot3: (0.0, 0.0, 0.0), dim_view: None,
             mapopt: MapOpt::default(),
             lbox: None,
@@ -258,6 +259,7 @@ impl St {
 
 struct Cmd {
     styled: Option<Rc<()>>,
+    miter_limit: Option<u8>,
     form_title: Option<String>,
     segs: Vec<Seg>,
     fill: Option<Paint>,
@@ -768,21 +770,36 @@ impl Interp {
             self.fail_object(BAD_GEOMETRY);
             return;
         }
-        if let (Some(selection), Some(stroke)) = (self.st.selected.clone(), sp.as_ref()) {
-            match self.styled_shape(&selection, outline, &segs, &dsegs, &fp, stroke, evenodd) {
-                Ok(()) => {
-                    if open && (self.st.markers.0 != 0 || self.st.markers.1 != 0) { self.markers(&segs); }
-                    return;
+        let ends = self.st.marker_row.as_ref().filter(|_| open)
+            .map_or([None; 2], |row| markers::ends(row.kind, &row.fields, self.st.width / 2.));
+        let marked = ends.iter().any(Option::is_some);
+        if let Some(stroke) = sp.as_ref() {
+            if let Some(selection) = self.st.selected.clone() {
+                match self.styled_shape(Some(&selection), outline, &segs, &dsegs, &fp, stroke, evenodd, ends) {
+                    Ok(()) => {
+                        if open && self.st.marker_row.is_none() && (self.st.markers.0 != 0 || self.st.markers.1 != 0) { self.markers(&segs); }
+                        return;
+                    }
+                    Err(limit) => {
+                        self.note_once(&limit.0);
+                        if fuel::denied() { return; }
+                    }
                 }
-                Err(limit) => {
-                    self.note_once(&limit.0);
-                    if fuel::denied() { return; }
+            }
+            if marked {
+                match self.styled_shape(None, outline, &segs, &dsegs, &fp, stroke, evenodd, ends) {
+                    Ok(()) => return,
+                    Err(limit) => {
+                        self.note_once(&limit.0);
+                        if fuel::denied() { return; }
+                    }
                 }
             }
         }
         let has_stroke = sp.is_some();
         self.cmds.push(Cmd {
             styled: None,
+            miter_limit: None,
             form_title: None,
             segs: dsegs,
             fill: fp,
@@ -795,7 +812,7 @@ impl Interp {
             clips: self.st.clips.clone(),
             cls: self.mark.clone(),
         });
-        if has_stroke && open && (self.st.markers.0 != 0 || self.st.markers.1 != 0) {
+        if has_stroke && open && self.st.marker_row.is_none() && (self.st.markers.0 != 0 || self.st.markers.1 != 0) {
             self.markers(&segs);
         }
     }
@@ -898,8 +915,10 @@ impl Interp {
 
     pub(crate) fn text_at(&mut self, x: f64, y: f64, s: &str, talign: Option<u8>, width_mul: f64) {
         let style = self.st.selected.take();
+        let marker_row = self.st.marker_row.take();
         self.text_at_inner(x, y, s, talign, width_mul);
         self.st.selected = style;
+        self.st.marker_row = marker_row;
     }
 
     fn text_at_inner(&mut self, x: f64, y: f64, s: &str, talign: Option<u8>, width_mul: f64) {
@@ -1205,6 +1224,7 @@ impl Interp {
     fn select_style(&mut self, kind: u64) {
         if let Some(dash) = self.st.dash_before_style.take() { self.st.dash = dash; }
         self.st.selected = None;
+        self.st.marker_row = None;
         if kind == 0 { return; }
         let row = crate::lstyle::row_number(kind);
         let fields = row.and_then(|r| self.style_rows.get(&r)).cloned();
@@ -1212,9 +1232,11 @@ impl Interp {
         let dash = fields.as_deref().and_then(|f| f["dash"].as_array())
             .map_or_else(|| Self::base_dash(selected), |d| d.iter().map(nf).collect());
         self.st.dash_before_style = Some(std::mem::replace(&mut self.st.dash, dash));
-        if kinds_a::supported(selected) && (row.is_none() || fields.is_some())
+        if (row.is_none() || fields.is_some())
             && fields.as_ref().is_none_or(|f| f.get("unknown_mask").is_none() && f.get("unknown_pmask").is_none()) {
-            self.st.selected = Some(Selected { kind: selected, fields: fields.unwrap_or_else(|| Arc::new(Value::Null)) });
+            let selection = Selected { kind: selected, fields: fields.unwrap_or_else(|| Arc::new(Value::Null)) };
+            if selection.fields.get("markers").is_some() { self.st.marker_row = Some(selection.clone()); }
+            if kinds_a::supported(selected) || kinds_b::supported(selected) { self.st.selected = Some(selection); }
         }
     }
 
@@ -1388,7 +1410,7 @@ impl Interp {
                     self.st.alpha = (self.st.local_alpha * self.st.object_opacity).floor();
                 }
                 "DASHOFF" => self.st.dashoff = nf(a.get(1).unwrap_or(&Value::Null)),
-                "MARKERS" => self.st.markers = (nbyte(a.get(1).unwrap_or(&Value::Null)), nbyte(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null))),
+                "MARKERS" => { self.st.marker_row = None; self.st.markers = (nbyte(a.get(1).unwrap_or(&Value::Null)), nbyte(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null))); }
                 "SSTYLE" | "COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "CONIC" | "PFX" | "HATCH" | "PATTERN" | "TEXTURE" => self.palette(op),
                 "MOVE" => cp = npt(a.get(1).unwrap_or(&Value::Null)),
                 "LINE" => {
@@ -1451,7 +1473,12 @@ impl Interp {
                     if n == "P_END" {
                         if let Some(path) = path.take() {
                             let fl = nu(a.get(1).unwrap_or(&Value::Null));
-                            let open = !path.segs.iter().any(|s| matches!(s, Seg::Z));
+                            let open = if self.st.marker_row.is_some() {
+                                path.segs.split(|s| matches!(s, Seg::M(_)))
+                                    .any(|sub| !sub.is_empty() && !matches!(sub.last(), Some(Seg::Z)))
+                            } else {
+                                !path.segs.iter().any(|s| matches!(s, Seg::Z))
+                            };
                             self.shape(path.segs, fl & 1 != 0, fl & 2 != 0, fl & 4 != 0, open);
                             cp = path.cp;
                         }
@@ -2252,6 +2279,7 @@ impl Interp {
                     Seg::M(Pt(p.0 + w, p.1)), Seg::L(Pt(p.0, p.1 + h))]);
                 self.cmds.push(Cmd {
                     styled: None,
+                    miter_limit: None,
                     form_title: None,
                     segs: tf_segs(self.st.m, &segs),
                     fill: None,
@@ -2918,11 +2946,7 @@ fn svg_cmd(c: &Cmd, defs: &mut String, gid: &mut u32, clip_attr: &str) -> String
     } else {
         fmt
     };
-    let miter = if c.styled.is_some() {
-        " stroke-miterlimit=\"3\""
-    } else {
-        ""
-    };
+    let miter = c.miter_limit.map_or_else(String::new, |limit| format!(" stroke-miterlimit=\"{limit}\""));
     if let Some(Paint::Sections(bands)) = &c.fill {
         let id = *gid;
         *gid = gid.saturating_add(1);
@@ -2959,7 +2983,7 @@ fn svg_cmd(c: &Cmd, defs: &mut String, gid: &mut u32, clip_attr: &str) -> String
         ""
     };
     let sw = if c.stroke.is_some() {
-        format!(" stroke-width=\"{}\"", number(c.width.max(0.5)))
+        format!(" stroke-width=\"{}\"", number(if c.styled.is_some() { c.width } else { c.width.max(0.5) }))
     } else {
         String::new()
     };
@@ -3931,6 +3955,7 @@ impl Interp {
         if !self.spend(8) { return; }
         self.cmds.push(Cmd {
             styled: None,
+            miter_limit: None,
             form_title: None,
             segs: rrect_segs(x, y, w, h, 0.0),
             fill: background.map(|(r, g, b)| Paint::Solid(r, g, b, 255)),
@@ -3987,6 +4012,7 @@ impl Interp {
         let (r, g, b) = color;
         self.cmds.push(Cmd {
             styled: None,
+            miter_limit: None,
             form_title, segs, fill: None, stroke: Some(Paint::Solid(r, g, b, 255)),
             width: 0.5, capjoin: 5, dash: Arc::from([]), dashoff: 0.0,
             evenodd: false, clips: None, cls: Some("scribe-form-strokes".into()),

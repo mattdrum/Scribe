@@ -27,6 +27,14 @@ fn glyphs(kind: u64) -> Glyph {
 
 impl Drawing<'_> {
     fn dash(&mut self, lengths: &[f64], distance: f64, weight: f64) -> StyleResult<()> {
+        self.dash_ink(lengths, distance, Ink { weight, ..INK })
+    }
+    pub(in crate::lstyle) fn dash_ink(
+        &mut self,
+        lengths: &[f64],
+        distance: f64,
+        ink: Ink,
+    ) -> StyleResult<()> {
         let mut lengths: Vec<_> = self.fields["dash"].as_array().map_or_else(
             || lengths.to_vec(),
             |a| a.iter().filter_map(Value::as_f64).collect(),
@@ -37,7 +45,7 @@ impl Drawing<'_> {
         let total: f64 = lengths.iter().sum();
         let len = self.sp.length();
         if total == 0. {
-            self.rail(distance, 0., len, Ink { weight, ..INK })?;
+            self.rail(distance, 0., len, ink)?;
             return Ok(());
         }
         let pp = fitted_period(len, total, self.sp.closed(), self.nofit);
@@ -70,17 +78,7 @@ impl Drawing<'_> {
                         .ok_or_else(|| {
                             StyleLimit("Line style index exceeds integer range.".into())
                         })?;
-                    self.rail(
-                        distance,
-                        a.max(lo),
-                        b.min(hi),
-                        Ink {
-                            weight,
-                            index,
-                            gap,
-                            ..INK
-                        },
-                    )?;
+                    self.rail(distance, a.max(lo), b.min(hi), Ink { index, gap, ..ink })?;
                 }
                 let mid = (a + b) / 2.;
                 if gap && lo <= mid && mid < hi {

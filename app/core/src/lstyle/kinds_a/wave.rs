@@ -229,6 +229,7 @@ impl Drawing<'_> {
             })
             .collect::<Vec<_>>();
         for index in 0..if self.kind == 40 { 2 } else { 1 } {
+            let first_piece = self.pieces.len();
             let mut w = Wave {
                 pp,
                 amp,
@@ -236,6 +237,8 @@ impl Drawing<'_> {
                 index,
                 start: 0.,
                 points: vec![],
+                first_tangent: None,
+                last_tangent: None,
             };
             for (k, origin, lo, hi) in
                 cycle_spans(len, pp, self.phase + index as f64 * 0.5, self.mv)?
@@ -291,6 +294,14 @@ impl Drawing<'_> {
                     ..INK
                 },
             )?;
+            if let Some(chain) = self.pieces.get_mut(first_piece..) {
+                if let Some(p) = chain.first_mut() {
+                    p.start_tangent = w.first_tangent;
+                }
+                if let Some(p) = chain.last_mut() {
+                    p.end_tangent = w.last_tangent;
+                }
+            }
         }
         Ok(())
     }
@@ -303,6 +314,8 @@ struct Wave<'a> {
     index: i64,
     start: f64,
     points: Vec<Pt>,
+    first_tangent: Option<Pt>,
+    last_tangent: Option<Pt>,
 }
 impl Wave<'_> {
     fn interval(
@@ -421,6 +434,10 @@ impl Wave<'_> {
                 (point, deriv)
             };
             let curves = fit_curve(|t| sample(t).0, |t| sample(t).1, &[0., 1.], d.opts.zoom)?;
+            if self.first_tangent.is_none() {
+                self.first_tangent = curves.first().map(|&c| tangent(c, 0.));
+            }
+            self.last_tangent = curves.last().map(|&c| tangent(c, 1.));
             let pts = flatten(&curves, d.opts.zoom, MAX_SAMPLES)?;
             let skip = self
                 .points

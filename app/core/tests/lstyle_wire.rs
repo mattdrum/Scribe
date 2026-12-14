@@ -127,7 +127,7 @@ fn fallback_uses_only_stroke_width_and_base_dash() {
         (json!([]), 12, json!([6, 6])),
         (
             json!([["SSTYLE",1,{"kind":200,"dash":[3,2],"tones":[11,5],
-            "markers":{"start_type":1,"end_type":33,"mflags":0},"valmap":[3,[[0,5]]]}]]),
+            "markers":{"start_type":200,"end_type":201,"mflags":0},"valmap":[3,[[0,5]]]}]]),
             16320,
             json!([3, 2]),
         ),

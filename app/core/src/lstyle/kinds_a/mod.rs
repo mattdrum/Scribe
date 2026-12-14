@@ -8,13 +8,13 @@ mod sections;
 mod wave;
 pub use sections::stroke_sections;
 
-fn defaults(kind: u64) -> Option<&'static [(&'static str, f64)]> {
+pub(super) fn defaults(kind: u64) -> Option<&'static [(&'static str, f64)]> {
     include!(concat!(env!("OUT_DIR"), "/kind_defaults.rs"))
 }
 pub fn supported(kind: u64) -> bool {
-    defaults(kind).is_some()
+    matches!(kind, 0..=11 | 17..=19 | 39..=89)
 }
-fn is_wave(kind: u64) -> bool {
+pub(crate) fn is_wave(kind: u64) -> bool {
     matches!(kind,7..=9|40|46..=48|50..=58|79..=89)
 }
 
@@ -31,20 +31,27 @@ pub struct Piece {
     pub continues: bool,
     pub ring: bool,
     pub opacity: f64,
+    pub material: Option<super::kinds_b::Material>,
+    pub start_tangent: Option<Pt>,
+    pub end_tangent: Option<Pt>,
 }
 
 #[derive(Clone, Copy)]
-struct Ink {
-    weight: f64,
-    index: i64,
-    gap: bool,
-    filled: bool,
-    closed: bool,
-    continues: bool,
-    ring: bool,
-    opacity: f64,
+pub(super) struct Ink {
+    pub(super) width: Option<f64>,
+    pub(super) material: Option<super::kinds_b::Material>,
+    pub(super) weight: f64,
+    pub(super) index: i64,
+    pub(super) gap: bool,
+    pub(super) filled: bool,
+    pub(super) closed: bool,
+    pub(super) continues: bool,
+    pub(super) ring: bool,
+    pub(super) opacity: f64,
 }
-const INK: Ink = Ink {
+pub(super) const INK: Ink = Ink {
+    width: None,
+    material: None,
     weight: 1.,
     index: 0,
     gap: false,
@@ -82,7 +89,7 @@ pub(crate) fn pairs(fields: &Value, key: &str) -> Vec<(u8, f64)> {
         .filter_map(|p| Some((u8::try_from(p[0].as_u64()?).ok()?, p[1].as_f64()?)))
         .collect()
 }
-fn section(sp: &Spine, a: f64, b: f64) -> Cow<'_, Spine> {
+pub(crate) fn section(sp: &Spine, a: f64, b: f64) -> Cow<'_, Spine> {
     if a <= 0. && b >= sp.length() {
         return Cow::Borrowed(sp);
     }
@@ -105,32 +112,32 @@ fn section(sp: &Spine, a: f64, b: f64) -> Cow<'_, Spine> {
     }
     Cow::Owned(Spine::new(cs, false, sp.at(a).0))
 }
-struct Drawing<'a> {
-    kind: u64,
-    sp: Spine,
-    fields: &'a Value,
-    opts: Options,
+pub(super) struct Drawing<'a> {
+    pub(super) kind: u64,
+    pub(super) sp: Spine,
+    pub(super) fields: &'a Value,
+    pub(super) opts: Options,
     params: Vec<(&'static str, f64)>,
-    ps: f64,
-    pp: f64,
-    gap: f64,
-    phase: f64,
-    nofit: bool,
-    mv: f64,
+    pub(super) ps: f64,
+    pub(super) pp: f64,
+    pub(super) gap: f64,
+    pub(super) phase: f64,
+    pub(super) nofit: bool,
+    pub(super) mv: f64,
     breaks: Vec<f64>,
     profile: Vec<(u8, f64)>,
     pieces: Vec<Piece>,
     count: usize,
-    budget: &'a mut PictureBudget,
+    pub(super) budget: &'a mut PictureBudget,
 }
 impl Drawing<'_> {
-    fn param(&self, key: &str) -> f64 {
+    pub(super) fn param(&self, key: &str) -> f64 {
         self.params
             .iter()
             .find(|(k, _)| *k == key)
             .map_or(0., |p| p.1)
     }
-    fn emit(&mut self, points: Vec<Pt>, a: f64, b: f64, ink: Ink) -> StyleResult<()> {
+    pub(super) fn emit(&mut self, points: Vec<Pt>, a: f64, b: f64, ink: Ink) -> StyleResult<()> {
         if points.len() < 2 {
             return Ok(());
         }
@@ -142,7 +149,12 @@ impl Drawing<'_> {
             points,
             start: a,
             end: b,
-            width: self.opts.width * ink.weight,
+            width: ink.width.unwrap_or(self.opts.width * ink.weight),
+            material: ink
+                .material
+                .or_else(|| super::kinds_b::legacy_material(self.kind)),
+            start_tangent: None,
+            end_tangent: None,
             index: ink.index,
             closed: ink.closed,
             filled: ink.filled,
@@ -158,7 +170,7 @@ impl Drawing<'_> {
             .get(self.breaks.partition_point(|&s| s <= a)..self.breaks.partition_point(|&s| s < b))
             .unwrap_or_default()
     }
-    fn rail(&mut self, d: f64, a: f64, b: f64, ink: Ink) -> StyleResult<Option<Rail>> {
+    pub(super) fn rail(&mut self, d: f64, a: f64, b: f64, ink: Ink) -> StyleResult<Option<Rail>> {
         if a >= b {
             return Ok(None);
         }
@@ -210,7 +222,7 @@ impl Drawing<'_> {
         }
         Ok(rail)
     }
-    fn units(&mut self, size: f64) -> StyleResult<Vec<(i64, f64)>> {
+    pub(super) fn units(&mut self, size: f64) -> StyleResult<Vec<(i64, f64)>> {
         placements(
             &self.sp,
             self.pp,
@@ -225,7 +237,13 @@ impl Drawing<'_> {
             Some(self.budget),
         )
     }
-    fn glyph(&mut self, s: f64, shape: &[(f64, f64)], size: f64, ink: Ink) -> StyleResult<()> {
+    pub(super) fn glyph(
+        &mut self,
+        s: f64,
+        shape: &[(f64, f64)],
+        size: f64,
+        ink: Ink,
+    ) -> StyleResult<()> {
         let (Pt(x, y), Pt(tx, ty)) = self.sp.at(s);
         self.emit(
             shape
@@ -271,6 +289,9 @@ pub fn geometry(
     if len == 0. {
         return Ok(vec![]);
     }
+    if !supported(kind) && !super::kinds_b::supported(kind) {
+        return Err(StyleLimit("Unsupported line style.".into()));
+    }
     let closed = &fields["closed"];
     let wire = &fields["params"];
     let legacy_geometry = &fields["geometry"];
@@ -298,7 +319,7 @@ pub fn geometry(
     let phase = wire["PH"].as_f64().unwrap_or(0.) / 256.;
     let cycles = wire["CY"].as_f64().unwrap_or(0.);
     let mut nofit = flags & 2 != 0;
-    if is_wave(kind) && cycles != 0. {
+    if (is_wave(kind) || kind == 113) && cycles != 0. {
         pp = len / cycles;
     }
     if kind == 57 && pp != 0. && (cycles != 0. || sp.closed() && !nofit) {
@@ -321,7 +342,7 @@ pub fn geometry(
         frame_time(opts.seconds),
         opts.seconds != 0.,
         fitted_period(len, pp, sp.closed(), nofit),
-        is_wave(kind),
+        is_wave(kind) || kind == 113,
         u32::try_from(fields["ac"].as_u64().unwrap_or(0)).unwrap_or_default(),
         opts.track,
     )?
@@ -376,7 +397,11 @@ pub fn geometry(
         count: 0,
         budget: &mut staged,
     };
-    d.build()?;
+    if super::kinds_b::supported(kind) {
+        d.build_b()?;
+    } else {
+        d.build()?;
+    }
     let extra = d
         .pieces
         .len()

@@ -14,7 +14,7 @@ pub mod geom;
 mod fuel;
 mod forms;
 mod hdr02;
-mod lstyle;
+pub mod lstyle;
 mod v02_tables;
 mod v02_tables_ext;
 pub use hdr02::skip_stream_header;

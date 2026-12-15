@@ -186,3 +186,4 @@ Still deferred:
 - Full tune editor: not built; audio and tune commands are only addable through "Any command…".
 - Pattern along a path (ADR 0016 section 5): not built as an editor tool.
 - Map pin size: the editor's pin size controls were disabled placeholders and have been removed. The planned PINSIZE drawing state (0x1D) is not decoded or drawn by the core yet, so pin size needs that first.
+- SHIFT auto-pick: skipped in #269 because it made 4 cards larger after zstd (the guard compares only against the untrimmed document); revisit by comparing against the previous trim.

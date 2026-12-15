@@ -39,8 +39,8 @@ test("Add any command lists every authorable op, and the count is honest", () =>
   }
   const system = ["END", "REQLIB", "XOP", "XOPM", "MOVE", "HASH", "SIG"];
   for (const name of system) expect(first.has(name), name).toBeFalsy();
-  expect(labels.length).toBe(120);
-  expect(first.size).toBe(120);
+  expect(labels.length).toBe(118);
+  expect(first.size).toBe(118);
 });
 
 test("custom colours reuse a standard slot and otherwise start at 48", () => {

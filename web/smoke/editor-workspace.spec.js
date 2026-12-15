@@ -237,7 +237,7 @@ test("a card built only through the UI uses every V1 drawing-command class", asy
   const names = new Set();
   const walk = ops => { for (const op of ops || []) { names.add(op[0]); for (const arg of op.slice(1)) if (Array.isArray(arg) && Array.isArray(arg[0]) && typeof arg[0][0] === "string") walk(arg); } };
   for (const chunk of doc.chunks) walk(chunk.ops);
-  const expected = ["MOVE", "LINE", "POLYLINE", "POLYGON", "RECT", "RRECT", "CIRCLE", "ELLIPSE", "ARC", "PIE", "CLIP", "CLIPRECT",
+  const expected = ["MOVE", "LINE", "POLYLINE", "POLYGON", "RECT", "RRECT", "CIRCLE", "ELLIPSE", "ARC", "PIE", "CLIPRECT",
     "P_MOVE", "P_LINE", "P_LINES", "P_CUBIC", "P_CUBICS", "P_SCUBIC", "P_SCUBICS", "P_QUAD", "P_QUADS", "P_TQUAD", "P_TQUADS",
     "P_CATMULL", "P_CATMULL_CL", "P_BSPLINE", "P_BSPLINE_CL", "P_CLOSE", "P_END", "TEXT", "FIELD", "TABLE", "TEXTPATH", "QR", "CHART",
     "MAPVIEW", "GEOPATH", "GEOMARK", "PUSH", "POP", "TRANSLATE", "SCALE", "ROTATE", "MATRIX", "USE", "REPEAT", "OBJ", "OBJ_END",

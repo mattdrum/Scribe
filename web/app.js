@@ -1,5 +1,6 @@
 import {animationPane, hiddenObject, highlightObject} from "./animation-pane.mjs";
 import {arrowPath, circlePath} from "./shape-tools.mjs";
+import * as DT from "./drawing-tools.mjs";
 import { lineStylePlan, lineStyleRow, lineStyleStart, keepRowsUsedElsewhere, specFromOps, writeObjectLineStyle } from "./line-styles.mjs";
 import { texturePlan, pfxFor, transformFromPfx, pickerSpec, pickerColour, writeGroupFill, editedTransformPfx } from "./texture-fills.mjs";
 import { mountGradientPicker, mountLinePicker, mountTexturePicker, textureImage } from "./style-pickers.mjs";
@@ -1891,8 +1892,82 @@ function renderLayers() {
     rows.push(row);
     if (container && state.layerOpen.has(node.id)) for (const kid of [...kids].reverse()) add(kid, depth + 1);
   };
-  for (const node of layerNodes()) add(node, 0);
+  const layers = currentLayers();
+  if (layers.length < 2) {
+    for (const node of layerNodes()) add(node, 0);
+  } else {
+    // Real layers: one header per drawing pass, front layer at the top.
+    const nodes = layerNodes();
+    [...layers].reverse().forEach(layer => {
+      rows.push(layerHeader(layer, layers.indexOf(layer)));
+      for (const node of nodes.filter(n => n.id.startsWith("c" + layer.ci + "."))) add(node, 1);
+    });
+  }
   host.replaceChildren(...rows);
+  renderLayerBar();
+}
+function layerHeader(layer, index) {
+  const row = document.createElement("div");
+  row.className = "layer-row layer-head";
+  row.role = "treeitem";
+  row.dataset.pass = String(layer.pass);
+  row.draggable = true;
+  const eye = document.createElement("button");
+  eye.type = "button"; eye.className = "layer-eye";
+  eye.title = layer.hidden ? "Show" : "Hide";
+  eye.setAttribute("aria-pressed", String(!layer.hidden));
+  eye.textContent = layer.hidden ? "\u25cc" : "\u25c9";
+  eye.onclick = ev => {
+    ev.stopPropagation();
+    snapshot();
+    DT.setLayerHidden(state.doc, layer.pass, !layer.hidden);
+    refresh("Edited.");
+  };
+  const name = document.createElement("span");
+  name.className = "layer-name";
+  name.textContent = layerLabel(layer, index);
+  name.title = "Rename";
+  name.ondblclick = ev => {
+    ev.stopPropagation();
+    const input = document.createElement("input");
+    input.type = "text"; input.className = "layer-rename"; input.value = name.textContent;
+    input.setAttribute("aria-label", "Layer name");
+    name.replaceWith(input); input.focus(); input.select();
+    let done = false;
+    const finish = commit => {
+      if (done) return; done = true;
+      const value = input.value.trim();
+      if (commit && value && value !== name.textContent) {
+        snapshot();
+        DT.renameLayer(state.doc, layer.pass, value);
+        state.renameDone = true;
+        refresh("Renamed.");
+      } else renderLayers();
+    };
+    input.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); });
+    input.addEventListener("blur", () => finish(true));
+  };
+  row.append(eye, name);
+  row.ondragstart = ev => { ev.dataTransfer.setData("text/plain", "L:" + layer.ci); ev.dataTransfer.effectAllowed = "move"; };
+  row.ondragover = ev => { ev.preventDefault(); row.classList.add("drop-above"); };
+  row.ondragleave = () => row.classList.remove("drop-above");
+  row.ondrop = ev => {
+    ev.preventDefault();
+    row.classList.remove("drop-above");
+    const from = ev.dataTransfer.getData("text/plain");
+    const layers = currentLayers();
+    const to = layers.findIndex(l => l.ci === layer.ci);
+    snapshot();
+    let ok = false;
+    if (from.startsWith("L:")) {
+      const ci = Number(from.slice(2));
+      ok = ci !== layer.ci && editAndRemap(() => DT.reorderLayer(state.doc, ci, to, state.page || 0));
+    } else if (from) {
+      ok = editAndRemap(() => DT.moveToLayer(state.doc, [from], layer.ci));
+    }
+    if (ok) { state.selected = []; refresh("Edited."); } else renderLayers();
+  };
+  return row;
 }
 // Above in the list means in front, which is later in the drawing.
 function reorderLayer(from, to, above) {
@@ -6831,3 +6906,88 @@ main().then(async () => {
   const bytes = state.api.encode(JSON.stringify(drawing));
   await openBytes(bytes, doc.schema.title, { meta: formMetadata(doc.schemaHash) });
 }).catch((err) => setStatus(String(err.message || err)));
+
+
+// ---- Mirror, skew, clip to shape, pattern ------------------------------------
+function selectionBox() {
+  const map = boxes(state.doc);
+  return DT.unionBox(state.selected.map(id => map.get(id)));
+}
+function transformSelection(make) {
+  const box = selectionBox();
+  if (!box || !state.selected.length) return;
+  snapshot();
+  const id = editAndRemap(() => DT.applyMatrix(state.doc, state.selected, make(box)));
+  if (id) state.selected = [id];
+  refresh("Edited.");
+}
+$("flip-h")?.addEventListener("click", () => transformSelection(box => DT.mirrorOps("h", box)));
+$("flip-v")?.addEventListener("click", () => transformSelection(box => DT.mirrorOps("v", box)));
+for (const axis of ["x", "y"]) {
+  $("skew-" + axis + "-apply")?.addEventListener("click", () => {
+    const deg = Number($("skew-" + axis).value) || 0;
+    if (deg) transformSelection(box => DT.skewOps(axis, deg, box));
+  });
+}
+$("clip-shape")?.addEventListener("click", () => {
+  if (state.selected.length < 2) return;
+  snapshot();
+  const id = editAndRemap(() => DT.clipToShape(state.doc, state.selected));
+  if (id) state.selected = [id];
+  refresh("Edited.");
+});
+$("clip-release")?.addEventListener("click", () => {
+  const id = state.selected[0];
+  if (state.selected.length !== 1 || !DT.isClipGroup(state.doc, id)) return;
+  snapshot();
+  editAndRemap(() => DT.releaseClip(state.doc, id));
+  refresh("Edited.");
+});
+function syncPatternFields() {
+  const mode = $("pattern-mode").value;
+  for (const el of document.querySelectorAll("#pattern-set [data-pattern]")) {
+    el.hidden = !el.dataset.pattern.split(" ").includes(mode);
+  }
+}
+$("pattern-mode")?.addEventListener("change", syncPatternFields);
+if ($("pattern-mode")) syncPatternFields();
+$("pattern-apply")?.addEventListener("click", () => {
+  if (!state.selected.length) return;
+  const num = id => Number($(id).value) || 0;
+  const mode = $("pattern-mode").value;
+  const p = { n: num("pattern-n"), dx: num("pattern-dx"), dy: num("pattern-dy"), rows: num("pattern-rows"), cols: num("pattern-cols"), arc: num("pattern-arc") };
+  if (mode === "grid") p.dy = num("pattern-dy") || 20;
+  snapshot();
+  const id = editAndRemap(() => DT.makePattern(state.doc, state.selected, mode, p));
+  if (id) state.selected = [id];
+  refresh("Edited.");
+});
+
+// ---- Layers (LAYER) -----------------------------------------------------------
+function currentLayers() {
+  return state.doc ? DT.layersOf(state.doc, state.page || 0) : [];
+}
+function layerLabel(layer, i) {
+  return layer.name || "Layer " + (i + 1);
+}
+function renderLayerBar() {
+  const sel = $("layer-move");
+  if (!sel) return;
+  const layers = currentLayers();
+  sel.replaceChildren(...layers.map((l, i) => Object.assign(document.createElement("option"), { value: String(l.ci), textContent: layerLabel(l, i) })));
+  sel.disabled = !state.selected.length || layers.length < 2;
+}
+$("layer-add")?.addEventListener("click", () => {
+  if (!state.doc) return;
+  snapshot();
+  editAndRemap(() => DT.addLayer(state.doc, state.page || 0));
+  refresh("Edited.");
+});
+$("layer-move")?.addEventListener("change", ev => {
+  const ci = Number(ev.target.value);
+  if (!state.selected.length) return;
+  snapshot();
+  editAndRemap(() => DT.moveToLayer(state.doc, state.selected, ci));
+  state.selected = [];
+  refresh("Edited.");
+});

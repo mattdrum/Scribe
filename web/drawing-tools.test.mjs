@@ -1,0 +1,143 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { newDrawingDoc } from "./model.js";
+import * as DT from "../app/web/drawing-tools.mjs";
+
+const wasm = new URL("./dist/pkg/scribe_preview_bg.wasm", import.meta.url);
+let api = null;
+async function core() {
+  if (!api && existsSync(wasm)) {
+    api = await import("./dist/pkg/scribe_preview.js");
+    api.initSync({ module: readFileSync(wasm) });
+  }
+  return api;
+}
+
+function doc(objects) {
+  const d = newDrawingDoc(200, 200);
+  d.chunks[0].ops = objects.flat();
+  return d;
+}
+const rect = (x, y, w, h) => [["PUSH"], ["TRANSLATE", x, y], ["FILL", 1], ["RECT", [-w / 2, -h / 2], w, h], ["POP"]];
+const ids = (...n) => n.map(i => "c0.o" + i);
+
+async function roundTrip(d) {
+  const c = await core();
+  if (!c) return null;
+  const bytes = c.encode(JSON.stringify(d));
+  const back = JSON.parse(c.decode_json(bytes));
+  return { bytes, back, svg: c.svg(bytes) };
+}
+const opsOf = back => back.chunks.filter(ch => ch.type === "D").map(ch => ch.ops);
+
+test("mirror and skew emit MATRIX around the selection centre", async () => {
+  assert.deepEqual(DT.mirrorOps("h", { x: 10, y: 20, w: 40, h: 20 }), ["MATRIX", -1024, 0, 0, 1024, 60, 0]);
+  assert.deepEqual(DT.mirrorOps("v", { x: 10, y: 20, w: 40, h: 20 }), ["MATRIX", 1024, 0, 0, -1024, 0, 60]);
+  assert.deepEqual(DT.skewOps("x", 45, { x: 0, y: 0, w: 20, h: 20 }), ["MATRIX", 1024, 0, 1024, 1024, -10, 0]);
+  assert.deepEqual(DT.skewOps("y", 45, { x: 0, y: 0, w: 20, h: 20 }), ["MATRIX", 1024, 1024, 0, 1024, 0, -10]);
+  const d = doc([rect(60, 40, 20, 10)]);
+  const id = DT.applyMatrix(d, ids(0), DT.mirrorOps("h", { x: 50, y: 35, w: 20, h: 10 }));
+  assert.equal(id, "c0.o0");
+  assert.deepEqual(d.chunks[0].ops[0], ["PUSH"]);
+  assert.deepEqual(d.chunks[0].ops[1], ["MATRIX", -1024, 0, 0, 1024, 120, 0]);
+  const rt = await roundTrip(d);
+  if (rt) {
+    assert.deepEqual(opsOf(rt.back)[0][1], ["MATRIX", -1024, 0, 0, 1024, 120, 0]);
+    assert.match(rt.svg, /<svg/);
+  }
+});
+
+test("flip horizontal moves a shape to the mirrored place", async () => {
+  const c = await core();
+  if (!c) return;
+  const d = doc([rect(40, 100, 20, 20)]);
+  DT.applyMatrix(d, ids(0), DT.mirrorOps("h", { x: 0, y: 0, w: 200, h: 200 }));
+  const svg = c.svg(c.encode(JSON.stringify(d)));
+  // centre x 40 mirrored about the card centre 100 lands at 160: the box spans 150..170
+  assert.match(svg, /M170 90L150 90L150 110L170 110Z/);
+});
+
+test("clip to shape turns the top shape into a CLIP path and release restores the objects", async () => {
+  const d = doc([rect(100, 100, 80, 80), rect(100, 100, 30, 30)]);
+  const under = JSON.stringify(d.chunks[0].ops.slice(0, 5));
+  const id = DT.clipToShape(d, ids(0, 5));
+  assert.equal(id, "c0.o0");
+  const ops = d.chunks[0].ops;
+  assert.equal(ops[0][0], "PUSH");
+  assert.ok(ops.some(op => op[0] === "CLIP"));
+  assert.ok(ops.some(op => op[0] === "P_MOVE"));
+  assert.ok(!ops.some(op => op[0] === "RECT" && op[2] === 30));
+  assert.equal(JSON.stringify(ops.slice(ops.findIndex(op => op[0] === "CLIP") + 1, -1)), under);
+  assert.ok(DT.isClipGroup(d, "c0.o0"));
+  const rt = await roundTrip(d);
+  if (rt) {
+    assert.ok(opsOf(rt.back)[0].some(op => op[0] === "CLIP"));
+    assert.match(rt.svg, /clip/i);
+  }
+  assert.ok(DT.releaseClip(d, "c0.o0"));
+  assert.equal(JSON.stringify(d.chunks[0].ops), under);
+});
+
+test("clip paths exist for ellipse, circle, polygon and paths, not for text", () => {
+  assert.equal(DT.shapePath([["PUSH"], ["ELLIPSE", [0, 0], 10, 5], ["POP"]]).at(-1)[0], "P_CLOSE");
+  assert.equal(DT.shapePath([["CIRCLE", [0, 0], 5]])[0][0], "P_MOVE");
+  assert.equal(DT.shapePath([["POLYGON", [[0, 0], [5, 0], [0, 5]]]])[1][0], "P_LINES");
+  assert.deepEqual(DT.shapePath([["P_MOVE", [0, 0]], ["P_LINE", [5, 0]], ["P_END", 2]]).at(-1), ["P_CLOSE"]);
+  assert.equal(DT.shapePath([["TEXT", [0, 0], "x"]]), null);
+});
+
+test("pattern modes emit REPEAT", async () => {
+  const body = rect(20, 20, 4, 4);
+  assert.deepEqual(DT.patternOp("line", { n: 4, dx: 14, dy: 0 }, body), ["REPEAT", 4, 14, 0, 0, body]);
+  assert.deepEqual(DT.patternOp("grid", { rows: 3, cols: 2, dx: 10, dy: 12 }, body),
+    ["REPEAT", 3, 0, 12, 0, [["REPEAT", 2, 10, 0, 0, body]]]);
+  const circ = DT.patternOp("circular", { n: 4, arc: 360 }, body, [50, 50]);
+  assert.deepEqual(circ.slice(0, 5), ["REPEAT", 4, 0, 0, 256]);
+  assert.deepEqual(circ[5][0], ["TRANSLATE", -50, -50]);
+  const part = DT.patternOp("circular", { n: 3, arc: 90 }, body, [0, 0]);
+  assert.equal(part[4], Math.round(45 / 360 * 1024));
+
+  for (const [mode, p] of [["line", { n: 3, dx: 10, dy: 5 }], ["grid", { rows: 2, cols: 2, dx: 10, dy: 10 }], ["circular", { n: 6, arc: 360 }]]) {
+    const d = doc([rect(100, 100, 10, 10)]);
+    const id = DT.makePattern(d, ids(0), mode, p);
+    assert.ok(id);
+    const rt = await roundTrip(d);
+    if (rt) {
+      const flat = JSON.stringify(opsOf(rt.back));
+      assert.match(flat, /"REPEAT"/);
+      assert.match(rt.svg, /<svg/);
+    }
+  }
+});
+
+test("layers: add, rename, hide, reorder and move the selection", async () => {
+  const d = doc([rect(20, 20, 10, 10), rect(60, 60, 10, 10)]);
+  assert.equal(DT.layersOf(d).length, 1);
+  const ci = DT.addLayer(d);
+  assert.equal(DT.layersOf(d).length, 2);
+  const top = DT.layersOf(d)[1];
+  assert.equal(top.ci, ci);
+  assert.equal(top.pass, 1);
+  DT.renameLayer(d, 1, "Notes");
+  assert.equal(DT.layersOf(d)[1].name, "Notes");
+  assert.ok(DT.moveToLayer(d, ["c0.o5"], ci));
+  assert.equal(d.chunks[0].ops.length, 5);
+  assert.equal(d.chunks[ci].ops.length, 5);
+  DT.setLayerHidden(d, 1, true);
+  assert.equal(DT.layersOf(d)[1].hidden, true);
+  const rt = await roundTrip(d);
+  if (rt) {
+    assert.deepEqual(rt.back.chunks.filter(ch => ch.type === "D").map(ch => ch.pass), [0, 1]);
+    assert.deepEqual(rt.back.canvas.ops.find(op => op[0] === "LAYER"), ["LAYER", 1, 1, "Notes"]);
+    const hiddenSvg = rt.svg;
+    DT.setLayerHidden(d, 1, false);
+    const shown = await roundTrip(d);
+    assert.notEqual(hiddenSvg, shown.svg);
+    DT.setLayerHidden(d, 1, true);
+  }
+  assert.ok(DT.reorderLayer(d, ci, 0));
+  assert.deepEqual(DT.layersOf(d).map(l => l.pass), [1, 0]);
+  const rt2 = await roundTrip(d);
+  if (rt2) assert.deepEqual(rt2.back.chunks.filter(ch => ch.type === "D").map(ch => ch.pass), [1, 0]);
+});

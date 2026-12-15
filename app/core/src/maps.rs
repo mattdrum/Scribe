@@ -583,12 +583,51 @@ fn h_legend(it: &mut Interp, a: &[Value]) {
     let mut y = if corner >= 2 { mv.y + 14.0 + it.st.tsize } else { mv.y + mv.h - 14.0 - rows };
     let x = if corner == 0 || corner == 2 { mv.x } else { mv.x + mv.w - 150.0 };
     it.reserve_map_box(x, y - it.st.tsize, 150.0, entries.len() as f64 * 12.0 + it.st.tsize);
+    let saved = it.st.clone();
     for e in entries {
         if !it.spend(1) { break; }
+        let kind = e.get(0).and_then(|v| v.as_u64()).unwrap_or(0);
+        let arg = e.get(1).and_then(|v| v.as_u64()).unwrap_or(0);
         let text = e.get(2).and_then(|v| v.as_str()).unwrap_or("");
-        it.text_at(x, y, text, Some(0), 1.0);
+        let sx = x + 6.0;
+        let cy = y - 3.0;
+        it.st = saved.clone();
+        match kind {
+            0 | 4 => {
+                it.st.fill = 0;
+                it.st.stroke = arg;
+                it.st.width = 3.2;
+                if kind == 4 { it.st.dash = [4.0, 3.0].into(); }
+                it.shape(vec![Seg::M(Pt(sx, cy)), Seg::L(Pt(sx + 20.0, cy))], false, true, false, true);
+            }
+            1 => {
+                it.st.fill = arg;
+                it.st.stroke = 1;
+                it.st.width = 1.2;
+                it.shape(crate::geom::rrect_segs(sx, cy - 5.0, 20.0, 10.0, 0.0), true, true, false, false);
+            }
+            2 => {
+                it.st.fill = arg;
+                it.st.stroke = 0;
+                it.st.width = 1.6;
+                it.shape(crate::geom::ellipse_segs(sx + 10.0, cy, 4.0, 4.0), true, true, false, false);
+            }
+            _ => {
+                let sid = if arg < 512 { arg.saturating_add(512) } else { arg };
+                if let Some(body) = it.syms.get(&sid).cloned() {
+                    let sc = 13.0 / 32.0;
+                    it.st.m = crate::geom::mul(it.st.m, [sc, 0.0, 0.0, sc, sx + 10.0, cy + if arg == 0 { 6.0 } else { 0.0 }]);
+                    it.exec(&body);
+                } else {
+                    it.shape(crate::geom::ellipse_segs(sx + 10.0, cy, 2.3, 2.3), true, true, false, false);
+                }
+            }
+        }
+        it.st = saved.clone();
+        it.text_at(x + 32.0, y, text, Some(0), 1.0);
         y += 12.0;
     }
+    it.st = saved;
 }
 
 // A geometry export, not a round-trip SCRIBE record serialization. GPX orders
@@ -1097,5 +1136,18 @@ mod tests {
                 assert_eq!(fmt_coord(lat, lon, f), want[f as usize], "{lat},{lon} fmt {f}");
             }
         }
+    }
+
+    #[test]
+    fn legend_draws_paint_and_symbol_swatches() {
+        let doc: Value = serde_json::from_str(r##"{"form":"file","version":1,"caps":1,"libset":1,"libs":[],"names":{},"chunks":[{"type":"H","w":400,"h":300,"bg":16777215,"ops":[],"cmode":0},{"type":"D","pass":0,"ops":[["MAPVIEW",[8,8],624,624,4206250,-7195830,18000000,0,2,2],["MLEGEND",1,[[0,15,"line"],[4,13,"dashed"],[1,5,"area"],[2,9,"point"],[3,0,"pin"],[3,3,"symbol"]]]],"cmode":0}]}"##).unwrap();
+        let bytes = crate::encode::encode_doc(&doc).expect("encode legend sample");
+        let svg = crate::view::render_doc(&bytes, 0.0, 0).svg;
+        // Swatch geometry and stroke widths as the Python renderer draws them.
+        assert!(svg.contains(r##"L508 543" fill="none" stroke="#ff00ff" stroke-width="1.6""##), "line swatch");
+        assert!(svg.contains(r##"stroke-dasharray="4 3""##), "dashed line swatch");
+        assert!(svg.contains(r##"M488 562L508 562L508 572L488 572Z" fill="#ff0000""##), "area swatch");
+        assert!(svg.contains("502 579"), "point swatch");
+        assert!(svg.matches("<path").count() >= 49, "symbol swatches");
     }
 }

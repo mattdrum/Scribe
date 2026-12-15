@@ -8,7 +8,7 @@ import { mountGradientPicker, mountLinePicker, mountTexturePicker, textureImage 
 import { installSnap } from "./editor-snap.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
-import { measureProjections, sampleTrack, setInkMeasurer, sourceOf, wrapStyledPrimitive } from "./model.js";
+import { toParentPoint, measureProjections, sampleTrack, setInkMeasurer, sourceOf, wrapStyledPrimitive } from "./model.js";
 import { bindFormEntry, bindReceivedForms, formRecordStatus } from "./form-entry.mjs";
 import { responseDrawing, stagedResponse } from "./form-bulletin.mjs";
 import { dropCustomRecords, formRecordCodec, formRevision } from "./form-record.mjs";
@@ -7063,17 +7063,19 @@ function mapAddonDown(ev) {
   if (state.mapAddon && state.mapAddon.place) {
     const hit = resolve(state.doc, state.mapAddon.mapId);
     if (!hit) { state.mapAddon = null; return false; }
+    const c = toParentPoint(state.doc, state.mapAddon.mapId, q);
     const [x, y] = hit.op[1];
-    if (q[0] < x || q[1] < y || q[0] > x + hit.op[2] || q[1] > y + hit.op[3]) { state.mapAddon = null; return false; }
+    if (c[0] < x || c[1] < y || c[0] > x + hit.op[2] || c[1] > y + hit.op[3]) { state.mapAddon = null; return false; }
     if (state.mapAddon.place === "drag") state.drag = { kind: "addon-drag", p: q, before: clone(state.doc) };
-    else placeAddon(state.mapAddon.kind, MA.unproject(hit.op, q[0], q[1]));
+    else placeAddon(state.mapAddon.kind, MA.unproject(hit.op, c[0], c[1]));
     return true;
   }
   if (state.mapRegion && state.selected[0] === state.mapRegion) {
     const hit = resolve(state.doc, state.mapRegion);
     if (hit?.op[0] === "MAPVIEW") {
+      const c = toParentPoint(state.doc, state.mapRegion, q);
       const op = hit.op, [x, y] = op[1];
-      if (q[0] >= x && q[1] >= y && q[0] <= x + op[2] && q[1] <= y + op[3]) {
+      if (c[0] >= x && c[1] >= y && c[0] <= x + op[2] && c[1] <= y + op[3]) {
         state.drag = { kind: "region-drag", id: state.mapRegion, p: q, before: clone(state.doc) };
         return true;
       }
@@ -7097,15 +7099,17 @@ function mapAddonUp(p) {
   if (d.kind === "addon-drag") {
     const pend = state.mapAddon;
     const hit = pend && resolve(state.doc, pend.mapId);
+    const a = hit && toParentPoint(state.doc, pend.mapId, d.p), b = hit && toParentPoint(state.doc, pend.mapId, q);
     if (hit && Math.hypot(q[0] - d.p[0], q[1] - d.p[1]) > 2) {
-      placeAddon(pend.kind, MA.unproject(hit.op, d.p[0], d.p[1]), MA.unproject(hit.op, q[0], q[1]));
+      placeAddon(pend.kind, MA.unproject(hit.op, a[0], a[1]), MA.unproject(hit.op, b[0], b[1]));
     } else state.mapAddon = null;
     drawOverlay();
     return true;
   }
   const hit = resolve(state.doc, d.id);
+  const a = toParentPoint(state.doc, d.id, d.p), b = toParentPoint(state.doc, d.id, q);
   if (hit?.op[0] === "MAPVIEW" && Math.abs(q[0] - d.p[0]) > 3 && Math.abs(q[1] - d.p[1]) > 3) {
-    const region = MA.regionFromDrag(hit.op, d.p, q);
+    const region = MA.regionFromDrag(hit.op, a, b);
     snapshot();
     hit.op.splice(4, 4, ...region);
     state.mapRegion = null;

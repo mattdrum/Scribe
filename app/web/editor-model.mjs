@@ -1229,3 +1229,42 @@ export function pngSize(bytes) {
 export function toHex(bytes) {
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+// Transform in effect just before list[index], within that list and its enclosing groups.
+function transformBefore(list, index) {
+  let m = [1, 0, 0, 1, 0, 0];
+  const stack = [];
+  for (let i = 0; i < index && i < list.length; i++) {
+    const op = list[i], n = op[0];
+    if (n === "PUSH") stack.push(m.slice());
+    else if (n === "POP") { if (stack.length) m = stack.pop(); }
+    else if (n === "MATRIX") m = mul(m, [op[1] / 1024, op[2] / 1024, op[3] / 1024, op[4] / 1024, op[5], op[6]]);
+    else if (n === "TRANSLATE") m = mul(m, [1, 0, 0, 1, op[1], op[2]]);
+    else if (n === "ROTATE") { const t = (op[1] || 0) / 1024 * TAU, c = Math.cos(t), sn = Math.sin(t); m = mul(m, [c, sn, -sn, c, 0, 0]); }
+    else if (n === "SCALE") m = mul(m, [(op[1] || 256) / 256, 0, 0, (op[2] || 256) / 256, 0, 0]);
+  }
+  return m;
+}
+
+// Map a drawing-space point into the parent coordinates of the op at id.
+export function toParentPoint(doc, id, p) {
+  if (!id) return p;
+  const parts = id.split(".");
+  let list = doc.chunks?.[Number(parts[0].slice(1))]?.ops;
+  if (!list) return p;
+  let m = [1, 0, 0, 1, 0, 0];
+  let index = Number(parts[1].slice(1));
+  for (const part of parts.slice(2)) {
+    const op = list[index];
+    if (!op) return p;
+    m = mul(m, transformBefore(list, index));
+    const k = Number(part.slice(1));
+    if (op[0] === "PUSH") { const [a] = span(list, index); index = a + 1 + k; }
+    else { list = bodyOf(op); if (!list) return p; index = k; }
+  }
+  m = mul(m, transformBefore(list, index));
+  const det = m[0] * m[3] - m[1] * m[2];
+  if (!det) return p;
+  const x = p[0] - m[4], y = p[1] - m[5];
+  return [(m[3] * x - m[2] * y) / det, (m[0] * y - m[1] * x) / det];
+}

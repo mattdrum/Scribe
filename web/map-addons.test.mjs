@@ -168,3 +168,15 @@ test("an add-on after a POP belongs to the outer map, not a map inside the group
   assert.equal(MA.ownerMap(d, "c0.o1.b1").op, inner);
   setAddonMoveFn(MA.moveAddon);
 });
+
+test("a click maps into the parent coordinates of a transformed map", async () => {
+  const { toParentPoint } = await import("./model.js");
+  const map = ["MAPVIEW", [10, 10], 360, 220, 3600000, -8300000, 3520000, -8200000, 0, 0];
+  const d = { chunks: [{ ops: [["PUSH"], ["TRANSLATE", 100, 0], map, ["POP"]] }] };
+  const visibleCentre = [10 + 180 + 100, 10 + 110];
+  const local = toParentPoint(d, "c0.o0.b2", visibleCentre);
+  assert.deepEqual(local, [190, 120]);
+  const [la, lo] = MA.unproject(map, local[0], local[1]);
+  assert.ok(Math.abs(la - 35.6) < 0.01 && Math.abs(lo + 82.5) < 0.01, la + "," + lo);
+  assert.deepEqual(toParentPoint(d, "c0.o0", visibleCentre), visibleCentre);
+});

@@ -166,7 +166,7 @@ fn npt(v: &Value) -> Pt {
     Pt(nf(&v[0]), nf(&v[1]))
 }
 #[derive(Clone)]
-pub(crate) enum Slot {
+pub enum Slot {
     C(u8, u8, u8, u8),
     Lin { x1: f64, y1: f64, x2: f64, y2: f64, stops: Arc<[(u8, u64)]> },
     Rad { cx: f64, cy: f64, r: f64, stops: Arc<[(u8, u64)]> },
@@ -205,11 +205,12 @@ pub(crate) struct MapOpt {
     pub sphere: bool,
     pub magnetic: bool,
     pub date_days: Option<i64>,
+    pub datum: u8,
 }
 
 impl Default for MapOpt {
     fn default() -> Self {
-        Self { collide: false, halo: true, units: 0, fmt: 0, sphere: false, magnetic: false, date_days: None }
+        Self { collide: false, halo: true, units: 0, fmt: 0, sphere: false, magnetic: false, date_days: None, datum: 0 }
     }
 }
 
@@ -1093,6 +1094,13 @@ impl Interp {
 
     pub(crate) fn remember_reference_text(&mut self, first: usize, rect: (f64, f64, f64, f64)) {
         self.reference_text.push((self.text_bounds(rect), first..self.cmds.len()));
+    }
+
+    /// Map text at a fixed position (with the map halo), without collision placement.
+    pub(crate) fn map_label_fixed(&mut self, x: f64, y: f64, text: &str) {
+        if !text.is_empty() && !self.st.hidden {
+            self.sender_map_text(x, y, text);
+        }
     }
 
     fn sender_map_text(&mut self, x: f64, y: f64, text: &str) {

@@ -187,6 +187,8 @@ pub fn map_op(it: &mut Interp, name: &str, a: &[Value]) {
             if let Some(d) = a.get(5).and_then(|v| v.as_i64()) {
                 it.st.mapopt.date_days = Some(d);
             }
+            let datum = a.get(6).and_then(|v| v.as_u64()).unwrap_or(0);
+            it.st.mapopt.datum = if datum <= 7 { u8::try_from(datum).unwrap_or(0) } else { 0 };
         }
         "MWPT" => h_wpt(it, a.get(1).and_then(|v| v.as_u64()).unwrap_or(0), a.get(2).and_then(|v| v.as_u64()).unwrap_or(0), a.get(3).map(|v| v.as_f64().unwrap_or(16.0)).unwrap_or(16.0)),
         "MROUTE" => h_route(it, a.get(1).and_then(|v| v.as_u64()).unwrap_or(0), a.get(2).and_then(|v| v.as_u64()).unwrap_or(0)),
@@ -479,6 +481,92 @@ fn decl_at(it: &Interp, la: f64, lo: f64) -> f64 {
     crate::wmm::declination(la, lo, map_year(it))
 }
 
+/// Python mapdraw text_width: degree signs take size * 0.5.
+fn py_text_width(s: &str, size: f64) -> f64 {
+    let parts: Vec<&str> = s.split('\u{b0}').collect();
+    let w: f64 = parts.iter().map(|p| if p.is_empty() { 0.0 } else { crate::hershey::advance_width(0, p, size) }).sum();
+    w + size * 0.5 * parts.len().saturating_sub(1) as f64
+}
+
+fn py_overlap(a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)) -> f64 {
+    let w = a.2.min(b.2) - a.0.max(b.0);
+    let h = a.3.min(b.3) - a.1.max(b.1);
+    if w > 0.0 && h > 0.0 { w * h } else { 0.0 }
+}
+
+/// Python place_label for unboxed map labels: returns the text rect (x0, y0, Wd, Hd).
+fn py_place(it: &Interp, mv: &crate::view::Mv, ax: f64, ay: f64, lines: &[String], size: f64, prefer: &[&str], off: f64) -> (f64, f64, f64, f64) {
+    let wd = lines.iter().map(|l| py_text_width(l, size)).fold(0.0, f64::max);
+    let hd = lines.len() as f64 * size * 1.25;
+    let pos = |c: &str| -> (f64, f64) {
+        match c {
+            "E" => (1.0, 0.0), "NE" => (1.0, -1.0), "SE" => (1.0, 1.0), "N" => (0.0, -1.0),
+            "S" => (0.0, 1.0), "W" => (-1.0, 0.0), "NW" => (-1.0, -1.0), "SW" => (-1.0, 1.0), _ => (0.0, 0.0),
+        }
+    };
+    let (fx, fy, fw, fh) = (mv.x, mv.y, mv.w, mv.h);
+    let mut best: Option<(f64, (f64, f64, f64, f64))> = None;
+    for c in prefer {
+        let (dx, dy) = pos(c);
+        let x0 = ax + if dx > 0.0 { off } else if dx < 0.0 { -off - wd } else { -wd / 2.0 };
+        let y0 = ay + if dy > 0.0 { off / 2.0 } else if dy < 0.0 { -hd - off / 2.0 } else { -hd / 2.0 };
+        let r = (x0, y0, x0 + wd, y0 + hd);
+        let mut score: f64 = it.labels.iter().map(|&(a, b, w, h)| py_overlap((r.0, r.1, r.2, r.3), (a, b, a + w, b + h))).sum();
+        let ok = if mv.proj == 2 {
+            let rr = fw.min(fh) / 2.0 - 1.0;
+            [r.0, r.2].iter().all(|&qx| [r.1, r.3].iter().all(|&qy| (qx - (fx + fw / 2.0)).hypot(qy - (fy + fh / 2.0)) <= rr))
+        } else {
+            fx <= r.0 && r.2 <= fx + fw && fy <= r.1 && r.3 <= fy + fh
+        };
+        if !ok { score += 1e6 + 1.0; }
+        if best.map(|(b, _)| score < b).unwrap_or(true) { best = Some((score, r)); }
+        if !it.st.mapopt.collide || score == 0.0 { break; }
+    }
+    best.map(|(_, r)| r).unwrap_or((ax, ay, ax, ay))
+}
+
+/// Compass candidates ordered by how well they continue the line beyond its end point (Python _outward_order).
+fn outward_order(px: &[Pt], anchor: Pt) -> Vec<&str> {
+    let k = px.len().saturating_sub(4);
+    let q = px.get(k).copied().unwrap_or(anchor);
+    let (dx, dy) = (anchor.0 - q.0, anchor.1 - q.1);
+    let n = dx.hypot(dy);
+    let n = if n == 0.0 { 1.0 } else { n };
+    let (dx, dy) = (dx / n, dy / n);
+    let cands = [("E", 1.0, 0.0), ("NE", 1.0, -1.0), ("SE", 1.0, 1.0), ("N", 0.0, -1.0), ("S", 0.0, 1.0), ("W", -1.0, 0.0), ("NW", -1.0, -1.0), ("SW", -1.0, 1.0)];
+    let key = |c: &(f64, f64)| -(c.0 * dx + c.1 * dy) / c.0.hypot(c.1);
+    let mut v: Vec<_> = cands.iter().enumerate().collect();
+    v.sort_by(|a, b| key(&(a.1.1, a.1.2)).partial_cmp(&key(&(b.1.1, b.1.2))).unwrap_or(std::cmp::Ordering::Equal).then(a.0.cmp(&b.0)));
+    v.into_iter().map(|(_, c)| c.0).collect()
+}
+
+/// Draw stacked label lines placed as Python place_label does, at Python's map-label size.
+fn py_label_lines(it: &mut Interp, mv: &crate::view::Mv, anchor: Pt, lines: &[String], prefer: &[&str]) {
+    if lines.is_empty() { return; }
+    let size = it.st.tsize.clamp(6.0, 10.0);
+    let r = py_place(it, mv, anchor.0, anchor.1, lines, size, prefer, 6.0);
+    let saved = it.st.tsize;
+    it.st.tsize = size;
+    for (i, l) in lines.iter().enumerate() {
+        it.map_label_fixed(r.0, r.1 + i as f64 * size * 1.25 + size, l);
+    }
+    it.st.tsize = saved;
+    it.reserve_map_box(r.0 - 1.0, r.1 - 1.0, r.2 - r.0 + 2.0, r.3 - r.1 + 2.0);
+}
+
+/// Python _arrow: filled head of size 8 at q, pointing away from p.
+fn draw_arrow(it: &mut Interp, p: Pt, q: Pt) {
+    let ang = (q.1 - p.1).atan2(q.0 - p.0);
+    let (ux, uy) = (ang.cos(), ang.sin());
+    let a1 = Pt(q.0 - ux * 8.0 - uy * 8.0 * 0.45, q.1 - uy * 8.0 + ux * 8.0 * 0.45);
+    let b1 = Pt(q.0 - ux * 8.0 + uy * 8.0 * 0.45, q.1 - uy * 8.0 - ux * 8.0 * 0.45);
+    let saved = it.st.clone();
+    it.st.fill = it.st.stroke;
+    it.st.width = 1.2;
+    it.shape(vec![Seg::M(q), Seg::L(a1), Seg::L(b1), Seg::Z], true, true, false, false);
+    it.st = saved;
+}
+
 fn h_line(it: &mut Interp, a: &[Value]) {
     let Some(mv) = it.st.map.clone() else { return };
     let p1 = (a.get(1).map(|v| v.as_f64().unwrap_or(0.0)).unwrap_or(0.0) / 1e5, a.get(2).map(|v| v.as_f64().unwrap_or(0.0)).unwrap_or(0.0) / 1e5);
@@ -496,48 +584,37 @@ fn h_line(it: &mut Interp, a: &[Value]) {
     let px: Vec<Pt> = pts.iter().map(|q| it.project(&mv, q.0, q.1)).collect();
     it.shape(it.poly(&px, false), false, true, false, true);
     if flags & 16 != 0 && px.len() > 1 {
-        // Arrow head at the end point, as Python's _arrow (size 8).
         let z = Pt(0.0, 0.0);
-        let (q, p) = (*px.get(px.len().saturating_sub(1)).unwrap_or(&z), *px.get(px.len().saturating_sub(2)).unwrap_or(&z));
-        let ang = (q.1 - p.1).atan2(q.0 - p.0);
-        let (ux, uy) = (ang.cos(), ang.sin());
-        let a1 = Pt(q.0 - ux * 8.0 - uy * 8.0 * 0.45, q.1 - uy * 8.0 + ux * 8.0 * 0.45);
-        let b1 = Pt(q.0 - ux * 8.0 + uy * 8.0 * 0.45, q.1 - uy * 8.0 - ux * 8.0 * 0.45);
-        let saved = it.st.clone();
-        it.st.fill = it.st.stroke;
-        it.st.width = 1.2;
-        it.shape(vec![Seg::M(q), Seg::L(a1), Seg::L(b1), Seg::Z], true, true, false, false);
-        it.st = saved;
+        let q = px.get(px.len().saturating_sub(1)).copied().unwrap_or(z);
+        let p = px.get(px.len().saturating_sub(2)).copied().unwrap_or(z);
+        draw_arrow(it, p, q);
     }
     if let Some(end) = px.last().copied() {
         it.shape(crate::geom::ellipse_segs(end.0, end.1, 3.0, 3.0), true, true, false, false);
-        let mut text = label.to_string();
+        let mut lines: Vec<String> = Vec::new();
+        if !label.is_empty() {
+            lines.push(label.to_string());
+        }
         if flags & 4 != 0 {
             let (per, name) = unit_km(it.st.mapopt.units);
             let d = line_km / per;
             let num = if d < 10.0 { format!("{d:.2}") } else if d < 100.0 { format!("{d:.1}") } else { format!("{d:.0}") };
-            text = format!("{text} {num} {name}");
+            lines.push(format!("{num} {name}"));
         }
         if flags & 8 != 0 {
             if flags & 64 != 0 || it.st.mapopt.magnetic {
                 let m = (line_brg - decl_at(it, p1.0, p1.1)).rem_euclid(360.0);
-                text = format!("{text} {m:03.0}°M");
+                lines.push(format!("{m:03.0}\u{b0}M"));
             } else {
-                text = format!("{text} {line_brg:03.0}°");
+                lines.push(format!("{line_brg:03.0}\u{b0}"));
             }
         }
-        if !text.is_empty() {
-            let shown = text.trim().to_string();
-            if flags & 32 != 0 {
-                // Python _line_label: anchor at pts[len/2], preferred spot N (centred above the anchor).
-                let anc = px.get(px.len() / 2).copied().unwrap_or(end);
-                let size = it.st.tsize.max(6.0);
-                let w = hershey_width(it, &shown);
-                it.map_label(anc.0, anc.1, &shown, anc.0 - w / 2.0, anc.1 - 3.0 - size * 0.25);
-            } else {
-                it.map_label(end.0, end.1, &shown, end.0 + 6.0, end.1 - 4.0);
-            }
-        }
+        let (anchor, pref): (Pt, Vec<&str>) = if flags & 32 != 0 {
+            (px.get(px.len() / 2).copied().unwrap_or(end), vec!["N", "S", "NE", "SW"])
+        } else {
+            (end, outward_order(&px, end))
+        };
+        py_label_lines(it, &mv, anchor, &lines, &pref);
     }
 }
 
@@ -546,6 +623,7 @@ fn h_ray(it: &mut Interp, a: &[Value]) {
     let la = a.get(1).map(|v| v.as_f64().unwrap_or(0.0)).unwrap_or(0.0) / 1e5;
     let lo = a.get(2).map(|v| v.as_f64().unwrap_or(0.0)).unwrap_or(0.0) / 1e5;
     let brg = a.get(3).map(|v| v.as_f64().unwrap_or(0.0)).unwrap_or(0.0) / 10.0;
+    let shown = brg;
     let length = a.get(4).map(|v| v.as_f64().unwrap_or(0.0)).unwrap_or(0.0);
     let unit = a.get(5).and_then(|v| v.as_u64()).unwrap_or(0);
     let label = a.last().and_then(|v| v.as_str()).unwrap_or("");
@@ -561,9 +639,31 @@ fn h_ray(it: &mut Interp, a: &[Value]) {
         it.project(&mv, y, x)
     }).collect();
     it.shape(it.poly(&pts, false), false, true, false, true);
+    let last = pts.iter().rposition(|p| inside(&mv, *p, 10.0)).unwrap_or(0);
+    let z = Pt(0.0, 0.0);
+    if flags & 16 != 0 && last > 0 {
+        let q = pts.get(last).copied().unwrap_or(z);
+        let p = pts.get(last.saturating_sub(1)).copied().unwrap_or(z);
+        draw_arrow(it, p, q);
+    }
+    let mut lines: Vec<String> = Vec::new();
     if !label.is_empty() {
-        if let Some(p) = pts.iter().rev().find(|p| inside(&mv, **p, 10.0)) {
-            it.map_label(p.0, p.1, label, p.0 + 6.0, p.1);
+        lines.push(label.to_string());
+    }
+    if flags & 4 != 0 {
+        if flags & 64 != 0 {
+            lines.push(format!("{shown:03.0}\u{b0}M"));
+        } else if it.st.mapopt.magnetic {
+            let m = (brg - decl_at(it, la, lo)).rem_euclid(360.0);
+            lines.push(format!("{m:03.0}\u{b0}M"));
+        } else {
+            lines.push(format!("{brg:03.0}\u{b0}"));
+        }
+    }
+    if last > 0 {
+        if let Some(anc) = pts.get(last).copied() {
+            let pref = outward_order(pts.get(..=last).unwrap_or(&pts), anc);
+            py_label_lines(it, &mv, anc, &lines, &pref);
         }
     }
 }
@@ -677,6 +777,50 @@ fn h_scale(it: &mut Interp, corner: u64) {
     it.reserve_map_box(x, y - it.st.tsize - 4.0, px, it.st.tsize + 8.0);
     let (per, name) = unit_km(it.st.mapopt.units);
     it.text_at(x, y - 4.0, &format!("{:.0} {name}", px * km / per), Some(0), 1.0);
+    // Python h_mscale: sphere / datum caption under the bar, size 7, grey (110,110,110).
+    const DATUM_NAMES: [&str; 8] = ["WGS84", "NAD83", "NAD27", "ETRS89", "GDA2020", "OSGB36", "ED50", "JGD2011"];
+    let datum = usize::from(it.st.mapopt.datum);
+    let cap = if it.st.mapopt.sphere {
+        "sphere R 6371.0088 km".to_string()
+    } else if datum != 0 {
+        format!("{} ellipsoid", DATUM_NAMES.get(datum).copied().unwrap_or("WGS84"))
+    } else {
+        String::new()
+    };
+    if !cap.is_empty() {
+        const GREY: u64 = (1 << 40) + 1;
+        let prev = it.slots.insert(GREY, crate::view::Slot::C(110, 110, 110, 255));
+        let (tc, ts) = (it.st.tcolor, it.st.tsize);
+        it.st.tcolor = GREY + 1;
+        it.st.tsize = 7.0;
+        // Place it where Python does: under Python's scale box (bar + 24 by 26, 18 px margin).
+        let _ = (x, y, corner);
+        let (per_u, _) = unit_km(it.st.mapopt.units);
+        let kpu = if mv.proj == 2 {
+            mv.la1 * KM_PER_DEG / (mv.w.min(mv.h) / 2.0)
+        } else {
+            let lat_c = if mv.proj == 1 {
+                let m = |la: f64| (std::f64::consts::FRAC_PI_4 + la.clamp(-85.0, 85.0).to_radians() / 2.0).tan().ln();
+                ((m(mv.la0) + m(mv.la1)) / 2.0).sinh().atan().to_degrees()
+            } else {
+                (mv.la0 + mv.la1) / 2.0
+            };
+            (mv.lo1 - mv.lo0).abs() * KM_PER_DEG * lat_c.to_radians().cos() / mv.w
+        };
+        let target = (mv.w * 0.22 * kpu / per_u).max(1e-6);
+        let e = target.log10().floor();
+        let nice = [5.0, 2.0, 1.0].iter().map(|m| m * 10f64.powf(e)).find(|v| *v <= target).unwrap_or(10f64.powf(e));
+        let (bw, bh) = (nice * per_u / kpu + 24.0, 26.0);
+        let bx = if corner == 1 || corner == 3 { mv.x + mv.w - 18.0 - bw } else { mv.x + 18.0 };
+        let by = if corner >= 2 { mv.y + 18.0 } else { mv.y + mv.h - 18.0 - bh };
+        it.map_label_fixed(bx + 8.0, by + bh + 8.0, &cap);
+        it.st.tcolor = tc;
+        it.st.tsize = ts;
+        match prev {
+            Some(sl) => { it.slots.insert(GREY, sl); }
+            None => { it.slots.remove(&GREY); }
+        }
+    }
 }
 
 fn h_north(it: &mut Interp, size: f64, corner: u64) {
@@ -1280,14 +1424,50 @@ mod tests {
     fn mline_midpoint_label_matches_python() {
         let end = path_boxes(&doc(r##"["MLINE",3500000,-7000000,3800000,-6500000,12,"AB"]"##));
         let mid = path_boxes(&doc(r##"["MLINE",3500000,-7000000,3800000,-6500000,44,"AB"]"##));
-        // End label starts at x 283.75 (east of the end point); with flag 32 the label is centred
-        // above the anchor pts[len/2] (the end point here, as in Python for a 2-point line).
+        // Python: end label "AB" starts at 283.3, 81.1; with flag 32 it is centred above, at 248.0, 81.1.
         let lab = |b: &Vec<(f64, f64, f64, f64)>| b.get(4).copied().unwrap_or_default();
         let (a_end, a_mid) = (lab(&end), lab(&mid));
-        assert!((a_end.0 - 283.752).abs() < 0.15, "{a_end:?}");
-        let centre = (a_mid.0 + a_mid.1) / 2.0;
-        assert!((centre - 276.8).abs() < 8.0 && a_mid.2 < a_end.2 + 0.1, "{a_mid:?} {centre}");
-        assert!(a_mid.0 < a_end.0 - 100.0, "{a_mid:?}");
+        assert!((a_end.0 - 283.3).abs() < 0.15 && (a_end.2 - 81.1).abs() < 0.15, "{a_end:?}");
+        assert!((a_mid.0 - 248.0).abs() < 0.15 && (a_mid.2 - 81.1).abs() < 0.15, "{a_mid:?}");
+    }
+
+    /// Boxes of the label paths (below the frame, right of x 200) as (min x, min y).
+    fn label_starts(svg: &str) -> Vec<(f64, f64)> {
+        path_boxes(svg).into_iter().filter(|b| b.0 > 200.0 && b.1 > 60.0 && b.3 < 126.0 && b.1 != 118.6).map(|b| (b.0, b.2)).collect()
+    }
+
+    #[test]
+    fn mray_bearing_label_and_arrow_match_python() {
+        let lab = doc(r##"["MRAY",3650000,-6700000,450,200,0,4,"Ray"]"##);
+        let st = label_starts(&lab);
+        // Python: "Ray" at 269.5, 100.3 and "045°" at 269.1, 112.8.
+        assert!(st.iter().any(|q| (q.0 - 269.5).abs() < 0.15 && (q.1 - 100.3).abs() < 0.15), "{st:?}");
+        assert!(st.iter().any(|q| (q.0 - 269.1).abs() < 0.15 && (q.1 - 112.8).abs() < 0.15), "{st:?}");
+        let arrow = doc(r##"["MRAY",3650000,-6700000,450,200,0,16,""]"##);
+        assert!(arrow.contains("M261.629 128.315L256.454 135.398L252.896 129.139Z"), "{arrow}");
+    }
+
+    #[test]
+    fn mline_label_lines_are_stacked_like_python() {
+        let st = label_starts(&doc(r##"["MLINE",3500000,-7000000,3800000,-6500000,12,"AB"]"##));
+        // Python stacks AB / distance / bearing on baselines 12.5 px apart: tops 81.1, 93.6, 106.1.
+        for y in [81.1, 93.6, 106.1] {
+            assert!(st.iter().any(|q| (q.1 - y).abs() < 0.15), "{y} {st:?}");
+        }
+    }
+
+    #[test]
+    fn scale_caption_matches_python() {
+        let sph = doc(r##"["MOPT",0,0,0,1],["MSCALE",0,0]"##);
+        let dat = doc(r##"["MOPT",0,0,0,0,null,2],["MSCALE",0,0]"##);
+        let plain = doc(r##"["MSCALE",0,0]"##);
+        let cap = |svg: &str| path_boxes(svg).into_iter().find(|b| b.2 > 274.5 && b.0 < 100.0 && b.1 < 200.0);
+        let (a, b) = (cap(&sph).unwrap_or_default(), cap(&dat).unwrap_or_default());
+        // Python: "sphere R 6371.0088 km" spans 35.0..162.0, top 275.0; "NAD27 ellipsoid" 35.3..113.0, top 274.7.
+        assert!((a.0 - 35.0).abs() < 0.15 && (a.1 - 162.0).abs() < 0.15 && (a.2 - 275.0).abs() < 0.15, "{a:?}");
+        assert!((b.0 - 35.3).abs() < 0.15 && (b.1 - 113.0).abs() < 0.15 && (b.2 - 274.7).abs() < 0.15, "{b:?}");
+        assert!(cap(&plain).is_none());
+        assert!(sph.contains("#6e6e6e"));
     }
 
     #[test]

@@ -115,13 +115,30 @@ function mapPoints(v, f) {
 
 // Path ops that outline one object, in the coordinates of its parent list, or null.
 export function shapePath(slice) {
-  const body = slice[0]?.[0] === "PUSH" ? slice.slice(1, -1) : slice;
+  let body = slice[0]?.[0] === "PUSH" && slice.at(-1)?.[0] === "POP" ? slice.slice(1, -1) : slice;
   const lead = [];
-  const rest = [];
-  for (const op of body) {
-    if (TRANSFORMS.has(op[0]) && !rest.length) lead.push(op);
-    else if (!STYLE.test(op[0])) rest.push(op);
+  let rest = [];
+  // Descend through wrapper groups (flip, skew) that hold one shape, keeping their transforms.
+  for (let depth = 0; depth < 16; depth++) {
+    rest = [];
+    let group = null, nested = false;
+    for (let i = 0; i < body.length; i++) {
+      const op = body[i];
+      if (op[0] === "PUSH") {
+        const [a, b] = span(body, i);
+        if (group || rest.length) { nested = true; break; }
+        group = body.slice(a + 1, b - 1);
+        rest.push(op);
+        i = b - 1;
+        continue;
+      }
+      if (TRANSFORMS.has(op[0]) && !rest.length) lead.push(op);
+      else if (!STYLE.test(op[0])) rest.push(op);
+    }
+    if (nested || !group || rest.length !== 1) break;
+    body = group;
   }
+  if (rest.length === 1 && rest[0][0] === "PUSH") rest = [];
   let path = null;
   if (rest.length === 1) {
     const [n, a, b, c, d] = rest[0];

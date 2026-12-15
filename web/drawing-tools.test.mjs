@@ -216,3 +216,23 @@ test("a rectangle with CAPJOIN can be used as a clip", () => {
   assert.equal(DT.clipToShape(d, ids(0, 5)), "c0.o0");
   assert.ok(d.chunks[0].ops.some(op => op[0] === "CLIP"));
 });
+
+test("nested 100x100 grids are bounded quickly and exactly", async () => {
+  const { boxes } = await import("./model.js");
+  const { newDrawingDoc } = await import("./model.js");
+  const grid = ["REPEAT", 100, 0, 5, 0, [["REPEAT", 100, 5, 0, 0, rect(10, 10, 2, 2)]]];
+  const d = newDrawingDoc(800, 800);
+  d.chunks[0].ops = [["PUSH"], ["TRANSLATE", 0, 0], grid, ["POP"], ["PUSH"], ["TRANSLATE", 0, 0], grid, ["POP"]];
+  const t = performance.now();
+  const b = boxes(d);
+  assert.ok(performance.now() - t < 50);
+  assert.deepEqual(b.get("c0.o0"), { x: 9, y: 9, w: 503, h: 503 });
+});
+
+test("a shape flipped with Flip H can still be used as a clip", () => {
+  const d = doc([rect(100, 100, 80, 80), rect(100, 100, 30, 30)]);
+  const flipped = DT.applyMatrix(d, ["c0.o5"], DT.mirrorOps("h", { x: 85, y: 85, w: 30, h: 30 }));
+  assert.ok(flipped);
+  assert.equal(DT.clipToShape(d, ["c0.o0", flipped]), "c0.o0");
+  assert.ok(d.chunks[0].ops.some(op => op[0] === "CLIP"));
+});

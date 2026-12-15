@@ -541,6 +541,7 @@ function linPoints(hex) {
 
 export function boxes(doc) {
   const map = new Map();
+  repeatBudget.left = 10000;
   (doc.chunks || []).forEach((chunk, ci) => {
     const fields = chunk.type === "T" && doc.chunks.find(c => c.type === "F" && c.tid === chunk.tid && c.tcrc === chunk.tcrc);
     measure(chunk.ops || [], [1, 0, 0, 1, 0, 0], `c${ci}.o`, map, animatedPoses.get(doc), { ...defaultStyle, fields: fields?.values, doc });
@@ -548,6 +549,7 @@ export function boxes(doc) {
   return map;
 }
 
+const repeatBudget = { left: 0 };
 function measure(ops, m, idBase, map, poses, text = defaultStyle) {
   const stack = [];
   text = { ...text };
@@ -597,19 +599,39 @@ function measure(ops, m, idBase, map, poses, text = defaultStyle) {
       m = mul(m, [c, s, -s, c, 0, 0]);
     } else if (n === "SCALE") m = mul(m, [(op[1] || 256) / 256, 0, 0, (op[2] || 256) / 256, 0, 0]);
     else if (n === "REPEAT") {
-      // Copies are drawn with translate(i dx, i dy) then rotate(i drot); bound all of them.
+      // Copies are drawn with translate(i dx, i dy) then rotate(i drot); bound all of them cheaply.
       const body = bodyOf(op);
       if (body) {
-        const count = Math.max(1, Math.min(1000, Number(op[1]) || 1));
+        const count = Math.max(1, Math.min(100000, Number(op[1]) || 1));
         const [dx, dy, dr] = [Number(op[2]) || 0, Number(op[3]) || 0, Number(op[4]) || 0];
-        let box = null;
-        for (let k = 0; k < count; k++) {
-          const t = dr * k / 1024 * TAU, c = Math.cos(t), sn = Math.sin(t);
-          const child = new Map();
-          measure(body, mul(m, [c, sn, -sn, c, dx * k, dy * k]), `${id}.b`, child, poses, text);
-          for (const value of child.values()) box = union(box, value);
-          // Child ids name the first copy; later copies only widen the bounds.
-          if (k === 0) for (const [key, value] of child) map.set(key, value);
+        const child = new Map();
+        measure(body, m.slice(), `${id}.b`, child, poses, text);
+        let base = null;
+        for (const value of child.values()) base = union(base, value);
+        for (const [key, value] of child) map.set(key, value);
+        let box = base;
+        if (base && count > 1) {
+          if (!dr) {
+            // Translation only: the union of all copies is the body bounds joined with the last copy's.
+            const sx = dx * (count - 1), sy = dy * (count - 1);
+            // A transformed (sheared or rotated) frame maps the shift through m; extents follow the mapped corners.
+            const corners = [[0, 0], [base.w, 0], [0, base.h], [base.w, base.h]].map(([cx, cy]) => [base.x + cx + m[0] * sx + m[2] * sy, base.y + cy + m[1] * sx + m[3] * sy]);
+            const xs = corners.map(p => p[0]), ys = corners.map(p => p[1]);
+            box = union(base, { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) });
+          } else if ((repeatBudget.left -= count) >= 0) {
+            box = null;
+            for (let k = 0; k < count; k++) {
+              const t = dr * k / 1024 * TAU, c = Math.cos(t), sn = Math.sin(t);
+              const copy = new Map();
+              measure(body, mul(m, [c, sn, -sn, c, dx * k, dy * k]), `${id}.b`, copy, poses, text);
+              for (const value of copy.values()) box = union(box, value);
+            }
+          } else {
+            // Too many rotated copies: a circle around the rotation origin, mapped by m, is a safe bound.
+            const o = [m[4], m[5]];
+            const rad = Math.max(...[[base.x, base.y], [base.x + base.w, base.y], [base.x, base.y + base.h], [base.x + base.w, base.y + base.h]].map(([x, y]) => Math.hypot(x - o[0], y - o[1])));
+            box = { x: o[0] - rad, y: o[1] - rad, w: 2 * rad, h: 2 * rad };
+          }
         }
         if (box) map.set(id, box);
       }

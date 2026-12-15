@@ -22,11 +22,11 @@ Source: draft [#165](https://github.com/mattdrum/Scribe/pull/165), [CODE_SIGNING
 - MSIX EntryPoint fix: not yet through CI.
 - Licence for the 48 ARRL numbered radiogram texts and 4 Red Cross Safe and Well messages: unknown (no open licence stated).
 
-## 0.2 format
+## Deferred from 0.2: format
 
 Source: draft [#168](https://github.com/mattdrum/Scribe/pull/168), [vectors list](https://github.com/mattdrum/Scribe/blob/docs/adr-v02-reorganization/docs/adr/v02-reorganization/v02-06-test-vectors-and-release-notes.md)
 
-- 0.2 card conversion and the rebase of PRs 159–162 after ADR #168: held for usage.
+- ADR #160 (label boxes) is still open. The other 0.2 format PRs and the card conversion are on main.
 - Vectors to write: CANVAS with `npal` = 0, and H not first.
 - Vectors to write: symbol page resets (chunk start, inside SYMDEF, not saved by PUSH/POP).
 - Vectors to write: waypoint table (index 0 to 48 gives the same symbols as before).
@@ -37,7 +37,7 @@ Source: draft [#168](https://github.com/mattdrum/Scribe/pull/168), [vectors list
 
 Source: [#166](https://github.com/mattdrum/Scribe/pull/166), [CHECKPOINT](https://github.com/mattdrum/Scribe/blob/feature/label-box-0.2/CHECKPOINT.md)
 
-- Native 0xD1 emission and decoding: needs the 0.2 grammar (alpha 0xD1 is IMAGE; LBOX rides XOP ext 70 for now).
+- Native 0xD1 emission and decoding: the 0.2 grammar is on main (spec/v02/opcode-map-0.2.csv lists 0xD1 LBOX), but the core still decodes 0xD1 as IMAGE and LBOX rides XOP ext 70 for now. ADR #160 is open.
 - Shape-0 halo: not drawn.
 - Icon in a label: drawn with the symbol's own paint, not the ink.
 - Tail: the box outline is stroked across the base of the tail.
@@ -57,16 +57,14 @@ Source: draft [#161](https://github.com/mattdrum/Scribe/pull/161), [CHECKPOINT](
 
 Source: draft [#158](https://github.com/mattdrum/Scribe/pull/158)
 
-- Map overlays (MGRID, MSCALE, MNORTH, MLEGEND): remaining tools.
-- Hatch and pattern fills: remaining tools.
-- Record and score forms: remaining (audio, record and 3D ops are editable as JSON only).
+- Tiled PATTERN as a fill (custom tile): no picker yet; it is only addable through "Any command…". Hatch and texture fills are built.
 - Editing an existing Bézier pen path's anchors and handles: not built.
 - Clipping to an arbitrary path (CLIP): only the rectangle clip is built.
 - SPICE export: not built.
 - Template definition editor for new T/F chunks from scratch: not built (FIELD placement and the bundled templates work today).
 - Align/distribute: not built (V1 has no align op; a UI convenience that writes TRANSLATE).
 - Library 5 circuit symbol gaps (SA602, LM386, BS170, 2N2222, multi-crystal filter, logic gates, FETs, measurement instruments): pending a V1 library revision.
-- Editor tester round 4 plus an Android touch pass: held for usage.
+- Tester clip pass planned before the 0.2 tag.
 - Desktop station layout (`desktop_workspace`) in the Tauri apps: deferred. The desktop, Android and iOS apps now embed the website editor (`web/dist`, #158); it has the OS open-file and Android save hooks, and the Examples gallery and custom forms, but not the desktop station layout.
 - Custom forms page in the new editor (#158): deferred. It is the old Workspace page copied as is, so its header still says "Workspace" and links to the old #editor/#templates/#listen views.
 - Two-file examples `qsl_fields` and `winlink_fields` (#158): deferred. The new editor opens only the main file, not their separate template file.
@@ -76,7 +74,7 @@ Source: draft [#158](https://github.com/mattdrum/Scribe/pull/158)
 Source: draft [#167](https://github.com/mattdrum/Scribe/pull/167), [CHECKPOINT](https://github.com/mattdrum/Scribe/blob/feature/adif-qso-generator/CHECKPOINT.md)
 
 - LBOX labels on ADIF report cards: plain MTEXT labels by default until LBOX lands.
-- Import ADIF in the editor: not added (no File menu on main).
+- Import ADIF in the editor: not added.
 
 ## 3D import and object library
 
@@ -95,7 +93,6 @@ Source: draft [#79](https://github.com/mattdrum/Scribe/pull/79)
 
 - Pen fix (middle stroke of the S passes in front of the pen barrel): in progress; Matthew to approve previews first.
 - Regenerate every platform's icons and splash after the pen fix lands: waiting on the fix and approval.
-- Merge main into #79 (no force push), get green, then merge: waiting on the regenerated assets.
 - Deferred from the #79 main merge (Dec 8, 2026):
   - `.sbrd` / `.scribe-asm` exports of the SCRIBE icon, mark, lockup and startups still use the old art (the SVG importer drops the weave's clip paths).
   - Shipped `-light` mark and lockup files are stale (light mode is dropped; remove or regenerate).
@@ -123,10 +120,10 @@ Source: draft [#79](https://github.com/mattdrum/Scribe/pull/79)
 - Add a “please repeat” reply listing the missing pieces of a partial receive.
 - Store received SNR per card so the existing Reply report hook can use it.
 - Add the one-tap Received acknowledgement button.
-- Add a received-card store in `web/` and use `web/history-threads.mjs` to group cards for the history list and thread view.
+- Add a received-card store in `web/` (`web/history-threads.mjs` already groups cards into threads).
 - Normalize grid or latitude/longitude input in the Fill location field.
 
-## 0.2 conversion leftovers (Slice 5)
+## Deferred from 0.2: conversion leftovers (Slice 5)
 
 - Gallery cards holiday_qsl and pota_spot embed time-dependent data, so their generators do not reproduce the committed cards. They were converted by the migrator, not regenerated. Make the generators deterministic.
 - The sfsim sample outputs were converted but not regenerated.
@@ -136,33 +133,19 @@ Source: draft [#79](https://github.com/mattdrum/Scribe/pull/79)
 - Turn on `reject_alpha` once nothing should read 0.1 cards.
 
 
-## 0.2 Slice 6 split (6b, still in 0.2)
-
-Moved from Slice 6a to Slice 6b. These still ship in 0.2:
-- Fill header inputs: To chips, typed Subject, Date/time, Location, Priority.
-- The To you mark, the To me filter and alerts, with no re-sorting.
-- Bundled cty.dat (U4 pin, CTY-3639) and the DX matcher.
-- Custom forms: extension 68 revision 3 (send, receive, reopen, reply, export, role picker).
-- `.scribe-bundle` sharing for templates and custom cards (T10).
-- Compression option (a) evaluation: C zstd in the core, with byte parity against Python.
-- Regenerate samples, ids and signatures with the trims (demo key only).
-- Tester clip at the end of Slice 6.
-- Android WebView empty-card check on a device (the debug APK and adb were not available locally).
-
-
-## 0.2 Slice 6c status (Dec 13, 2026)
+## Deferred from 0.2: Slice 6c status (Dec 13, 2026)
 
 Done in 6c: custom-form app UI for ext 68 rev 3 (role picker, record sent with the drawing at Review & send, receive/reopen/reply/export CSV and JSON) and regeneration of the samples, ids and signatures with the trims (tools/trim_samples.py).
 
 Still deferred:
-- Compression option (a): C zstd in the core with Python/native/WASM byte parity (spike and go/no-go).
+- Compression option (a), next version: C zstd in the core with Python/native/WASM byte parity (spike and go/no-go).
 - Station groups and state for To-you matching are stored in the station profile but have no editor UI yet.
 - Android WebView check on a device (empty card, custom-form receive/export through the native file picker); the debug APK and adb were not available locally.
 - Desktop (Tauri) open of `.scribe-bundle` is unverified: the Tauri crate cannot build offline here, so it needs a desktop CI or device check.
 - Tester clip of the custom-form flow and the regenerated samples.
 
 
-## 0.2 Slice 7 deferrals (Dec 14, 2026)
+## Deferred from 0.2: Slice 7 (Dec 14, 2026)
 
 - HATCH style 9 (stipple hatch); stipple stays TEXTURE 58 with a seed.
 - Texture ids above 127 (2-byte ids) and the candidate later rows listed in v02-09 section 5.1.
@@ -171,7 +154,7 @@ Still deferred:
 - Lite: texture and conic flat-average fallback is the only Lite behaviour built; native Lite family T is not.
 
 
-## 0.2 Slice 7b deferrals (Dec 14, 2026)
+## Deferred from 0.2: Slice 7b (Dec 14, 2026)
 
 - Value-map sources 2 and 3 for line styles: they parse and round-trip but do not drive drawing in 0.2.
 - The animation track override of line-style properties (TRACK property 9) is not built.
@@ -180,9 +163,15 @@ Still deferred:
 - Issue #264: sharp corners lose their miter when a path-gradient or width-profile split lands on a corner (deferred with Matthew's approval, Dec 14, 2026).
 - Issue #265: the filled-band gradient axis ignores the travelled spine on reversed or offset closed roads (deferred with Matthew's approval, Dec 14, 2026).
 
-## 0.2 design cleanup deferrals (Dec 14, 2026)
+## Deferred from 0.2: design cleanup (Dec 14, 2026)
 
-- 3D authoring (SPA-78): no editor tools for the nine 3D commands (M3_LATHE, M3_EXTRUDE, M3_MESH, M3_WIRE, M3_PLACE, M3_REPEAT, M3_CAMERA, M3_LIGHT, M3_DRAW). They can only be added through "Any command…".
-- Full tune editor: not built; audio and tune commands are only addable through "Any command…".
+- 3D authoring (SPA-78): no editor tools for the nine 3D commands (M3_LATHE, M3_EXTRUDE, M3_MESH, M3_WIRE, M3_PLACE, M3_REPEAT, M3_CAMERA, M3_LIGHT, M3_DRAW). There are no editor tools for them yet.
+- Full tune editor: not built; there are no editor tools for the audio and tune commands beyond step 5's library tunes and tones.
 - Pattern along a path (ADR 0016 section 5): not built as an editor tool.
 - Map pin size: the editor's pin size controls were disabled placeholders and have been removed. The planned PINSIZE drawing state (0x1D) is not decoded or drawn by the core yet, so pin size needs that first.
+
+## Decisions (Dec 14, 2026)
+
+- The "Any command…" inserter stays as a hidden Advanced fallback after step 5, for the leftovers (3D and full tunes until next version) (Matthew, Dec 14, 2026).
+- The visual map region picker (#221) is part of 0.2 step 3, with the map add-ons picker (#222, the basemap dropdown, also folds into step 3).
+- Designer field placeholders (each field shows its name as faded text in the Designer only; never saved or sent) are part of 0.2 step 4. They are not the template editor above.

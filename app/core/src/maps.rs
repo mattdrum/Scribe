@@ -397,6 +397,15 @@ fn h_rings(it: &mut Interp, a: &[Value]) {
     }
 }
 
+// km per map unit and its label, as the Python renderer's UNIT_KM / UNIT_NAME.
+fn unit_km(units: u8) -> (f64, &'static str) {
+    match units {
+        1 => (1.609344, "mi"),
+        2 => (1.852, "nm"),
+        _ => (1.0, "km"),
+    }
+}
+
 fn h_line(it: &mut Interp, a: &[Value]) {
     let Some(mv) = it.st.map.clone() else { return };
     let p1 = (a.get(1).map(|v| v.as_f64().unwrap_or(0.0)).unwrap_or(0.0) / 1e5, a.get(2).map(|v| v.as_f64().unwrap_or(0.0)).unwrap_or(0.0) / 1e5);
@@ -412,7 +421,10 @@ fn h_line(it: &mut Interp, a: &[Value]) {
         it.shape(crate::geom::ellipse_segs(end.0, end.1, 3.0, 3.0), true, true, false, false);
         let mut text = label.to_string();
         if flags & 4 != 0 {
-            text = format!("{text} {:.0} km", dist_km(p1, p2));
+            let (per, name) = unit_km(it.st.mapopt.units);
+            let d = dist_km(p1, p2) / per;
+            let num = if d < 10.0 { format!("{d:.2}") } else if d < 100.0 { format!("{d:.1}") } else { format!("{d:.0}") };
+            text = format!("{text} {num} {name}");
         }
         if flags & 8 != 0 {
             text = format!("{text} {:03.0}°", bearing(p1, p2));
@@ -555,7 +567,8 @@ fn h_scale(it: &mut Interp, corner: u64) {
     it.shape(vec![Seg::M(Pt(x, y)), Seg::L(Pt(x + px, y)), Seg::M(Pt(x, y - 4.0)), Seg::L(Pt(x, y + 4.0)), Seg::M(Pt(x + px, y - 4.0)), Seg::L(Pt(x + px, y + 4.0))], false, true, false, true);
     it.st = saved;
     it.reserve_map_box(x, y - it.st.tsize - 4.0, px, it.st.tsize + 8.0);
-    it.text_at(x, y - 4.0, &format!("{:.0} km", px * km), Some(0), 1.0);
+    let (per, name) = unit_km(it.st.mapopt.units);
+    it.text_at(x, y - 4.0, &format!("{:.0} {name}", px * km / per), Some(0), 1.0);
 }
 
 fn h_north(it: &mut Interp, size: f64, corner: u64) {
@@ -818,8 +831,22 @@ fn h_coord(it: &mut Interp, a: &[Value]) {
     }
     let f = if fmt == 255 { it.st.mapopt.fmt as u64 } else { fmt };
     let coord = fmt_coord(lat, lon, f);
-    let text = if label.is_empty() { coord } else { format!("{}\n{}", label, coord) };
-    it.map_label(p.0, p.1, &text, p.0 + 4.0, p.1);
+    if label.is_empty() {
+        it.map_label(p.0, p.1, &coord, p.0 + 4.0, p.1);
+        return;
+    }
+    // Label above the coordinates on separate baselines; reserve both lines together.
+    let size = it.st.tsize.max(6.0);
+    let step = size * 1.2;
+    let (lx, ly) = (p.0 + 4.0, p.1);
+    it.map_label(p.0, p.1, label, lx, ly - step);
+    it.map_label(p.0, p.1, &coord, lx, ly);
+    let w = hershey_width(it, label).max(hershey_width(it, &coord));
+    it.reserve_map_box(lx, ly - step - size, w, step + size);
+}
+
+fn hershey_width(it: &Interp, text: &str) -> f64 {
+    crate::hershey::advance_width(it.st.font, text, it.st.tsize.max(6.0)).max(8.0)
 }
 
 fn h_decl(it: &mut Interp, a: &[Value]) {
@@ -1149,5 +1176,31 @@ mod tests {
         assert!(svg.contains(r##"M488 562L508 562L508 572L488 572Z" fill="#ff0000""##), "area swatch");
         assert!(svg.contains("502 579"), "point swatch");
         assert!(svg.matches("<path").count() >= 49, "symbol swatches");
+    }
+
+    fn render_json(json: &str) -> String {
+        let doc: Value = serde_json::from_str(json).unwrap();
+        let bytes = crate::encode::encode_doc(&doc).expect("encode");
+        crate::view::render_doc(&bytes, 0.0, 0).svg
+    }
+
+    #[test]
+    fn map_units_convert_scale_and_line_labels() {
+        assert_eq!(unit_km(1), (1.609344, "mi"));
+        assert_eq!(unit_km(2), (1.852, "nm"));
+        assert_eq!(unit_km(0), (1.0, "km"));
+        let miles = render_json(r##"{"form":"file","version":1,"caps":1,"libset":1,"libs":[],"names":{},"chunks":[{"type":"H","w":400,"h":300,"bg":16777215,"ops":[],"cmode":0},{"type":"D","pass":0,"ops":[["MAPVIEW",[8,8],384,284,4200000,-7200000,3200000,-6200000,0,0],["MOPT",0,1,0],["MSCALE",0,0],["MLINE",3500000,-7000000,3800000,-6500000,4,""]],"cmode":0}]}"##);
+        let km = render_json(r##"{"form":"file","version":1,"caps":1,"libset":1,"libs":[],"names":{},"chunks":[{"type":"H","w":400,"h":300,"bg":16777215,"ops":[],"cmode":0},{"type":"D","pass":0,"ops":[["MAPVIEW",[8,8],384,284,4200000,-7200000,3200000,-6200000,0,0],["MOPT",0,1,0],["MSCALE",0,0],["MLINE",3500000,-7000000,3800000,-6500000,4,""]],"cmode":0}]}"##.replace("[\"MOPT\",0,1,0]", "[\"MOPT\",0,0,0]").as_str());
+        assert_ne!(miles, km, "mi units change the scale and line labels");
+    }
+
+    #[test]
+    fn coordinate_readout_label_sits_on_its_own_baseline() {
+        let labelled = render_json(r##"{"form":"file","version":1,"caps":1,"libset":1,"libs":[],"names":{},"chunks":[{"type":"H","w":400,"h":300,"bg":16777215,"ops":[],"cmode":0},{"type":"D","pass":0,"ops":[["MAPVIEW",[8,8],384,284,4200000,-7200000,3200000,-6200000,0,0],["MCOORD",3700000,-6700000,0,0,"Site"]],"cmode":0}]}"##);
+        let plain = render_json(r##"{"form":"file","version":1,"caps":1,"libset":1,"libs":[],"names":{},"chunks":[{"type":"H","w":400,"h":300,"bg":16777215,"ops":[],"cmode":0},{"type":"D","pass":0,"ops":[["MAPVIEW",[8,8],384,284,4200000,-7200000,3200000,-6200000,0,0],["MCOORD",3700000,-6700000,0,0,""]],"cmode":0}]}"##);
+        assert!(labelled.matches("<path").count() > plain.matches("<path").count(), "label adds strokes");
+        // The coordinate line stays on the plain readout's baseline, and the label adds strokes above it.
+        assert!(labelled.contains("108.857"), "label baseline above the coordinates");
+        assert!(labelled.contains("130") && plain.contains("130"), "coordinate baseline unchanged");
     }
 }

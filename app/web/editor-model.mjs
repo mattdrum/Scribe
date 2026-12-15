@@ -973,7 +973,7 @@ export function convertRepeats(doc, key) {
 
 const GROUP_TRANSFORMS = new Set(["TRANSLATE", "ROTATE", "SCALE", "MATRIX"]);
 
-// Tool groups (clip, pattern, Mirror/Skew wrapper) carry their own placement right after PUSH:
+// Tool groups (clip, pattern, Mirror/Skew wrapper), and any group holding one at any depth, carry their own placement right after PUSH:
 // TRANSLATE c, ROTATE, SCALE, TRANSLATE -c. Returns where that placement is, upgrading older
 // groups that lack it, or null when id is not a tool group.
 function groupPlacement(doc, id) {
@@ -986,7 +986,7 @@ function groupPlacement(doc, id) {
     const n = list[i][0];
     if (n === "PUSH") depth++;
     else if (n === "POP") depth--;
-    else if (depth === 0 && (n === "CLIP" || n === "CLIPRECT" || n === "REPEAT" || n === "MATRIX")) tool = true;
+    else if (n === "CLIP" || n === "CLIPRECT" || n === "REPEAT" || n === "MATRIX") tool = true;
   }
   if (!tool) return null;
   let end = a + 1;

@@ -310,3 +310,32 @@ test("a Mirror/Skew wrapper moves, rotates and resizes as a whole", async () => 
   const id = DT.applyMatrix(d, ids(0), DT.mirrorOps("h", { x: 90, y: 95, w: 20, h: 10 }));
   await groupControls(d, id, true);
 });
+
+test("a pattern or clip inside an ordinary group resizes and rotates with the group", async () => {
+  const M = await import("./model.js");
+  const near = (a, b, msg) => assert.ok(Math.abs(a - b) <= 1, msg + " " + a + " vs " + b);
+  for (const kind of ["pattern", "clip"]) {
+    const d = kind === "pattern"
+      ? doc([rect(100, 100, 10, 10), rect(180, 100, 10, 10)])
+      : doc([rect(100, 100, 60, 40), rect(100, 100, 80, 80), rect(180, 100, 10, 10)]);
+    const inner = kind === "pattern" ? DT.makePattern(d, ids(0), "line", { n: 3, dx: 20, dy: 0 }) : DT.clipToShape(d, ids(0, 5));
+    assert.ok(inner, kind);
+    const sibling = "c0.o" + d.chunks[0].ops.findIndex((op, i) => op[0] === "PUSH" && i > 0 && d.chunks[0].ops[i + 1]?.[1] === 180);
+    const gid = M.groupIds(d, [inner, sibling]);
+    assert.ok(gid, kind);
+    // Nested ids shift when the placement is inserted, so look children up by position each time.
+    const kids = () => [...M.boxes(d)].filter(([k]) => /^c0\.o\d+\.b\d+$/.test(k) && M.resolve(d, k)?.op[0] === "PUSH").map(([, v]) => v).sort((p, q) => p.x - q.x);
+    const box = () => M.boxes(d).get(gid);
+    const b0 = box(), [i0, s0] = kids();
+    M.scaleSelection(d, gid, 2, 2);
+    const b1 = box(), [i1, s1] = kids();
+    near(b1.w, b0.w * 2, kind + " group w"); near(b1.h, b0.h * 2, kind + " group h");
+    near(i1.w, i0.w * 2, kind + " inner w"); near(s1.w, s0.w * 2, kind + " sibling w");
+    near(b1.x + b1.w / 2, b0.x + b0.w / 2, kind + " resize centre x");
+    M.setRotate(d, gid, 256);
+    const b2 = box();
+    near(b2.w, b1.h, kind + " rotate w"); near(b2.h, b1.w, kind + " rotate h");
+    near(b2.x + b2.w / 2, b1.x + b1.w / 2, kind + " rotate centre x");
+    near(b2.y + b2.h / 2, b1.y + b1.h / 2, kind + " rotate centre y");
+  }
+});

@@ -342,6 +342,11 @@ export function sampleTrack(op, tick) {
 }
 
 const projectionBoxes=new WeakMap();
+const ADDON_BOX_OPS = new Set(["MOPT", "MWPT", "MROUTE", "MTRACK", "MAREA", "MRINGS", "MLINE", "MRAY", "MGRID", "MSCALE", "MNORTH", "MLEGEND", "MCOORD", "MTEXT", "MDECL", "MLAYER", "GROUNDTRACK"]);
+let ADDON_BOX = null;
+export function setAddonBoxFn(fn) { ADDON_BOX = fn; }
+let ADDON_MOVE = null;
+export function setAddonMoveFn(fn) { ADDON_MOVE = fn; }
 const animatedPoses = new WeakMap();
 export function measureProjections(doc,receiver,seconds=0){
   if(!doc)return;
@@ -574,6 +579,10 @@ function measure(ops, m, idBase, map, poses, text = defaultStyle) {
     }
     if (n === "POP") continue;
     if (n === "MAPVIEW") text.map = op;
+    if (ADDON_BOX_OPS.has(n) && text.map) {
+      const box = ADDON_BOX && ADDON_BOX(op, text.map, m);
+      if (box) map.set(id, box);
+    }
     if (n === "XOP" && op[1] === 70) {
       // Persistent LBOX settings may anchor a pin label or give it an offset.
       if (!(parseInt(op[2]?.$hex?.slice(0, 2), 16) & 32)) text.labelBox = op;
@@ -692,7 +701,7 @@ export function hitsIn(doc, x, y, w, h) {
     const resolved = resolve(doc, id);
     if (onHiddenLayer(doc, resolved)) continue;
     if (resolved && resolved.op && resolved.op[0] === "PUSH") ids.push(id);
-    else if (resolved && resolved.op && DRAW.has(resolved.op[0]) && !insideGroup(doc, id)) ids.push(id);
+    else if (resolved && resolved.op && (DRAW.has(resolved.op[0]) || ADDON_BOX_OPS.has(resolved.op[0])) && !insideGroup(doc, id)) ids.push(id);
   }
   return ids;
 }
@@ -1094,8 +1103,17 @@ export function nudge(doc, ids, dx, dy) {
       // every curve segment moves together without rewriting its points.
       hit.list.splice(a + 1, 0, ["TRANSLATE", dx, dy]);
     }
+    else if (ADDON_BOX_OPS.has(hit.op[0]) && ADDON_MOVE) {
+      const owner = ownerMapOp(hit);
+      if (owner) ADDON_MOVE(hit.op, owner, dx, dy);
+    }
     else shiftOps(slice, dx, dy);
   }
+}
+
+function ownerMapOp(hit) {
+  for (let i = hit.index - 1; i >= 0; i--) if (hit.list[i][0] === "MAPVIEW") return hit.list[i];
+  return null;
 }
 
 export function reorder(doc, id, dir) {

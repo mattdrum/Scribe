@@ -1,0 +1,86 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { newDrawingDoc, boxes, setAddonBoxFn, nudge } from "./model.js";
+import * as MA from "./map-addons.mjs";
+
+setAddonBoxFn(MA.addonBoxTransformed);
+const wasm = new URL("./dist/pkg/scribe_preview_bg.wasm", import.meta.url);
+let api = null;
+async function core() {
+  if (!api && existsSync(wasm)) {
+    api = await import("./dist/pkg/scribe_preview.js");
+    api.initSync({ module: readFileSync(wasm) });
+  }
+  return api;
+}
+
+const MAP = ["MAPVIEW", [10, 10], 380, 280, 3620000, -8270000, 3600000, -8250000, 1, 2];
+function doc() {
+  const d = newDrawingDoc(400, 300);
+  d.chunks[0].ops = [MAP.slice()];
+  return d;
+}
+
+test("projection round-trips for Mercator, equirectangular and azimuthal maps", () => {
+  for (const proj of [0, 1, 2]) {
+    const m = MAP.slice(); m[8] = proj;
+    if (proj === 2) { m[4] = 3610000; m[5] = -8260000; m[6] = 200000; m[7] = 0; }
+    const [x, y] = MA.project(m, 36.12, -82.66);
+    const [la, lo] = MA.unproject(m, x, y);
+    assert.ok(Math.abs(la - 36.12) < 1e-6 && Math.abs(lo + 82.66) < 1e-6, "proj " + proj);
+  }
+});
+
+test("every map add-on can be created, edited and round-tripped", async () => {
+  const kinds = MA.PICKER.flatMap(([, rows]) => rows.map(r => r[0]));
+  assert.equal(kinds.length, 16);
+  const c = await core();
+  for (const kind of kinds) {
+    const d = doc();
+    const op = MA.defaultOp(kind, d.chunks[0].ops[0], [36.12, -82.66], [36.15, -82.6]);
+    assert.equal(op[0], kind);
+    const at = MA.insertIndex(d.chunks[0].ops, 0);
+    d.chunks[0].ops.splice(at, 0, op);
+    // Edit a key field.
+    if (op.length > 2 && typeof op[op.length - 1] === "number") op[op.length - 1] = op[op.length - 1] + 1;
+    else if (typeof op[1] === "number") op[1] = op[1];
+    if (kind === "MTEXT") op[4] = "Edited";
+    if (kind === "MLEGEND") op[2] = [[0, 1, "road"]];
+    const box = boxes(d).get("c0.o1");
+    assert.ok(box && box.w > 0 && box.h > 0, kind + " selectable");
+    if (!c) continue;
+    const bytes = c.encode(JSON.stringify(d));
+    const back = JSON.parse(c.decode_json(bytes));
+    const ops = back.chunks.find(ch => ch.type === "D").ops;
+    const got = ops.find(o => o[0] === kind);
+    assert.ok(got, kind + " survives save/load");
+    if (kind === "MTEXT") assert.equal(got[4], "Edited");
+    const svg = c.svg(bytes);
+    assert.match(svg, /<svg/);
+  }
+});
+
+test("point add-ons move with the selection nudge", async () => {
+  const { setAddonMoveFn } = await import("./model.js");
+  setAddonMoveFn(MA.moveAddon);
+  const d = doc();
+  d.chunks[0].ops.push(MA.defaultOp("MTEXT", d.chunks[0].ops[0], [36.1, -82.6]));
+  const before = d.chunks[0].ops[1].slice(1, 3);
+  nudge(d, ["c0.o1"], 20, 0);
+  assert.ok(d.chunks[0].ops[1][2] > before[1], "moved east");
+});
+
+test("dragging a rectangle on the map sets the region, and zoom scales it about its centre", () => {
+  const m = MAP.slice();
+  const r = MA.regionFromDrag(m, [100, 80], [300, 220]);
+  const a = MA.unproject(m, 100, 80), b = MA.unproject(m, 300, 220);
+  assert.equal(r[0], Math.round(a[0] * 1e5));
+  assert.equal(r[3], Math.round(b[1] * 1e5));
+  assert.ok(r[0] > r[2] && r[3] > r[1]);
+  const z = MA.zoomRegion(m.slice(4, 8), 0.5);
+  assert.equal(z[0] + z[2], m[4] + m[6]);
+  assert.equal(z[0] - z[2], (m[4] - m[6]) / 2);
+  const p = MA.panRegion(m.slice(4, 8), m, 38, 0);
+  assert.ok(p[1] < m[5]);
+});

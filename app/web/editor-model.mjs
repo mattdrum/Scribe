@@ -1107,7 +1107,7 @@ export function nudge(doc, ids, dx, dy) {
     else if (ADDON_BOX_OPS.has(hit.op[0]) && ADDON_MOVE) {
       const owner = ownerMapOp(hit);
       // The owning map carries its add-ons along, so skip them when it moves too.
-      if (owner && !movedMaps.has(owner)) ADDON_MOVE(hit.op, owner, dx, dy);
+      if (owner && !movedMaps.has(owner)) { const [ax, ay] = toParentDelta(doc, id, dx, dy); ADDON_MOVE(hit.op, owner, ax, ay); }
     }
     else shiftOps(slice, dx, dy);
   }
@@ -1262,11 +1262,22 @@ export function toParentPoint(doc, id, p) {
     if (op[0] === "PUSH") { const [a] = span(list, index); index = a + 1 + k; }
     else { list = bodyOf(op); if (!list) return p; index = k; }
   }
-  m = mul(m, transformBefore(list, index));
+  return applyInverse(mul(m, transformBefore(list, index)), p);
+}
+
+function applyInverse(m, p) {
   const det = m[0] * m[3] - m[1] * m[2];
   if (!det) return p;
   const x = p[0] - m[4], y = p[1] - m[5];
   return [(m[3] * x - m[2] * y) / det, (m[0] * y - m[1] * x) / det];
+}
+
+// Map a drawing-space delta vector into the parent coordinates of the op at id
+// (linear part only, so translation drops out).
+export function toParentDelta(doc, id, dx, dy) {
+  const [ox, oy] = toParentPoint(doc, id, [0, 0]);
+  const [px, py] = toParentPoint(doc, id, [dx, dy]);
+  return [px - ox, py - oy];
 }
 
 // Id of the op at index i in the same list as the op at id (nested PUSH/REPEAT paths kept).

@@ -197,3 +197,27 @@ test("add-on ids keep the enclosing PUSH or REPEAT path", async () => {
   // The old root-level id would land on an unrelated top-level command.
   assert.equal(resolve(repeated, "c0.o1").op[0], "REPEAT");
 });
+
+test("nudging an add-on inside a scaled or rotated group moves it by the parent-space delta", async () => {
+  const { setAddonMoveFn, toParentDelta } = await import("./model.js");
+  setAddonMoveFn(MA.moveAddon);
+  const map = () => ["MAPVIEW", [10, 10], 360, 220, 3600000, -8300000, 3520000, -8200000, 0, 0];
+  const build = transform => {
+    const m = map(), t = MA.defaultOp("MTEXT", m, [35.6, -82.5]);
+    return { d: { chunks: [{ ops: [["PUSH"], transform, m, t, ["POP"]] }] }, t };
+  };
+  const plain = build(["TRANSLATE", 0, 0]);
+  nudge(plain.d, ["c0.o0.b2"], 20, 0);
+  const scaled = build(["SCALE", 512, 512]);
+  nudge(scaled.d, ["c0.o0.b2"], 20, 0);
+  // Drawing +20 px inside a 2x group is +10 px in the group's coordinates.
+  const half = build(["TRANSLATE", 0, 0]);
+  nudge(half.d, ["c0.o0.b2"], 10, 0);
+  assert.deepEqual(scaled.t.slice(1, 3), half.t.slice(1, 3));
+  assert.notDeepEqual(scaled.t.slice(1, 3), plain.t.slice(1, 3));
+  const rotated = build(["ROTATE", 256]);
+  const [dx, dy] = toParentDelta(rotated.d, "c0.o0.b2", 20, 0);
+  assert.ok(Math.abs(dx) < 1e-9 && Math.abs(dy + 20) < 1e-9, dx + "," + dy);
+  const [sx] = toParentDelta(scaled.d, "c0.o0.b2", 20, 0);
+  assert.equal(sx, 10);
+});

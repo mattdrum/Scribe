@@ -686,6 +686,18 @@ def _bearing_text(it, st, brg_true, la, lo, magnetic):
     return f"{brg_true:03.0f}{DEG}"
 
 
+def _half_length_point(px):
+    """Point halfway along the drawn polyline by length (a two-point straight line's middle)."""
+    segs = [math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(px, px[1:])]
+    half = sum(segs) / 2
+    for (a, b), d in zip(zip(px, px[1:]), segs):
+        if half <= d and d > 0:
+            t = half / d
+            return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+        half -= d
+    return px[len(px) // 2]
+
+
 def _line_label(it, st, mv, pts_px, la1, lo1, la2, lo2, flags, label, end_px=None, rhumb=False):
     """Label, distance and bearing are stacked on separate short lines (a single long line used to run
     back toward a crowded start point) and placed beyond the end point, along the line's direction."""
@@ -700,8 +712,7 @@ def _line_label(it, st, mv, pts_px, la1, lo1, la2, lo2, flags, label, end_px=Non
     if not lines:
         return
     if flags & 32:
-        i = len(pts_px) // 2
-        anchor = pts_px[i]
+        anchor = _half_length_point(pts_px)
         pref = ("N", "S", "NE", "SW")
     else:
         anchor = end_px or pts_px[-1]

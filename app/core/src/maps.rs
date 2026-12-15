@@ -541,6 +541,25 @@ fn outward_order(px: &[Pt], anchor: Pt) -> Vec<&str> {
 }
 
 /// Draw stacked label lines placed as Python place_label does, at Python's map-label size.
+/// Point halfway along the drawn polyline by length, as Python _half_length_point.
+fn half_length_point(px: &[Pt]) -> Option<Pt> {
+    let segs: Vec<f64> = px.windows(2).map(|w| match w {
+        [a, b] => (b.0 - a.0).hypot(b.1 - a.1),
+        _ => 0.0,
+    }).collect();
+    let mut half = segs.iter().sum::<f64>() / 2.0;
+    for (w, d) in px.windows(2).zip(segs.iter()) {
+        if let [a, b] = w {
+            if half <= *d && *d > 0.0 {
+                let t = half / d;
+                return Some(Pt(a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t));
+            }
+        }
+        half -= d;
+    }
+    px.get(px.len() / 2).copied()
+}
+
 fn py_label_lines(it: &mut Interp, mv: &crate::view::Mv, anchor: Pt, lines: &[String], prefer: &[&str]) {
     if lines.is_empty() { return; }
     let size = it.st.tsize.clamp(6.0, 10.0);
@@ -610,7 +629,7 @@ fn h_line(it: &mut Interp, a: &[Value]) {
             }
         }
         let (anchor, pref): (Pt, Vec<&str>) = if flags & 32 != 0 {
-            (px.get(px.len() / 2).copied().unwrap_or(end), vec!["N", "S", "NE", "SW"])
+            (half_length_point(&px).unwrap_or(end), vec!["N", "S", "NE", "SW"])
         } else {
             (end, outward_order(&px, end))
         };
@@ -1424,11 +1443,12 @@ mod tests {
     fn mline_midpoint_label_matches_python() {
         let end = path_boxes(&doc(r##"["MLINE",3500000,-7000000,3800000,-6500000,12,"AB"]"##));
         let mid = path_boxes(&doc(r##"["MLINE",3500000,-7000000,3800000,-6500000,44,"AB"]"##));
-        // Python: end label "AB" starts at 283.3, 81.1; with flag 32 it is centred above, at 248.0, 81.1.
+        // End label "AB" starts at 283.3, 81.1; with flag 32 it is centred above the halfway point
+        // of the drawn line, at 152.0, 123.7 (both renderers; previously anchored at the end).
         let lab = |b: &Vec<(f64, f64, f64, f64)>| b.get(4).copied().unwrap_or_default();
         let (a_end, a_mid) = (lab(&end), lab(&mid));
         assert!((a_end.0 - 283.3).abs() < 0.15 && (a_end.2 - 81.1).abs() < 0.15, "{a_end:?}");
-        assert!((a_mid.0 - 248.0).abs() < 0.15 && (a_mid.2 - 81.1).abs() < 0.15, "{a_mid:?}");
+        assert!((a_mid.0 - 152.0).abs() < 0.15 && (a_mid.2 - 123.7).abs() < 0.15, "{a_mid:?}");
     }
 
     /// Boxes of the label paths (below the frame, right of x 200) as (min x, min y).

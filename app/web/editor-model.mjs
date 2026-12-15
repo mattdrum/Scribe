@@ -1085,6 +1085,7 @@ export function setTranslate(doc, id, x, y) {
 }
 
 export function nudge(doc, ids, dx, dy) {
+  const movedMaps = new Set(ids.map((id) => resolve(doc, id)?.op).filter((op) => op?.[0] === "MAPVIEW"));
   for (const id of ids) {
     const hit = resolve(doc, id);
     if (!hit) continue;
@@ -1105,7 +1106,8 @@ export function nudge(doc, ids, dx, dy) {
     }
     else if (ADDON_BOX_OPS.has(hit.op[0]) && ADDON_MOVE) {
       const owner = ownerMapOp(hit);
-      if (owner) ADDON_MOVE(hit.op, owner, dx, dy);
+      // The owning map carries its add-ons along, so skip them when it moves too.
+      if (owner && !movedMaps.has(owner)) ADDON_MOVE(hit.op, owner, dx, dy);
     }
     else shiftOps(slice, dx, dy);
   }

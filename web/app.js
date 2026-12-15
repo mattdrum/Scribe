@@ -4516,6 +4516,7 @@ function chooseTool(id) {
   if (id === "arrow" && !state.toolStyle.arrow && !state.lineStyle && !(state.markers[0] || state.markers[1]))
     state.markers = [0, 1, state.markers[2] || 14];
   if (showing && state.selected.length) state.savedDefaults = captureStyle();
+  state.mapAddon = null;
   state.tool = id;
   state.points = [];
   state.penOut = [];
@@ -4694,6 +4695,7 @@ function closeFlyouts() {
 }
 
 function cancelPoints() {
+  state.mapAddon = null;
   state.points = [];
   state.penOut = [];
   state.penDrag = null;

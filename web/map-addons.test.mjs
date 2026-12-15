@@ -121,3 +121,14 @@ test("a new lat/lon grid gets a nonzero step of about ten lines across the map",
   const wide = ["MAPVIEW", [10, 10], 360, 220, 4000000, -9000000, 2000000, -7000000, 0, 0];
   assert.equal(MA.gridStep(wide), 200); // 20° span -> 2°
 });
+
+test("nudging a map together with its add-on moves the add-on only once", async () => {
+  const { setAddonMoveFn } = await import("./model.js");
+  setAddonMoveFn(MA.moveAddon);
+  const alone = doc(), both = doc();
+  for (const d of [alone, both]) d.chunks[0].ops.push(MA.defaultOp("MTEXT", d.chunks[0].ops[0], [36.1, -82.6]));
+  nudge(alone, ["c0.o0"], 20, 0);
+  nudge(both, ["c0.o0", "c0.o1"], 20, 0);
+  assert.deepEqual(both.chunks[0].ops[0], alone.chunks[0].ops[0]);
+  assert.deepEqual(both.chunks[0].ops[1], alone.chunks[0].ops[1]);
+});

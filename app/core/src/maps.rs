@@ -676,9 +676,10 @@ pub(crate) fn gpx(it: &Interp) -> Option<String> {
 
 
 // Coordinate text as the Python renderer formats it: 0 DD, 1 DDM, 2 DMS, 3 UTM, 4 MGRS, 5 Maidenhead.
+
 fn utm_wgs84(lat: f64, lon: f64) -> (i64, char, f64, f64) {
     let lon = (lon + 180.0).rem_euclid(360.0) - 180.0;
-    let mut z = ((lon + 180.0) / 6.0).floor() as i64 + 1;
+    let mut z = f64_i64(((lon + 180.0) / 6.0).floor()).saturating_add(1);
     if (56.0..64.0).contains(&lat) && (3.0..12.0).contains(&lon) {
         z = 32;
     } else if (72.0..84.0).contains(&lat) {
@@ -689,7 +690,8 @@ fn utm_wgs84(lat: f64, lon: f64) -> (i64, char, f64, f64) {
         }
     }
     let z = z.clamp(1, 60);
-    let band = "CDEFGHJKLMNPQRSTUVWXX".chars().nth((((lat + 80.0) / 8.0).floor() as i64).clamp(0, 20) as usize).unwrap_or('X');
+    let bi = f64_usize(((lat + 80.0) / 8.0).floor().clamp(0.0, 20.0));
+    let band = "CDEFGHJKLMNPQRSTUVWXX".chars().nth(bi).unwrap_or('X');
     let (a, f, k0) = (6378137.0_f64, 1.0 / 298.257223563, 0.9996_f64);
     let n = f / (2.0 - f);
     let aa = a / (1.0 + n) * (1.0 + n * n / 4.0 + n.powi(4) / 64.0);
@@ -697,7 +699,7 @@ fn utm_wgs84(lat: f64, lon: f64) -> (i64, char, f64, f64) {
               13.0 * n * n / 48.0 - 3.0 * n.powi(3) / 5.0 + 557.0 * n.powi(4) / 1440.0,
               61.0 * n.powi(3) / 240.0 - 103.0 * n.powi(4) / 140.0,
               49561.0 * n.powi(4) / 161280.0];
-    let lon0 = (z - 1) as f64 * 6.0 - 180.0 + 3.0;
+    let lon0 = (z.saturating_sub(1)) as f64 * 6.0 - 180.0 + 3.0;
     let phi = lat.to_radians();
     let lam = (lon - lon0).to_radians();
     let e = (f * (2.0 - f)).sqrt();
@@ -706,10 +708,10 @@ fn utm_wgs84(lat: f64, lon: f64) -> (i64, char, f64, f64) {
     let eta0 = (lam.sin() / (1.0 + t * t).sqrt()).atanh();
     let mut xi = xi0;
     let mut eta = eta0;
-    for j in 1..=4 {
-        let k = 2.0 * j as f64;
-        xi += al[j - 1] * (k * xi0).sin() * (k * eta0).cosh();
-        eta += al[j - 1] * (k * xi0).cos() * (k * eta0).sinh();
+    for (j, c) in al.iter().enumerate() {
+        let k = 2.0 * (j as f64 + 1.0);
+        xi += c * (k * xi0).sin() * (k * eta0).cosh();
+        eta += c * (k * xi0).cos() * (k * eta0).sinh();
     }
     let east = 500000.0 + k0 * aa * eta;
     let north = k0 * aa * xi + if lat < 0.0 { 10000000.0 } else { 0.0 };
@@ -723,7 +725,7 @@ pub(crate) fn fmt_coord(lat: f64, lon: f64, fmt: u64) -> String {
         let mut d = a.floor();
         let mut m = (a - d) * 60.0;
         if (m * 1000.0).round() / 1000.0 >= 60.0 { d += 1.0; m = 0.0; }
-        format!("{:0w$}°{:0prec$.3}'{}", d as i64, m, hemi(v, pos, neg), w = w, prec = 6)
+        format!("{:0w$}°{:0prec$.3}'{}", f64_i64(d), m, hemi(v, pos, neg), w = w, prec = 6)
     };
     let dms = |v: f64, w: usize, pos: char, neg: char| {
         let a = v.abs();
@@ -732,7 +734,7 @@ pub(crate) fn fmt_coord(lat: f64, lon: f64, fmt: u64) -> String {
         let mut sec = (((a - d) * 60.0 - m) * 60.0 * 10.0).round() / 10.0;
         if sec >= 60.0 { sec = 0.0; m += 1.0; }
         if m >= 60.0 { m = 0.0; d += 1.0; }
-        format!("{:0w$}°{:02}'{:04.1}\"{}", d as i64, m as i64, sec, hemi(v, pos, neg), w = w)
+        format!("{:0w$}°{:02}'{:04.1}\"{}", f64_i64(d), f64_i64(m), sec, hemi(v, pos, neg), w = w)
     };
     match fmt {
         0 => format!("{:.5}°{} {:.5}°{}", lat.abs(), hemi(lat, 'N', 'S'), lon.abs(), hemi(lon, 'E', 'W')),
@@ -740,16 +742,18 @@ pub(crate) fn fmt_coord(lat: f64, lon: f64, fmt: u64) -> String {
         2 => format!("{} {}", dms(lat, 2, 'N', 'S'), dms(lon, 3, 'E', 'W')),
         3 => {
             let (z, b, e, n) = utm_wgs84(lat, lon);
-            format!("{}{} {}E {}N", z, b, e.round() as i64, n.round() as i64)
+            format!("{}{} {}E {}N", z, b, f64_i64(e.round()), f64_i64(n.round()))
         }
         4 => {
             let (z, b, e, n) = utm_wgs84(lat, lon);
             let cols = ["ABCDEFGH", "JKLMNPQR", "STUVWXYZ"];
-            let col = cols[((z - 1) % 3) as usize].chars().nth(((e / 100000.0).floor() as i64 - 1).clamp(0, 7) as usize).unwrap_or('A');
+            let ci = usize::try_from(z.saturating_sub(1).rem_euclid(3)).unwrap_or(0);
+            let col = cols.get(ci).copied().unwrap_or("A").chars()
+                .nth(f64_usize((e / 100000.0).floor().clamp(1.0, 8.0) - 1.0)).unwrap_or('A');
             let rows = "ABCDEFGHJKLMNPQRSTUV";
-            let ri = (((n / 100000.0).floor() as i64) + if z % 2 == 0 { 5 } else { 0 }).rem_euclid(20) as usize;
-            let row = rows.chars().nth(ri).unwrap_or('A');
-            format!("{}{} {}{} {:05} {:05}", z, b, col, row, (e % 100000.0).floor() as i64, (n % 100000.0).floor() as i64)
+            let ri = (f64_i64((n / 100000.0).floor()).saturating_add(if z % 2 == 0 { 5 } else { 0 })).rem_euclid(20);
+            let row = rows.chars().nth(usize::try_from(ri).unwrap_or(0)).unwrap_or('A');
+            format!("{}{} {}{} {:05} {:05}", z, b, col, row, f64_i64(e.rem_euclid(100000.0).floor()), f64_i64(n.rem_euclid(100000.0).floor()))
         }
         _ => maidenhead(lat, lon, 6),
     }
@@ -1081,7 +1085,7 @@ mod tests {
     #[test]
     fn coordinate_readout_matches_python_formatter() {
         let cases = [
-            ((36.1917, -82.7), ["36.19170°N 82.70000°W", "36°11.502'N 082°42.000'W", "36°11'30.1\"N 082°42'00.0\"W", "17S 347148E 4006550N", "17S LA 47147 06550", "EM86pe"]),
+            ((41.714775, -72.72726), ["41.71478°N 72.72726°W", "41°42.887'N 072°43.636'W", "41°42'53.2\"N 072°43'38.1\"W", "18T 689067E 4620605N", "18T XM 89066 20604", "FN31pr"]),
             ((-33.8688, 151.2093), ["33.86880°S 151.20930°E", "33°52.128'S 151°12.558'E", "33°52'07.7\"S 151°12'33.5\"E", "56H 334369E 6250948N", "56H LH 34368 50948", "QF56od"]),
             ((78.0, -10.0), ["78.00000°N 10.00000°W", "78°00.000'N 010°00.000'W", "78°00'00.0\"N 010°00'00.0\"W", "29X 476791E 8658568N", "29X MG 76791 58567", "IQ58aa"]),
             ((0.0, 0.0001), ["0.00000°N 0.00010°E", "00°00.000'N 000°00.006'E", "00°00'00.0\"N 000°00'00.4\"E", "31N 166033E 0N", "31N AA 66032 00000", "JJ00aa"]),

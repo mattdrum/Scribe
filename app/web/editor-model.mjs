@@ -1113,9 +1113,22 @@ export function nudge(doc, ids, dx, dy) {
   }
 }
 
+// The map in effect just before list[index], honouring PUSH/POP: a map inside a closed
+// group no longer applies after its POP, while the map in effect before the PUSH does.
+export function effectiveMapIndex(list, index) {
+  let depth = 0;
+  for (let i = index - 1; i >= 0; i--) {
+    const name = list[i][0];
+    if (name === "POP") depth++;
+    else if (name === "PUSH") { if (depth) depth--; }
+    else if (name === "MAPVIEW" && !depth) return i;
+  }
+  return -1;
+}
+
 function ownerMapOp(hit) {
-  for (let i = hit.index - 1; i >= 0; i--) if (hit.list[i][0] === "MAPVIEW") return hit.list[i];
-  return null;
+  const i = effectiveMapIndex(hit.list, hit.index);
+  return i >= 0 ? hit.list[i] : null;
 }
 
 export function reorder(doc, id, dir) {

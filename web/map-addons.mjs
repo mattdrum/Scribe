@@ -1,5 +1,5 @@
 // Map add-on tools: MWPT, MROUTE, MTRACK, MAREA, GROUNDTRACK, MRINGS, MLINE, MRAY, MGRID, MTEXT,
-import { resolve } from "./model.js";
+import { resolve, effectiveMapIndex } from "./model.js";
 // MSCALE, MNORTH, MLEGEND, MDECL, MCOORD, MLAYER and the MOPT display options.
 
 export const E5 = 1e5;
@@ -80,7 +80,8 @@ export function ownerMap(doc, id) {
   const hit = resolve(doc, id);
   if (!hit) return null;
   if (hit.op[0] === "MAPVIEW") return { op: hit.op, index: hit.index, list: hit.list };
-  for (let i = hit.index - 1; i >= 0; i--) if (hit.list[i][0] === "MAPVIEW") return { op: hit.list[i], index: i, list: hit.list };
+  const i = effectiveMapIndex(hit.list, hit.index);
+  if (i >= 0) return { op: hit.list[i], index: i, list: hit.list };
   return null;
 }
 

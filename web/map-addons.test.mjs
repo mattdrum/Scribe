@@ -154,3 +154,17 @@ test("a later map keeps a zero MOPT only when an earlier map in scope set option
   assert.equal(MA.mapInheritsOptions([["PUSH"], a, ["MOPT", 1, 0, 0], ["POP"], d], d), false);
   assert.equal(MA.mapInheritsOptions([a, ["MOPT", 1, 0, 0], ["PUSH"], e, ["POP"]], e), true);
 });
+
+test("an add-on after a POP belongs to the outer map, not a map inside the group", async () => {
+  const { effectiveMapIndex, setAddonMoveFn } = await import("./model.js");
+  const d = doc();
+  const outer = d.chunks[0].ops[0];
+  const inner = ["MAPVIEW", [200, 10], 100, 100, 3600000, -8300000, 3520000, -8200000, 0, 0];
+  const addon = MA.defaultOp("MTEXT", outer, [36.1, -82.6]);
+  d.chunks[0].ops.push(["PUSH"], inner, ["POP"], addon);
+  const owner = MA.ownerMap(d, "c0.o4");
+  assert.equal(owner.op, outer);
+  assert.equal(effectiveMapIndex(d.chunks[0].ops, 4), 0);
+  assert.equal(MA.ownerMap(d, "c0.o1.b1").op, inner);
+  setAddonMoveFn(MA.moveAddon);
+});

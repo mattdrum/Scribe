@@ -1,5 +1,5 @@
 // Editor tools for MATRIX (mirror, skew), CLIP (clip to shape), REPEAT (pattern) and LAYER.
-import { resolve, span, drawingPages } from "./editor-model.mjs";
+import { resolve, span, drawingPages, boxes } from "./editor-model.mjs";
 
 const clone = v => JSON.parse(JSON.stringify(v));
 const topLevel = id => /^c\d+\.o\d+$/.test(id);
@@ -12,15 +12,39 @@ function targets(doc, ids) {
   return { ci: hits[0].ci, ops: doc.chunks[hits[0].ci].ops, ranges };
 }
 
+// Group-level placement every tool group carries: translate(c), rotate, scale, translate(-c),
+// so move, rotate and resize act on the group about its centre.
+// A placement prefix is active unless it is only translations that cancel out.
+export function prefixActive(prefix) {
+  let tx = 0, ty = 0;
+  for (const op of prefix) {
+    if (op[0] === "TRANSLATE") { tx += op[1] || 0; ty += op[2] || 0; }
+    else if (op[0] === "ROTATE" ? op[1] : op[0] === "SCALE" ? (op[1] !== 256 || op[2] !== 256) : true) return true;
+  }
+  return Boolean(tx || ty);
+}
+
+export function placement(c) {
+  const [cx, cy] = c || [0, 0];
+  return [["TRANSLATE", cx, cy], ["ROTATE", 0], ["SCALE", 256, 256], ["TRANSLATE", -cx, -cy]];
+}
+
+function centreOf(doc, ids) {
+  const all = boxes(doc);
+  const b = unionBox(ids.map(id => all.get(id)));
+  return b ? [Math.round(b.x + b.w / 2), Math.round(b.y + b.h / 2)] : [0, 0];
+}
+
 // Wrap the selected objects in one group that starts with lead ops. Returns the group id.
 function wrap(doc, ids, lead) {
   const t = targets(doc, ids);
   if (!t) return null;
+  const centre = centreOf(doc, ids);
   const taken = [];
   for (const [a, b] of t.ranges) taken.push(...t.ops.slice(a, b));
   for (let i = t.ranges.length - 1; i >= 0; i--) t.ops.splice(t.ranges[i][0], t.ranges[i][1] - t.ranges[i][0]);
   const at = t.ranges[0][0];
-  t.ops.splice(at, 0, ["PUSH"], ["TRANSLATE", 0, 0], ...lead, ...taken, ["POP"]);
+  t.ops.splice(at, 0, ["PUSH"], ...placement(centre), ...lead, ...taken, ["POP"]);
   return "c" + t.ci + ".o" + at;
 }
 
@@ -160,6 +184,7 @@ export function shapePath(slice) {
 export function clipToShape(doc, ids) {
   const t = targets(doc, ids);
   if (!t || t.ranges.length < 2) return null;
+  const centre = centreOf(doc, ids);
   const [ta, tb] = t.ranges[t.ranges.length - 1];
   const path = shapePath(t.ops.slice(ta, tb));
   if (!path) return null;
@@ -168,7 +193,7 @@ export function clipToShape(doc, ids) {
   for (const [a, b] of under) taken.push(...t.ops.slice(a, b));
   for (let i = t.ranges.length - 1; i >= 0; i--) t.ops.splice(t.ranges[i][0], t.ranges[i][1] - t.ranges[i][0]);
   const at = under[0][0];
-  t.ops.splice(at, 0, ["PUSH"], ["TRANSLATE", 0, 0], ...path, ["CLIP", 0], ...taken, ["POP"]);
+  t.ops.splice(at, 0, ["PUSH"], ...placement(centre), ...path, ["CLIP", 0], ...taken, ["POP"]);
   return "c" + t.ci + ".o" + at;
 }
 
@@ -212,7 +237,12 @@ export function releaseClip(doc, id) {
   const [ga, gb] = owner;
   const slice = h.list.slice(ga, gb);
   const at = clipIndex(slice);
-  const place = slice[1]?.[0] === "TRANSLATE" && (slice[1][1] || slice[1][2]) ? [["PUSH"], slice[1]] : [];
+  // Keep the clip group's own placement (move, rotate, scale) around the released objects.
+  let pe = 1;
+  while (pe < slice.length - 1 && TRANSFORMS.has(slice[pe][0])) pe++;
+  const prefix = slice.slice(1, pe);
+  const moved = prefixActive(prefix);
+  const place = moved ? [["PUSH"], ...prefix] : [];
   h.list.splice(ga, gb - ga, ...place, ...slice.slice(at + 1, -1), ...(place.length ? [["POP"]] : []));
   return true;
 }
@@ -240,6 +270,7 @@ export function patternOp(mode, p, body, centre) {
 export function makePattern(doc, ids, mode, p) {
   const t = targets(doc, ids);
   if (!t) return null;
+  const centre = centreOf(doc, ids);
   const body = [];
   for (const [a, b] of t.ranges) body.push(...t.ops.slice(a, b));
   // Circular copies turn about the current origin
@@ -247,8 +278,18 @@ export function makePattern(doc, ids, mode, p) {
   for (let i = t.ranges.length - 1; i >= 0; i--) t.ops.splice(t.ranges[i][0], t.ranges[i][1] - t.ranges[i][0]);
   const at = t.ranges[0][0];
   // Wrap in the group construct the editor selects and measures, as Clip does.
-  t.ops.splice(at, 0, ["PUSH"], ["TRANSLATE", 0, 0], op, ["POP"]);
-  return "c" + t.ci + ".o" + at;
+  t.ops.splice(at, 0, ["PUSH"], ...placement(centre), op, ["POP"]);
+  const gid = "c" + t.ci + ".o" + at;
+  // Copies spread away from the source, so turn and scale about the pattern's own centre.
+  const all = boxes(doc);
+  const gb = all.get(gid);
+  const ext = gb && [gb.x, gb.y, gb.x + gb.w, gb.y + gb.h];
+  if (ext) {
+    const [cx, cy] = [Math.round((ext[0] + ext[2]) / 2), Math.round((ext[1] + ext[3]) / 2)];
+    t.ops[at + 1] = ["TRANSLATE", cx, cy];
+    t.ops[at + 4] = ["TRANSLATE", -cx, -cy];
+  }
+  return gid;
 }
 
 // ---- Layers (D passes + LAYER names and flags) -----------------------------

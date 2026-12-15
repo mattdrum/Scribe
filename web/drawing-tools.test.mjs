@@ -40,11 +40,11 @@ test("mirror and skew emit MATRIX around the selection centre", async () => {
   const id = DT.applyMatrix(d, ids(0), DT.mirrorOps("h", { x: 50, y: 35, w: 20, h: 10 }));
   assert.equal(id, "c0.o0");
   assert.deepEqual(d.chunks[0].ops[0], ["PUSH"]);
-  assert.deepEqual(d.chunks[0].ops[1], ["TRANSLATE", 0, 0]);
-  assert.deepEqual(d.chunks[0].ops[2], ["MATRIX", -1024, 0, 0, 1024, 120, 0]);
+  assert.deepEqual(d.chunks[0].ops.slice(1, 5), DT.placement([60, 40]));
+  assert.deepEqual(d.chunks[0].ops[5], ["MATRIX", -1024, 0, 0, 1024, 120, 0]);
   const rt = await roundTrip(d);
   if (rt) {
-    assert.deepEqual(opsOf(rt.back)[0][2], ["MATRIX", -1024, 0, 0, 1024, 120, 0]);
+    assert.deepEqual(opsOf(rt.back)[0][5], ["MATRIX", -1024, 0, 0, 1024, 120, 0]);
     assert.match(rt.svg, /<svg/);
   }
 });
@@ -149,16 +149,16 @@ test("release clip after a flip keeps the MATRIX and balanced groups", () => {
   DT.clipToShape(d, ids(0, 5));
   DT.applyMatrix(d, ["c0.o0"], DT.mirrorOps("h", { x: 60, y: 60, w: 80, h: 80 }));
   const flipped = d.chunks[0].ops;
-  assert.equal(flipped[2][0], "MATRIX");
+  assert.equal(flipped[5][0], "MATRIX");
   assert.ok(DT.isClipGroup(d, "c0.o0"));
   assert.ok(DT.releaseClip(d, "c0.o0"));
   const ops = d.chunks[0].ops;
   assert.deepEqual(ops[0], ["PUSH"]);
-  assert.equal(ops[2][0], "MATRIX");
+  assert.equal(ops[5][0], "MATRIX");
   assert.deepEqual(ops.at(-1), ["POP"]);
   assert.equal(ops.filter(op => op[0] === "PUSH").length, ops.filter(op => op[0] === "POP").length);
   assert.ok(!ops.some(op => op[0] === "CLIP"));
-  assert.equal(JSON.stringify(ops.slice(3, -1)), under);
+  assert.equal(JSON.stringify(ops.slice(6, -1)), under);
 });
 
 test("an applied pattern is a selectable group whose bounds cover every copy", async () => {
@@ -172,7 +172,7 @@ test("an applied pattern is a selectable group whose bounds cover every copy", a
     const id = DT.makePattern(d, ids(0), mode, p);
     assert.equal(id, "c0.o0");
     assert.equal(resolve(d, id).op[0], "PUSH");
-    assert.equal(d.chunks[0].ops[2][0], "REPEAT");
+    assert.equal(d.chunks[0].ops[5][0], "REPEAT");
     const box = boxes(d).get(id);
     for (const k of ["x", "y", "w", "h"]) assert.ok(Math.abs(box[k] - expect[mode][k]) < 0.01, mode + " " + k + " " + box[k]);
     // a click on the last copy selects the pattern
@@ -198,16 +198,16 @@ test("nudging a clip group moves the clip path and its content together", async 
   const { nudge } = await import("./model.js");
   const d = doc([rect(100, 100, 80, 80), rect(100, 100, 30, 30)]);
   const id = DT.clipToShape(d, ids(0, 5));
-  assert.deepEqual(d.chunks[0].ops[1], ["TRANSLATE", 0, 0]);
+  assert.deepEqual(d.chunks[0].ops.slice(1, 5), DT.placement([100, 100]));
   nudge(d, [id], 10, 5);
   const ops = d.chunks[0].ops;
-  assert.deepEqual(ops[1], ["TRANSLATE", 10, 5]);
+  assert.deepEqual(ops[1], ["TRANSLATE", 110, 105]);
   assert.deepEqual(ops.find(op => op[0] === "P_MOVE"), ["P_MOVE", [85, 85]]);
   const rt = await roundTrip(d);
   if (rt) assert.match(rt.svg, /M95 90L125 90L125 120L95 120Z/);
   // release keeps the placement
   assert.ok(DT.releaseClip(d, id));
-  assert.deepEqual(d.chunks[0].ops[1], ["TRANSLATE", 10, 5]);
+  assert.deepEqual(d.chunks[0].ops[1], ["TRANSLATE", 110, 105]);
 });
 
 test("a rectangle with CAPJOIN can be used as a clip", () => {
@@ -257,4 +257,56 @@ test("fallback bounds of a rotated repeat cover copies stretched by a non-unifor
     ["POP"]];
   const rep = [...boxes(d)].filter(([id]) => /^c0\.o\d+$/.test(id)).map(([, b]) => b);
   assert.ok(rep.some(b => b.y + b.h >= 1050), JSON.stringify(rep));
+});
+
+// Tool groups respond to move, rotate and resize as a whole.
+async function groupControls(d, id, turned) {
+  const M = await import("./model.js");
+  const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 0.01, msg + " " + a + " vs " + b);
+  const box = () => M.boxes(d).get(id);
+  let b0 = box();
+  M.nudge(d, [id], 10, 5);
+  let b1 = box();
+  near(b1.x, b0.x + 10, "move x"); near(b1.y, b0.y + 5, "move y");
+  near(b1.w, b0.w, "move w"); near(b1.h, b0.h, "move h");
+  M.setRotate(d, id, 256);
+  const b2 = box();
+  near(b2.x + b2.w / 2, b1.x + b1.w / 2, "rotate keeps centre x");
+  near(b2.y + b2.h / 2, b1.y + b1.h / 2, "rotate keeps centre y");
+  near(b2.w, turned ? b1.h : b1.w, "rotate w"); near(b2.h, turned ? b1.w : b1.h, "rotate h");
+  M.setRotate(d, id, 0);
+  b1 = box();
+  M.scaleSelection(d, id, 2, 3);
+  const b3 = box();
+  near(b3.w, b1.w * 2, "resize w"); near(b3.h, b1.h * 3, "resize h");
+  near(b3.x + b3.w / 2, b1.x + b1.w / 2, "resize keeps centre x");
+  near(b3.y + b3.h / 2, b1.y + b1.h / 2, "resize keeps centre y");
+}
+
+test("a clip group moves, rotates and resizes with its clip path and content together", async () => {
+  const M = await import("./model.js");
+  const d = doc([rect(100, 100, 60, 40), rect(100, 100, 80, 80)]);
+  const id = DT.clipToShape(d, ids(0, 5));
+  const parts = () => {
+    const all = M.boxes(d);
+    const path = [...all].find(([k]) => M.resolve(d, k)?.op[0] === "P_LINES")[1];
+    const content = [...all].find(([k]) => /^c0\.o0\.b\d+$/.test(k) && M.resolve(d, k)?.op[0] === "PUSH")[1];
+    return [path, content];
+  };
+  const ratio = () => { const [p, c] = parts(); return [c.w / p.w, c.h / p.h, (c.x - p.x) / p.w, (c.y - p.y) / p.h]; };
+  const r0 = ratio();
+  await groupControls(d, id, false);
+  ratio().forEach((v, i) => assert.ok(Math.abs(v - r0[i]) < 0.01, "clip path and content stay together " + i));
+});
+
+test("a pattern group moves, rotates and resizes as a whole", async () => {
+  const d = doc([rect(100, 100, 10, 10)]);
+  const id = DT.makePattern(d, ids(0), "line", { n: 3, dx: 20, dy: 0 });
+  await groupControls(d, id, true);
+});
+
+test("a Mirror/Skew wrapper moves, rotates and resizes as a whole", async () => {
+  const d = doc([rect(100, 100, 20, 10)]);
+  const id = DT.applyMatrix(d, ids(0), DT.mirrorOps("h", { x: 90, y: 95, w: 20, h: 10 }));
+  await groupControls(d, id, true);
 });

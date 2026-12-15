@@ -497,7 +497,9 @@ function cornersOf(op, m, text) {
     x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]);
     x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]);
   }
-  return { x: x0, y: y0, w: Math.max(8, x1 - x0), h: Math.max(8, y1 - y0) };
+  // Path segments are bounded together by their points; a lone P_MOVE point must not add an 8-unit box.
+  const min = n.startsWith("P_") ? 0 : 8;
+  return { x: x0, y: y0, w: Math.max(min, x1 - x0), h: Math.max(min, y1 - y0) };
 }
 
 function linPoints(hex) {
@@ -806,9 +808,45 @@ export function ungroup(doc, id) {
   const hit = resolve(doc, id);
   if (!hit || !hit.op || hit.op[0] !== "PUSH") return;
   const [a, b] = span(hit.list, hit.index);
+  // Tool groups: never let the placement or a CLIP leak onto the objects that follow.
+  const g = groupPlacement(doc, id);
+  if (g) {
+    const [, b2] = span(g.list, a);
+    const prefix = g.list.slice(a + 1, g.end);
+    const inner = g.list.slice(g.end, b2 - 1);
+    let tx = 0, ty = 0, other = false;
+    for (const op of prefix) {
+      if (op[0] === "TRANSLATE") { tx += op[1] || 0; ty += op[2] || 0; }
+      else if (op[0] === "ROTATE" ? op[1] : op[0] === "SCALE" ? (op[1] !== 256 || op[2] !== 256) : true) other = true;
+    }
+    const active = other || Boolean(tx || ty);
+    // A bare REPEAT cannot be rotated or resized, so pattern pieces always stay wrapped.
+    const wrapPiece = piece => active || piece[0]?.[0] === "REPEAT" ? [["PUSH"], ...cloneOps(prefix), ...piece, ["POP"]] : piece;
+    let depth = 0, clipAt = -1;
+    for (let k = 0; k < inner.length; k++) {
+      if (inner[k][0] === "PUSH") depth++;
+      else if (inner[k][0] === "POP") depth--;
+      else if (depth === 0 && (inner[k][0] === "CLIP" || inner[k][0] === "CLIPRECT")) clipAt = k;
+    }
+    let out = [];
+    if (clipAt >= 0) {
+      // Like Release clip: drop the clip path and keep the clipped objects together.
+      const rest = inner.slice(clipAt + 1);
+      out = active ? [["PUSH"], ...cloneOps(prefix), ...rest, ["POP"]] : rest;
+    } else {
+      for (let k = 0; k < inner.length;) {
+        const [x, y] = span(inner, k);
+        out.push(...wrapPiece(inner.slice(x, y)));
+        k = y;
+      }
+    }
+    g.list.splice(a, b2 - a, ...out);
+    return;
+  }
   hit.list.splice(b - 1, 1);
   hit.list.splice(a, 1);
 }
+const cloneOps = v => JSON.parse(JSON.stringify(v));
 
 export function userSymbolIds(doc) {
   const ids = [];
@@ -932,7 +970,45 @@ export function convertRepeats(doc, key) {
   return sid;
 }
 
+
+const GROUP_TRANSFORMS = new Set(["TRANSLATE", "ROTATE", "SCALE", "MATRIX"]);
+
+// Tool groups (clip, pattern, Mirror/Skew wrapper) carry their own placement right after PUSH:
+// TRANSLATE c, ROTATE, SCALE, TRANSLATE -c. Returns where that placement is, upgrading older
+// groups that lack it, or null when id is not a tool group.
+function groupPlacement(doc, id) {
+  const hit = resolve(doc, id);
+  if (!hit || hit.op[0] !== "PUSH") return null;
+  const [a, b] = span(hit.list, hit.index);
+  const list = hit.list;
+  let depth = 0, tool = false;
+  for (let i = a + 1; i < b - 1; i++) {
+    const n = list[i][0];
+    if (n === "PUSH") depth++;
+    else if (n === "POP") depth--;
+    else if (depth === 0 && (n === "CLIP" || n === "CLIPRECT" || n === "REPEAT" || n === "MATRIX")) tool = true;
+  }
+  if (!tool) return null;
+  let end = a + 1;
+  while (end < b - 1 && GROUP_TRANSFORMS.has(list[end][0])) end++;
+  const pre = list.slice(a + 1, end);
+  const placed = pre.length >= 4 && pre[0][0] === "TRANSLATE" && pre[1][0] === "ROTATE" && pre[2][0] === "SCALE" && pre[3][0] === "TRANSLATE";
+  if (placed) return { list, a, end, rot: a + 2, scale: a + 3 };
+  const box = boxes(doc).get(id);
+  const cx = box ? Math.round(box.x + box.w / 2) : 0, cy = box ? Math.round(box.y + box.h / 2) : 0;
+  list.splice(a + 1, 0, ["TRANSLATE", cx, cy], ["ROTATE", 0], ["SCALE", 256, 256], ["TRANSLATE", -cx, -cy]);
+  return { list, a, end: end + 4, rot: a + 2, scale: a + 3 };
+}
+
 export function scaleSelection(doc, id, sx, sy) {
+  const g = groupPlacement(doc, id);
+  if (g) {
+    // Resize the group through its own SCALE so clip paths, repeats and wrappers scale together.
+    const sc = g.list[g.scale];
+    sc[1] = Math.max(1, Math.round((sc[1] ?? 256) * sx));
+    sc[2] = Math.max(1, Math.round((sc[2] ?? 256) * sy));
+    return;
+  }
   const hit = resolve(doc, id);
   if (!hit) return;
   const [a, b] = span(hit.list, hit.index);
@@ -981,6 +1057,8 @@ function scaleOp(op, sx, sy) {
 }
 
 export function setRotate(doc, id, units) {
+  const g = groupPlacement(doc, id);
+  if (g) { g.list[g.rot][1] = Math.round(units); return; }
   const hit = resolve(doc, id);
   if (!hit) return;
   const [a, b] = span(hit.list, hit.index);

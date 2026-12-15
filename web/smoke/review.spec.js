@@ -74,13 +74,13 @@ test("map label leader and collision layout agree across renderers", async ({ pa
     // The shared map clip is now emitted once rather than once per draw.
     if (!flags) {
       expect(svg.match(/<clipPath /g)).toHaveLength(1);
-      expect(sha(svg)).toBe("78acc2644690b53f2dcfb94b8bf8c4c349fc1e6a4f79f3698b029063b52d80a0");
+      expect(sha(svg)).toBe("d6a15da09ee62abfbbf7bdd3e852e2f1babca6a853eb29d945b4376ff82d551a");
     }
     await load(page, "map-" + flags, bytes);
     const paths = page.locator("#picture svg > path");
     if (flags) {
       // Each label renders as one Hershey path. The displaced label follows its leader.
-      const geometry = await paths.evaluateAll(nodes => nodes.slice(-3).map(node => {
+      const geometry = await paths.evaluateAll(nodes => nodes.filter(node => !(node.getAttribute("stroke") || "").startsWith("rgba(255,255,255")).slice(-3).map(node => {
         const r = node.getBBox();
         return { x: r.x, y: r.y, w: r.width, h: r.height, d: node.getAttribute("d") };
       }));

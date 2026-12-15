@@ -586,6 +586,29 @@ fn draw_arrow(it: &mut Interp, p: Pt, q: Pt) {
     it.st = saved;
 }
 
+/// Point reached from (lat, lon) after d_km along the rhumb line of constant bearing brg:
+/// inverse of rhumb(), on the current figure.
+fn rhumb_dest(lat: f64, lon: f64, brg: f64, d_km: f64) -> (f64, f64) {
+    let a = brg.to_radians();
+    let s = d_km * 1000.0;
+    let la1 = lat.clamp(-89.9999, 89.9999);
+    let ax = if SPHERE.with(std::cell::Cell::get) { R_SPHERE_M } else { 6_378_137.0 };
+    if a.cos().abs() < 1e-12 {
+        let p = la1.to_radians();
+        let par = ax * p.cos() / (1.0 - e2_now() * p.sin().powi(2)).sqrt();
+        return (la1, wrap(lon + (s * a.sin() / par.max(1e-9)).to_degrees()));
+    }
+    let target = merid(la1) + s * a.cos();
+    let (mut lo_b, mut hi_b) = (-89.9999_f64, 89.9999_f64);
+    for _ in 0..60 {
+        let mid = (lo_b + hi_b) / 2.0;
+        if merid(mid) < target { lo_b = mid; } else { hi_b = mid; }
+    }
+    let la2 = (lo_b + hi_b) / 2.0;
+    let dpsi = psi(la2.to_radians()) - psi(la1.to_radians());
+    (la2, wrap(lon + (dpsi * a.tan()).to_degrees()))
+}
+
 fn h_line(it: &mut Interp, a: &[Value]) {
     let Some(mv) = it.st.map.clone() else { return };
     let p1 = (a.get(1).map(|v| v.as_f64().unwrap_or(0.0)).unwrap_or(0.0) / 1e5, a.get(2).map(|v| v.as_f64().unwrap_or(0.0)).unwrap_or(0.0) / 1e5);
@@ -653,8 +676,11 @@ fn h_ray(it: &mut Interp, a: &[Value]) {
     let flags = a.get(6).and_then(|v| v.as_u64()).unwrap_or(0);
     // Python h_mray: a MAGNETIC bearing (flag 64) is drawn along the true one.
     let brg = if flags & 64 != 0 { (brg + decl_at(it, la, lo)).rem_euclid(360.0) } else { brg };
+    // Spec: MRAY b0 = great circle, else rhumb.
+    let rhumb_ray = flags & 1 == 0;
     let pts: Vec<Pt> = (0..=n).map(|i| {
-        let (y, x) = dest(la, lo, brg, l * i as f64 / n as f64);
+        let d = l * i as f64 / n as f64;
+        let (y, x) = if rhumb_ray { rhumb_dest(la, lo, brg, d) } else { dest(la, lo, brg, d) };
         it.project(&mv, y, x)
     }).collect();
     it.shape(it.poly(&pts, false), false, true, false, true);
@@ -727,6 +753,41 @@ fn h_grid(it: &mut Interp, kind: u64, step: u64, flags: u64) {
         }
     }
     it.st = saved;
+    // Python h_mgrid: lat/lon grids label the left and top edges (degree labels) when labels
+    // (bit 0) or labels-only (bit 2) are set, except on azimuthal views.
+    if kind != 1 && mv.proj != 2 && (flags & 1 != 0 || flags & 4 != 0) {
+        let size = it.st.tsize.clamp(6.0, 9.0);
+        let dec = f64_usize((-dlat.log10() - 1e-9).ceil().max(0.0));
+        const GREY: u64 = (1 << 40) + 2;
+        let prev = it.slots.insert(GREY, crate::view::Slot::C(90, 90, 90, 255));
+        let (tc, ts) = (it.st.tcolor, it.st.tsize);
+        it.st.tcolor = GREY + 1;
+        it.st.tsize = size;
+        let lat0 = (la_lo / dlat).ceil() * dlat;
+        for lat in crate::view::map_steps(lat0, la_hi + 1e-9, dlat) {
+            if !it.spend(1) { break; }
+            let p = it.project(&mv, lat, lo_lo);
+            if mv.y + 8.0 < p.1 && p.1 < mv.y + mv.h - 4.0 {
+                let t = format!("{:.*}\u{b0}{}", dec, lat.abs(), if lat >= 0.0 { "N" } else { "S" });
+                it.map_label_fixed(mv.x + 3.0, p.1 - 2.0, &t);
+            }
+        }
+        let lon0 = (lo_lo / dlon).ceil() * dlon;
+        for lon in crate::view::map_steps(lon0, lo_hi + 1e-9, dlon) {
+            if !it.spend(1) { break; }
+            let p = it.project(&mv, la_hi, lon);
+            if mv.x + 14.0 < p.0 && p.0 < mv.x + mv.w - 20.0 {
+                let t = format!("{:.*}\u{b0}{}", dec, lon.abs(), if lon >= 0.0 { "E" } else { "W" });
+                it.map_label_fixed(p.0 + 2.0, mv.y + size + 2.0, &t);
+            }
+        }
+        it.st.tcolor = tc;
+        it.st.tsize = ts;
+        match prev {
+            Some(sl) => { it.slots.insert(GREY, sl); }
+            None => { it.slots.remove(&GREY); }
+        }
+    }
     if kind == 1 && (flags & 1 != 0 || flags & 4 != 0) {
         let chars = match step { 1 => 2, 2 => 4, _ => 6 };
         let lon = (lo_lo / dlon).floor() * dlon;
@@ -1460,11 +1521,11 @@ mod tests {
     fn mray_bearing_label_and_arrow_match_python() {
         let lab = doc(r##"["MRAY",3650000,-6700000,450,200,0,4,"Ray"]"##);
         let st = label_starts(&lab);
-        // Python: "Ray" at 269.5, 100.3 and "045°" at 269.1, 112.8.
-        assert!(st.iter().any(|q| (q.0 - 269.5).abs() < 0.15 && (q.1 - 100.3).abs() < 0.15), "{st:?}");
-        assert!(st.iter().any(|q| (q.0 - 269.1).abs() < 0.15 && (q.1 - 112.8).abs() < 0.15), "{st:?}");
+        // Python (rhumb ray, the default): "Ray" at 269.0, 100.0 and "045°" at 268.6, 112.5.
+        assert!(st.iter().any(|q| (q.0 - 269.0).abs() < 0.15 && (q.1 - 100.0).abs() < 0.15), "{st:?}");
+        assert!(st.iter().any(|q| (q.0 - 268.6).abs() < 0.15 && (q.1 - 112.5).abs() < 0.15), "{st:?}");
         let arrow = doc(r##"["MRAY",3650000,-6700000,450,200,0,16,""]"##);
-        assert!(arrow.contains("M261.629 128.315L256.454 135.398L252.896 129.139Z"), "{arrow}");
+        assert!(arrow.contains("M261.122 128.01L256.048 135.166L252.401 128.958Z"), "{arrow}");
     }
 
     #[test]
@@ -1488,6 +1549,27 @@ mod tests {
         assert!((b.0 - 35.3).abs() < 0.15 && (b.1 - 113.0).abs() < 0.15 && (b.2 - 274.7).abs() < 0.15, "{b:?}");
         assert!(cap(&plain).is_none());
         assert!(sph.contains("#6e6e6e"));
+    }
+
+    #[test]
+    fn mray_rhumb_default_matches_python() {
+        let rh = doc(r##"["MAPVIEW",[8,8],384,284,6000000,-7000000,2000000,-2000000,0,0],["MRAY",3000000,-6000000,800,3500,0,0,""]"##);
+        let gc = doc(r##"["MAPVIEW",[8,8],384,284,6000000,-7000000,2000000,-2000000,0,0],["MRAY",3000000,-6000000,800,3500,0,1,""]"##);
+        let end = |svg: &str| path_boxes(svg).into_iter().find(|b| (b.0 - 84.8).abs() < 0.05).unwrap_or_default();
+        // Python: the rhumb ray (bit 0 clear, the editor default) has top y 182.09; the great circle 210.48.
+        assert!((end(&rh).2 - 182.09).abs() < 0.15, "{:?}", end(&rh));
+        assert!((end(&gc).2 - 210.48).abs() < 0.15, "{:?}", end(&gc));
+    }
+
+    #[test]
+    fn latlon_grid_labels_only_matches_python() {
+        let mv = r##"["MAPVIEW",[8,8],384,284,6000000,-7000000,2000000,-2000000,0,0],"##;
+        let only = doc(&[mv, r##"["MGRID",0,1000,4]"##].concat());
+        let boxes = path_boxes(&only);
+        // Python labels-only: no grid lines, first latitude label at 12.3, 210.0 and longitude labels at top y 10.0.
+        assert!(!boxes.iter().any(|b| (b.0 - 84.8).abs() < 0.05 && (b.1 - 84.8).abs() < 0.05), "{boxes:?}");
+        assert!(boxes.iter().any(|b| (b.0 - 12.3).abs() < 0.15 && (b.2 - 210.0).abs() < 0.15), "{boxes:?}");
+        assert!(boxes.iter().any(|b| (b.0 - 88.5).abs() < 0.15 && (b.2 - 10.0).abs() < 0.15), "{boxes:?}");
     }
 
     #[test]

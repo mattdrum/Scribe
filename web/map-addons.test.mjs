@@ -47,6 +47,7 @@ test("every map add-on can be created, edited and round-tripped", async () => {
     else if (typeof op[1] === "number") op[1] = op[1];
     if (kind === "MTEXT") op[4] = "Edited";
     if (kind === "MLEGEND") op[2] = [[0, 1, "road"]];
+    if (kind === "MDECL") op[3] = (op[3] | 4) & ~2;  // keep b0 (diagram) and avoid b1 (date follows) without a date
     const box = boxes(d).get("c0.o1");
     assert.ok(box && box.w > 0 && box.h > 0, kind + " selectable");
     if (!c) continue;

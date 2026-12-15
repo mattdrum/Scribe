@@ -121,7 +121,7 @@ export function defaultOp(kind, mapOp, a, b) {
     case "MSCALE": return ["MSCALE", 0, 0];
     case "MNORTH": return ["MNORTH", 3, 26];
     case "MLEGEND": return ["MLEGEND", 1, []];
-    case "MDECL": return ["MDECL", 2, 48, 0];
+    case "MDECL": return ["MDECL", 2, 48, 1];
     case "MLAYER": return ["MLAYER", 5, 0, 0];
     case "MOPT": return ["MOPT", 0, 0, 0];
   }

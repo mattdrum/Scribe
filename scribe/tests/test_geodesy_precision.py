@@ -292,6 +292,19 @@ def test_declination_diagram_draws_and_costs_a_few_bytes():
     assert tuple(op[1:]) == (3, 60, 5)
 
 
+def test_declination_diagram_needs_the_diagram_bit():
+    # spec: MDECL b0 = diagram. With b0 clear nothing is drawn; with b0 set the diagram appears.
+    on = _decl_doc(True)
+    off = decode(encode(on))
+    for c in off:
+        c.ops = [tuple(o[:3]) + (o[3] & ~1,) + tuple(o[4:]) if o[0] == "MDECL" else o for o in c.ops]
+    a_on, _ = _render(on)
+    a_off, _ = _render(off)
+    b, _ = _render(_decl_doc(False))
+    assert (np.abs(a_off - b).sum(axis=2) > 60).sum() == 0
+    assert (np.abs(a_on - b).sum(axis=2) > 60)[:150, 250:].sum() > 400
+
+
 def test_magnetic_ray_is_rotated_by_the_declination():
     t, m = _decl_doc(False, False), _decl_doc(False, True)
     at, _ = _render(t)

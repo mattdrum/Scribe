@@ -494,8 +494,9 @@ fn py_overlap(a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)) -> f64 {
     if w > 0.0 && h > 0.0 { w * h } else { 0.0 }
 }
 
-/// Python place_label for unboxed map labels: returns the text rect (x0, y0, Wd, Hd).
-fn py_place(it: &Interp, mv: &crate::view::Mv, ax: f64, ay: f64, lines: &[String], size: f64, prefer: &[&str], off: f64) -> (f64, f64, f64, f64) {
+/// Python place_label for unboxed map labels: returns the text rect (x0, y0, Wd, Hd),
+/// or None when the renderer work budget ran out (the label is then not drawn).
+fn py_place(it: &mut Interp, mv: &crate::view::Mv, ax: f64, ay: f64, lines: &[String], size: f64, prefer: &[&str], off: f64) -> Option<(f64, f64, f64, f64)> {
     let wd = lines.iter().map(|l| py_text_width(l, size)).fold(0.0, f64::max);
     let hd = lines.len() as f64 * size * 1.25;
     let pos = |c: &str| -> (f64, f64) {
@@ -511,6 +512,13 @@ fn py_place(it: &Interp, mv: &crate::view::Mv, ax: f64, ay: f64, lines: &[String
         let x0 = ax + if dx > 0.0 { off } else if dx < 0.0 { -off - wd } else { -wd / 2.0 };
         let y0 = ay + if dy > 0.0 { off / 2.0 } else if dy < 0.0 { -hd - off / 2.0 } else { -hd / 2.0 };
         let r = (x0, y0, x0 + wd, y0 + hd);
+        // Charge the occupied rectangles examined, as Interp::map_label does, and stop when spent.
+        if !it.spend(it.labels.len().saturating_add(1)) { return None; }
+        it.steps = it.steps.saturating_add(it.labels.len() as u64);
+        if it.steps > crate::view::MAX_STEPS {
+            it.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
+            return None;
+        }
         let mut score: f64 = it.labels.iter().map(|&(a, b, w, h)| py_overlap((r.0, r.1, r.2, r.3), (a, b, a + w, b + h))).sum();
         let ok = if mv.proj == 2 {
             let rr = fw.min(fh) / 2.0 - 1.0;
@@ -522,7 +530,7 @@ fn py_place(it: &Interp, mv: &crate::view::Mv, ax: f64, ay: f64, lines: &[String
         if best.map(|(b, _)| score < b).unwrap_or(true) { best = Some((score, r)); }
         if !it.st.mapopt.collide || score == 0.0 { break; }
     }
-    best.map(|(_, r)| r).unwrap_or((ax, ay, ax, ay))
+    Some(best.map(|(_, r)| r).unwrap_or((ax, ay, ax, ay)))
 }
 
 /// Compass candidates ordered by how well they continue the line beyond its end point (Python _outward_order).
@@ -563,7 +571,7 @@ fn half_length_point(px: &[Pt]) -> Option<Pt> {
 fn py_label_lines(it: &mut Interp, mv: &crate::view::Mv, anchor: Pt, lines: &[String], prefer: &[&str]) {
     if lines.is_empty() { return; }
     let size = it.st.tsize.clamp(6.0, 10.0);
-    let r = py_place(it, mv, anchor.0, anchor.1, lines, size, prefer, 6.0);
+    let Some(r) = py_place(it, mv, anchor.0, anchor.1, lines, size, prefer, 6.0) else { return; };
     let saved = it.st.tsize;
     it.st.tsize = size;
     for (i, l) in lines.iter().enumerate() {
@@ -1186,6 +1194,9 @@ fn h_decl(it: &mut Interp, a: &[Value]) {
     let corner = a.get(1).and_then(|v| v.as_u64()).unwrap_or(0);
     let size = a.get(2).and_then(|v| v.as_f64()).unwrap_or(48.0).max(40.0);
     let flags = a.get(3).and_then(|v| v.as_u64()).unwrap_or(0);
+    if flags & 1 == 0 {
+        return; // spec: MDECL b0 = diagram
+    }
     let year = if let Some(days) = a.get(4).and_then(|v| v.as_i64()).or(it.st.mapopt.date_days) {
         crate::wmm::year_from_days(days)
     } else {
@@ -1570,6 +1581,34 @@ mod tests {
         assert!(!boxes.iter().any(|b| (b.0 - 84.8).abs() < 0.05 && (b.1 - 84.8).abs() < 0.05), "{boxes:?}");
         assert!(boxes.iter().any(|b| (b.0 - 12.3).abs() < 0.15 && (b.2 - 210.0).abs() < 0.15), "{boxes:?}");
         assert!(boxes.iter().any(|b| (b.0 - 88.5).abs() < 0.15 && (b.2 - 10.0).abs() < 0.15), "{boxes:?}");
+    }
+
+    #[test]
+    fn mdecl_diagram_bit_matches_python() {
+        let off = doc(r##"["MDECL",2,48,0]"##);
+        let on = doc(r##"["MDECL",2,48,1]"##);
+        // Python draws nothing for flags 0 (b0 = diagram clear) and the diagram for flags 1.
+        assert_eq!(path_boxes(&off).len(), 2, "{off}");
+        assert!(path_boxes(&on).len() > 10);
+    }
+
+    #[test]
+    fn many_line_labels_stay_within_the_work_budget() {
+        let mut ops = String::from(r##"["MOPT",1,0,0]"##);
+        for i in 0..1500 {
+            let la = 3_300_000 + (i % 20) * 30_000;
+            let lo = -7_100_000 + (i / 20) * 25_000;
+            ops.push_str(&format!(",{}", format!(r##"["MLINE",{la},{lo},{},{},12,"L{i}"]"##, la + 20_000, lo + 15_000)));
+        }
+        let start = std::time::Instant::now();
+        let d: Value = serde_json::from_str(&format!("{DOC_HEAD}{ops}]}}]}}")).unwrap();
+        let bytes = crate::encode::encode_doc(&d).expect("encode");
+        let rr = crate::view::render_doc(&bytes, 0.0, 0);
+        // 1500 labels make the quadratic overlap scans pass MAX_STEPS, so placement must stop there.
+        assert!(rr.notices.iter().any(|n| n.contains("safety limit")), "{:?}", rr.notices);
+        let svg = rr.svg;
+        assert!(svg.contains("<path"));
+        assert!(start.elapsed().as_secs() < 20, "placement did not stop at the budget");
     }
 
     #[test]

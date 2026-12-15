@@ -1048,6 +1048,8 @@ def h_mdecl(it, st, corner, size, flags, date=None):
     mv = _view(it, st)
     if mv is None:
         return
+    if not flags & 1:                      # spec: MDECL b0 = diagram
+        return
     la, lo = _view_centre(mv)
     d = _explicit_map_date(it, date)
     if d is not None:

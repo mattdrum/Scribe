@@ -343,7 +343,7 @@ pub struct Rendered {
 }
 
 const MAX_CMDS: usize = 100_000;
-const MAX_STEPS: u64 = 5_000_000;
+pub(crate) const MAX_STEPS: u64 = 5_000_000;
 /// SPEC 21: nested op bodies being executed (USE, REPEAT, PATTERN tiles). Without it a symbol that
 /// uses itself overflows the stack long before the step budget runs out.
 const MAX_CALL_DEPTH: u32 = 32;
@@ -463,7 +463,7 @@ pub(crate) struct Interp {
     patterns: HashMap<u64, (f64, f64, Vec<Cmd>)>,
     badge: Option<bool>,
     pub(crate) bg: (u8, u8, u8),
-    steps: u64,
+    pub(crate) steps: u64,
     pub(crate) local_maps: bool,
     view_yaw: f64,
     view_pitch: f64,

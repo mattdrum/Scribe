@@ -132,3 +132,25 @@ test("nudging a map together with its add-on moves the add-on only once", async 
   assert.deepEqual(both.chunks[0].ops[0], alone.chunks[0].ops[0]);
   assert.deepEqual(both.chunks[0].ops[1], alone.chunks[0].ops[1]);
 });
+
+test("azimuthal maps get a default grid step that fits the whole-globe cell limit", () => {
+  const az = ["MAPVIEW", [10, 10], 220, 220, 4100000, -7200000, 500000, 0, 2, 0];
+  assert.equal(MA.defaultOp("MGRID", az)[2], 100); // 1°, not the local 0.1°
+  assert.equal(MA.minGridStep(az), 1);
+  const s = MA.gridStep(az) / 100;
+  assert.ok((360 / s) * (180 / s) <= 100000);
+  assert.equal(MA.minGridStep(MAP), 0.01);
+});
+
+test("a later map keeps a zero MOPT only when an earlier map in scope set options", () => {
+  const mv = () => ["MAPVIEW", [10, 10], 100, 100, 3600000, -8300000, 3520000, -8200000, 0, 0];
+  const a = mv(), b = mv();
+  assert.equal(MA.mapInheritsOptions([a, ["MOPT", 1, 0, 0], b], b), true);
+  assert.equal(MA.mapInheritsOptions([a, b], b), false);
+  assert.equal(MA.mapInheritsOptions([a, ["MOPT", 1, 0, 0], b], a), false);
+  const c = mv();
+  assert.equal(MA.mapInheritsOptions([a, ["MOPT", 1, 0, 0], ["PUSH"], b, ["POP"], c], c), true);
+  const d = mv(), e = mv();
+  assert.equal(MA.mapInheritsOptions([["PUSH"], a, ["MOPT", 1, 0, 0], ["POP"], d], d), false);
+  assert.equal(MA.mapInheritsOptions([a, ["MOPT", 1, 0, 0], ["PUSH"], e, ["POP"]], e), true);
+});

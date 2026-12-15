@@ -7236,7 +7236,7 @@ function renderMapViewProps(host, hit, id) {
     let m = moptAt != null ? hit.list[moptAt] : null;
     if (!m) { m = ["MOPT", 0, 0, 0]; hit.list.splice(hit.index + 1, 0, m); }
     fn(m);
-    if (m.length <= 4 && !m[1] && !m[2] && !m[3]) hit.list.splice(hit.list.indexOf(m), 1);
+    if (m.length <= 4 && !m[1] && !m[2] && !m[3] && !MA.mapInheritsOptions(hit.chunk.ops, hit.op)) hit.list.splice(hit.list.indexOf(m), 1);
     return true;
   });
   host.append(checkCtl("Avoid label overlap", (mopt[1] || 0) & 1, on => editMopt(m => setBit(m, 1, 0, on))));
@@ -7338,7 +7338,7 @@ function renderAddonProps(host, op, map) {
   } else if (n === "MGRID") {
     host.append(selectCtl("Grid", [[0, "Latitude/longitude"], [1, "Maidenhead"]], op[1] || 0, v => { op[1] = v; }));
     if ((op[1] || 0) === 1) host.append(selectCtl("Step", [[1, "Field"], [2, "Square"], [3, "Subsquare"]], op[2] || 1, v => { op[2] = v; }));
-    else host.append(numberCtl("Step (°)", (op[2] || MA.gridStep(map)) / 100, v => { op[2] = Math.max(1, Math.round(v * 100)); }, { step: 0.01, min: 0.01 }));
+    else host.append(numberCtl("Step (°)", (op[2] || MA.gridStep(map)) / 100, v => { op[2] = Math.max(Math.round(MA.minGridStep(map) * 100), Math.round(v * 100)); }, { step: 0.01, min: MA.minGridStep(map) }));
     flags(3, [[0, "Labels"], [1, "Dashed"], [2, "Labels only"]]);
   } else if (n === "MTEXT") {
     latlon(1, "");

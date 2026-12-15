@@ -495,6 +495,7 @@ fn std_syms() -> &'static HashMap<u64, Arc<[Value]>> {
 
 impl Interp {
     fn new(t: f64) -> Self {
+        crate::maps::set_sphere(false);
         let mut slots = HashMap::new();
         for (i, c) in PAL.iter().enumerate() {
             slots.insert(i as u64, Slot::C(c[0], c[1], c[2], 255));
@@ -2542,6 +2543,7 @@ impl Interp {
 
     pub(crate) fn project(&self, mv: &Mv, lat: f64, lon: f64) -> Pt {
         if mv.proj == 2 {
+            crate::maps::set_sphere(self.st.mapopt.sphere);
             crate::maps::project_aeqd(mv, lat, lon)
         } else {
             let px = mv.x + (lon - mv.lo0) / (mv.lo1 - mv.lo0) * mv.w;

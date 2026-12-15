@@ -53,7 +53,7 @@ thread_local! {
 
 const R_SPHERE_M: f64 = 6_371_008.8;
 
-fn set_sphere(on: bool) {
+pub(crate) fn set_sphere(on: bool) {
     SPHERE.with(|c| c.set(on));
 }
 
@@ -1268,6 +1268,17 @@ mod tests {
         let doc: Value = serde_json::from_str(json).unwrap();
         let bytes = crate::encode::encode_doc(&doc).expect("encode");
         crate::view::render_doc(&bytes, 0.0, 0).svg
+    }
+
+    #[test]
+    fn sphere_option_does_not_leak_into_next_document() {
+        let base = r##"{"form":"file","version":1,"caps":1,"libset":1,"libs":[],"names":{},"chunks":[{"type":"H","w":400,"h":300,"bg":16777215,"ops":[],"cmode":0},{"type":"D","pass":0,"ops":[["MAPVIEW",[8,8],384,284,4200000,-7200000,18000000,0,2,2],MOPT["MLINE",4200000,-7200000,5150000,-10000,5,""]],"cmode":0}]}"##;
+        let default_doc = base.replace("MOPT", "");
+        let sphere_doc = base.replace("MOPT", r#"["MOPT",0,0,0,1],"#);
+        let wgs = render_json(&default_doc);
+        let sph = render_json(&sphere_doc);
+        assert_ne!(wgs, sph, "sphere must change the projection");
+        assert_eq!(render_json(&default_doc), wgs, "default doc after a sphere doc must stay WGS84");
     }
 
     #[test]

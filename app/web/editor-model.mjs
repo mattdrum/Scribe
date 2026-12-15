@@ -627,10 +627,18 @@ function measure(ops, m, idBase, map, poses, text = defaultStyle) {
               for (const value of copy.values()) box = union(box, value);
             }
           } else {
-            // Too many rotated copies: a circle around the rotation origin, mapped by m, is a safe bound.
-            const o = [m[4], m[5]];
-            const rad = Math.max(...[[base.x, base.y], [base.x + base.w, base.y], [base.x, base.y + base.h], [base.x + base.w, base.y + base.h]].map(([x, y]) => Math.hypot(x - o[0], y - o[1])));
-            box = { x: o[0] - rad, y: o[1] - rad, w: 2 * rad, h: 2 * rad };
+            // Too many rotated copies: bound in the REPEAT's local space by a circle around the local
+            // rotation origin, then map that circle's bounding square through the parent transform m.
+            const local = new Map();
+            measure(body, [1, 0, 0, 1, 0, 0], id + ".b", local, poses, text);
+            let lb = null;
+            for (const value of local.values()) lb = union(lb, value);
+            lb = lb || { x: 0, y: 0, w: 0, h: 0 };
+            const rad = Math.max(...[[lb.x, lb.y], [lb.x + lb.w, lb.y], [lb.x, lb.y + lb.h], [lb.x + lb.w, lb.y + lb.h]].map(([x, y]) => Math.hypot(x, y)))
+              + Math.hypot(dx, dy) * (count - 1);
+            const pts = [[-rad, -rad], [rad, -rad], [-rad, rad], [rad, rad]].map(([x, y]) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]);
+            const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+            box = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
           }
         }
         if (box) map.set(id, box);

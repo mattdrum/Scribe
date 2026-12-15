@@ -318,7 +318,8 @@ export function moveToLayer(doc, ids, ci) {
   const hits = ids.filter(topLevel).map(id => resolve(doc, id)).filter(h => h && h.list === h.chunk.ops && h.ci !== ci);
   if (!hits.length) return false;
   const byChunk = new Map();
-  for (const h of hits) {
+  // Collect in document order (chunk, then position) so stacking is kept whatever the selection order.
+  for (const h of [...hits].sort((a, b) => a.ci - b.ci || a.index - b.index)) {
     if (!byChunk.has(h.ci)) byChunk.set(h.ci, []);
     byChunk.get(h.ci).push(span(h.list, h.index));
   }

@@ -236,3 +236,25 @@ test("a shape flipped with Flip H can still be used as a clip", () => {
   assert.equal(DT.clipToShape(d, ["c0.o0", flipped]), "c0.o0");
   assert.ok(d.chunks[0].ops.some(op => op[0] === "CLIP"));
 });
+
+test("moving a selection from two layers keeps their stacking order", () => {
+  const d = doc([rect(20, 20, 10, 10), rect(60, 60, 10, 10)]);
+  const l1 = DT.addLayer(d);
+  assert.ok(DT.moveToLayer(d, ["c0.o5"], l1));
+  const l2 = DT.addLayer(d);
+  const lower = d.chunks[0].ops.find(op => op[0] === "TRANSLATE")[1];
+  const upper = d.chunks[l1].ops.find(op => op[0] === "TRANSLATE")[1];
+  assert.ok(DT.moveToLayer(d, ["c" + l1 + ".o0", "c0.o0"], l2));
+  assert.deepEqual(d.chunks[l2].ops.filter(op => op[0] === "TRANSLATE").map(op => op[1]), [lower, upper]);
+});
+
+test("fallback bounds of a rotated repeat cover copies stretched by a non-uniform scale", async () => {
+  const { boxes } = await import("./model.js");
+  const d = newDrawingDoc(800, 2400);
+  d.chunks[0].ops = [["PUSH"], ["SCALE", 256, 2560],
+    ["REPEAT", 10000, 0, 0, 1, [["PUSH"], ["RECT", [0, 0], 1, 1], ["POP"]]],
+    ["REPEAT", 4, 0, 0, 256, [["PUSH"], ["RECT", [95, -5], 10, 10], ["POP"]]],
+    ["POP"]];
+  const rep = [...boxes(d)].filter(([id]) => /^c0\.o\d+$/.test(id)).map(([, b]) => b);
+  assert.ok(rep.some(b => b.y + b.h >= 1050), JSON.stringify(rep));
+});

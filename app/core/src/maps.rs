@@ -135,7 +135,8 @@ pub fn map_op(it: &mut Interp, name: &str, a: &[Value]) {
         "MSCALE" => h_scale(it, a.get(1).and_then(|v| v.as_u64()).unwrap_or(0)),
         "MNORTH" => h_north(it, a.get(2).map(|v| v.as_f64().unwrap_or(28.0)).unwrap_or(28.0), a.get(1).and_then(|v| v.as_u64()).unwrap_or(3)),
         "MLEGEND" => h_legend(it, a),
-        "MCOORD" | "MTEXT" => {
+        "MCOORD" => h_coord(it, a),
+        "MTEXT" => {
             let Some(mv) = it.st.map.clone() else { return };
             let p = it.project(&mv, ll(&Value::Array(a.to_vec()), 1), ll(&Value::Array(a.to_vec()), 2));
             let label = a.last().and_then(|v| v.as_str()).unwrap_or("");
@@ -673,6 +674,111 @@ pub(crate) fn gpx(it: &Interp) -> Option<String> {
     Some(out)
 }
 
+
+// Coordinate text as the Python renderer formats it: 0 DD, 1 DDM, 2 DMS, 3 UTM, 4 MGRS, 5 Maidenhead.
+fn utm_wgs84(lat: f64, lon: f64) -> (i64, char, f64, f64) {
+    let lon = (lon + 180.0).rem_euclid(360.0) - 180.0;
+    let mut z = ((lon + 180.0) / 6.0).floor() as i64 + 1;
+    if (56.0..64.0).contains(&lat) && (3.0..12.0).contains(&lon) {
+        z = 32;
+    } else if (72.0..84.0).contains(&lat) {
+        for (zz, lo, hi) in [(31, 0.0, 9.0), (33, 9.0, 21.0), (35, 21.0, 33.0), (37, 33.0, 42.0)] {
+            if (lo..hi).contains(&lon) {
+                z = zz;
+            }
+        }
+    }
+    let z = z.clamp(1, 60);
+    let band = "CDEFGHJKLMNPQRSTUVWXX".chars().nth((((lat + 80.0) / 8.0).floor() as i64).clamp(0, 20) as usize).unwrap_or('X');
+    let (a, f, k0) = (6378137.0_f64, 1.0 / 298.257223563, 0.9996_f64);
+    let n = f / (2.0 - f);
+    let aa = a / (1.0 + n) * (1.0 + n * n / 4.0 + n.powi(4) / 64.0);
+    let al = [n / 2.0 - 2.0 * n * n / 3.0 + 5.0 * n.powi(3) / 16.0 + 41.0 * n.powi(4) / 180.0,
+              13.0 * n * n / 48.0 - 3.0 * n.powi(3) / 5.0 + 557.0 * n.powi(4) / 1440.0,
+              61.0 * n.powi(3) / 240.0 - 103.0 * n.powi(4) / 140.0,
+              49561.0 * n.powi(4) / 161280.0];
+    let lon0 = (z - 1) as f64 * 6.0 - 180.0 + 3.0;
+    let phi = lat.to_radians();
+    let lam = (lon - lon0).to_radians();
+    let e = (f * (2.0 - f)).sqrt();
+    let t = (phi.sin().atanh() - e * (e * phi.sin()).atanh()).sinh();
+    let xi0 = t.atan2(lam.cos());
+    let eta0 = (lam.sin() / (1.0 + t * t).sqrt()).atanh();
+    let mut xi = xi0;
+    let mut eta = eta0;
+    for j in 1..=4 {
+        let k = 2.0 * j as f64;
+        xi += al[j - 1] * (k * xi0).sin() * (k * eta0).cosh();
+        eta += al[j - 1] * (k * xi0).cos() * (k * eta0).sinh();
+    }
+    let east = 500000.0 + k0 * aa * eta;
+    let north = k0 * aa * xi + if lat < 0.0 { 10000000.0 } else { 0.0 };
+    (z, band, east, north)
+}
+
+pub(crate) fn fmt_coord(lat: f64, lon: f64, fmt: u64) -> String {
+    let hemi = |v: f64, pos: char, neg: char| if v < 0.0 { neg } else { pos };
+    let ddm = |v: f64, w: usize, pos: char, neg: char| {
+        let a = v.abs();
+        let mut d = a.floor();
+        let mut m = (a - d) * 60.0;
+        if (m * 1000.0).round() / 1000.0 >= 60.0 { d += 1.0; m = 0.0; }
+        format!("{:0w$}°{:0prec$.3}'{}", d as i64, m, hemi(v, pos, neg), w = w, prec = 6)
+    };
+    let dms = |v: f64, w: usize, pos: char, neg: char| {
+        let a = v.abs();
+        let mut d = a.floor();
+        let mut m = ((a - d) * 60.0).floor();
+        let mut sec = (((a - d) * 60.0 - m) * 60.0 * 10.0).round() / 10.0;
+        if sec >= 60.0 { sec = 0.0; m += 1.0; }
+        if m >= 60.0 { m = 0.0; d += 1.0; }
+        format!("{:0w$}°{:02}'{:04.1}\"{}", d as i64, m as i64, sec, hemi(v, pos, neg), w = w)
+    };
+    match fmt {
+        0 => format!("{:.5}°{} {:.5}°{}", lat.abs(), hemi(lat, 'N', 'S'), lon.abs(), hemi(lon, 'E', 'W')),
+        1 => format!("{} {}", ddm(lat, 2, 'N', 'S'), ddm(lon, 3, 'E', 'W')),
+        2 => format!("{} {}", dms(lat, 2, 'N', 'S'), dms(lon, 3, 'E', 'W')),
+        3 => {
+            let (z, b, e, n) = utm_wgs84(lat, lon);
+            format!("{}{} {}E {}N", z, b, e.round() as i64, n.round() as i64)
+        }
+        4 => {
+            let (z, b, e, n) = utm_wgs84(lat, lon);
+            let cols = ["ABCDEFGH", "JKLMNPQR", "STUVWXYZ"];
+            let col = cols[((z - 1) % 3) as usize].chars().nth(((e / 100000.0).floor() as i64 - 1).clamp(0, 7) as usize).unwrap_or('A');
+            let rows = "ABCDEFGHJKLMNPQRSTUV";
+            let ri = (((n / 100000.0).floor() as i64) + if z % 2 == 0 { 5 } else { 0 }).rem_euclid(20) as usize;
+            let row = rows.chars().nth(ri).unwrap_or('A');
+            format!("{}{} {}{} {:05} {:05}", z, b, col, row, (e % 100000.0).floor() as i64, (n % 100000.0).floor() as i64)
+        }
+        _ => maidenhead(lat, lon, 6),
+    }
+}
+
+fn h_coord(it: &mut Interp, a: &[Value]) {
+    let Some(mv) = it.st.map.clone() else { return };
+    let lat = ll(&Value::Array(a.to_vec()), 1);
+    let lon = ll(&Value::Array(a.to_vec()), 2);
+    let p = it.project(&mv, lat, lon);
+    if !inside(&mv, p, 2.0) {
+        return;
+    }
+    let fmt = a.get(3).and_then(|v| v.as_u64()).unwrap_or(255);
+    let flags = a.get(4).and_then(|v| v.as_u64()).unwrap_or(0);
+    let label = a.get(5).and_then(|v| v.as_str()).unwrap_or("");
+    if flags & 1 != 0 {
+        let saved = it.st.clone();
+        it.st.fill = 0;
+        it.st.width = 1.0;
+        it.shape(vec![Seg::M(Pt(p.0 - 5.0, p.1)), Seg::L(Pt(p.0 + 5.0, p.1)), Seg::M(Pt(p.0, p.1 - 5.0)), Seg::L(Pt(p.0, p.1 + 5.0))], false, true, false, true);
+        it.st = saved;
+    }
+    let f = if fmt == 255 { it.st.mapopt.fmt as u64 } else { fmt };
+    let coord = fmt_coord(lat, lon, f);
+    let text = if label.is_empty() { coord } else { format!("{}\n{}", label, coord) };
+    it.map_label(p.0, p.1, &text, p.0 + 4.0, p.1);
+}
+
 fn h_decl(it: &mut Interp, a: &[Value]) {
     let Some(mv) = it.st.map.clone() else { return };
     let corner = a.get(1).and_then(|v| v.as_u64()).unwrap_or(0);
@@ -971,5 +1077,21 @@ mod tests {
         assert!(std::ptr::eq(ops, land_cached(&cold).unwrap()));
         assert_eq!(crate::fuel::remaining(), 0);
         assert!(!crate::fuel::charge(1));
+    }
+    #[test]
+    fn coordinate_readout_matches_python_formatter() {
+        let cases = [
+            ((36.1917, -82.7), ["36.19170°N 82.70000°W", "36°11.502'N 082°42.000'W", "36°11'30.1\"N 082°42'00.0\"W", "17S 347148E 4006550N", "17S LA 47147 06550", "EM86pe"]),
+            ((-33.8688, 151.2093), ["33.86880°S 151.20930°E", "33°52.128'S 151°12.558'E", "33°52'07.7\"S 151°12'33.5\"E", "56H 334369E 6250948N", "56H LH 34368 50948", "QF56od"]),
+            ((78.0, -10.0), ["78.00000°N 10.00000°W", "78°00.000'N 010°00.000'W", "78°00'00.0\"N 010°00'00.0\"W", "29X 476791E 8658568N", "29X MG 76791 58567", "IQ58aa"]),
+            ((0.0, 0.0001), ["0.00000°N 0.00010°E", "00°00.000'N 000°00.006'E", "00°00'00.0\"N 000°00'00.4\"E", "31N 166033E 0N", "31N AA 66032 00000", "JJ00aa"]),
+            ((-0.00001, -179.99999), ["0.00001°S 179.99999°W", "00°00.001'S 179°59.999'W", "00°00'00.0\"S 180°00'00.0\"W", "1M 166023E 9999999N", "1M AV 66022 99998", "AI09ax"]),
+            ((42.08588, -71.94921), ["42.08588°N 71.94921°W", "42°05.153'N 071°56.953'W", "42°05'09.2\"N 071°56'57.2\"W", "19T 256071E 4663521N", "19T BG 56071 63521", "FN42ac"]),
+        ];
+        for ((lat, lon), want) in cases {
+            for f in 0..6 {
+                assert_eq!(fmt_coord(lat, lon, f), want[f as usize], "{lat},{lon} fmt {f}");
+            }
+        }
     }
 }

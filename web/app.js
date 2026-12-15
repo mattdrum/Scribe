@@ -7035,7 +7035,7 @@ function placeAddon(kind, a, b) {
   if (!op) return;
   snapshot();
   const at = MA.insertIndex(hit.list, hit.index);
-  hit.list.splice(at, 0, op);
+  editAndRemap(() => { hit.list.splice(at, 0, op); return true; });
   state.mapAddon = null;
   state.selected = ["c" + hit.ci + ".o" + at];
   state.dirty = true;
@@ -7230,12 +7230,13 @@ function renderMapViewProps(host, hit, id) {
   heading(host, "Map options");
   const moptAt = list.find(i => hit.list[i][0] === "MOPT");
   const mopt = moptAt != null ? hit.list[moptAt] : ["MOPT", 0, 0, 0];
-  const editMopt = fn => {
+  const editMopt = fn => editAndRemap(() => {
     let m = moptAt != null ? hit.list[moptAt] : null;
     if (!m) { m = ["MOPT", 0, 0, 0]; hit.list.splice(hit.index + 1, 0, m); }
     fn(m);
     if (m.length <= 4 && !m[1] && !m[2] && !m[3]) hit.list.splice(hit.list.indexOf(m), 1);
-  };
+    return true;
+  });
   host.append(checkCtl("Avoid label overlap", (mopt[1] || 0) & 1, on => editMopt(m => setBit(m, 1, 0, on))));
   host.append(checkCtl("Label halo", !((mopt[1] || 0) & 2), on => editMopt(m => setBit(m, 1, 1, !on))));
   host.append(selectCtl("Units", MA.UNITS, mopt[2] || 0, v => editMopt(m => { m[2] = v; })));
@@ -7273,7 +7274,7 @@ function renderMapViewProps(host, hit, id) {
   host.append(det);
 }
 
-function renderAddonProps(host, op) {
+function renderAddonProps(host, op, map) {
   const n = op[0];
   heading(host, MA.NAMES[n] || n);
   const latlon = (i, label) => {
@@ -7335,7 +7336,7 @@ function renderAddonProps(host, op) {
   } else if (n === "MGRID") {
     host.append(selectCtl("Grid", [[0, "Latitude/longitude"], [1, "Maidenhead"]], op[1] || 0, v => { op[1] = v; }));
     if ((op[1] || 0) === 1) host.append(selectCtl("Step", [[1, "Field"], [2, "Square"], [3, "Subsquare"]], op[2] || 1, v => { op[2] = v; }));
-    else host.append(numberCtl("Step (°)", (op[2] || 0) / 100, v => { op[2] = Math.max(0, Math.round(v * 100)); }, { step: 0.01, min: 0, title: "0 = automatic" }));
+    else host.append(numberCtl("Step (°)", (op[2] || MA.gridStep(map)) / 100, v => { op[2] = Math.max(1, Math.round(v * 100)); }, { step: 0.01, min: 0.01 }));
     flags(3, [[0, "Labels"], [1, "Dashed"], [2, "Labels only"]]);
   } else if (n === "MTEXT") {
     latlon(1, "");
@@ -7362,7 +7363,7 @@ function renderAddonProps(host, op) {
   const del = document.createElement("button");
   del.type = "button";
   del.textContent = "Delete";
-  del.onclick = () => { snapshot(); const h = resolve(state.doc, state.selected[0]); h.list.splice(h.index, 1); state.selected = []; state.dirty = true; refresh("Edited."); };
+  del.onclick = () => { snapshot(); const h = resolve(state.doc, state.selected[0]); editAndRemap(() => { h.list.splice(h.index, 1); return true; }); state.selected = []; state.dirty = true; refresh("Edited."); };
   host.append(del);
 }
 

@@ -114,7 +114,7 @@ export function defaultOp(kind, mapOp, a, b) {
       const brg = bearing(c[0], c[1], l2, o2), len = distanceKm(c[0], c[1], l2, o2);
       return ["MRAY", la, lo, Math.round(brg * 10) % 3600, Math.max(1, Math.round(len)), 0, 0, ""];
     }
-    case "MGRID": return ["MGRID", 0, 0, 1];
+    case "MGRID": return ["MGRID", 0, gridStep(mapOp), 1];
     case "MTEXT": return ["MTEXT", la, lo, 0, "Text"];
     case "MCOORD": return ["MCOORD", la, lo, 255, 0, ""];
     case "MSCALE": return ["MSCALE", 0, 0];
@@ -125,6 +125,18 @@ export function defaultOp(kind, mapOp, a, b) {
     case "MOPT": return ["MOPT", 0, 0, 0];
   }
   return null;
+}
+
+// Lat/lon grid step in 1/100 degree: about ten lines across the longer side, rounded to 1, 2 or 5 x 10^n.
+export function gridStep(mapOp) {
+  const proj = mapOp[8] || 0;
+  const dLat = proj === 2 ? 2 * mapOp[6] / E5 : Math.abs(mapOp[4] - mapOp[6]) / E5;
+  const dLon = proj === 2 ? 2 * mapOp[6] / E5 : Math.abs(mapOp[7] - mapOp[5]) / E5;
+  const target = Math.max(dLat, dLon) / 10 || 0.01;
+  const e = Math.floor(Math.log10(target));
+  const base = 10 ** e;
+  const nice = [1, 2, 5, 10].map(k => k * base).find(v => v >= target * 0.999) ?? 10 * base;
+  return Math.max(1, Math.round(nice * 100));
 }
 
 export function distanceKm(la1, lo1, la2, lo2) {

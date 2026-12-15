@@ -113,3 +113,11 @@ test("ownerMap finds the map an add-on belongs to", () => {
   assert.equal(owner.op[0], "MAPVIEW");
   assert.equal(MA.ownerMap(d, "c0.o0").index, 0);
 });
+
+test("a new lat/lon grid gets a nonzero step of about ten lines across the map", () => {
+  const map = ["MAPVIEW", [10, 10], 360, 220, 3600000, -8300000, 3520000, -8200000, 0, 0];
+  assert.equal(MA.gridStep(map), 10); // 1° span -> 0.1°
+  assert.deepEqual(MA.defaultOp("MGRID", map), ["MGRID", 0, 10, 1]);
+  const wide = ["MAPVIEW", [10, 10], 360, 220, 4000000, -9000000, 2000000, -7000000, 0, 0];
+  assert.equal(MA.gridStep(wide), 200); // 20° span -> 2°
+});

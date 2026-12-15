@@ -1076,6 +1076,9 @@ impl Interp {
         }
     }
 
+    /// True while a legend row draws its sample marker (Python st["marker_row"]).
+    pub(crate) fn in_marker_row(&self) -> bool { self.st.marker_row.is_some() }
+
     pub(crate) fn reserve_map_box(&mut self, x: f64, y: f64, w: f64, h: f64) {
         if !self.st.hidden && self.labels.len() < MAX_CMDS {
             self.labels.push((x, y, w, h));

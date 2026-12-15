@@ -206,6 +206,13 @@ pub fn map_op(it: &mut Interp, name: &str, a: &[Value]) {
             let Some(mv) = it.st.map.clone() else { return };
             let p = it.project(&mv, ll(&Value::Array(a.to_vec()), 1), ll(&Value::Array(a.to_vec()), 2));
             let label = a.last().and_then(|v| v.as_str()).unwrap_or("");
+            // Python h_mtext: operand 3 b0 draws a dot of radius 2.2 at the anchor.
+            if a.get(3).and_then(|v| v.as_u64()).unwrap_or(0) & 1 != 0 && inside(&mv, p, 2.0) {
+                let saved = it.st.clone();
+                it.st.fill = it.st.stroke;
+                it.shape(crate::geom::ellipse_segs(p.0, p.1, 2.2, 2.2), true, false, false, false);
+                it.st = saved;
+            }
             if !label.is_empty() {
                 let sz = it.st.tsize.clamp(6.0, 12.0);
                 if !(name == "MTEXT" && it.map_label_lb(p.0, p.1, label, sz, None)) {
@@ -273,6 +280,20 @@ fn h_wpt(it: &mut Interp, wid: u64, flags: u64, size: f64) {
                 lines.push(format!("{:.0} m", ele / 10.0));
             }
         }
+        // Python h_mwpt: b2 comment, b3 time (UTC HH:MMZ), b4 coordinates in the map format.
+        if flags & 4 != 0 {
+            if let Some(c) = w.get(8).and_then(|v| v.as_str()) {
+                if !c.is_empty() { lines.push(c.to_string()); }
+            }
+        }
+        if flags & 8 != 0 {
+            if let Some(t) = w.get(5).and_then(|v| v.as_i64()) {
+                lines.push(clock_hm(t));
+            }
+        }
+        if flags & 16 != 0 {
+            lines.push(fmt_coord(la, lo, u64::from(it.st.mapopt.fmt)));
+        }
         if !lines.is_empty() {
             let text = lines.join(" ");
             let (lax, lay) = (p.0 + size / 2.0 - 5.0, p.1 - if sym == 0 { size * 0.6 } else { 0.0 });
@@ -322,6 +343,38 @@ fn h_route(it: &mut Interp, rid: u64, flags: u64) {
         }
     }
     it.shape(it.poly(&line, false), false, true, false, true);
+    let px: Vec<Pt> = llpts.iter().map(|&(la, lo)| it.project(&mv, la, lo)).collect();
+    // Python _h_mroute: b2 arrows at leg midpoints, b4 numbered circles at the route points.
+    if flags & 4 != 0 && !it.in_marker_row() {
+        for w in px.windows(2) {
+            let [a, b] = w else { continue };
+            if !it.spend(1) { break; }
+            let mid = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
+            let (ux, uy) = (b.0 - a.0, b.1 - a.1);
+            let l = ux.hypot(uy);
+            let l = if l == 0.0 { 1.0 } else { l };
+            draw_arrow_sized(it, Pt(mid.0 - ux / l * 6.0, mid.1 - uy / l * 6.0), Pt(mid.0 + ux / l * 4.0, mid.1 + uy / l * 4.0), 7.0);
+        }
+    }
+    if flags & 16 != 0 {
+        for (i, p) in px.iter().enumerate() {
+            if !it.spend(1) { break; }
+            let saved = it.st.clone();
+            it.slots_color(236, (255, 255, 255, 255));
+            it.st.fill = 237;
+            it.st.width = 1.0;
+            it.shape(crate::geom::ellipse_segs(p.0, p.1, 6.5, 6.5), true, true, false, false);
+            it.st = saved;
+            centred_text(it, p.0, p.1 + 3.0, &i.saturating_add(1).to_string(), 8.0);
+        }
+    }
+    let mut total = 0.0;
+    if flags & 1 != 0 || flags & 2 != 0 || flags & 8 != 0 {
+        for w in llpts.windows(2) {
+            let &[a, z] = w else { continue };
+            total += dist_km(a, z);
+        }
+    }
     if flags & 1 != 0 || flags & 2 != 0 {
         for w in llpts.windows(2) {
             let &[a, z] = w else { continue };
@@ -334,6 +387,16 @@ fn h_route(it: &mut Interp, rid: u64, flags: u64) {
             if flags & 1 != 0 { parts.push(format!("{d:.1} km")); }
             if flags & 2 != 0 { parts.push(format!("{b:03.0}°")); }
             it.text_at((pa.0 + pb.0) / 2.0, (pa.1 + pb.1) / 2.0 - 8.0, &parts.join(" "), Some(1), 1.0);
+        }
+    }
+    // Python _h_mroute: b3 "Total <distance>" at the last route point, dark red.
+    if flags & 8 != 0 {
+        if let Some(end) = px.last() {
+            let saved = it.st.clone();
+            it.slots_color(235, (120, 20, 20, 255));
+            it.st.tcolor = 236;
+            py_label_lines(it, &mv, *end, &[format!("Total {}", fmt_dist(total, it.st.mapopt.units))], &["SE", "E", "S", "NE", "W"]);
+            it.st = saved;
         }
     }
 }
@@ -379,6 +442,36 @@ fn h_track(it: &mut Interp, tid: u64, flags: u64) {
             let px: Vec<Pt> = sg.iter().map(|p| it.project(&mv, ll(p, 0), ll(p, 1))).collect();
             it.shape(it.poly(&px, false), false, true, false, true);
         }
+        // Python _h_mtrack: b3 distance ticks every map unit, with the tick number beside each.
+        if flags & 8 != 0 {
+            let u = unit_km(it.st.mapopt.units).0;
+            let (mut cum, mut k, mut nxt) = (0.0f64, 0usize, u);
+            'ticks: for w in sg.windows(2) {
+                let [a, b] = w else { continue };
+                let d = dist_km((ll(a, 0), ll(a, 1)), (ll(b, 0), ll(b, 1)));
+                let p0 = it.project(&mv, ll(a, 0), ll(a, 1));
+                let p1 = it.project(&mv, ll(b, 0), ll(b, 1));
+                while d.is_finite() && cum + d >= nxt && d > 0.0 {
+                    if !it.spend(1) { break 'ticks; }
+                    let f = (nxt - cum) / d;
+                    let p = (p0.0 + (p1.0 - p0.0) * f, p0.1 + (p1.1 - p0.1) * f);
+                    let (dx, dy) = (p1.0 - p0.0, p1.1 - p0.1);
+                    let l = dx.hypot(dy);
+                    let l = if l == 0.0 { 1.0 } else { l };
+                    let (nx, ny) = (-dy / l * 4.5, dx / l * 4.5);
+                    it.shape(vec![Seg::M(Pt(p.0 - nx, p.1 - ny)), Seg::L(Pt(p.0 + nx, p.1 + ny))], false, true, false, true);
+                    k = k.saturating_add(1);
+                    let saved = it.st.talign;
+                    it.st.talign = 1;
+                    py_label_lines_at(it, p.0 + nx * 1.6, p.1 + ny * 1.6, &k.to_string());
+                    it.st.talign = saved;
+                    let next_tick = nxt + u;
+                    if next_tick <= nxt { break 'ticks; }
+                    nxt = next_tick;
+                }
+                cum += d;
+            }
+        }
     }
     if flags & 1 != 0 {
         let a = it.project(&mv, ll(first, 0), ll(first, 1));
@@ -422,7 +515,56 @@ fn h_area(it: &mut Interp, aid: u64, flags: u64, rows: u64, cols: u64) {
         let px: Vec<Pt> = ring.iter().map(|p| it.project(&mv, ll(p, 0), ll(p, 1))).collect();
         it.shape(it.poly(&px, true), i == 0, true, false, false);
     }
-    if flags & 1 != 0 {
+    let llr: Vec<Vec<(f64, f64)>> = rings.iter().filter_map(Value::as_array).filter(|r| r.len() >= 3)
+        .map(|r| r.iter().map(|p| (ll(p, 0), ll(p, 1))).collect()).collect();
+    let Some(outer) = llr.first() else { return };
+    let pxr: Vec<Vec<Pt>> = llr.iter().map(|r| r.iter().map(|&(la, lo)| it.project(&mv, la, lo)).collect()).collect();
+    let Some(outer_px) = pxr.first() else { return };
+    let n0 = outer_px.len().max(1) as f64;
+    let cen = (outer_px.iter().map(|p| p.0).sum::<f64>() / n0, outer_px.iter().map(|p| p.1).sum::<f64>() / n0);
+    let size = it.st.tsize.clamp(6.0, 11.0);
+    let grid = rows > 0 && cols > 0;
+    // Python _h_marea: sector rows/columns, clipped to the outer ring, with A1-style labels.
+    if grid && rows <= 1000 && cols <= 1000 {
+        let la_hi = outer.iter().map(|q| q.0).fold(f64::MIN, f64::max);
+        let la_lo = outer.iter().map(|q| q.0).fold(f64::MAX, f64::min);
+        let lo_lo = outer.iter().map(|q| q.1).fold(f64::MAX, f64::min);
+        let lo_hi = outer.iter().map(|q| q.1).fold(f64::MIN, f64::max);
+        let saved = it.st.clone();
+        it.push_clip(&it.poly(outer_px, true), false);
+        it.st.fill = 0;
+        it.st.dash = [].into();
+        it.st.width = (saved.width / 2.0).max(1.0);
+        let samples = 12usize;
+        for i in 1..cols {
+            if !it.spend(samples + 1) { break; }
+            let lon = lo_lo + (lo_hi - lo_lo) * i as f64 / cols as f64;
+            let pts: Vec<Pt> = (0..=samples).map(|k| it.project(&mv, la_hi + (la_lo - la_hi) * k as f64 / samples as f64, lon)).collect();
+            it.shape(it.poly(&pts, false), false, true, false, true);
+        }
+        for j in 1..rows {
+            if !it.spend(samples + 1) { break; }
+            let lat = la_hi + (la_lo - la_hi) * j as f64 / rows as f64;
+            let pts: Vec<Pt> = (0..=samples).map(|k| it.project(&mv, lat, lo_lo + (lo_hi - lo_lo) * k as f64 / samples as f64)).collect();
+            it.shape(it.poly(&pts, false), false, true, false, true);
+        }
+        for j in 0..rows {
+            for i in 0..cols {
+                let c = (la_hi + (la_lo - la_hi) * (j as f64 + 0.5) / rows as f64, lo_lo + (lo_hi - lo_lo) * (i as f64 + 0.5) / cols as f64);
+                if in_ring((c.1, c.0), &outer.iter().map(|&(la, lo)| (lo, la)).collect::<Vec<_>>()) {
+                    if !it.spend(1) { break; }
+                    let p = it.project(&mv, c.0, c.1);
+                    let letter = char::from_u32(65u32.saturating_add(u32::try_from(i).unwrap_or(0))).unwrap_or('?');
+                    it.slots_color(233, (60, 60, 60, 255));
+                    it.st.tcolor = 234;
+                    centred_text(it, p.0, p.1 + size * 0.35, &format!("{letter}{}", j.saturating_add(1)), size);
+                }
+            }
+        }
+        it.st = saved;
+    }
+    let name_only = flags & 1 != 0 && flags & 6 == 0;
+    if name_only {
         if let Some(name) = ar.get(2).and_then(|v| v.as_str()) {
             if let Some(ring) = rings.first().and_then(|r| r.as_array()) {
                 if let Some(p0) = ring.first() {
@@ -432,7 +574,37 @@ fn h_area(it: &mut Interp, aid: u64, flags: u64, rows: u64, cols: u64) {
             }
         }
     }
-    let _ = (rows, cols);
+    // Python _h_marea: b1 area, b2 perimeter, joined with the name.
+    if flags & 6 != 0 {
+        let mut lines: Vec<String> = Vec::new();
+        if flags & 1 != 0 {
+            if let Some(name) = ar.get(2).and_then(|v| v.as_str()) {
+                if !name.is_empty() { lines.push(name.to_string()); }
+            }
+        }
+        let (u, uname) = unit_km(it.st.mapopt.units);
+        let area = ring_stats(outer).1 - llr.iter().skip(1).map(|r| ring_stats(r).1).sum::<f64>();
+        let sq = area / (u * u);
+        if flags & 2 != 0 {
+            let num = if sq < 100.0 { format!("{sq:.1}") } else { thousands(sq) };
+            lines.push(format!("{num} sq {uname}"));
+        }
+        if flags & 4 != 0 {
+            lines.push(format!("P {}", fmt_dist(ring_stats(outer).0, it.st.mapopt.units)));
+        }
+        if !lines.is_empty() {
+            let saved = it.st.clone();
+            it.slots_color(232, (20, 20, 120, 255));
+            it.st.tcolor = 233;
+            if grid {
+                let top = outer_px.iter().map(|p| p.1).fold(f64::MAX, f64::min);
+                py_label_lines(it, &mv, Pt(cen.0, top), &lines, &["N", "S", "NE", "NW"]);
+            } else {
+                py_label_lines(it, &mv, Pt(cen.0, cen.1), &lines, &["C", "N", "S"]);
+            }
+            it.st = saved;
+        }
+    }
 }
 
 fn h_rings(it: &mut Interp, a: &[Value]) {
@@ -442,6 +614,7 @@ fn h_rings(it: &mut Interp, a: &[Value]) {
     let step = a.get(3).map(|v| v.as_f64().unwrap_or(0.0)).unwrap_or(0.0) / 10.0;
     let count = a.get(4).and_then(|v| v.as_u64()).unwrap_or(0);
     let unit = a.get(5).and_then(|v| v.as_u64()).unwrap_or(0);
+    let flags = a.get(6).and_then(|v| v.as_u64()).unwrap_or(0);
     let uk = match unit { 0 => 1.0, 1 => 1.609344, _ => 1.852 };
     let name = match unit { 0 => "km", 1 => "mi", _ => "nm" };
     // Rings past the half-circumference are skipped; a zero step never reaches that, so the count
@@ -455,10 +628,21 @@ fn h_rings(it: &mut Interp, a: &[Value]) {
             it.project(&mv, y, x)
         }).collect();
         it.shape(it.poly(&pts, false), false, true, false, true);
-        let (y, x) = dest(la, lo, 45.0, r_km);
-        let p = it.project(&mv, y, x);
-        if inside(&mv, p, 8.0) {
-            it.text_at(p.0, p.1, &format!("{} {name}", k as f64 * step), Some(1), 1.0);
+        // Python h_mrings: b0 labels, at the first of these compass points that is inside the frame.
+        if flags & 1 != 0 {
+            for az in [45.0, 135.0, 315.0, 225.0, 90.0, 0.0, 270.0, 180.0] {
+                let (y, x) = dest(la, lo, az, r_km);
+                let p = it.project(&mv, y, x);
+                if inside(&mv, p, 14.0) {
+                    let saved = it.st.clone();
+                    it.slots_color(234, (70, 70, 70, 255));
+                    it.st.tcolor = 235;
+                    it.st.tsize = it.st.tsize.clamp(6.0, 9.0);
+                    it.text_at(p.0, p.1 + it.st.tsize * 0.35, &format!("{} {name}", k as f64 * step), Some(1), 1.0);
+                    it.st = saved;
+                    break;
+                }
+            }
         }
     }
 }
@@ -579,6 +763,80 @@ fn py_label_lines(it: &mut Interp, mv: &crate::view::Mv, anchor: Pt, lines: &[St
     }
     it.st.tsize = saved;
     it.reserve_map_box(r.0 - 1.0, r.1 - 1.0, r.2 - r.0 + 2.0, r.3 - r.1 + 2.0);
+}
+
+
+/// Python _fmt_dist: distance in the map units, 2 decimals below 10, 1 below 100, else whole with thousands separators.
+fn fmt_dist(d_km: f64, units: u8) -> String {
+    let (per, name) = unit_km(units);
+    let v = d_km / per;
+    if v < 10.0 { format!("{v:.2} {name}") } else if v < 100.0 { format!("{v:.1} {name}") } else { format!("{} {name}", thousands(v)) }
+}
+
+fn thousands(v: f64) -> String {
+    let digits = format!("{:.0}", v.abs());
+    let mut out = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len().saturating_sub(i)) % 3 == 0 { out.push(','); }
+        out.push(c);
+    }
+    if v < 0.0 && out != "0" { format!("-{out}") } else { out }
+}
+
+/// Python _clock: UTC hours and minutes.
+fn clock_hm(t: i64) -> String {
+    let secs = t.rem_euclid(86_400);
+    format!("{:02}:{:02}Z", secs / 3600, (secs % 3600) / 60)
+}
+
+/// Python _arrow with a given head size.
+fn draw_arrow_sized(it: &mut Interp, p: Pt, q: Pt, size: f64) {
+    let ang = (q.1 - p.1).atan2(q.0 - p.0);
+    let (ux, uy) = (ang.cos(), ang.sin());
+    let a1 = Pt(q.0 - ux * size - uy * size * 0.45, q.1 - uy * size + ux * size * 0.45);
+    let b1 = Pt(q.0 - ux * size + uy * size * 0.45, q.1 - uy * size - ux * size * 0.45);
+    let saved = it.st.clone();
+    it.st.fill = it.st.stroke;
+    it.st.width = 0.6;
+    it.shape(vec![Seg::M(q), Seg::L(a1), Seg::L(b1), Seg::Z], true, true, false, false);
+    it.st = saved;
+}
+
+/// Python place_label(..., size=7, prefer=("C",), off=0): the text centred on the anchor.
+fn py_label_lines_at(it: &mut Interp, x: f64, y: f64, s: &str) {
+    let saved = it.st.tsize;
+    it.st.tsize = 7.0;
+    it.map_label_fixed(x - py_text_width(s, 7.0) / 2.0, y + 7.0 * 0.35, s);
+    it.st.tsize = saved;
+}
+
+/// Centred text with its baseline placed so the glyphs sit on (x, y) like Python put_text(..., align=1).
+fn centred_text(it: &mut Interp, x: f64, y: f64, s: &str, size: f64) {
+    let saved = it.st.clone();
+    it.st.tsize = size;
+    it.text_at(x, y, s, Some(1), 1.0);
+    it.st = saved;
+}
+
+/// Geodesic perimeter (km) and area (km^2) of a ring of (lat, lon), as Python maps.ring_perimeter_km / ring_area_km2.
+fn ring_stats(ring: &[(f64, f64)]) -> (f64, f64) {
+    let g = g84();
+    let mut pa = geographiclib_rs::PolygonArea::new(&g, geographiclib_rs::Winding::CounterClockwise);
+    for &(la, lo) in ring { pa.add_point(la, lo); }
+    let (per, area, _) = pa.compute(true);
+    (per / 1000.0, area.abs() / 1e6)
+}
+
+/// Python _in_ring on (lon, lat) points.
+fn in_ring(pt: (f64, f64), ring: &[(f64, f64)]) -> bool {
+    let (x, y) = pt;
+    let mut c = false;
+    let n = ring.len();
+    for i in 0..n {
+        let (Some(&(x1, y1)), Some(&(x2, y2))) = (ring.get(i), ring.get(if i.saturating_add(1) < n { i.saturating_add(1) } else { 0 })) else { continue };
+        if (y1 > y) != (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1 { c = !c; }
+    }
+    c
 }
 
 /// Python _arrow: filled head of size 8 at q, pointing away from p.
@@ -1584,6 +1842,38 @@ mod tests {
     }
 
     #[test]
+    #[test]
+    fn inspector_controls_change_the_rust_preview_like_python() {
+        // Table of inspector controls that changed the Python SVG: (records, add-on off, add-on on).
+        let wpts = r##"["WPT",1,4150000,-7080000,120,1788256800,6,"W1AAA","note"],["WPT",2,4180000,-6860000,120,1788256800,6,"W1BBB","note"]"##;
+        let route = r##"["WPT",1,3660000,-8400000,null,null,1,"start",""],["WPT",2,3640000,-8350000,null,null,1,"mid",""],["WPT",3,3620000,-8280000,null,null,1,"end",""],["ROUTE",1,"r",0,[["w",1],["w",2],["w",3]]]"##;
+        let track = r##"["GTRACK",1,"t",3,[[[3618110,-8272000,4815,1788256800],[3619100,-8271151,5346,1788257610],[3620200,-8270326,5617,1788258510],[3621300,-8271333,5270,1788259410],[3622400,-8271965,5713,1788260310]]]]"##;
+        let area = r##"["AREA",1,"sector",0,[[[3622000,-8275000],[3622000,-8265000],[3616000,-8265000],[3616000,-8275000]]]]"##;
+        let rows: &[(&str, &str, &str, &str)] = &[
+            ("MWPT comment", wpts, r##"["MWPT",0,1,16]"##, r##"["MWPT",0,5,16]"##),
+            ("MWPT time", wpts, r##"["MWPT",0,1,16]"##, r##"["MWPT",0,9,16]"##),
+            ("MWPT coordinates", wpts, r##"["MWPT",0,1,16]"##, r##"["MWPT",0,17,16]"##),
+            ("MROUTE arrows", route, r##"["MROUTE",1,0]"##, r##"["MROUTE",1,4]"##),
+            ("MROUTE total", route, r##"["MROUTE",1,0]"##, r##"["MROUTE",1,8]"##),
+            ("MROUTE leg numbers", route, r##"["MROUTE",1,0]"##, r##"["MROUTE",1,16]"##),
+            ("MTRACK time ticks", track, r##"["MTRACK",1,0]"##, r##"["MTRACK",1,8]"##),
+            ("MAREA area", area, r##"["MAREA",1,1,0,0]"##, r##"["MAREA",1,3,0,0]"##),
+            ("MAREA perimeter", area, r##"["MAREA",1,1,0,0]"##, r##"["MAREA",1,5,0,0]"##),
+            ("MAREA sectors", area, r##"["MAREA",1,0,0,0]"##, r##"["MAREA",1,0,3,3]"##),
+            ("MRINGS labels", "", r##"["MRINGS",3700000,-6700000,500,3,0,0]"##, r##"["MRINGS",3700000,-6700000,500,3,0,1]"##),
+            ("MTEXT dot", "", r##"["MTEXT",3700000,-6700000,0,"Text"]"##, r##"["MTEXT",3700000,-6700000,1,"Text"]"##),
+        ];
+        for (name, recs, off, on) in rows {
+            let mk = |op: &str| {
+                let r = if recs.is_empty() { String::new() } else { format!(r##",{{"type":"r","ops":[{recs}]}}"##) };
+                let mv = r##"["MAPVIEW",[8,8],384,284,4250000,-8450000,3550000,-6500000,0,0]"##;
+                render_json(&format!(r##"{{"form":"file","version":2,"grammar":2,"caps":97,"libset":1,"libs":[],"chunks":[{{"type":"D","pass":0,"ops":[{mv},{op}]}}{r}]}}"##))
+            };
+            let (a, b) = (mk(off), mk(on));
+            assert_ne!(a, b, "{name}: control does not change the preview");
+        }
+    }
+
     fn mdecl_diagram_bit_matches_python() {
         let off = doc(r##"["MDECL",2,48,0]"##);
         let on = doc(r##"["MDECL",2,48,1]"##);

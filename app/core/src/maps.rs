@@ -47,8 +47,71 @@ pub fn ease(ease: u8, keys: &[(f64, f64)], mut t: f64) -> f64 {
     last.1
 }
 
+thread_local! {
+    static SPHERE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+const R_SPHERE_M: f64 = 6_371_008.8;
+
+fn set_sphere(on: bool) {
+    SPHERE.with(|c| c.set(on));
+}
+
 fn g84() -> Geodesic {
-    Geodesic::wgs84()
+    if SPHERE.with(std::cell::Cell::get) { Geodesic::new(R_SPHERE_M, 0.0) } else { Geodesic::wgs84() }
+}
+
+fn e2_now() -> f64 {
+    if SPHERE.with(std::cell::Cell::get) { 0.0 } else { let f = 1.0 / 298.257_223_563; f * (2.0 - f) }
+}
+
+fn psi(phi: f64) -> f64 {
+    let e = e2_now().sqrt();
+    phi.tan().asinh() - e * (e * phi.sin()).atanh()
+}
+
+fn phi_of(ps: f64) -> f64 {
+    let e = e2_now().sqrt();
+    let mut phi = 2.0 * ps.exp().atan() - std::f64::consts::FRAC_PI_2;
+    for _ in 0..8 {
+        phi = (ps + e * (e * phi.sin()).atanh()).tanh().asin();
+    }
+    phi
+}
+
+fn rhumb_points(a: (f64, f64), b: (f64, f64), n: usize) -> Vec<(f64, f64)> {
+    let n = n.max(1);
+    let (p1, p2) = (a.0.clamp(-89.9999, 89.9999).to_radians(), b.0.clamp(-89.9999, 89.9999).to_radians());
+    let dlon = wrap(b.1 - a.1);
+    let (s1, s2) = (psi(p1), psi(p2));
+    (0..=n)
+        .map(|i| {
+            let t = i as f64 / n as f64;
+            (phi_of(s1 + (s2 - s1) * t).to_degrees(), wrap(a.1 + dlon * t))
+        })
+        .collect()
+}
+
+fn merid(lat: f64) -> f64 {
+    let s: f64 = g84().inverse(0.0, 0.0, lat.abs(), 0.0);
+    s.copysign(lat)
+}
+
+/// (distance km, azimuth degrees) of the constant-bearing line, as Python's Earth.rhumb
+fn rhumb(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
+    let (la1, la2) = (a.0.clamp(-89.9999, 89.9999), b.0.clamp(-89.9999, 89.9999));
+    let (p1, p2) = (la1.to_radians(), la2.to_radians());
+    let dlon = wrap(b.1 - a.1).to_radians();
+    let dpsi = psi(p2) - psi(p1);
+    let az = dlon.atan2(dpsi);
+    let s = if dpsi.abs() < 1e-12 {
+        let pm = (p1 + p2) / 2.0;
+        let ax = if SPHERE.with(std::cell::Cell::get) { R_SPHERE_M } else { 6_378_137.0 };
+        dlon.abs() * ax * pm.cos() / (1.0 - e2_now() * pm.sin().powi(2)).sqrt()
+    } else {
+        ((merid(la2) - merid(la1)) / az.cos()).abs()
+    };
+    (s / 1000.0, az.to_degrees().rem_euclid(360.0))
 }
 
 fn wrap(lon: f64) -> f64 {
@@ -111,6 +174,7 @@ fn ll(v: &Value, i: usize) -> f64 {
 }
 
 pub fn map_op(it: &mut Interp, name: &str, a: &[Value]) {
+    set_sphere(it.st.mapopt.sphere);
     match name {
         "MOPT" => {
             it.st.mapopt.collide = a.get(1).map(|v| v.as_u64().unwrap_or(0) & 1 != 0).unwrap_or(false);
@@ -414,7 +478,12 @@ fn h_line(it: &mut Interp, a: &[Value]) {
     let label = a.get(6).and_then(|v| v.as_str()).unwrap_or("");
     let mode = flags & 3;
     let n = f64_usize(dist_km(p1, p2) / 80.0);
-    let pts = if mode == 0 { vec![p1, p2] } else { gc(p1, p2, n.clamp(8, 180)) };
+    let pts = match mode {
+        0 => vec![p1, p2],
+        2 => rhumb_points(p1, p2, n.clamp(8, 180)),
+        _ => gc(p1, p2, n.clamp(8, 180)),
+    };
+    let (line_km, line_brg) = if mode == 2 { rhumb(p1, p2) } else { (dist_km(p1, p2), bearing(p1, p2)) };
     let px: Vec<Pt> = pts.iter().map(|q| it.project(&mv, q.0, q.1)).collect();
     it.shape(it.poly(&px, false), false, true, false, true);
     if let Some(end) = px.last() {
@@ -422,12 +491,12 @@ fn h_line(it: &mut Interp, a: &[Value]) {
         let mut text = label.to_string();
         if flags & 4 != 0 {
             let (per, name) = unit_km(it.st.mapopt.units);
-            let d = dist_km(p1, p2) / per;
+            let d = line_km / per;
             let num = if d < 10.0 { format!("{d:.2}") } else if d < 100.0 { format!("{d:.1}") } else { format!("{d:.0}") };
             text = format!("{text} {num} {name}");
         }
         if flags & 8 != 0 {
-            text = format!("{text} {:03.0}°", bearing(p1, p2));
+            text = format!("{text} {line_brg:03.0}°");
         }
         if !text.is_empty() {
             let shown = text.trim().to_string();
@@ -1176,6 +1245,23 @@ mod tests {
         assert!(svg.contains(r##"M488 562L508 562L508 572L488 572Z" fill="#ff0000""##), "area swatch");
         assert!(svg.contains("502 579"), "point swatch");
         assert!(svg.matches("<path").count() >= 49, "symbol swatches");
+    }
+
+    #[test]
+    fn rhumb_line_and_sphere_match_python() {
+        let (a, b) = ((40.0, -74.0), (51.5, -0.1));
+        set_sphere(false);
+        let (d, az) = rhumb(a, b);
+        assert!((d - 5861.065383).abs() < 1e-3 && (az - 77.403692).abs() < 1e-5, "{d} {az}");
+        let pts = rhumb_points(a, b, 8);
+        assert_eq!(pts.len(), 9);
+        let mid = pts.get(4).copied().unwrap_or_default();
+        assert!((mid.0 - 46.050155).abs() < 1e-5 && (mid.1 - -37.05).abs() < 1e-9, "{mid:?}");
+        let e = dist_km(a, b);
+        set_sphere(true);
+        let s = dist_km(a, b);
+        set_sphere(false);
+        assert!((e - 5636.723947).abs() < 1e-3 && (s - 5621.816089).abs() < 1e-3, "{e} {s}");
     }
 
     fn render_json(json: &str) -> String {

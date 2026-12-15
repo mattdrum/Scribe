@@ -141,3 +141,21 @@ test("layers: add, rename, hide, reorder and move the selection", async () => {
   const rt2 = await roundTrip(d);
   if (rt2) assert.deepEqual(rt2.back.chunks.filter(ch => ch.type === "D").map(ch => ch.pass), [1, 0]);
 });
+
+test("release clip after a flip keeps the MATRIX and balanced groups", () => {
+  const d = doc([rect(100, 100, 80, 80), rect(100, 100, 30, 30)]);
+  const under = JSON.stringify(d.chunks[0].ops.slice(0, 5));
+  DT.clipToShape(d, ids(0, 5));
+  DT.applyMatrix(d, ["c0.o0"], DT.mirrorOps("h", { x: 60, y: 60, w: 80, h: 80 }));
+  const flipped = d.chunks[0].ops;
+  assert.equal(flipped[1][0], "MATRIX");
+  assert.ok(DT.isClipGroup(d, "c0.o0"));
+  assert.ok(DT.releaseClip(d, "c0.o0"));
+  const ops = d.chunks[0].ops;
+  assert.deepEqual(ops[0], ["PUSH"]);
+  assert.equal(ops[1][0], "MATRIX");
+  assert.deepEqual(ops.at(-1), ["POP"]);
+  assert.equal(ops.filter(op => op[0] === "PUSH").length, ops.filter(op => op[0] === "POP").length);
+  assert.ok(!ops.some(op => op[0] === "CLIP"));
+  assert.equal(JSON.stringify(ops.slice(2, -1)), under);
+});

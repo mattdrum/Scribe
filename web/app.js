@@ -1814,7 +1814,7 @@ function renderLayers() {
     row.className = "layer-row";
     row.role = "treeitem";
     row.dataset.layer = node.id;
-    row.draggable = depth === 0;
+    row.draggable = depth === 0 || (depth === 1 && currentLayers().length > 1);
     row.style.paddingLeft = `${4 + depth * 14}px`;
     row.setAttribute("aria-selected", String(state.selected.includes(node.id)));
     const hidden = state.hidden.has(node.id), locked = state.locked.has(node.id);
@@ -1942,7 +1942,7 @@ function layerHeader(layer, index) {
         DT.renameLayer(state.doc, layer.pass, value);
         state.renameDone = true;
         refresh("Renamed.");
-      } else renderLayers();
+      } else { state.renameDone = true; renderLayers(); }
     };
     input.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); });
     input.addEventListener("blur", () => finish(true));
@@ -6974,7 +6974,9 @@ function renderLayerBar() {
   const sel = $("layer-move");
   if (!sel) return;
   const layers = currentLayers();
-  sel.replaceChildren(...layers.map((l, i) => Object.assign(document.createElement("option"), { value: String(l.ci), textContent: layerLabel(l, i) })));
+  sel.replaceChildren(Object.assign(document.createElement("option"), { value: "", textContent: "Move to…" }),
+    ...layers.map((l, i) => Object.assign(document.createElement("option"), { value: String(l.ci), textContent: layerLabel(l, i) })));
+  sel.value = "";
   sel.disabled = !state.selected.length || layers.length < 2;
 }
 $("layer-add")?.addEventListener("click", () => {
@@ -6984,10 +6986,21 @@ $("layer-add")?.addEventListener("click", () => {
   refresh("Edited.");
 });
 $("layer-move")?.addEventListener("change", ev => {
+  if (ev.target.value === "") return;
   const ci = Number(ev.target.value);
   if (!state.selected.length) return;
   snapshot();
   editAndRemap(() => DT.moveToLayer(state.doc, state.selected, ci));
   state.selected = [];
   refresh("Edited.");
+});
+
+// Keep the More popup under its button; the options bar scrolls, so the popup is fixed.
+$("arrange-more")?.addEventListener("toggle", ev => {
+  const box = ev.currentTarget;
+  if (!box.open) return;
+  const at = box.querySelector("summary").getBoundingClientRect();
+  const pop = box.querySelector(".arrange-more-pop");
+  pop.style.top = (at.bottom + 4) + "px";
+  pop.style.left = Math.max(4, Math.min(at.left, innerWidth - pop.offsetWidth - 4)) + "px";
 });

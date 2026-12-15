@@ -290,6 +290,9 @@
           </span>
           <button type="button" class="icon-btn" id="opt-back" data-shortcut="[" title="Send back"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="2" width="8" height="8"/><rect x="2" y="6" width="8" height="8"/></svg></button>
           <button type="button" class="icon-btn" id="opt-forward" data-shortcut="]" title="Bring forward"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="6" width="8" height="8"/><rect x="6" y="2" width="8" height="8"/></svg></button>
+          <details class="opt-set arrange-more" id="arrange-more">
+            <summary title="Mirror, skew, clip and pattern">More</summary>
+            <div class="arrange-more-pop">
           <span class="opt-set" id="mirror-set" role="group" aria-label="Mirror and skew">
             <button type="button" id="flip-h" title="Flip horizontal">Flip H</button>
             <button type="button" id="flip-v" title="Flip vertical">Flip V</button>
@@ -312,6 +315,8 @@
             <span data-pattern="circular" hidden><label for="pattern-arc" title="Arc angle, degrees">Arc</label><input id="pattern-arc" type="number" min="-360" max="360" step="1" value="360" style="width:4em"></span>
             <button type="button" id="pattern-apply" title="Make pattern from the selection">Apply</button>
           </span>
+            </div>
+          </details>
         </div>
         <div class="opt-section" id="edit-section" hidden>
           <span class="opt-heading">Edit</span>

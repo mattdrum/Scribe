@@ -1082,3 +1082,10 @@ html.startup-phone #startup .startup-phone { display: block; }
 #palette-pop .texture-slider { display: grid; grid-template-columns: 4rem 1fr 3rem; gap: .35rem; align-items: center; margin: .3rem 0; }
 #palette-pop input[type="range"] { min-width: 0; accent-color: var(--amber); }
 #palette-pop output { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Mirror, skew, clip and pattern fold into one popup so the options bar keeps its height. */
+.tool-options .arrange-more { position: relative; }
+.tool-options .arrange-more > summary { cursor: pointer; list-style: none; font-size: .8rem; padding: .2rem .5rem; border: 1px solid var(--line); border-radius: 4px; }
+.tool-options .arrange-more > summary::-webkit-details-marker { display: none; }
+.tool-options .arrange-more-pop { position: fixed; z-index: 30; display: flex; flex-direction: column; gap: .35rem; background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: .5rem; }
+.tool-options .arrange-more-pop .opt-set { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem .35rem; }

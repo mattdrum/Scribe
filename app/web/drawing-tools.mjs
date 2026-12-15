@@ -163,18 +163,39 @@ export function isClipGroup(doc, id) {
   const h = resolve(doc, id);
   if (!h || h.op[0] !== "PUSH") return false;
   const [a, b] = span(h.list, h.index);
-  return clipIndex(h.list.slice(a, b)) > 0;
+  return clipOwner(h.list, a, b) !== null;
 }
 
 // Remove the clip, keeping the clipped objects. Returns false when id is not a clip group.
+// Span of the innermost-to-outermost PUSH group in [a, b) whose own body holds the CLIP.
+function clipOwner(list, a, b) {
+  for (let i = a; i < b; i++) {
+    if (list[i][0] !== "PUSH") continue;
+    const [ga, gb] = span(list, i);
+    if (gb > b) continue;
+    let depth = 0, found = false;
+    for (let j = ga + 1; j < gb - 1; j++) {
+      if (list[j][0] === "PUSH") depth++;
+      else if (list[j][0] === "POP") depth--;
+      else if (depth === 0 && (list[j][0] === "CLIP" || list[j][0] === "CLIPRECT")) found = true;
+    }
+    if (found) return [ga, gb];
+    i = ga;
+  }
+  return null;
+}
+
 export function releaseClip(doc, id) {
   const h = resolve(doc, id);
   if (!h || h.op[0] !== "PUSH" || h.list !== h.chunk.ops) return false;
   const [a, b] = span(h.list, h.index);
-  const slice = h.list.slice(a, b);
+  // The clip group may sit inside wrapper groups added later (flip, skew).
+  const owner = clipOwner(h.list, a, b);
+  if (!owner) return false;
+  const [ga, gb] = owner;
+  const slice = h.list.slice(ga, gb);
   const at = clipIndex(slice);
-  if (at < 1) return false;
-  h.list.splice(a, b - a, ...slice.slice(at + 1, -1));
+  h.list.splice(ga, gb - ga, ...slice.slice(at + 1, -1));
   return true;
 }
 

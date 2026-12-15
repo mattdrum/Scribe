@@ -111,7 +111,7 @@ export function defaultOp(kind, mapOp, a, b) {
     case "MRAY": {
       const [l2, o2] = [b[0], b[1]];
       const brg = bearing(c[0], c[1], l2, o2), len = distanceKm(c[0], c[1], l2, o2);
-      return ["MRAY", la, lo, Math.round(brg * 10) % 3600, Math.max(1, Math.round(len * 10)), 0, 0, ""];
+      return ["MRAY", la, lo, Math.round(brg * 10) % 3600, Math.max(1, Math.round(len)), 0, 0, ""];
     }
     case "MGRID": return ["MGRID", 0, 0, 1];
     case "MTEXT": return ["MTEXT", la, lo, 0, "Text"];
@@ -187,6 +187,14 @@ export function moveAddon(op, mapOp, dx, dy) {
 
 // Region helpers: MAPVIEW bounds [n, w, s, e] in 1e-5 degrees.
 export function regionFromDrag(mapOp, p, q) {
+  if ((mapOp[8] || 0) === 2) {
+    // Azimuthal: operands are centre lat, centre lon, radius (1e-5 degrees) and unused.
+    const [la, lo] = unproject(mapOp, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
+    const rpx = Math.min(mapOp[2], mapOp[3]) / 2;
+    const half = Math.max(Math.abs(q[0] - p[0]), Math.abs(q[1] - p[1])) / 2;
+    const radius = Math.max(1, Math.round(half / rpx * mapOp[6]));
+    return [Math.round(la * E5), Math.round(lo * E5), radius, 0];
+  }
   const a = unproject(mapOp, p[0], p[1]), b = unproject(mapOp, q[0], q[1]);
   return [Math.round(Math.max(a[0], b[0]) * E5), Math.round(Math.min(a[1], b[1]) * E5), Math.round(Math.min(a[0], b[0]) * E5), Math.round(Math.max(a[1], b[1]) * E5)];
 }
@@ -198,7 +206,8 @@ export function panRegion(start, mapOp, dx, dy) {
 }
 
 // Scale the region about its centre (factor > 1 zooms out).
-export function zoomRegion(start, factor) {
+export function zoomRegion(start, factor, mapOp) {
+  if (mapOp && (mapOp[8] || 0) === 2) return [start[0], start[1], Math.max(1, Math.round(start[2] * factor)), start[3]];
   const [n, w, s, e] = start;
   const cla = (n + s) / 2, clo = (w + e) / 2, hla = (n - s) / 2 * factor, hlo = (e - w) / 2 * factor;
   return [Math.round(cla + hla), Math.round(clo - hlo), Math.round(cla - hla), Math.round(clo + hlo)];

@@ -84,3 +84,22 @@ test("dragging a rectangle on the map sets the region, and zoom scales it about 
   const p = MA.panRegion(m.slice(4, 8), m, 38, 0);
   assert.ok(p[1] < m[5]);
 });
+
+test("bearing ray length is stored in whole units", () => {
+  const m = MAP.slice();
+  const ray = MA.defaultOp("MRAY", m, [36.1, -82.66], [36.2, -82.66]);
+  const km = MA.distanceKm(36.1, -82.66, 36.2, -82.66);
+  assert.ok(Math.abs(ray[4] - km) <= 1, ray[4] + " vs " + km);
+});
+
+test("azimuthal maps zoom by radius and take centre and radius from a dragged rectangle", () => {
+  const m = ["MAPVIEW", [10, 10], 280, 280, 3610000, -8260000, 200000, 0, 2, 2];
+  assert.deepEqual(MA.zoomRegion(m.slice(4, 8), 0.5, m), [3610000, -8260000, 100000, 0]);
+  const r = MA.regionFromDrag(m, [150, 150], [220, 190]);
+  const c = MA.unproject(m, 185, 170);
+  assert.ok(Math.abs(r[0] - c[0] * 1e5) < 5 && Math.abs(r[1] - c[1] * 1e5) < 5, JSON.stringify(r));
+  assert.ok(r[0] < 3610000 && r[1] > -8260000, "centre follows the rectangle");
+  // Half the longer side is 35 px; the circle radius of the frame is 140 px for 2 degrees.
+  assert.equal(r[2], Math.round(35 / 140 * 200000));
+  assert.equal(r[3], 0);
+});

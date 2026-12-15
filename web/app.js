@@ -2392,6 +2392,7 @@ function onDown(ev) {
     circuit.canvasClick(point(ev, false));
     return;
   }
+  if (state.editing && mapAddonDown(ev)) return;
   if (state.tool === "mapview") {
     const q = point(ev, false);
     const id = hitStack(state.doc, q[0], q[1], state.hidden, 0).filter(onPage).find(i => resolve(state.doc, i)?.op?.[0] === "MAPVIEW");
@@ -2402,7 +2403,6 @@ function onDown(ev) {
       return;
     }
   }
-  if (state.editing && mapAddonDown(ev)) return;
   if (state.tool === "select") {
     if (ev.altKey && overMap(p)) {
       state.drag = { kind: "pan", cx: ev.clientX, cy: ev.clientY, pan: { ...state.mapPan } };
@@ -7256,10 +7256,10 @@ function renderMapViewProps(host, hit, id) {
   rb.onclick = () => { state.mapRegion = state.mapRegion === id ? null : id; renderProps(); };
   const zin = document.createElement("button");
   zin.type = "button"; zin.textContent = "+"; zin.title = "Zoom region in"; zin.setAttribute("aria-label", "Zoom region in");
-  zin.onclick = () => { snapshot(); op.splice(4, 4, ...MA.zoomRegion(op.slice(4, 8), 0.5)); state.dirty = true; refresh("Edited."); syncMapSection(); };
+  zin.onclick = () => { snapshot(); op.splice(4, 4, ...MA.zoomRegion(op.slice(4, 8), 0.5, op)); state.dirty = true; refresh("Edited."); syncMapSection(); };
   const zout = document.createElement("button");
   zout.type = "button"; zout.textContent = "−"; zout.title = "Zoom region out"; zout.setAttribute("aria-label", "Zoom region out");
-  zout.onclick = () => { snapshot(); op.splice(4, 4, ...MA.zoomRegion(op.slice(4, 8), 2)); state.dirty = true; refresh("Edited."); syncMapSection(); };
+  zout.onclick = () => { snapshot(); op.splice(4, 4, ...MA.zoomRegion(op.slice(4, 8), 2, op)); state.dirty = true; refresh("Edited."); syncMapSection(); };
   host.append(rb, zin, zout);
   const det = document.createElement("details");
   det.id = "map-region-numbers";
@@ -7327,7 +7327,7 @@ function renderAddonProps(host, op) {
   } else if (n === "MRAY") {
     latlon(1, "Start");
     host.append(numberCtl("Bearing (°)", (op[3] || 0) / 10, v => { op[3] = ((Math.round(v * 10) % 3600) + 3600) % 3600; }, { step: 0.1 }));
-    host.append(numberCtl("Length", (op[4] || 0) / 10, v => { op[4] = Math.max(0, Math.round(v * 10)); }, { step: 0.1, min: 0, title: "0 = to the frame edge" }));
+    host.append(numberCtl("Length", op[4] || 0, v => { op[4] = Math.max(0, Math.round(v)); }, { step: 0.1, min: 0, title: "0 = to the frame edge" }));
     host.append(selectCtl("Units", MA.UNITS, op[5] || 0, v => { op[5] = v; }));
     host.append(selectCtl("Line", [[0, "Rhumb line"], [1, "Great circle"]], (op[6] || 0) & 1, v => { op[6] = ((op[6] || 0) & ~1) | v; }));
     flags(6, [[2, "Bearing label"], [4, "Arrow"], [6, "Magnetic bearing"]]);
@@ -7366,6 +7366,18 @@ function renderAddonProps(host, op) {
   host.append(del);
 }
 
+function legendPaints() {
+  const paints = new Map(["None", "Black", "White", "Grey", "Silver", "Red", "Maroon", "Yellow", "Olive",
+    "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Fuchsia", "Purple"].map((name, id) => [id, name]));
+  for (const op of paletteHost(state.doc)?.ops || []) {
+    if (["COLOR", "COLORA"].includes(op[0])) paints.set(op[1] + 1, "#" + op.slice(2).map(n => n.toString(16).padStart(2, "0")).join(""));
+    if (["LINGRAD", "RADGRAD", "HATCH", "PATTERN"].includes(op[0])) {
+      paints.set(op[1] + 1, { LINGRAD: "Linear gradient", RADGRAD: "Radial gradient", HATCH: "Hatch", PATTERN: "Pattern" }[op[0]]);
+    }
+  }
+  return paints;
+}
+
 function renderLegendRows(host, op) {
   const rows = Array.isArray(op[2]) ? op[2] : (op[2] = []);
   const kinds = [[0, "Line"], [1, "Area"], [2, "Dot"], [3, "Symbol"], [4, "Dashed line"]];
@@ -7377,9 +7389,16 @@ function renderLegendRows(host, op) {
     for (const [v, name] of kinds) kind.append(new Option(name, v));
     kind.value = row[0];
     kind.onchange = () => { snapshot(); row[0] = Number(kind.value); state.dirty = true; refresh("Edited."); };
-    const arg = document.createElement("input");
-    arg.type = "number"; arg.min = 0; arg.value = row[1]; arg.title = row[0] === 3 ? "Symbol" : "Paint"; arg.style.width = "4em";
-    arg.onchange = () => { snapshot(); row[1] = Math.max(0, Math.round(arg.valueAsNumber || 0)); state.dirty = true; refresh("Edited."); };
+    const arg = document.createElement("select");
+    arg.title = row[0] === 3 ? "Symbol" : "Paint";
+    if (row[0] === 3) {
+      for (const [sid, name] of LIB10) arg.append(new Option(name, sid >= 512 ? sid - 512 : sid));
+    } else {
+      legendPaints().forEach((name, slot) => arg.append(new Option(name, slot)));
+    }
+    if (![...arg.options].some(o => Number(o.value) === row[1])) arg.append(new Option(row[0] === 3 ? "Current symbol" : "Current paint", row[1]));
+    arg.value = row[1];
+    arg.onchange = () => { snapshot(); row[1] = Number(arg.value); state.dirty = true; refresh("Edited."); };
     const text = document.createElement("input");
     text.type = "text"; text.value = row[2] ?? ""; text.title = "Text"; text.style.width = "8em";
     text.onchange = () => { snapshot(); row[2] = text.value; state.dirty = true; refresh("Edited."); };

@@ -8,7 +8,7 @@ import { mountGradientPicker, mountLinePicker, mountTexturePicker, textureImage 
 import { installSnap } from "./editor-snap.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
-import { toParentPoint, measureProjections, sampleTrack, setInkMeasurer, sourceOf, wrapStyledPrimitive } from "./model.js";
+import { siblingId, toParentPoint, measureProjections, sampleTrack, setInkMeasurer, sourceOf, wrapStyledPrimitive } from "./model.js";
 import { bindFormEntry, bindReceivedForms, formRecordStatus } from "./form-entry.mjs";
 import { responseDrawing, stagedResponse } from "./form-bulletin.mjs";
 import { dropCustomRecords, formRecordCodec, formRevision } from "./form-record.mjs";
@@ -7041,10 +7041,11 @@ function placeAddon(kind, a, b) {
   const at = MA.insertIndex(hit.list, hit.index);
   editAndRemap(() => { hit.list.splice(at, 0, op); return true; });
   state.mapAddon = null;
-  state.selected = ["c" + hit.ci + ".o" + at];
+  state.selected = [siblingId(pend.mapId, at)];
   state.dirty = true;
   refresh("Edited.");
 }
+
 
 function startAddon(kind) {
   const hit = selectedMapHit();
@@ -7229,7 +7230,7 @@ function renderMapViewProps(host, hit, id) {
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = MA.NAMES[hit.list[i][0]] || hit.list[i][0];
-      b.onclick = () => selectOnly("c" + hit.ci + ".o" + i);
+      b.onclick = () => selectOnly(siblingId(id, i));
       items.append(b);
     }
     host.append(items);

@@ -1268,3 +1268,8 @@ export function toParentPoint(doc, id, p) {
   const x = p[0] - m[4], y = p[1] - m[5];
   return [(m[3] * x - m[2] * y) / det, (m[0] * y - m[1] * x) / det];
 }
+
+// Id of the op at index i in the same list as the op at id (nested PUSH/REPEAT paths kept).
+export function siblingId(id, i) {
+  return id.replace(/[ob]\d+$/, m => m[0] + i);
+}

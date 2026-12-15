@@ -180,3 +180,20 @@ test("a click maps into the parent coordinates of a transformed map", async () =
   assert.ok(Math.abs(la - 35.6) < 0.01 && Math.abs(lo + 82.5) < 0.01, la + "," + lo);
   assert.deepEqual(toParentPoint(d, "c0.o0", visibleCentre), visibleCentre);
 });
+
+test("add-on ids keep the enclosing PUSH or REPEAT path", async () => {
+  const { siblingId, resolve } = await import("./model.js");
+  const map = () => ["MAPVIEW", [10, 10], 360, 220, 3600000, -8300000, 3520000, -8200000, 0, 0];
+  const scale = ["MSCALE", 0, 0];
+  const grouped = { chunks: [{ ops: [["LINE", [0, 0], [1, 1]], ["PUSH"], map(), scale, ["POP"]] }] };
+  const repeated = { chunks: [{ ops: [["LINE", [0, 0], [1, 1]], ["REPEAT", 2, 0, 0, 0, [map(), scale]]] }] };
+  for (const [d, mapId] of [[grouped, "c0.o1.b0"], [repeated, "c0.o1.b0"]]) {
+    assert.equal(resolve(d, mapId)?.op[0], "MAPVIEW", mapId);
+    const addonId = siblingId(mapId, 1);
+    assert.equal(addonId, mapId.slice(0, -1) + "1");
+    assert.equal(resolve(d, addonId)?.op, scale, addonId);
+  }
+  assert.equal(siblingId("c1.o3", 4), "c1.o4");
+  // The old root-level id would land on an unrelated top-level command.
+  assert.equal(resolve(repeated, "c0.o1").op[0], "REPEAT");
+});

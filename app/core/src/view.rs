@@ -166,7 +166,7 @@ fn npt(v: &Value) -> Pt {
     Pt(nf(&v[0]), nf(&v[1]))
 }
 #[derive(Clone)]
-pub(crate) enum Slot {
+pub enum Slot {
     C(u8, u8, u8, u8),
     Lin { x1: f64, y1: f64, x2: f64, y2: f64, stops: Arc<[(u8, u64)]> },
     Rad { cx: f64, cy: f64, r: f64, stops: Arc<[(u8, u64)]> },
@@ -205,11 +205,12 @@ pub(crate) struct MapOpt {
     pub sphere: bool,
     pub magnetic: bool,
     pub date_days: Option<i64>,
+    pub datum: u8,
 }
 
 impl Default for MapOpt {
     fn default() -> Self {
-        Self { collide: false, halo: true, units: 0, fmt: 0, sphere: false, magnetic: false, date_days: None }
+        Self { collide: false, halo: true, units: 0, fmt: 0, sphere: false, magnetic: false, date_days: None, datum: 0 }
     }
 }
 
@@ -342,7 +343,7 @@ pub struct Rendered {
 }
 
 const MAX_CMDS: usize = 100_000;
-const MAX_STEPS: u64 = 5_000_000;
+pub(crate) const MAX_STEPS: u64 = 5_000_000;
 /// SPEC 21: nested op bodies being executed (USE, REPEAT, PATTERN tiles). Without it a symbol that
 /// uses itself overflows the stack long before the step budget runs out.
 const MAX_CALL_DEPTH: u32 = 32;
@@ -462,7 +463,7 @@ pub(crate) struct Interp {
     patterns: HashMap<u64, (f64, f64, Vec<Cmd>)>,
     badge: Option<bool>,
     pub(crate) bg: (u8, u8, u8),
-    steps: u64,
+    pub(crate) steps: u64,
     pub(crate) local_maps: bool,
     view_yaw: f64,
     view_pitch: f64,
@@ -495,6 +496,7 @@ fn std_syms() -> &'static HashMap<u64, Arc<[Value]>> {
 
 impl Interp {
     fn new(t: f64) -> Self {
+        crate::maps::set_sphere(false);
         let mut slots = HashMap::new();
         for (i, c) in PAL.iter().enumerate() {
             slots.insert(i as u64, Slot::C(c[0], c[1], c[2], 255));
@@ -1074,6 +1076,9 @@ impl Interp {
         }
     }
 
+    /// True while a legend row draws its sample marker (Python st["marker_row"]).
+    pub(crate) fn in_marker_row(&self) -> bool { self.st.marker_row.is_some() }
+
     pub(crate) fn reserve_map_box(&mut self, x: f64, y: f64, w: f64, h: f64) {
         if !self.st.hidden && self.labels.len() < MAX_CMDS {
             self.labels.push((x, y, w, h));
@@ -1094,6 +1099,13 @@ impl Interp {
         self.reference_text.push((self.text_bounds(rect), first..self.cmds.len()));
     }
 
+    /// Map text at a fixed position (with the map halo), without collision placement.
+    pub(crate) fn map_label_fixed(&mut self, x: f64, y: f64, text: &str) {
+        if !text.is_empty() && !self.st.hidden {
+            self.sender_map_text(x, y, text);
+        }
+    }
+
     fn sender_map_text(&mut self, x: f64, y: f64, text: &str) {
         if !self.reference_text.is_empty() && self.reference_work(self.reference_text.len()) && self.spend(text.len()) {
             let size = self.st.tsize;
@@ -1110,6 +1122,21 @@ impl Interp {
                         }
                     }
                 }
+            }
+        }
+        if self.st.mapopt.halo && self.st.map.is_some() {
+            // Python put_text: a white halo (alpha 225) at 3.6x the text stroke, under map labels.
+            const HALO: u64 = 1 << 40;
+            let prev = self.slots.insert(HALO, Slot::C(255, 255, 255, 225));
+            let (tc, w) = (self.st.tcolor, self.st.width);
+            self.st.tcolor = HALO + 1;
+            self.st.width = w * 3.6;
+            self.text_at(x, y, text, Some(0), 1.0);
+            self.st.tcolor = tc;
+            self.st.width = w;
+            match prev {
+                Some(s) => { self.slots.insert(HALO, s); }
+                None => { self.slots.remove(&HALO); }
             }
         }
         self.text_at(x, y, text, Some(0), 1.0);
@@ -2542,6 +2569,7 @@ impl Interp {
 
     pub(crate) fn project(&self, mv: &Mv, lat: f64, lon: f64) -> Pt {
         if mv.proj == 2 {
+            crate::maps::set_sphere(self.st.mapopt.sphere);
             crate::maps::project_aeqd(mv, lat, lon)
         } else {
             let px = mv.x + (lon - mv.lo0) / (mv.lo1 - mv.lo0) * mv.w;

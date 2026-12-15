@@ -342,6 +342,11 @@ export function sampleTrack(op, tick) {
 }
 
 const projectionBoxes=new WeakMap();
+const ADDON_BOX_OPS = new Set(["MOPT", "MWPT", "MROUTE", "MTRACK", "MAREA", "MRINGS", "MLINE", "MRAY", "MGRID", "MSCALE", "MNORTH", "MLEGEND", "MCOORD", "MTEXT", "MDECL", "MLAYER", "GROUNDTRACK"]);
+let ADDON_BOX = null;
+export function setAddonBoxFn(fn) { ADDON_BOX = fn; }
+let ADDON_MOVE = null;
+export function setAddonMoveFn(fn) { ADDON_MOVE = fn; }
 const animatedPoses = new WeakMap();
 export function measureProjections(doc,receiver,seconds=0){
   if(!doc)return;
@@ -574,6 +579,10 @@ function measure(ops, m, idBase, map, poses, text = defaultStyle) {
     }
     if (n === "POP") continue;
     if (n === "MAPVIEW") text.map = op;
+    if (ADDON_BOX_OPS.has(n) && text.map) {
+      const box = ADDON_BOX && ADDON_BOX(op, text.map, m);
+      if (box) map.set(id, box);
+    }
     if (n === "XOP" && op[1] === 70) {
       // Persistent LBOX settings may anchor a pin label or give it an offset.
       if (!(parseInt(op[2]?.$hex?.slice(0, 2), 16) & 32)) text.labelBox = op;
@@ -692,7 +701,7 @@ export function hitsIn(doc, x, y, w, h) {
     const resolved = resolve(doc, id);
     if (onHiddenLayer(doc, resolved)) continue;
     if (resolved && resolved.op && resolved.op[0] === "PUSH") ids.push(id);
-    else if (resolved && resolved.op && DRAW.has(resolved.op[0]) && !insideGroup(doc, id)) ids.push(id);
+    else if (resolved && resolved.op && (DRAW.has(resolved.op[0]) || ADDON_BOX_OPS.has(resolved.op[0])) && !insideGroup(doc, id)) ids.push(id);
   }
   return ids;
 }
@@ -1076,6 +1085,7 @@ export function setTranslate(doc, id, x, y) {
 }
 
 export function nudge(doc, ids, dx, dy) {
+  const movedMaps = new Set(ids.map((id) => resolve(doc, id)?.op).filter((op) => op?.[0] === "MAPVIEW"));
   for (const id of ids) {
     const hit = resolve(doc, id);
     if (!hit) continue;
@@ -1094,8 +1104,31 @@ export function nudge(doc, ids, dx, dy) {
       // every curve segment moves together without rewriting its points.
       hit.list.splice(a + 1, 0, ["TRANSLATE", dx, dy]);
     }
+    else if (ADDON_BOX_OPS.has(hit.op[0]) && ADDON_MOVE) {
+      const owner = ownerMapOp(hit);
+      // The owning map carries its add-ons along, so skip them when it moves too.
+      if (owner && !movedMaps.has(owner)) { const [ax, ay] = toParentDelta(doc, id, dx, dy); ADDON_MOVE(hit.op, owner, ax, ay); }
+    }
     else shiftOps(slice, dx, dy);
   }
+}
+
+// The map in effect just before list[index], honouring PUSH/POP: a map inside a closed
+// group no longer applies after its POP, while the map in effect before the PUSH does.
+export function effectiveMapIndex(list, index) {
+  let depth = 0;
+  for (let i = index - 1; i >= 0; i--) {
+    const name = list[i][0];
+    if (name === "POP") depth++;
+    else if (name === "PUSH") { if (depth) depth--; }
+    else if (name === "MAPVIEW" && !depth) return i;
+  }
+  return -1;
+}
+
+function ownerMapOp(hit) {
+  const i = effectiveMapIndex(hit.list, hit.index);
+  return i >= 0 ? hit.list[i] : null;
 }
 
 export function reorder(doc, id, dir) {
@@ -1195,4 +1228,59 @@ export function pngSize(bytes) {
 
 export function toHex(bytes) {
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Transform in effect just before list[index], within that list and its enclosing groups.
+function transformBefore(list, index) {
+  let m = [1, 0, 0, 1, 0, 0];
+  const stack = [];
+  for (let i = 0; i < index && i < list.length; i++) {
+    const op = list[i], n = op[0];
+    if (n === "PUSH") stack.push(m.slice());
+    else if (n === "POP") { if (stack.length) m = stack.pop(); }
+    else if (n === "MATRIX") m = mul(m, [op[1] / 1024, op[2] / 1024, op[3] / 1024, op[4] / 1024, op[5], op[6]]);
+    else if (n === "TRANSLATE") m = mul(m, [1, 0, 0, 1, op[1], op[2]]);
+    else if (n === "ROTATE") { const t = (op[1] || 0) / 1024 * TAU, c = Math.cos(t), sn = Math.sin(t); m = mul(m, [c, sn, -sn, c, 0, 0]); }
+    else if (n === "SCALE") m = mul(m, [(op[1] || 256) / 256, 0, 0, (op[2] || 256) / 256, 0, 0]);
+  }
+  return m;
+}
+
+// Map a drawing-space point into the parent coordinates of the op at id.
+export function toParentPoint(doc, id, p) {
+  if (!id) return p;
+  const parts = id.split(".");
+  let list = doc.chunks?.[Number(parts[0].slice(1))]?.ops;
+  if (!list) return p;
+  let m = [1, 0, 0, 1, 0, 0];
+  let index = Number(parts[1].slice(1));
+  for (const part of parts.slice(2)) {
+    const op = list[index];
+    if (!op) return p;
+    m = mul(m, transformBefore(list, index));
+    const k = Number(part.slice(1));
+    if (op[0] === "PUSH") { const [a] = span(list, index); index = a + 1 + k; }
+    else { list = bodyOf(op); if (!list) return p; index = k; }
+  }
+  return applyInverse(mul(m, transformBefore(list, index)), p);
+}
+
+function applyInverse(m, p) {
+  const det = m[0] * m[3] - m[1] * m[2];
+  if (!det) return p;
+  const x = p[0] - m[4], y = p[1] - m[5];
+  return [(m[3] * x - m[2] * y) / det, (m[0] * y - m[1] * x) / det];
+}
+
+// Map a drawing-space delta vector into the parent coordinates of the op at id
+// (linear part only, so translation drops out).
+export function toParentDelta(doc, id, dx, dy) {
+  const [ox, oy] = toParentPoint(doc, id, [0, 0]);
+  const [px, py] = toParentPoint(doc, id, [dx, dy]);
+  return [px - ox, py - oy];
+}
+
+// Id of the op at index i in the same list as the op at id (nested PUSH/REPEAT paths kept).
+export function siblingId(id, i) {
+  return id.replace(/[ob]\d+$/, m => m[0] + i);
 }

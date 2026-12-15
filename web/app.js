@@ -1,13 +1,14 @@
 import {animationPane, hiddenObject, highlightObject} from "./animation-pane.mjs";
 import {arrowPath, circlePath} from "./shape-tools.mjs";
 import * as DT from "./drawing-tools.mjs";
+import * as MA from "./map-addons.mjs";
 import { lineStylePlan, lineStyleRow, lineStyleStart, keepRowsUsedElsewhere, specFromOps, writeObjectLineStyle } from "./line-styles.mjs";
 import { texturePlan, pfxFor, transformFromPfx, pickerSpec, pickerColour, writeGroupFill, editedTransformPfx } from "./texture-fills.mjs";
 import { mountGradientPicker, mountLinePicker, mountTexturePicker, textureImage } from "./style-pickers.mjs";
 import { installSnap } from "./editor-snap.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
-import { measureProjections, sampleTrack, setInkMeasurer, sourceOf, wrapStyledPrimitive } from "./model.js";
+import { siblingId, toParentPoint, measureProjections, sampleTrack, setInkMeasurer, sourceOf, wrapStyledPrimitive } from "./model.js";
 import { bindFormEntry, bindReceivedForms, formRecordStatus } from "./form-entry.mjs";
 import { responseDrawing, stagedResponse } from "./form-bulletin.mjs";
 import { dropCustomRecords, formRecordCodec, formRevision } from "./form-record.mjs";
@@ -46,7 +47,7 @@ import {
   LIB2, LIB5, LIB10, airtime, appendOps, blankDoc, newDrawingDoc, boxes, buildTree, clone, convertRepeats,
   declareSymbolLibrary, defaultMap, dimHex, drawingPages, duplicateIds, filterHidden, findMap, groupIds, hitStack, hitsIn, lonLat,
   makeSymbol, nextUserId, nudge, objectOps, pageSize, pngSize, removeIds, reorder, repeatedKeys,
-  resolve, scaleSelection, setRotate, setTranslate, summary, symbolsInUse, span, toHex, ungroup, userSymbolIds,
+  resolve, scaleSelection, setAddonBoxFn, setAddonMoveFn, setRotate, setTranslate, summary, symbolsInUse, span, toHex, ungroup, userSymbolIds,
 } from "./model.js";
 import { mountFontPicker, DEFAULT_NEW_FONT } from "./outline-fonts.js";
 
@@ -843,6 +844,7 @@ function drawOverlay() {
     } else parts.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="draft"/>`);
   }
   overlay.innerHTML = `<g transform="${mapTransform()}">${parts.join("")}</g>`;
+  drawMapAddonDraft();
 }
 
 const HIT_PX = 6;
@@ -2390,6 +2392,7 @@ function onDown(ev) {
     circuit.canvasClick(point(ev, false));
     return;
   }
+  if (state.editing && mapAddonDown(ev)) return;
   if (state.tool === "mapview") {
     const q = point(ev, false);
     const id = hitStack(state.doc, q[0], q[1], state.hidden, 0).filter(onPage).find(i => resolve(state.doc, i)?.op?.[0] === "MAPVIEW");
@@ -2636,6 +2639,7 @@ function onMove(ev) {
     return;
   }
   if (state.drag?.kind === "component") {circuit.move(state.drag,point(ev,false),false);return;}
+  if (state.drag && mapAddonMove(p)) return;
   if (state.drag) {
     applyDrag(p);
     return;
@@ -2755,6 +2759,7 @@ function onUp(ev) {
     setStatus("Map moved on this screen.");
     return;
   }
+  if (state.drag && mapAddonUp(point(ev))) return;
   if (state.drag) {
     if (state.drag.kind === "move" && !state.drag.moved && state.drag.cell) {
       const { cell, cycle, editCell } = state.drag;
@@ -4089,6 +4094,7 @@ function renderProps() {
     note.textContent = label;
     host.append(note);
   }
+  renderMapProps(host);
 }
 
 function renderInventory() {
@@ -4510,6 +4516,8 @@ function chooseTool(id) {
   if (id === "arrow" && !state.toolStyle.arrow && !state.lineStyle && !(state.markers[0] || state.markers[1]))
     state.markers = [0, 1, state.markers[2] || 14];
   if (showing && state.selected.length) state.savedDefaults = captureStyle();
+  state.mapAddon = null;
+  state.mapRegion = null;
   state.tool = id;
   state.points = [];
   state.penOut = [];
@@ -4688,6 +4696,8 @@ function closeFlyouts() {
 }
 
 function cancelPoints() {
+  state.mapAddon = null;
+  state.mapRegion = null;
   state.points = [];
   state.penOut = [];
   state.penDrag = null;
@@ -7004,3 +7014,412 @@ $("arrange-more")?.addEventListener("toggle", ev => {
   pop.style.top = (at.bottom + 4) + "px";
   pop.style.left = Math.max(4, Math.min(at.left, innerWidth - pop.offsetWidth - 4)) + "px";
 });
+// ---- Map add-ons -----------------------------------------------------------
+setAddonBoxFn(MA.addonBoxTransformed);
+setAddonMoveFn(MA.moveAddon);
+
+function selectedMapHit() {
+  if (state.selected.length !== 1) return null;
+  const hit = resolve(state.doc, state.selected[0]);
+  return hit?.op?.[0] === "MAPVIEW" ? hit : null;
+}
+
+function mapOfAddon(id) {
+  const hit = resolve(state.doc, id);
+  if (!hit || !MA.ADDON_OPS.has(hit.op[0]) || hit.op[0] === "MOPT") return null;
+  const owner = MA.ownerMap(state.doc, id);
+  return owner ? { hit, map: owner.op } : null;
+}
+
+function placeAddon(kind, a, b) {
+  const pend = state.mapAddon;
+  const hit = pend && resolve(state.doc, pend.mapId);
+  if (!hit || hit.op[0] !== "MAPVIEW") { state.mapAddon = null; return; }
+  const op = MA.defaultOp(kind, hit.op, a, b);
+  if (!op) return;
+  snapshot();
+  const at = MA.insertIndex(hit.list, hit.index);
+  editAndRemap(() => { hit.list.splice(at, 0, op); return true; });
+  state.mapAddon = null;
+  state.selected = [siblingId(pend.mapId, at)];
+  state.dirty = true;
+  refresh("Edited.");
+}
+
+
+function startAddon(kind) {
+  const hit = selectedMapHit();
+  if (!hit) return;
+  const place = MA.PICKER.flatMap(([, rows]) => rows).find(([op]) => op === kind)?.[2];
+  if (place === "now") {
+    state.mapAddon = { kind, mapId: state.selected[0] };
+    placeAddon(kind);
+  } else {
+    state.mapAddon = { kind, mapId: state.selected[0], place };
+  }
+}
+
+function mapAddonDown(ev) {
+  const q = point(ev, false);
+  if (state.mapAddon && state.mapAddon.place) {
+    const hit = resolve(state.doc, state.mapAddon.mapId);
+    if (!hit) { state.mapAddon = null; return false; }
+    const c = toParentPoint(state.doc, state.mapAddon.mapId, q);
+    const [x, y] = hit.op[1];
+    if (c[0] < x || c[1] < y || c[0] > x + hit.op[2] || c[1] > y + hit.op[3]) { state.mapAddon = null; return false; }
+    if (state.mapAddon.place === "drag") state.drag = { kind: "addon-drag", p: q, before: clone(state.doc) };
+    else placeAddon(state.mapAddon.kind, MA.unproject(hit.op, c[0], c[1]));
+    return true;
+  }
+  if (state.mapRegion && state.selected[0] === state.mapRegion) {
+    const hit = resolve(state.doc, state.mapRegion);
+    if (hit?.op[0] === "MAPVIEW") {
+      const c = toParentPoint(state.doc, state.mapRegion, q);
+      const op = hit.op, [x, y] = op[1];
+      if (c[0] >= x && c[1] >= y && c[0] <= x + op[2] && c[1] <= y + op[3]) {
+        state.drag = { kind: "region-drag", id: state.mapRegion, p: q, before: clone(state.doc) };
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function mapAddonMove(p) {
+  const d = state.drag;
+  if (d) d.q = p;
+  if (d && (d.kind === "addon-drag" || d.kind === "region-drag")) { d.moved = true; drawOverlay(); return true; }
+  return false;
+}
+
+function mapAddonUp(p) {
+  const d = state.drag;
+  if (!d || (d.kind !== "addon-drag" && d.kind !== "region-drag")) return false;
+  state.drag = null;
+  const q = p || d.p;
+  if (d.kind === "addon-drag") {
+    const pend = state.mapAddon;
+    const hit = pend && resolve(state.doc, pend.mapId);
+    const a = hit && toParentPoint(state.doc, pend.mapId, d.p), b = hit && toParentPoint(state.doc, pend.mapId, q);
+    if (hit && Math.hypot(q[0] - d.p[0], q[1] - d.p[1]) > 2) {
+      placeAddon(pend.kind, MA.unproject(hit.op, a[0], a[1]), MA.unproject(hit.op, b[0], b[1]));
+    } else state.mapAddon = null;
+    drawOverlay();
+    return true;
+  }
+  const hit = resolve(state.doc, d.id);
+  const a = toParentPoint(state.doc, d.id, d.p), b = toParentPoint(state.doc, d.id, q);
+  if (hit?.op[0] === "MAPVIEW" && Math.abs(q[0] - d.p[0]) > 3 && Math.abs(q[1] - d.p[1]) > 3) {
+    const region = MA.regionFromDrag(hit.op, a, b);
+    snapshot();
+    hit.op.splice(4, 4, ...region);
+    state.mapRegion = null;
+    state.dirty = true;
+    refresh("Edited.");
+    syncMapSection();
+  } else drawOverlay();
+  return true;
+}
+
+function drawMapAddonDraft() {
+  const d = state.drag;
+  if (!d || (d.kind !== "addon-drag" && d.kind !== "region-drag") || !d.q) return;
+  const overlay = $("overlay");
+  const el = document.createElementNS("http://www.w3.org/2000/svg", d.kind === "region-drag" ? "rect" : "line");
+  if (d.kind === "region-drag") {
+    el.setAttribute("x", Math.min(d.p[0], d.q[0])); el.setAttribute("y", Math.min(d.p[1], d.q[1]));
+    el.setAttribute("width", Math.abs(d.q[0] - d.p[0])); el.setAttribute("height", Math.abs(d.q[1] - d.p[1]));
+  } else {
+    el.setAttribute("x1", d.p[0]); el.setAttribute("y1", d.p[1]); el.setAttribute("x2", d.q[0]); el.setAttribute("y2", d.q[1]);
+  }
+  el.setAttribute("fill", "none"); el.setAttribute("stroke", "#1a73e8"); el.setAttribute("stroke-dasharray", "4 3");
+  overlay.append(el);
+}
+
+function ctl(label, input, title) {
+  const row = document.createElement("label");
+  row.textContent = label;
+  if (title) row.title = title;
+  row.append(input);
+  return row;
+}
+function selectCtl(label, options, value, write) {
+  const s = document.createElement("select");
+  for (const [v, name] of options) s.append(new Option(name, v));
+  if (![...s.options].some(o => Number(o.value) === value)) s.append(new Option(String(value), value));
+  s.value = value;
+  s.onchange = () => { snapshot(); write(Number(s.value)); state.dirty = true; refresh("Edited."); };
+  return ctl(label, s);
+}
+function numberCtl(label, value, write, { step = 1, min, max, title } = {}) {
+  const i = document.createElement("input");
+  i.type = "number"; i.step = step; i.value = value;
+  if (min != null) i.min = min;
+  if (max != null) i.max = max;
+  i.onchange = () => { if (!Number.isFinite(i.valueAsNumber)) return; snapshot(); write(i.valueAsNumber); state.dirty = true; refresh("Edited."); };
+  return ctl(label, i, title);
+}
+function textCtl(label, value, write) {
+  const i = document.createElement("input");
+  i.type = "text"; i.value = value ?? "";
+  i.onchange = () => { snapshot(); write(i.value); state.dirty = true; refresh("Edited."); };
+  return ctl(label, i);
+}
+function checkCtl(label, on, write) {
+  const i = document.createElement("input");
+  i.type = "checkbox"; i.checked = !!on;
+  i.onchange = () => { snapshot(); write(i.checked); state.dirty = true; refresh("Edited."); };
+  const row = document.createElement("label");
+  row.className = "check";
+  row.append(i, label);
+  return row;
+}
+const bit = (op, i, b) => ((op[i] || 0) >> b) & 1;
+const setBit = (op, i, b, on) => { op[i] = on ? (op[i] || 0) | (1 << b) : (op[i] || 0) & ~(1 << b); };
+
+function recordOptions(type) {
+  const out = [];
+  for (const c of state.doc.chunks || []) for (const op of c.ops || []) if (op[0] === type && !out.includes(op[1])) out.push(op[1]);
+  return out;
+}
+
+function heading(host, text) {
+  const h = document.createElement("h4");
+  h.textContent = text;
+  host.append(h);
+}
+
+function renderMapProps(host) {
+  if (state.selected.length !== 1 || !state.doc) return;
+  const id = state.selected[0];
+  const hit = resolve(state.doc, id);
+  if (!hit) return;
+  if (hit.op[0] === "MAPVIEW") { renderMapViewProps(host, hit, id); return; }
+  const owned = mapOfAddon(id);
+  if (owned) renderAddonProps(host, hit.op, owned.map);
+}
+
+function renderMapViewProps(host, hit, id) {
+  const op = hit.op;
+  for (const key of ["prop-MAPVIEW-9", "prop-MAPVIEW-10"]) $(key)?.closest("label")?.remove();
+  host.append(selectCtl("Projection", MA.PROJECTIONS, op[8] || 0, v => { op[8] = v; }));
+  const base = op[9] || 0;
+  host.append(selectCtl("Basemap", MA.BASEMAPS, base & 15, v => { op[9] = ((op[9] || 0) & ~15) | v; }));
+  host.append(checkCtl("Graticule", base & 16, on => { op[9] = on ? (op[9] || 0) | 16 : (op[9] || 0) & ~16; }));
+  host.append(checkCtl("Frame", !(base & 32), on => { op[9] = on ? (op[9] || 0) & ~32 : (op[9] || 0) | 32; }));
+
+  heading(host, "Map add-ons");
+  const pick = document.createElement("select");
+  pick.id = "map-addon-picker";
+  pick.title = "Map add-ons";
+  pick.setAttribute("aria-label", "Map add-ons");
+  pick.append(new Option("Map add-ons…", ""));
+  for (const [group, rows] of MA.PICKER) {
+    const og = document.createElement("optgroup");
+    og.label = group;
+    for (const [kind, name] of rows) og.append(new Option(name, kind));
+    pick.append(og);
+  }
+  pick.onchange = () => { const k = pick.value; pick.value = ""; if (k) startAddon(k); };
+  host.append(pick);
+  const list = MA.mapAddons(hit.list, hit.index);
+  if (list.length) {
+    const items = document.createElement("div");
+    items.className = "map-addon-list";
+    for (const i of list) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = MA.NAMES[hit.list[i][0]] || hit.list[i][0];
+      b.onclick = () => selectOnly(siblingId(id, i));
+      items.append(b);
+    }
+    host.append(items);
+  }
+
+  heading(host, "Map options");
+  const moptAt = list.find(i => hit.list[i][0] === "MOPT");
+  const mopt = moptAt != null ? hit.list[moptAt] : ["MOPT", 0, 0, 0];
+  const editMopt = fn => editAndRemap(() => {
+    let m = moptAt != null ? hit.list[moptAt] : null;
+    if (!m) { m = ["MOPT", 0, 0, 0]; hit.list.splice(hit.index + 1, 0, m); }
+    fn(m);
+    if (m.length <= 4 && !m[1] && !m[2] && !m[3] && !MA.mapInheritsOptions(hit.chunk.ops, hit.op)) hit.list.splice(hit.list.indexOf(m), 1);
+    return true;
+  });
+  host.append(checkCtl("Avoid label overlap", (mopt[1] || 0) & 1, on => editMopt(m => setBit(m, 1, 0, on))));
+  host.append(checkCtl("Label halo", !((mopt[1] || 0) & 2), on => editMopt(m => setBit(m, 1, 1, !on))));
+  host.append(selectCtl("Units", MA.UNITS, mopt[2] || 0, v => editMopt(m => { m[2] = v; })));
+  host.append(selectCtl("Coordinates", MA.FORMATS, mopt[3] || 0, v => editMopt(m => { m[3] = v; })));
+  host.append(selectCtl("Distance model", [[0, "Ellipsoid"], [1, "Sphere"]], (mopt[4] || 0) & 1, v => editMopt(m => {
+    while (m.length < 5) m.push(0);
+    m[4] = ((m[4] || 0) & ~1) | v;
+    if (!m[4] && m.length === 5) m.length = 4;
+  })));
+
+  heading(host, "Region");
+  const rb = document.createElement("button");
+  rb.type = "button";
+  rb.id = "map-region-pick";
+  rb.textContent = state.mapRegion === id ? "Cancel region" : "Pick region";
+  rb.title = "Drag a rectangle on the map";
+  rb.setAttribute("aria-pressed", String(state.mapRegion === id));
+  rb.onclick = () => { state.mapRegion = state.mapRegion === id ? null : id; renderProps(); };
+  const zin = document.createElement("button");
+  zin.type = "button"; zin.textContent = "+"; zin.title = "Zoom region in"; zin.setAttribute("aria-label", "Zoom region in");
+  zin.onclick = () => { snapshot(); op.splice(4, 4, ...MA.zoomRegion(op.slice(4, 8), 0.5, op)); state.dirty = true; refresh("Edited."); syncMapSection(); };
+  const zout = document.createElement("button");
+  zout.type = "button"; zout.textContent = "−"; zout.title = "Zoom region out"; zout.setAttribute("aria-label", "Zoom region out");
+  zout.onclick = () => { snapshot(); op.splice(4, 4, ...MA.zoomRegion(op.slice(4, 8), 2, op)); state.dirty = true; refresh("Edited."); syncMapSection(); };
+  host.append(rb, zin, zout);
+  const det = document.createElement("details");
+  det.id = "map-region-numbers";
+  const sum = document.createElement("summary");
+  sum.textContent = "Region numbers";
+  det.append(sum);
+  for (let k = 5; k <= 8; k++) {
+    const row = $("prop-MAPVIEW-" + k)?.closest("label");
+    if (row) det.append(row);
+  }
+  host.append(det);
+}
+
+function renderAddonProps(host, op, map) {
+  const n = op[0];
+  heading(host, MA.NAMES[n] || n);
+  const latlon = (i, label) => {
+    const pre = label ? label + " " : "";
+    host.append(numberCtl(pre + "latitude (°)", op[i] / MA.E5, v => { op[i] = Math.round(v * MA.E5); }, { step: 0.00001 }));
+    host.append(numberCtl(pre + "longitude (°)", op[i + 1] / MA.E5, v => { op[i + 1] = Math.round(v * MA.E5); }, { step: 0.00001 }));
+  };
+  const flags = (i, names) => names.forEach(([b, label]) => host.append(checkCtl(label, bit(op, i, b), on => setBit(op, i, b, on))));
+  const record = (type, label) => {
+    const opts = recordOptions(type).map(v => [v, label + " " + v]);
+    if (!opts.length) opts.push([op[1], label + " " + op[1]]);
+    if (type === "WPT") opts.unshift([0, "All waypoints"]);
+    host.append(selectCtl(label, opts, op[1], v => { op[1] = v; }));
+  };
+  if (n === "MWPT") {
+    record("WPT", "Waypoint");
+    flags(2, [[0, "Name"], [1, "Elevation"], [2, "Comment"], [3, "Time"], [4, "Coordinates"]]);
+    host.append(numberCtl("Size (px)", op[3] ?? 16, v => { op[3] = Math.max(1, Math.round(v)); }, { min: 1 }));
+  } else if (n === "MROUTE") {
+    record("ROUTE", "Route");
+    flags(2, [[0, "Leg distance"], [1, "Leg bearing"], [2, "Arrows"], [3, "Total"], [4, "Leg numbers"], [5, "Geodesic legs"]]);
+  } else if (n === "MTRACK") {
+    record("GTRACK", "Track");
+    flags(2, [[0, "Start/end markers"], [1, "Elevation colours"], [2, "Stats label"], [3, "Time ticks"]]);
+  } else if (n === "MAREA") {
+    record("AREA", "Area");
+    flags(2, [[0, "Name"], [1, "Area"], [2, "Perimeter"]]);
+    host.append(numberCtl("Sector rows", op[3] || 0, v => { op[3] = Math.max(0, Math.round(v)); }, { min: 0 }));
+    host.append(numberCtl("Sector columns", op[4] || 0, v => { op[4] = Math.max(0, Math.round(v)); }, { min: 0 }));
+  } else if (n === "GROUNDTRACK") {
+    record("ORBIT", "Orbit");
+    const start = new Date((op[2] || 0) * 60000);
+    const inp = document.createElement("input");
+    inp.type = "datetime-local";
+    inp.value = Number.isFinite(start.getTime()) ? start.toISOString().slice(0, 16) : "";
+    inp.onchange = () => { const t = Date.parse(inp.value + "Z"); if (Number.isFinite(t)) { snapshot(); op[2] = Math.round(t / 60000); state.dirty = true; refresh("Edited."); } };
+    host.append(ctl("Start (UTC)", inp));
+    host.append(numberCtl("Duration (min)", op[3] ?? 90, v => { op[3] = Math.max(1, Math.round(v)); }, { min: 1 }));
+    host.append(numberCtl("Step (s)", op[4] ?? 60, v => { op[4] = Math.max(1, Math.round(v)); }, { min: 1 }));
+  } else if (n === "MRINGS") {
+    latlon(1, "Centre");
+    host.append(numberCtl("Spacing", (op[3] || 0) / 10, v => { op[3] = Math.max(0, Math.round(v * 10)); }, { step: 0.1, min: 0 }));
+    host.append(selectCtl("Units", MA.UNITS, op[5] || 0, v => { op[5] = v; }));
+    host.append(numberCtl("Rings", op[4] || 0, v => { op[4] = Math.max(0, Math.round(v)); }, { min: 0 }));
+    flags(6, [[0, "Labels"]]);
+  } else if (n === "MLINE") {
+    latlon(1, "Start"); latlon(3, "End");
+    host.append(selectCtl("Line", [[0, "Straight on map"], [1, "Great circle"], [2, "Rhumb line"]], (op[5] || 0) & 3, v => { op[5] = ((op[5] || 0) & ~3) | v; }));
+    flags(5, [[2, "Distance"], [3, "Bearing"], [4, "Arrow"], [5, "Label at midpoint"], [6, "Magnetic bearing"]]);
+    host.append(textCtl("Label", op[6], v => { op[6] = v; }));
+  } else if (n === "MRAY") {
+    latlon(1, "Start");
+    host.append(numberCtl("Bearing (°)", (op[3] || 0) / 10, v => { op[3] = ((Math.round(v * 10) % 3600) + 3600) % 3600; }, { step: 0.1 }));
+    host.append(numberCtl("Length", op[4] || 0, v => { op[4] = Math.max(0, Math.round(v)); }, { step: 0.1, min: 0, title: "0 = to the frame edge" }));
+    host.append(selectCtl("Units", MA.UNITS, op[5] || 0, v => { op[5] = v; }));
+    host.append(selectCtl("Line", [[0, "Rhumb line"], [1, "Great circle"]], (op[6] || 0) & 1, v => { op[6] = ((op[6] || 0) & ~1) | v; }));
+    flags(6, [[2, "Bearing label"], [4, "Arrow"], [6, "Magnetic bearing"]]);
+    host.append(textCtl("Label", op[7], v => { op[7] = v; }));
+  } else if (n === "MGRID") {
+    host.append(selectCtl("Grid", [[0, "Latitude/longitude"], [1, "Maidenhead"]], op[1] || 0, v => { op[1] = v; }));
+    if ((op[1] || 0) === 1) host.append(selectCtl("Step", [[1, "Field"], [2, "Square"], [3, "Subsquare"]], op[2] || 1, v => { op[2] = v; }));
+    else host.append(numberCtl("Step (°)", (op[2] || MA.gridStep(map)) / 100, v => { op[2] = Math.max(Math.round(MA.minGridStep(map) * 100), Math.round(v * 100)); }, { step: 0.01, min: MA.minGridStep(map) }));
+    flags(3, [[0, "Labels"], [1, "Dashed"], [2, "Labels only"]]);
+  } else if (n === "MTEXT") {
+    latlon(1, "");
+    host.append(textCtl("Text", op[4], v => { op[4] = v; }));
+    flags(3, [[0, "Dot"]]);
+  } else if (n === "MCOORD") {
+    latlon(1, "");
+    host.append(selectCtl("Format", [[255, "Map default"], ...MA.FORMATS], op[3] ?? 255, v => { op[3] = v; }));
+    flags(4, [[0, "Cross"]]);
+    host.append(textCtl("Label", op[5], v => { op[5] = v; }));
+  } else if (["MSCALE", "MNORTH", "MLEGEND", "MDECL"].includes(n)) {
+    host.append(selectCtl("Corner", MA.CORNERS, op[1] || 0, v => { op[1] = v; }));
+    if (n === "MNORTH") host.append(numberCtl("Size (px)", op[2] ?? 28, v => { op[2] = Math.max(1, Math.round(v)); }, { min: 1 }));
+    if (n === "MDECL") {
+      host.append(numberCtl("Size (px)", op[2] ?? 48, v => { op[2] = Math.max(1, Math.round(v)); }, { min: 1 }));
+      flags(3, [[0, "Diagram"], [2, "Annual change"]]);
+    }
+    if (n === "MLEGEND") renderLegendRows(host, op);
+  } else if (n === "MLAYER") {
+    host.append(selectCtl("Layer", MA.LAYERS, op[1] || 1, v => { op[1] = v; }));
+    flags(2, [[1, "Labels"]]);
+    if (op[1] === 5) host.append(numberCtl("Contour interval (m)", (op[3] || 0) / 10, v => { op[3] = Math.max(0, Math.round(v * 10)); }, { step: 0.1, min: 0 }));
+  }
+  const del = document.createElement("button");
+  del.type = "button";
+  del.textContent = "Delete";
+  del.onclick = () => { snapshot(); const h = resolve(state.doc, state.selected[0]); editAndRemap(() => { h.list.splice(h.index, 1); return true; }); state.selected = []; state.dirty = true; refresh("Edited."); };
+  host.append(del);
+}
+
+function legendPaints() {
+  const paints = new Map(["None", "Black", "White", "Grey", "Silver", "Red", "Maroon", "Yellow", "Olive",
+    "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Fuchsia", "Purple"].map((name, id) => [id, name]));
+  for (const op of paletteHost(state.doc)?.ops || []) {
+    if (["COLOR", "COLORA"].includes(op[0])) paints.set(op[1] + 1, "#" + op.slice(2).map(n => n.toString(16).padStart(2, "0")).join(""));
+    if (["LINGRAD", "RADGRAD", "HATCH", "PATTERN"].includes(op[0])) {
+      paints.set(op[1] + 1, { LINGRAD: "Linear gradient", RADGRAD: "Radial gradient", HATCH: "Hatch", PATTERN: "Pattern" }[op[0]]);
+    }
+  }
+  return paints;
+}
+
+function renderLegendRows(host, op) {
+  const rows = Array.isArray(op[2]) ? op[2] : (op[2] = []);
+  const kinds = [[0, "Line"], [1, "Area"], [2, "Dot"], [3, "Symbol"], [4, "Dashed line"]];
+  rows.forEach((row, k) => {
+    const wrap = document.createElement("span");
+    wrap.className = "legend-row";
+    const kind = document.createElement("select");
+    kind.title = "Kind";
+    for (const [v, name] of kinds) kind.append(new Option(name, v));
+    kind.value = row[0];
+    kind.onchange = () => { snapshot(); row[0] = Number(kind.value); state.dirty = true; refresh("Edited."); };
+    const arg = document.createElement("select");
+    arg.title = row[0] === 3 ? "Symbol" : "Paint";
+    if (row[0] === 3) {
+      for (const [sid, name] of LIB10) arg.append(new Option(name, sid >= 512 ? sid - 512 : sid));
+    } else {
+      legendPaints().forEach((name, slot) => arg.append(new Option(name, slot)));
+    }
+    if (![...arg.options].some(o => Number(o.value) === row[1])) arg.append(new Option(row[0] === 3 ? "Current symbol" : "Current paint", row[1]));
+    arg.value = row[1];
+    arg.onchange = () => { snapshot(); row[1] = Number(arg.value); state.dirty = true; refresh("Edited."); };
+    const text = document.createElement("input");
+    text.type = "text"; text.value = row[2] ?? ""; text.title = "Text"; text.style.width = "8em";
+    text.onchange = () => { snapshot(); row[2] = text.value; state.dirty = true; refresh("Edited."); };
+    const rm = document.createElement("button");
+    rm.type = "button"; rm.textContent = "×"; rm.title = "Remove entry";
+    rm.onclick = () => { snapshot(); rows.splice(k, 1); state.dirty = true; refresh("Edited."); };
+    wrap.append(kind, arg, text, rm);
+    host.append(wrap);
+  });
+  const add = document.createElement("button");
+  add.type = "button"; add.textContent = "Add entry";
+  add.onclick = () => { snapshot(); rows.push([0, 1, ""]); state.dirty = true; refresh("Edited."); };
+  host.append(add);
+}

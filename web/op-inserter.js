@@ -69,23 +69,6 @@ export function findEntry(label) {
 // an object group like every other insert.
 export const MORE_GROUPS = [
   ["Maps (overlay commands)", [
-    ["MOPT \u00b7 map options", [["MOPT", 0, 0, 0]]],
-    ["MWPT \u00b7 map waypoint", [["MWPT", 0, 1, 16]]],
-    ["MROUTE \u00b7 map route", [["MROUTE", 1, 4]]],
-    ["MTRACK \u00b7 map track", [["MTRACK", 1, 7]]],
-    ["MAREA \u00b7 map area", [["MAREA", 1, 3, 0, 0]]],
-    ["MRINGS \u00b7 range rings", [["MRINGS", 3620500, -8266000, 5, 1, 0, 0]]],
-    ["MLINE \u00b7 map line", [["MLINE", 3623100, -8270000, 3620900, -8266400, 16, ""]]],
-    ["MRAY \u00b7 map bearing ray", [["MRAY", 3635000, -8255000, 2200, 25, 0, 21, "favored"]]],
-    ["MGRID \u00b7 map grid", [["MGRID", 1, 2, 5]]],
-    ["MSCALE \u00b7 scale bar", [["MSCALE", 0, 0]]],
-    ["MNORTH \u00b7 north arrow", [["MNORTH", 3, 26]]],
-    ["MLEGEND \u00b7 map legend", [["MLEGEND", 0, [[3, 25, "EOC"], [3, 16, "Hospital"], [3, 22, "Shelter"], [3, 18, "Fire"]]]]],
-    ["MTEXT \u00b7 map label", [["MTEXT", 3720000, -8520000, 0, "COLD FRONT"]]],
-    ["MDECL \u00b7 declination", [["MDECL", 1, 64, 7, 542]]],
-    ["MCOORD \u00b7 map coordinate readout", [["MCOORD", 0, 0, 1, 0, "lat/lon"]]],
-    ["MLAYER \u00b7 map layer", [["MLAYER", 1, 0, 0]]],
-    ["GROUNDTRACK \u00b7 satellite ground track", [["GROUNDTRACK", 25544, 29934918, 90, 60]]],
   ]],
   ["3D models", [
     ["M3_LATHE \u00b7 3D lathe solid", [["M3_LATHE", 1, 8, 3, 18, [[2, 0], [2, 478]]]]],

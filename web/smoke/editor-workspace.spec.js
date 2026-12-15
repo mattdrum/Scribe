@@ -1,6 +1,9 @@
 import { pickLook } from "./picker-helper.mjs";
 import { test, expect } from "@playwright/test";
 import { pickTool, openLibBranch, openFreehandStudy, openAdvanced } from "./tool-helper.mjs";
+import * as core from "../dist/pkg/scribe_preview.js";
+import { blankDoc } from "../model.js";
+core.initSync({ module: readFileSync(new URL("../dist/pkg/scribe_preview_bg.wasm", import.meta.url)) });
 import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -623,4 +626,28 @@ test("Classic QSL shows the preview beside the first field", async ({ page }) =>
   expect((await preview.boundingBox()).x).toBeGreaterThanOrEqual(field.x + field.width);
   await expect(call).toBeFocused();
   await expect(call).toBeInViewport();
+});
+
+test("a hidden object after the map stays hidden when a map add-on is inserted", async ({ page }) => {
+  const doc = blankDoc(380, 240);
+  doc.chunks[1].ops = [
+    ["MAPVIEW", [10, 10], 360, 220, 3600000, -8300000, 3520000, -8200000, 0, 0],
+    ["GEOMARK", 3559500, -8255100, 0, "Field net"],
+    ["LINE", [5, 5], [30, 30]],
+  ];
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
+  await page.locator("#file").setInputFiles({ name: "map.sbrd", mimeType: "application/octet-stream", buffer: Buffer.from(core.encode(JSON.stringify(doc))) });
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await openAdvanced(page);
+  const node = text => page.locator("#tree .node-line").filter({ hasText: text }).first();
+  const eye = text => node(text).locator("..").locator(".eye");
+  await expect(node("Field net")).toBeVisible();
+  await eye("Field net").click();
+  await expect(eye("Field net")).toHaveText("show");
+  await node(/^MAPVIEW|^Map/).click();
+  await page.locator("#map-addon-picker").selectOption("MSCALE");
+  await expect(node("MSCALE")).toBeVisible();
+  await expect(eye("Field net")).toHaveText("show");
 });

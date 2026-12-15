@@ -620,10 +620,17 @@ def _h_marea(it, st, aid, flags, rows, cols):
             lat = la_hi + (la_lo - la_hi) * j / rows
             it.shape(gl, _poly([_px(mv, lat, lo_lo + (lo_hi - lo_lo) * k / samples) for k in range(samples + 1)]),
                      fill=False, open_=True)
+        ring_xy = [q[::-1] for q in rings[0]]
+        exhausted = False
         for j in range(rows):
+            if exhausted:
+                break
             for i in range(cols):
+                if not it.spend(len(ring_xy) + 1):   # charge each containment scan before running it
+                    exhausted = True
+                    break
                 c = (la_hi + (la_lo - la_hi) * (j + .5) / rows, lo_lo + (lo_hi - lo_lo) * (i + .5) / cols)
-                if _in_ring(c[::-1], [q[::-1] for q in rings[0]]):
+                if _in_ring(c[::-1], ring_xy):
                     p = _px(mv, *c)
                     put_text(it, cs, p[0], p[1] + size * 0.35, f"{chr(65 + i)}{j + 1}", size, (60, 60, 60, 255), 1)
     lines = []
@@ -686,6 +693,18 @@ def _bearing_text(it, st, brg_true, la, lo, magnetic):
     return f"{brg_true:03.0f}{DEG}"
 
 
+def _half_length_point(px):
+    """Point halfway along the drawn polyline by length (a two-point straight line's middle)."""
+    segs = [math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(px, px[1:])]
+    half = sum(segs) / 2
+    for (a, b), d in zip(zip(px, px[1:]), segs):
+        if half <= d and d > 0:
+            t = half / d
+            return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+        half -= d
+    return px[len(px) // 2]
+
+
 def _line_label(it, st, mv, pts_px, la1, lo1, la2, lo2, flags, label, end_px=None, rhumb=False):
     """Label, distance and bearing are stacked on separate short lines (a single long line used to run
     back toward a crowded start point) and placed beyond the end point, along the line's direction."""
@@ -700,8 +719,7 @@ def _line_label(it, st, mv, pts_px, la1, lo1, la2, lo2, flags, label, end_px=Non
     if not lines:
         return
     if flags & 32:
-        i = len(pts_px) // 2
-        anchor = pts_px[i]
+        anchor = _half_length_point(pts_px)
         pref = ("N", "S", "NE", "SW")
     else:
         anchor = end_px or pts_px[-1]
@@ -729,6 +747,29 @@ def h_mline(it, st, la1, lo1, la2, lo2, flags, label, prec=None):
     reserve_polyline(it, st, mv, px)
 
 
+def _rhumb_dest(lat, lon, brg, d_km):
+    """Point reached after d_km along the rhumb line of constant bearing brg (inverse of Earth.rhumb)."""
+    e = M.current_earth()
+    a = math.radians(brg)
+    s = d_km * 1000.0
+    la1 = max(-89.9999, min(89.9999, lat))
+    if abs(math.cos(a)) < 1e-12:
+        p = math.radians(la1)
+        par = e.a * math.cos(p) / math.sqrt(1 - e.e2 * math.sin(p) ** 2)
+        return la1, M._G._wrap(lon + math.degrees(s * math.sin(a) / max(par, 1e-9)))
+    target = e._merid(la1) + s * math.cos(a)
+    lo_b, hi_b = -89.9999, 89.9999
+    for _ in range(60):
+        mid = (lo_b + hi_b) / 2
+        if e._merid(mid) < target:
+            lo_b = mid
+        else:
+            hi_b = mid
+    la2 = (lo_b + hi_b) / 2
+    dpsi = e._psi(math.radians(la2)) - e._psi(math.radians(la1))
+    return la2, M._G._wrap(lon + math.degrees(dpsi * math.tan(a)))
+
+
 def h_mray(it, st, la, lo, brg10, length, unit, flags, label, prec=None):
     mv = _view(it, st)
     if mv is None:
@@ -740,7 +781,10 @@ def h_mray(it, st, la, lo, brg10, length, unit, flags, label, prec=None):
         brg = MAG.magnetic_to_true(brg, _decl_at(it, st, la, lo))
     L = length * M.UNIT_KM.get(unit, 1.0) if length else M._G.HALF_CIRCUMFERENCE_KM - 5
     n = max(16, min(240, int(L / 60)))
-    pts = [M.dest(la, lo, brg, L * i / n) for i in range(n + 1)]
+    if flags & 1:                                   # b0: great circle
+        pts = [M.dest(la, lo, brg, L * i / n) for i in range(n + 1)]
+    else:                                           # default: rhumb line (constant bearing)
+        pts = M.rhumb_points(la, lo, *_rhumb_dest(la, lo, brg, L), n)
     px = [_px(mv, *q) for q in pts]
     it.shape(st, _poly(px), fill=False, open_=True)
     sp = _stroke_paint(it, st)
@@ -1010,6 +1054,8 @@ def h_mdecl(it, st, corner, size, flags, date=None):
     magnetic north, with the angles in words. The receiver evaluates WMM2025 for the map centre and date."""
     mv = _view(it, st)
     if mv is None:
+        return
+    if not flags & 1:                      # spec: MDECL b0 = diagram
         return
     la, lo = _view_centre(mv)
     d = _explicit_map_date(it, date)

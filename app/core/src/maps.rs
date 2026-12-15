@@ -548,11 +548,22 @@ fn h_area(it: &mut Interp, aid: u64, flags: u64, rows: u64, cols: u64) {
             let pts: Vec<Pt> = (0..=samples).map(|k| it.project(&mv, lat, lo_lo + (lo_hi - lo_lo) * k as f64 / samples as f64)).collect();
             it.shape(it.poly(&pts, false), false, true, false, true);
         }
+        // Charge each containment scan (the whole outer ring) against the work budget before running it,
+        // as label placement is charged, and stop the sector labels when the budget runs out.
+        let ring_xy: Vec<(f64, f64)> = outer.iter().map(|&(la, lo)| (lo, la)).collect();
+        let mut exhausted = false;
         for j in 0..rows {
+            if exhausted { break; }
             for i in 0..cols {
+                if !it.spend(ring_xy.len().saturating_add(1)) { exhausted = true; break; }
+                it.steps = it.steps.saturating_add(ring_xy.len() as u64);
+                if it.steps > crate::view::MAX_STEPS {
+                    it.note_once("this picture is larger than the viewer's safety limit; the rest is not drawn");
+                    exhausted = true;
+                    break;
+                }
                 let c = (la_hi + (la_lo - la_hi) * (j as f64 + 0.5) / rows as f64, lo_lo + (lo_hi - lo_lo) * (i as f64 + 0.5) / cols as f64);
-                if in_ring((c.1, c.0), &outer.iter().map(|&(la, lo)| (lo, la)).collect::<Vec<_>>()) {
-                    if !it.spend(1) { break; }
+                if in_ring((c.1, c.0), &ring_xy) {
                     let p = it.project(&mv, c.0, c.1);
                     let letter = char::from_u32(65u32.saturating_add(u32::try_from(i).unwrap_or(0))).unwrap_or('?');
                     it.slots_color(233, (60, 60, 60, 255));
@@ -1872,6 +1883,23 @@ mod tests {
             let (a, b) = (mk(off), mk(on));
             assert_ne!(a, b, "{name}: control does not change the preview");
         }
+    }
+
+    #[test]
+    fn oversized_sector_grid_stops_at_the_work_budget() {
+        let mut ring = Vec::new();
+        for k in 0..1500 {
+            let a = (k as f64) * std::f64::consts::TAU / 1500.0;
+            ring.push(format!("[{},{}]", 3619000 + (2500.0 * a.sin()) as i64, -8270000 + (3500.0 * a.cos()) as i64));
+        }
+        let recs = format!(r##"["AREA",1,"s",0,[[{}]]]"##, ring.join(","));
+        let json = format!(r##"{{"form":"file","version":2,"grammar":2,"caps":97,"libset":1,"libs":[],"chunks":[{{"type":"D","pass":0,"ops":[["MAPVIEW",[8,8],384,284,3624000,-8278000,3614000,-8262000,0,0],["MAREA",1,0,1000,1000]]}},{{"type":"r","ops":[{recs}]}}]}}"##);
+        let d: Value = serde_json::from_str(&json).unwrap();
+        let bytes = crate::encode::encode_doc(&d).expect("encode");
+        let start = std::time::Instant::now();
+        let rr = crate::view::render_doc(&bytes, 0.0, 0);
+        assert!(rr.notices.iter().any(|n| n.contains("budget") || n.contains("safety limit")), "{:?}", rr.notices);
+        assert!(start.elapsed().as_secs() < 20, "sector scan did not stop at the budget");
     }
 
     fn mdecl_diagram_bit_matches_python() {

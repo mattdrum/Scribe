@@ -620,10 +620,17 @@ def _h_marea(it, st, aid, flags, rows, cols):
             lat = la_hi + (la_lo - la_hi) * j / rows
             it.shape(gl, _poly([_px(mv, lat, lo_lo + (lo_hi - lo_lo) * k / samples) for k in range(samples + 1)]),
                      fill=False, open_=True)
+        ring_xy = [q[::-1] for q in rings[0]]
+        exhausted = False
         for j in range(rows):
+            if exhausted:
+                break
             for i in range(cols):
+                if not it.spend(len(ring_xy) + 1):   # charge each containment scan before running it
+                    exhausted = True
+                    break
                 c = (la_hi + (la_lo - la_hi) * (j + .5) / rows, lo_lo + (lo_hi - lo_lo) * (i + .5) / cols)
-                if _in_ring(c[::-1], [q[::-1] for q in rings[0]]):
+                if _in_ring(c[::-1], ring_xy):
                     p = _px(mv, *c)
                     put_text(it, cs, p[0], p[1] + size * 0.35, f"{chr(65 + i)}{j + 1}", size, (60, 60, 60, 255), 1)
     lines = []

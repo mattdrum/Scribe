@@ -176,3 +176,10 @@ Still deferred:
 - The "Any command…" inserter stays as a hidden Advanced fallback after step 5, for the leftovers (3D and full tunes until next version) (Matthew, Dec 14, 2026).
 - The visual map region picker (#221) is part of 0.2 step 3, with the map add-ons picker (#222, the basemap dropdown, also folds into step 3).
 - Designer field placeholders (each field shows its name as faded text in the Designer only; never saved or sent) are part of 0.2 step 4. They are not the template editor above.
+
+## Deferred from PR #272 (Dec 15, 2026)
+
+- #273: remaining cosmetic map-label differences between the editor preview and the Python renderer.
+- #274: adding a map add-on to a map inside a PUSH group uses absolute indices instead of PUSH-relative ids (Codex 4933244090, web/app.js:7044).
+- #275: enclosing transforms are applied more than once across nested PUSH paths (Codex 4933244100, app/web/editor-model.mjs:1265).
+- #276: inherited map options are not kept across maps that have no MOPT (Codex 4933244114, web/map-addons.mjs:266).

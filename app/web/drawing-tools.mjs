@@ -20,7 +20,7 @@ function wrap(doc, ids, lead) {
   for (const [a, b] of t.ranges) taken.push(...t.ops.slice(a, b));
   for (let i = t.ranges.length - 1; i >= 0; i--) t.ops.splice(t.ranges[i][0], t.ranges[i][1] - t.ranges[i][0]);
   const at = t.ranges[0][0];
-  t.ops.splice(at, 0, ["PUSH"], ...lead, ...taken, ["POP"]);
+  t.ops.splice(at, 0, ["PUSH"], ["TRANSLATE", 0, 0], ...lead, ...taken, ["POP"]);
   return "c" + t.ci + ".o" + at;
 }
 
@@ -85,7 +85,7 @@ function rrectPath(x, y, w, h, rad) {
 }
 
 const TRANSFORMS = new Set(["TRANSLATE", "ROTATE", "SCALE", "MATRIX"]);
-const STYLE = /^(FILL|STROKE|WIDTH|DASH|DASHOFF|ALPHA|MARKERS|CAP|JOIN|TCOLOR|LSTYLE|FONT|TSIZE|TALIGN|PFX)$/;
+const STYLE = /^(FILL|STROKE|WIDTH|DASH|DASHOFF|ALPHA|MARKERS|CAP|JOIN|CAPJOIN|TCOLOR|LSTYLE|FONT|TSIZE|TALIGN|PFX)$/;
 
 // Bake the object's transforms into absolute path points.
 function affine(ops) {
@@ -151,7 +151,7 @@ export function clipToShape(doc, ids) {
   for (const [a, b] of under) taken.push(...t.ops.slice(a, b));
   for (let i = t.ranges.length - 1; i >= 0; i--) t.ops.splice(t.ranges[i][0], t.ranges[i][1] - t.ranges[i][0]);
   const at = under[0][0];
-  t.ops.splice(at, 0, ["PUSH"], ...path, ["CLIP", 0], ...taken, ["POP"]);
+  t.ops.splice(at, 0, ["PUSH"], ["TRANSLATE", 0, 0], ...path, ["CLIP", 0], ...taken, ["POP"]);
   return "c" + t.ci + ".o" + at;
 }
 
@@ -195,7 +195,8 @@ export function releaseClip(doc, id) {
   const [ga, gb] = owner;
   const slice = h.list.slice(ga, gb);
   const at = clipIndex(slice);
-  h.list.splice(ga, gb - ga, ...slice.slice(at + 1, -1));
+  const place = slice[1]?.[0] === "TRANSLATE" && (slice[1][1] || slice[1][2]) ? [["PUSH"], slice[1]] : [];
+  h.list.splice(ga, gb - ga, ...place, ...slice.slice(at + 1, -1), ...(place.length ? [["POP"]] : []));
   return true;
 }
 
@@ -229,7 +230,7 @@ export function makePattern(doc, ids, mode, p) {
   for (let i = t.ranges.length - 1; i >= 0; i--) t.ops.splice(t.ranges[i][0], t.ranges[i][1] - t.ranges[i][0]);
   const at = t.ranges[0][0];
   // Wrap in the group construct the editor selects and measures, as Clip does.
-  t.ops.splice(at, 0, ["PUSH"], op, ["POP"]);
+  t.ops.splice(at, 0, ["PUSH"], ["TRANSLATE", 0, 0], op, ["POP"]);
   return "c" + t.ci + ".o" + at;
 }
 

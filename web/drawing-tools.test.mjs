@@ -40,10 +40,11 @@ test("mirror and skew emit MATRIX around the selection centre", async () => {
   const id = DT.applyMatrix(d, ids(0), DT.mirrorOps("h", { x: 50, y: 35, w: 20, h: 10 }));
   assert.equal(id, "c0.o0");
   assert.deepEqual(d.chunks[0].ops[0], ["PUSH"]);
-  assert.deepEqual(d.chunks[0].ops[1], ["MATRIX", -1024, 0, 0, 1024, 120, 0]);
+  assert.deepEqual(d.chunks[0].ops[1], ["TRANSLATE", 0, 0]);
+  assert.deepEqual(d.chunks[0].ops[2], ["MATRIX", -1024, 0, 0, 1024, 120, 0]);
   const rt = await roundTrip(d);
   if (rt) {
-    assert.deepEqual(opsOf(rt.back)[0][1], ["MATRIX", -1024, 0, 0, 1024, 120, 0]);
+    assert.deepEqual(opsOf(rt.back)[0][2], ["MATRIX", -1024, 0, 0, 1024, 120, 0]);
     assert.match(rt.svg, /<svg/);
   }
 });
@@ -148,16 +149,16 @@ test("release clip after a flip keeps the MATRIX and balanced groups", () => {
   DT.clipToShape(d, ids(0, 5));
   DT.applyMatrix(d, ["c0.o0"], DT.mirrorOps("h", { x: 60, y: 60, w: 80, h: 80 }));
   const flipped = d.chunks[0].ops;
-  assert.equal(flipped[1][0], "MATRIX");
+  assert.equal(flipped[2][0], "MATRIX");
   assert.ok(DT.isClipGroup(d, "c0.o0"));
   assert.ok(DT.releaseClip(d, "c0.o0"));
   const ops = d.chunks[0].ops;
   assert.deepEqual(ops[0], ["PUSH"]);
-  assert.equal(ops[1][0], "MATRIX");
+  assert.equal(ops[2][0], "MATRIX");
   assert.deepEqual(ops.at(-1), ["POP"]);
   assert.equal(ops.filter(op => op[0] === "PUSH").length, ops.filter(op => op[0] === "POP").length);
   assert.ok(!ops.some(op => op[0] === "CLIP"));
-  assert.equal(JSON.stringify(ops.slice(2, -1)), under);
+  assert.equal(JSON.stringify(ops.slice(3, -1)), under);
 });
 
 test("an applied pattern is a selectable group whose bounds cover every copy", async () => {
@@ -171,7 +172,7 @@ test("an applied pattern is a selectable group whose bounds cover every copy", a
     const id = DT.makePattern(d, ids(0), mode, p);
     assert.equal(id, "c0.o0");
     assert.equal(resolve(d, id).op[0], "PUSH");
-    assert.equal(d.chunks[0].ops[1][0], "REPEAT");
+    assert.equal(d.chunks[0].ops[2][0], "REPEAT");
     const box = boxes(d).get(id);
     for (const k of ["x", "y", "w", "h"]) assert.ok(Math.abs(box[k] - expect[mode][k]) < 0.01, mode + " " + k + " " + box[k]);
     // a click on the last copy selects the pattern
@@ -191,4 +192,27 @@ test("objects on a hidden layer are skipped by canvas hit-testing", async () => 
   assert.ok(hitStack(d, 40, 40, new Set(), 0).length > 0);
   assert.ok(!hitsIn(d, 0, 0, 200, 200).some(id => id.startsWith("c" + ci + ".")));
   assert.ok(hitsIn(d, 0, 0, 200, 200).includes("c0.o0"));
+});
+
+test("nudging a clip group moves the clip path and its content together", async () => {
+  const { nudge } = await import("./model.js");
+  const d = doc([rect(100, 100, 80, 80), rect(100, 100, 30, 30)]);
+  const id = DT.clipToShape(d, ids(0, 5));
+  assert.deepEqual(d.chunks[0].ops[1], ["TRANSLATE", 0, 0]);
+  nudge(d, [id], 10, 5);
+  const ops = d.chunks[0].ops;
+  assert.deepEqual(ops[1], ["TRANSLATE", 10, 5]);
+  assert.deepEqual(ops.find(op => op[0] === "P_MOVE"), ["P_MOVE", [85, 85]]);
+  const rt = await roundTrip(d);
+  if (rt) assert.match(rt.svg, /M95 90L125 90L125 120L95 120Z/);
+  // release keeps the placement
+  assert.ok(DT.releaseClip(d, id));
+  assert.deepEqual(d.chunks[0].ops[1], ["TRANSLATE", 10, 5]);
+});
+
+test("a rectangle with CAPJOIN can be used as a clip", () => {
+  const top = [["PUSH"], ["TRANSLATE", 100, 100], ["CAPJOIN", 5], ["FILL", 1], ["RECT", [-15, -15], 30, 30], ["POP"]];
+  const d = doc([rect(100, 100, 80, 80), top]);
+  assert.equal(DT.clipToShape(d, ids(0, 5)), "c0.o0");
+  assert.ok(d.chunks[0].ops.some(op => op[0] === "CLIP"));
 });

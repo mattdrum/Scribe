@@ -497,7 +497,9 @@ function cornersOf(op, m, text) {
     x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]);
     x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]);
   }
-  return { x: x0, y: y0, w: Math.max(8, x1 - x0), h: Math.max(8, y1 - y0) };
+  // Path segments are bounded together by their points; a lone P_MOVE point must not add an 8-unit box.
+  const min = n.startsWith("P_") ? 0 : 8;
+  return { x: x0, y: y0, w: Math.max(min, x1 - x0), h: Math.max(min, y1 - y0) };
 }
 
 function linPoints(hex) {
@@ -541,6 +543,7 @@ function linPoints(hex) {
 
 export function boxes(doc) {
   const map = new Map();
+  repeatBudget.left = 10000;
   (doc.chunks || []).forEach((chunk, ci) => {
     const fields = chunk.type === "T" && doc.chunks.find(c => c.type === "F" && c.tid === chunk.tid && c.tcrc === chunk.tcrc);
     measure(chunk.ops || [], [1, 0, 0, 1, 0, 0], `c${ci}.o`, map, animatedPoses.get(doc), { ...defaultStyle, fields: fields?.values, doc });
@@ -548,6 +551,7 @@ export function boxes(doc) {
   return map;
 }
 
+const repeatBudget = { left: 0 };
 function measure(ops, m, idBase, map, poses, text = defaultStyle) {
   const stack = [];
   text = { ...text };
@@ -596,7 +600,52 @@ function measure(ops, m, idBase, map, poses, text = defaultStyle) {
       const c = Math.cos(t), s = Math.sin(t);
       m = mul(m, [c, s, -s, c, 0, 0]);
     } else if (n === "SCALE") m = mul(m, [(op[1] || 256) / 256, 0, 0, (op[2] || 256) / 256, 0, 0]);
-    else if (n === "SYMDEF" || n === "REPEAT") {
+    else if (n === "REPEAT") {
+      // Copies are drawn with translate(i dx, i dy) then rotate(i drot); bound all of them cheaply.
+      const body = bodyOf(op);
+      if (body) {
+        const count = Math.max(1, Math.min(100000, Number(op[1]) || 1));
+        const [dx, dy, dr] = [Number(op[2]) || 0, Number(op[3]) || 0, Number(op[4]) || 0];
+        const child = new Map();
+        measure(body, m.slice(), `${id}.b`, child, poses, text);
+        let base = null;
+        for (const value of child.values()) base = union(base, value);
+        for (const [key, value] of child) map.set(key, value);
+        let box = base;
+        if (base && count > 1) {
+          if (!dr) {
+            // Translation only: the union of all copies is the body bounds joined with the last copy's.
+            const sx = dx * (count - 1), sy = dy * (count - 1);
+            // A transformed (sheared or rotated) frame maps the shift through m; extents follow the mapped corners.
+            const corners = [[0, 0], [base.w, 0], [0, base.h], [base.w, base.h]].map(([cx, cy]) => [base.x + cx + m[0] * sx + m[2] * sy, base.y + cy + m[1] * sx + m[3] * sy]);
+            const xs = corners.map(p => p[0]), ys = corners.map(p => p[1]);
+            box = union(base, { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) });
+          } else if ((repeatBudget.left -= count) >= 0) {
+            box = null;
+            for (let k = 0; k < count; k++) {
+              const t = dr * k / 1024 * TAU, c = Math.cos(t), sn = Math.sin(t);
+              const copy = new Map();
+              measure(body, mul(m, [c, sn, -sn, c, dx * k, dy * k]), `${id}.b`, copy, poses, text);
+              for (const value of copy.values()) box = union(box, value);
+            }
+          } else {
+            // Too many rotated copies: bound in the REPEAT's local space by a circle around the local
+            // rotation origin, then map that circle's bounding square through the parent transform m.
+            const local = new Map();
+            measure(body, [1, 0, 0, 1, 0, 0], id + ".b", local, poses, text);
+            let lb = null;
+            for (const value of local.values()) lb = union(lb, value);
+            lb = lb || { x: 0, y: 0, w: 0, h: 0 };
+            const rad = Math.max(...[[lb.x, lb.y], [lb.x + lb.w, lb.y], [lb.x, lb.y + lb.h], [lb.x + lb.w, lb.y + lb.h]].map(([x, y]) => Math.hypot(x, y)))
+              + Math.hypot(dx, dy) * (count - 1);
+            const pts = [[-rad, -rad], [rad, -rad], [-rad, rad], [rad, rad]].map(([x, y]) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]);
+            const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+            box = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+          }
+        }
+        if (box) map.set(id, box);
+      }
+    } else if (n === "SYMDEF") {
       const body = bodyOf(op);
       if (body) measure(body, m.slice(), `${id}.b`, map, poses, text);
     } else {
@@ -617,10 +666,18 @@ function union(a, b) {
 // `pad` is the hit tolerance in drawing units (the editor passes about six
 // screen pixels at the current zoom), so thin lines and small marks stay easy
 // to pick.
+// A drawing pass hidden by its LAYER flag (bit 0) is not drawn, so it cannot be picked.
+function onHiddenLayer(doc, hit) {
+  if (!hit || hit.chunk?.type !== "D") return false;
+  const pass = hit.chunk.pass || 0;
+  const entries = doc.canvas?.ops || doc.chunks.find(c => c.type === "H")?.ops || [];
+  return entries.some(op => op[0] === "LAYER" && op[1] === pass && (op[2] & 1) !== 0);
+}
+
 export function hitStack(doc, x, y, hidden, pad = 4) {
   return [...boxes(doc)].reverse().filter(([id, box]) => {
     const hit=resolve(doc,id);
-    if(!hit || hit.chunk.type!=="D" || hidden.has(id))return false;
+    if(!hit || hit.chunk.type!=="D" || hidden.has(id) || onHiddenLayer(doc, hit))return false;
     if(id.includes(".b") && (hit.op[0]!=="M3_DRAW" || [...hidden].some(parent=>id.startsWith(parent+"."))))return false;
     return x >= box.x - pad && y >= box.y - pad && x <= box.x + box.w + pad && y <= box.y + box.h + pad;
   }).map(([id]) => id);
@@ -633,6 +690,7 @@ export function hitsIn(doc, x, y, w, h) {
     if (box.x + box.w < x || box.x > x + w || box.y + box.h < y || box.y > y + h) continue;
     if (id.includes(".b")) continue;
     const resolved = resolve(doc, id);
+    if (onHiddenLayer(doc, resolved)) continue;
     if (resolved && resolved.op && resolved.op[0] === "PUSH") ids.push(id);
     else if (resolved && resolved.op && DRAW.has(resolved.op[0]) && !insideGroup(doc, id)) ids.push(id);
   }
@@ -750,9 +808,45 @@ export function ungroup(doc, id) {
   const hit = resolve(doc, id);
   if (!hit || !hit.op || hit.op[0] !== "PUSH") return;
   const [a, b] = span(hit.list, hit.index);
+  // Tool groups: never let the placement or a CLIP leak onto the objects that follow.
+  const g = groupPlacement(doc, id);
+  if (g) {
+    const [, b2] = span(g.list, a);
+    const prefix = g.list.slice(a + 1, g.end);
+    const inner = g.list.slice(g.end, b2 - 1);
+    let tx = 0, ty = 0, other = false;
+    for (const op of prefix) {
+      if (op[0] === "TRANSLATE") { tx += op[1] || 0; ty += op[2] || 0; }
+      else if (op[0] === "ROTATE" ? op[1] : op[0] === "SCALE" ? (op[1] !== 256 || op[2] !== 256) : true) other = true;
+    }
+    const active = other || Boolean(tx || ty);
+    // A bare REPEAT cannot be rotated or resized, so pattern pieces always stay wrapped.
+    const wrapPiece = piece => active || piece[0]?.[0] === "REPEAT" ? [["PUSH"], ...cloneOps(prefix), ...piece, ["POP"]] : piece;
+    let depth = 0, clipAt = -1;
+    for (let k = 0; k < inner.length; k++) {
+      if (inner[k][0] === "PUSH") depth++;
+      else if (inner[k][0] === "POP") depth--;
+      else if (depth === 0 && (inner[k][0] === "CLIP" || inner[k][0] === "CLIPRECT")) clipAt = k;
+    }
+    let out = [];
+    if (clipAt >= 0) {
+      // Like Release clip: drop the clip path and keep the clipped objects together.
+      const rest = inner.slice(clipAt + 1);
+      out = active ? [["PUSH"], ...cloneOps(prefix), ...rest, ["POP"]] : rest;
+    } else {
+      for (let k = 0; k < inner.length;) {
+        const [x, y] = span(inner, k);
+        out.push(...wrapPiece(inner.slice(x, y)));
+        k = y;
+      }
+    }
+    g.list.splice(a, b2 - a, ...out);
+    return;
+  }
   hit.list.splice(b - 1, 1);
   hit.list.splice(a, 1);
 }
+const cloneOps = v => JSON.parse(JSON.stringify(v));
 
 export function userSymbolIds(doc) {
   const ids = [];
@@ -876,7 +970,45 @@ export function convertRepeats(doc, key) {
   return sid;
 }
 
+
+const GROUP_TRANSFORMS = new Set(["TRANSLATE", "ROTATE", "SCALE", "MATRIX"]);
+
+// Tool groups (clip, pattern, Mirror/Skew wrapper), and any group holding one at any depth, carry their own placement right after PUSH:
+// TRANSLATE c, ROTATE, SCALE, TRANSLATE -c. Returns where that placement is, upgrading older
+// groups that lack it, or null when id is not a tool group.
+function groupPlacement(doc, id) {
+  const hit = resolve(doc, id);
+  if (!hit || hit.op[0] !== "PUSH") return null;
+  const [a, b] = span(hit.list, hit.index);
+  const list = hit.list;
+  let depth = 0, tool = false;
+  for (let i = a + 1; i < b - 1; i++) {
+    const n = list[i][0];
+    if (n === "PUSH") depth++;
+    else if (n === "POP") depth--;
+    else if (n === "CLIP" || n === "CLIPRECT" || n === "REPEAT" || n === "MATRIX") tool = true;
+  }
+  if (!tool) return null;
+  let end = a + 1;
+  while (end < b - 1 && GROUP_TRANSFORMS.has(list[end][0])) end++;
+  const pre = list.slice(a + 1, end);
+  const placed = pre.length >= 4 && pre[0][0] === "TRANSLATE" && pre[1][0] === "ROTATE" && pre[2][0] === "SCALE" && pre[3][0] === "TRANSLATE";
+  if (placed) return { list, a, end, rot: a + 2, scale: a + 3 };
+  const box = boxes(doc).get(id);
+  const cx = box ? Math.round(box.x + box.w / 2) : 0, cy = box ? Math.round(box.y + box.h / 2) : 0;
+  list.splice(a + 1, 0, ["TRANSLATE", cx, cy], ["ROTATE", 0], ["SCALE", 256, 256], ["TRANSLATE", -cx, -cy]);
+  return { list, a, end: end + 4, rot: a + 2, scale: a + 3 };
+}
+
 export function scaleSelection(doc, id, sx, sy) {
+  const g = groupPlacement(doc, id);
+  if (g) {
+    // Resize the group through its own SCALE so clip paths, repeats and wrappers scale together.
+    const sc = g.list[g.scale];
+    sc[1] = Math.max(1, Math.round((sc[1] ?? 256) * sx));
+    sc[2] = Math.max(1, Math.round((sc[2] ?? 256) * sy));
+    return;
+  }
   const hit = resolve(doc, id);
   if (!hit) return;
   const [a, b] = span(hit.list, hit.index);
@@ -925,6 +1057,8 @@ function scaleOp(op, sx, sy) {
 }
 
 export function setRotate(doc, id, units) {
+  const g = groupPlacement(doc, id);
+  if (g) { g.list[g.rot][1] = Math.round(units); return; }
   const hit = resolve(doc, id);
   if (!hit) return;
   const [a, b] = span(hit.list, hit.index);

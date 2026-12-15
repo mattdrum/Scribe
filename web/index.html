@@ -290,6 +290,33 @@
           </span>
           <button type="button" class="icon-btn" id="opt-back" data-shortcut="[" title="Send back"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="2" width="8" height="8"/><rect x="2" y="6" width="8" height="8"/></svg></button>
           <button type="button" class="icon-btn" id="opt-forward" data-shortcut="]" title="Bring forward"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="6" width="8" height="8"/><rect x="6" y="2" width="8" height="8"/></svg></button>
+          <details class="opt-set arrange-more" id="arrange-more">
+            <summary title="Mirror, skew, clip and pattern">More</summary>
+            <div class="arrange-more-pop">
+          <span class="opt-set" id="mirror-set" role="group" aria-label="Mirror and skew">
+            <button type="button" id="flip-h" title="Flip horizontal">Flip H</button>
+            <button type="button" id="flip-v" title="Flip vertical">Flip V</button>
+            <label for="skew-x" title="Skew horizontally, degrees">Skew X</label><input id="skew-x" type="number" min="-89" max="89" step="1" value="15" style="width:3.5em">
+            <button type="button" id="skew-x-apply" title="Apply skew X">Apply</button>
+            <label for="skew-y" title="Skew vertically, degrees">Skew Y</label><input id="skew-y" type="number" min="-89" max="89" step="1" value="15" style="width:3.5em">
+            <button type="button" id="skew-y-apply" title="Apply skew Y">Apply</button>
+          </span>
+          <span class="opt-set" id="clip-set" role="group" aria-label="Clip">
+            <button type="button" id="clip-shape" title="Clip to shape: the top selected shape clips the objects under it">Clip to shape</button>
+            <button type="button" id="clip-release" title="Release clip">Release clip</button>
+          </span>
+          <span class="opt-set" id="pattern-set" role="group" aria-label="Pattern">
+            <label for="pattern-mode">Pattern</label>
+            <select id="pattern-mode" title="Pattern"><option value="line">Line</option><option value="grid">Grid</option><option value="circular">Circular</option></select>
+            <span data-pattern="line circular"><label for="pattern-n" title="Copies">n</label><input id="pattern-n" type="number" min="1" max="1000" step="1" value="4" style="width:3.5em"></span>
+            <span data-pattern="line grid"><label for="pattern-dx">dx</label><input id="pattern-dx" type="number" step="1" value="20" style="width:4em"></span>
+            <span data-pattern="line grid"><label for="pattern-dy">dy</label><input id="pattern-dy" type="number" step="1" value="0" style="width:4em"></span>
+            <span data-pattern="grid" hidden><label for="pattern-rows">Rows</label><input id="pattern-rows" type="number" min="1" max="100" step="1" value="3" style="width:3.5em"><label for="pattern-cols">Columns</label><input id="pattern-cols" type="number" min="1" max="100" step="1" value="3" style="width:3.5em"></span>
+            <span data-pattern="circular" hidden><label for="pattern-arc" title="Arc angle, degrees">Arc</label><input id="pattern-arc" type="number" min="-360" max="360" step="1" value="360" style="width:4em"></span>
+            <button type="button" id="pattern-apply" title="Make pattern from the selection">Apply</button>
+          </span>
+            </div>
+          </details>
         </div>
         <div class="opt-section" id="edit-section" hidden>
           <span class="opt-heading">Edit</span>
@@ -500,6 +527,11 @@
         <div class="row">
           <button id="back" type="button">Send back</button>
           <button id="forward" type="button">Bring forward</button>
+        </div>
+        <div class="row" id="layer-bar">
+          <button id="layer-add" type="button" title="Add layer">Add layer</button>
+          <label for="layer-move" title="Move the selection to a layer">Move to</label>
+          <select id="layer-move"></select>
         </div>
         <div id="layers" class="layers" role="tree" aria-label="Layers"></div>
         <details id="advanced-tree" class="advanced-tree">

@@ -33,7 +33,6 @@ export const OP_GROUPS = [
     ["P_CATMULL · Catmull-Rom spline", P(["P_CATMULL", [[10, -10], [20, 10], [30, 0]]])], ["P_CATMULL_CL · closed Catmull-Rom", P(["P_CATMULL_CL", [[20, -20], [30, 10], [0, 16]]], 3)],
     ["P_BSPLINE · B-spline", P(["P_BSPLINE", [[10, -10], [20, 10], [30, 0]]])], ["P_BSPLINE_CL · closed B-spline", P(["P_BSPLINE_CL", [[20, -20], [30, 10], [0, 16]]], 3)],
     ["P_CLOSE · closed filled path", [["P_MOVE", [0, 0]], ["P_LINES", [[30, 0], [16, -24]]], ["P_CLOSE"], ["P_END", 3]]],
-    ["CLIP · clip to a path", [["P_MOVE", [-16, -16]], ["P_LINES", [[16, -16], [0, 16]]], ["P_CLOSE"], ["CLIP", 0], ["RECT", [-20, -20], 40, 40]]],
     ["TEXTPATH · text along a path", [["P_MOVE", [-40, 10]], ["P_QUAD", [[0, -30], [40, 10]]], ["TEXTPATH", 1, 0, "W1AW"]]],
   ]],
   ["Text, data and codes", [
@@ -100,7 +99,6 @@ export const MORE_GROUPS = [
     ["M3_DRAW \u00b7 draw 3D model", [["M3_DRAW", 10, [300, 262], 6, 3]]],
   ]],
   ["Layers, symbols and schematics", [
-    ["LAYER \u00b7 layer", [["LAYER", 1, 0, "Background"]]],
     ["SYMDEF \u00b7 define symbol", [["SYMDEF", 1024, [["CIRCLE", [0, 0], 8]]]]],
     ["SCHEM \u00b7 packed schematic", [["SCHEM", {"$hex": "106006861913036c10200c000448461111000c6108000f080200041e100d03000c1007000402000e03000c1500"}]]],
   ]],

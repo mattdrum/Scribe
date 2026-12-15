@@ -59,7 +59,6 @@ Source: draft [#158](https://github.com/mattdrum/Scribe/pull/158)
 
 - Tiled PATTERN as a fill (custom tile): no picker yet; it is only addable through "Any command…". Hatch and texture fills are built.
 - Editing an existing Bézier pen path's anchors and handles: not built.
-- Clipping to an arbitrary path (CLIP): only the rectangle clip is built.
 - SPICE export: not built.
 - Template definition editor for new T/F chunks from scratch: not built (FIELD placement and the bundled templates work today).
 - Align/distribute: not built (V1 has no align op; a UI convenience that writes TRANSLATE).
@@ -169,6 +168,7 @@ Still deferred:
 - Full tune editor: not built; there are no editor tools for the audio and tune commands beyond step 5's library tunes and tones.
 - Pattern along a path (ADR 0016 section 5): not built as an editor tool.
 - Map pin size: the editor's pin size controls were disabled placeholders and have been removed. The planned PINSIZE drawing state (0x1D) is not decoded or drawn by the core yet, so pin size needs that first.
+- SHIFT auto-pick: skipped in #269 because it made 4 cards larger after zstd (the guard compares only against the untrimmed document); revisit by comparing against the previous trim.
 
 ## Decisions (Dec 14, 2026)
 

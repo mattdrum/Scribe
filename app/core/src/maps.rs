@@ -132,8 +132,8 @@ pub fn map_op(it: &mut Interp, name: &str, a: &[Value]) {
         "MLINE" => h_line(it, a),
         "MRAY" => h_ray(it, a),
         "MGRID" => h_grid(it, a.get(1).and_then(|v| v.as_u64()).unwrap_or(0), a.get(2).and_then(Value::as_u64).unwrap_or(1), a.get(3).and_then(|v| v.as_u64()).unwrap_or(0)),
-        "MSCALE" => h_scale(it),
-        "MNORTH" => h_north(it, a.get(2).map(|v| v.as_f64().unwrap_or(28.0)).unwrap_or(28.0)),
+        "MSCALE" => h_scale(it, a.get(1).and_then(|v| v.as_u64()).unwrap_or(0)),
+        "MNORTH" => h_north(it, a.get(2).map(|v| v.as_f64().unwrap_or(28.0)).unwrap_or(28.0), a.get(1).and_then(|v| v.as_u64()).unwrap_or(3)),
         "MLEGEND" => h_legend(it, a),
         "MCOORD" | "MTEXT" => {
             let Some(mv) = it.st.map.clone() else { return };
@@ -536,7 +536,7 @@ fn maidenhead(lat: f64, lon: f64, n: usize) -> String {
     s
 }
 
-fn h_scale(it: &mut Interp) {
+fn h_scale(it: &mut Interp, corner: u64) {
     let Some(mv) = it.st.map.clone() else { return };
     let km = if mv.proj == 2 {
         mv.la1 * KM_PER_DEG / (mv.w.min(mv.h) / 2.0)
@@ -545,8 +545,9 @@ fn h_scale(it: &mut Interp) {
         (mv.lo1 - mv.lo0).abs() * KM_PER_DEG * lat_c.to_radians().cos() / mv.w
     };
     let px = (40.0 / km).max(30.0).min(mv.w * 0.35);
-    let x = mv.x + 16.0;
-    let y = mv.y + mv.h - 18.0;
+    // Default corner 0 (bottom-left) keeps the original placement.
+    let x = if corner == 1 || corner == 3 { mv.x + mv.w - 16.0 - px } else { mv.x + 16.0 };
+    let y = if corner >= 2 { mv.y + 18.0 + it.st.tsize } else { mv.y + mv.h - 18.0 };
     let saved = it.st.clone();
     it.st.fill = 0;
     it.st.width = 2.0;
@@ -556,10 +557,11 @@ fn h_scale(it: &mut Interp) {
     it.text_at(x, y - 4.0, &format!("{:.0} km", px * km), Some(0), 1.0);
 }
 
-fn h_north(it: &mut Interp, size: f64) {
+fn h_north(it: &mut Interp, size: f64, corner: u64) {
     let Some(mv) = it.st.map.clone() else { return };
-    let x = mv.x + mv.w - size - 10.0;
-    let y = mv.y + 10.0;
+    // Default corner 3 (top-right) keeps the original placement.
+    let x = if corner == 0 || corner == 2 { mv.x + 10.0 } else { mv.x + mv.w - size - 10.0 };
+    let y = if corner <= 1 { mv.y + mv.h - 10.0 - size - it.st.tsize } else { mv.y + 10.0 };
     it.shape(vec![
         Seg::M(Pt(x + size / 2.0, y + size)),
         Seg::L(Pt(x + size / 2.0, y)),
@@ -574,8 +576,11 @@ fn h_north(it: &mut Interp, size: f64) {
 fn h_legend(it: &mut Interp, a: &[Value]) {
     let Some(mv) = it.st.map.clone() else { return };
     let entries = a.get(2).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
-    let mut y = mv.y + mv.h - 14.0 - entries.len() as f64 * 12.0;
-    let x = mv.x + mv.w - 150.0;
+    // Default corner 1 (bottom-right) keeps the original placement.
+    let corner = a.get(1).and_then(|v| v.as_u64()).unwrap_or(1);
+    let rows = entries.len() as f64 * 12.0;
+    let mut y = if corner >= 2 { mv.y + 14.0 + it.st.tsize } else { mv.y + mv.h - 14.0 - rows };
+    let x = if corner == 0 || corner == 2 { mv.x } else { mv.x + mv.w - 150.0 };
     it.reserve_map_box(x, y - it.st.tsize, 150.0, entries.len() as f64 * 12.0 + it.st.tsize);
     for e in entries {
         if !it.spend(1) { break; }

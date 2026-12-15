@@ -103,3 +103,13 @@ test("azimuthal maps zoom by radius and take centre and radius from a dragged re
   assert.equal(r[2], Math.round(35 / 140 * 200000));
   assert.equal(r[3], 0);
 });
+
+test("ownerMap finds the map an add-on belongs to", () => {
+  const d = doc();
+  d.chunks[0].ops.push(MA.defaultOp("MTEXT", d.chunks[0].ops[0], [36.1, -82.6]), MA.defaultOp("MSCALE", d.chunks[0].ops[0]));
+  const owner = MA.ownerMap(d, "c0.o2");
+  assert.ok(owner);
+  assert.equal(owner.index, 0);
+  assert.equal(owner.op[0], "MAPVIEW");
+  assert.equal(MA.ownerMap(d, "c0.o0").index, 0);
+});

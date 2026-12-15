@@ -1,4 +1,5 @@
 // Map add-on tools: MWPT, MROUTE, MTRACK, MAREA, GROUNDTRACK, MRINGS, MLINE, MRAY, MGRID, MTEXT,
+import { resolve } from "./model.js";
 // MSCALE, MNORTH, MLEGEND, MDECL, MCOORD, MLAYER and the MOPT display options.
 
 export const E5 = 1e5;

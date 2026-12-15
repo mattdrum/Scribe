@@ -159,3 +159,36 @@ test("release clip after a flip keeps the MATRIX and balanced groups", () => {
   assert.ok(!ops.some(op => op[0] === "CLIP"));
   assert.equal(JSON.stringify(ops.slice(2, -1)), under);
 });
+
+test("an applied pattern is a selectable group whose bounds cover every copy", async () => {
+  const { boxes, hitStack, resolve } = await import("./model.js");
+  const expect = {
+    line: { x: 95, y: 95, w: 50, h: 30 },
+    grid: { x: 95, y: 95, w: 30, h: 30 },
+  };
+  for (const [mode, p] of [["line", { n: 3, dx: 20, dy: 10 }], ["grid", { rows: 2, cols: 2, dx: 20, dy: 20 }]]) {
+    const d = doc([rect(100, 100, 10, 10)]);
+    const id = DT.makePattern(d, ids(0), mode, p);
+    assert.equal(id, "c0.o0");
+    assert.equal(resolve(d, id).op[0], "PUSH");
+    assert.equal(d.chunks[0].ops[1][0], "REPEAT");
+    const box = boxes(d).get(id);
+    for (const k of ["x", "y", "w", "h"]) assert.ok(Math.abs(box[k] - expect[mode][k]) < 0.01, mode + " " + k + " " + box[k]);
+    // a click on the last copy selects the pattern
+    const last = mode === "line" ? [140, 120] : [120, 120];
+    assert.ok(hitStack(d, last[0], last[1], new Set(), 0).includes(id), mode);
+  }
+});
+
+test("objects on a hidden layer are skipped by canvas hit-testing", async () => {
+  const { hitStack, hitsIn } = await import("./model.js");
+  const d = doc([rect(40, 40, 20, 20)]);
+  const ci = DT.addLayer(d);
+  d.chunks[ci].ops = rect(140, 40, 20, 20);
+  assert.ok(hitStack(d, 140, 40, new Set(), 0).length > 0);
+  DT.setLayerHidden(d, 1, true);
+  assert.deepEqual(hitStack(d, 140, 40, new Set(), 0), []);
+  assert.ok(hitStack(d, 40, 40, new Set(), 0).length > 0);
+  assert.ok(!hitsIn(d, 0, 0, 200, 200).some(id => id.startsWith("c" + ci + ".")));
+  assert.ok(hitsIn(d, 0, 0, 200, 200).includes("c0.o0"));
+});

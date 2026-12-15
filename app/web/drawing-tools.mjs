@@ -228,7 +228,8 @@ export function makePattern(doc, ids, mode, p) {
   const op = patternOp(mode, p, clone(body), [0, 0]);
   for (let i = t.ranges.length - 1; i >= 0; i--) t.ops.splice(t.ranges[i][0], t.ranges[i][1] - t.ranges[i][0]);
   const at = t.ranges[0][0];
-  t.ops.splice(at, 0, op);
+  // Wrap in the group construct the editor selects and measures, as Clip does.
+  t.ops.splice(at, 0, ["PUSH"], op, ["POP"]);
   return "c" + t.ci + ".o" + at;
 }
 

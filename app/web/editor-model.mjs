@@ -596,7 +596,24 @@ function measure(ops, m, idBase, map, poses, text = defaultStyle) {
       const c = Math.cos(t), s = Math.sin(t);
       m = mul(m, [c, s, -s, c, 0, 0]);
     } else if (n === "SCALE") m = mul(m, [(op[1] || 256) / 256, 0, 0, (op[2] || 256) / 256, 0, 0]);
-    else if (n === "SYMDEF" || n === "REPEAT") {
+    else if (n === "REPEAT") {
+      // Copies are drawn with translate(i dx, i dy) then rotate(i drot); bound all of them.
+      const body = bodyOf(op);
+      if (body) {
+        const count = Math.max(1, Math.min(1000, Number(op[1]) || 1));
+        const [dx, dy, dr] = [Number(op[2]) || 0, Number(op[3]) || 0, Number(op[4]) || 0];
+        let box = null;
+        for (let k = 0; k < count; k++) {
+          const t = dr * k / 1024 * TAU, c = Math.cos(t), sn = Math.sin(t);
+          const child = new Map();
+          measure(body, mul(m, [c, sn, -sn, c, dx * k, dy * k]), `${id}.b`, child, poses, text);
+          for (const value of child.values()) box = union(box, value);
+          // Child ids name the first copy; later copies only widen the bounds.
+          if (k === 0) for (const [key, value] of child) map.set(key, value);
+        }
+        if (box) map.set(id, box);
+      }
+    } else if (n === "SYMDEF") {
       const body = bodyOf(op);
       if (body) measure(body, m.slice(), `${id}.b`, map, poses, text);
     } else {
@@ -617,10 +634,18 @@ function union(a, b) {
 // `pad` is the hit tolerance in drawing units (the editor passes about six
 // screen pixels at the current zoom), so thin lines and small marks stay easy
 // to pick.
+// A drawing pass hidden by its LAYER flag (bit 0) is not drawn, so it cannot be picked.
+function onHiddenLayer(doc, hit) {
+  if (!hit || hit.chunk?.type !== "D") return false;
+  const pass = hit.chunk.pass || 0;
+  const entries = doc.canvas?.ops || doc.chunks.find(c => c.type === "H")?.ops || [];
+  return entries.some(op => op[0] === "LAYER" && op[1] === pass && (op[2] & 1) !== 0);
+}
+
 export function hitStack(doc, x, y, hidden, pad = 4) {
   return [...boxes(doc)].reverse().filter(([id, box]) => {
     const hit=resolve(doc,id);
-    if(!hit || hit.chunk.type!=="D" || hidden.has(id))return false;
+    if(!hit || hit.chunk.type!=="D" || hidden.has(id) || onHiddenLayer(doc, hit))return false;
     if(id.includes(".b") && (hit.op[0]!=="M3_DRAW" || [...hidden].some(parent=>id.startsWith(parent+"."))))return false;
     return x >= box.x - pad && y >= box.y - pad && x <= box.x + box.w + pad && y <= box.y + box.h + pad;
   }).map(([id]) => id);
@@ -633,6 +658,7 @@ export function hitsIn(doc, x, y, w, h) {
     if (box.x + box.w < x || box.x > x + w || box.y + box.h < y || box.y > y + h) continue;
     if (id.includes(".b")) continue;
     const resolved = resolve(doc, id);
+    if (onHiddenLayer(doc, resolved)) continue;
     if (resolved && resolved.op && resolved.op[0] === "PUSH") ids.push(id);
     else if (resolved && resolved.op && DRAW.has(resolved.op[0]) && !insideGroup(doc, id)) ids.push(id);
   }

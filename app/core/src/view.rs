@@ -1113,6 +1113,21 @@ impl Interp {
                 }
             }
         }
+        if self.st.mapopt.halo && self.st.map.is_some() {
+            // Python put_text: a white halo (alpha 225) at 3.6x the text stroke, under map labels.
+            const HALO: u64 = 1 << 40;
+            let prev = self.slots.insert(HALO, Slot::C(255, 255, 255, 225));
+            let (tc, w) = (self.st.tcolor, self.st.width);
+            self.st.tcolor = HALO + 1;
+            self.st.width = w * 3.6;
+            self.text_at(x, y, text, Some(0), 1.0);
+            self.st.tcolor = tc;
+            self.st.width = w;
+            match prev {
+                Some(s) => { self.slots.insert(HALO, s); }
+                None => { self.slots.remove(&HALO); }
+            }
+        }
         self.text_at(x, y, text, Some(0), 1.0);
     }
 

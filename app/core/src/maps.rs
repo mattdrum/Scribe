@@ -470,6 +470,15 @@ fn unit_km(units: u8) -> (f64, &'static str) {
     }
 }
 
+/// Decimal year for declination: the MOPT date, else the fixed date h_decl uses (the core has no clock).
+fn map_year(it: &Interp) -> f64 {
+    it.st.mapopt.date_days.map(crate::wmm::year_from_days).unwrap_or_else(|| crate::wmm::decimal_year(2026, 12, 2))
+}
+
+fn decl_at(it: &Interp, la: f64, lo: f64) -> f64 {
+    crate::wmm::declination(la, lo, map_year(it))
+}
+
 fn h_line(it: &mut Interp, a: &[Value]) {
     let Some(mv) = it.st.map.clone() else { return };
     let p1 = (a.get(1).map(|v| v.as_f64().unwrap_or(0.0)).unwrap_or(0.0) / 1e5, a.get(2).map(|v| v.as_f64().unwrap_or(0.0)).unwrap_or(0.0) / 1e5);
@@ -486,7 +495,21 @@ fn h_line(it: &mut Interp, a: &[Value]) {
     let (line_km, line_brg) = if mode == 2 { rhumb(p1, p2) } else { (dist_km(p1, p2), bearing(p1, p2)) };
     let px: Vec<Pt> = pts.iter().map(|q| it.project(&mv, q.0, q.1)).collect();
     it.shape(it.poly(&px, false), false, true, false, true);
-    if let Some(end) = px.last() {
+    if flags & 16 != 0 && px.len() > 1 {
+        // Arrow head at the end point, as Python's _arrow (size 8).
+        let z = Pt(0.0, 0.0);
+        let (q, p) = (*px.get(px.len().saturating_sub(1)).unwrap_or(&z), *px.get(px.len().saturating_sub(2)).unwrap_or(&z));
+        let ang = (q.1 - p.1).atan2(q.0 - p.0);
+        let (ux, uy) = (ang.cos(), ang.sin());
+        let a1 = Pt(q.0 - ux * 8.0 - uy * 8.0 * 0.45, q.1 - uy * 8.0 + ux * 8.0 * 0.45);
+        let b1 = Pt(q.0 - ux * 8.0 + uy * 8.0 * 0.45, q.1 - uy * 8.0 - ux * 8.0 * 0.45);
+        let saved = it.st.clone();
+        it.st.fill = it.st.stroke;
+        it.st.width = 1.2;
+        it.shape(vec![Seg::M(q), Seg::L(a1), Seg::L(b1), Seg::Z], true, true, false, false);
+        it.st = saved;
+    }
+    if let Some(end) = px.last().copied() {
         it.shape(crate::geom::ellipse_segs(end.0, end.1, 3.0, 3.0), true, true, false, false);
         let mut text = label.to_string();
         if flags & 4 != 0 {
@@ -496,11 +519,24 @@ fn h_line(it: &mut Interp, a: &[Value]) {
             text = format!("{text} {num} {name}");
         }
         if flags & 8 != 0 {
-            text = format!("{text} {line_brg:03.0}°");
+            if flags & 64 != 0 || it.st.mapopt.magnetic {
+                let m = (line_brg - decl_at(it, p1.0, p1.1)).rem_euclid(360.0);
+                text = format!("{text} {m:03.0}°M");
+            } else {
+                text = format!("{text} {line_brg:03.0}°");
+            }
         }
         if !text.is_empty() {
             let shown = text.trim().to_string();
-            it.map_label(end.0, end.1, &shown, end.0 + 6.0, end.1 - 4.0);
+            if flags & 32 != 0 {
+                // Python _line_label: anchor at pts[len/2], preferred spot N (centred above the anchor).
+                let anc = px.get(px.len() / 2).copied().unwrap_or(end);
+                let size = it.st.tsize.max(6.0);
+                let w = hershey_width(it, &shown);
+                it.map_label(anc.0, anc.1, &shown, anc.0 - w / 2.0, anc.1 - 3.0 - size * 0.25);
+            } else {
+                it.map_label(end.0, end.1, &shown, end.0 + 6.0, end.1 - 4.0);
+            }
         }
     }
 }
@@ -517,6 +553,9 @@ fn h_ray(it: &mut Interp, a: &[Value]) {
     let l = if length == 0.0 { HALF_KM - 5.0 } else { length * uk };
     let n = f64_usize(l / 60.0);
     let n = n.clamp(16, 240);
+    let flags = a.get(6).and_then(|v| v.as_u64()).unwrap_or(0);
+    // Python h_mray: a MAGNETIC bearing (flag 64) is drawn along the true one.
+    let brg = if flags & 64 != 0 { (brg + decl_at(it, la, lo)).rem_euclid(360.0) } else { brg };
     let pts: Vec<Pt> = (0..=n).map(|i| {
         let (y, x) = dest(la, lo, brg, l * i as f64 / n as f64);
         it.project(&mv, y, x)
@@ -1202,6 +1241,82 @@ impl Interp {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const DOC_HEAD: &str = r##"{"form":"file","version":1,"caps":1,"libset":1,"libs":[],"names":{},"chunks":[{"type":"H","w":400,"h":300,"bg":16777215,"ops":[],"cmode":0},{"type":"D","pass":0,"ops":[["MAPVIEW",[8,8],384,284,4200000,-7200000,3200000,-6200000,0,0],"##;
+    fn doc(ops: &str) -> String {
+        render_json(&format!("{DOC_HEAD}{ops}]}}]}}"))
+    }
+    /// Bounding box (min x, max x, min y, max y) of each path, in document order.
+    fn path_boxes(svg: &str) -> Vec<(f64, f64, f64, f64)> {
+        svg.split("<path d=\"").skip(1).filter_map(|p| {
+            let d = p.split('"').next()?;
+            let v: Vec<f64> = d.split(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-')).filter(|t| t.parse::<f64>().is_ok()).filter_map(|t| t.parse().ok()).collect();
+            let xs: Vec<f64> = v.iter().step_by(2).copied().collect();
+            let ys: Vec<f64> = v.iter().skip(1).step_by(2).copied().collect();
+            Some((xs.iter().copied().fold(f64::INFINITY, f64::min), xs.iter().copied().fold(f64::NEG_INFINITY, f64::max),
+                  ys.iter().copied().fold(f64::INFINITY, f64::min), ys.iter().copied().fold(f64::NEG_INFINITY, f64::max)))
+        }).collect()
+    }
+
+    #[test]
+    fn map_label_halo_matches_python() {
+        let on = doc(r##"["MLINE",3500000,-7000000,3800000,-6500000,12,"AB"]"##);
+        let off = doc(r##"["MOPT",2,0,0],["MLINE",3500000,-7000000,3800000,-6500000,12,"AB"]"##);
+        // Python draws each label line twice (white halo, then ink) unless MOPT flag 2 is set.
+        assert!(on.matches("rgba(255,255,255").count() >= 1, "halo path for the label");
+        assert!(on.contains("stroke-width=\"3.6\""));
+        assert_eq!(off.matches("rgba(255,255,255").count(), 0);
+    }
+
+    #[test]
+    fn mline_arrow_matches_python() {
+        let svg = doc(r##"["MLINE",3500000,-7000000,3800000,-6500000,28,"AB"]"##);
+        // Python _arrow for this line: M276.8 121.6 L270.9 128.1 L268 121.6 Z
+        assert!(svg.contains("M276.8 121.6L270.948 128.135L268.027 121.554Z"), "{svg}");
+        assert!(!doc(r##"["MLINE",3500000,-7000000,3800000,-6500000,12,"AB"]"##).contains("L268.027 121.554Z"));
+    }
+
+    #[test]
+    fn mline_midpoint_label_matches_python() {
+        let end = path_boxes(&doc(r##"["MLINE",3500000,-7000000,3800000,-6500000,12,"AB"]"##));
+        let mid = path_boxes(&doc(r##"["MLINE",3500000,-7000000,3800000,-6500000,44,"AB"]"##));
+        // End label starts at x 283.75 (east of the end point); with flag 32 the label is centred
+        // above the anchor pts[len/2] (the end point here, as in Python for a 2-point line).
+        let lab = |b: &Vec<(f64, f64, f64, f64)>| b.get(4).copied().unwrap_or_default();
+        let (a_end, a_mid) = (lab(&end), lab(&mid));
+        assert!((a_end.0 - 283.752).abs() < 0.15, "{a_end:?}");
+        let centre = (a_mid.0 + a_mid.1) / 2.0;
+        assert!((centre - 276.8).abs() < 8.0 && a_mid.2 < a_end.2 + 0.1, "{a_mid:?} {centre}");
+        assert!(a_mid.0 < a_end.0 - 100.0, "{a_mid:?}");
+    }
+
+    #[test]
+    fn magnetic_bearings_match_python() {
+        // Python WMM2025 on 2026-12-02: declination -13.240 at (35N, 70W) and -14.813 at (38N, 65W).
+        let plain = doc(r##"["MLINE",3500000,-7000000,3800000,-6500000,12,""]"##);
+        let mag = doc(r##"["MLINE",3500000,-7000000,3800000,-6500000,76,""]"##);
+        let opt = doc(r##"["MOPT",0,0,0,2],["MLINE",3500000,-7000000,3800000,-6500000,12,""]"##);
+        assert_ne!(plain, mag);
+        assert_eq!(mag, opt, "flag 64 and MOPT magnetic label the same");
+        let d = decl_at_test(35.0, -70.0);
+        assert!((d - -13.23968).abs() < 1e-3, "{d}");
+        let ray = doc(r##"["MRAY",3650000,-6700000,450,200,0,68,""]"##);
+        let ray_true = doc(r##"["MRAY",3650000,-6700000,450,200,0,4,""]"##);
+        let boxes = path_boxes(&ray);
+        let tboxes = path_boxes(&ray_true);
+        let boxes: Vec<_> = boxes.into_iter().skip(1).collect();
+        let tboxes: Vec<_> = tboxes.into_iter().skip(1).collect();
+        // A magnetic ray is drawn along bearing + declination, so its path differs from the true one.
+        assert_ne!(boxes.get(1), tboxes.get(1));
+        let d2 = decl_at_test(36.5, -67.0);
+        let want: Vec<_> = path_boxes(&doc(&format!(r##"["MRAY",3650000,-6700000,{},200,0,4,""]"##, f64_i64(((45.0 + d2) * 10.0).round())))).into_iter().skip(1).collect();
+        let (g, w) = (boxes.get(1).copied().unwrap_or_default(), want.get(1).copied().unwrap_or_default());
+        assert!((g.0 - w.0).abs() < 0.2 && (g.1 - w.1).abs() < 0.2 && (g.2 - w.2).abs() < 0.2 && (g.3 - w.3).abs() < 0.2, "{g:?} {w:?}");
+    }
+
+    fn decl_at_test(la: f64, lo: f64) -> f64 {
+        crate::wmm::declination(la, lo, crate::wmm::decimal_year(2026, 12, 2))
+    }
 
     #[test]
     fn cold_bundled_land_cache_loads_complete_asset_without_spending_request_work() {

@@ -1187,6 +1187,8 @@ function selectedLabelHolder() {
 function restoreToolLabel() {
   if (!state.labelFromSel) return;
   state.labelFromSel = false;
+  $("label").readOnly = false;
+  $("label").removeAttribute("title");
   const tool = state.labelTool || "text";
   $("label").value = state.labelByTool?.[tool] ?? LABEL_DEFAULTS[tool] ?? "";
 }
@@ -1194,8 +1196,13 @@ function syncLabelFromSelection(slice) {
   const input = $("label");
   if (!input || document.activeElement === input) return;
   const held = state.tool === "select" && slice ? labelHolder(slice) : null;
-  if (held) { input.value = held[0][held[1]]; state.labelFromSel = true; }
-  else restoreToolLabel();
+  if (held) {
+    input.value = held[0][held[1]];
+    state.labelFromSel = true;
+    input.readOnly = held[0][0] === "TEXT" && state.doc.chunks.some(c => formRevision(c) === 3);
+    if (input.readOnly) input.title = "Reopen in Custom forms to change answers.";
+    else input.removeAttribute("title");
+  } else restoreToolLabel();
 }
 function bindLabelEdit() {
   // Live edit of the selected object's text; a blur or a selection change commits at once,

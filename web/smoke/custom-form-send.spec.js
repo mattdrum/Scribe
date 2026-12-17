@@ -102,7 +102,7 @@ test("sends the drawing and typed answers together after each structured review"
   expect(drawingText(drawingOnly)).toContain("FN31pr");
 });
 
-test("sends a roleless library response and detaches its record on a drawing edit", async ({page}) => {
+test("keeps a roleless response and its answers locked together in Designer", async ({page}) => {
   await page.goto("/custom-forms.html");
   await page.getByRole("button", { name: "Edit sample design" }).click();
   await page.getByRole("button", { name: "Save to library" }).click();
@@ -128,11 +128,9 @@ test("sends a roleless library response and detaches its record on a drawing edi
 
   await page.locator("#mode").click();
   await page.locator("#layers").getByText("Text: Relay at FN31pr", {exact: true}).click();
-  await page.locator("#label").fill("Relay from W1AW");
-  await page.locator("#label").press("Enter");
-  const edited = await sendFile(page);
-  expect(drawingText(edited)).toContain("Relay from W1AW");
-  expect(edited.chunks.filter(c => c.type === "x" && c.ext_id === 68)).toHaveLength(0);
-  await page.locator("#undo").click();
+  await expect(page.locator("#label")).toHaveValue("Relay at FN31pr");
+  await expect(page.locator("#label")).toHaveAttribute("readonly", "");
+  await expect(page.locator("#label")).toHaveAttribute("title", /Custom forms/);
+  expectResponse(await downloadCard(page, "#save"), "Lantern Ridge exercise survey", fields);
   expectResponse(await sendFile(page), "Lantern Ridge exercise survey", fields);
 });

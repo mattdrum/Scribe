@@ -74,7 +74,10 @@ test("map label leader and collision layout agree across renderers", async ({ pa
     // The shared map clip is now emitted once rather than once per draw.
     if (!flags) {
       expect(svg.match(/<clipPath /g)).toHaveLength(1);
-      expect(sha(svg)).toBe("d6a15da09ee62abfbbf7bdd3e852e2f1babca6a853eb29d945b4376ff82d551a");
+      // Python MTEXT at (240, 180) starts 5 units east with a 12-unit
+      // cap height centred in a 15-unit line. Check the first A stroke.
+      expect(svg).toContain("M250.143 172.5L245.571 184.5");
+      expect(sha(svg)).toBe("feca475b496d5999d01d0aa33d663f02292e28225fc4453c7a8f40a5f0e4d9b1");
     }
     await load(page, "map-" + flags, bytes);
     const paths = page.locator("#picture svg > path");

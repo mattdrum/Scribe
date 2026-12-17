@@ -756,7 +756,7 @@ def _rhumb_dest(lat, lon, brg, d_km):
     if abs(math.cos(a)) < 1e-12:
         p = math.radians(la1)
         par = e.a * math.cos(p) / math.sqrt(1 - e.e2 * math.sin(p) ** 2)
-        return la1, M._G._wrap(lon + math.degrees(s * math.sin(a) / max(par, 1e-9)))
+        return la1, lon + math.degrees(s * math.sin(a) / max(par, 1e-9))
     target = e._merid(la1) + s * math.cos(a)
     lo_b, hi_b = -89.9999, 89.9999
     for _ in range(60):
@@ -767,7 +767,7 @@ def _rhumb_dest(lat, lon, brg, d_km):
             hi_b = mid
     la2 = (lo_b + hi_b) / 2
     dpsi = e._psi(math.radians(la2)) - e._psi(math.radians(la1))
-    return la2, M._G._wrap(lon + math.degrees(dpsi * math.tan(a)))
+    return la2, lon + math.degrees(dpsi * math.tan(a))
 
 
 def h_mray(it, st, la, lo, brg10, length, unit, flags, label, prec=None):
@@ -784,7 +784,17 @@ def h_mray(it, st, la, lo, brg10, length, unit, flags, label, prec=None):
     if flags & 1:                                   # b0: great circle
         pts = [M.dest(la, lo, brg, L * i / n) for i in range(n + 1)]
     else:                                           # default: rhumb line (constant bearing)
-        pts = M.rhumb_points(la, lo, *_rhumb_dest(la, lo, brg, L), n)
+        # A wrapped endpoint loses the bearing. Keep rectangular projections
+        # continuous up to the dateline so no segment cuts back across the map.
+        pts = []
+        for i in range(n + 1):
+            lat, lon = _rhumb_dest(la, lo, brg, L * i / n)
+            if mv[8] == 2:
+                lon = M._G._wrap(lon)
+            elif abs(lon) > 180:
+                pts.append((lat, math.copysign(180, lon)))
+                break
+            pts.append((lat, lon))
     px = [_px(mv, *q) for q in pts]
     it.shape(st, _poly(px), fill=False, open_=True)
     sp = _stroke_paint(it, st)

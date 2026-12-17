@@ -9,6 +9,12 @@ use scribe_core::{with_authoring_json, MAX_INPUT_BYTES};
 use serde_json::{json, Value};
 use wasm_bindgen::prelude::*;
 
+/// Fallback for undated magnetic map annotations, in days since 2025-01-01.
+#[wasm_bindgen]
+pub fn set_preview_day(days: i32) {
+    scribe_core::maps::set_preview_day(days);
+}
+
 /// Section 17 screen symbol, returned as a row-major square (1 = dark).
 #[wasm_bindgen]
 pub fn qr_modules(bytes: &[u8]) -> Result<Vec<u8>, String> {

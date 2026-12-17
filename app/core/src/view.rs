@@ -433,6 +433,7 @@ pub(crate) struct Interp {
     pub(crate) h: f64,
     tracks: HashMap<u64, HashMap<u64, (u8, Vec<(f64, f64)>)>>,
     t: f64,
+    pub(crate) newest_map_time: Option<i64>,
     pub(crate) wpt: HashMap<u64, Arc<Value>>,
     pub(crate) route: HashMap<u64, Arc<Value>>,
     pub(crate) track: HashMap<u64, Arc<Value>>,
@@ -518,6 +519,7 @@ impl Interp {
             h: 0.0,
             tracks: HashMap::new(),
             t,
+            newest_map_time: None,
             wpt: HashMap::new(),
             route: HashMap::new(),
             track: HashMap::new(),
@@ -965,14 +967,18 @@ impl Interp {
     }
 
     pub(crate) fn text_at(&mut self, x: f64, y: f64, s: &str, talign: Option<u8>, width_mul: f64) {
+        self.draw_text(x, y, s, talign, width_mul, false);
+    }
+
+    fn draw_text(&mut self, x: f64, y: f64, s: &str, talign: Option<u8>, width_mul: f64, map_label: bool) {
         let style = self.st.selected.take();
         let marker_row = self.st.marker_row.take();
-        self.text_at_inner(x, y, s, talign, width_mul);
+        self.text_at_inner(x, y, s, talign, width_mul, map_label);
         self.st.selected = style;
         self.st.marker_row = marker_row;
     }
 
-    fn text_at_inner(&mut self, x: f64, y: f64, s: &str, talign: Option<u8>, width_mul: f64) {
+    fn text_at_inner(&mut self, x: f64, y: f64, s: &str, talign: Option<u8>, width_mul: f64, map_label: bool) {
         if self.st.hidden || s.is_empty() || self.over_budget() {
             return;
         }
@@ -984,7 +990,7 @@ impl Interp {
             self.note_once("a character is outside the Hershey set (drawn with the stroke font where possible)");
         }
         if s.chars().any(drafted) {
-            self.mixed_text(x, y, s, ta, width_mul);
+            self.mixed_text(x, y, s, ta, width_mul, map_label);
             self.title_template_text(first, s);
             return;
         }
@@ -1131,7 +1137,7 @@ impl Interp {
             let (tc, w) = (self.st.tcolor, self.st.width);
             self.st.tcolor = HALO + 1;
             self.st.width = w * 3.6;
-            self.text_at(x, y, text, Some(0), 1.0);
+            self.draw_text(x, y, text, Some(0), 1.0, true);
             self.st.tcolor = tc;
             self.st.width = w;
             match prev {
@@ -1139,7 +1145,7 @@ impl Interp {
                 None => { self.slots.remove(&HALO); }
             }
         }
-        self.text_at(x, y, text, Some(0), 1.0);
+        self.draw_text(x, y, text, Some(0), 1.0, true);
     }
 
     pub(crate) fn reference_work(&mut self, units: usize) -> bool {
@@ -1164,22 +1170,26 @@ impl Interp {
         }).sum()
     }
 
+    pub(crate) fn map_leader(&mut self, anchor: Pt, target: Pt) {
+        let saved_w = self.st.width;
+        let saved_s = self.st.stroke;
+        self.st.width = 1.0;
+        self.st.stroke = self.st.tcolor;
+        self.shape(vec![Seg::M(anchor), Seg::L(target)], false, true, false, true);
+        self.st.width = saved_w;
+        self.st.stroke = saved_s;
+    }
+
     fn commit_label(&mut self, ax: f64, ay: f64, lx: f64, ly: f64, tw: f64, th: f64, text: &str, leader: bool) {
         if leader {
-            let saved_w = self.st.width;
-            let saved_s = self.st.stroke;
-            self.st.width = 1.0;
-            self.st.stroke = self.st.tcolor;
-            self.shape(vec![Seg::M(Pt(ax, ay)), Seg::L(Pt(lx, ly))], false, true, false, true);
-            self.st.width = saved_w;
-            self.st.stroke = saved_s;
+            self.map_leader(Pt(ax, ay), Pt(lx, ly));
         }
         self.sender_map_text(lx, ly, text);
         self.reserve_map_box(lx, ly - th, tw, th);
     }
 
     /// Hershey runs plus the drafting glyphs the dimension samples use (° ± ⌀ Ω λ).
-    fn mixed_text(&mut self, x: f64, y: f64, s: &str, ta: u8, width_mul: f64) {
+    fn mixed_text(&mut self, x: f64, y: f64, s: &str, ta: u8, width_mul: f64, map_label: bool) {
         let size = self.st.tsize;
         let drafted = |ch: char| matches!(ch, '°' | '±' | '⌀' | 'Ω' | 'λ');
         let mut parts: Vec<(bool, String)> = Vec::new();
@@ -1191,8 +1201,9 @@ impl Interp {
                 parts.push((d, ch.to_string()));
             }
         }
+        let advance = |ch| if map_label && ch == '°' { size * 0.5 } else { size * 0.7 };
         let measured: Vec<_> = parts.iter().map(|(drafted, run)| {
-            if *drafted { run.chars().count() as f64 * size * 0.7 }
+            if *drafted { run.chars().map(advance).sum::<f64>() }
             else { hershey::advance_width(self.st.font, run, size) }
         }).collect();
         let total: f64 = measured.iter().sum();
@@ -1201,6 +1212,15 @@ impl Interp {
         for ((d, t), width) in parts.iter().zip(measured) {
             if *d {
                 for ch in t.chars() {
+                    if map_label && ch == '°' {
+                        let r = size * 0.15;
+                        let stroke = self.st.stroke;
+                        self.st.stroke = self.st.tcolor;
+                        self.shape(ellipse_segs(x + size * 0.25, y - size * 0.8, r, r), false, true, false, false);
+                        self.st.stroke = stroke;
+                        x += advance(ch);
+                        continue;
+                    }
                     let saved_f = self.st.fill;
                     let saved_s = self.st.stroke;
                     self.st.fill = 0;
@@ -1221,7 +1241,7 @@ impl Interp {
                     }
                     self.st.fill = saved_f;
                     self.st.stroke = saved_s;
-                    x += size * 0.7;
+                    x += advance(ch);
                 }
             } else {
                 self.text_plain(x, y, t, 0, width_mul);
@@ -3496,6 +3516,15 @@ pub fn render_with_recipe_library(
                         _ => continue,
                     };
                     if !admit_copy(op, 128) { break; }
+                    // Collect the receiver date fallback once, not on every magnetic bearing.
+                    let timestamp = match kind {
+                        "WPT" => op.get(5).and_then(Value::as_i64),
+                        "GTRACK" => op.get(4).and_then(Value::as_array).into_iter().flatten()
+                            .filter_map(Value::as_array).flatten()
+                            .filter_map(|p| p.get(3).and_then(Value::as_i64)).filter(|t| *t != 0).max(),
+                        _ => None,
+                    };
+                    it.newest_map_time = it.newest_map_time.max(timestamp.filter(|t| *t != 0));
                     if target.insert(nu(&op[1]), Arc::new(op.clone())).is_some()
                         && matches!(kind, "WPT" | "ROUTE" | "GTRACK") {
                         complete_geography = false;

@@ -231,5 +231,55 @@ mod tests {
             .any(|w| w.as_str().is_some_and(|text| text.contains(EXHAUSTED))));
         drop(low_scope);
     }
+    // Compare the same healthy TABLE and REPEAT card at each implementation's
+    // own measured cost. Never override a production limit or modify the wire.
+    #[test]
+    fn reviewed_table_budget_outcomes() {
+        use crate::decode::{decode, Policy};
+        use serde_json::{json, Value};
+
+        let python = std::env::var_os("SCRIBE_PYTHON").unwrap_or_else(|| "python3".into());
+        let output = std::process::Command::new(python)
+            .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/../../conformance/security/make_receive_smoke.py"))
+            .arg("--budget-outcomes")
+            .output().expect("run the reviewed table reference");
+        assert!(output.status.success(), "table reference failed");
+        let reference: Value = serde_json::from_slice(&output.stdout).unwrap();
+        let hex = reference["wire"].as_str().unwrap();
+        assert!(!hex.is_empty() && hex.len() <= 1024 && hex.len().is_multiple_of(2));
+        let wire: Vec<_> = hex.as_bytes().chunks_exact(2)
+            .map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap())
+            .collect();
+
+        for (name, policy) in [("strict", Policy::Reject), ("best_effort", Policy::BestEffort)] {
+            let spent = {
+                let _scope = Scope::enter();
+                assert!(decode(&wire, policy).unwrap().complete_parse);
+                LIMIT.checked_sub(remaining()).unwrap()
+            };
+            assert!(spent > 1);
+            let mut rows = Vec::new();
+            for short in [false, true] {
+                let _scope = Scope::enter();
+                let allowance = spent.checked_sub(usize::from(short)).unwrap();
+                assert!(charge(LIMIT.checked_sub(allowance).unwrap()));
+                let doc = decode(&wire, policy).expect("bounded table outcome");
+                assert_eq!(remaining(), 0);
+                assert_eq!(denied(), short);
+                assert_eq!(doc.complete_parse, !short);
+                assert_eq!(doc.value["undecodable"], json!([]));
+                let chunks = doc.value["chunks"].as_array().unwrap();
+                let types: Vec<_> = chunks.iter().map(|c| &c["type"]).collect();
+                let drawings: Vec<_> = chunks.iter().filter(|c| c["type"] == "D").map(|c| {
+                    let ops: Vec<_> = c["ops"].as_array().unwrap().iter().map(|op| &op[0]).collect();
+                    json!([c["pass"], ops])
+                }).collect();
+                let warnings: Vec<_> = doc.value["warnings"].as_array().unwrap().iter()
+                    .map(|w| w.as_str().is_some_and(|s| s.contains(EXHAUSTED))).collect();
+                rows.push(json!({"denied": denied(), "warnings": warnings, "chunks": types, "drawings": drawings}));
+            }
+            assert!(json!(rows) == reference[name], "table budget outcomes differ under {name}");
+        }
+    }
 
 }

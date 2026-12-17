@@ -47,14 +47,16 @@ def test_shared_empty_compressed_body_is_local_and_preserves_sibling():
         assert "could not be decompressed" in doc.undecodable[0][1]
 
 
-def test_generated_ordinary_tables_and_repeat_share_budget():
+@pytest.mark.parametrize("policy", ["reject", "best-effort"])
+def test_generated_ordinary_tables_and_repeat_share_budget(policy):
     from pathlib import Path
     from runpy import run_path
 
     path = Path(__file__).resolve().parents[2] / "conformance/security/make_receive_smoke.py"
     wire = run_path(str(path))["make_wire"]()
     full = F.ReceiveFuel()
-    doc = F.decode(wire, _fuel=full)
+    doc = F.decode(wire, policy=policy, _fuel=full)
+    assert not full.exhausted and not doc.undecodable
     draws = [c for c in doc if c.type == "D"]
     assert len(draws) == 2
     assert draws[0].ops[0][0] == draws[1].ops[0][0] == "TABLE"
@@ -65,13 +67,14 @@ def test_generated_ordinary_tables_and_repeat_share_budget():
     # Exercise the same decode path at a smaller test-only budget without
     # changing a byte of the healthy input.
     exact = F.ReceiveFuel(spent)
-    complete = F.decode(wire, _fuel=exact)
-    assert exact.remaining == 0
-    assert len([c for c in complete if c.type == "D"]) == 2
-    assert not any(F.RECEIVE_WORK_NOTE in w for w in complete.warnings)
+    complete = F.decode(wire, policy=policy, _fuel=exact)
+    assert exact.remaining == 0 and not exact.exhausted
+    assert not complete.undecodable and not complete.warnings
+    assert [c.ops for c in complete if c.type == "D"] == [c.ops for c in draws]
     low = F.ReceiveFuel(spent - 1)
-    partial = F.decode(wire, _fuel=low)
-    assert low.remaining == 0
-    assert 0 <= (spent - 1) - low.remaining <= spent - 1
-    assert len([c for c in partial if c.type == "D"]) == 1
-    assert any(F.RECEIVE_WORK_NOTE in w for w in partial.warnings)
+    partial = F.decode(wire, policy=policy, _fuel=low)
+    assert low.remaining == 0 and low.exhausted
+    assert not partial.undecodable
+    assert [c.type for c in partial] == ["H", "D"]
+    assert partial[1].ops == draws[0].ops
+    assert len(partial.warnings) == 1 and F.RECEIVE_WORK_NOTE in partial.warnings[0]

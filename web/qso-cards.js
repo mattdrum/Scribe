@@ -1,3 +1,4 @@
+import { dateField } from "./date-field.mjs";
 import { airtime, LIB2, declareSymbolLibrary, objectOps } from "./model.js";
 import { emptyRequired, requiredFields } from "./send-check.mjs";
 import { designSlots, fillDesignSlots } from "./station.mjs";
@@ -211,10 +212,10 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
       if (!s) continue;
       if (s.type === "qsos") { contacts(); continue; }
       const input = field(titles[name] || s.label, document.createElement("input"));
-      if (s.type === "date") { input.type = "date"; input.min = "2020-01-01"; }
       input.value = spec.slots[name] ?? "";
       input.placeholder = demo[name] || "";
       input.dataset.slot = name;
+      if (s.type === "date") dateField(input);
       fields.set(name, input);
       input.oninput = update;
     }

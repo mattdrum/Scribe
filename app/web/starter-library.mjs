@@ -1,3 +1,4 @@
+import { dateField } from "./date-field.mjs";
 import {PRESETS, savedSetups} from "./saved-library.mjs";
 import { designSlots, station } from "./station.mjs";
 
@@ -84,10 +85,10 @@ export function bindStarterLibrary(manifest, coreApi) {
       label.textContent = titles[name] || slot.label;
       input.dataset.slot = name; input.maxLength = 240; input.value = values[name] || "";
       input.placeholder = slot.example || "";
-      if (slot.type === "date") input.type = "date";
       if (["uint", "utc"].includes(slot.type)) input.inputMode = "numeric";
       if (slot.type === "freq") input.inputMode = "decimal";
       label.append(input);
+      if (slot.type === "date") dateField(input);
       (common.includes(name) ? primary : more).append(label);
     }
     if (names.includes("qsos")) {

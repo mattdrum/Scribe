@@ -151,7 +151,7 @@ test("station profile prefills callsigns for a new QSO card", async ({page}) => 
   await expect(page.locator("#radio-call")).toHaveValue("K2XYZ");
   await expect(page.locator('#qso-form [data-slot="grid"]')).toHaveValue("FN31pr");
   expect(await page.locator("#qso-form input").evaluateAll(inputs => inputs.every(input =>
-    input.type === (input.dataset.slot === "date" ? "date" :
+    input.type === (input.getAttribute("aria-label") === "Pick date" ? "date" :
       input.getAttribute("aria-label") === "Custom accent color" ? "color" : "text")))).toBe(true);
 });
 

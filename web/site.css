@@ -328,6 +328,11 @@ dialog.qr-dialog { min-width: 0; }
 .qr-dialog video { max-height: 68vh; object-fit: contain; }
 .airtime { margin: 0; font-family: ui-monospace, monospace; color: var(--muted); font-size: 0.78rem; }
 .menu { position: relative; margin-left: auto; font-family: ui-sans-serif, system-ui, sans-serif; }
+.top:has(.menu[open]) { z-index: 40; }
+.project-links { position: absolute; inset: calc(100% + .35rem) 0 auto auto; z-index: 100;
+  width: min(15rem, 82vw); max-height: 70vh; overflow: auto; background: var(--brand-bg);
+  padding: .65rem; border-radius: .55rem; border: 1px solid var(--line); box-shadow: 0 .45rem 1rem #0004; }
+#copy-filename { width: 100%; box-sizing: border-box; }
 .menu summary { cursor: pointer; color: var(--muted); }
 .menu a { display: block; padding: 0.25rem 0; }
 #picture svg.recv { display: block; background: #fff; max-width: 100%; height: auto; }
@@ -940,7 +945,7 @@ input.cell-editor { position: fixed; z-index: 60; box-sizing: border-box; paddin
 
 /* Desktop dock: the Library scrolls inside its own box so Layers and Properties stay on screen. */
 @media (min-width: 861px) {
-  body.app main.app-shell > .dock #library-browser:is([data-lib="symbols"], [data-lib="map"], [data-lib="art"], [data-lib="parts"]) { max-height: 42vh; min-height: 15rem; flex: none; overflow-y: auto; }
+  body.app main.app-shell > .dock #library-browser:is([data-lib="symbols"], [data-lib="map"], [data-lib="art"], [data-lib="parts"], [data-lib="samples"], [data-lib="examples"]) { overscroll-behavior-y: contain; max-height: 42vh; min-height: 15rem; flex: none; overflow-y: auto; }
   body.app main.app-shell > .dock .tree-panel .layers { max-height: 30vh; overflow-y: auto; }
 }
 

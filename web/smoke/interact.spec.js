@@ -80,11 +80,12 @@ test("save as new file keeps the edit without a stamp and the sidecar leaves the
   await pickTool(page, "text");
   await page.locator("#label").fill("NOTE");
   await page.locator("#view").click({ position: { x: 80, y: 70 } });
+  await page.locator("#save-new").click();
   const [edited] = await Promise.all([
     page.waitForEvent("download"),
-    page.locator("#save-new").click(),
+    page.getByRole("button", { name: "Save copy" }).click(),
   ]);
-  expect(edited.suggestedFilename()).toBe("message-edited.sbrd");
+  expect(edited.suggestedFilename()).toMatch(/^NOTE-\d{4}-\d{2}-\d{2}-edited\.sbrd$/);
   const editedBytes = readFileSync(await edited.path());
   expect(editedBytes.subarray(1, 5).toString()).toBe("SCRB");
   const ops = await page.evaluate(async bytes => {
@@ -97,7 +98,7 @@ test("save as new file keeps the edit without a stamp and the sidecar leaves the
     page.waitForEvent("download"),
     page.locator("#save-view").click(),
   ]);
-  expect(side.suggestedFilename()).toBe("message.view.json");
+  expect(side.suggestedFilename()).toBe(edited.suggestedFilename().replace("-edited.sbrd", ".view.json"));
   const view = JSON.parse(readFileSync(await side.path(), "utf8"));
   expect(view).toHaveProperty("orbit");
   expect(view).toHaveProperty("mapZoom");
@@ -126,9 +127,10 @@ test("an untouched save retains the verified receipt and image exports respect t
   const markedSvg = readFileSync(await marked.path());
   expect(markedSvg.length).toBeGreaterThan(plainSvg.length);
   const shown = await page.locator("#bytes").innerText();
+  await page.locator("#save-new").click();
   const [edited] = await Promise.all([
     page.waitForEvent("download"),
-    page.locator("#save-new").click(),
+    page.getByRole("button", { name: "Save copy" }).click(),
   ]);
   await expect(page.locator("#bytes")).toHaveText(shown);
   await expect(page.locator("#verify")).toBeVisible();

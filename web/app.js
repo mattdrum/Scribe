@@ -372,13 +372,30 @@ function sizeCanvas(svg = $("picture").querySelector("svg")) {
   if (!state.zoom) pick.value = "fit";
   else if ([...pick.options].some(o => o.value === String(state.zoom))) pick.value = String(state.zoom);
   else { const o = new Option(`${Math.round(state.zoom * 100)}%`, String(state.zoom)); o.dataset.custom = ""; pick.add(o); pick.value = o.value; }
-  pick.options[0].textContent = `Fit (${Math.round((state.zoom ? state.zoom : shown) * 100)}%)`;
+  pick.options[0].textContent = state.zoom ? "Fit page" : `Fit (${Math.round(shown * 100)}%)`;
   pick.title = `Zoom ${Math.round(shown * 100)}%`;
 }
 function currentZoom() {
   const svg = $("picture").querySelector("svg");
   const w = Number(svg?.getAttribute("width")) || 1;
   return state.zoom || (svg ? svg.getBoundingClientRect().width / w : 1);
+}
+function drawingBounds() {
+  if (!state.doc || !state.editing) return null;
+  const bounds = boxes(state.doc);
+  const page = pageSize(state.doc);
+  let x = Infinity, y = Infinity, right = -Infinity, bottom = -Infinity;
+  for (const { id } of layerNodes()) {
+    const b = bounds.get(id);
+    if (!b || state.hidden.has(id)) continue;
+    if (b.x <= 0 && b.y <= 0 && b.x + b.w >= page.w && b.y + b.h >= page.h) continue;
+    x = Math.min(x, b.x);
+    y = Math.min(y, b.y);
+    right = Math.max(right, b.x + b.w);
+    bottom = Math.max(bottom, b.y + b.h);
+  }
+  return [x, y, right, bottom].every(Number.isFinite)
+    ? { x, y, w: right - x, h: bottom - y } : null;
 }
 function zoomTo(next, anchor) {
   const svg = $("picture").querySelector("svg");
@@ -387,7 +404,13 @@ function zoomTo(next, anchor) {
   const before = svg.getBoundingClientRect();
   const vr = view.getBoundingClientRect();
   const [cx, cy] = anchor || [vr.left + vr.width / 2, vr.top + vr.height / 2];
-  const fx = (cx - before.left) / before.width, fy = (cy - before.top) / before.height;
+  // Wheel and pinch keep their pointer anchor. Keyboard and toolbar zoom
+  // follow the visible drawing, including when it is away from page centre.
+  const drawing = !anchor && next != null && drawingBounds();
+  if (next === "drawing") next = drawing ? Math.min((vr.width - 48) / Math.max(1, drawing.w),
+    (vr.height - 48) / Math.max(1, drawing.h)) : null;
+  const fx = drawing ? (drawing.x + drawing.w / 2) / Number(svg.getAttribute("width")) : (cx - before.left) / before.width;
+  const fy = drawing ? (drawing.y + drawing.h / 2) / Number(svg.getAttribute("height")) : (cy - before.top) / before.height;
   state.zoom = next == null ? null : Math.min(16, Math.max(0.1, next));
   sizeCanvas(svg);
   const after = svg.getBoundingClientRect();
@@ -408,7 +431,7 @@ function bindZoom() {
   $("zoom-out").onclick = () => zoomStep(-1);
   $("zoom-fit").onclick = () => zoomTo(null);
   $("zoom-100").onclick = () => zoomTo(1);
-  $("zoom-level").onchange = ev => zoomTo(ev.target.value === "fit" ? null : Number(ev.target.value));
+  $("zoom-level").onchange = ev => zoomTo(ev.target.value === "fit" ? null : ev.target.value === "drawing" ? "drawing" : Number(ev.target.value));
   // Ctrl/Cmd+wheel and trackpad pinch zoom around the pointer.
   view.addEventListener("wheel", ev => {
     if (!ev.ctrlKey && !ev.metaKey) return;
@@ -1047,8 +1070,9 @@ function finishDraw(ops) {
   state.selected = [id];
   state.draft = null;
   state.points = [];
-  // Placement tools stay active until Esc or another tool; only a plain click in Select mode selects.
-  const oneShot = false;
+  // Insert adds one object. Tools picked directly from the rail stay armed.
+  const oneShot = state.insertOnce;
+  state.insertOnce = false;
   if (oneShot) { snapshotToolStyle(); state.tool = "select"; markTool(); }
   updateGuide();
   const result = refresh("Edited.");
@@ -4539,7 +4563,8 @@ function swapToolLabel(id) {
   $("label").value = state.labelByTool[id] ?? LABEL_DEFAULTS[id];
   state.labelTool = id;
 }
-function chooseTool(id) {
+function chooseTool(id, insertOnce = false) {
+  state.insertOnce = insertOnce;
   restoreToolLabel();
   swapToolLabel(id);
   if (id === "part") { $("circuit-tools").open = true; showLibrary("parts"); $("circuit-search").focus(); }
@@ -4726,7 +4751,7 @@ function openFlyout(box) {
   (fly.querySelector('[aria-pressed="true"]') || fly.querySelector("[data-tool]")).focus();
 }
 function closeFlyouts() {
-  for (const fly of document.querySelectorAll("#tools .flyout")) fly.hidden = true;
+  for (const fly of document.querySelectorAll("#tools .flyout")) { fly.hidden = true; delete fly.parentElement.dataset.insertOnce; }
   for (const t of document.querySelectorAll("#tools .flyout-toggle")) t.setAttribute("aria-expanded", "false");
 }
 
@@ -4773,12 +4798,13 @@ function buildTools() {
     if (inFlyout) button.setAttribute("role", "menuitemradio");
     button.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${path}"/></svg><span class="tool-label">${inFlyout ? name : label}</span>${inFlyout ? `<kbd>${key}</kbd>` : ""}`;
     button.addEventListener("click", () => {
+      const once = inFlyout && button.closest(".tool-group")?.dataset.insertOnce === "true";
       closeFlyouts();
       if (id === "rect" || id === "rounded-rect") {
         state.rectCorner = id === "rect" ? 0 : 8;
-        chooseTool("rect");
+        chooseTool("rect", once);
         $("rect-corner").value = state.rectCorner;
-      } else chooseTool(id);
+      } else chooseTool(id, once);
     });
     return button;
   };
@@ -5455,9 +5481,36 @@ function doSymbol() {
   refresh(made ? `Edited. Saved as symbol ${made.id}.` : "Select a drawing first.");
 }
 
+function safeStem(name) {
+  return name.trim().replace(/[\\/:*?"<>|\x00-\x1f]/g, "-").replace(/\.(?:sbrd|scribe-bundle)$/i, "").replace(/[. ]+$/, "");
+}
+
 function drawingFilename(suffix, fallback = "message") {
-  const stem = $("filename").value.trim().replace(/[\\/:*?"<>|]/g, "-").replace(/\.(?:sbrd|scribe-bundle)$/i, "");
-  return (stem || fallback) + suffix;
+  const stem = safeStem($("filename").value);
+  if (stem) return stem + suffix;
+  if (fallback === "frame" || fallback === "animation") return fallback + suffix;
+  // A new drawing with no file name can use its title, label or pin.
+  const ops = state.doc?.chunks.find(c => c.type === "D")?.ops || [];
+  const text = ops.find(o => (o[0] === "TEXT" && o[2]) || (o[0] === "GEOMARK" && o[4]));
+  const label = text && (text[0] === "TEXT" ? text[2] : text[4]);
+  const title = safeStem(String(label || "")).replace(/\s+/g, " ").slice(0, 52).trim();
+  return (title || fallback) + "-" + new Date().toISOString().slice(0, 10) + suffix;
+}
+
+function askCopyName(name) {
+  const dialog = $("save-copy-dialog"), field = $("copy-filename");
+  return new Promise(resolve => {
+    dialog.returnValue = "";
+    field.value = name;
+    const validate = () => field.setCustomValidity(safeStem(field.value) ? "" : "Enter a file name.");
+    field.oninput = validate;
+    validate();
+    $("copy-cancel").onclick = () => dialog.close();
+    dialog.onclose = () => resolve(dialog.returnValue === "save" ? safeStem(field.value) + ".sbrd" : null);
+    dialog.showModal();
+    field.focus();
+    field.setSelectionRange(0, Math.max(0, name.length - 5));
+  });
 }
 
 let savingLocalFile = false;
@@ -5468,7 +5521,7 @@ async function saveLocalFile({ copy = false } = {}) {
   const snapshot = state.bytes;
   const meta = session.meta;
   const paired = Object.keys(meta).length > 0;
-  const name = drawingFilename(copy ? (session.changed ? "-edited.sbrd" : "-copy.sbrd") : ".sbrd");
+  let name = drawingFilename(copy ? (session.changed ? "-edited.sbrd" : "-copy.sbrd") : ".sbrd");
   const native = /Android/i.test(navigator.userAgent) && (window.__TAURI_INTERNALS__?.invoke || window.__TAURI__?.core?.invoke);
   let write = writeFileBytes;
   try {
@@ -5482,6 +5535,13 @@ async function saveLocalFile({ copy = false } = {}) {
         for (const chunk of doc.chunks) if (chunk.type === "T") delete chunk.tcrc;
         bytes = state.api.encode(JSON.stringify(doc));
       }
+    }
+    // Keep the native picker when available. Browser download fallback
+    // still needs a name and a way to cancel before writing either file.
+    if (copy && !native && !(paired ? window.showDirectoryPicker : window.showSaveFilePicker)) {
+      name = await askCopyName(name);
+      if (!name) { setStatus("Save cancelled."); return false; }
+      if (state.session !== session || state.bytes !== snapshot) return false;
     }
     let directory;
     if (copy && !native && paired && window.showDirectoryPicker) {
@@ -5620,6 +5680,7 @@ async function enterDesigner(proposed) {
 }
 
 function setEditMode(editing) {
+  state.insertOnce = false;
   state.editing = editing;
   $("qso-form").inert = !editing && !cardForm?.active;
   state.drag = state.draft = null;
@@ -5634,6 +5695,7 @@ function setEditMode(editing) {
   $("popover").hidden = true;
   document.body.classList.toggle("card-edit", editing);
   $("mode").textContent = editing ? "Done" : "Edit";
+  $("mode").classList.toggle("primary", !editing);
   syncPaperColour();
   $("mode").title = editing ? "Keep changes and return to view mode" : "Edit this card";
   $("editing-banner").hidden = !editing;
@@ -6372,7 +6434,7 @@ async function openInserter() {
 }
 // Menu bar entries run the same buttons and panels as the rest of the editor.
 function bindMenus() {
-  const menus = [...document.querySelectorAll("#menubar details")];
+  const menus = [...document.querySelectorAll("#menubar details, header .menu")];
   const closeAll = except => menus.forEach(menu => { if (menu !== except) menu.open = false; });
   for (const menu of menus) {
     menu.addEventListener("toggle", () => { if (menu.open) { closeAll(menu); syncMenu(menu); } });
@@ -6386,9 +6448,9 @@ function bindMenus() {
       else if (item.hasAttribute("data-op-inserter")) openInserter();
       else if (item.dataset.useTool) {
         if (!state.editing && admitted && !await enterDesigner()) return;
-        chooseTool(item.dataset.useTool);
+        chooseTool(item.dataset.useTool, true);
         const group = item.dataset.flyout && document.querySelector(`#tools .tool-group[data-group="${item.dataset.flyout}"]`);
-        if (group) openFlyout(group);
+        if (group) { openFlyout(group); group.dataset.insertOnce = "true"; }
       }
       else if (item.dataset.insert) insertAction(item.dataset.insert);
       else if (item.dataset.panel) {
@@ -6403,7 +6465,7 @@ function bindMenus() {
     });
   }
   document.addEventListener("pointerdown", event => {
-    if (!event.target.closest("#menubar")) closeAll(null);
+    if (!event.target.closest("#menubar, header .menu")) closeAll(null);
     if (!event.target.closest("#palette-pop, #stroke-chip, #fill-chip")) $("palette-pop")?.remove();
   });
   document.addEventListener("keydown", event => { if (event.key === "Escape") { closeAll(null); $("palette-pop")?.remove(); closeStylePops(); } });

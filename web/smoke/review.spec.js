@@ -30,6 +30,7 @@ async function load(page, name, buffer) {
 async function download(page, selector) {
   const event = page.waitForEvent("download");
   await page.locator(selector).click();
+  if (selector === "#save-new") await page.getByRole("button", { name: "Save copy" }).click();
   return readFileSync(await (await event).path());
 }
 

@@ -93,3 +93,80 @@ test("keyframe diamonds have a larger hit area (#180)", async ({ page }) => {
   });
   expect(hit).toBe(true);
 });
+
+test("workflow: Menu floats over a stationary toolbar and the Library scrolls locally", async ({ page }) => {
+  await ready(page);
+  const bar = page.locator("#menubar");
+  const before = await bar.boundingBox();
+  await page.locator(".menu summary").click();
+  expect(await bar.boundingBox()).toEqual(before);
+  await page.locator(".menu a").first().click({ trial: true });
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".menu a").first()).toBeHidden();
+  await page.getByRole("button", { name: "Library section: schematic parts" }).click();
+  await expect(page.locator("#circuit-tools > summary")).toBeInViewport();
+  await page.locator(".lib-tabs [data-lib-jump=samples]").click();
+  const library = page.locator("#library-browser");
+  const top = await page.evaluate(() => scrollY);
+  await library.hover();
+  await page.mouse.wheel(0, 180);
+  await expect.poll(() => library.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => scrollY)).toBe(top);
+  await page.locator("#samples button").first().click();
+  await expect(page.locator("#mode")).toHaveClass(/primary/);
+  await expect(page.locator("#mode")).toHaveText("Edit");
+});
+
+test("workflow: a shape selected through Insert places once, then Select is active", async ({ page }) => {
+  await ready(page);
+  await page.locator("#menubar summary", { hasText: "Insert" }).click();
+  await page.locator('#insert-menu [data-use-tool="rect"]').click();
+  await page.locator('#tools .flyout [data-tool="rect"]').click();
+  const view = page.locator("#view");
+  await view.dragTo(view, { sourcePosition: { x: 100, y: 100 }, targetPosition: { x: 220, y: 190 } });
+  expect(await tool(page)).toBe("select");
+  await view.dragTo(view, { sourcePosition: { x: 270, y: 200 }, targetPosition: { x: 310, y: 250 } });
+  await expect(page.locator("#layers .layer-row")).toHaveCount(1);
+});
+
+test("workflow: a template date can be typed or picked and saves its ISO value", async ({ page }) => {
+  await ready(page);
+  await pickLook(page, { template: 1 });
+  await page.getByLabel("Your callsign").fill("W1AW");
+  const text = page.locator('#qso-form [data-slot="date"]');
+  const calendar = page.getByLabel("Pick date", { exact: true });
+  await text.fill("2026-11-01");
+  await expect(calendar).toHaveValue("2026-11-01");
+  await calendar.fill("2026-11-02");
+  await expect(text).toHaveValue("2026-11-02");
+  await text.fill("2026-11-03");
+  const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#save").click()]);
+  const bytes = [...(await import("node:fs")).readFileSync(await file.path())];
+  const slots = await page.evaluate(async arr => {
+    const api = await (await import("/core.js")).loadCore();
+    const ref = JSON.parse(api.decode_json(Uint8Array.from(arr))).chunks.find(c => c.type === "x");
+    return JSON.parse(api.starter_read(ref.data.$hex)).slots;
+  }, bytes);
+  expect(slots.date).toBe("2026-11-03");
+});
+
+test("workflow: Fit drawing and toolbar zoom centre the ink while Fit page restores the card", async ({ page }) => {
+  await ready(page);
+  await page.locator("#menubar summary", { hasText: "Insert" }).click();
+  await page.locator('#insert-menu [data-use-tool="rect"]').click();
+  await page.locator('#tools .flyout [data-tool="rect"]').click();
+  const view = page.locator("#view"), svg = page.locator("#picture svg.recv");
+  await view.dragTo(view, { sourcePosition: { x: 180, y: 110 }, targetPosition: { x: 300, y: 190 } });
+  const frame = page.locator("#overlay rect.sel");
+  const centre = async () => {
+    const box = await frame.boundingBox(), stage = await view.boundingBox();
+    expect(Math.abs(box.x + box.width / 2 - stage.x - stage.width / 2)).toBeLessThan(18);
+    expect(Math.abs(box.y + box.height / 2 - stage.y - stage.height / 2)).toBeLessThan(18);
+  };
+  await page.locator("#zoom-level").selectOption("drawing");
+  await centre();
+  await page.locator("#zoom-in-btn").click();
+  await centre();
+  await page.locator("#zoom-fit").click();
+  expect((await svg.boundingBox()).width).toBeLessThanOrEqual((await view.boundingBox()).width);
+});

@@ -94,6 +94,7 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
       }
       const pending = page.waitForEvent("download");
       await page.locator(id).click();
+      if (id === "#save-new" && !bundled) await page.getByRole("button", { name: "Save copy" }).click();
       return readFileSync(await (await pending).path());
     }
     async function editMode(page) {

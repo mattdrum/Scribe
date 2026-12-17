@@ -43,11 +43,12 @@ class _Context:
     """Bounded local preview, never guess a parent from an incomplete index."""
 
     def __init__(self, store):
-        self.truncated = False
         self.left = MAX_CONTEXT_WORK
         self.conflicts = store.cap_conflicts
+        self.retired = store.retired_prefixes()
+        self.truncated = bool(self.retired)
         self.parents, self.adjacency, self.found, self.titles = {}, {}, {}, {}
-        if len(store) > MAX_CONTEXT_MESSAGES or sum(len(m.refs) for m in store.msgs.values()) > MAX_CONTEXT_REFS:
+        if store.history_incomplete or len(store) > MAX_CONTEXT_MESSAGES or sum(len(m.refs) for m in store.msgs.values()) > MAX_CONTEXT_REFS:
             self.truncated = True
             return
         for m in store.msgs.values():
@@ -66,6 +67,8 @@ class _Context:
         return True
 
     def find(self, r):
+        if r.id in self.retired:
+            return None
         key = (r.id, r.origin)
         if key not in self.found:
             if not self.spend(1):
@@ -111,7 +114,8 @@ class _Context:
             if not self.spend(len(pairs)):
                 break
             for r, child in pairs:
-                if _origin_matches(r.origin, m.origin):
+                parent = self.find(r)
+                if parent is not None and parent.digest == m.digest:
                     out.append((r, child))
         return out
 

@@ -137,3 +137,22 @@ def test_damaged_receipt_cannot_create_a_capability_conflict():
     with pytest.raises(R.MessageIntegrityError):
         store.add(unrelated_caps, transfer_complete=False)
     assert store.find(R.Ref(R.REL["reply"], intact.digest[:8])) is intact
+
+
+def test_history_eviction_preserves_conflicts_and_bounds_retired_markers(monkeypatch):
+    store = R.Store()
+    monkeypatch.setattr(store, "MAX_MESSAGES", 1)
+    monkeypatch.setattr(store, "MAX_RETIRED", 1)
+    other = bytes.fromhex("01008100") + RECT[3:]
+    first = store.add(RECT)
+    store.add(_rect(1 << 30))
+    store.add(other)
+    assert not store.cap_conflicts and len(store._retired) == 1
+    store.add(RECT)
+    ref = R.Ref("reply", first.digest[:8])
+    assert store.ambiguous(ref) and store.find(ref) is None
+    assert first.digest in store.cap_conflicts and not store.history_incomplete
+    explicit = bytes.fromhex("0100000101011234") + RECT[3:]
+    newest = store.add(explicit)
+    assert store.history_incomplete and len(store._retired) == 1
+    assert store.find(R.Ref("reply", newest.id)) is None

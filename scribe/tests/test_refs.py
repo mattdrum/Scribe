@@ -592,3 +592,65 @@ def test_cli_thread_writes_png(monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(sys, "argv", ["scribe", "thread", str(_sample_dir() / "thread3"), str(out)])
     main()
     assert "3 messages" in capsys.readouterr().out and Image.open(out).width > 300
+
+
+def test_history_limits_count_and_wire_bytes_without_charging_duplicates(monkeypatch):
+    store = RF.Store()
+    cards = [_stream(_card(label)) for label in ("ONE", "TWO", "THREE")]
+    monkeypatch.setattr(store, "MAX_MESSAGES", 2)
+    first = store.add(cards[0])
+    store.add(cards[0])
+    assert len(store) == 1 and store.raw_bytes == len(cards[0])
+    store.add(cards[1])
+    store.add(cards[2])
+    assert len(store) == 2 and first.digest not in store
+    assert store.raw_bytes == sum(map(len, cards[1:]))
+    monkeypatch.setattr(store, "MAX_RAW_BYTES", max(map(len, cards)))
+    store.add(cards[0])
+    assert len(store) == 1 and store.raw_bytes == len(cards[0])
+    monkeypatch.setattr(store, "MAX_RAW_BYTES", len(cards[1]) - 1)
+    with pytest.raises(RF.MessageIntegrityError, match="history byte limit"):
+        store.add(cards[1])
+    assert first.digest in store
+
+
+def test_retiring_a_prefix_match_cannot_resolve_an_ambiguous_reference(monkeypatch):
+    store = RF.Store()
+    monkeypatch.setattr(store, "MAX_MESSAGES", 2)
+    # Substitute a synthetic common prefix at the identity boundary.
+    frame = RF._frame_message
+    def collision(raw, complete):
+        data, digest, caps, fuel = frame(raw, complete)
+        return data, b"TEST" + digest[4:], caps, fuel
+    monkeypatch.setattr(RF, "_frame_message", collision)
+    store.add(_stream(_card("FIRST")))
+    retained = store.add(_stream(_card("SECOND")))
+    ref = RF.Ref("reply", b"TEST")
+    assert store.ambiguous(ref)
+    monkeypatch.setattr(RF, "_frame_message", frame)
+    child = store.add(_stream(RF.with_refs(_card("THIRD"), [ref])))
+    for index in (store, TV._Context(store)):
+        assert index.find(ref) is None
+        assert not index.children(retained)
+        assert index.find(RF.Ref("reply", retained.digest[:8])) is retained
+    assert store.ambiguous(ref) and store.root_of(child) is child
+    assert store.head(retained) == (retained, False)
+
+
+def test_thread_directory_is_admitted_before_loading(monkeypatch, tmp_path):
+    from scribe import cli
+    from scribe.receive_io import InputLimit
+    a, b = tmp_path / "a.sbrd", tmp_path / "b.sbrd"
+    b.write_bytes(b"abc")
+    a.write_bytes(b"def")
+    monkeypatch.setattr(RF.Store, "MAX_RAW_BYTES", 6)
+    assert cli._thread_files(tmp_path) == [(a, 3), (b, 3)]
+    monkeypatch.setattr(RF.Store, "MAX_MESSAGES", 1)
+    with pytest.raises(InputLimit, match="too many"):
+        cli._thread_files(tmp_path)
+    monkeypatch.setattr(RF.Store, "MAX_MESSAGES", 2)
+    a.write_bytes(b"abcd")
+    monkeypatch.setattr(cli, "read_file", lambda *_: pytest.fail("unexpected read"))
+    monkeypatch.setattr(sys, "argv", ["scribe", "thread", str(tmp_path), str(tmp_path / "t.png")])
+    with pytest.raises(SystemExit, match="history byte limit"):
+        cli.main()

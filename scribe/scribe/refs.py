@@ -461,21 +461,45 @@ class Store:
     # A bounded local cache of framed declarations for strict-rejected objects;
     # store neither rejected payloads nor their decoded presentation.
     REJECTED_CAP_CONTEXTS = 1024
+    MAX_MESSAGES = 1024
+    MAX_RAW_BYTES = 16 * 1024 * 1024
+    MAX_RETIRED = 1024
 
     def __init__(self, *, supported: int = F.ALL_CAPS, policy: str = "best-effort"):
-        self.msgs: dict[bytes, Message] = {}
+        self.msgs: OrderedDict[bytes, Message] = OrderedDict()
+        self.raw_bytes = 0
+        # Retain only the digest and capability evidence of an aged-out
+        # message. A collision must never become a unique match by eviction.
+        self._retired: OrderedDict[bytes, tuple[int, bool]] = OrderedDict()
+        self.history_incomplete = False
         self.cap_conflicts: set[bytes] = set()
         self._rejected_caps: OrderedDict[bytes, tuple[int, bool]] = OrderedDict()
         self.supported = supported
         self.policy = policy
+
+    def _retire_oldest(self):
+        digest, old = self.msgs.popitem(last=False)
+        self.raw_bytes -= len(old.raw)
+        self._retired[digest] = old.carried_caps, digest in self.cap_conflicts
+        self.cap_conflicts.discard(digest)
+        if len(self._retired) > self.MAX_RETIRED:
+            self._retired.popitem(last=False)
+            # After losing identity evidence no lookup in this Store can
+            # establish uniqueness. Remain conservative until a fresh import.
+            self.history_incomplete = True
+
+    def retired_prefixes(self):
+        return {d[:n] for d in self._retired for n in ID_LENS}
 
     def add(self, b: bytes, origin: str | None = None, arrived: float = 0.0, *,
             transfer_complete: bool = True) -> Message:
         # Validate this receipt before consulting the digest. Record conflicting
         # declarations even if strict interpretation of this copy then fails.
         raw, digest, caps, fuel = _frame_message(b, transfer_complete)
+        if len(raw) > self.MAX_RAW_BYTES:
+            raise MessageIntegrityError("message exceeds local history byte limit")
         old = self.msgs.get(digest)
-        previous, disagree = self._rejected_caps.get(digest, (caps, False))
+        previous, disagree = self._retired.get(digest, self._rejected_caps.get(digest, (caps, False)))
         known_caps = old.carried_caps if old is not None else previous
         disagree |= bool((caps ^ known_caps) & ~F.ADVISORY_CAPS)
         if old is not None and disagree:
@@ -484,20 +508,27 @@ class Store:
         try:
             m = _interpret(raw, digest, caps, origin, self.policy, self.supported, fuel)
         except F.ScribeReject:
-            if old is None:
+            if digest in self._retired:
+                self._retired[digest] = previous, disagree
+            elif old is None:
                 self._rejected_caps[digest] = (previous, disagree)
                 self._rejected_caps.move_to_end(digest)
                 if len(self._rejected_caps) > self.REJECTED_CAP_CONTEXTS:
                     self._rejected_caps.popitem(last=False)
             raise
         self._rejected_caps.pop(digest, None)
+        self._retired.pop(digest, None)
+        if old is None:
+            while self.msgs and (len(self.msgs) >= self.MAX_MESSAGES or
+                                 self.raw_bytes + len(raw) > self.MAX_RAW_BYTES):
+                self._retire_oldest()
+            self.msgs[digest] = m
+            self.raw_bytes += len(raw)
         if disagree:
             self.cap_conflicts.add(digest)
         m.arrived = arrived
         if digest in self.cap_conflicts:
             m.doc.warnings += ("Conflicting capability declarations for this content ID.",)
-        if old is None:
-            self.msgs[digest] = m
         return m
 
     def __len__(self):
@@ -510,13 +541,17 @@ class Store:
         return [m for d, m in self.msgs.items()
                 if d.startswith(ref.id) and _origin_matches(ref.origin, m.origin)]
 
+    def _uncertain(self, ref, hits):
+        return len(hits) > 1 or (bool(hits) and (
+            self.history_incomplete or hits[0].digest in self.cap_conflicts
+            or any(d.startswith(ref.id) for d in self._retired)))
+
     def find(self, ref: Ref):
         hits = self._hits(ref)
-        return hits[0] if len(hits) == 1 and hits[0].digest not in self.cap_conflicts else None
+        return hits[0] if hits and not self._uncertain(ref, hits) else None
 
     def ambiguous(self, ref: Ref) -> bool:
-        hits = self._hits(ref)
-        return len(hits) > 1 or any(m.digest in self.cap_conflicts for m in hits)
+        return self._uncertain(ref, self._hits(ref))
 
     def parents(self, m: Message):
         return [(r, self.find(r)) for r in m.refs]
@@ -527,8 +562,10 @@ class Store:
             if c.digest in self.cap_conflicts:
                 continue
             for r in c.refs:
-                if m.digest.startswith(r.id) and _origin_matches(r.origin, m.origin):
-                    out.append((r, c))
+                if m.digest.startswith(r.id):
+                    parent = self.find(r)
+                    if parent is not None and parent.digest == m.digest:
+                        out.append((r, c))
         return out
 
     def orphans(self):

@@ -7041,7 +7041,7 @@ function placeAddon(kind, a, b) {
   const at = MA.insertIndex(hit.list, hit.index);
   editAndRemap(() => { hit.list.splice(at, 0, op); return true; });
   state.mapAddon = null;
-  state.selected = [siblingId(pend.mapId, at)];
+  state.selected = [siblingId(pend.mapId, at, hit.index)];
   state.dirty = true;
   refresh("Edited.");
 }
@@ -7230,7 +7230,7 @@ function renderMapViewProps(host, hit, id) {
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = MA.NAMES[hit.list[i][0]] || hit.list[i][0];
-      b.onclick = () => selectOnly(siblingId(id, i));
+      b.onclick = () => selectOnly(siblingId(id, i, hit.index));
       items.append(b);
     }
     host.append(items);

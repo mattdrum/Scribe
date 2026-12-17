@@ -247,60 +247,14 @@ export function addonBoxTransformed(op, mapOp, m) {
 // in the same drawing-state scope (MOPT persists across maps; PUSH saves and POP restores state).
 function nondefaultMopt(m) { return !!m && (m.length > 4 || !!m[1] || !!m[2] || !!m[3]); }
 
-// Effective inherited state before ops[target] in this list, starting from inherited.
-function inheritsIn(ops, target, inherited) {
-  let current = inherited;
-  const stack = [];
-  for (let i = 0; i < ops.length; i++) {
-    const op = ops[i];
-    if (i === target) return current;
-    if (op[0] === "PUSH") {
-      stack.push(current);
-      let depth = 1, j = i + 1;
-      while (j < ops.length && depth) { if (ops[j][0] === "PUSH") depth++; else if (ops[j][0] === "POP") depth--; j++; }
-      const end = depth ? ops.length : j - 1;
-      if (target < end) return inheritsIn(ops.slice(i + 1, end), target - i - 1, current);
-      i = end;
-      current = stack.pop();
-    } else if (op[0] === "MAPVIEW") {
-      current = nondefaultMopt(ops[i + 1]?.[0] === "MOPT" ? ops[i + 1] : null);
-    }
-  }
-  return current;
-}
-
 export function mapInheritsOptions(chunkOps, mapOp) {
-  const find = (list) => {
-    for (let i = 0; i < list.length; i++) if (list[i] === mapOp) return i;
-    return -1;
-  };
-  const scan = (list, inherited) => {
-    const i = find(list);
-    if (i >= 0) return inheritsIn(list, i, inherited);
-    return null;
-  };
-  // Search this list and nested groups.
-  const search = (list, inherited) => {
-    const direct = scan(list, inherited);
-    if (direct !== null) return direct;
-    let current = inherited;
-    const stack = [];
-    for (let i = 0; i < list.length; i++) {
-      const op = list[i];
-      if (op[0] === "PUSH") {
-        stack.push(current);
-        let depth = 1, j = i + 1;
-        while (j < list.length && depth) { if (list[j][0] === "PUSH") depth++; else if (list[j][0] === "POP") depth--; j++; }
-        const end = depth ? list.length : j - 1;
-        const r = search(list.slice(i + 1, end), current);
-        if (r !== null) return r;
-        i = end;
-        current = stack.pop();
-      } else if (op[0] === "MAPVIEW") {
-        current = nondefaultMopt(list[i + 1]?.[0] === "MOPT" ? list[i + 1] : null);
-      }
-    }
-    return null;
-  };
-  return !!search(chunkOps, false);
+  const stack = [];
+  let current = false;
+  for (const op of chunkOps) {
+    if (op === mapOp) return current;
+    if (op[0] === "PUSH") stack.push(current);
+    else if (op[0] === "POP") current = stack.pop() ?? false;
+    else if (op[0] === "MOPT") current = nondefaultMopt(op);
+  }
+  return false;
 }

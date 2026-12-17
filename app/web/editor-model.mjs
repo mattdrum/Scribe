@@ -1257,10 +1257,15 @@ export function toParentPoint(doc, id, p) {
   for (const part of parts.slice(2)) {
     const op = list[index];
     if (!op) return p;
-    m = mul(m, transformBefore(list, index));
     const k = Number(part.slice(1));
     if (op[0] === "PUSH") { const [a] = span(list, index); index = a + 1 + k; }
-    else { list = bodyOf(op); if (!list) return p; index = k; }
+    else {
+      // PUSH shares its list with its children. Only accumulate when leaving a list.
+      m = mul(m, transformBefore(list, index));
+      list = bodyOf(op);
+      if (!list) return p;
+      index = k;
+    }
   }
   return applyInverse(mul(m, transformBefore(list, index)), p);
 }
@@ -1281,6 +1286,8 @@ export function toParentDelta(doc, id, dx, dy) {
 }
 
 // Id of the op at index i in the same list as the op at id (nested PUSH/REPEAT paths kept).
-export function siblingId(id, i) {
-  return id.replace(/[ob]\d+$/, m => m[0] + i);
+export function siblingId(id, i, sourceIndex) {
+  // A PUSH child index is relative to the opening PUSH in the shared list.
+  return id.replace(/([ob])(\d+)$/, (_, kind, local) =>
+    kind + (sourceIndex == null ? i : Number(local) + (i - sourceIndex)));
 }

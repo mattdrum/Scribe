@@ -13,7 +13,7 @@ from . import linegeom, lstyle_colour, lstyle_kinds_a, lstyle_kinds_b, lstyle_ma
 from . import hershey, lstyle, notice, outline, paintfx, raster, recipes, textlayout, textures
 from .r3d import Scene
 
-_KIND_GEOMETRY = {kind: family.geometry for family in (lstyle_kinds_a, lstyle_kinds_b)
+_KIND_GEOMETRY = {kind: family.travelled_geometry for family in (lstyle_kinds_a, lstyle_kinds_b)
                   for kind in family.CATALOGUE}
 
 K = 0.5522847498  # circle cubic constant
@@ -1265,6 +1265,7 @@ class Interpreter:
                     markers.extend(self.marker_paths(spine, ends, width, zoom))
                     if not fixed_heads and lstyle_markers.covered(spine, ends):
                         continue
+                spine = lstyle_kinds_a.travel(spine, fields)
                 pieces = _KIND_GEOMETRY[kind](kind, spine, fields, width, zoom, seconds=self.t,
                                               track=st.get("line_track"), dashoff=st.get("dashoff", 0),
                                               budget=budget, charge=self.spend)

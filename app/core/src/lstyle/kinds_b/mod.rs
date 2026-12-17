@@ -100,15 +100,15 @@ impl Drawing<'_> {
         cuts: &[f64],
         ink: Ink,
     ) -> StyleResult<[Vec<Pt>; 2]> {
-        let a = offset_curve(&self.sp, left, self.opts.zoom, cuts)?.points;
-        let b = offset_curve(&self.sp, right, self.opts.zoom, cuts)?.points;
+        let a = offset_curve(&self.sp, left, self.opts.zoom, cuts)?;
+        let b = offset_curve(&self.sp, right, self.opts.zoom, cuts)?;
         let ink = Ink {
             closed: true,
             filled: true,
             ..ink
         };
         if self.breaks.is_empty() {
-            let points = a.iter().chain(b.iter().rev()).copied().collect();
+            let points = a.points.iter().chain(b.points.iter().rev()).copied().collect();
             self.emit(points, 0., self.sp.length(), ink)?;
         } else {
             // Path gradients paint along the centreline, so split the band at
@@ -118,25 +118,13 @@ impl Drawing<'_> {
                 .chain(std::iter::once(self.sp.length()))
                 .collect();
             for &[from, to] in bounds.array_windows() {
-                let sub = section(&self.sp, from, to);
-                let cuts: Vec<f64> = cuts
-                    .iter()
-                    .filter(|&&s| from < s && s < to)
-                    .map(|s| s - from)
-                    .collect();
-                let shift = |off: Offset<'_>, s: f64| match off {
-                    Offset::Constant(d) => d,
-                    Offset::Profile(p) => p(s + from),
-                };
-                let fa = |s: f64| shift(left, s);
-                let fb = |s: f64| shift(right, s);
-                let ea = offset_curve(&sub, Offset::Profile(&fa), self.opts.zoom, &cuts)?.points;
-                let eb = offset_curve(&sub, Offset::Profile(&fb), self.opts.zoom, &cuts)?.points;
+                let ea = a.section(from, to);
+                let eb = b.section(from, to);
                 let points = ea.iter().chain(eb.iter().rev()).copied().collect();
                 self.emit(points, from, to, ink)?;
             }
         }
-        Ok([a, b])
+        Ok([a.points, b.points])
     }
     fn mark(
         &mut self,

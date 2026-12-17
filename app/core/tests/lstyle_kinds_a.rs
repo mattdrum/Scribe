@@ -187,3 +187,33 @@ fn textpath_glyphs_ignore_the_selected_line_style() {
     assert!(plain.contains("<path"), "no glyphs: {plain}");
     assert_eq!(glyphs(&styled), glyphs(&plain));
 }
+
+#[test]
+fn paint_splits_keep_both_miters_at_a_corner() {
+    let sp = Spine::polyline(&[Pt(0., 0.), Pt(128., 0.), Pt(128., 127.)], false);
+    for fields in [
+        serde_json::json!({"pathgrad": [[0,3],[128,4],[255,5]]}),
+        serde_json::json!({"profile": [[0,8],[128,9],[255,8]]}),
+    ] {
+        let pieces = geometry(
+            6,
+            sp.clone(),
+            &fields,
+            Options::default(),
+            &mut PictureBudget::default(),
+        )
+        .unwrap();
+        for (index, join) in [(0, Pt(130.25, -2.25)), (1, Pt(125.75, 2.25))] {
+            let before = pieces
+                .iter()
+                .find(|p| p.index == index && p.end == 128.)
+                .unwrap();
+            let after = pieces
+                .iter()
+                .find(|p| p.index == index && p.start == 128.)
+                .unwrap();
+            assert_eq!(before.points.last(), Some(&join));
+            assert_eq!(after.points.first(), Some(&join));
+        }
+    }
+}

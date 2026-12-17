@@ -219,8 +219,8 @@ impl Drawing<'_> {
                 knots,
             )
         };
+        let rail = offset_curve(&self.sp, Offset::Profile(&distance), self.opts.zoom, &cuts)?;
         if self.breaks.is_empty() {
-            let rail = offset_curve(&self.sp, Offset::Profile(&distance), self.opts.zoom, &cuts)?;
             return self.emit(rail.points, 0., len, Ink { closed, ..ink });
         }
         // Along-path paint stops split the strand, keeping centreline distances.
@@ -229,16 +229,8 @@ impl Drawing<'_> {
             .chain(std::iter::once(len))
             .collect();
         for &[a, b] in bounds.array_windows() {
-            let sub = section(&self.sp, a, b);
-            let local: Vec<f64> = cuts
-                .iter()
-                .filter(|&&s| a < s && s < b)
-                .map(|s| s - a)
-                .collect();
-            let shifted = |s: f64| distance(s + a);
-            let rail = offset_curve(&sub, Offset::Profile(&shifted), self.opts.zoom, &local)?;
             self.emit(
-                rail.points,
+                rail.section(a, b),
                 a,
                 b,
                 Ink {

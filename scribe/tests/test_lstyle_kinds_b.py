@@ -194,3 +194,19 @@ def test_pathgrad_middle_stop_reaches_variable_rails():
     pieces = kinds.geometry(103, g.Spine.polyline([(0, 0), (100, 0)]), fields)
     assert len(pieces) > 2 and all(p.end - p.start < 2 for p in pieces)
     assert all(q.continues for q in pieces[1:] if q.start > 0)
+
+
+@pytest.mark.parametrize("closed,start,vertical", [([1], (16, 16), True),
+                                                   ([4, 20], (36, 16), False),
+                                                   ([5, 20], (16, 36), True)])
+def test_closed_road_gradient_follows_travel(closed, start, vertical):
+    style = {"kind": 116, "closed": closed, "pathgrad": [[0, 3], [255, 5]]}
+    doc = F.Doc([F.Chunk("D", ops=[("STROKE", 1), ("WIDTH", 3), ("SSTYLE", 1, style),
+                                   ("LSTYLE", 16320), ("RECT", (16, 16), 96, 64)])])
+    doc.grammar = 2
+    doc.canvas = dict(w=128, h=96, bg=2, ops=[])
+    root = etree.fromstring(svgio.to_svg(doc).encode())
+    axis = root.xpath("//*[local-name()='linearGradient']")[0]
+    x, y, u, v = (float(axis.get(k)) for k in ("x1", "y1", "x2", "y2"))
+    assert (x, y) == pytest.approx(start)
+    assert (u == x and v > y) if vertical else (u > x and v == y)

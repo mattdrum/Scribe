@@ -307,3 +307,26 @@ def test_pathgrad_keeps_the_twin_lead_central_band_opacity():
     gradients = root.xpath("//*[local-name()='linearGradient']")
     faded = [g for g in gradients if g.xpath("./*[local-name()='stop']/@stop-opacity") == ["0.25", "0.25"]]
     assert gradients and len(faded) * 3 == len(gradients)
+
+
+@pytest.mark.parametrize("fields", [
+    {"pathgrad": [[0, 3], [128, 4], [255, 5]]},
+    {"profile": [[0, 8], [128, 9], [255, 8]]},
+])
+def test_paint_split_preserves_inner_and_outer_miters(fields):
+    sp = g.Spine.polyline([(0, 0), (128, 0), (128, 127)])
+    plain = kinds.geometry(6, sp)
+    pieces = kinds.geometry(6, sp, fields)
+    for rail in plain:
+        before = next(p for p in pieces if p.index == rail.index and p.end == 128)
+        after = next(p for p in pieces if p.index == rail.index and p.start == 128)
+        assert before.points[-1] == after.points[0] == rail.points[1]
+
+
+def test_gradient_on_square_keeps_all_corners_and_closes_both_rails():
+    square = g.rect(0, 0, 32, 32)
+    pieces = kinds.geometry(6, square, {"pathgrad": [[0, 3], [255, 5]]})
+    for plain in kinds.geometry(6, square):
+        rail = [p for p in pieces if p.index == plain.index]
+        assert [p.points[0] for p in rail if p.start % 32 == 0] == plain.points[:-1]
+        assert all(p.points[-1] == q.points[0] for p, q in zip(rail, rail[1:] + rail[:1]))

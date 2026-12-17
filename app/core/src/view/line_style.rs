@@ -274,11 +274,12 @@ impl Interp {
                 }
                 continue;
             }
+            spine = kinds_a::travel(spine, fields);
             let len = spine.length();
             let base_frames = markers::spine_frames(&spine).filter(|_| legacy && !spine.closed());
             let pieces = if marked && (wave || drafting) {
                 let mut pieces =
-                    kinds_a::geometry(kind, spine.clone(), fields, opts, &mut state.budget)?;
+                    kinds_a::travelled_geometry(kind, spine.clone(), fields, opts, &mut state.budget)?;
                 if wave {
                     glyphs.extend(markers::paths(
                         &spine, &pieces, ends, opts.width, opts.zoom,
@@ -290,10 +291,10 @@ impl Interp {
                 }
             } else if marked {
                 let pieces =
-                    kinds_a::geometry(kind, spine.clone(), fields, opts, &mut state.budget)?;
+                    kinds_a::travelled_geometry(kind, spine.clone(), fields, opts, &mut state.budget)?;
                 markers::trim_pieces(&spine, pieces, ends)
             } else {
-                kinds_a::geometry(kind, spine.clone(), fields, opts, &mut state.budget)?
+                kinds_a::travelled_geometry(kind, spine.clone(), fields, opts, &mut state.budget)?
             };
             if let Some(base) = base_frames {
                 legacy_frames.push(markers::frames(base, if wave { &pieces } else { &[] }));

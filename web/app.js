@@ -5451,6 +5451,7 @@ function safeStem(name) {
 function drawingFilename(suffix, fallback = "message") {
   const stem = safeStem($("filename").value);
   if (stem) return stem + suffix;
+  if (fallback === "frame" || fallback === "animation") return fallback + suffix;
   // A new drawing with no file name can use its title, label or pin.
   const ops = state.doc?.chunks.find(c => c.type === "D")?.ops || [];
   const text = ops.find(o => (o[0] === "TEXT" && o[2]) || (o[0] === "GEOMARK" && o[4]));

@@ -1,4 +1,4 @@
-"""Exercise the Python reference using replayable PCM16 stage witnesses."""
+"""Replay legacy length-only HF250 DATA and ACK PCM16 stage witnesses."""
 
 import gzip
 import json
@@ -16,6 +16,8 @@ VECTORS = Path(__file__).parent / "fixtures/hf250-cascade"
 
 @pytest.mark.parametrize("v", json.loads((VECTORS / "index.json").read_text()), ids=lambda v: v["stage"])
 def test_shared_pcm16(v):
+    assert v["header_format"] == "legacy-length-only"
+    assert v["wire"] == {"compact DATA": 124, "ACK": 15}[v["legacy_context"]]
     pcm = np.frombuffer(gzip.decompress((VECTORS / v["file"]).read_bytes()), dtype="<i2")
     iq = pcm.astype(np.float64).view(np.complex128) / 32768.0
     out = hf250.receive(iq, v["wire"], v["binding"])
@@ -27,7 +29,7 @@ def test_shared_pcm16(v):
     )
     if out.raw is not None:
         event = Receiver().accept(Reception(out.onset * 4, 4, out.raw, 0))
-        assert event["kind"] == ("data" if v["wire"] == 124 else "ack")
+        assert event["kind"] == {"compact DATA": "data", "ACK": "ack"}[v["legacy_context"]]
     if out.stage == "marker":
         assert hf250.receive(iq, v["wire"], (2, 3)).raw is None
 

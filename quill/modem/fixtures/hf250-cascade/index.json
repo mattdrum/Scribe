@@ -12,7 +12,9 @@
     "hex": "00010070fe065427eec3cc9286a821d033b86a0926663919dce5a9a3fa3f25a415f917dd1378e884ec977af06bdf43b98cfc1ca8d51c69624a8fccdfff88a692d0ee8f803dfa1dc099198d56f0f305a35b10fdbb104fbadd02ff0fb6014593d62ae91f554aeab32bfe8951fe3c67116d5d65a719e15416ec12124ea5",
     "profile": "combined",
     "db": 6,
-    "draw": 0
+    "draw": 0,
+    "header_format": "legacy-length-only",
+    "legacy_context": "compact DATA"
   },
   {
     "file": "dd-HF250.iq16.gz",
@@ -27,7 +29,9 @@
     "hex": "00010070fe065427eec3cc9286a821d033b86a0926663919dce5a9a3fa3f25a415f917dd1378e884ec977af06bdf43b98cfc1ca8d51c69624a8fccdfff88a692d0ee8f803dfa1dc099198d56f0f305a35b10fdbb104fbadd02ff0fb6014593d62ae91f554aeab32bfe8951fe3c67116d5d65a719e15416ec12124ea5",
     "profile": "warmup",
     "db": 6,
-    "draw": 0
+    "draw": 0,
+    "header_format": "legacy-length-only",
+    "legacy_context": "compact DATA"
   },
   {
     "file": "rejected-HF250.iq16.gz",
@@ -42,7 +46,9 @@
     "hex": null,
     "profile": "warmup",
     "db": -6,
-    "draw": 0
+    "draw": 0,
+    "header_format": "legacy-length-only",
+    "legacy_context": "compact DATA"
   },
   {
     "file": "stock-ack15.iq16.gz",
@@ -57,6 +63,8 @@
     "hex": "1100010001000000017e7fc537e7f2",
     "profile": "warmup",
     "db": 6,
-    "draw": 0
+    "draw": 0,
+    "header_format": "legacy-length-only",
+    "legacy_context": "ACK"
   }
 ]

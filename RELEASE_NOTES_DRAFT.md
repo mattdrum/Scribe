@@ -100,6 +100,8 @@ Fuzzing is evidence of resilience, not proof of security.
   renderer still paints them.
 - Docs: `ROADMAP.md`, `BASELINE.md`, `docs/adr/` (0001-0012), `conformance/README.md`.
 
+- Proposed QUILL Testing-mode announcement for standalone IDs only, at contact end or the ten-minute interval. Settings show the complete duration for the local call, including the default Morse project address and matching ASCII record. Traffic bursts skip it silently. An over-budget standalone ID sends its ordinary call and logs the skip. [Draft ADR](docs/adr/proposed-quill-id-announcement.md)
+
 ## Alpha caveats
 
 - HF250 V1 identifies DATA, ACK and heartbeat profiles in the protected 16-bit PHY word. The coded header stays at 440 symbols. Senders use revision 1 only for peers known to support it. Historical length-only captures remain playable using their recorded profile context.

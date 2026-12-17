@@ -82,6 +82,12 @@ export function radioControls({ getBytes, validate, onReceipt, open, stopPlaybac
     const session = active;
     active = null;
     session?.stream?.getTracks().forEach((track) => track.stop());
+    if (session?.node) {
+      session.node.port.onmessage = null;
+      session.node.port.close();
+      session.source.disconnect();
+      session.node.disconnect();
+    }
     session?.worker?.terminate();
     if (session?.listening) log(snapshot("stop", message || ""));
     session?.assembler?.free();
@@ -153,6 +159,10 @@ export function radioControls({ getBytes, validate, onReceipt, open, stopPlaybac
           stop(data.error);
           return;
         }
+        if (data instanceof Int16Array) {
+          session.node.port.postMessage(data, [data.buffer]);
+          return;
+        }
         if (data === "ready") {
           const source = ctx.createMediaStreamSource(stream);
           const node = new AudioWorkletNode(ctx, "scribe-receiver", {
@@ -163,6 +173,7 @@ export function radioControls({ getBytes, validate, onReceipt, open, stopPlaybac
           session.node = node;
           session.source = source;
           node.port.onmessage = ({ data }) => {
+            if (active !== session) return;
             log(snapshot("audio", data));
             worker.postMessage(data, [data.buffer]);
           };

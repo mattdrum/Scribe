@@ -143,6 +143,13 @@ export function prefixInputBytes(prefix, payload, limit = MAX_INPUT_BYTES) {
 export const MAX_CATALOG_CACHE_BYTES = 2 * MAX_INPUT_BYTES;
 const MAX_CATALOG_ENTRIES = 1024;
 
+export function checkExampleCatalog(catalog) {
+  if (!Array.isArray(catalog) || catalog.length > MAX_CATALOG_ENTRIES) {
+    throw new Error("Invalid example catalog.");
+  }
+  return catalog;
+}
+
 export async function cacheExampleCatalog(cache, scope, {
   fetcher = fetch, fileLimit = MAX_INPUT_BYTES, totalLimit = MAX_CATALOG_CACHE_BYTES,
 } = {}) {
@@ -169,10 +176,7 @@ export async function cacheExampleCatalog(cache, scope, {
 
   const catalogUrl = new URL("catalog.json", root);
   const [catalogBytes, catalogType] = await read(catalogUrl);
-  const catalog = JSON.parse(new TextDecoder().decode(catalogBytes));
-  if (!Array.isArray(catalog) || catalog.length > MAX_CATALOG_ENTRIES) {
-    throw new Error("Invalid example catalog.");
-  }
+  const catalog = checkExampleCatalog(JSON.parse(new TextDecoder().decode(catalogBytes)));
   const urls = new Set();
   for (const item of catalog) {
     for (const key of ["file", "template", "thumb"]) {

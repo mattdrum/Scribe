@@ -16,7 +16,7 @@ import { createPageNav } from "./pages.mjs";
 import {cardPlayback} from "./card-playback.mjs";
 import * as editor from "./editor.js";
 import * as fm from "./fm.js";
-import { emptyCardView, isEmptyCard, scanQrCamera, checkInputSize, checkUtf8Size, fetchBytes, fetchJson, MAX_INPUT_BYTES, readBase64Bytes, readFileBytes } from "./receive-input.mjs";
+import { checkExampleCatalog, emptyCardView, isEmptyCard, scanQrCamera, checkInputSize, checkUtf8Size, fetchBytes, fetchJson, MAX_INPUT_BYTES, readBase64Bytes, readFileBytes } from "./receive-input.mjs";
 
 const $ = (id) => document.getElementById(id);
 let core = null;
@@ -492,7 +492,7 @@ function download(name, blob) {
 }
 
 async function loadCatalog() {
-  catalog = await fetchJson("examples/catalog.json");
+  catalog = checkExampleCatalog(await fetchJson("examples/catalog.json"));
   const cats = [...new Set(catalog.map((c) => c.category))];
   const sel = $("ex-filter");
   for (const c of cats) {

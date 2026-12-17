@@ -5,7 +5,13 @@ class ReceiverInput extends AudioWorkletProcessor {
     this.ratio = sampleRate / 8000;
     this.remaining = this.ratio;
     this.sum = 0;
+    // Four transferable credits (720 ms at 8 kHz) plus the block being filled.
+    // The worker returns each buffer through the main thread after decoding.
+    this.free = Array.from({ length: 4 }, () => new Int16Array(1440));
     this.block = new Int16Array(1440);
+    this.port.onmessage = ({ data }) => {
+      if (data instanceof Int16Array && data.length === 1440 && this.free.length < 4) this.free.push(data);
+    };
     this.index = 0;
   }
   process(inputs) {
@@ -24,8 +30,12 @@ class ReceiverInput extends AudioWorkletProcessor {
           this.sum = 0;
           this.remaining = this.ratio;
           if (this.index === this.block.length) {
-            this.port.postMessage(this.block, [this.block.buffer]);
-            this.block = new Int16Array(1440);
+            // Never wait on the audio thread. Drop this whole symbol if the
+            // consumer stalled, keeping resampling phase and memory bounded.
+            if (this.free.length) {
+              this.port.postMessage(this.block, [this.block.buffer]);
+              this.block = this.free.pop();
+            }
             this.index = 0;
           }
         }

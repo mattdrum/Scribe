@@ -40,7 +40,7 @@ import { fitStroke, wrap as wrapStroke } from "./freehand/fit.mjs";
 import { mapDetail } from "./basemap.js";
 import { createPageNav } from "./pages.mjs";
 import { downloadBytes, writeFileBytes, formatBytes, loadCore } from "./core.js";
-import { emptyCardView, isEmptyCard, readBase64Bytes, FILE_MAGIC, hasFileMagic, MAX_INPUT_BYTES, checkInputSize, fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
+import { checkExampleCatalog, emptyCardView, isEmptyCard, readBase64Bytes, FILE_MAGIC, hasFileMagic, MAX_INPUT_BYTES, checkInputSize, fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
 import { animatedGif, checkRasterSize, recordWebm, webmType } from "./animation.js";
 import {cardPlayback} from "./card-playback.mjs";
 import { DEFAULT_PLACE, boundsFor, fmtDeg, gridToLatLon, latLonToGrid, mapCentre, searchPlaces } from "./map-tools.mjs";
@@ -6148,7 +6148,7 @@ let examplesCatalog = [];
 async function loadExamples() {
   const list = $("examples-list");
   if (!list) return;
-  try { examplesCatalog = await fetchJson("examples/catalog.json"); }
+  try { examplesCatalog = checkExampleCatalog(await fetchJson("examples/catalog.json")); }
   catch { return; }
   const paint = () => {
     const query = ($("examples-search")?.value || "").trim().toLowerCase();

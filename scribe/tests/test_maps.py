@@ -430,3 +430,18 @@ def test_north_arrow_follows_meridians_on_aeqd():
     e, w = maps.north_angle(mv, 520, 300), maps.north_angle(mv, 80, 300)
     assert e < -0.1 and w > 0.1 and e == pytest.approx(-w, abs=1e-6)               # meridians converge toward the pole
     assert maps.north_angle((0, 0, 600, 600, 36, -82, 1, 2, 1), 100, 100) == 0.0   # Mercator: always up
+
+
+@pytest.mark.parametrize("bearing,sign", [(90, 1), (270, -1)])
+@pytest.mark.parametrize("length", [0, 15000])
+def test_long_rhumb_ray_keeps_bearing_across_longitude_wrap(bearing, sign, length):
+    class Capture:
+        def shape(self, st, segs, **kwargs):
+            self.xs = [p[0] for _, p in segs]
+
+    it = Capture()
+    st = {"map": (0, 0, 400, 200, 70, -20, 50, 20, 0), "stroke": 0}
+    mapdraw.h_mray(it, st, 6000000, 0, bearing * 10, length, 0, 0, "")
+    assert it.xs[0] == pytest.approx(200)
+    assert sign * (it.xs[-1] - 200) >= 200
+    assert all(sign * (b - a) >= 0 for a, b in zip(it.xs, it.xs[1:]))

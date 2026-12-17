@@ -241,3 +241,16 @@ test("maps without MOPT retain options until an explicit reset or scope exit", (
   assert.equal(MA.mapInheritsOptions([...prefix, ["MOPT", 0, 0, 0], target], target), false);
   assert.equal(MA.mapInheritsOptions([...prefix, ["PUSH"], MAP.slice(), ["MOPT", 0, 0, 0], ["POP"], target], target), true);
 });
+
+test("map previews supply the receiver calendar day before rendering", { skip: !existsSync(wasm) }, async () => {
+  const { boundedCore } = await import("./dist/core.js");
+  const calls = [];
+  const core = boundedCore({
+    set_preview_day: day => calls.push(day),
+    receiver_view: () => calls.push("view"),
+  });
+  const now = new Date();
+  core.receiver_view(new Uint8Array());
+  const midnight = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  assert.deepEqual(calls, [(midnight - Date.UTC(2025, 0, 1)) / 86400000, "view"]);
+});

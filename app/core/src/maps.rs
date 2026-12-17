@@ -48,6 +48,7 @@ pub fn ease(ease: u8, keys: &[(f64, f64)], mut t: f64) -> f64 {
 }
 
 thread_local! {
+    static PREVIEW_DAY: std::cell::Cell<Option<i64>> = const { std::cell::Cell::new(None) };
     static SPHERE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
@@ -184,9 +185,7 @@ pub fn map_op(it: &mut Interp, name: &str, a: &[Value]) {
             let ext = a.get(4).and_then(|v| v.as_u64()).unwrap_or(0);
             it.st.mapopt.sphere = ext & 1 != 0;
             it.st.mapopt.magnetic = ext & 2 != 0;
-            if let Some(d) = a.get(5).and_then(|v| v.as_i64()) {
-                it.st.mapopt.date_days = Some(d);
-            }
+            it.st.mapopt.date_days = a.get(5).and_then(Value::as_i64);
             let datum = a.get(6).and_then(|v| v.as_u64()).unwrap_or(0);
             it.st.mapopt.datum = if datum <= 7 { u8::try_from(datum).unwrap_or(0) } else { 0 };
         }
@@ -216,7 +215,7 @@ pub fn map_op(it: &mut Interp, name: &str, a: &[Value]) {
             if !label.is_empty() {
                 let sz = it.st.tsize.clamp(6.0, 12.0);
                 if !(name == "MTEXT" && it.map_label_lb(p.0, p.1, label, sz, None)) {
-                    it.map_label(p.0, p.1, label, p.0 + 4.0, p.1);
+                    place_lines(it, &mv, p, &[label.to_owned()], DEFAULT_ORDER, 12.0, 5.0);
                 }
             }
         }
@@ -298,7 +297,7 @@ fn h_wpt(it: &mut Interp, wid: u64, flags: u64, size: f64) {
             let text = lines.join(" ");
             let (lax, lay) = (p.0 + size / 2.0 - 5.0, p.1 - if sym == 0 { size * 0.6 } else { 0.0 });
             if !it.map_label_lb(lax, lay, &text, it.st.tsize.clamp(6.0, 14.0), None) {
-                it.map_label(p.0, p.1, &text, p.0 + size * 0.45, p.1 - 2.0);
+                place_lines(it, &mv, Pt(lax, lay), &lines, DEFAULT_ORDER, 14.0, 5.0);
             }
         }
     }
@@ -384,9 +383,10 @@ fn h_route(it: &mut Interp, rid: u64, flags: u64) {
             let pa = it.project(&mv, a.0, a.1);
             let pb = it.project(&mv, z.0, z.1);
             let mut parts = Vec::new();
-            if flags & 1 != 0 { parts.push(format!("{d:.1} km")); }
+            if flags & 1 != 0 { parts.push(fmt_dist(d, it.st.mapopt.units)); }
             if flags & 2 != 0 { parts.push(format!("{b:03.0}°")); }
-            it.text_at((pa.0 + pb.0) / 2.0, (pa.1 + pb.1) / 2.0 - 8.0, &parts.join(" "), Some(1), 1.0);
+            let mid = Pt((pa.0 + pb.0) / 2.0, (pa.1 + pb.1) / 2.0);
+            place_lines(it, &mv, mid, &[parts.join("  ")], &["N", "S", "NE", "SW", "NW", "SE", "E", "W"], 10.0, 4.0);
         }
     }
     // Python _h_mroute: b3 "Total <distance>" at the last route point, dark red.
@@ -395,7 +395,7 @@ fn h_route(it: &mut Interp, rid: u64, flags: u64) {
             let saved = it.st.clone();
             it.slots_color(235, (120, 20, 20, 255));
             it.st.tcolor = 236;
-            py_label_lines(it, &mv, *end, &[format!("Total {}", fmt_dist(total, it.st.mapopt.units))], &["SE", "E", "S", "NE", "W"]);
+            place_lines(it, &mv, *end, &[format!("Total {}", fmt_dist(total, it.st.mapopt.units))], &["SE", "E", "S", "NE", "W"], 10.0, 5.0);
             it.st = saved;
         }
     }
@@ -408,9 +408,24 @@ fn h_track(it: &mut Interp, tid: u64, flags: u64) {
     let has_e = tk.get(3).and_then(|v| v.as_u64()).unwrap_or(0) & 1 != 0;
     let (mut lo_e, mut hi_e) = (f64::MAX, f64::MIN);
     let (mut first, mut last) = (None, None);
+    let (mut distance, mut ascent) = (0.0, 0.0);
+    let (mut start, mut end) = (i64::MAX, i64::MIN);
     for sg in segs {
         if let Some(a) = sg.as_array() {
             if !it.spend(a.len().saturating_add(1)) { return; }
+            if flags & 4 != 0 {
+                for t in a.iter().filter_map(|p| p.get(3).and_then(Value::as_i64)) {
+                    start = start.min(t);
+                    end = end.max(t);
+                }
+                for pair in a.windows(2) {
+                    let [p, q] = pair else { continue };
+                    distance += dist_km((ll(p, 0), ll(p, 1)), (ll(q, 0), ll(q, 1)));
+                    if let (Some(a), Some(b)) = (p.get(2).and_then(Value::as_f64), q.get(2).and_then(Value::as_f64)) {
+                        ascent += (b - a).max(0.0) / 10.0;
+                    }
+                }
+            }
             first = first.or(a.first());
             last = a.last().or(last);
             for e in a.iter().filter_map(|p| p.get(2).and_then(Value::as_f64)) {
@@ -488,7 +503,17 @@ fn h_track(it: &mut Interp, tid: u64, flags: u64) {
     if flags & 4 != 0 {
         let b = it.project(&mv, ll(last, 0), ll(last, 1));
         let name = tk.get(2).and_then(|v| v.as_str()).unwrap_or("");
-        it.map_label(b.0, b.1, name, b.0 + 8.0, b.1);
+        let mut parts = Vec::new();
+        if !name.is_empty() { parts.push(format!("{name}:")); }
+        parts.push(fmt_dist(distance, it.st.mapopt.units));
+        if has_e {
+            parts.push(if it.st.mapopt.units == 1 { format!("+{:.0} ft", ascent * 3.28084) } else { format!("+{ascent:.0} m") });
+        }
+        if end >= start {
+            let t = end.saturating_sub(start);
+            parts.push(if t >= 3600 { format!("{}h{:02}m", t / 3600, t % 3600 / 60) } else { format!("{}m{:02}s", t / 60, t % 60) });
+        }
+        place_lines(it, &mv, b, &[parts.join("  ")], &["E", "SE", "NE", "S", "N", "W"], 10.0, 9.0);
     }
 }
 
@@ -609,9 +634,9 @@ fn h_area(it: &mut Interp, aid: u64, flags: u64, rows: u64, cols: u64) {
             it.st.tcolor = 233;
             if grid {
                 let top = outer_px.iter().map(|p| p.1).fold(f64::MAX, f64::min);
-                py_label_lines(it, &mv, Pt(cen.0, top), &lines, &["N", "S", "NE", "NW"]);
+                place_lines(it, &mv, Pt(cen.0, top), &lines, &["N", "S", "NE", "NW"], 11.0, 3.0);
             } else {
-                py_label_lines(it, &mv, Pt(cen.0, cen.1), &lines, &["C", "N", "S"]);
+                place_lines(it, &mv, Pt(cen.0, cen.1), &lines, &["C", "N", "S"], 11.0, 0.0);
             }
             it.st = saved;
         }
@@ -667,9 +692,17 @@ fn unit_km(units: u8) -> (f64, &'static str) {
     }
 }
 
-/// Decimal year for declination: the MOPT date, else the fixed date h_decl uses (the core has no clock).
+/// The browser supplies its local calendar day. Clockless receivers keep the reference date.
+pub fn set_preview_day(days: i32) {
+    PREVIEW_DAY.with(|d| d.set(Some(i64::from(days))));
+}
+
 fn map_year(it: &Interp) -> f64 {
-    it.st.mapopt.date_days.map(crate::wmm::year_from_days).unwrap_or_else(|| crate::wmm::decimal_year(2026, 12, 2))
+    it.st.mapopt.date_days
+        .or_else(|| it.newest_map_time.map(|t| t.div_euclid(86400).saturating_sub(20089)))
+        .or_else(|| PREVIEW_DAY.with(std::cell::Cell::get))
+        .map(crate::wmm::year_from_days)
+        .unwrap_or_else(|| crate::wmm::decimal_year(2026, 12, 2))
 }
 
 fn decl_at(it: &Interp, la: f64, lo: f64) -> f64 {
@@ -691,7 +724,7 @@ fn py_overlap(a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)) -> f64 {
 
 /// Python place_label for unboxed map labels: returns the text rect (x0, y0, Wd, Hd),
 /// or None when the renderer work budget ran out (the label is then not drawn).
-fn py_place(it: &mut Interp, mv: &crate::view::Mv, ax: f64, ay: f64, lines: &[String], size: f64, prefer: &[&str], off: f64) -> Option<(f64, f64, f64, f64)> {
+fn py_place(it: &mut Interp, mv: &crate::view::Mv, ax: f64, ay: f64, lines: &[String], size: f64, prefer: &[&str], off: f64, skip_blocked: bool) -> Option<(f64, f64, f64, f64)> {
     let wd = lines.iter().map(|l| py_text_width(l, size)).fold(0.0, f64::max);
     let hd = lines.len() as f64 * size * 1.25;
     let pos = |c: &str| -> (f64, f64) {
@@ -725,7 +758,9 @@ fn py_place(it: &mut Interp, mv: &crate::view::Mv, ax: f64, ay: f64, lines: &[St
         if best.map(|(b, _)| score < b).unwrap_or(true) { best = Some((score, r)); }
         if !it.st.mapopt.collide || score == 0.0 { break; }
     }
-    Some(best.map(|(_, r)| r).unwrap_or((ax, ay, ax, ay)))
+    let (score, rect) = best?;
+    if skip_blocked && it.st.mapopt.collide && score > 0.0 { return None; }
+    Some(rect)
 }
 
 /// Compass candidates ordered by how well they continue the line beyond its end point (Python _outward_order).
@@ -763,16 +798,23 @@ fn half_length_point(px: &[Pt]) -> Option<Pt> {
     px.get(px.len() / 2).copied()
 }
 
+const DEFAULT_ORDER: &[&str] = &["E", "NE", "SE", "N", "S", "W", "NW", "SW"];
+
 fn py_label_lines(it: &mut Interp, mv: &crate::view::Mv, anchor: Pt, lines: &[String], prefer: &[&str]) {
-    if lines.is_empty() { return; }
-    let size = it.st.tsize.clamp(6.0, 10.0);
-    let Some(r) = py_place(it, mv, anchor.0, anchor.1, lines, size, prefer, 6.0) else { return; };
-    let saved = it.st.tsize;
+    place_lines(it, mv, anchor, lines, prefer, 10.0, 6.0);
+}
+
+fn place_lines(it: &mut Interp, mv: &Mv, anchor: Pt, lines: &[String], prefer: &[&str], cap: f64, off: f64) {
+    if lines.is_empty() || it.st.hidden { return; }
+    let size = it.st.tsize.clamp(6.0, cap);
+    let Some(r) = py_place(it, mv, anchor.0, anchor.1, lines, size, prefer, off, false) else { return; };
+    let saved = (it.st.tsize, it.st.font);
+    it.st.font = 0;
     it.st.tsize = size;
     for (i, l) in lines.iter().enumerate() {
         it.map_label_fixed(r.0, r.1 + i as f64 * size * 1.25 + size, l);
     }
-    it.st.tsize = saved;
+    (it.st.tsize, it.st.font) = saved;
     it.reserve_map_box(r.0 - 1.0, r.1 - 1.0, r.2 - r.0 + 2.0, r.3 - r.1 + 2.0);
 }
 
@@ -873,7 +915,7 @@ fn rhumb_dest(lat: f64, lon: f64, brg: f64, d_km: f64) -> (f64, f64) {
     if a.cos().abs() < 1e-12 {
         let p = la1.to_radians();
         let par = ax * p.cos() / (1.0 - e2_now() * p.sin().powi(2)).sqrt();
-        return (la1, wrap(lon + (s * a.sin() / par.max(1e-9)).to_degrees()));
+        return (la1, lon + (s * a.sin() / par.max(1e-9)).to_degrees());
     }
     let target = merid(la1) + s * a.cos();
     let (mut lo_b, mut hi_b) = (-89.9999_f64, 89.9999_f64);
@@ -883,7 +925,7 @@ fn rhumb_dest(lat: f64, lon: f64, brg: f64, d_km: f64) -> (f64, f64) {
     }
     let la2 = (lo_b + hi_b) / 2.0;
     let dpsi = psi(la2.to_radians()) - psi(la1.to_radians());
-    (la2, wrap(lon + (dpsi * a.tan()).to_degrees()))
+    (la2, lon + (dpsi * a.tan()).to_degrees())
 }
 
 fn h_line(it: &mut Interp, a: &[Value]) {
@@ -955,11 +997,18 @@ fn h_ray(it: &mut Interp, a: &[Value]) {
     let brg = if flags & 64 != 0 { (brg + decl_at(it, la, lo)).rem_euclid(360.0) } else { brg };
     // Spec: MRAY b0 = great circle, else rhumb.
     let rhumb_ray = flags & 1 == 0;
-    let pts: Vec<Pt> = (0..=n).map(|i| {
+    let mut pts = Vec::with_capacity(n.saturating_add(1));
+    for i in 0..=n {
         let d = l * i as f64 / n as f64;
-        let (y, x) = if rhumb_ray { rhumb_dest(la, lo, brg, d) } else { dest(la, lo, brg, d) };
-        it.project(&mv, y, x)
-    }).collect();
+        let (y, mut x) = if rhumb_ray { rhumb_dest(la, lo, brg, d) } else { dest(la, lo, brg, d) };
+        // Joining opposite sides of a rectangular map draws a spurious reverse segment.
+        if rhumb_ray && mv.proj == 2 { x = wrap(x); }
+        if rhumb_ray && x.abs() > 180.0 {
+            pts.push(it.project(&mv, y, 180.0_f64.copysign(x)));
+            break;
+        }
+        pts.push(it.project(&mv, y, x));
+    }
     it.shape(it.poly(&pts, false), false, true, false, true);
     let last = pts.iter().rposition(|p| inside(&mv, *p, 10.0)).unwrap_or(0);
     let z = Pt(0.0, 0.0);
@@ -1066,7 +1115,7 @@ fn h_grid(it: &mut Interp, kind: u64, step: u64, flags: u64) {
         }
     }
     if kind == 1 && (flags & 1 != 0 || flags & 4 != 0) {
-        let chars = match step { 1 => 2, 2 => 4, _ => 6 };
+        let chars = match step { 2 => 4, 3 => 6, _ => 2 };
         let lon = (lo_lo / dlon).floor() * dlon;
         for lon in crate::view::map_steps(lon, lo_hi, dlon) {
             if !it.spend(1) { break; }
@@ -1082,12 +1131,17 @@ fn h_grid(it: &mut Interp, kind: u64, step: u64, flags: u64) {
                         let tw = hershey::advance_width(0, &s, it.st.tsize.min(9.0).max(6.0));
                         let p1 = it.project(&mv, cl, co - dlon / 2.0);
                         let p2 = it.project(&mv, cl, co + dlon / 2.0);
-                        if (p2.0 - p1.0).abs() > tw + 3.0 {
-                            let saved = it.st.tsize;
-                            it.st.tsize = saved.min(9.0).max(6.0);
-                            it.text_at(p.0, p.1 + it.st.tsize * 0.35, &s, Some(1), 1.0);
-                            it.st.tsize = saved;
-                        }
+                        if (p2.0 - p1.0).hypot(p2.1 - p1.1) < tw + 3.0 { continue; }
+                        let size = it.st.tsize.clamp(6.0, 9.0);
+                        let Some(r) = py_place(it, &mv, p.0, p.1, std::slice::from_ref(&s), size, &["C"], 0.0, true) else { continue; };
+                        const GREY: u64 = (1 << 40) + 2;
+                        let prev = it.slots.insert(GREY, Slot::C(90, 90, 90, 255));
+                        let saved = (it.st.tsize, it.st.tcolor, it.st.font);
+                        (it.st.tsize, it.st.tcolor, it.st.font) = (size, GREY + 1, 0);
+                        it.map_label_fixed(r.0, r.1 + size, &s);
+                        (it.st.tsize, it.st.tcolor, it.st.font) = saved;
+                        if let Some(slot) = prev { it.slots.insert(GREY, slot); } else { it.slots.remove(&GREY); }
+                        it.reserve_map_box(r.0 - 1.0, r.1 - 1.0, tw + 2.0, size * 1.25 + 2.0);
                     }
                 }
             }
@@ -1116,24 +1170,57 @@ fn maidenhead(lat: f64, lon: f64, n: usize) -> String {
 
 fn h_scale(it: &mut Interp, corner: u64) {
     let Some(mv) = it.st.map.clone() else { return };
-    let km = if mv.proj == 2 {
+    let (per_u, name) = unit_km(it.st.mapopt.units);
+    let kpu = if mv.proj == 2 {
         mv.la1 * KM_PER_DEG / (mv.w.min(mv.h) / 2.0)
     } else {
-        let lat_c = (mv.la0 + mv.la1) / 2.0;
+        let lat_c = if mv.proj == 1 {
+            let m = |la: f64| (std::f64::consts::FRAC_PI_4 + la.clamp(-85.0, 85.0).to_radians() / 2.0).tan().ln();
+            ((m(mv.la0) + m(mv.la1)) / 2.0).sinh().atan().to_degrees()
+        } else {
+            (mv.la0 + mv.la1) / 2.0
+        };
         (mv.lo1 - mv.lo0).abs() * KM_PER_DEG * lat_c.to_radians().cos() / mv.w
     };
-    let px = (40.0 / km).max(30.0).min(mv.w * 0.35);
-    // Default corner 0 (bottom-left) keeps the original placement.
-    let x = if corner == 1 || corner == 3 { mv.x + mv.w - 16.0 - px } else { mv.x + 16.0 };
-    let y = if corner >= 2 { mv.y + 18.0 + it.st.tsize } else { mv.y + mv.h - 18.0 };
+    if !kpu.is_finite() || kpu <= 0.0 { return; }
+    let target = (mv.w * 0.22 * kpu / per_u).max(1e-6);
+    let e = target.log10().floor();
+    let nice = [5.0, 2.0, 1.0].iter().map(|m| m * 10f64.powf(e)).find(|v| *v <= target).unwrap_or(10f64.powf(e));
+    let (bw, bh) = (nice * per_u / kpu + 24.0, 26.0);
+    let bx = if corner == 1 || corner == 3 { mv.x + mv.w - 18.0 - bw } else { mv.x + 18.0 };
+    let by = if corner >= 2 { mv.y + 18.0 } else { mv.y + mv.h - 18.0 - bh };
+    let (bar, x, y) = (bw - 24.0, bx + 8.0, by + 15.0);
     let saved = it.st.clone();
-    it.st.fill = 0;
-    it.st.width = 2.0;
-    it.shape(vec![Seg::M(Pt(x, y)), Seg::L(Pt(x + px, y)), Seg::M(Pt(x, y - 4.0)), Seg::L(Pt(x, y + 4.0)), Seg::M(Pt(x + px, y - 4.0)), Seg::L(Pt(x + px, y + 4.0))], false, true, false, true);
+    const PANEL: u64 = (1 << 40) + 10;
+    let colors = [(255,255,255,210), (120,120,120,255), (0,0,0,255), (255,255,255,255), (30,30,30,255)];
+    let mut previous = Vec::new();
+    for (i, (r,g,b,a)) in colors.into_iter().enumerate() {
+        let key = PANEL.saturating_add(i as u64);
+        previous.push((key, it.slots.insert(key, Slot::C(r,g,b,a))));
+    }
+    it.st.fill = PANEL + 1;
+    it.st.stroke = PANEL + 2;
+    it.st.width = 0.5;
+    it.shape(crate::geom::rrect_segs(bx, by, bw, bh, 3.0), true, true, false, false);
+    it.st.stroke = PANEL + 3;
+    it.st.width = 0.6;
+    for (left, fill) in [(x, PANEL + 3), (x + bar / 2.0, PANEL + 4)] {
+        it.st.fill = fill;
+        it.shape(crate::geom::rrect_segs(left, y, bar / 2.0, 4.0, 0.0), true, true, false, false);
+    }
+    it.st.font = 0;
+    it.st.tcolor = PANEL + 5;
+    let mid = (nice / 2.0).to_string();
+    let end = format!("{nice} {name}");
+    centred_text(it, x, y - 3.0, "0", 8.0);
+    if bar >= py_text_width(&mid, 8.0) + py_text_width(&end, 8.0) + 8.0 {
+        centred_text(it, x + bar / 2.0, y - 3.0, &mid, 8.0);
+    }
+    centred_text(it, x + bar, y - 3.0, &end, 8.0);
     it.st = saved;
-    it.reserve_map_box(x, y - it.st.tsize - 4.0, px, it.st.tsize + 8.0);
-    let (per, name) = unit_km(it.st.mapopt.units);
-    it.text_at(x, y - 4.0, &format!("{:.0} {name}", px * km / per), Some(0), 1.0);
+    for (key, old) in previous {
+        if let Some(slot) = old { it.slots.insert(key, slot); } else { it.slots.remove(&key); }
+    }
     // Python h_mscale: sphere / datum caption under the bar, size 7, grey (110,110,110).
     const DATUM_NAMES: [&str; 8] = ["WGS84", "NAD83", "NAD27", "ETRS89", "GDA2020", "OSGB36", "ED50", "JGD2011"];
     let datum = usize::from(it.st.mapopt.datum);
@@ -1144,32 +1231,13 @@ fn h_scale(it: &mut Interp, corner: u64) {
     } else {
         String::new()
     };
+    it.reserve_map_box(bx, by, bw, if cap.is_empty() { bh } else { bh + 10.0 });
     if !cap.is_empty() {
         const GREY: u64 = (1 << 40) + 1;
         let prev = it.slots.insert(GREY, crate::view::Slot::C(110, 110, 110, 255));
         let (tc, ts) = (it.st.tcolor, it.st.tsize);
         it.st.tcolor = GREY + 1;
         it.st.tsize = 7.0;
-        // Place it where Python does: under Python's scale box (bar + 24 by 26, 18 px margin).
-        let _ = (x, y, corner);
-        let (per_u, _) = unit_km(it.st.mapopt.units);
-        let kpu = if mv.proj == 2 {
-            mv.la1 * KM_PER_DEG / (mv.w.min(mv.h) / 2.0)
-        } else {
-            let lat_c = if mv.proj == 1 {
-                let m = |la: f64| (std::f64::consts::FRAC_PI_4 + la.clamp(-85.0, 85.0).to_radians() / 2.0).tan().ln();
-                ((m(mv.la0) + m(mv.la1)) / 2.0).sinh().atan().to_degrees()
-            } else {
-                (mv.la0 + mv.la1) / 2.0
-            };
-            (mv.lo1 - mv.lo0).abs() * KM_PER_DEG * lat_c.to_radians().cos() / mv.w
-        };
-        let target = (mv.w * 0.22 * kpu / per_u).max(1e-6);
-        let e = target.log10().floor();
-        let nice = [5.0, 2.0, 1.0].iter().map(|m| m * 10f64.powf(e)).find(|v| *v <= target).unwrap_or(10f64.powf(e));
-        let (bw, bh) = (nice * per_u / kpu + 24.0, 26.0);
-        let bx = if corner == 1 || corner == 3 { mv.x + mv.w - 18.0 - bw } else { mv.x + 18.0 };
-        let by = if corner >= 2 { mv.y + 18.0 } else { mv.y + mv.h - 18.0 - bh };
         it.map_label_fixed(bx + 8.0, by + bh + 8.0, &cap);
         it.st.tcolor = tc;
         it.st.tsize = ts;
@@ -1440,22 +1508,11 @@ fn h_coord(it: &mut Interp, a: &[Value]) {
     }
     let f = if fmt == 255 { it.st.mapopt.fmt as u64 } else { fmt };
     let coord = fmt_coord(lat, lon, f);
-    if label.is_empty() {
-        it.map_label(p.0, p.1, &coord, p.0 + 4.0, p.1);
-        return;
-    }
-    // Label above the coordinates on separate baselines; reserve both lines together.
-    let size = it.st.tsize.max(6.0);
-    let step = size * 1.2;
-    let (lx, ly) = (p.0 + 4.0, p.1);
-    it.map_label(p.0, p.1, label, lx, ly - step);
-    it.map_label(p.0, p.1, &coord, lx, ly);
-    let w = hershey_width(it, label).max(hershey_width(it, &coord));
-    it.reserve_map_box(lx, ly - step - size, w, step + size);
-}
-
-fn hershey_width(it: &Interp, text: &str) -> f64 {
-    crate::hershey::advance_width(it.st.font, text, it.st.tsize.max(6.0)).max(8.0)
+    let mut lines = Vec::new();
+    if !label.is_empty() { lines.push(label.to_owned()); }
+    lines.push(coord);
+    // Choose and reserve one rectangle so collision avoidance cannot split the readout.
+    place_lines(it, &mv, p, &lines, DEFAULT_ORDER, 10.0, 5.0);
 }
 
 fn h_decl(it: &mut Interp, a: &[Value]) {
@@ -1466,11 +1523,7 @@ fn h_decl(it: &mut Interp, a: &[Value]) {
     if flags & 1 == 0 {
         return; // spec: MDECL b0 = diagram
     }
-    let year = if let Some(days) = a.get(4).and_then(|v| v.as_i64()).or(it.st.mapopt.date_days) {
-        crate::wmm::year_from_days(days)
-    } else {
-        crate::wmm::decimal_year(2026, 12, 2)
-    };
+    let year = a.get(4).and_then(|v| v.as_i64()).map(crate::wmm::year_from_days).unwrap_or_else(|| map_year(it));
     let la = (mv.la0 + mv.la1) / 2.0;
     let lo = (mv.lo0 + mv.lo1) / 2.0;
     let (d, _, h, _) = crate::wmm::components(la, lo, 0.0, year);
@@ -1853,7 +1906,6 @@ mod tests {
     }
 
     #[test]
-    #[test]
     fn inspector_controls_change_the_rust_preview_like_python() {
         // Table of inspector controls that changed the Python SVG: (records, add-on off, add-on on).
         let wpts = r##"["WPT",1,4150000,-7080000,120,1788256800,6,"W1AAA","note"],["WPT",2,4180000,-6860000,120,1788256800,6,"W1BBB","note"]"##;
@@ -1902,6 +1954,7 @@ mod tests {
         assert!(start.elapsed().as_secs() < 20, "sector scan did not stop at the budget");
     }
 
+    #[test]
     fn mdecl_diagram_bit_matches_python() {
         let off = doc(r##"["MDECL",2,48,0]"##);
         let on = doc(r##"["MDECL",2,48,1]"##);
@@ -2046,12 +2099,66 @@ mod tests {
     }
 
     #[test]
-    fn coordinate_readout_label_sits_on_its_own_baseline() {
-        let labelled = render_json(r##"{"form":"file","version":1,"caps":1,"libset":1,"libs":[],"names":{},"chunks":[{"type":"H","w":400,"h":300,"bg":16777215,"ops":[],"cmode":0},{"type":"D","pass":0,"ops":[["MAPVIEW",[8,8],384,284,4200000,-7200000,3200000,-6200000,0,0],["MCOORD",3700000,-6700000,0,0,"Site"]],"cmode":0}]}"##);
-        let plain = render_json(r##"{"form":"file","version":1,"caps":1,"libset":1,"libs":[],"names":{},"chunks":[{"type":"H","w":400,"h":300,"bg":16777215,"ops":[],"cmode":0},{"type":"D","pass":0,"ops":[["MAPVIEW",[8,8],384,284,4200000,-7200000,3200000,-6200000,0,0],["MCOORD",3700000,-6700000,0,0,""]],"cmode":0}]}"##);
-        assert!(labelled.matches("<path").count() > plain.matches("<path").count(), "label adds strokes");
-        // The coordinate line stays on the plain readout's baseline, and the label adds strokes above it.
-        assert!(labelled.contains("108.857"), "label baseline above the coordinates");
-        assert!(labelled.contains("130") && plain.contains("130"), "coordinate baseline unchanged");
+    fn long_rhumb_ray_does_not_double_back_at_the_dateline() {
+        for bearing in [900, 2700] {
+            let svg = doc(&format!(r#"["MAPVIEW",[8,8],384,284,7000000,-2000000,5000000,2000000,0,0],["MRAY",6000000,0,{bearing},0,0,0,""]"#));
+            let boxes = path_boxes(&svg);
+            let ray = boxes.iter().find(|b| b.2 == 150.0 && b.3 == 150.0).expect("horizontal ray");
+            if bearing == 900 { assert_eq!(ray.0, 200.0); } else { assert_eq!(ray.1, 200.0); }
+        }
     }
+
+    #[test]
+    fn map_text_and_grid_sizes_are_capped() {
+        for (op, cap) in [(r#"["MTEXT",3700000,-6700000,0,"Site"]"#, 12), (r#"["MGRID",1,2,4]"#, 9)] {
+            let render = |size| doc(&format!(r#"["TSIZE",{size}],{op}"#));
+            assert_eq!(render(24), render(cap));
+            assert_ne!(render(6), render(cap));
+        }
+    }
+
+    #[test]
+    fn map_scale_has_two_equal_segments_and_a_padded_panel() {
+        let svg = doc(r#"["MSCALE",0,0]"#);
+        let boxes = path_boxes(&svg);
+        let [_, _, panel, black, white, ..] = boxes.as_slice() else { panic!("{boxes:?}") };
+        assert_eq!((panel.0, panel.2, panel.3), (26.0, 248.0, 274.0));
+        assert_eq!((black.0, black.2, black.3), (34.0, 263.0, 267.0));
+        assert_eq!(black.1, white.0);
+        assert!(((white.1 - black.0) * KM_PER_DEG * 37f64.to_radians().cos() * 10.0 / 384.0 - 100.0).abs() < 0.01);
+        assert!((white.1 - white.0 - (black.1 - black.0)).abs() < 0.01);
+    }
+
+    #[test]
+    fn preview_day_only_applies_to_undated_maps() {
+        let explicit = doc(r#"["MDECL",2,48,1,1500]"#);
+        set_preview_day(1500);
+        assert_eq!(doc(r#"["MDECL",2,48,1]"#), explicit);
+        set_preview_day(10);
+        assert_ne!(doc(r#"["MDECL",2,48,1]"#), explicit);
+        assert_eq!(doc(r#"["MOPT",0,0,0,0,1500],["MDECL",2,48,1]"#), explicit);
+        PREVIEW_DAY.with(|d| d.set(None));
+    }
+
+    #[test]
+    fn coordinate_readout_places_both_lines_together() {
+        let readout = r#"["MCOORD",3700000,-6700000,0,0,"Site"]"#;
+        let render = |size, flags, extra: &str| doc(&format!(r#"["TSIZE",{size}],["MOPT",{flags},0,0],{extra}{readout}"#));
+        let plain = render(10, 2, "");
+        assert_eq!(plain, render(24, 2, ""));
+        assert_eq!(plain, render(24, 3, ""));
+        let crowded = render(24, 3, &format!("{readout},"));
+        let boxes = path_boxes(&crowded);
+        // Two frame paths, then two blocks of six paths each (no leader).
+        assert_eq!(boxes.len(), 14, "{boxes:?}");
+        for block in boxes.iter().skip(2).collect::<Vec<_>>().chunks_exact(6) {
+            let [title, first, ring, next, _, end] = block else { unreachable!() };
+            assert!((title.0 - first.0).abs() < 0.01);
+            assert!((first.3 - title.3 - 12.5).abs() < 0.01);
+            assert!((ring.1 - ring.0 - 3.0).abs() < 0.01);
+            assert!(next.0 > ring.1 && end.1 < 392.0);
+        }
+        assert!(boxes.get(2).unwrap().0 > 200.0 && boxes.last().unwrap().1 < 200.0);
+    }
+
 }

@@ -16,6 +16,12 @@ export function boundedCore(mod) {
     "receiver_export", "receiver_view", "set_basemap", "svg"]) {
     api[name] = (bytes, ...args) => {
       checkInputSize(bytes?.byteLength);
+      if (mod.set_preview_day && /^(render|receiver|svg)/.test(name)) {
+        // Use calendar dates so daylight saving changes do not shift the day.
+        const now = new Date();
+        const day = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+        mod.set_preview_day((day - Date.UTC(2025, 0, 1)) / 86400000);
+      }
       return mod[name](bytes, ...args);
     };
   }

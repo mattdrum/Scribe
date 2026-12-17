@@ -96,8 +96,9 @@ opcode, field encoding, or preserve-mode object identity.
 The native and WASM builds deny arithmetic side effects and unchecked indexing
 across receiver modules, including the wire cursor, signature and text
 codecs, dimensions, maps, geometry, encoder, and WASM entry modules.
-Trusted schematic editing is explicitly outside that enforcement; it calls
-the checked receive code, not the reverse. Third-party code has its own boundaries.
+The core crate also denies arithmetic side effects in the local schematic
+editor. That authoring module retains a separate indexing exception. It calls
+the checked receive code. Third-party code has its own boundaries.
 
 The Rust, Python and packaged WASM suites share bounded TABLE rejection cases and
 an empty compressed body with a valid sibling. The WASM suite also checks all

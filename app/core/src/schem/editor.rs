@@ -66,7 +66,7 @@ fn numeric(text: &str) -> Option<(i64, i32)> {
         .iter()
         .find_map(|u| text.strip_suffix(u))
         .unwrap_or(text);
-    let mut power = 0;
+    let mut power = 0_i32;
     let mut digits = t.to_owned();
     for (i, c) in t.char_indices() {
         let p = match c {
@@ -82,7 +82,8 @@ fn numeric(text: &str) -> Option<(i64, i32)> {
             'T' => 12,
             _ => continue,
         };
-        let (whole, frac) = (&t[..i], &t[i + c.len_utf8()..]);
+        let (whole, rest) = t.split_at(i);
+        let frac = rest.strip_prefix(c)?;
         if whole.is_empty() || (!frac.is_empty() && whole.contains('.')) {
             return None;
         }
@@ -99,13 +100,13 @@ fn numeric(text: &str) -> Option<(i64, i32)> {
         return None;
     }
     let mut m: i64 = format!("{whole}{frac}").parse().ok()?;
-    power -= i32::try_from(frac.len()).ok()?;
+    power = power.checked_sub(i32::try_from(frac.len()).ok()?)?;
     if m == 0 {
         return Some((0, 0));
     }
     while m % 10 == 0 && power < 16 {
         m /= 10;
-        power += 1;
+        power = power.checked_add(1)?;
     }
     if !(-15..=16).contains(&power) || m.unsigned_abs() >= 1 << 58 {
         return None;
@@ -128,13 +129,13 @@ fn encode_value(text: &str) -> (u8, Vec<u8>) {
     };
     if let Some((m, e)) = quantity {
         // numeric() bounds the mantissa to 58 bits and the exponent to -15..=16.
-        w.u((zz(m) << 5) | u64::try_from(e + 15).expect("bounded exponent"));
+        w.u((zz(m) << 5) | u64::from(e.abs_diff(-15)));
     }
     if !label.is_empty() {
         let idx = include_str!("../../assets/schematic-part-names.txt")
             .lines()
             .position(|s| s == label);
-        w.u(idx.map_or(0, |i| i as u64 + 1));
+        w.u(idx.and_then(|i| i.checked_add(1)).unwrap_or(0) as u64);
         if idx.is_none() {
             w.tstr(label);
         }
@@ -154,11 +155,19 @@ fn grid(v: &Value) -> Result<[i64; 2], String> {
     Ok([axis(0)?, axis(1)?])
 }
 
-fn delta(at: [i64; 2], before: [i64; 2]) -> Vec<u8> {
+fn difference(at: i64, before: i64) -> Result<i64, String> {
+    at.checked_sub(before).ok_or_else(|| "Grid delta is out of range.".into())
+}
+
+fn delta(at: [i64; 2], before: [i64; 2]) -> Result<Vec<u8>, String> {
     let mut w = W::new();
-    w.s(at[0] - before[0]);
-    w.s(at[1] - before[1]);
-    w.b
+    w.s(difference(at[0], before[0])?);
+    w.s(difference(at[1], before[1])?);
+    Ok(w.b)
+}
+
+fn after(index: usize) -> Result<usize, String> {
+    index.checked_add(1).ok_or_else(|| "Schematic index is out of range.".into())
 }
 
 fn angle(v: &Value) -> Result<u8, String> {
@@ -200,11 +209,10 @@ fn connect(scene: &Schematic, change: &Value) -> Result<Vec<u8>, String> {
         {
             return Err("Select an existing pin.".into());
         }
-        Ok(scene.components[..part]
+        scene.components[..part]
             .iter()
-            .map(|p| p.pins.len())
-            .sum::<usize>()
-            + pin)
+            .try_fold(pin, |total, p| total.checked_add(p.pins.len()))
+            .ok_or_else(|| "Pin index is out of range.".into())
     };
     let target = |v: &Value| -> Result<usize, String> {
         let (part, pin) = selected_pin(v)?;
@@ -251,8 +259,8 @@ fn connect(scene: &Schematic, change: &Value) -> Result<Vec<u8>, String> {
         }
         let mut base = 0;
         for pin in pins {
-            w.u((pin - base) as u64);
-            base = pin + 1;
+            w.u(pin.checked_sub(base).ok_or("Pins must be in ascending order.")? as u64);
+            base = after(pin)?;
         }
     }
     Ok(w.b)
@@ -275,11 +283,11 @@ fn bridge(a: Point, b: Point) -> Vec<Point> {
     }
 }
 
-fn encode_wires(paths: &[Vec<Point>]) -> Vec<u8> {
+fn encode_wires(paths: &[Vec<Point>]) -> Result<Vec<u8>, String> {
     // Explicit grid starts keep unmodified paths in place when a pin moves.
     let mut w = W::new();
     w.u(paths.len() as u64);
-    let mut cursor = (0, 0);
+    let mut cursor: Point = (0, 0);
     for path in paths {
         let axis = |a: Point, b: Point| {
             if a.0 == b.0 {
@@ -296,17 +304,22 @@ fn encode_wires(paths: &[Vec<Point>]) -> Vec<u8> {
             && axes.windows(2).all(|pair| pair[0] != pair[1])
         {
             w.u((axes.len() as u64) << 2 | u64::from(axes[0] == Some(true)));
-            w.s(path[0].0 - cursor.0);
-            w.s(path[0].1 - cursor.1);
-            for segment in path.windows(2) {
-                w.s(segment[1].0 - segment[0].0 + segment[1].1 - segment[0].1);
+            w.s(difference(path[0].0, cursor.0)?);
+            w.s(difference(path[0].1, cursor.1)?);
+            for (segment, vertical) in path.windows(2).zip(axes) {
+                // Exactly one axis moves. Subtract only that coordinate.
+                w.s(if vertical == Some(true) {
+                    difference(segment[1].1, segment[0].1)?
+                } else {
+                    difference(segment[1].0, segment[0].0)?
+                });
             }
         } else {
             w.u(0);
             w.u(path.len() as u64);
             for &(x, y) in path {
-                w.s(x - cursor.0);
-                w.s(y - cursor.1);
+                w.s(difference(x, cursor.0)?);
+                w.s(difference(y, cursor.1)?);
                 cursor = (x, y);
             }
         }
@@ -314,10 +327,10 @@ fn encode_wires(paths: &[Vec<Point>]) -> Vec<u8> {
             cursor = end;
         }
     }
-    w.b
+    Ok(w.b)
 }
 
-fn moved_wires(scene: &Schematic, index: usize, updated: &Component) -> Vec<u8> {
+fn moved_wires(scene: &Schematic, index: usize, updated: &Component) -> Result<Vec<u8>, String> {
     let mut paths = scene.wires.clone();
     for (pin, new_pin) in scene.components[index].pins.iter().zip(&updated.pins) {
         let old = pin_at(pin);
@@ -357,11 +370,7 @@ pub fn change(hex: &str, change: &Value) -> Result<String, String> {
     let mut edits: Vec<(usize, usize, Vec<u8>)> = Vec::new();
     let mut resize = false;
     let previous = |i: usize| {
-        if i == 0 {
-            [0, 0]
-        } else {
-            scene.components[i - 1].grid
-        }
+        i.checked_sub(1).map_or([0, 0], |prev| scene.components[prev].grid)
     };
     match change["action"].as_str() {
         Some("edit") => {
@@ -388,17 +397,18 @@ pub fn change(hex: &str, change: &Value) -> Result<String, String> {
                 let at = grid(&change["grid"])?;
                 if at != part.grid {
                     resize = true;
-                    edits.push((r.orientation + 1, r.xy_end, delta(at, previous(i))));
-                    if let Some(next) = l.records.get(i + 1) {
+                    edits.push((after(r.orientation)?, r.xy_end, delta(at, previous(i))?));
+                    let j = after(i)?;
+                    if let Some(next) = l.records.get(j) {
                         edits.push((
-                            next.orientation + 1,
+                            after(next.orientation)?,
                             next.xy_end,
-                            delta(scene.components[i + 1].grid, at),
+                            delta(scene.components[j].grid, at)?,
                         ));
                     }
                 }
             }
-            edits.push((r.orientation, r.orientation + 1, vec![o]));
+            edits.push((r.orientation, after(r.orientation)?, vec![o]));
         }
         Some("add") => {
             let id = change["type"].as_u64().ok_or("Select a symbol.")?;
@@ -411,7 +421,7 @@ pub fn change(hex: &str, change: &Value) -> Result<String, String> {
                 | (u8::from(change["mirror"].as_bool() == Some(true)) << 2)
                 | (u8::from(change["flip"].as_bool() == Some(true)) << 6)
                 | kind << 3);
-            w.raw(&delta(at, previous(l.records.len())));
+            w.raw(&delta(at, previous(l.records.len()))?);
             if s.name == "ic" {
                 let pins = body(s, if l.flags & 1 != 0 { "iec" } else { "ieee" }, None)
                     .ok_or("IC body unavailable.")?
@@ -425,7 +435,7 @@ pub fn change(hex: &str, change: &Value) -> Result<String, String> {
             w.raw(&value);
             edits.push((l.nets_at, l.nets_at, w.b));
             let mut count = W::new();
-            count.u(l.records.len() as u64 + 1);
+            count.u(after(l.records.len())? as u64);
             let mut r = R::new(&raw);
             r.p = l.count_at;
             r.u().map_err(|e| e.0)?;
@@ -453,11 +463,11 @@ pub fn change(hex: &str, change: &Value) -> Result<String, String> {
                 };
                 let mut paths = scene.wires.clone();
                 paths.push(bridge(at("from")?, at("to")?));
-                edits.push((l.nets_end, l.wires_end, encode_wires(&paths)));
+                edits.push((l.nets_end, l.wires_end, encode_wires(&paths)?));
             }
             if l.flags & 128 == 0 || l.flags & 64 != 0 {
                 edits.push((l.nets_at, l.nets_end, nets));
-                edits.push((l.flag_at, l.flag_at + 1, vec![l.flags | 64]));
+                edits.push((l.flag_at, after(l.flag_at)?, vec![l.flags | 64]));
             }
         }
         _ => return Err("Unknown schematic change.".into()),
@@ -470,14 +480,14 @@ pub fn change(hex: &str, change: &Value) -> Result<String, String> {
         let mut updated = expand_r(&mut R::new(&raw)).map_err(|e| e.0)?;
         if l.flags & 128 != 0 && change["action"] == "edit" {
             let i = index(&change["index"], "Select a component.")?;
-            let bytes = moved_wires(&scene, i, &updated.components[i]);
+            let bytes = moved_wires(&scene, i, &updated.components[i])?;
             raw.splice(updated.layout.nets_end..updated.layout.wires_end, bytes);
             updated = expand_r(&mut R::new(&raw)).map_err(|e| e.0)?;
         }
         let mut edge = [0_f64; 2];
         for p in &updated.components {
-            for i in 0..2 {
-                edge[i] = edge[i].max((p.bounds[i + 2] - l.origin[i] as f64) / l.step);
+            for ((e, bound), origin) in edge.iter_mut().zip(p.bounds.iter().skip(2)).zip(l.origin) {
+                *e = e.max((bound - origin as f64) / l.step);
             }
         }
         if l.flags & 128 != 0 {
@@ -490,7 +500,7 @@ pub fn change(hex: &str, change: &Value) -> Result<String, String> {
         for e in edge {
             extent.u(extent_cell(e)?);
         }
-        raw.splice(l.flag_at + 1..l.extent_end, extent.b);
+        raw.splice(after(l.flag_at)?..l.extent_end, extent.b);
     }
     Ok(hex_string(&raw))
 }
@@ -499,6 +509,27 @@ pub fn change(hex: &str, change: &Value) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn checked_grid_and_wire_deltas() {
+        assert!(after(usize::MAX).is_err());
+        assert!(delta([4096, 0], [i64::MIN, 0]).is_err());
+        assert!(encode_wires(&[vec![(i64::MIN, 0), (i64::MAX, 0)]]).is_err());
+        assert!(encode_wires(&[vec![(0, i64::MIN), (1, i64::MAX)]]).is_err());
+        let wire = vec![(0, 0), (5, 0), (5, -3)];
+        assert_eq!(encode_wires(&[wire]).unwrap(), [1, 8, 0, 0, 10, 5]);
+    }
+
+    #[test]
+    fn numeric_units_preserve_encoded_exponent_limits() {
+        assert_eq!(numeric("4k7"), Some((47, 2)));
+        assert_eq!(numeric("1µF"), Some((1, -6)));
+        assert_eq!(numeric("1f"), Some((1, -15)));
+        assert_eq!(numeric("10000T"), Some((1, 16)));
+        assert_eq!(encode_value("1f").1, [64]);
+        assert_eq!(encode_value("10000T").1, [95]);
+        assert_eq!(numeric("0.1f"), None);
+    }
 
     #[test]
     fn edit_and_connect_reject_out_of_range_indices() {

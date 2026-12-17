@@ -1,6 +1,6 @@
 //! SCRIBE core: decoder (and, in later modules, the renderer) shared by the
 //! native conformance tests and the WASM viewer.
-#![deny(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_possible_wrap)]
+#![deny(clippy::arithmetic_side_effects, clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_possible_wrap)]
 
 mod casts;
 pub mod lbox;

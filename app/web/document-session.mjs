@@ -431,6 +431,26 @@ export class DocumentSession {
     });
   }
 
+  // A standalone T defines a cached layout. The receiver paints its canvas
+  // only when a matching F is present. Supply that binding on a private copy.
+  get standaloneTemplate() {
+    const { chunks } = this.#entry.design;
+    return chunks.length === 1 && chunks[0].type === "T";
+  }
+
+  templatePreview() {
+    if (!this.standaloneTemplate) return null;
+    const draft = this.model;
+    const { tid, tcrc } = draft.chunks[0];
+    draft.chunks.push({ type: "F", tid, tcrc, values: [], ops: [], cmode: 0 });
+    try {
+      return this.preview(draft);
+    } catch {
+      // A readable template can exceed the encoder limit with the extra frame.
+      return null;
+    }
+  }
+
   // View-only transforms are rendered as a temporary derivative, outside history.
   preview(doc) {
     if (this.matches(doc)) return this.encode();

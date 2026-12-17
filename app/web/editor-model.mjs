@@ -546,12 +546,78 @@ function linPoints(hex) {
   return pts;
 }
 
-export function boxes(doc) {
+// Collect unfilled slots during the same transform walk used for selection.
+// Names are local to Designer. FIELD and table references carry only an index.
+function collectFields(op, id, m, style) {
+  const { labels, hidden } = style.overlay;
+  const parents = id.split(".b");
+  let path = parents.shift();
+  if (hidden?.has(path.split(".")[0]) || hidden?.has(path)) return;
+  let name = style.doc.names?.[path];
+  for (const part of parents) {
+    path += ".b" + part;
+    if (hidden?.has(path)) return;
+    name = style.doc.names?.[path] || name;
+  }
+  function add(index, title, x, y, align, size) {
+    if (style.fields?.[index] || labels.length >= 2048) return;
+    const label = (typeof title === "string" && title.trim()) || "Field " + index;
+    labels.push({ label, x, y, align, size, matrix: m });
+  }
+  const [x, y] = op[1];
+  if (op[0] === "FIELD") {
+    add(op[2], name, x, y, style.align, style.size);
+    return;
+  }
+  const [flags, widths, height, rows] = op[2];
+  for (const [r, row] of rows.entries()) {
+    let left = x;
+    for (const [c, cell] of row.entries()) {
+      if (Array.isArray(cell) && cell[0] === "F") {
+        const title = flags & 1 ? rows[0][c] : row[c - 1];
+        const size = Math.min(style.size, height * 0.72);
+        add(cell[1], title, left + size * 0.4, y + (r + 0.5) * height, 4, size);
+      }
+      left += widths[c];
+    }
+  }
+}
+
+// Render on the separate editing surface, never inside the receiver SVG.
+export function drawFieldLabels(host, labels) {
+  if (!labels.length) return;
+  const svg = tag => document.createElementNS("http://www.w3.org/2000/svg", tag);
+  const group = svg("g");
+  group.setAttribute("class", "field-placeholders");
+  group.setAttribute("pointer-events", "none");
+  group.setAttribute("opacity", "0.65");
+  group.setAttribute("fill", "#254969");
+  group.setAttribute("stroke", "white");
+  group.setAttribute("paint-order", "stroke");
+  group.setAttribute("font-family", "system-ui, sans-serif");
+  for (const { label, x, y, align, size, matrix } of labels) {
+    const text = svg("text");
+    text.setAttribute("transform", "matrix(" + matrix.join(" ") + ")");
+    text.setAttribute("x", x);
+    text.setAttribute("y", y);
+    text.setAttribute("font-size", size);
+    text.setAttribute("stroke-width", size * 0.22);
+    text.setAttribute("text-anchor", ["start", "middle", "end"][align & 3] || "start");
+    text.setAttribute("dominant-baseline", ["alphabetic", "central", "text-before-edge"][align >> 2] || "alphabetic");
+    text.textContent = label;
+    group.append(text);
+  }
+  host.prepend(group);
+}
+
+export function boxes(doc, overlay) {
   const map = new Map();
   repeatBudget.left = 10000;
+  const pages = overlay && drawingPages(doc);
   (doc.chunks || []).forEach((chunk, ci) => {
     const fields = chunk.type === "T" && doc.chunks.find(c => c.type === "F" && c.tid === chunk.tid && c.tcrc === chunk.tcrc);
-    measure(chunk.ops || [], [1, 0, 0, 1, 0, 0], `c${ci}.o`, map, animatedPoses.get(doc), { ...defaultStyle, fields: fields?.values, doc });
+    const visible = overlay && pages[ci] === overlay.page && !overlay.hidden?.has(ci);
+    measure(chunk.ops || [], [1, 0, 0, 1, 0, 0], `c${ci}.o`, map, animatedPoses.get(doc), { ...defaultStyle, fields: fields?.values, doc, overlay: visible ? overlay : null });
   });
   return map;
 }
@@ -578,6 +644,7 @@ function measure(ops, m, idBase, map, poses, text = defaultStyle) {
       continue;
     }
     if (n === "POP") continue;
+    if (text.overlay && (n === "FIELD" || n === "TABLE")) collectFields(op, id, m, text);
     if (n === "MAPVIEW") text.map = op;
     if (ADDON_BOX_OPS.has(n) && text.map) {
       const box = ADDON_BOX && ADDON_BOX(op, text.map, m);
@@ -634,14 +701,14 @@ function measure(ops, m, idBase, map, poses, text = defaultStyle) {
             for (let k = 0; k < count; k++) {
               const t = dr * k / 1024 * TAU, c = Math.cos(t), sn = Math.sin(t);
               const copy = new Map();
-              measure(body, mul(m, [c, sn, -sn, c, dx * k, dy * k]), `${id}.b`, copy, poses, text);
+              measure(body, mul(m, [c, sn, -sn, c, dx * k, dy * k]), `${id}.b`, copy, poses, { ...text, overlay: null });
               for (const value of copy.values()) box = union(box, value);
             }
           } else {
             // Too many rotated copies: bound in the REPEAT's local space by a circle around the local
             // rotation origin, then map that circle's bounding square through the parent transform m.
             const local = new Map();
-            measure(body, [1, 0, 0, 1, 0, 0], id + ".b", local, poses, text);
+            measure(body, [1, 0, 0, 1, 0, 0], id + ".b", local, poses, { ...text, overlay: null });
             let lb = null;
             for (const value of local.values()) lb = union(lb, value);
             lb = lb || { x: 0, y: 0, w: 0, h: 0 };
@@ -656,7 +723,7 @@ function measure(ops, m, idBase, map, poses, text = defaultStyle) {
       }
     } else if (n === "SYMDEF") {
       const body = bodyOf(op);
-      if (body) measure(body, m.slice(), `${id}.b`, map, poses, text);
+      if (body) measure(body, m.slice(), `${id}.b`, map, poses, { ...text, overlay: null });
     } else {
       const box = cornersOf(op, m, text);
       if (box) map.set(id, box);

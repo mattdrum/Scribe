@@ -913,6 +913,10 @@ input.cell-editor { position: fixed; z-index: 60; box-sizing: border-box; paddin
 .tl-key { position: absolute; top: 3px; width: 13px; height: 13px; min-width: 0; padding: 0; margin-left: -6px; transform: rotate(45deg); background: var(--amber); border: 1px solid #0006; border-radius: 2px; cursor: grab; }
 .tl-empty { margin: .2rem 0; }
 .mini-dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--bg-2); color: var(--ink); padding: .9rem 1rem; min-width: 18rem; font: .88rem ui-sans-serif, system-ui, sans-serif; }
+#cw-dialog { box-sizing: border-box; width: min(25rem, 94vw); min-width: 0; }
+#cw-dialog fieldset { border: 0; margin: .6rem 0; padding: 0; min-width: 0; }
+#cw-dialog select, #cw-dialog input:not([type=checkbox]) { width: 62%; min-width: 0; }
+#cw-dialog output { display: block; font-size: .85em; line-height: 1.45; }
 .mini-dialog h3 { margin: 0 0 .5rem; font-size: 1rem; }
 .mini-dialog label { display: flex; justify-content: space-between; gap: .6rem; align-items: center; margin: .35rem 0; }
 .mini-dialog label.check { justify-content: flex-start; }

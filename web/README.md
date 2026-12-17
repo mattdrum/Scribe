@@ -17,3 +17,9 @@ Open `http://127.0.0.1:4173`. `--parity` checks that four samples rasterise to t
 GitHub Pages publishes `web/dist` from `.github/workflows/pages.yml` on pushes to `main`. In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**. The workflow does not change that setting.
 
 For a two-device bench or handheld test, open **Handheld radio** and follow the [pre-alpha FM test steps](../app/fm-browser/README.md). The radio controls send the current SCRIBE file and offer a received bulletin for opening.
+
+## Add audio in Designer
+
+Choose **Insert → Audio or CW clip…**. Select **Library tune** to search by title, category or occasion and adjust the tempo. Select **Tone** to set frequency, duration, volume and waveform. **Listen** previews the selected clip locally. **Insert** adds a separate clip to the card. Clips start together and mix during playback. Undo removes the last insertion.
+
+The [100-entry catalog](tune-catalog.mjs) includes the source and license for each entry. It uses the [starter catalog and score data](https://github.com/mattdrum/Scribe/tree/1a0f14b6116ca7c92ee204b731fc1f81aab294d9/proposals/tunes-0.2/library) from the tunes proposal. Cards carry the existing audio events so current receivers can play them without installing a library. This uses more bytes than the proposed tune IDs. Check applicable radio rules before sending music.

@@ -51,7 +51,7 @@ import {
   makeSymbol, nextUserId, nudge, objectOps, pageSize, pngSize, removeIds, reorder, repeatedKeys,
   resolve, scaleSelection, setAddonBoxFn, setAddonMoveFn, setRotate, setTranslate, summary, symbolsInUse, span, toHex, ungroup, userSymbolIds,
 } from "./model.js";
-import { mountFontPicker, DEFAULT_NEW_FONT } from "./outline-fonts.js";
+import { mountFontPicker, setFontPreviewCore, DEFAULT_NEW_FONT } from "./outline-fonts.js";
 
 const showMapDetail = mapDetail();
 let exporting = false;
@@ -2915,11 +2915,15 @@ function planCardLineStyle(spec, explicitSolid = false) {
 function lineStyleOps(sel = lineStylePlan(null, state.lineStyle).sel) {
   return sel == null ? [] : [["LSTYLE", sel]];
 }
+function hasDashPattern() {
+  const kind = state.lineStyle?.kind;
+  return !!state.dash?.length || (kind >= 1 && kind <= 5);
+}
 function strokeStyleOps({ markers = true, sel } = {}) {
   const ops = lineStyleOps(sel);
   const pattern = state.dash || [];
   if (pattern.length) ops.push(["DASH", pattern.slice()]);
-  if (state.dashoff && pattern.length) ops.push(["DASHOFF", state.dashoff]);
+  if (state.dashoff && hasDashPattern()) ops.push(["DASHOFF", state.dashoff]);
   const cj = capjoinValue();
   if (cj) ops.push(["CAPJOIN", cj]);
   if (markers) {
@@ -3014,7 +3018,8 @@ function applyStrokeStyle(ids, key, value, inheritedOnly = false) {
         grouped.set(op, group);
       } else if (op[0] === "PUSH") {
         const [a, b] = span(list, index);
-        writeGroupStyle(list, a, b, key, value, !value);
+        const inherited = key === "DASHOFF" && styleBefore(list, a).DASHOFF;
+        writeGroupStyle(list, a, b, key, value, !value && !inherited);
       } else {
         const previous = styleBefore(list, index)[key];
         if (value !== previous) changePaint(list, index, key, value, previous);
@@ -3078,6 +3083,8 @@ function paintStrokeChips() {
   const label = styleCostLabel();
   cost.hidden = !label;
   cost.textContent = label;
+  $("dash-phase").hidden = !hasDashPattern();
+  $("line-offset").value = state.dashoff || 0;
   if ($("line-cap")) $("line-cap").value = String(state.lineCap || 0);
   if ($("line-join")) $("line-join").value = String(state.lineJoin || 0);
   if ($("width") && !state.syncingStyle && $("width").value !== "" && document.activeElement !== $("width"))
@@ -3368,6 +3375,17 @@ function bindStrokeStyle() {
       $("width").dispatchEvent(new Event("change"));
     },
     closePops: closeStylePops, placePop: placeStylePop,
+  });
+  $("line-offset").addEventListener("change", ev => {
+    if (!admitted || !state.editing || !hasDashPattern() || !ev.target.reportValidity()) return;
+    state.dashoff = ev.target.valueAsNumber;
+    snapshotToolStyle();
+    if (state.selected.length) {
+      snapshot();
+      applyStrokeStyle(state.selected, "DASHOFF", state.dashoff);
+      refresh("Edited.");
+    }
+    paintStrokeChips();
   });
   $("line-cap").addEventListener("change", () => {
     state.lineCap = Number($("line-cap").value) || 0;
@@ -3800,7 +3818,7 @@ const propertyLabels = {
   MAPVIEW: [null, ...dims, "North latitude", "West longitude", "South latitude", "East longitude", "Projection", "Basemap"],
   MOVE: [], LINE: [], POLYLINE: [], POLYGON: [], USE: [],
   TRANSLATE: ["X", "Y"], SCALE: ["Horizontal scale (256 = 1×)", "Vertical scale (256 = 1×)"],
-  ROTATE: ["Rotation (1/1024 turn)"], MARKERS: ["Start marker", "End marker", "Marker size"],
+  DASHOFF: ["Dash offset"], ROTATE: ["Rotation (1/1024 turn)"], MARKERS: ["Start marker", "End marker", "Marker size"],
   COLOR: ["Palette slot", "Red", "Green", "Blue"], COLORA: ["Palette slot", "Red", "Green", "Blue", "Alpha"],
   STROKE: ["Stroke"], FILL: ["Fill"], WIDTH: ["Stroke width"], TSIZE: ["Text size"], TCOLOR: ["Text colour"],
   FONT: ["Font"], TALIGN: ["Text alignment"], ALPHA: ["Opacity (0–255)"],
@@ -3925,6 +3943,15 @@ function renderProps() {
     snapshot();editAndRemap(change);refresh("Edited.");
   });
   function field(label, value, write, { key, min, max, session = false } = {}) {
+    const choices = pickers.get(label);
+    if (choices) {
+      const row = selectCtl(label, choices, value, next => write(next, value));
+      const input = row.querySelector("select");
+      if (key) input.id = key;
+      input.setAttribute("aria-label", label);
+      host.append(row);
+      return;
+    }
     const row = document.createElement("label");
     row.textContent = label;
     const box = document.createElement("input");
@@ -3934,17 +3961,6 @@ function renderProps() {
       box.required = true;
       box.min = min ?? -2147483648;
       box.max = max ?? 2147483647;
-    }
-    if (["Fill", "Stroke", "Text colour"].includes(label)) {
-      box.setAttribute("list", "property-colours");
-      box.setAttribute("aria-label", label);
-      const caption = document.createElement("small");
-      caption.className = "paint-name";
-      caption.setAttribute("aria-hidden", "true");
-      const describe = n => { caption.textContent = paints.get(n) || "Custom paint"; };
-      describe(value);
-      box.oninput = () => describe(box.valueAsNumber);
-      row.append(caption);
     }
     if (key) box.id = key;
     box.value = value;
@@ -3963,18 +3979,26 @@ function renderProps() {
       else refresh("Edited.", { updateProperties: false });
     };
   }
-  const colours = document.createElement("datalist");
-  colours.id = "property-colours";
   const paints = new Map(["None", "Black", "White", "Grey", "Silver", "Red", "Maroon", "Yellow", "Olive",
     "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Fuchsia", "Purple"].map((name, id) => [id, name]));
   for (const op of paletteHost(state.doc)?.ops || []) {
     if (["COLOR", "COLORA"].includes(op[0])) paints.set(op[1] + 1, "#" + op.slice(2).map(n => n.toString(16).padStart(2, "0")).join(""));
-    if (["LINGRAD", "RADGRAD", "HATCH", "PATTERN"].includes(op[0])) {
-      paints.set(op[1] + 1, { LINGRAD: "Linear gradient", RADGRAD: "Radial gradient", HATCH: "Hatch", PATTERN: "Pattern" }[op[0]]);
+    if (["LINGRAD", "RADGRAD", "CONIC", "HATCH", "PATTERN", "TEXTURE"].includes(op[0])) {
+      const name = { LINGRAD: "Linear gradient", RADGRAD: "Radial gradient", CONIC: "Conic gradient", HATCH: "Hatch", PATTERN: "Pattern", TEXTURE: "Texture" }[op[0]];
+      paints.set(op[1] + 1, name + " " + (op[1] + 1));
     }
   }
-  paints.forEach((name, i) => colours.append(new Option(name, i)));
-  host.append(colours);
+  const markers = ["None", "Arrow", "Open arrow", "Dot", "Bar", "Diamond"].map((name, i) => [i, name]);
+  const alignments = ["Baseline", "Middle", "Top"].flatMap((v, row) =>
+    ["left", "centre", "right"].map((h, col) => [row * 4 + col, v + " " + h]));
+  const pickers = new Map([
+    ["Fill", paints], ["Stroke", paints], ["Text colour", paints],
+    ["Text alignment", alignments], ["Start marker", markers], ["End marker", markers],
+    ["Waypoint symbol", [[0, "Dot"], ...LIB10]],
+    ["Error correction", [[0, "Low"], [1, "Medium"], [2, "Quartile"], [3, "High"]]],
+    ["Chart style", ["Line", "Bar", "Scatter"].flatMap((name, i) => [[i, name], [16 + i, name + " with grid"]])],
+  ]);
+  heading(host, "Position and size");
   field("Name", state.doc.names?.[id] || "", value => {
     (state.doc.names ||= {})[state.selected[0]] = value;
   }, { key: "prop-name", session: true });
@@ -4024,7 +4048,7 @@ function renderProps() {
   const commands = direct.filter(op => Object.hasOwn(propertyLabels, op[0]) || op[0].startsWith("P_"));
   // An enclosing group can contain several independently styled drawings.
   // Offer its transform, and let the tree select the exact child for detailed edits.
-  const drawings = commands.filter(op => !["TRANSLATE", "ROTATE", "SCALE", "ALPHA", "MARKERS"].includes(op[0]) && !Object.hasOwn(initialPaint, op[0]));
+  const drawings = commands.filter(op => !["TRANSLATE", "ROTATE", "SCALE", "ALPHA", "MARKERS", "DASHOFF"].includes(op[0]) && !Object.hasOwn(initialPaint, op[0]));
   const composite = grouped && (direct.length !== ops.length || drawings.filter(op => op[0] !== "MOVE").length > 1);
   const exposed = [];
   for (const op of commands) {
@@ -4033,14 +4057,21 @@ function renderProps() {
   }
   const lastDrawing = drawings.at(-1);
   if (grouped && !composite && lastDrawing) exposed.splice(exposed.indexOf(lastDrawing) + 1);
-  for (const op of exposed) operands(op, grouped);
-  if (composite) {
+  const placement = op => ["TRANSLATE", "ROTATE", "SCALE"].includes(op[0]);
+  const appearance = op => Object.hasOwn(initialPaint, op[0]) || ["ALPHA", "MARKERS", "DASHOFF"].includes(op[0]);
+  const geometry = exposed.filter(op => !placement(op) && !appearance(op));
+  if (geometry.length) {
+    heading(host, OP_NAMES[geometry.at(-1)[0]] || "Geometry");
+    for (const op of geometry) operands(op, grouped);
   }
+  const styles = exposed.filter(appearance);
   const shape = grouped ? drawings.filter(op => op[0] !== "MOVE")[0] : node.op;
   const kind = shape?.[0];
   const styleKeys = kind==="USE" ? ["STROKE","FILL"] : ["TEXT", "FIELD"].includes(kind) ? ["TCOLOR", "TSIZE", "FONT", "TALIGN"] :
     ["RECT", "RRECT", "CIRCLE", "ELLIPSE", "PIE", "POLYGON", "USE"].includes(kind) ? ["STROKE", "FILL", "WIDTH"] :
     ["LINE", "POLYLINE", "ARC"].includes(kind) ? ["STROKE", "WIDTH"] : [];
+  if (styles.length || (!composite && styleKeys.length)) heading(host, "Appearance");
+  for (const op of styles) operands(op, grouped);
   if (!composite && styleKeys.length && node.list === node.chunk.ops && node.chunk.type === "D") {
     const paint = paintBefore(node.list, node.list.indexOf(shape));
     for (const key of styleKeys) {
@@ -4075,6 +4106,7 @@ function renderProps() {
       select.add(new Option(`Current symbol #${use[1]}`, use[1]));
     }
     select.value = use[1];
+    select.setAttribute("aria-label", "Symbol");
     label.append("Symbol", select);
     host.append(label);
     select.onchange = () => {
@@ -4084,6 +4116,11 @@ function renderProps() {
       refresh("Edited.");
     };
 
+  }
+  const transforms = exposed.filter(placement);
+  if (transforms.length) {
+    heading(host, "Transform");
+    for (const op of transforms) operands(op, grouped);
   }
   const note = document.createElement("p");
   note.className = "muted";
@@ -6399,6 +6436,7 @@ async function main() {
   setStatus("Loading the preview engine…");
   [state.api] = await Promise.all([loadCore(), loadCountryTable("./cty.dat")]);
   setInkMeasurer(receiverInkMeasurer(state.api));
+  setFontPreviewCore(state.api);
   animation = animationPane($("animation-pane"), {
     model: () => state.doc, player, paint:seek, canvas:$("view"),
     change(edit) {
@@ -7382,8 +7420,9 @@ function legendPaints() {
     "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Fuchsia", "Purple"].map((name, id) => [id, name]));
   for (const op of paletteHost(state.doc)?.ops || []) {
     if (["COLOR", "COLORA"].includes(op[0])) paints.set(op[1] + 1, "#" + op.slice(2).map(n => n.toString(16).padStart(2, "0")).join(""));
-    if (["LINGRAD", "RADGRAD", "HATCH", "PATTERN"].includes(op[0])) {
-      paints.set(op[1] + 1, { LINGRAD: "Linear gradient", RADGRAD: "Radial gradient", HATCH: "Hatch", PATTERN: "Pattern" }[op[0]]);
+    if (["LINGRAD", "RADGRAD", "CONIC", "HATCH", "PATTERN", "TEXTURE"].includes(op[0])) {
+      const name = { LINGRAD: "Linear gradient", RADGRAD: "Radial gradient", CONIC: "Conic gradient", HATCH: "Hatch", PATTERN: "Pattern", TEXTURE: "Texture" }[op[0]];
+      paints.set(op[1] + 1, name + " " + (op[1] + 1));
     }
   }
   return paints;

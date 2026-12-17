@@ -9,6 +9,7 @@ const property = (page, name) => page.locator("#props").getByLabel(name, { exact
 
 async function set(page, key, value) {
   const input = property(page, key);
+  if (await input.evaluate(el => el.tagName === "SELECT")) return input.selectOption(String(value));
   await input.fill(String(value));
   await input.press("Tab");
 }
@@ -29,7 +30,7 @@ test("edit a selected station box, change one text colour, export and reopen", a
   await set(page, "Shape width", 112);
   await expect(property(page, "Shape height")).toBeFocused();
   await set(page, "Corner radius", 4);
-  await property(page, "Fill").fill("7");
+  await property(page, "Fill").selectOption({ label: "Yellow" });
   await boxes.nth(1).click();
   await expect(boxes.nth(1)).toHaveAttribute("aria-selected", "true");
   await expect(property(page, "Shape width")).toHaveValue("130");
@@ -72,7 +73,7 @@ test("four shipped arrow references render in both directions and can be edited 
   }));
   expect(extents.map(p => Math.sign(p.tip[0] - p.tail[0]))).toEqual([1, 1, -1, -1]);
   await arrows.first().click();
-  await expect(page.locator("#props select")).toHaveValue("133");
+  await expect(page.locator('#props select[aria-label="Symbol"]')).toHaveValue("133");
   await set(page, "Symbol size (%)", 87.5);
   await arrows.nth(1).click();
   await expect(property(page, "Symbol size (%)")).toHaveValue("100");
@@ -94,4 +95,27 @@ test("a new ellipse exposes dimensions and rejects invalid radii from either sel
   await set(page, "Horizontal radius", 33);
   await rows(page, "PUSH").click();
   await expect(radius).toHaveValue("33");
+});
+
+test("the font menus preview distinct pinned glyphs for outline and Hershey faces", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes");
+  await page.locator("#new").click();
+  await pickTool(page, "text");
+  const family = page.locator('#font-tool select[aria-label="Font family"]');
+  await family.focus();
+  const base = await page.evaluate(() => CSS.supports("appearance", "base-select"));
+  const visible = page.locator("#font-tool .face-list");
+  if (!base) await page.locator("#font-tool button").filter({ hasText: "Preview fonts" }).first().click();
+  const faces = base ? family.locator("option svg") : visible.first().locator("svg");
+  await expect(faces).toHaveCount(48);
+  const glyphs = await faces.evaluateAll(nodes => nodes.map(el => el.querySelector("path")?.getAttribute("d")));
+  expect(glyphs.every(Boolean)).toBe(true);
+  expect(new Set(glyphs).size).toBeGreaterThan(10);
+  if (!base) await page.keyboard.press("Escape");
+  await family.selectOption("hershey");
+  const stroke = page.locator('#font-tool select[aria-label="Hershey face"]');
+  await stroke.focus();
+  if (!base) await page.locator("#font-tool button").filter({ hasText: "Preview stroke fonts" }).last().click();
+  await expect(base ? stroke.locator("option svg") : visible.last().locator("svg")).toHaveCount(20);
 });

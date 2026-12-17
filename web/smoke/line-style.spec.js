@@ -76,3 +76,20 @@ test("a map path keeps its line kind and end marker", async ({ page }) => {
   expect(ops.some(op => op[0] === "GEOPATH")).toBe(true);
   expect(ops).toContainEqual(["LSTYLE", 16320]);
 });
+
+test("dash offset shifts a selected dashed line and survives export", async ({ page }) => {
+  await blank(page);
+  await pickTool(page, "line");
+  await pickLineKind(page, 1);
+  await drag(page, 80, 110, 330, 160);
+  const before = await page.locator("#picture svg.recv").innerHTML();
+  await page.locator("#stroke-advanced summary").click();
+  const phase = page.locator("#line-offset");
+  await phase.fill("4");
+  await phase.press("Tab");
+  await expect.poll(() => page.locator("#picture svg.recv").innerHTML()).not.toBe(before);
+  expect((await exported(page)).chunks.find(c => c.type === "D").ops).toContainEqual(["DASHOFF", 4]);
+  await phase.fill("0");
+  await phase.press("Tab");
+  expect(await page.locator("#picture svg.recv").innerHTML()).toBe(before);
+});

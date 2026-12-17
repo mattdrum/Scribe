@@ -223,8 +223,9 @@ jobs:
             while true; do
               if "$@"; then
                 return 0
+              else
+                status=$?
               fi
-              status=$?
               if [ "$attempt" -ge "$max" ]; then
                 return "$status"
               fi
@@ -252,8 +253,9 @@ jobs:
             while true; do
               if "$@"; then
                 return 0
+              else
+                status=$?
               fi
-              status=$?
               if [ "$attempt" -ge "$max" ]; then
                 return "$status"
               fi

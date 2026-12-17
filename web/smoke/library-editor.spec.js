@@ -22,7 +22,7 @@ test("find a deployed waypoint, replace it, save and reopen the named card", asy
   await expect(parking).toHaveAttribute("title", /^Parking · USE 552\b/);
   await parking.click();
   await page.locator("#view").click({ position: { x: 180, y: 140 } });
-  await page.locator("#props select").selectOption("531");
+  await page.locator('#props select[aria-label="Symbol"]').selectOption("531");
   await page.getByLabel("Drawing filename").fill("Net map.sbrd");
   const saved = await download(page, "#save");
   expect(saved.suggestedFilename()).toBe("Net map.sbrd");
@@ -76,12 +76,12 @@ test("successive taps select overlapping layers and a drag moves the chosen one"
   }
   await pickTool(page, "select");
   await canvas.click({ position: at });
-  await expect(page.locator("#props select")).toHaveValue("130");
+  await expect(page.locator('#props select[aria-label="Symbol"]')).toHaveValue("130");
   await canvas.click({ position: at });
-  await expect(page.locator("#props select")).toHaveValue("128");
+  await expect(page.locator('#props select[aria-label="Symbol"]')).toHaveValue("128");
   const x = Number(await page.getByLabel("X", { exact: true }).inputValue());
   await canvas.dragTo(canvas, { sourcePosition: at, targetPosition: { x: 240, y: 160 } });
-  await expect(page.locator("#props select")).toHaveValue("128");
+  await expect(page.locator('#props select[aria-label="Symbol"]')).toHaveValue("128");
   expect(Number(await page.getByLabel("X", { exact: true }).inputValue())).toBeGreaterThan(x);
 });
 

@@ -94,7 +94,7 @@ for (const name of ["custom-forms.html", "custom-forms.css", "custom-forms.mjs",
   copyFileSync(join(root, "app/web", name), join(dist, name));
 }
 copyFileSync(join(root, "app/web/pages.mjs"), join(dist, "pages.mjs"));
-for (const name of ["listen-activity.mjs","shape-tools.mjs","drawing-tools.mjs","editor-model.mjs","document-session.mjs","form-entry.mjs","form-record.mjs","signature-dialog.mjs","placement-properties.mjs"]) {
+for (const name of ["listen-activity.mjs","date-field.mjs","shape-tools.mjs","drawing-tools.mjs","editor-model.mjs","document-session.mjs","form-entry.mjs","form-record.mjs","signature-dialog.mjs","placement-properties.mjs"]) {
   copyFileSync(join(root,"app/web",name),join(dist,name));
 }
 writeFileSync(join(dist,"model.js"),'export * from "./editor-model.mjs";\n');

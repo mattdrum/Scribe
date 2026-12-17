@@ -328,6 +328,11 @@ dialog.qr-dialog { min-width: 0; }
 .qr-dialog video { max-height: 68vh; object-fit: contain; }
 .airtime { margin: 0; font-family: ui-monospace, monospace; color: var(--muted); font-size: 0.78rem; }
 .menu { position: relative; margin-left: auto; font-family: ui-sans-serif, system-ui, sans-serif; }
+.top:has(.menu[open]) { z-index: 40; }
+.project-links { position: absolute; inset: calc(100% + .35rem) 0 auto auto; z-index: 100;
+  width: min(15rem, 82vw); max-height: 70vh; overflow: auto; background: var(--brand-bg);
+  padding: .65rem; border-radius: .55rem; border: 1px solid var(--line); box-shadow: 0 .45rem 1rem #0004; }
+#copy-filename { width: 100%; box-sizing: border-box; }
 .menu summary { cursor: pointer; color: var(--muted); }
 .menu a { display: block; padding: 0.25rem 0; }
 #picture svg.recv { display: block; background: #fff; max-width: 100%; height: auto; }
@@ -366,7 +371,7 @@ dialog.qr-dialog { min-width: 0; }
 #libraries h3 { font-size: 0.78rem; margin: 0.45rem 0 0.2rem; color: var(--muted); font-weight: 600; }
 .repeat { background: var(--brand-tint); border: 1px solid var(--amber-dim); border-radius: 6px; padding: 0.4rem 0.5rem; }
 #props label { display: grid; gap: .2rem; margin: .4rem 0; }
-#props .paint-name { grid-column: 2; text-align: right; }
+#props h4 { margin: .8rem 0 .25rem; padding-top: .5rem; border-top: 1px solid var(--line); }
 #props label > input, #props label > select { grid-column: 1 / -1; }
 #props input, #props select { width: 100%; min-width: 0; }
 .verify[hidden], #orbit[hidden], #popover[hidden] { display: none !important; }
@@ -940,7 +945,7 @@ input.cell-editor { position: fixed; z-index: 60; box-sizing: border-box; paddin
 
 /* Desktop dock: the Library scrolls inside its own box so Layers and Properties stay on screen. */
 @media (min-width: 861px) {
-  body.app main.app-shell > .dock #library-browser:is([data-lib="symbols"], [data-lib="map"], [data-lib="art"], [data-lib="parts"]) { max-height: 42vh; min-height: 15rem; flex: none; overflow-y: auto; }
+  body.app main.app-shell > .dock #library-browser:is([data-lib="symbols"], [data-lib="map"], [data-lib="art"], [data-lib="parts"], [data-lib="samples"], [data-lib="examples"]) { overscroll-behavior-y: contain; max-height: 42vh; min-height: 15rem; flex: none; overflow-y: auto; }
   body.app main.app-shell > .dock .tree-panel .layers { max-height: 30vh; overflow-y: auto; }
 }
 
@@ -1047,6 +1052,19 @@ html.startup-phone #startup .startup-desktop { display: none; }
 html.startup-phone #startup .startup-phone { display: block; }
 .font-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.7rem; margin: 0.4rem 0; }
 .font-picker label { margin: 0; }
+.face-sample { width: 7.5rem; height: 1.875rem; background: white; border-radius: .25rem; flex: none; }
+.font-picker select[hidden] ~ .preview-stroke { display: none; }
+.face-list { max-height: 70dvh; overflow-y: auto; background: var(--bg-2); color: var(--ink); }
+.face-list button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
+@supports (appearance: base-select) {
+  .font-picker select, .font-picker select::picker(select) { appearance: base-select; }
+  .font-picker select::picker(select) { background: var(--bg-2); color: var(--ink); border: 1px solid var(--line); border-radius: .5rem; max-height: 60dvh; }
+  .font-picker option { padding: .2rem .6rem; gap: .45rem; align-items: center; }
+  .font-picker option .face-sample { margin-inline-start: auto; }
+  .font-picker option:is(:checked, :hover, :focus) { background: var(--brand-tint); }
+}
+#dash-phase[hidden] { display: none; }
+#dash-phase input { width: 4.5rem; }
 .font-picker select { max-width: 14rem; }
 
 /* The font picker sits in the options bar; no extra vertical margin there. */

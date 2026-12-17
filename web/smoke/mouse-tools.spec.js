@@ -528,7 +528,16 @@ test("opening a sample over unsaved edits asks first; Save as new file counts as
   await expect(dlg).toBeVisible();
   await dlg.getByRole("button", { name: "Cancel" }).click();
   await expect(page.locator("#layers")).toContainText("Rectangle");
-  await Promise.all([page.waitForEvent("download"), page.locator("#save-new").click()]);
+  await page.locator("#save-new").click();
+  await page.locator("#copy-cancel").click();
+  await expect(page.locator("#status")).toContainText("Save cancelled");
+  await page.locator("#samples button").first().click();
+  await expect(dlg).toBeVisible();
+  await dlg.getByRole("button", { name: "Cancel" }).click();
+  await page.locator("#save-new").click();
+  await page.locator("#copy-filename").fill("Field sketch");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save copy" }).click()]);
+  expect(download.suggestedFilename()).toBe("Field sketch.sbrd");
   await page.locator("#samples button").first().click();
   await expect(dlg).toBeHidden();
   await expect(page.locator("#layers")).toContainText("Text:");

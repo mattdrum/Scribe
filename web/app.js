@@ -51,7 +51,7 @@ import {
   makeSymbol, nextUserId, nudge, objectOps, pageSize, pngSize, removeIds, reorder, repeatedKeys,
   resolve, scaleSelection, setAddonBoxFn, setAddonMoveFn, setRotate, setTranslate, summary, symbolsInUse, span, toHex, ungroup, userSymbolIds,
 } from "./model.js";
-import { mountFontPicker, DEFAULT_NEW_FONT } from "./outline-fonts.js";
+import { mountFontPicker, setFontPreviewCore, DEFAULT_NEW_FONT } from "./outline-fonts.js";
 
 const showMapDetail = mapDetail();
 let exporting = false;
@@ -372,13 +372,30 @@ function sizeCanvas(svg = $("picture").querySelector("svg")) {
   if (!state.zoom) pick.value = "fit";
   else if ([...pick.options].some(o => o.value === String(state.zoom))) pick.value = String(state.zoom);
   else { const o = new Option(`${Math.round(state.zoom * 100)}%`, String(state.zoom)); o.dataset.custom = ""; pick.add(o); pick.value = o.value; }
-  pick.options[0].textContent = `Fit (${Math.round((state.zoom ? state.zoom : shown) * 100)}%)`;
+  pick.options[0].textContent = state.zoom ? "Fit page" : `Fit (${Math.round(shown * 100)}%)`;
   pick.title = `Zoom ${Math.round(shown * 100)}%`;
 }
 function currentZoom() {
   const svg = $("picture").querySelector("svg");
   const w = Number(svg?.getAttribute("width")) || 1;
   return state.zoom || (svg ? svg.getBoundingClientRect().width / w : 1);
+}
+function drawingBounds() {
+  if (!state.doc || !state.editing) return null;
+  const bounds = boxes(state.doc);
+  const page = pageSize(state.doc);
+  let x = Infinity, y = Infinity, right = -Infinity, bottom = -Infinity;
+  for (const { id } of layerNodes()) {
+    const b = bounds.get(id);
+    if (!b || state.hidden.has(id)) continue;
+    if (b.x <= 0 && b.y <= 0 && b.x + b.w >= page.w && b.y + b.h >= page.h) continue;
+    x = Math.min(x, b.x);
+    y = Math.min(y, b.y);
+    right = Math.max(right, b.x + b.w);
+    bottom = Math.max(bottom, b.y + b.h);
+  }
+  return [x, y, right, bottom].every(Number.isFinite)
+    ? { x, y, w: right - x, h: bottom - y } : null;
 }
 function zoomTo(next, anchor) {
   const svg = $("picture").querySelector("svg");
@@ -387,7 +404,13 @@ function zoomTo(next, anchor) {
   const before = svg.getBoundingClientRect();
   const vr = view.getBoundingClientRect();
   const [cx, cy] = anchor || [vr.left + vr.width / 2, vr.top + vr.height / 2];
-  const fx = (cx - before.left) / before.width, fy = (cy - before.top) / before.height;
+  // Wheel and pinch keep their pointer anchor. Keyboard and toolbar zoom
+  // follow the visible drawing, including when it is away from page centre.
+  const drawing = !anchor && next != null && drawingBounds();
+  if (next === "drawing") next = drawing ? Math.min((vr.width - 48) / Math.max(1, drawing.w),
+    (vr.height - 48) / Math.max(1, drawing.h)) : null;
+  const fx = drawing ? (drawing.x + drawing.w / 2) / Number(svg.getAttribute("width")) : (cx - before.left) / before.width;
+  const fy = drawing ? (drawing.y + drawing.h / 2) / Number(svg.getAttribute("height")) : (cy - before.top) / before.height;
   state.zoom = next == null ? null : Math.min(16, Math.max(0.1, next));
   sizeCanvas(svg);
   const after = svg.getBoundingClientRect();
@@ -408,7 +431,7 @@ function bindZoom() {
   $("zoom-out").onclick = () => zoomStep(-1);
   $("zoom-fit").onclick = () => zoomTo(null);
   $("zoom-100").onclick = () => zoomTo(1);
-  $("zoom-level").onchange = ev => zoomTo(ev.target.value === "fit" ? null : Number(ev.target.value));
+  $("zoom-level").onchange = ev => zoomTo(ev.target.value === "fit" ? null : ev.target.value === "drawing" ? "drawing" : Number(ev.target.value));
   // Ctrl/Cmd+wheel and trackpad pinch zoom around the pointer.
   view.addEventListener("wheel", ev => {
     if (!ev.ctrlKey && !ev.metaKey) return;
@@ -1047,8 +1070,9 @@ function finishDraw(ops) {
   state.selected = [id];
   state.draft = null;
   state.points = [];
-  // Placement tools stay active until Esc or another tool; only a plain click in Select mode selects.
-  const oneShot = false;
+  // Insert adds one object. Tools picked directly from the rail stay armed.
+  const oneShot = state.insertOnce;
+  state.insertOnce = false;
   if (oneShot) { snapshotToolStyle(); state.tool = "select"; markTool(); }
   updateGuide();
   const result = refresh("Edited.");
@@ -2915,11 +2939,15 @@ function planCardLineStyle(spec, explicitSolid = false) {
 function lineStyleOps(sel = lineStylePlan(null, state.lineStyle).sel) {
   return sel == null ? [] : [["LSTYLE", sel]];
 }
+function hasDashPattern() {
+  const kind = state.lineStyle?.kind;
+  return !!state.dash?.length || (kind >= 1 && kind <= 5);
+}
 function strokeStyleOps({ markers = true, sel } = {}) {
   const ops = lineStyleOps(sel);
   const pattern = state.dash || [];
   if (pattern.length) ops.push(["DASH", pattern.slice()]);
-  if (state.dashoff && pattern.length) ops.push(["DASHOFF", state.dashoff]);
+  if (state.dashoff && hasDashPattern()) ops.push(["DASHOFF", state.dashoff]);
   const cj = capjoinValue();
   if (cj) ops.push(["CAPJOIN", cj]);
   if (markers) {
@@ -3014,7 +3042,8 @@ function applyStrokeStyle(ids, key, value, inheritedOnly = false) {
         grouped.set(op, group);
       } else if (op[0] === "PUSH") {
         const [a, b] = span(list, index);
-        writeGroupStyle(list, a, b, key, value, !value);
+        const inherited = key === "DASHOFF" && styleBefore(list, a).DASHOFF;
+        writeGroupStyle(list, a, b, key, value, !value && !inherited);
       } else {
         const previous = styleBefore(list, index)[key];
         if (value !== previous) changePaint(list, index, key, value, previous);
@@ -3078,6 +3107,8 @@ function paintStrokeChips() {
   const label = styleCostLabel();
   cost.hidden = !label;
   cost.textContent = label;
+  $("dash-phase").hidden = !hasDashPattern();
+  $("line-offset").value = state.dashoff || 0;
   if ($("line-cap")) $("line-cap").value = String(state.lineCap || 0);
   if ($("line-join")) $("line-join").value = String(state.lineJoin || 0);
   if ($("width") && !state.syncingStyle && $("width").value !== "" && document.activeElement !== $("width"))
@@ -3368,6 +3399,17 @@ function bindStrokeStyle() {
       $("width").dispatchEvent(new Event("change"));
     },
     closePops: closeStylePops, placePop: placeStylePop,
+  });
+  $("line-offset").addEventListener("change", ev => {
+    if (!admitted || !state.editing || !hasDashPattern() || !ev.target.reportValidity()) return;
+    state.dashoff = ev.target.valueAsNumber;
+    snapshotToolStyle();
+    if (state.selected.length) {
+      snapshot();
+      applyStrokeStyle(state.selected, "DASHOFF", state.dashoff);
+      refresh("Edited.");
+    }
+    paintStrokeChips();
   });
   $("line-cap").addEventListener("change", () => {
     state.lineCap = Number($("line-cap").value) || 0;
@@ -3800,7 +3842,7 @@ const propertyLabels = {
   MAPVIEW: [null, ...dims, "North latitude", "West longitude", "South latitude", "East longitude", "Projection", "Basemap"],
   MOVE: [], LINE: [], POLYLINE: [], POLYGON: [], USE: [],
   TRANSLATE: ["X", "Y"], SCALE: ["Horizontal scale (256 = 1×)", "Vertical scale (256 = 1×)"],
-  ROTATE: ["Rotation (1/1024 turn)"], MARKERS: ["Start marker", "End marker", "Marker size"],
+  DASHOFF: ["Dash offset"], ROTATE: ["Rotation (1/1024 turn)"], MARKERS: ["Start marker", "End marker", "Marker size"],
   COLOR: ["Palette slot", "Red", "Green", "Blue"], COLORA: ["Palette slot", "Red", "Green", "Blue", "Alpha"],
   STROKE: ["Stroke"], FILL: ["Fill"], WIDTH: ["Stroke width"], TSIZE: ["Text size"], TCOLOR: ["Text colour"],
   FONT: ["Font"], TALIGN: ["Text alignment"], ALPHA: ["Opacity (0–255)"],
@@ -3925,6 +3967,15 @@ function renderProps() {
     snapshot();editAndRemap(change);refresh("Edited.");
   });
   function field(label, value, write, { key, min, max, session = false } = {}) {
+    const choices = pickers.get(label);
+    if (choices) {
+      const row = selectCtl(label, choices, value, next => write(next, value));
+      const input = row.querySelector("select");
+      if (key) input.id = key;
+      input.setAttribute("aria-label", label);
+      host.append(row);
+      return;
+    }
     const row = document.createElement("label");
     row.textContent = label;
     const box = document.createElement("input");
@@ -3934,17 +3985,6 @@ function renderProps() {
       box.required = true;
       box.min = min ?? -2147483648;
       box.max = max ?? 2147483647;
-    }
-    if (["Fill", "Stroke", "Text colour"].includes(label)) {
-      box.setAttribute("list", "property-colours");
-      box.setAttribute("aria-label", label);
-      const caption = document.createElement("small");
-      caption.className = "paint-name";
-      caption.setAttribute("aria-hidden", "true");
-      const describe = n => { caption.textContent = paints.get(n) || "Custom paint"; };
-      describe(value);
-      box.oninput = () => describe(box.valueAsNumber);
-      row.append(caption);
     }
     if (key) box.id = key;
     box.value = value;
@@ -3963,18 +4003,26 @@ function renderProps() {
       else refresh("Edited.", { updateProperties: false });
     };
   }
-  const colours = document.createElement("datalist");
-  colours.id = "property-colours";
   const paints = new Map(["None", "Black", "White", "Grey", "Silver", "Red", "Maroon", "Yellow", "Olive",
     "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Fuchsia", "Purple"].map((name, id) => [id, name]));
   for (const op of paletteHost(state.doc)?.ops || []) {
     if (["COLOR", "COLORA"].includes(op[0])) paints.set(op[1] + 1, "#" + op.slice(2).map(n => n.toString(16).padStart(2, "0")).join(""));
-    if (["LINGRAD", "RADGRAD", "HATCH", "PATTERN"].includes(op[0])) {
-      paints.set(op[1] + 1, { LINGRAD: "Linear gradient", RADGRAD: "Radial gradient", HATCH: "Hatch", PATTERN: "Pattern" }[op[0]]);
+    if (["LINGRAD", "RADGRAD", "CONIC", "HATCH", "PATTERN", "TEXTURE"].includes(op[0])) {
+      const name = { LINGRAD: "Linear gradient", RADGRAD: "Radial gradient", CONIC: "Conic gradient", HATCH: "Hatch", PATTERN: "Pattern", TEXTURE: "Texture" }[op[0]];
+      paints.set(op[1] + 1, name + " " + (op[1] + 1));
     }
   }
-  paints.forEach((name, i) => colours.append(new Option(name, i)));
-  host.append(colours);
+  const markers = ["None", "Arrow", "Open arrow", "Dot", "Bar", "Diamond"].map((name, i) => [i, name]);
+  const alignments = ["Baseline", "Middle", "Top"].flatMap((v, row) =>
+    ["left", "centre", "right"].map((h, col) => [row * 4 + col, v + " " + h]));
+  const pickers = new Map([
+    ["Fill", paints], ["Stroke", paints], ["Text colour", paints],
+    ["Text alignment", alignments], ["Start marker", markers], ["End marker", markers],
+    ["Waypoint symbol", [[0, "Dot"], ...LIB10]],
+    ["Error correction", [[0, "Low"], [1, "Medium"], [2, "Quartile"], [3, "High"]]],
+    ["Chart style", ["Line", "Bar", "Scatter"].flatMap((name, i) => [[i, name], [16 + i, name + " with grid"]])],
+  ]);
+  heading(host, "Position and size");
   field("Name", state.doc.names?.[id] || "", value => {
     (state.doc.names ||= {})[state.selected[0]] = value;
   }, { key: "prop-name", session: true });
@@ -4024,7 +4072,7 @@ function renderProps() {
   const commands = direct.filter(op => Object.hasOwn(propertyLabels, op[0]) || op[0].startsWith("P_"));
   // An enclosing group can contain several independently styled drawings.
   // Offer its transform, and let the tree select the exact child for detailed edits.
-  const drawings = commands.filter(op => !["TRANSLATE", "ROTATE", "SCALE", "ALPHA", "MARKERS"].includes(op[0]) && !Object.hasOwn(initialPaint, op[0]));
+  const drawings = commands.filter(op => !["TRANSLATE", "ROTATE", "SCALE", "ALPHA", "MARKERS", "DASHOFF"].includes(op[0]) && !Object.hasOwn(initialPaint, op[0]));
   const composite = grouped && (direct.length !== ops.length || drawings.filter(op => op[0] !== "MOVE").length > 1);
   const exposed = [];
   for (const op of commands) {
@@ -4033,14 +4081,21 @@ function renderProps() {
   }
   const lastDrawing = drawings.at(-1);
   if (grouped && !composite && lastDrawing) exposed.splice(exposed.indexOf(lastDrawing) + 1);
-  for (const op of exposed) operands(op, grouped);
-  if (composite) {
+  const placement = op => ["TRANSLATE", "ROTATE", "SCALE"].includes(op[0]);
+  const appearance = op => Object.hasOwn(initialPaint, op[0]) || ["ALPHA", "MARKERS", "DASHOFF"].includes(op[0]);
+  const geometry = exposed.filter(op => !placement(op) && !appearance(op));
+  if (geometry.length) {
+    heading(host, OP_NAMES[geometry.at(-1)[0]] || "Geometry");
+    for (const op of geometry) operands(op, grouped);
   }
+  const styles = exposed.filter(appearance);
   const shape = grouped ? drawings.filter(op => op[0] !== "MOVE")[0] : node.op;
   const kind = shape?.[0];
   const styleKeys = kind==="USE" ? ["STROKE","FILL"] : ["TEXT", "FIELD"].includes(kind) ? ["TCOLOR", "TSIZE", "FONT", "TALIGN"] :
     ["RECT", "RRECT", "CIRCLE", "ELLIPSE", "PIE", "POLYGON", "USE"].includes(kind) ? ["STROKE", "FILL", "WIDTH"] :
     ["LINE", "POLYLINE", "ARC"].includes(kind) ? ["STROKE", "WIDTH"] : [];
+  if (styles.length || (!composite && styleKeys.length)) heading(host, "Appearance");
+  for (const op of styles) operands(op, grouped);
   if (!composite && styleKeys.length && node.list === node.chunk.ops && node.chunk.type === "D") {
     const paint = paintBefore(node.list, node.list.indexOf(shape));
     for (const key of styleKeys) {
@@ -4075,6 +4130,7 @@ function renderProps() {
       select.add(new Option(`Current symbol #${use[1]}`, use[1]));
     }
     select.value = use[1];
+    select.setAttribute("aria-label", "Symbol");
     label.append("Symbol", select);
     host.append(label);
     select.onchange = () => {
@@ -4084,6 +4140,11 @@ function renderProps() {
       refresh("Edited.");
     };
 
+  }
+  const transforms = exposed.filter(placement);
+  if (transforms.length) {
+    heading(host, "Transform");
+    for (const op of transforms) operands(op, grouped);
   }
   const note = document.createElement("p");
   note.className = "muted";
@@ -4502,7 +4563,8 @@ function swapToolLabel(id) {
   $("label").value = state.labelByTool[id] ?? LABEL_DEFAULTS[id];
   state.labelTool = id;
 }
-function chooseTool(id) {
+function chooseTool(id, insertOnce = false) {
+  state.insertOnce = insertOnce;
   restoreToolLabel();
   swapToolLabel(id);
   if (id === "part") { $("circuit-tools").open = true; showLibrary("parts"); $("circuit-search").focus(); }
@@ -4689,7 +4751,7 @@ function openFlyout(box) {
   (fly.querySelector('[aria-pressed="true"]') || fly.querySelector("[data-tool]")).focus();
 }
 function closeFlyouts() {
-  for (const fly of document.querySelectorAll("#tools .flyout")) fly.hidden = true;
+  for (const fly of document.querySelectorAll("#tools .flyout")) { fly.hidden = true; delete fly.parentElement.dataset.insertOnce; }
   for (const t of document.querySelectorAll("#tools .flyout-toggle")) t.setAttribute("aria-expanded", "false");
 }
 
@@ -4736,12 +4798,13 @@ function buildTools() {
     if (inFlyout) button.setAttribute("role", "menuitemradio");
     button.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${path}"/></svg><span class="tool-label">${inFlyout ? name : label}</span>${inFlyout ? `<kbd>${key}</kbd>` : ""}`;
     button.addEventListener("click", () => {
+      const once = inFlyout && button.closest(".tool-group")?.dataset.insertOnce === "true";
       closeFlyouts();
       if (id === "rect" || id === "rounded-rect") {
         state.rectCorner = id === "rect" ? 0 : 8;
-        chooseTool("rect");
+        chooseTool("rect", once);
         $("rect-corner").value = state.rectCorner;
-      } else chooseTool(id);
+      } else chooseTool(id, once);
     });
     return button;
   };
@@ -5418,9 +5481,36 @@ function doSymbol() {
   refresh(made ? `Edited. Saved as symbol ${made.id}.` : "Select a drawing first.");
 }
 
+function safeStem(name) {
+  return name.trim().replace(/[\\/:*?"<>|\x00-\x1f]/g, "-").replace(/\.(?:sbrd|scribe-bundle)$/i, "").replace(/[. ]+$/, "");
+}
+
 function drawingFilename(suffix, fallback = "message") {
-  const stem = $("filename").value.trim().replace(/[\\/:*?"<>|]/g, "-").replace(/\.(?:sbrd|scribe-bundle)$/i, "");
-  return (stem || fallback) + suffix;
+  const stem = safeStem($("filename").value);
+  if (stem) return stem + suffix;
+  if (fallback === "frame" || fallback === "animation") return fallback + suffix;
+  // A new drawing with no file name can use its title, label or pin.
+  const ops = state.doc?.chunks.find(c => c.type === "D")?.ops || [];
+  const text = ops.find(o => (o[0] === "TEXT" && o[2]) || (o[0] === "GEOMARK" && o[4]));
+  const label = text && (text[0] === "TEXT" ? text[2] : text[4]);
+  const title = safeStem(String(label || "")).replace(/\s+/g, " ").slice(0, 52).trim();
+  return (title || fallback) + "-" + new Date().toISOString().slice(0, 10) + suffix;
+}
+
+function askCopyName(name) {
+  const dialog = $("save-copy-dialog"), field = $("copy-filename");
+  return new Promise(resolve => {
+    dialog.returnValue = "";
+    field.value = name;
+    const validate = () => field.setCustomValidity(safeStem(field.value) ? "" : "Enter a file name.");
+    field.oninput = validate;
+    validate();
+    $("copy-cancel").onclick = () => dialog.close();
+    dialog.onclose = () => resolve(dialog.returnValue === "save" ? safeStem(field.value) + ".sbrd" : null);
+    dialog.showModal();
+    field.focus();
+    field.setSelectionRange(0, Math.max(0, name.length - 5));
+  });
 }
 
 let savingLocalFile = false;
@@ -5431,7 +5521,7 @@ async function saveLocalFile({ copy = false } = {}) {
   const snapshot = state.bytes;
   const meta = session.meta;
   const paired = Object.keys(meta).length > 0;
-  const name = drawingFilename(copy ? (session.changed ? "-edited.sbrd" : "-copy.sbrd") : ".sbrd");
+  let name = drawingFilename(copy ? (session.changed ? "-edited.sbrd" : "-copy.sbrd") : ".sbrd");
   const native = /Android/i.test(navigator.userAgent) && (window.__TAURI_INTERNALS__?.invoke || window.__TAURI__?.core?.invoke);
   let write = writeFileBytes;
   try {
@@ -5445,6 +5535,13 @@ async function saveLocalFile({ copy = false } = {}) {
         for (const chunk of doc.chunks) if (chunk.type === "T") delete chunk.tcrc;
         bytes = state.api.encode(JSON.stringify(doc));
       }
+    }
+    // Keep the native picker when available. Browser download fallback
+    // still needs a name and a way to cancel before writing either file.
+    if (copy && !native && !(paired ? window.showDirectoryPicker : window.showSaveFilePicker)) {
+      name = await askCopyName(name);
+      if (!name) { setStatus("Save cancelled."); return false; }
+      if (state.session !== session || state.bytes !== snapshot) return false;
     }
     let directory;
     if (copy && !native && paired && window.showDirectoryPicker) {
@@ -5583,6 +5680,7 @@ async function enterDesigner(proposed) {
 }
 
 function setEditMode(editing) {
+  state.insertOnce = false;
   state.editing = editing;
   $("qso-form").inert = !editing && !cardForm?.active;
   state.drag = state.draft = null;
@@ -5597,6 +5695,7 @@ function setEditMode(editing) {
   $("popover").hidden = true;
   document.body.classList.toggle("card-edit", editing);
   $("mode").textContent = editing ? "Done" : "Edit";
+  $("mode").classList.toggle("primary", !editing);
   syncPaperColour();
   $("mode").title = editing ? "Keep changes and return to view mode" : "Edit this card";
   $("editing-banner").hidden = !editing;
@@ -6335,7 +6434,7 @@ async function openInserter() {
 }
 // Menu bar entries run the same buttons and panels as the rest of the editor.
 function bindMenus() {
-  const menus = [...document.querySelectorAll("#menubar details")];
+  const menus = [...document.querySelectorAll("#menubar details, header .menu")];
   const closeAll = except => menus.forEach(menu => { if (menu !== except) menu.open = false; });
   for (const menu of menus) {
     menu.addEventListener("toggle", () => { if (menu.open) { closeAll(menu); syncMenu(menu); } });
@@ -6349,9 +6448,9 @@ function bindMenus() {
       else if (item.hasAttribute("data-op-inserter")) openInserter();
       else if (item.dataset.useTool) {
         if (!state.editing && admitted && !await enterDesigner()) return;
-        chooseTool(item.dataset.useTool);
+        chooseTool(item.dataset.useTool, true);
         const group = item.dataset.flyout && document.querySelector(`#tools .tool-group[data-group="${item.dataset.flyout}"]`);
-        if (group) openFlyout(group);
+        if (group) { openFlyout(group); group.dataset.insertOnce = "true"; }
       }
       else if (item.dataset.insert) insertAction(item.dataset.insert);
       else if (item.dataset.panel) {
@@ -6366,7 +6465,7 @@ function bindMenus() {
     });
   }
   document.addEventListener("pointerdown", event => {
-    if (!event.target.closest("#menubar")) closeAll(null);
+    if (!event.target.closest("#menubar, header .menu")) closeAll(null);
     if (!event.target.closest("#palette-pop, #stroke-chip, #fill-chip")) $("palette-pop")?.remove();
   });
   document.addEventListener("keydown", event => { if (event.key === "Escape") { closeAll(null); $("palette-pop")?.remove(); closeStylePops(); } });
@@ -6399,6 +6498,7 @@ async function main() {
   setStatus("Loading the preview engine…");
   [state.api] = await Promise.all([loadCore(), loadCountryTable("./cty.dat")]);
   setInkMeasurer(receiverInkMeasurer(state.api));
+  setFontPreviewCore(state.api);
   animation = animationPane($("animation-pane"), {
     model: () => state.doc, player, paint:seek, canvas:$("view"),
     change(edit) {
@@ -7382,8 +7482,9 @@ function legendPaints() {
     "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Fuchsia", "Purple"].map((name, id) => [id, name]));
   for (const op of paletteHost(state.doc)?.ops || []) {
     if (["COLOR", "COLORA"].includes(op[0])) paints.set(op[1] + 1, "#" + op.slice(2).map(n => n.toString(16).padStart(2, "0")).join(""));
-    if (["LINGRAD", "RADGRAD", "HATCH", "PATTERN"].includes(op[0])) {
-      paints.set(op[1] + 1, { LINGRAD: "Linear gradient", RADGRAD: "Radial gradient", HATCH: "Hatch", PATTERN: "Pattern" }[op[0]]);
+    if (["LINGRAD", "RADGRAD", "CONIC", "HATCH", "PATTERN", "TEXTURE"].includes(op[0])) {
+      const name = { LINGRAD: "Linear gradient", RADGRAD: "Radial gradient", CONIC: "Conic gradient", HATCH: "Hatch", PATTERN: "Pattern", TEXTURE: "Texture" }[op[0]];
+      paints.set(op[1] + 1, name + " " + (op[1] + 1));
     }
   }
   return paints;

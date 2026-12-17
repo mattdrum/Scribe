@@ -722,9 +722,11 @@ fn py_overlap(a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)) -> f64 {
     if w > 0.0 && h > 0.0 { w * h } else { 0.0 }
 }
 
-/// Python place_label for unboxed map labels: returns the text rect (x0, y0, Wd, Hd),
+type LabelRect = (f64, f64, f64, f64);
+
+/// Return the text bounds and whether collision avoidance displaced the label,
 /// or None when the renderer work budget ran out (the label is then not drawn).
-fn py_place(it: &mut Interp, mv: &crate::view::Mv, ax: f64, ay: f64, lines: &[String], size: f64, prefer: &[&str], off: f64, skip_blocked: bool) -> Option<(f64, f64, f64, f64)> {
+fn py_place(it: &mut Interp, mv: &crate::view::Mv, ax: f64, ay: f64, lines: &[String], size: f64, prefer: &[&str], off: f64, skip_blocked: bool) -> Option<(LabelRect, bool)> {
     let wd = lines.iter().map(|l| py_text_width(l, size)).fold(0.0, f64::max);
     let hd = lines.len() as f64 * size * 1.25;
     let pos = |c: &str| -> (f64, f64) {
@@ -734,8 +736,8 @@ fn py_place(it: &mut Interp, mv: &crate::view::Mv, ax: f64, ay: f64, lines: &[St
         }
     };
     let (fx, fy, fw, fh) = (mv.x, mv.y, mv.w, mv.h);
-    let mut best: Option<(f64, (f64, f64, f64, f64))> = None;
-    for c in prefer {
+    let mut best: Option<(f64, LabelRect, bool)> = None;
+    for (i, c) in prefer.iter().enumerate() {
         let (dx, dy) = pos(c);
         let x0 = ax + if dx > 0.0 { off } else if dx < 0.0 { -off - wd } else { -wd / 2.0 };
         let y0 = ay + if dy > 0.0 { off / 2.0 } else if dy < 0.0 { -hd - off / 2.0 } else { -hd / 2.0 };
@@ -755,12 +757,12 @@ fn py_place(it: &mut Interp, mv: &crate::view::Mv, ax: f64, ay: f64, lines: &[St
             fx <= r.0 && r.2 <= fx + fw && fy <= r.1 && r.3 <= fy + fh
         };
         if !ok { score += 1e6 + 1.0; }
-        if best.map(|(b, _)| score < b).unwrap_or(true) { best = Some((score, r)); }
+        if best.map(|(b, _, _)| score < b).unwrap_or(true) { best = Some((score, r, i != 0)); }
         if !it.st.mapopt.collide || score == 0.0 { break; }
     }
-    let (score, rect) = best?;
+    let (score, rect, moved) = best?;
     if skip_blocked && it.st.mapopt.collide && score > 0.0 { return None; }
-    Some(rect)
+    Some((rect, moved))
 }
 
 /// Compass candidates ordered by how well they continue the line beyond its end point (Python _outward_order).
@@ -807,7 +809,12 @@ fn py_label_lines(it: &mut Interp, mv: &crate::view::Mv, anchor: Pt, lines: &[St
 fn place_lines(it: &mut Interp, mv: &Mv, anchor: Pt, lines: &[String], prefer: &[&str], cap: f64, off: f64) {
     if lines.is_empty() || it.st.hidden { return; }
     let size = it.st.tsize.clamp(6.0, cap);
-    let Some(r) = py_place(it, mv, anchor.0, anchor.1, lines, size, prefer, off, false) else { return; };
+    let Some((r, moved)) = py_place(it, mv, anchor.0, anchor.1, lines, size, prefer, off, false) else { return; };
+    // Point labels normally sit east of their anchor. Connect a displaced
+    // block once, at the closest edge, regardless of its number of lines.
+    if moved && prefer == DEFAULT_ORDER {
+        it.map_leader(anchor, Pt(anchor.0.max(r.0).min(r.2), anchor.1.max(r.1).min(r.3)));
+    }
     let saved = (it.st.tsize, it.st.font);
     it.st.font = 0;
     it.st.tsize = size;
@@ -1133,7 +1140,7 @@ fn h_grid(it: &mut Interp, kind: u64, step: u64, flags: u64) {
                         let p2 = it.project(&mv, cl, co + dlon / 2.0);
                         if (p2.0 - p1.0).hypot(p2.1 - p1.1) < tw + 3.0 { continue; }
                         let size = it.st.tsize.clamp(6.0, 9.0);
-                        let Some(r) = py_place(it, &mv, p.0, p.1, std::slice::from_ref(&s), size, &["C"], 0.0, true) else { continue; };
+                        let Some((r, _)) = py_place(it, &mv, p.0, p.1, std::slice::from_ref(&s), size, &["C"], 0.0, true) else { continue; };
                         const GREY: u64 = (1 << 40) + 2;
                         let prev = it.slots.insert(GREY, Slot::C(90, 90, 90, 255));
                         let saved = (it.st.tsize, it.st.tcolor, it.st.font);
@@ -2149,10 +2156,12 @@ mod tests {
         assert_eq!(plain, render(24, 3, ""));
         let crowded = render(24, 3, &format!("{readout},"));
         let boxes = path_boxes(&crowded);
-        // Two frame paths, then two blocks of six paths each (no leader).
-        assert_eq!(boxes.len(), 14, "{boxes:?}");
-        for block in boxes.iter().skip(2).collect::<Vec<_>>().chunks_exact(6) {
-            let [title, first, ring, next, _, end] = block else { unreachable!() };
+        // Two frame paths and two six-path blocks with just one leader.
+        let [_, _, east @ .., leader, a, b, c, d, e, f] = boxes.as_slice() else { panic!("{boxes:?}") };
+        assert_eq!(leader, &(195.0, 200.0, 150.0, 150.0));
+        let west = [*a, *b, *c, *d, *e, *f];
+        for block in [east, west.as_slice()] {
+            let [title, first, ring, next, _, end] = block else { panic!("{block:?}") };
             assert!((title.0 - first.0).abs() < 0.01);
             assert!((first.3 - title.3 - 12.5).abs() < 0.01);
             assert!((ring.1 - ring.0 - 3.0).abs() < 0.01);

@@ -1170,15 +1170,19 @@ impl Interp {
         }).sum()
     }
 
+    pub(crate) fn map_leader(&mut self, anchor: Pt, target: Pt) {
+        let saved_w = self.st.width;
+        let saved_s = self.st.stroke;
+        self.st.width = 1.0;
+        self.st.stroke = self.st.tcolor;
+        self.shape(vec![Seg::M(anchor), Seg::L(target)], false, true, false, true);
+        self.st.width = saved_w;
+        self.st.stroke = saved_s;
+    }
+
     fn commit_label(&mut self, ax: f64, ay: f64, lx: f64, ly: f64, tw: f64, th: f64, text: &str, leader: bool) {
         if leader {
-            let saved_w = self.st.width;
-            let saved_s = self.st.stroke;
-            self.st.width = 1.0;
-            self.st.stroke = self.st.tcolor;
-            self.shape(vec![Seg::M(Pt(ax, ay)), Seg::L(Pt(lx, ly))], false, true, false, true);
-            self.st.width = saved_w;
-            self.st.stroke = saved_s;
+            self.map_leader(Pt(ax, ay), Pt(lx, ly));
         }
         self.sender_map_text(lx, ly, text);
         self.reserve_map_box(lx, ly - th, tw, th);

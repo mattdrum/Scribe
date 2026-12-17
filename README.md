@@ -8,7 +8,7 @@
 
 SCRIBE is an open, compact document format for links where bytes matter. Instead of sending every pixel, it can send the instructions to draw a map, recover the values in a form, render a schematic, or replay an animation. QUILL is the companion weak-signal modem, radio mode, and traffic controller. It carries bytes without needing to know what those bytes represent. You can open, edit, save, or pass a `.sbrd` file around without QUILL or a radio.
 
-**Pre-alpha.** The apps and file modem are for local use, replay, and interoperability testing. The V1 format is not frozen; the QUILL PHY, real-time behavior, and deployment are not qualified. See the [roadmap](ROADMAP.md) and [current protocol draft](https://github.com/mattdrum/Scribe/pull/64).
+**SCRIBE 0.2 is in development.** The [0.1 alpha](https://github.com/mattdrum/Scribe/tree/v0.1.0-alpha) is the tagged baseline. See the [alpha scope](ALPHA.md), [0.2 checkpoint](docs/roadmap/NEXT-VERSION-CHECKPOINT.md) and [V1 roadmap](ROADMAP.md). Use the apps and file modem for local work, replay and interoperability testing. QUILL radio performance, real-time behavior and deployment remain unqualified. See the [protocol draft](https://github.com/mattdrum/Scribe/pull/64).
 
 [QUILL HF250 receiver and station guide](docs/wiki/QUILL.md) covers the signal, worked frame, interoperability vectors and conducted bench procedure.
 

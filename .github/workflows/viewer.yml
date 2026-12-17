@@ -63,6 +63,9 @@ jobs:
           cargo clippy --locked --lib --target wasm32-unknown-unknown -- -D clippy::cast_possible_truncation -D clippy::cast_sign_loss -D clippy::cast_possible_wrap -D clippy::arithmetic_side_effects -D clippy::indexing_slicing
       - name: Check independent identity oracle before decoder comparison
         run: python3 conformance/security/identity_oracle.py
+      - name: Bounded Python and native outcomes on reviewed conformance cases
+        timeout-minutes: 5
+        run: bash tools/check-reviewed-parity.sh
       - name: Decoder, renderer, and gallery tests
         working-directory: app/core
         env:

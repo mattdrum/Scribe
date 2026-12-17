@@ -64,6 +64,11 @@ def test_generated_ordinary_tables_and_repeat_share_budget():
 
     # Exercise the same decode path at a smaller test-only budget without
     # changing a byte of the healthy input.
+    exact = F.ReceiveFuel(spent)
+    complete = F.decode(wire, _fuel=exact)
+    assert exact.remaining == 0
+    assert len([c for c in complete if c.type == "D"]) == 2
+    assert not any(F.RECEIVE_WORK_NOTE in w for w in complete.warnings)
     low = F.ReceiveFuel(spent - 1)
     partial = F.decode(wire, _fuel=low)
     assert low.remaining == 0

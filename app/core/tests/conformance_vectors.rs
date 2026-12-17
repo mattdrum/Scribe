@@ -114,3 +114,25 @@ fn every_vector_decodes_to_its_expected_summary() {
     }
     assert!(n >= 50, "expected the full vector set, found {n}");
 }
+
+/// Compare both policies directly on the same small, reviewed inputs. The
+/// individual fixture tests separately pin the expected surviving commands.
+#[test]
+fn reviewed_python_rust_outcomes() {
+    let python = std::env::var_os("SCRIBE_PYTHON").unwrap_or_else(|| "python3".into());
+    let result = std::process::Command::new(python)
+        .arg(dir().join("security/reviewed_outcomes.py"))
+        .output().expect("start reference summary");
+    assert!(result.status.success(), "reference summary failed");
+    let rows: Vec<Value> = serde_json::from_slice(&result.stdout).expect("reference summaries");
+    assert_eq!(rows.len(), 12);
+    for (i, row) in rows.iter().enumerate() {
+        let bytes: Vec<u8> = row["hex"].as_str().unwrap().as_bytes().chunks_exact(2)
+            .map(|p| u8::from_str_radix(std::str::from_utf8(p).unwrap(), 16).unwrap())
+            .collect();
+        for (key, policy) in [("strict", Policy::Reject), ("best_effort", Policy::BestEffort)] {
+            // Keep payloads and decoder diagnostics out of CI output.
+            assert!(summary(&bytes, policy) == row[key], "reviewed case {i} differs under {key}");
+        }
+    }
+}

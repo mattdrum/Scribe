@@ -162,3 +162,23 @@ without generating stroke geometry, and debit layout work before it
 allocates. Python SVG uses the same admitted layout. Rust emits the fixed
 truncation notice only on a denied debit, not on exactly spending the
 budget. The per-render sampled-rotation cache is Python-only.
+
+### Reviewed parity checks for issue #68
+
+The viewer workflow runs `bash tools/check-reviewed-parity.sh` on Linux.
+The test compares strict and best-effort summaries from Python and Rust on
+12 fixed fictional cases covering acceptance, refusal and recovery of
+independent chunks. The script limits the test and reference process to
+1 GiB of virtual memory and 20 CPU seconds each, under a 30-second wall
+clock timeout. Compilation runs separately. No core dumps are retained.
+
+The browser suite checks the three input reservation functions at the
+declared byte limit, one byte beyond it and again after refusal. The
+Python ordinary TABLE and REPEAT case exercises exact spend and a
+one-unit shortfall. Rust has independent exact-spend ledger tests.
+These checks do not establish identical accounting across all operations.
+
+Remaining qualification includes dedicated isolated cargo-fuzz and
+Atheris jobs, cross-runtime measurements of dependency and output work,
+and per-host memory, watchdog and IPC evidence. Keep the release gate
+open until those results and maintainer review are recorded.

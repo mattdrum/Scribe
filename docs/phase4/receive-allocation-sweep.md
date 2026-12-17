@@ -119,8 +119,24 @@ SCRIBE document ledger by these guards.
   at most eight open slots and no completed receive history. Browser FM
   retains one latest bulletin; the packaged desktop webview already caps
   each log at 40 rows. No additional JS receiver history needed a cap.
-- **Separate local follow-ups:** the QR camera-close race and local
-  reference-history retention are tracked on issue #68, not changed here.
+- **Browser follow-up [#68](https://github.com/mattdrum/Scribe/issues/68).**
+  The audio worklet fills one 1,440-sample block and may have four more in
+  transit through the main thread and worker. During a stall it discards
+  whole new blocks and may lose a transmission. Stopping disconnects the
+  worklet and closes its port. Camera tests cover closing before permission
+  and overlapping opens. Both galleries and the offline installer check
+  the 1,024-row limit before constructing categories or cards.
+- **Local threads.** The Python store keeps up to 1,024 accepted messages
+  and 16 MiB of stream bytes in insertion order. Decoded objects cost
+  additional memory. Duplicate receipts are validated again without
+  consuming another slot. A separate 1,024-entry index remembers retired
+  digests and capability conflicts. A matching retired prefix prevents
+  automatic resolution. On index overflow the store cannot prove
+  uniqueness and leaves references unresolved until a fresh import.
+  Correction proposals never replace the parent automatically.
+  The CLI checks up to 4,096 directory entries and the file count and
+  total size before reading a batch. It loads regular .sbrd files only,
+  in filename order, bounded by their preflight size and the file limit.
 
 ### Per-object degradation and dimension label staging
 

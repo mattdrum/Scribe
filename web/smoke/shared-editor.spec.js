@@ -313,6 +313,20 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
           .innerHTML(),
       ).toEqual(before);
     });
+    test("Designer previews standalone template fields without changing the file", async ({ page }) => {
+      const bytes = readFileSync(new URL("../../scribe/samples/ics213_template.sbrd", import.meta.url));
+      await open(page, bytes, "Message template.sbrd");
+      const labels = page.locator("#overlay .field-placeholders text");
+      await expect(labels).toHaveCount(0);
+      await editMode(page);
+      await expect(labels).toHaveCount(15);
+      await expect(labels.nth(2)).toHaveText("SUBJECT");
+      await expect(page.locator("#overlay")).toHaveAttribute("viewBox", "0 0 640 800");
+      await expect(page.locator("#picture .field-placeholders, #viewport .field-placeholders")).toHaveCount(0);
+      expect(await saved(page)).toEqual(bytes);
+      await page.locator("#mode").click();
+      await expect(labels).toHaveCount(0);
+    });
     test("form fields and actions stay readable in both appearance modes", async ({page}) => {
       for (const mode of ["dark", "light"]) {
         await page.evaluate(mode => {

@@ -8,7 +8,7 @@ import { mountGradientPicker, mountLinePicker, mountTexturePicker, textureImage 
 import { installSnap } from "./editor-snap.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
-import { siblingId, toParentPoint, measureProjections, sampleTrack, setInkMeasurer, sourceOf, wrapStyledPrimitive } from "./model.js";
+import { drawFieldLabels, siblingId, toParentPoint, measureProjections, sampleTrack, setInkMeasurer, sourceOf, wrapStyledPrimitive } from "./model.js";
 import { bindFormEntry, bindReceivedForms, formRecordStatus } from "./form-entry.mjs";
 import { responseDrawing, stagedResponse } from "./form-bulletin.mjs";
 import { dropCustomRecords, formRecordCodec, formRevision } from "./form-record.mjs";
@@ -618,7 +618,8 @@ const showReceivedForms = bindReceivedForms($("received-forms"), {
 function showBytes(bytes) {
   showReceivedForms(state.doc);
   formRecordStatus($("form-version"),state.doc);
-  const info = state.doc ? receiver(bytes, state.time || 0) : emptyCardView();
+  const preview = state.editing && admitted && bytes === state.bytes && state.session?.templatePreview();
+  const info = state.doc ? receiver(preview || bytes, state.time || 0) : emptyCardView();
   state.view = info;
   measureProjections(state.doc,info,state.time);
   const account = state.doc ? JSON.parse(state.api.inspect(state.bytes)) : {};
@@ -749,7 +750,9 @@ function drawOverlay() {
     for (let x = 0; x <= w; x += state.grid * 4) parts.push(`<line x1="${x}" y1="0" x2="${x}" y2="${h}" class="grid"/>`);
     for (let y = 0; y <= h; y += state.grid * 4) parts.push(`<line x1="0" y1="${y}" x2="${w}" y2="${y}" class="grid"/>`);
   }
-  const map = state.doc ? boxes(state.nudges.size ? previewDoc(false) : state.doc) : new Map();
+  const labels = [];
+  const map = state.doc ? boxes(state.nudges.size ? previewDoc(false) : state.doc,
+    { labels, page: state.page, hidden: state.hidden }) : new Map();
   const detail = state.schematics.details.get(state.inspected);
   const outline = bounds => {
     const [l,t,r,b] = bounds;
@@ -844,6 +847,7 @@ function drawOverlay() {
     } else parts.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="draft"/>`);
   }
   overlay.innerHTML = `<g transform="${mapTransform()}">${parts.join("")}</g>`;
+  drawFieldLabels(overlay.firstElementChild, labels);
   drawMapAddonDraft();
 }
 
@@ -5616,7 +5620,10 @@ function setEditMode(editing) {
   for (const button of document.querySelectorAll('.lib-tabs [data-lib-jump="symbols"], .lib-tabs [data-lib-jump="map"], .lib-tabs [data-lib-jump="parts"], .lib-tabs [data-lib-jump="art"]')) button.hidden = !editing;
   $("palette-pop")?.remove();
   animation?.mode(editing);
-  if (state.view && state.session) seek(0);
+  if (state.view && state.session) {
+    if (state.session.standaloneTemplate) showBytes(state.bytes);
+    else seek(0);
+  }
   $("scrub").hidden = document.querySelector('label[for="scrub"]').hidden = editing || !state.duration;
   updateGuide();
   markTool();

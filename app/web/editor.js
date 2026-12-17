@@ -7,7 +7,7 @@ import { customReplyRecipient } from "./form-record.mjs";
 import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
 import { designSlots, station } from "./station.mjs";
 import { DocumentSession } from "./document-session.mjs";
-import { blankDoc, newDrawingDoc, declareSymbolLibrary, hitStack, nudge, removeIds, resolve, measureProjections, boxes } from "./editor-model.mjs";
+import { drawFieldLabels, blankDoc, newDrawingDoc, declareSymbolLibrary, hitStack, nudge, removeIds, resolve, measureProjections, boxes } from "./editor-model.mjs";
 import {bindStarterLibrary, starterSpec, starterMeta, previewStarter} from "./starter-library.mjs";
 export {previewStarter};
 // View/Edit for the same SCRIBE document. The drawing is the decoded op list;
@@ -363,6 +363,7 @@ function markTool() {
 }
 
 function setMode(mode) {
+  const wasEditing = editing();
   editor.mode = mode;
   $("tools").hidden = $("layer-panel").hidden = mode !== "edit";
   $("mode").textContent = mode === "edit" ? "Done" : "Edit";
@@ -372,7 +373,13 @@ function setMode(mode) {
   document.body.classList.toggle("card-edit", mode === "edit");
   editor.draft = editor.selected = null;
   animation?.mode(mode === "edit");
-  if (api?.current && editor.session) api.paintAnimationFrame(0);
+  if (api?.current && editor.session) {
+    if (wasEditing !== editing() && editor.session.standaloneTemplate) {
+      const bytes = previewBytes();
+      api.current.view = api.viewOf(bytes, 0, api.current.page ?? 0, api.current.extra);
+      api.show(api.current.view, bytes);
+    } else api.paintAnimationFrame(0);
+  }
   animation?.mark();
   $("lookup-custom").disabled = !editing() || !$("lookup").value.trim();
   for (const button of $("lookup-hits").querySelectorAll("button")) button.disabled = !editing();
@@ -668,7 +675,11 @@ export function saveBytes() {
 export function sendBytes(){return editor.sourceAdmitted ? editor.session?.airBytes(api.transmittingCall(), api.current?.receivedViaTransport && !editor.session.scrubbed ? undefined : station()) : null;}
 export function metadata(){return editor.session?.meta;}
 export function originalBytes(){return editor.session?.original()??fileBytes();}
-export function previewBytes(){return editor.hidden.size && editor.session ? editor.session.preview(displayDoc()) : fileBytes();}
+export function previewBytes() {
+  if (editor.hidden.size && editor.session) return editor.session.preview(displayDoc());
+  if (editing() && editor.sourceAdmitted) return editor.session?.templatePreview() ?? fileBytes();
+  return fileBytes();
+}
 function signatureStatus(){
   api.showReceivedForms(editor.doc);
   formRecordStatus($("form-version"),editor.doc);
@@ -934,6 +945,12 @@ function paintOverlay() {
     for (const p of d.pts) body += `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#ffb703"/>`;
   }
   svg.innerHTML = body;
+  if (editing() && editor.doc?.chunks.some(c => c.type === "T" ||
+      c.ops?.some(op => ["FIELD", "TABLE", "REPEAT"].includes(op[0])))) {
+    const labels = [];
+    boxes(editor.doc, { labels, page: api.current?.page ?? 0, hidden: editor.hidden });
+    drawFieldLabels(svg, labels);
+  }
   api.applyPan();
 }
 

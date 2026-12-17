@@ -366,7 +366,7 @@ dialog.qr-dialog { min-width: 0; }
 #libraries h3 { font-size: 0.78rem; margin: 0.45rem 0 0.2rem; color: var(--muted); font-weight: 600; }
 .repeat { background: var(--brand-tint); border: 1px solid var(--amber-dim); border-radius: 6px; padding: 0.4rem 0.5rem; }
 #props label { display: grid; gap: .2rem; margin: .4rem 0; }
-#props .paint-name { grid-column: 2; text-align: right; }
+#props h4 { margin: .8rem 0 .25rem; padding-top: .5rem; border-top: 1px solid var(--line); }
 #props label > input, #props label > select { grid-column: 1 / -1; }
 #props input, #props select { width: 100%; min-width: 0; }
 .verify[hidden], #orbit[hidden], #popover[hidden] { display: none !important; }
@@ -1047,6 +1047,19 @@ html.startup-phone #startup .startup-desktop { display: none; }
 html.startup-phone #startup .startup-phone { display: block; }
 .font-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.7rem; margin: 0.4rem 0; }
 .font-picker label { margin: 0; }
+.face-sample { width: 7.5rem; height: 1.875rem; background: white; border-radius: .25rem; flex: none; }
+.font-picker select[hidden] ~ .preview-stroke { display: none; }
+.face-list { max-height: 70dvh; overflow-y: auto; background: var(--bg-2); color: var(--ink); }
+.face-list button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
+@supports (appearance: base-select) {
+  .font-picker select, .font-picker select::picker(select) { appearance: base-select; }
+  .font-picker select::picker(select) { background: var(--bg-2); color: var(--ink); border: 1px solid var(--line); border-radius: .5rem; max-height: 60dvh; }
+  .font-picker option { padding: .2rem .6rem; gap: .45rem; align-items: center; }
+  .font-picker option .face-sample { margin-inline-start: auto; }
+  .font-picker option:is(:checked, :hover, :focus) { background: var(--brand-tint); }
+}
+#dash-phase[hidden] { display: none; }
+#dash-phase input { width: 4.5rem; }
 .font-picker select { max-width: 14rem; }
 
 /* The font picker sits in the options bar; no extra vertical margin there. */

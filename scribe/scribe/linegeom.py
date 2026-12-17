@@ -479,6 +479,28 @@ class Rail:
     """A flattened offset and centreline intervals where crosspieces are clipped."""
     points: list
     clipped: list
+    stations: list  # centreline distance at each joined vertex
+
+    def section(self, a, b):
+        """Split paint on the joined rail, keeping bevels at the preceding stop."""
+        if not self.points:
+            return []
+
+        def cut(s):
+            i = bisect_right(self.stations, s)
+            if i == 0:
+                return self.points[0], 1
+            if i == len(self.points) or self.stations[i-1] == s:
+                return self.points[i-1], i
+            t = (s-self.stations[i-1]) / (self.stations[i]-self.stations[i-1])
+            return lerp(self.points[i-1], self.points[i], t), i
+
+        start, i = cut(a)
+        end, j = cut(b)
+        points = [start, *self.points[i:j]]
+        if points[-1] != end:
+            points.append(end)
+        return points
 
     def allows_rung(self, s):
         return bool(self.points) and not any(a <= s <= b for a, b in self.clipped)
@@ -595,19 +617,22 @@ def offset_curve(spine, distance, zoom=1, breaks=()):
                         neighbor.s1 = max(neighbor.s0, neighbor.s1 - cut)
                 del edges[i]
                 if spine.closed and len(edges) < 3:
-                    return Rail([], [(0.0, spine.length)])
+                    return Rail([], [(0.0, spine.length)], [])
                 break
         else:
-            points = []
-            for a, b in zip(starts, ends):
+            points, stations = [], []
+            for a, b, edge in zip(starts, ends, edges):
                 if not points or points[-1] != a:
                     points.append(a)
+                    stations.append(edge.s0)
                 points.append(b)
+                stations.append(edge.s1)
             if spine.closed and points[-1] != points[0]:
                 points.append(points[0])
+                stations.append(spine.length)
             _limit("rail samples", len(points), MAX_RAIL)
-            return Rail(points, clipped + zones)
-    return Rail([], clipped)
+            return Rail(points, clipped + zones, stations)
+    return Rail([], clipped, [])
 
 
 def ribbon(spine, first, second, zoom=1, breaks=()):

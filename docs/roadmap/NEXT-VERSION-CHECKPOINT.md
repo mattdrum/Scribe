@@ -159,8 +159,7 @@ Still deferred:
 - The animation track override of line-style properties (TRACK property 9) is not built.
 - Slice 7b is complete (7b-1 to 7b-4).
 - Line-art library 17 size: many recipes store traced, flattened outlines as expressions (1.31 MB raw, about 110 KB compressed in the core). Re-authoring them as compact procedural recipes would shrink the library and speed up expression evaluation.
-- Issue #264: sharp corners lose their miter when a path-gradient or width-profile split lands on a corner (deferred with Matthew's approval, Dec 14, 2026).
-- Issue #265: the filled-band gradient axis ignores the travelled spine on reversed or offset closed roads (deferred with Matthew's approval, Dec 14, 2026).
+- Resolved in Python and Rust. Paint splits preserve sharp rail joins (#264), and filled road gradients follow the selected direction and start point on closed paths (#265).
 
 ## Deferred from 0.2: design cleanup (Dec 14, 2026)
 

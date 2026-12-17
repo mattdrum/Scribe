@@ -151,6 +151,11 @@ def outline(segs, shape, zoom):
     return g.path_spines(segs)
 
 
+def travel(spine, fields):
+    flags, *start = fields.get("closed", (0,))
+    return spine.travel(flags & 1, start[0] if start else 0)
+
+
 def _section(sp, a, b):
     """Restrict by true arc length, keeping the original cubic controls."""
     if a <= 0 and b >= sp.length:
@@ -498,7 +503,11 @@ class _Drawing:
         cuts = self.interior_breaks(a, b)
         if cuts:
             for lo, hi in zip([a, *cuts], [*cuts, b]):
-                self.rail(distance, lo, hi, continues=lo > a, ring=sub.closed, **kw)
+                if rail:
+                    points = rail.section(lo-a, hi-a)
+                else:
+                    points = g.flatten(_section(sp, lo, hi).cubics, self.zoom)
+                self.emit(points, lo, hi, continues=lo > a, ring=sub.closed, **kw)
         else:
             self.emit(rail.points if rail else g.flatten(sub.cubics, self.zoom),
                       a, b, closed=sub.closed, **kw)
@@ -685,11 +694,14 @@ class _Drawing:
     def geometry(cls, kind, spine, fields=None, width=1., zoom=1., *, seconds=0., track=None,
                  dashoff=0., budget=None, charge=None):
         """Build one selected subpath, before transforms. Fields use SSTYLE wire units."""
-        if not spine.length:
-            return []
         fields = fields or {}
-        flags, *start = fields.get("closed", (0,))
-        sp = spine.travel(flags & 1, start[0] if start else 0)
+        return cls.travelled_geometry(kind, travel(spine, fields), fields, width, zoom,
+                                      seconds=seconds, track=track, dashoff=dashoff, budget=budget, charge=charge)
+
+    @classmethod
+    def travelled_geometry(cls, kind, sp, fields, width, zoom, *, seconds, track, dashoff, budget, charge):
+        if not sp.length:
+            return []
         draw = cls(kind, sp, fields, width, zoom, budget, seconds, track, dashoff, charge)
         units_before = budget.units if budget else 0
         draw.build()
@@ -705,3 +717,4 @@ class _Drawing:
 
 
 geometry = _Drawing.geometry
+travelled_geometry = _Drawing.travelled_geometry

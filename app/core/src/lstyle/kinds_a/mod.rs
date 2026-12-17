@@ -207,8 +207,13 @@ impl Drawing<'_> {
             // Own the split positions while emitting into this drawing.
             let boundaries = cuts.to_vec();
             for hi in boundaries.into_iter().chain([b]) {
-                self.rail(
-                    d,
+                let points = if let Some(r) = &rail {
+                    r.section(lo - a, hi - a)
+                } else {
+                    flatten(section(&self.sp, lo, hi).cubics(), self.opts.zoom, MAX_SAMPLES)?
+                };
+                self.emit(
+                    points,
                     lo,
                     hi,
                     Ink {
@@ -285,6 +290,22 @@ pub fn geometry(
     opts: Options,
     budget: &mut PictureBudget,
 ) -> StyleResult<Vec<Piece>> {
+    travelled_geometry(kind, travel(sp, fields), fields, opts, budget)
+}
+
+pub(crate) fn travel(sp: Spine, fields: &Value) -> Spine {
+    let closed = &fields["closed"];
+    let flags = closed[0].as_u64().unwrap_or(0);
+    sp.travel(flags & 1 != 0, closed[1].as_f64().unwrap_or(0.))
+}
+
+pub(crate) fn travelled_geometry(
+    kind: u64,
+    sp: Spine,
+    fields: &Value,
+    opts: Options,
+    budget: &mut PictureBudget,
+) -> StyleResult<Vec<Piece>> {
     let len = sp.length();
     if len == 0. {
         return Ok(vec![]);
@@ -296,7 +317,6 @@ pub fn geometry(
     let wire = &fields["params"];
     let legacy_geometry = &fields["geometry"];
     let flags = closed[0].as_u64().unwrap_or(0);
-    let sp = sp.travel(flags & 1 != 0, closed[1].as_f64().unwrap_or(0.));
     let mut params = defaults(kind)
         .ok_or_else(|| StyleLimit("Unsupported line style.".into()))?
         .to_vec();

@@ -19,8 +19,39 @@ impl Offset<'_> {
 pub struct Rail {
     pub points: Vec<Pt>,
     pub clipped: Vec<(f64, f64)>,
+    stations: Vec<f64>, // centreline distance at each joined vertex
 }
 impl Rail {
+    // Split paint on the joined rail. A bevel belongs to the preceding interval.
+    pub(crate) fn section(&self, a: f64, b: f64) -> Vec<Pt> {
+        let Some(&first) = self.points.first() else {
+            return Vec::new();
+        };
+        let cut = |s: f64| {
+            let i = self.stations.partition_point(|&v| v <= s);
+            if i == 0 {
+                return (first, 1);
+            }
+            let prev = i.saturating_sub(1);
+            let p = *self.points.get(prev).expect("station vertex");
+            let lo = *self.stations.get(prev).expect("preceding station");
+            if i == self.points.len() || lo == s {
+                return (p, i);
+            }
+            let q = *self.points.get(i).expect("next vertex");
+            let hi = *self.stations.get(i).expect("next station");
+            (lerp(p, q, (s - lo) / (hi - lo)), i)
+        };
+        let (start, i) = cut(a);
+        let (end, j) = cut(b);
+        let mut points = vec![start];
+        points.extend_from_slice(self.points.get(i..j).expect("ordered paint cuts"));
+        if points.last() != Some(&end) {
+            points.push(end);
+        }
+        points
+    }
+
     pub fn allows_rung(&self, s: f64) -> bool {
         !self.points.is_empty() && !self.clipped.iter().any(|&(a, b)| a <= s && s <= b)
     }
@@ -202,27 +233,37 @@ pub fn offset_curve(
             if spine.closed() && edges.len() < 3 {
                 return Ok(Rail {
                     points: Vec::new(),
+                    stations: Vec::new(),
                     clipped: vec![(0.0, spine.length())],
                 });
             }
             continue;
         }
         let mut points = Vec::new();
-        for (a, b) in starts.into_iter().zip(ends) {
+        let mut stations = Vec::new();
+        for ((a, b), edge) in starts.into_iter().zip(ends).zip(edges) {
             if points.last() != Some(&a) {
                 points.push(a);
+                stations.push(edge.s0);
             }
             points.push(b);
+            stations.push(edge.s1);
         }
         if spine.closed() && points.first() != points.last() {
             points.push(*points.first().expect("nonempty rail"));
+            stations.push(spine.length());
         }
         limit("rail samples", points.len(), MAX_RAIL)?;
         clipped.extend(zones);
-        return Ok(Rail { points, clipped });
+        return Ok(Rail {
+            points,
+            clipped,
+            stations,
+        });
     }
     Ok(Rail {
         points: Vec::new(),
+        stations: Vec::new(),
         clipped,
     })
 }

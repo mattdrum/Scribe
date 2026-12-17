@@ -54,18 +54,14 @@ class _Art(_Drawing):
     def band(self, left, right, colour, *, breaks=(), opacity=1.):
         # Opposite windings joined along a single retraced seam also give
         # a hole on closed outlines, in the shared single-contour Piece format.
-        edges = [g.offset_curve(self.sp, off, self.zoom, breaks).points for off in (left, right)]
+        rails = [g.offset_curve(self.sp, off, self.zoom, breaks) for off in (left, right)]
+        edges = [rail.points for rail in rails]
         if self.breaks:
             # Path gradients paint along the centreline, so split the band at
             # the gradient stops instead of shading across its width.
-            def shifted(off, a):
-                return (lambda s: off(s + a)) if callable(off) else off
             bounds = [0., *self.breaks, self.sp.length]
             for a, b in zip(bounds, bounds[1:]):
-                sub = _section(self.sp, a, b)
-                cuts = [s - a for s in breaks if a < s < b]
-                ea, eb = [g.offset_curve(sub, shifted(off, a), self.zoom, cuts).points
-                          for off in (left, right)]
+                ea, eb = [rail.section(a, b) for rail in rails]
                 self.emit(ea + eb[::-1], a, b, closed=True, filled=True,
                           colour=colour, opacity=opacity, stroke_width=0)
         else:
@@ -572,17 +568,15 @@ class _Art(_Drawing):
             j = floor(t)
             return level(j % knots if knots else j, t-j, knots)
 
+        rail = g.offset_curve(self.sp, distance, self.zoom, cuts)
         if not self.breaks:
-            points = g.offset_curve(self.sp, distance, self.zoom, cuts).points
-            self.emit(points, 0, length, closed=self.sp.closed, colour=colour,
+            self.emit(rail.points, 0, length, closed=self.sp.closed, colour=colour,
                       weight=weight, opacity=opacity)
             return
         # Along-path paint stops split the strand, keeping centreline distances.
         bounds = [0., *self.breaks, length]
         for a, b in zip(bounds, bounds[1:]):
-            sub = _section(self.sp, a, b)
-            local = [s - a for s in cuts if a < s < b]
-            points = g.offset_curve(sub, lambda s, a=a: distance(s + a), self.zoom, local).points
+            points = rail.section(a, b)
             self.emit(points, a, b, continues=a > 0, colour=colour,
                       weight=weight, opacity=opacity)
 
@@ -717,3 +711,4 @@ class _Art(_Drawing):
 
 
 geometry = _Art.geometry
+travelled_geometry = _Art.travelled_geometry

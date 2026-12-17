@@ -110,3 +110,33 @@ fn section_endpoints_that_differ_by_roundoff_are_merged() {
     let least = polygons.iter().flatten().map(|p| p.1.abs()).fold(f64::MAX, f64::min);
     assert!(least > 3.99, "centreline collapse: {least}");
 }
+
+#[test]
+fn closed_road_gradient_uses_the_travelled_origin_and_direction() {
+    use scribe_core::{encode::encode_doc, render_doc};
+    use serde_json::json;
+    for (closed, axis) in [
+        (json!([1]), [16., 16., 16., 21.]),
+        (json!([4, 20]), [36., 16., 41., 16.]),
+        (json!([5, 20]), [16., 36., 16., 41.]),
+    ] {
+        let doc = json!({"form":"file","version":2,"grammar":2,"caps":1,"libset":1,"libs":[],
+            "chunks":[{"type":"H","w":128,"h":96,"bg":2,"ops":[],"cmode":0},
+                      {"type":"D","pass":0,"cmode":0,"ops":[["STROKE",1],["WIDTH",3],
+                      ["SSTYLE",1,{"kind":116,"closed":closed,"pathgrad":[[0,3],[255,5]]}],
+                      ["LSTYLE",16320],["RECT",[16,16],96,64]]}]});
+        let svg = render_doc(&encode_doc(&doc).unwrap(), 0., 0).svg;
+        let gradient = svg
+            .split("<linearGradient ")
+            .nth(1)
+            .unwrap()
+            .split('>')
+            .next()
+            .unwrap();
+        for (key, expected) in ["x1", "y1", "x2", "y2"].into_iter().zip(axis) {
+            let (_, value) = gradient.split_once(&format!("{key}=\"")).unwrap();
+            let actual = value.split('"').next().unwrap().parse::<f64>().unwrap();
+            assert!((actual - expected).abs() < 1e-8, "{gradient}");
+        }
+    }
+}

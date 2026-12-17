@@ -66,6 +66,7 @@
     <p class="bytes" id="bytes">—</p>
     <details class="menu">
       <summary>Menu</summary>
+      <div class="project-links">
       <button type="button" data-appearance aria-label="Appearance" title="Appearance">Appearance</button>
       <a href="licenses.html">About and licenses</a>
       <a href="https://github.com/mattdrum/Scribe">Project</a>
@@ -73,6 +74,7 @@
       <a href="https://github.com/mattdrum/Scribe/wiki">Wiki</a>
       <a href="https://github.com/mattdrum/Scribe/actions/workflows/viewer.yml">Desktop and Android</a>
       <a href="https://github.com/mattdrum/Scribe/releases">Releases</a>
+      </div>
     </details>
   </header>
   <main class="app-shell">
@@ -416,7 +418,7 @@
         <div class="snap-strip" id="snap-strip" role="group" aria-label="Snap"></div>
         <div class="zoom-ctl" role="group" aria-label="Zoom">
           <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out (Ctrl+−)">−</button>
-          <select id="zoom-level" aria-label="Zoom level" title="Zoom level"><option value="fit">Fit</option><option value="0.5">50%</option><option value="1">100%</option><option value="2">200%</option><option value="4">400%</option><option value="8">800%</option></select>
+          <select id="zoom-level" aria-label="Zoom level" title="Zoom level"><option value="fit">Fit page</option><option value="drawing">Fit drawing</option><option value="0.5">50%</option><option value="1">100%</option><option value="2">200%</option><option value="4">400%</option><option value="8">800%</option></select>
           <button type="button" id="zoom-in-btn" aria-label="Zoom in" title="Zoom in (Ctrl+=)">+</button>
           <button type="button" id="zoom-fit" title="Fit page to window (Ctrl+0)">Fit</button>
           <button type="button" id="zoom-100" title="Actual size (Ctrl+1)">1:1</button>
@@ -460,7 +462,6 @@
           <p class="lib-cat-name" id="lib-cat-name" aria-live="polite" hidden></p>
           <div id="libraries"></div>
           <div data-lib="parts">
-        <div id="parts-tree" class="lib-tree"></div>
         <details id="circuit-tools">
           <summary title="Library 9">Circuit builder</summary>
           <p>Choose New for a blank drawing. Add a schematic, choose a component, then tap the picture or enter its grid position. Connect pins to route the wires. Drag a component to move it. With a component selected, arrow keys move one grid step, R rotates, and M mirrors.</p>
@@ -488,6 +489,7 @@
           <button id="circuit-wire">Pick two pins on canvas</button>
           <p id="circuit-message" role="status"></p>
         </details>
+        <div id="parts-tree" class="lib-tree"></div>
           </div>
           <details id="art-panel" data-lib="art" open><summary>Art</summary>
             <div class="lib-grid" id="art-library"></div>
@@ -647,6 +649,15 @@
   <select id="review-pages" aria-label="Page to review" hidden></select><div id="review-picture"></div><p id="review-text" dir="auto"></p>
   <div class="actions"><button type="button" id="review-back">Back</button><button class="primary" type="button" id="review-confirm">Confirm send</button></div>
 </section>
+  <dialog id="save-copy-dialog" class="mini-dialog" aria-labelledby="save-copy-title">
+    <form method="dialog">
+      <h3 id="save-copy-title">Save as new</h3>
+      <label for="copy-filename">File name</label>
+      <input id="copy-filename" type="text" required maxlength="128" autocomplete="off">
+      <p class="muted">Your browser will download the copy to its usual location.</p>
+      <div class="row"><button type="button" id="copy-cancel">Cancel</button><button class="primary" type="submit" value="save">Save copy</button></div>
+    </form>
+  </dialog>
   <dialog id="qr-dialog" class="mini-dialog qr-dialog" aria-labelledby="qr-title">
     <h3 id="qr-title">QR code</h3>
     <canvas id="card-qr" aria-label="Card QR code"></canvas>

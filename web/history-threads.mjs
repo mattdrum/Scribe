@@ -17,6 +17,10 @@ function collectThreads(entries, toMeOnly) {
         rootId = current.root ?? current.id;
         break;
       }
+      if (!byId.has(current.reply)) {
+        rootId = current.reply;
+        break;
+      }
       current = byId.get(current.reply);
     }
     // Cache failed lookups too, so each entry can fall back to its own ID.
@@ -42,7 +46,7 @@ export function groupThreads(entries, { toMeOnly = false } = {}) {
 }
 
 // Receipts stay in display order. Use thread membership only to decide visibility.
-export function matchingReceipts(receipts) {
+export function receiptHistory(receipts, toMeOnly = false) {
   const targets = new Map();
   for (const {refs} of receipts) {
     if (!refs?.digest) continue;
@@ -52,16 +56,35 @@ export function matchingReceipts(receipts) {
       else if (targets.get(prefix) !== refs.digest) targets.set(prefix, null);
     }
   }
-  function target(ref) {
+  const notices = new Map();
+  const missing = new Set();
+  function target(ref, receipt) {
     if (!ref) return;
-    if (targets.has(ref.target)) return targets.get(ref.target) ?? undefined;
-    return ref.target + "/" + (ref.origin || "");
+    if (targets.get(ref.target) === null) {
+      notices.set(receipt, "Ambiguous reference");
+      return;
+    }
+    if (targets.has(ref.target)) return targets.get(ref.target);
+    const key = ref.target + "/" + (ref.origin || "");
+    missing.add(key);
+    return key;
   }
   const entries = receipts.map((receipt, index) => ({
     receipt, id: receipt.refs?.digest || receipt, at: -index, toMe: receipt.toMe,
-    root: target(receipt.refs?.root), reply: target(receipt.refs?.reply),
+    root: target(receipt.refs?.root, receipt), reply: target(receipt.refs?.reply, receipt),
   }));
-  const threads = collectThreads(entries, true);
-  const visible = new Set(threads.flatMap(thread => thread.items.map(entry => entry.receipt)));
+  const threads = collectThreads(entries, toMeOnly);
+  const visible = new Set();
+  for (const thread of threads) {
+    const first = thread.items[0].receipt;
+    if (missing.has(thread.rootId) && !notices.has(first))
+      notices.set(first, "Earlier card not heard");
+    for (const entry of thread.items) visible.add(entry.receipt);
+  }
+  return { visible, notices };
+}
+
+export function matchingReceipts(receipts) {
+  const { visible } = receiptHistory(receipts, true);
   return receipts.filter(receipt => visible.has(receipt));
 }

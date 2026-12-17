@@ -25,7 +25,7 @@ import { bindSendChoices, bindQrScanner, showCardQr, QR_LIMIT } from "./send-cho
 import { buildReply, defaultReplyTemplate, replyKind, replyTemplates } from "./reply-builder.mjs";
 import { emptyRequired, requiredFields } from "./send-check.mjs";
 import { addressedToStation, loadCountryTable } from "./address-match.mjs";
-import { matchingReceipts } from "./history-threads.mjs";
+import { receiptHistory } from "./history-threads.mjs";
 import { bindReceivedCards } from "./listen-activity.mjs";
 import { radioControls } from "./radio/receiver.js";
 import { createTemplatePicker, starredFamilies } from "./template-picker.mjs";
@@ -6551,7 +6551,7 @@ async function main() {
     try { return drawingText(JSON.parse(state.api.decode_json(bytes))); } catch { return ""; }
   };
   const review = details => reviewTransmission({...details, originalText: details.bytes ? readText(details.bytes) : ""}, previewPage);
-  const addReceivedCard = bindReceivedCards($("history-cards"), $("history-to-me"), matchingReceipts);
+  const addReceivedCard = bindReceivedCards($("history-cards"), $("history-to-me"), receiptHistory);
   function onReceipt(title, toMe, bytes) {
     addReceivedCard(title, toMe, bytes && state.api.receiptReferences(bytes));
     $("receive-history").hidden = false;

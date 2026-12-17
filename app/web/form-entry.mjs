@@ -65,6 +65,7 @@ export function bindReceivedForms(host, {info, openForms, writeFile}) {
         section.append(button);
       }
       if (form.fields.length <= MAX_FIELDS) {
+        section.append(elem("p", "Designer locks the text on this filled card. Reopen the form to change answers."));
         addAction("Reopen in Custom forms", () => openForms(receivedFormUrl(form)));
       }
       for (const format of ["csv", "json"]) {

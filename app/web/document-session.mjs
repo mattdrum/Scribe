@@ -51,6 +51,25 @@ function content(doc) {
     doc.msg ?? null, doc.nocrc ?? null];
 }
 
+// Revision 3 has no field-to-op IDs. A single answer may wrap across TEXT
+// commands and pages, so preserve the ordered text and page boundaries together.
+function responseContent(doc) {
+  const rows = [];
+  function collect(ops) {
+    for (const op of ops) {
+      if (op[0] === "TEXT") rows.push(op);
+      if (["REPEAT", "SYMDEF", "PATTERN"].includes(op[0]) && Array.isArray(op.at(-1)))
+        collect(op.at(-1));
+    }
+  }
+  for (const chunk of doc.chunks) {
+    if (formRevision(chunk) === 3) rows.push(chunk.data);
+    if (chunk.type === "G") rows.push(["page", chunk.page]);
+    if (chunk.type === "D") collect(chunk.ops);
+  }
+  return rows;
+}
+
 function header(doc) {
   return [doc.form, doc.version, doc.caps, doc.libset, doc.libs];
 }
@@ -305,8 +324,10 @@ export class DocumentSession {
   // Local design saves keep library metadata in the companion.
   designBytes({ blankStation = false } = {}) {
     const entry = this.#entry;
+    // Only reusable starter designs have station slots to blank. A filled
+    // response saved after an artwork edit still needs its attached answers.
     if (blankStation && !this.signed && entry.design.chunks.some(c =>
-      c.type === "x" && (c.ext_id === 67 || formRevision(c) === 3))) {
+      c.type === "x" && c.ext_id === 67)) {
       const draft = this.model;
       blankTemplateSlots(draft, this.#codec);
       dropCustomRecords(draft);
@@ -471,12 +492,11 @@ export class DocumentSession {
           c.ops = c.ops.filter((op) => op[0] !== "SIG" && op[0] !== "HASH");
     }
     prepare?.(draft);
-    // Structured reviews create a fresh drawing and record together. The drawing editor
-    // cannot map arbitrary changes back to answers, so detach the record in the same undo step.
-    if (draft.chunks.some(c => formRevision(c) === 3) &&
-        (!same(old.design.chunks, draft.chunks) || !same(old.design.canvas, draft.canvas) ||
-         !same(old.design.libs, draft.libs) || old.design.libset !== draft.libset)) {
-      dropCustomRecords(draft);
+    // Privacy scrubbing deliberately creates an unbound drawing from a
+    // foreign card. Ordinary edits must never silently strip the answers.
+    if (!scrub && old.design.chunks.some(c => formRevision(c) === 3) &&
+        !same(responseContent(old.design), responseContent(draft))) {
+      throw Error("Filled form text is locked. Reopen in Custom forms to change answers.");
     }
     const restored = !scrub && !this.#scrubbed && same(content(draft), content(this.#originalDesign)) && same(meta, this.#originalMeta);
     const bytes = restored ? this.#original : rewrite(this.#codec, old, draft);

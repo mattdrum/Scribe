@@ -389,6 +389,82 @@ function textBox(op, value, style, align, matrix) {
     w: Math.abs(a * w) + Math.abs(c * style.size), h: Math.abs(b * w) + Math.abs(d * style.size) };
 }
 
+// A resized label remains a regular, scoped drawing. Receivers paint each
+// line as TEXT. Two pen moves mark the left and right margins for the editor,
+// and POP restores the pen. No private metadata or new opcode is required.
+export function textFlow(slice) {
+  if (slice[0]?.[0] !== "PUSH" || slice.at(-1)?.[0] !== "POP") return null;
+  const start = slice.findIndex(op => op[0] === "TEXT");
+  if (start < 0 || !slice.slice(1, start).every(op =>
+    ["TRANSLATE", "ROTATE", "FONT", "TSIZE", "TALIGN", "TCOLOR", "STROKE", "FILL", "WIDTH", "ALPHA"].includes(op[0]))) return null;
+  if (!slice.slice(1, start).some(op => op[0] === "TSIZE")) return null;
+  const [x, y] = slice[start][1];
+  let end = slice.length - 1, width = 0;
+  if (slice[end - 1][0] === "MOVE" && slice[end - 2]?.[0] === "MOVE") {
+    const [[, left], [, right]] = slice.slice(end - 2, end);
+    if (left[1] !== y || right[1] !== y || left[0] > x || right[0] < x || right[0] <= left[0]) return null;
+    width = right[0] - left[0];
+    end -= 2;
+  }
+  if (!width && end !== start + 1) return null; // Independent labels.
+  const lines = slice.slice(start, end);
+  if (lines.some(op => op[0] !== "TEXT" || op[1][0] !== x || typeof op[2] !== "string")) return null;
+  const source = lines.map(op => op[2]).join("");
+  // Bound interactive measurement to plain editor labels. Leave imported
+  // paragraphs, explicit breaks and independently styled runs alone.
+  if (!source || source.length > 160 || /[\r\n]/.test(source)) return null;
+  return { start, x, y, source, width };
+}
+
+function breakLines(source, fits) {
+  const lines = [];
+  let current = "";
+  for (const word of source.match(/\S+\s*|\s+/gu) || []) {
+    if (current && !fits(current + word)) {
+      lines.push(current);
+      current = "";
+    }
+    if (fits(current + word)) {
+      current += word;
+      continue;
+    }
+    // A long callsign may have no whitespace. Split only between graphemes.
+    const parts = new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(word);
+    for (const { segment } of parts) {
+      if (current && !fits(current + segment)) {
+        lines.push(current);
+        current = "";
+      }
+      current += segment;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
+
+export function reflowText(doc, id, { width, sy = 1, value } = {}) {
+  const hit = resolve(doc, id);
+  if (hit?.op?.[0] !== "PUSH") return false;
+  const [a, b] = span(hit.list, hit.index);
+  const slice = hit.list.slice(a, b);
+  const flow = textFlow(slice);
+  if (!flow || (!flow.width && width == null)) return false;
+  const { start, x, y, source } = flow;
+  const size = slice.findLast(op => op[0] === "TSIZE");
+  size[1] = Math.max(1, Math.round(size[1] * sy));
+  const read = (key, fallback) => slice.findLast(op => op[0] === key)?.[1] ?? fallback;
+  const style = { size: size[1], font: read("FONT", 0), width: read("WIDTH", 2) };
+  const align = read("TALIGN", 0);
+  width = Math.max(1, Math.round(width ?? flow.width));
+  const left = x - Math.round(width * (align & 3) / 2);
+  const fits = s => textBox(slice[start], s, style, align).w <= width;
+  const lines = breakLines(value ?? source, fits);
+  const step = Math.ceil(style.size * 1.35);
+  const runs = lines.map((s, i) => ["TEXT", [x, y + i * step], s]);
+  hit.list.splice(a + start, b - a - start - 1, ...runs, ["MOVE", [left, y]], ["MOVE", [left + width, y]]);
+  return true;
+}
+
 function pinBox(op, style) {
   const map = style.map;
   if (!map) return null;
@@ -625,6 +701,7 @@ export function boxes(doc, overlay, onPin) {
 const repeatBudget = { left: 0 };
 function measure(ops, m, idBase, map, poses, text = defaultStyle) {
   const stack = [];
+  const margins = ops.at(-1)?.[0] === "MOVE" && ops.at(-2)?.[0] === "MOVE" && textFlow([["PUSH"], ...ops, ["POP"]])?.width;
   text = { ...text };
   for (let i = 0; i < ops.length; i++) {
     const op = ops[i];
@@ -726,6 +803,12 @@ function measure(ops, m, idBase, map, poses, text = defaultStyle) {
       const body = bodyOf(op);
       if (body) measure(body, m.slice(), `${id}.b`, map, poses, { ...text, overlay: null });
     } else {
+      // Margin points in a text box contribute their positions only.
+      if (margins && i >= ops.length - 2) {
+        const [x, y] = apply(m, ...op[1]);
+        map.set(id, { x, y, w: 0, h: 0 });
+        continue;
+      }
       const box = cornersOf(op, m, text);
       if (box) map.set(id, box);
     }

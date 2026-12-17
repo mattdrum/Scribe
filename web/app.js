@@ -50,7 +50,7 @@ import {
   LIB2, LIB5, LIB10, airtime, appendOps, blankDoc, newDrawingDoc, boxes, buildTree, clone, convertRepeats,
   declareSymbolLibrary, defaultMap, dimHex, drawingPages, duplicateIds, filterHidden, findMap, groupIds, hitStack, hitsIn, lonLat,
   makeSymbol, nextUserId, nudge, objectOps, pageSize, pngSize, removeIds, reorder, repeatedKeys,
-  resolve, scaleSelection, setAddonBoxFn, setAddonMoveFn, setRotate, setTranslate, summary, symbolsInUse, span, toHex, ungroup, userSymbolIds,
+  resolve, reflowText, textFlow, scaleSelection, setAddonBoxFn, setAddonMoveFn, setRotate, setTranslate, summary, symbolsInUse, span, toHex, ungroup, userSymbolIds,
 } from "./model.js";
 import { mountFontPicker, setFontPreviewCore, DEFAULT_NEW_FONT } from "./outline-fonts.js";
 
@@ -1173,7 +1173,13 @@ function bindNewToolOptions() {
   $("link-target").addEventListener("keydown", ev => ev.stopPropagation());
 }
 // The Label box follows the selected object's text and edits it; it never leaks into the next tool.
+function updateLabel(id, held, value) {
+  if (!reflowText(state.doc, id, { value })) held[0][held[1]] = value;
+  return true;
+}
 function labelHolder(slice) {
+  const flow = textFlow(slice);
+  if (flow?.width) return [["TEXT", [flow.x, flow.y], flow.source], 2];
   for (const op of slice) {
     if (op[0] === "TEXT" && typeof op[2] === "string") return [op, 2];
     if (op[0] === "TEXTPATH" && typeof op[3] === "string") return [op, 3];
@@ -1230,7 +1236,7 @@ function bindLabelEdit() {
       const now = find();
       if (now && now[0][now[1]] !== job.text) {
         snapshot();
-        editAndRemap(() => { const held = find(); held[0][held[1]] = job.text; return true; });
+        editAndRemap(() => updateLabel(job.id, find(), job.text));
         state.dirty = true;
         refresh("Text updated.");
       }
@@ -1928,7 +1934,7 @@ function layerName(node) {
   if (draws.length === 1 && draws[0][0] === "POLYGON") return "Polygon";
   if (slice.some(op => op[0] === "P_CATMULL" || op[0] === "P_CATMULL_CL") && !draws.some(op => !op[0].startsWith("P_"))) return "Curve";
   const base = friendlyName(node.id) || OP_NAMES[node.op?.[0]] || "Object";
-  if (text && (base === "Text" || draws.every(op => op[0] === "TEXT"))) return `Text: ${String(text[2] || "").slice(0, 28)}`;
+  if (text && (base === "Text" || draws.every(op => op[0] === "TEXT"))) return `Text: ${String(textFlow(slice)?.source || text[2] || "").slice(0, 28)}`;
   if (text && !kids.some(k => k.kind === "group")) {
     const others = draws.filter(op => op[0] !== "TEXT");
     const label = String(text[2] || "").slice(0, 24);
@@ -2197,7 +2203,7 @@ function closeTextEditor(commit) {
   const now = find();
   if (commit && now && text.trim() && now[0][now[1]] !== text) {
     snapshot();
-    editAndRemap(() => { const held = find(); held[0][held[1]] = text; return true; });
+    editAndRemap(() => updateLabel(box.id, find(), text));
     state.dirty = true;
     refresh("Text updated.");
   }
@@ -2866,7 +2872,12 @@ function applyDrag(p) {
   const node = resolve(state.doc, drag.id);
   if (!node) return;
   const end = spanEnd(node.list, node.index);
-  node.list.splice(node.index, end - node.index, ...clone(drag.ops));
+  const flow = drag.kind === "resize" && textFlow(drag.ops);
+  if (flow) {
+    // Restore placement and size before computing an absolute drag from the
+    // original frame. Keep the PUSH identity for selection and layer locks.
+    node.list.splice(node.index + 1, flow.start - 1, ...clone(drag.ops.slice(1, flow.start)));
+  } else node.list.splice(node.index, end - node.index, ...clone(drag.ops));
   if (drag.kind === "rot") {
     const box = drag.box;
     const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
@@ -2887,7 +2898,9 @@ function applyDrag(p) {
     if (drag.handle.includes("n")) sy = Math.max(0.2, (box.h - dy) / Math.max(1, box.h));
     if (drag.handle === "e" || drag.handle === "w") sy = 1;
     if (drag.handle === "n" || drag.handle === "s") sx = 1;
-    scaleSelection(state.doc, drag.id, sx, sy);
+    if (!flow || !editAndRemap(() => reflowText(state.doc, drag.id, { width: box.w * sx, sy }))) {
+      scaleSelection(state.doc, drag.id, sx, sy);
+    }
     // Corner and edge handles anchor the opposite corner or edge, whatever tool is active.
     const h = drag.handle;
     const ax = h.includes("e") ? box.x : h.includes("w") ? box.x + box.w : box.x + box.w / 2;
@@ -4070,7 +4083,11 @@ function applyGeometry(id, key, next, box) {
   } else if (key === "w" || key === "h") {
     const sx = key === "w" && box.w > 0 ? Math.max(0.01, next / box.w) : 1;
     const sy = key === "h" && box.h > 0 ? Math.max(0.01, next / box.h) : 1;
-    editAndRemap(() => { scaleSelection(state.doc, id, sx, sy); keepTopLeft(); return true; });
+    editAndRemap(() => {
+      if (!reflowText(state.doc, id, { width: box.w * sx, sy })) scaleSelection(state.doc, id, sx, sy);
+      keepTopLeft();
+      return true;
+    });
   } else if (key === "rot") {
     editAndRemap(() => { setRotate(state.doc, id, Math.round(next / 360 * 1024)); return true; });
   } else if (key === "radius") {
@@ -4164,6 +4181,14 @@ function renderProps() {
   renderGeometryFields(host, id);
 
   const grouped = node.op[0] === "PUSH";
+  const flow = grouped && textFlow(sliceOf(id));
+  if (flow?.width) {
+    field("Text", flow.source, next => {
+      if (next.trim()) editAndRemap(() => reflowText(state.doc, id, { value: next }));
+    }, { key: "prop-text-flow" });
+    $("prop-text-flow").maxLength = 80;
+    return;
+  }
   const ops = grouped ? sliceOf(id).slice(1, -1) : [node.op];
   const direct = [];
   for (let i = 0; i < ops.length; i++) {
@@ -4773,7 +4798,12 @@ function applyTextToSelection() {
   applyPaint(state.selected, "FONT", state.textFont || 0, false, false);
   applyPaint(state.selected, "TSIZE", state.textSize || 18, true, false);
   applyPaint(state.selected, "TALIGN", state.textAlign || 0, true, false);
-  applyPaint(state.selected, "WIDTH", state.textWidth || 1, true, true);
+  applyPaint(state.selected, "WIDTH", state.textWidth || 1, true, false);
+  const frames = state.selected.filter(id => textFlow(sliceOf(id))?.width);
+  for (const id of frames.sort((a, b) => resolve(state.doc, b).index - resolve(state.doc, a).index)) {
+    editAndRemap(() => reflowText(state.doc, id));
+  }
+  refresh("Edited.");
 }
 function applyTextStyle(role) {
   state.textStyle = role;

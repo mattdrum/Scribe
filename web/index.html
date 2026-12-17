@@ -351,12 +351,31 @@
         </dialog>
         <dialog id="cw-dialog" class="mini-dialog" aria-label="Audio or CW clip">
           <form method="dialog">
-            <h3>CW clip</h3>
-            <label>Text <input id="cw-text" type="text" value="CQ DE W1AW" maxlength="120" spellcheck="false"></label>
-            <label>Speed (WPM) <input id="cw-wpm" type="number" min="5" max="60" value="18"></label>
-            <label>Tone (Hz) <input id="cw-tone" type="number" min="300" max="1500" value="700" step="10"></label>
-            <label class="check"><input type="checkbox" id="cw-button" checked> Play button on the card</label>
-            <div class="row"><button type="button" id="cw-preview">Listen</button><span class="spacer"></span><button value="cancel" type="submit">Cancel</button><button value="ok" type="submit" id="cw-insert" class="primary">Insert</button></div>
+            <h3>Audio clip</h3>
+            <label>Clip type <select id="clip-kind">
+              <option value="cw">CW · Morse code</option>
+              <option value="tune">Library tune</option>
+              <option value="tone">Tone</option>
+            </select></label>
+            <fieldset data-kind="cw">
+              <label>Text <input id="cw-text" type="text" value="CQ DE W1AW" maxlength="120" required spellcheck="false"></label>
+              <label>Speed (WPM) <input id="cw-wpm" type="number" min="5" max="60" value="18" required></label>
+              <label>Tone (Hz) <input id="cw-tone" type="number" min="300" max="1500" value="700" step="10" required></label>
+              <label class="check"><input type="checkbox" id="cw-button" checked> Play button on the card</label>
+            </fieldset>
+            <fieldset data-kind="tune" hidden disabled>
+              <label>Find <input id="tune-search" type="search" placeholder="Title, category or occasion"></label>
+              <label>Tune <select id="tune-choice" required></select></label>
+              <label>Tempo (BPM) <input id="tune-tempo" type="number" min="30" max="240" required></label>
+            </fieldset>
+            <fieldset data-kind="tone" hidden disabled>
+              <label>Frequency (Hz) <input id="tone-hz" type="number" min="20" max="16000" value="800" required></label>
+              <label>Duration (ms) <input id="tone-ms" type="number" min="10" max="10000" step="10" value="500" required></label>
+              <label>Volume (%) <input id="tone-volume" type="number" min="1" max="100" value="60" required></label>
+              <label>Waveform <select id="tone-wave"><option value="0">Sine</option><option value="1">Square</option><option value="2">Triangle</option><option value="3">Sawtooth</option></select></label>
+            </fieldset>
+            <output id="clip-info" aria-live="polite"></output>
+            <div class="row"><button type="button" id="cw-preview">Listen</button><span class="spacer"></span><button type="button" id="clip-cancel">Cancel</button><button type="submit" id="cw-insert" class="primary">Insert</button></div>
           </form>
         </dialog>
       </div>

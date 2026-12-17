@@ -1,3 +1,5 @@
+import { appendClip, bindAudioPicker } from "./audio-picker.mjs";
+import { prepareScore, scheduleScore } from "./audio.js";
 import {animationPane, hiddenObject, highlightObject} from "./animation-pane.mjs";
 import {arrowPath, circlePath} from "./shape-tools.mjs";
 import * as DT from "./drawing-tools.mjs";
@@ -1065,8 +1067,8 @@ async function insertAction(kind) {
     $("circuit-new").click();
     chooseTool("part");
   } else if (kind === "cw") {
-    $("cw-dialog").showModal();
-    $("cw-text").focus();
+    player.reset();
+    openAudioPicker();
   } else if (kind === "page") addPage();
   else if (kind === "animate") startAnimate();
 }
@@ -1084,51 +1086,24 @@ function addPage() {
   showPage(id);
   setStatus(`Page ${used.size + 1} added.`);
 }
-function bindCwDialog() {
-  const dlg = $("cw-dialog");
-  dlg.addEventListener("keydown", ev => ev.stopPropagation());
-  dlg.addEventListener("close", () => {
-    if (dlg.returnValue !== "ok") return;
-    const text = $("cw-text").value.trim().toUpperCase();
-    if (!text) return;
-    const wpm = Math.max(5, Math.min(60, Number($("cw-wpm").value) || 18));
-    const tone = Math.max(300, Math.min(1500, Number($("cw-tone").value) || 700));
-    const audio = state.doc.chunks.filter(c => c.type === "u").flatMap(c => c.ops || []);
-    const clip = audio.length;
-    insertRecord([["CW", 0, wpm, tone, 180, text]], "u", "CW clip");
-    if ($("cw-button").checked) {
-      const { w } = pageSize(state.doc);
-      const label = `▶ ${text.slice(0, 14)}`;
-      finishDrawKeepTool(objectOps(Math.round(w - 90), 30, 0, [
-        ["STROKE", 1], ["FILL", 4], ["WIDTH", 1], ["RECT", [-70, -14], 140, 28],
-        ["TSIZE", 12], ["TCOLOR", 1], ["TALIGN", 5], ["TEXT", [0, 0], label],
-        ["LINK", [-70, -14], 140, 28, 2, String(clip)],
-      ]));
-    }
-  });
-  $("cw-preview").addEventListener("click", () => {
-    try {
-      const text = $("cw-text").value.trim().toUpperCase();
-      const ctx = new AudioContext();
-      const wpm = Number($("cw-wpm").value) || 18, dot = 1.2 / wpm, tone = Number($("cw-tone").value) || 700;
-      const MORSE = { A: ".-", B: "-...", C: "-.-.", D: "-..", E: ".", F: "..-.", G: "--.", H: "....", I: "..", J: ".---", K: "-.-", L: ".-..", M: "--", N: "-.", O: "---", P: ".--.", Q: "--.-", R: ".-.", S: "...", T: "-", U: "..-", V: "...-", W: ".--", X: "-..-", Y: "-.--", Z: "--..", 0: "-----", 1: ".----", 2: "..---", 3: "...--", 4: "....-", 5: ".....", 6: "-....", 7: "--...", 8: "---..", 9: "----.", "/": "-..-.", "?": "..--..", ".": ".-.-.-", ",": "--..--" };
-      const osc = ctx.createOscillator(), gain = ctx.createGain();
-      osc.frequency.value = tone; gain.gain.value = 0; osc.connect(gain).connect(ctx.destination);
-      let at = ctx.currentTime + 0.05;
-      for (const ch of text) {
-        if (ch === " ") { at += dot * 4; continue; }
-        for (const s of MORSE[ch] || "") { gain.gain.setValueAtTime(0.25, at); at += s === "." ? dot : dot * 3; gain.gain.setValueAtTime(0, at); at += dot; }
-        at += dot * 2;
-      }
-      osc.start(); osc.stop(at + 0.1);
-    } catch { /* Audio is optional in the preview. */ }
-  });
-}
-function finishDrawKeepTool(ops) {
+let openAudioPicker;
+function insertAudio(ops, button, title) {
+  if (!state.editing || !state.doc || !admitted) return;
+  const index = state.doc.chunks.filter(c => c.type === "u").length;
   snapshot();
-  const id = editAndRemap(() => appendOps(state.doc, ops, state.page));
-  state.selected = [id];
-  return refresh("Edited.");
+  appendClip(state.doc, ops);
+  if (button) {
+    const { w } = pageSize(state.doc);
+    const label = `▶ ${ops[0][5].slice(0, 14)}`;
+    const id = editAndRemap(() => appendOps(state.doc, objectOps(Math.round(w - 90), 30, 0, [
+      ["STROKE", 1], ["FILL", 4], ["WIDTH", 1], ["RECT", [-70, -14], 140, 28],
+      ["TSIZE", 12], ["TCOLOR", 1], ["TALIGN", 5], ["TEXT", [0, 0], label],
+      ["LINK", [-70, -14], 140, 28, 2, String(index)],
+    ]), state.page));
+    state.doc.caps |= 256;
+    state.selected = [id];
+  }
+  refresh(`Added ${title} to the card’s audio.`);
 }
 function bindNewToolOptions() {
   const polySync = () => {
@@ -6802,7 +6777,7 @@ async function main() {
     if (ev.target.closest?.("label") && ev.target.closest("label").contains(field)) return;
     field.blur();
   }, true);
-  bindCwDialog();
+  openAudioPicker = bindAudioPicker({ prepareScore, scheduleScore, insert: insertAudio });
   bindTimeline();
   bindChartSection();
   bindCanvasActions();

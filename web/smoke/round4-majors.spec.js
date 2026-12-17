@@ -36,7 +36,7 @@ test("a blank contact field shows a short message, not a raw error (#187)", asyn
     await page.locator(".lib-tabs [data-lib-jump=templates]").click();
     await pickLook(page, { template: 3 });
     await page.getByRole("button", { name: "Add contact" }).click();
-    const row = page.locator("fieldset").first();
+    const row = page.locator("#qso-form fieldset").first();
     await row.getByLabel("Callsign").fill("W1AW");
     await expect(page.locator("#qso-form p[role=status]")).toHaveText(/^Check the contact's .+\.$/);
     await expect(page.locator("#qso-form p[role=status]")).not.toContainText("invalid");

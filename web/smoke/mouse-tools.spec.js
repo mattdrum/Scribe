@@ -560,3 +560,38 @@ test("a label edit commits on blur to the object it was typed for, even after th
   await page.locator("#view").click({ position: { x: 500, y: 300 } });
   await expect(page.locator("#layer-list, #layers").first()).toContainText("WA4XAB");
 });
+
+test("audio picker filters tunes and inserts an independent, undoable tone", async ({page}) => {
+  await blank(page);
+  const menu = page.locator("#menubar details.mb-menu", {has: page.locator("summary", {hasText: "Insert"})});
+  async function choose(kind) {
+    await menu.locator("summary").click();
+    await menu.locator('[data-insert="cw"]').click();
+    await page.locator("#clip-kind").selectOption(kind);
+  }
+  await choose("tune");
+  await expect(page.locator("#tune-choice option")).toHaveCount(100);
+  await page.locator("#tune-search").fill("zzz-no-match");
+  await expect(page.locator("#cw-insert")).toBeDisabled();
+  await page.locator("#tune-search").fill("birthday");
+  await expect(page.locator("#tune-choice option:checked")).toContainText("Happy Birthday");
+  await page.locator("#tune-tempo").fill("90");
+  await page.locator("#cw-insert").click();
+  await expect(page.locator("#tree")).toContainText("NOTES");
+  await choose("tone");
+  await page.locator("#tone-ms").fill("0");
+  await expect(page.locator("#cw-insert")).toBeDisabled();
+  await page.locator("#tone-ms").fill("750");
+  await page.locator("#cw-insert").click();
+  await expect(page.locator("#tree")).toContainText("TONE");
+  await page.locator("#undo").click();
+  await expect(page.locator("#tree")).not.toContainText("TONE");
+  await expect(page.locator("#tree")).toContainText("NOTES");
+  await page.locator("#redo").click();
+  await expect(page.locator("#tree")).toContainText("TONE");
+  await choose("tone");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#cw-dialog")).toBeHidden();
+  await page.locator("#undo").click();
+  await expect(page.locator("#tree")).not.toContainText("TONE");
+});

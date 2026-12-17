@@ -936,11 +936,17 @@ input.cell-editor { position: fixed; z-index: 60; box-sizing: border-box; paddin
 .seg button:first-child { border-radius: 5px 0 0 5px; }
 .seg button:last-child { border-radius: 0 5px 5px 0; }
 .seg button[aria-pressed="true"] { background: var(--brand-tint); border-color: var(--amber); color: var(--amber); }
-.chart-data { max-height: 60vh; overflow: auto; }
+.chart-data { max-height: 65vh; overflow: auto; width: min(27rem, 94vw); box-sizing: border-box; white-space: normal; }
+.chart-data .chart-scroll { overflow: auto; min-height: 5rem; }
+.chart-data textarea { resize: vertical; min-height: 2.5rem; width: 100%; box-sizing: border-box; }
+.chart-data #chart-error { font-weight: 600; }
+.chart-data input { width: 7rem; }
+.chart-grid-table thead { position: sticky; top: 0; background: var(--bg-2); }
+.chart-grid-table tbody input { text-align: right; font-variant-numeric: tabular-nums; }
 .chart-grid-table { border-collapse: collapse; font-size: .8rem; }
 .chart-grid-table th, .chart-grid-table td { padding: 1px 2px; }
-.chart-grid-table input { width: 4.4rem; padding: .1rem .25rem; }
-.chart-grid-table th input { width: 4.4rem; font-weight: 600; }
+.chart-grid-table input { width: 6rem; padding: .1rem .25rem; }
+.chart-grid-table th input { width: 6rem; font-weight: 600; }
 .tool-options #chart-title { width: 8rem; }
 
 /* Desktop dock: the Library scrolls inside its own box so Layers and Properties stay on screen. */

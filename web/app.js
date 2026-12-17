@@ -4,6 +4,7 @@ import {animationPane, hiddenObject, highlightObject} from "./animation-pane.mjs
 import {arrowPath, circlePath} from "./shape-tools.mjs";
 import * as DT from "./drawing-tools.mjs";
 import * as MA from "./map-addons.mjs";
+import { chartNumber, chartPieces, parseChartTable, scaledSeries, MAX_SERIES, MAX_POINTS } from "./chart-data.mjs";
 import { lineStylePlan, lineStyleRow, lineStyleStart, keepRowsUsedElsewhere, specFromOps, writeObjectLineStyle } from "./line-styles.mjs";
 import { texturePlan, pfxFor, transformFromPfx, pickerSpec, pickerColour, writeGroupFill, editedTransformPfx } from "./texture-fills.mjs";
 import { mountGradientPicker, mountLinePicker, mountTexturePicker, textureImage } from "./style-pickers.mjs";
@@ -49,7 +50,7 @@ import {
   LIB2, LIB5, LIB10, airtime, appendOps, blankDoc, newDrawingDoc, boxes, buildTree, clone, convertRepeats,
   declareSymbolLibrary, defaultMap, dimHex, drawingPages, duplicateIds, filterHidden, findMap, groupIds, hitStack, hitsIn, lonLat,
   makeSymbol, nextUserId, nudge, objectOps, pageSize, pngSize, removeIds, reorder, repeatedKeys,
-  resolve, scaleSelection, setAddonBoxFn, setAddonMoveFn, setRotate, setTranslate, summary, symbolsInUse, span, toHex, ungroup, userSymbolIds,
+  resolve, reflowText, textFlow, scaleSelection, setAddonBoxFn, setAddonMoveFn, setRotate, setTranslate, summary, symbolsInUse, span, toHex, ungroup, userSymbolIds,
 } from "./model.js";
 import { mountFontPicker, setFontPreviewCore, DEFAULT_NEW_FONT } from "./outline-fonts.js";
 
@@ -1172,7 +1173,13 @@ function bindNewToolOptions() {
   $("link-target").addEventListener("keydown", ev => ev.stopPropagation());
 }
 // The Label box follows the selected object's text and edits it; it never leaks into the next tool.
+function updateLabel(id, held, value) {
+  if (!reflowText(state.doc, id, { value })) held[0][held[1]] = value;
+  return true;
+}
 function labelHolder(slice) {
+  const flow = textFlow(slice);
+  if (flow?.width) return [["TEXT", [flow.x, flow.y], flow.source], 2];
   for (const op of slice) {
     if (op[0] === "TEXT" && typeof op[2] === "string") return [op, 2];
     if (op[0] === "TEXTPATH" && typeof op[3] === "string") return [op, 3];
@@ -1229,7 +1236,7 @@ function bindLabelEdit() {
       const now = find();
       if (now && now[0][now[1]] !== job.text) {
         snapshot();
-        editAndRemap(() => { const held = find(); held[0][held[1]] = job.text; return true; });
+        editAndRemap(() => updateLabel(job.id, find(), job.text));
         state.dirty = true;
         refresh("Text updated.");
       }
@@ -1666,18 +1673,18 @@ function selectedChart() {
 function dsTable(ds) {
   const exp = (ds?.[2] || []).find(k => k[0] === DS_KEY.YEXP)?.[1] || 0;
   const series = (ds?.[3] || []).map(([name, vals]) => ({ name, vals: vals.map(v => exp < 0 ? v / 10 ** -exp : v * 10 ** exp) }));
-  const title = (ds?.[2] || []).find(k => k[0] === DS_KEY.TITLE)?.[1] || "";
-  return { series, title };
+  const label = key => ds?.[2]?.find(k => k[0] === key)?.[1] || "";
+  return { series, title: label(DS_KEY.TITLE), x: label(DS_KEY.XLABEL), y: label(DS_KEY.YLABEL) };
 }
-function writeDataset(ds, table) {
-  const decimals = Math.min(3, Math.max(0, ...table.series.flatMap(s => s.vals.map(v => { const m = String(v).split(".")[1]; return m ? m.length : 0; }))));
-  const exp = -decimals;
-  const kv = (ds[2] || []).filter(k => k[0] !== DS_KEY.YEXP && k[0] !== DS_KEY.TITLE);
-  if (table.title) kv.unshift([DS_KEY.TITLE, table.title]);
-  kv.push([DS_KEY.YEXP, exp]);
-  kv.sort((x, y) => x[0] - y[0]);
-  ds[2] = kv;
-  ds[3] = table.series.map(s => [String(s.name || "S"), s.vals.map(v => Math.round((Number(v) || 0) * 10 ** decimals))]);
+function setChartAttribute(ds, key, value) {
+  ds[2] = ds[2].filter(k => k[0] !== key);
+  if (value !== "") ds[2].push([key, value]);
+  ds[2].sort((a, b) => a[0] - b[0]);
+}
+function writeDataset(ds, { series }) {
+  const { columns, exponent } = scaledSeries(series);
+  setChartAttribute(ds, DS_KEY.YEXP, exponent);
+  ds[3] = columns;
 }
 function editChart(fn, message = "Chart updated.") {
   const sel = selectedChart();
@@ -1711,25 +1718,84 @@ function renderChartData() {
   const table = dsTable(sel.ds);
   const n = Math.max(1, ...table.series.map(s => s.vals.length));
   const grid = $("chart-grid-table");
-  const head = `<tr><th>#</th>${table.series.map((s, i) => `<th><input data-series="${i}" value="${escapeHtml(s.name)}" aria-label="Series ${i + 1} name"></th>`).join("")}</tr>`;
-  const rows = Array.from({ length: n }, (_, r) => `<tr><th>${r + 1}</th>${table.series.map((s, i) => `<td><input type="number" step="any" data-r="${r}" data-s="${i}" value="${s.vals[r] ?? 0}" aria-label="Series ${i + 1}, point ${r + 1}"></td>`).join("")}</tr>`).join("");
-  // Keep the same inputs when only values changed, so a click into the next cell is never lost.
+  for (const axis of ["x", "y"]) {
+    const input = $("chart-" + axis);
+    if (document.activeElement !== input) input.value = table[axis];
+  }
+  $("chart-add-series").disabled = table.series.length >= MAX_SERIES;
+  $("chart-add-row").disabled = n >= MAX_POINTS;
+  // Keep the inputs when only values change so the next click lands in its
+  // intended cell. Assign names as text, including quoted CSV headers.
   const shape = `${table.series.length}x${n}`;
-  if (grid.dataset.shape === shape && grid.querySelector("input")) {
-    for (const input of grid.querySelectorAll("input")) {
-      if (document.activeElement === input) continue;
-      if (input.dataset.series != null) input.value = table.series[+input.dataset.series]?.name ?? "";
-      else input.value = String(table.series[+input.dataset.s]?.vals[+input.dataset.r] ?? 0);
+  if (grid.dataset.shape !== shape) {
+    grid.replaceChildren();
+    const head = grid.createTHead().insertRow();
+    head.append(document.createElement("th"));
+    const body = grid.createTBody();
+    for (let r = 0; r < n; r++) {
+      const row = body.insertRow();
+      const th = document.createElement("th");
+      th.scope = "row";
+      th.textContent = r + 1;
+      row.append(th);
     }
-    return;
+    for (let i = 0; i < table.series.length; i++) {
+      const th = document.createElement("th");
+      th.scope = "col";
+      const name = document.createElement("input");
+      name.dataset.series = i;
+      name.setAttribute("aria-label", `Series ${i + 1} name`);
+      th.append(name);
+      head.append(th);
+      for (let r = 0; r < n; r++) {
+        const input = document.createElement("input");
+        input.inputMode = "decimal";
+        input.dataset.r = r;
+        input.dataset.s = i;
+        body.rows[r].insertCell().append(input);
+      }
+    }
+    grid.dataset.shape = shape;
   }
-  const focus = document.activeElement && grid.contains(document.activeElement) ? [document.activeElement.dataset.r, document.activeElement.dataset.s, document.activeElement.dataset.series] : null;
-  grid.innerHTML = head + rows;
-  grid.dataset.shape = shape;
-  if (focus) {
-    const again = focus[2] != null ? grid.querySelector(`input[data-series="${focus[2]}"]`) : grid.querySelector(`input[data-r="${focus[0]}"][data-s="${focus[1]}"]`);
-    again?.focus();
+  grid.tHead.rows[0].cells[0].textContent = table.x || "Point";
+  for (const input of grid.querySelectorAll("input")) {
+    if (document.activeElement === input) continue;
+    if (input.dataset.series != null) input.value = table.series[+input.dataset.series].name;
+    else {
+      const s = table.series[+input.dataset.s], r = +input.dataset.r;
+      input.value = s.vals[r] ?? "";
+      input.setAttribute("aria-label", `${s.name}, ${table.x || "point"} ${r + 1}, ${table.y || "value"}`);
+    }
   }
+  const left = $("chart-data-btn").getBoundingClientRect().left;
+  box.style.left = Math.max(4, Math.min(left, innerWidth - box.offsetWidth - 8)) + "px";
+}
+function convertChart() {
+  const sel = selectedChart(), id = state.selected[0];
+  if (!sel?.ds || state.viewOnly || isLocked(id)) return;
+  const hit = resolve(state.doc, id);
+  const [a, b] = span(hit.list, hit.index);
+  const at = hit.list.indexOf(sel.chart, a);
+  const prefix = hit.list.slice(a + 1, at);
+  // Split a standalone chart into layers, copying its local placement onto
+  // each piece. Refuse to split through animation or a surrounding group.
+  if (id.includes(".b") || (hit.op !== sel.chart && (at !== b - 2 ||
+      prefix.some(op => !["TRANSLATE", "ROTATE", "SCALE", "MATRIX"].includes(op[0]))))) {
+    throw Error("Select a standalone chart to convert it.");
+  }
+  const palette = planPaints(state.doc);
+  const pieces = chartPieces(sel.chart, dsTable(sel.ds), palette.solid);
+  if (palette.ops().length && !paletteHost(state.doc)) throw Error("This card cannot store the series colours.");
+  const ops = pieces.flatMap(piece => [["PUSH"], ...clone(prefix), ...piece, ["POP"]]);
+  snapshot();
+  editAndRemap(() => {
+    commitPaletteOps(palette.ops());
+    hit.list.splice(a, b - a, ...ops);
+    return true;
+  });
+  $("chart-data").hidden = true;
+  chooseTool("select");
+  refresh("Converted chart to editable shapes. The dataset is still available.");
 }
 function bindChartSection() {
   const sec = $("chart-section");
@@ -1743,25 +1809,100 @@ function bindChartSection() {
     if (selectedChart()) editChart(chart => { chart[5] = (chart[5] & 15) | (on ? 16 : 0); });
     else state.chartGrid = on;
   });
-  $("chart-title").addEventListener("change", () => editChart((c, ds) => { const tb = dsTable(ds); tb.title = $("chart-title").value.trim(); writeDataset(ds, tb); }));
-  $("chart-title").addEventListener("keydown", ev => ev.stopPropagation());
-  $("chart-data-btn").addEventListener("click", () => { const box = $("chart-data"); box.hidden = !box.hidden; if (!box.hidden) renderChartData(); });
-  $("chart-data-close").addEventListener("click", () => { $("chart-data").hidden = true; });
-  const grid = $("chart-grid-table");
-  grid.addEventListener("keydown", ev => ev.stopPropagation());
-  grid.addEventListener("change", ev => {
-    const input = ev.target;
-    editChart((c, ds) => {
-      const tb = dsTable(ds);
-      if (input.dataset.series != null) tb.series[+input.dataset.series].name = input.value.trim() || `S${+input.dataset.series + 1}`;
-      else { const s = tb.series[+input.dataset.s]; while (s.vals.length <= +input.dataset.r) s.vals.push(0); s.vals[+input.dataset.r] = Number(input.value) || 0; }
-      writeDataset(ds, tb);
-    });
+  const box = $("chart-data"), grid = $("chart-grid-table"), paste = $("chart-paste");
+  const error = message => {
+    $("chart-error").textContent = message;
+    $("chart-error").hidden = !message;
+  };
+  for (const [id, key] of [["chart-title", DS_KEY.TITLE], ["chart-x", DS_KEY.XLABEL], ["chart-y", DS_KEY.YLABEL]]) {
+    $(id).addEventListener("change", () => editChart((c, ds) => setChartAttribute(ds, key, $(id).value.trim())));
+    $(id).addEventListener("keydown", ev => ev.stopPropagation());
+  }
+  $("chart-data-btn").addEventListener("click", () => {
+    box.hidden = !box.hidden;
+    error("");
+    if (!box.hidden) renderChartData();
   });
-  const shape = fn => editChart((c, ds) => { const tb = dsTable(ds); fn(tb); writeDataset(ds, tb); });
+  $("chart-data-close").addEventListener("click", () => { $("chart-data-btn").focus(); box.hidden = true; });
+  box.addEventListener("keydown", ev => {
+    ev.stopPropagation();
+    if (ev.key === "Escape") { $("chart-data-btn").focus(); box.hidden = true; }
+  });
+  $("chart-convert").addEventListener("click", () => {
+    try { convertChart(); } catch (err) { error(err.message); }
+  });
+  // Pasting in the dedicated field replaces all series in one undo step.
+  // A plain paste into one grid cell only edits that cell.
+  function importTable(text) {
+    try {
+      const series = parseChartTable(text);
+      const { columns, exponent } = scaledSeries(series);
+      error("");
+      paste.value = "";
+      editChart((c, ds) => {
+        setChartAttribute(ds, DS_KEY.YEXP, exponent);
+        ds[3] = columns;
+      }, "Chart data pasted.");
+    } catch (err) { error(err.message); }
+  }
+  paste.addEventListener("paste", ev => {
+    ev.preventDefault();
+    importTable(ev.clipboardData.getData("text/plain"));
+  });
+  paste.addEventListener("change", () => { if (paste.value.trim()) importTable(paste.value); });
+  function updateCell(ds, input) {
+    const { series, s, r } = input.dataset;
+    if (series != null) {
+      ds[3][+series][0] = input.value.trim() || `S${+series + 1}`;
+      return;
+    }
+    const value = chartNumber(input.value);
+    if (value == null) throw Error("Enter a number. The last value is unchanged.");
+    const table = dsTable(ds), vals = table.series[+s].vals;
+    while (vals.length <= +r) vals.push(0);
+    vals[+r] = value;
+    writeDataset(ds, table);
+  }
+  grid.addEventListener("input", ev => {
+    // Preview a draft while typing. Commit once on change, preserving undo.
+    const sel = selectedChart();
+    if (!sel?.ds || state.viewOnly || state.session.signed) return;
+    try {
+      const draft = previewDoc();
+      const data = draft.chunks.find(c => c.type === "r").ops.find(o => o[0] === "DATASET" && o[1] === sel.ds[1]);
+      updateCell(data, ev.target);
+      paintFrame(receiver(state.session.preview(draft), state.time || 0));
+      error("");
+    } catch (err) { paintFrame(state.view); error(err.message); }
+  });
+  grid.addEventListener("change", ev => {
+    const ds = selectedChart()?.ds;
+    if (!ds || state.viewOnly) return;
+    try {
+      const draft = clone(ds);
+      updateCell(draft, ev.target);
+      error("");
+      editChart((c, data) => { data[2] = draft[2]; data[3] = draft[3]; });
+    } catch (err) {
+      error(err.message);
+      paintFrame(state.view);
+      renderChartData();
+    }
+  });
+  const shape = fn => {
+    const current = selectedChart()?.ds;
+    if (!current) return;
+    const table = dsTable(current);
+    fn(table);
+    try {
+      const { columns, exponent } = scaledSeries(table.series);
+      error("");
+      editChart((c, ds) => { setChartAttribute(ds, DS_KEY.YEXP, exponent); ds[3] = columns; });
+    } catch (err) { error(err.message); }
+  };
   $("chart-add-row").addEventListener("click", () => shape(tb => tb.series.forEach(s => s.vals.push(s.vals.at(-1) ?? 0))));
   $("chart-del-row").addEventListener("click", () => shape(tb => tb.series.forEach(s => { if (s.vals.length > 1) s.vals.pop(); })));
-  $("chart-add-series").addEventListener("click", () => shape(tb => { const n = Math.max(1, ...tb.series.map(s => s.vals.length)); if (tb.series.length < 6) tb.series.push({ name: `S${tb.series.length + 1}`, vals: Array(n).fill(1) }); }));
+  $("chart-add-series").addEventListener("click", () => shape(tb => { const n = Math.max(1, ...tb.series.map(s => s.vals.length)); if (tb.series.length < MAX_SERIES) tb.series.push({ name: `S${tb.series.length + 1}`, vals: Array(n).fill(1) }); }));
   $("chart-del-series").addEventListener("click", () => shape(tb => { if (tb.series.length > 1) tb.series.pop(); }));
   syncChartSection();
 }
@@ -1793,7 +1934,7 @@ function layerName(node) {
   if (draws.length === 1 && draws[0][0] === "POLYGON") return "Polygon";
   if (slice.some(op => op[0] === "P_CATMULL" || op[0] === "P_CATMULL_CL") && !draws.some(op => !op[0].startsWith("P_"))) return "Curve";
   const base = friendlyName(node.id) || OP_NAMES[node.op?.[0]] || "Object";
-  if (text && (base === "Text" || draws.every(op => op[0] === "TEXT"))) return `Text: ${String(text[2] || "").slice(0, 28)}`;
+  if (text && (base === "Text" || draws.every(op => op[0] === "TEXT"))) return `Text: ${String(textFlow(slice)?.source || text[2] || "").slice(0, 28)}`;
   if (text && !kids.some(k => k.kind === "group")) {
     const others = draws.filter(op => op[0] !== "TEXT");
     const label = String(text[2] || "").slice(0, 24);
@@ -2062,7 +2203,7 @@ function closeTextEditor(commit) {
   const now = find();
   if (commit && now && text.trim() && now[0][now[1]] !== text) {
     snapshot();
-    editAndRemap(() => { const held = find(); held[0][held[1]] = text; return true; });
+    editAndRemap(() => updateLabel(box.id, find(), text));
     state.dirty = true;
     refresh("Text updated.");
   }
@@ -2731,7 +2872,12 @@ function applyDrag(p) {
   const node = resolve(state.doc, drag.id);
   if (!node) return;
   const end = spanEnd(node.list, node.index);
-  node.list.splice(node.index, end - node.index, ...clone(drag.ops));
+  const flow = drag.kind === "resize" && textFlow(drag.ops);
+  if (flow) {
+    // Restore placement and size before computing an absolute drag from the
+    // original frame. Keep the PUSH identity for selection and layer locks.
+    node.list.splice(node.index + 1, flow.start - 1, ...clone(drag.ops.slice(1, flow.start)));
+  } else node.list.splice(node.index, end - node.index, ...clone(drag.ops));
   if (drag.kind === "rot") {
     const box = drag.box;
     const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
@@ -2752,7 +2898,9 @@ function applyDrag(p) {
     if (drag.handle.includes("n")) sy = Math.max(0.2, (box.h - dy) / Math.max(1, box.h));
     if (drag.handle === "e" || drag.handle === "w") sy = 1;
     if (drag.handle === "n" || drag.handle === "s") sx = 1;
-    scaleSelection(state.doc, drag.id, sx, sy);
+    if (!flow || !editAndRemap(() => reflowText(state.doc, drag.id, { width: box.w * sx, sy }))) {
+      scaleSelection(state.doc, drag.id, sx, sy);
+    }
     // Corner and edge handles anchor the opposite corner or edge, whatever tool is active.
     const h = drag.handle;
     const ax = h.includes("e") ? box.x : h.includes("w") ? box.x + box.w : box.x + box.w / 2;
@@ -3935,7 +4083,11 @@ function applyGeometry(id, key, next, box) {
   } else if (key === "w" || key === "h") {
     const sx = key === "w" && box.w > 0 ? Math.max(0.01, next / box.w) : 1;
     const sy = key === "h" && box.h > 0 ? Math.max(0.01, next / box.h) : 1;
-    editAndRemap(() => { scaleSelection(state.doc, id, sx, sy); keepTopLeft(); return true; });
+    editAndRemap(() => {
+      if (!reflowText(state.doc, id, { width: box.w * sx, sy })) scaleSelection(state.doc, id, sx, sy);
+      keepTopLeft();
+      return true;
+    });
   } else if (key === "rot") {
     editAndRemap(() => { setRotate(state.doc, id, Math.round(next / 360 * 1024)); return true; });
   } else if (key === "radius") {
@@ -4029,6 +4181,14 @@ function renderProps() {
   renderGeometryFields(host, id);
 
   const grouped = node.op[0] === "PUSH";
+  const flow = grouped && textFlow(sliceOf(id));
+  if (flow?.width) {
+    field("Text", flow.source, next => {
+      if (next.trim()) editAndRemap(() => reflowText(state.doc, id, { value: next }));
+    }, { key: "prop-text-flow" });
+    $("prop-text-flow").maxLength = 80;
+    return;
+  }
   const ops = grouped ? sliceOf(id).slice(1, -1) : [node.op];
   const direct = [];
   for (let i = 0; i < ops.length; i++) {
@@ -4638,7 +4798,12 @@ function applyTextToSelection() {
   applyPaint(state.selected, "FONT", state.textFont || 0, false, false);
   applyPaint(state.selected, "TSIZE", state.textSize || 18, true, false);
   applyPaint(state.selected, "TALIGN", state.textAlign || 0, true, false);
-  applyPaint(state.selected, "WIDTH", state.textWidth || 1, true, true);
+  applyPaint(state.selected, "WIDTH", state.textWidth || 1, true, false);
+  const frames = state.selected.filter(id => textFlow(sliceOf(id))?.width);
+  for (const id of frames.sort((a, b) => resolve(state.doc, b).index - resolve(state.doc, a).index)) {
+    editAndRemap(() => reflowText(state.doc, id));
+  }
+  refresh("Edited.");
 }
 function applyTextStyle(role) {
   state.textStyle = role;

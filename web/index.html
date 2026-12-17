@@ -182,10 +182,14 @@
           </span>
           <label class="check"><input type="checkbox" id="chart-grid" checked> Grid</label>
           <span class="chart-edit"><label for="chart-title">Title</label><input id="chart-title" type="text" maxlength="40">
-          <span class="grid-pick"><button type="button" id="chart-data-btn" title="Edit the numbers">Data ▾</button>
+          <span class="grid-pick"><button type="button" id="chart-data-btn" aria-controls="chart-data" title="Edit chart data">Data ▾</button>
           <span id="chart-data" class="grid-pop chart-data" hidden>
-            <table id="chart-grid-table" class="chart-grid-table"></table>
-            <span class="row"><button type="button" id="chart-add-row">+ Point</button><button type="button" id="chart-del-row">− Point</button><button type="button" id="chart-add-series">+ Series</button><button type="button" id="chart-del-series">− Series</button><button type="button" id="chart-data-close">Done</button></span>
+            <span class="row"><label>X axis <input id="chart-x" maxlength="60" placeholder="Point"></label><label>Y axis <input id="chart-y" maxlength="60" placeholder="Value"></label></span>
+            <label for="chart-paste">Paste CSV or spreadsheet columns to replace the table</label>
+            <textarea id="chart-paste" rows="2" placeholder="Optional series names on the first row, then one point per row"></textarea>
+            <span id="chart-error" role="alert" hidden></span>
+            <span class="chart-scroll"><table id="chart-grid-table" class="chart-grid-table" aria-label="Chart series and points"></table></span>
+            <span class="row"><button type="button" id="chart-add-row">+ Point</button><button type="button" id="chart-del-row">− Point</button><button type="button" id="chart-add-series">+ Series</button><button type="button" id="chart-del-series">− Series</button><button type="button" id="chart-convert" title="Replace the chart with individually editable drawing objects. Keep its dataset.">Convert to shapes</button><button type="button" id="chart-data-close">Done</button></span>
           </span></span></span>
         </div>
         <div class="opt-section" data-for="table" id="table-section">

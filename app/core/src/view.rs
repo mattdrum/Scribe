@@ -3563,6 +3563,11 @@ pub fn render_with_recipe_library(
     let mut cur_page = 0u64;
     let mut reference_notices = Vec::new();
     let mut boxed_forms = Vec::new();
+    // Records take precedence: a map can illustrate the same route with
+    // drawing ops. Fall back to visible geometry on the requested page.
+    let export_drawing = complete_geography && doc.get("caps").is_some_and(|caps| nu(caps) & 64 != 0)
+        && it.wpt.is_empty() && it.route.is_empty() && it.track.is_empty();
+    let mut drawn = crate::maps::DrawnGeometry::default();
     for c in &chunks {
         if !fuel::charge(1) { break; }
         it.texture_budget.borrow_mut().ops.clear();
@@ -3624,8 +3629,9 @@ pub fn render_with_recipe_library(
         } else if t == "D" {
             it.st = St::fresh();
             it.st.pfx = Arc::clone(&it.canvas_pfx);
-            if let Some(mv) = it.st.map.clone() { let _ = mv; }
-            it.exec(c["ops"].as_array().unwrap_or(&vec![]));
+            let ops = c["ops"].as_array().map(Vec::as_slice).unwrap_or_default();
+            it.exec(ops);
+            if export_drawing { drawn.collect(ops); }
         } else if t == "F" {
             let Some(tmpl) = template_binding(c).and_then(|binding| it.templates.get(&binding)).cloned() else {
                 form_template_mismatch = true;
@@ -3724,7 +3730,7 @@ pub fn render_with_recipe_library(
     let gpx = if fuel::denied() || !complete_geography {
         String::new()
     } else {
-        crate::maps::gpx(&it).unwrap_or_default()
+        crate::maps::gpx(&it, &drawn).unwrap_or_default()
     };
     let spice = if complete_parse && !fuel::denied() && notices.is_empty() {
         standalone_spice(&chunks).and_then(|hex| {

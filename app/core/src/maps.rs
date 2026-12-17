@@ -1327,9 +1327,49 @@ fn h_legend(it: &mut Interp, a: &[Value]) {
     it.st = saved;
 }
 
+// The editor writes pins and paths directly into drawing chunks. Collect
+// references only to authored geometry, never basemap or symbol artwork.
+#[derive(Default)]
+pub(crate) struct DrawnGeometry<'a> {
+    pins: Vec<&'a Value>,
+    tracks: Vec<&'a [Value]>,
+}
+
+impl<'a> DrawnGeometry<'a> {
+    pub(crate) fn collect(&mut self, ops: &'a [Value]) {
+        if !crate::fuel::charge(ops.len()) { return; }
+        let mut depth = 0usize;
+        // Only map presence matters: coordinates are already WGS84. A nested
+        // map view cannot cancel an enclosing one when its group ends.
+        let mut first_map_depth = None;
+        for op in ops {
+            match op.get(0).and_then(Value::as_str) {
+                Some("PUSH") => depth = depth.saturating_add(1),
+                Some("POP") => {
+                    depth = depth.saturating_sub(1);
+                    if first_map_depth.is_some_and(|d| d > depth) { first_map_depth = None; }
+                }
+                Some("MAPVIEW") if first_map_depth.is_none() => first_map_depth = Some(depth),
+                Some("GEOMARK") if first_map_depth.is_some() => {
+                    if !crate::fuel::charge(16) { return; }
+                    self.pins.push(op);
+                }
+                // Filled areas and closed polygons are not GPS tracks.
+                Some("GEOPATH") if first_map_depth.is_some() && op.get(1).and_then(Value::as_u64) == Some(0) => {
+                    if let Some(pts) = op.get(2).and_then(|gl| gl.get(1)).and_then(Value::as_array).filter(|p| p.len() >= 2) {
+                        if !crate::fuel::charge(32) { return; }
+                        self.tracks.push(pts);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
 // A geometry export, not a round-trip SCRIBE record serialization. GPX orders
 // top-level waypoints, routes, then tracks; each route/track retains point order.
-pub(crate) fn gpx(it: &Interp) -> Option<String> {
+pub(crate) fn gpx(it: &Interp, drawn: &DrawnGeometry<'_>) -> Option<String> {
     use std::{collections::HashMap, fmt::Write};
     fn sorted(records: &HashMap<u64, std::sync::Arc<Value>>) -> Option<Vec<&Value>> {
         let len = records.len();
@@ -1371,10 +1411,14 @@ pub(crate) fn gpx(it: &Interp) -> Option<String> {
         name(out, comment, "cmt")?;
         writeln!(out, "</{tag}>").ok()
     }
-    if it.wpt.is_empty() && it.route.is_empty() && it.track.is_empty() { return None; }
+    if it.wpt.is_empty() && it.route.is_empty() && it.track.is_empty()
+        && drawn.pins.is_empty() && drawn.tracks.is_empty() { return None; }
     let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"SCRIBE viewer\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n");
     for w in sorted(&it.wpt)? {
         point(&mut out, "wpt", w, 2, w.get(9), w.get(4), w.get(7), w.get(8))?;
+    }
+    for pin in &drawn.pins {
+        point(&mut out, "wpt", pin, 1, None, None, pin.get(4), None)?;
     }
     for route in sorted(&it.route)? {
         if !crate::fuel::charge(64) { return None; }
@@ -1405,6 +1449,14 @@ pub(crate) fn gpx(it: &Interp) -> Option<String> {
             out.push_str("</trkseg>\n");
         }
         out.push_str("</trk>\n");
+    }
+    for track in &drawn.tracks {
+        if !crate::fuel::charge(64) { return None; }
+        out.push_str("<trk>\n<trkseg>\n");
+        for item in *track {
+            point(&mut out, "trkpt", item, 0, None, None, None, None)?;
+        }
+        out.push_str("</trkseg>\n</trk>\n");
     }
     out.push_str("</gpx>\n");
     Some(out)

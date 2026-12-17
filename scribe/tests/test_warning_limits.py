@@ -71,3 +71,22 @@ def test_bounded_lines_reports_soft_wrap_without_remeasuring_words():
     assert rows == [("status", 6)] * 64
     assert omitted
     assert measured == [" "] + ["status"] * 65
+
+
+def test_duplicate_notice_budget_keeps_required_warning_and_signals_omission():
+    required = "Required form warning"
+    visited = []
+    def messages():
+        for i in range(100):
+            visited.append(i)
+            yield required if i == 0 else "repeat"
+    assert notice.bounded_messages(messages()) == [required, "repeat", notice.OMITTED]
+    assert len(visited) == notice.MAX_MESSAGES + 1
+    assert notice.bounded_messages(["same"] * notice.MAX_MESSAGES) == ["same"]
+
+
+def test_narrow_banner_fits_a_compact_omission_indicator():
+    for messages in (["one"] * 12, ["one", notice.OMITTED]):
+        rows = notice.wrap_banner(messages, 4, width=len, charge=lambda _: None)
+        assert rows[0] == "one" and rows[-1] == "..."
+        assert len(rows) <= notice.MAX_BANNER_LINES

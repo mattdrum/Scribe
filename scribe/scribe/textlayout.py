@@ -66,12 +66,20 @@ class Words:
 
 
 def banner_lines(messages, max_width, max_lines, omitted, *, width, charge):
+    def indicator():
+        for label in (omitted, "More...", "..."):
+            if width(label) <= max_width:
+                return label
+        return "+"
+
     out = []
     for msg in messages:
+        if msg == omitted:
+            msg = indicator()
         rows = Words(msg, width, charge).lines(max_width, max_lines - len(out) + 1)
         out.extend(rows)
         if len(out) > max_lines:
-            return out[:max_lines - 1] + [omitted]
+            return out[:max_lines - 1] + [indicator()]
     return out
 
 

@@ -39,6 +39,29 @@ const BAD_GEOMETRY: &str = "an object has invalid drawing geometry; it is not dr
 const BAD_SVG_ELEMENT: &str = "an invalid SVG element was omitted; other elements were exported";
 const FORM_TEMPLATE_MISMATCH: &str = "Form template is missing or does not match; this form is not drawn.";
 
+const OMITTED_WARNINGS: &str = "Additional warnings omitted.";
+const NOTICE_LIMIT: usize = 16;
+
+// Bound the number inspected as well as the number retained. Duplicates
+// can consume the inspection budget before the output list fills.
+fn append_notices<'a>(out: &mut Vec<String>, source: impl Iterator<Item = &'a String>) {
+    for (index, text) in source.take(NOTICE_LIMIT.saturating_add(1)).enumerate() {
+        if index == NOTICE_LIMIT || out.len() >= NOTICE_LIMIT {
+            out.truncate(NOTICE_LIMIT.saturating_sub(1));
+            out.push(OMITTED_WARNINGS.into());
+            break;
+        }
+        let text = notice_text(text);
+        if !out.contains(&text) { out.push(text); }
+    }
+}
+
+fn omission_label(width: f64, size: f64) -> &'static str {
+    [OMITTED_WARNINGS, "More...", "..."].into_iter()
+        .find(|label| hershey::advance_width(0, label, size) <= width)
+        .unwrap_or("+")
+}
+
 fn notice_text(s: &str) -> String {
     if let Some((end, _)) = s.char_indices().nth(256) {
         let mut text = s.get(..end).unwrap_or_default().to_owned();
@@ -2907,7 +2930,8 @@ impl Interp {
         let max_w = (self.w - pad * 2.0).max(40.0);
         let mut wrapped = Vec::new();
         let space = hershey::advance_width(0, " ", tsize);
-        for msg in lines.iter().take(16) {
+        for msg in lines.iter().take(NOTICE_LIMIT) {
+            let msg = if msg == OMITTED_WARNINGS { omission_label(max_w, tsize) } else { msg.as_str() };
             let end = msg.char_indices().nth(256).map_or(msg.len(), |(byte, _)| byte);
             let msg = msg.get(..end).unwrap_or_default();
             let Some((mut rows, omitted)) = hershey::wrap_lines(
@@ -2916,7 +2940,7 @@ impl Interp {
             ) else { self.st = saved; return; };
             wrapped.append(&mut rows);
             if omitted {
-                if let Some(line) = wrapped.last_mut() { *line = "Additional warnings omitted.".into(); }
+                if let Some(line) = wrapped.last_mut() { *line = omission_label(max_w, tsize).into(); }
                 break;
             }
         }
@@ -3708,14 +3732,7 @@ pub fn render_with_recipe_library(
     }
     // Cap ordinary banner input before cloning and deduplicating. Verified
     // reference entries remain a separate list, appended after the banner.
-    for text in it.notices.iter().chain(extra_notices.iter()).take(17) {
-        if notices.len() >= 16 {
-            if let Some(last) = notices.last_mut() { *last = "Additional warnings omitted.".into(); }
-            break;
-        }
-        let text = notice_text(text);
-        if !notices.contains(&text) { notices.push(text); }
-    }
+    append_notices(&mut notices, it.notices.iter().chain(extra_notices.iter()));
     if !notices.is_empty() && !fuel::denied() {
         let checkpoint = it.begin_object();
         it.mark = Some("scribe-notice".into());
@@ -3820,6 +3837,20 @@ impl Interp {
 #[cfg(test)]
 mod numeric_render_tests {
     use super::*;
+
+    #[test]
+    fn duplicate_warnings_do_not_hide_omission_or_displace_required_notices() {
+        let messages = vec!["same".to_owned(); 20];
+        let mut notices = vec![FORM_TEMPLATE_MISMATCH.to_owned()];
+        append_notices(&mut notices, messages.iter());
+        assert_eq!(notices, [FORM_TEMPLATE_MISMATCH, "same", OMITTED_WARNINGS]);
+        let mut regular = Vec::new();
+        append_notices(&mut regular, messages.iter().take(NOTICE_LIMIT));
+        assert_eq!(regular, ["same"]);
+        assert_eq!(omission_label(600., 9.), OMITTED_WARNINGS);
+        let compact = omission_label(40., 9.);
+        assert!(hershey::advance_width(0, compact, 9.) <= 40.);
+    }
 
     #[test]
     fn dimensions_require_a_model_draw_in_the_current_object() {

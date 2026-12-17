@@ -35,15 +35,16 @@ def clip_message(text):
 def bounded_messages(messages):
     notices = []
     seen = set()
-    for value in islice(messages, MAX_MESSAGES + 1):
+    for index, value in enumerate(islice(messages, MAX_MESSAGES + 1)):
+        # Duplicate notices also consume one of the bounded input visits.
+        if index == MAX_MESSAGES:
+            notices[MAX_MESSAGES - 1:] = [OMITTED]
+            break
         if not value:
             continue
         text = clip_message(value)
         if text in seen:
             continue
-        if len(notices) == MAX_MESSAGES:
-            notices[-1] = OMITTED
-            break
         seen.add(text)
         notices.append(text)
     return notices

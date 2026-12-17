@@ -49,6 +49,25 @@ test("map label clicks select each W1QTH pin and frame its marker", async ({ pag
   await expect(pins.nth(1)).toHaveAttribute("aria-selected", "true");
 });
 
+test("dragging a selected pin label moves its marker and undo restores it", async ({ page }) => {
+  await editFile(page, "./fixtures/map-pins.sbrd");
+  const snap = page.getByRole("button", { name: "Snap on/off", exact: true });
+  if (await snap.getAttribute("aria-pressed") === "true") await snap.click();
+  const svg = page.locator("#picture svg.recv");
+  await svg.click({ position: { x: 166, y: 96 } });
+  const before = await selection(page);
+  const { x, y } = await svg.boundingBox();
+  await page.mouse.move(x + 166, y + 96);
+  await page.mouse.down();
+  await page.mouse.move(x + 206, y + 128, { steps: 5 });
+  await page.mouse.up();
+  const after = await selection(page);
+  expect(after.x - before.x).toBeCloseTo(40, 0);
+  expect(after.y - before.y).toBeCloseTo(32, 0);
+  await page.keyboard.press("Control+z");
+  expect(await selection(page)).toEqual(before);
+});
+
 test("the globe's southeast handle resizes it over a table", async ({ page }) => {
   await editFile(page, qslCard);
   const snap = page.getByRole("button", { name: "Snap on/off", exact: true });
@@ -310,6 +329,28 @@ test("chart: pick a type, drag to size, edit numbers in the data grid", async ({
   await page.locator('[data-chart-style="2"]').click();
   await expect(page.locator('[data-chart-style="2"]')).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#status")).not.toContainText("failed");
+});
+
+test("animation: dragging a selection records every object in one undo step", async ({ page }) => {
+  await blank(page);
+  for (const x of [100, 250]) {
+    await pickTool(page, "rect");
+    await drag(page, x, 200, x + 60, 250);
+    await page.keyboard.press("Escape");
+  }
+  await drag(page, 60, 160, 360, 300);
+  await expect(page.locator("#overlay rect.sel")).toHaveCount(2);
+  const menu = page.locator("#menubar details.mb-menu", { has: page.locator("summary", { hasText: "Insert" }) });
+  await menu.locator("summary").click();
+  await menu.locator(".mb-list button", { hasText: "Animation" }).click();
+  const ruler = await page.locator("#tl-ruler").boundingBox();
+  await page.mouse.click(ruler.x + ruler.width / 2, ruler.y + ruler.height / 2);
+  await drag(page, 130, 225, 210, 265);
+  await expect(page.locator("#status")).toContainText("Key at 1.50 s");
+  await expect(page.locator(".tl-row")).toHaveCount(2);
+  for (const row of await page.locator(".tl-row").all()) await expect(row.locator(".tl-key")).toHaveCount(2);
+  await page.keyboard.press("Control+z");
+  await expect(page.locator(".tl-row")).toHaveCount(0);
 });
 
 test("animation: record a move at the playhead, drag a key, play and loop", async ({ page }) => {

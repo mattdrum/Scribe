@@ -1382,30 +1382,41 @@ function startAnimate() {
 }
 // A move, rotate or resize while recording becomes keys at the playhead.
 function recordDrag(drag) {
-  const id = drag.id;
-  const read = doc => {
-    const hit = resolve(doc, id);
-    if (!hit?.op) return null;
-    const [a, b] = hit.op[0] === "PUSH" ? span(hit.list, hit.index) : [hit.index, hit.index + 1];
-    const s = hit.list.slice(a, b);
-    const tr = s.find(o => o[0] === "TRANSLATE"), ro = s.find(o => o[0] === "ROTATE");
-    return { tx: tr ? tr[1] : 0, ty: tr ? tr[2] : 0, rot: ro ? ro[1] : 0, box: boxes(doc).get(id) };
-  };
-  const before = read(drag.before), after = read(state.doc);
-  if (!before || !after) return false;
-  let dx = after.tx - before.tx, dy = after.ty - before.ty;
-  if (!dx && !dy && before.box && after.box && drag.kind === "move") { dx = after.box.x - before.box.x; dy = after.box.y - before.box.y; }
-  const drot = after.rot - before.rot;
-  const ratio = drag.kind === "resize" && before.box?.w ? after.box.w / before.box.w : 1;
+  // Capture the same drawing-space delta used for the live move. Wrapping
+  // bare objects or paths can change their indices during a drag.
+  let [dx, dy] = drag.delta || [0, 0];
+  let drot = 0, ratio = 1;
+  if (drag.kind !== "move") {
+    const read = doc => {
+      const hit = resolve(doc, drag.id);
+      if (!hit?.op) return null;
+      const [a, b] = span(hit.list, hit.index);
+      const ops = hit.list.slice(a, b);
+      const tr = ops.find(o => o[0] === "TRANSLATE"), ro = ops.find(o => o[0] === "ROTATE");
+      return { tx: tr ? tr[1] : 0, ty: tr ? tr[2] : 0, rot: ro ? ro[1] : 0, box: boxes(doc).get(drag.id) };
+    };
+    const before = read(drag.before), after = read(state.doc);
+    if (!before || !after) return false;
+    dx = after.tx - before.tx;
+    dy = after.ty - before.ty;
+    drot = after.rot - before.rot;
+    if (drag.kind === "resize" && before.box?.w && after.box) ratio = after.box.w / before.box.w;
+  }
+  // Insert OBJ wrappers back to front so earlier insertions cannot shift
+  // another selected object's address before we read it.
+  const ids = (drag.group || [drag.id]).slice().sort((a, b) =>
+    resolve(drag.before, b).index - resolve(drag.before, a).index);
   state.doc = clone(drag.before);
   snapshot(drag.before);
   const tick = animTick();
   editAndRemap(() => {
-    const oid = ensureObj(id);
-    if (oid == null) return false;
-    if (dx || dy) { setKey(oid, 0, tick, sampleProp(oid, 0, tick) + dx); setKey(oid, 1, tick, sampleProp(oid, 1, tick) + dy); }
-    if (drot) setKey(oid, 2, tick, sampleProp(oid, 2, tick) + drot);
-    if (ratio !== 1) setKey(oid, 3, tick, sampleProp(oid, 3, tick) * ratio);
+    for (const id of ids) {
+      const oid = ensureObj(id);
+      if (oid == null) continue;
+      if (dx || dy) { setKey(oid, 0, tick, sampleProp(oid, 0, tick) + dx); setKey(oid, 1, tick, sampleProp(oid, 1, tick) + dy); }
+      if (drot) setKey(oid, 2, tick, sampleProp(oid, 2, tick) + drot);
+      if (ratio !== 1) setKey(oid, 3, tick, sampleProp(oid, 3, tick) * ratio);
+    }
     return true;
   });
   animApply(`Key at ${(tick / 100).toFixed(2)} s.`);
@@ -2711,6 +2722,7 @@ function applyDrag(p) {
       return;
     }
     state.doc = clone(drag.before);
+    drag.delta = [dx, dy];
     nudge(state.doc, drag.group || [drag.id], dx, dy);
     state.dirty = true;
     refresh("Edited.");

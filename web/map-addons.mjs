@@ -193,7 +193,7 @@ export function moveAddon(op, mapOp, dx, dy) {
     const [la, lo] = unproject(mapOp, x + dx, y + dy);
     [op[i], op[i + 1]] = ll(la, lo);
   };
-  if (["MRINGS", "MRAY", "MTEXT", "MCOORD"].includes(op[0])) { shift(1); return true; }
+  if (["GEOMARK", "MRINGS", "MRAY", "MTEXT", "MCOORD"].includes(op[0])) { shift(1); return true; }
   if (op[0] === "MLINE") { shift(1); shift(3); return true; }
   if (["MSCALE", "MNORTH", "MLEGEND", "MDECL"].includes(op[0])) {
     // Snap furniture to the corner nearest the moved box centre.

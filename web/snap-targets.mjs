@@ -1,5 +1,6 @@
 // Collect snap targets (segments, circles, points) from a document's top-level objects.
-import { boxes, resolve, span, findMap } from "./model.js";
+import { boxes, resolve, span } from "./model.js";
+import { E5, project } from "./map-addons.mjs";
 
 const round = v => Math.round(v * 1000) / 1000;
 
@@ -14,11 +15,19 @@ function sliceOf(doc, id) {
 // Returns [{ id, kind: "line"|"polyline"|"box"|"ellipse"|"circle"|"point", pts, circle }]
 export function snapGeometry(doc, { skip = new Set() } = {}) {
   const out = [];
-  const all = boxes(doc);
+  // Reuse the measurement pass so every pin inherits the same scoped map
+  // and transforms as its label without a second scan for each pin.
+  const pins = [];
+  const all = boxes(doc, null, (path, map, op, toPage) => {
+    const id = path.split(".b")[0];
+    if (skip.has(id)) return;
+    const pt = toPage(project(map, op[1] / E5, op[2] / E5));
+    if (pt.every(Number.isFinite)) pins.push({ id, kind: "pin", pts: [pt.map(round)] });
+  });
   for (const [id, box] of all) {
     if (id.includes(".b") || skip.has(id)) continue;
     const ops = sliceOf(doc, id);
-    // Map pins snap by their tip (pinTargets), not by the corners of their marker-and-label box.
+    // Map pins snap by their tip, not by the corners of their marker-and-label box.
     const draws = ops.filter(op => !["PUSH", "POP", "TRANSLATE", "ROTATE", "SCALE", "MATRIX", "OBJ"].includes(op[0]) && !/^(TSIZE|TALIGN|TCOLOR|FONT|WIDTH|STROKE|FILL|LBOX|XOP)$/.test(op[0]));
     if (draws.length && draws.every(op => op[0] === "GEOMARK")) continue;
     const tr = ops.find(op => op[0] === "TRANSLATE");
@@ -48,40 +57,5 @@ export function snapGeometry(doc, { skip = new Set() } = {}) {
       out.push({ id, kind: "box", pts: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], centre: [round(x + w / 2), round(y + h / 2)] });
     }
   }
-  return out;
-}
-
-// Inverse of lonLat(): page position of a GEOMARK's lat/lon on its map.
-function pinPoint(map, _n, op) {
-  const lat = op[1] / 1e5, lon = op[2] / 1e5;
-  const ox = map[1][0], oy = map[1][1], w = map[2], h = map[3];
-  const la0 = map[4] / 1e5, lo0 = map[5] / 1e5, la1 = map[6] / 1e5, lo1 = map[7] / 1e5;
-  if (lo1 === lo0 || la0 === la1) return null;
-  return [round(ox + ((lon - lo0) / (lo1 - lo0)) * w), round(oy + ((la0 - lat) / (la0 - la1)) * h)];
-}
-
-// Map pins may have no measured box (the receiver draws the symbol), so find every GEOMARK directly.
-export function pinTargets(doc) {
-  const out = [];
-  (doc.chunks || []).forEach((chunk, ci) => {
-    if (chunk.type !== "D") return;
-    let map = null;
-    for (const op of chunk.ops || []) if (op[0] === "MAPVIEW") { map = op; break; }
-    if (!map) return;
-    const ops = chunk.ops || [];
-    for (let i = 0; i < ops.length; i++) {
-      const op = ops[i];
-      if (op[0] === "PUSH") {
-        const [a, b] = span(ops, i);
-        ops.slice(a + 1, b - 1).forEach((inner, k) => {
-          if (inner[0] === "GEOMARK") { const at = pinPoint(map, null, inner); if (at) out.push({ id: `c${ci}.o${i}.b${k}`, kind: "pin", pts: [at] }); }
-        });
-        i = b - 1;
-      } else if (op[0] === "GEOMARK") {
-        const at = pinPoint(map, null, op);
-        if (at) out.push({ id: `c${ci}.o${i}`, kind: "pin", pts: [at] });
-      }
-    }
-  });
-  return out;
+  return out.concat(pins);
 }

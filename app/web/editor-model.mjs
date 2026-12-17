@@ -610,14 +610,14 @@ export function drawFieldLabels(host, labels) {
   host.prepend(group);
 }
 
-export function boxes(doc, overlay) {
+export function boxes(doc, overlay, onPin) {
   const map = new Map();
   repeatBudget.left = 10000;
   const pages = overlay && drawingPages(doc);
   (doc.chunks || []).forEach((chunk, ci) => {
     const fields = chunk.type === "T" && doc.chunks.find(c => c.type === "F" && c.tid === chunk.tid && c.tcrc === chunk.tcrc);
     const visible = overlay && pages[ci] === overlay.page && !overlay.hidden?.has(ci);
-    measure(chunk.ops || [], [1, 0, 0, 1, 0, 0], `c${ci}.o`, map, animatedPoses.get(doc), { ...defaultStyle, fields: fields?.values, doc, overlay: visible ? overlay : null });
+    measure(chunk.ops || [], [1, 0, 0, 1, 0, 0], `c${ci}.o`, map, animatedPoses.get(doc), { ...defaultStyle, fields: fields?.values, doc, onPin, overlay: visible ? overlay : null });
   });
   return map;
 }
@@ -646,6 +646,7 @@ function measure(ops, m, idBase, map, poses, text = defaultStyle) {
     if (n === "POP") continue;
     if (text.overlay && (n === "FIELD" || n === "TABLE")) collectFields(op, id, m, text);
     if (n === "MAPVIEW") text.map = op;
+    if (n === "GEOMARK" && text.map) text.onPin?.(id, text.map, op, p => apply(m, ...p));
     if (ADDON_BOX_OPS.has(n) && text.map) {
       const box = ADDON_BOX && ADDON_BOX(op, text.map, m);
       if (box) map.set(id, box);
@@ -1176,7 +1177,19 @@ export function nudge(doc, ids, dx, dy) {
       // The owning map carries its add-ons along, so skip them when it moves too.
       if (owner && !movedMaps.has(owner)) { const [ax, ay] = toParentDelta(doc, id, dx, dy); ADDON_MOVE(hit.op, owner, ax, ay); }
     }
-    else shiftOps(slice, dx, dy);
+    else {
+      // A pin can be bare or wrapped with its label style. Move its geographic
+      // anchor unless the selected map already carries it along.
+      if (ADDON_MOVE) for (let i = a; i < b; i++) {
+        if (hit.list[i][0] !== "GEOMARK") continue;
+        const mapIndex = effectiveMapIndex(hit.list, i);
+        const map = hit.list[mapIndex];
+        if (!map || mapIndex >= a || movedMaps.has(map)) continue;
+        const [ax, ay] = toParentDelta(doc, siblingId(id, i, hit.index), dx, dy);
+        ADDON_MOVE(hit.list[i], map, ax, ay);
+      }
+      shiftOps(slice, dx, dy);
+    }
   }
 }
 

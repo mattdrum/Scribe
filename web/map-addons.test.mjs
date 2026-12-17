@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { newDrawingDoc, boxes, setAddonBoxFn, nudge } from "./model.js";
 import * as MA from "./map-addons.mjs";
+import { snapGeometry } from "./snap-targets.mjs";
 
 setAddonBoxFn(MA.addonBoxTransformed);
 const wasm = new URL("./dist/pkg/scribe_preview_bg.wasm", import.meta.url);
@@ -70,6 +71,34 @@ test("point add-ons move with the selection nudge", async () => {
   const before = d.chunks[0].ops[1].slice(1, 3);
   nudge(d, ["c0.o1"], 20, 0);
   assert.ok(d.chunks[0].ops[1][2] > before[1], "moved east");
+});
+
+test("bare and labelled pins move geographically and keep one snap target at the tip", async () => {
+  const { setAddonMoveFn } = await import("./model.js");
+  setAddonMoveFn(MA.moveAddon);
+  for (const proj of [0, 1, 2]) {
+    const d = doc();
+    const map = structuredClone(MAP);
+    map[8] = proj;
+    if (proj === 2) { map[4] = 3610000; map[5] = -8260000; map[6] = 20000; map[7] = 0; }
+    const pin = ["GEOMARK", 3610000, -8260000, 0, "W1QTH"];
+    const bare = pin.slice();
+    d.chunks[0].ops.push(map, ["PUSH"], ["TSIZE", 12], pin, ["POP"], bare);
+    const pts = () => snapGeometry(d).filter(g => g.kind === "pin").map(g => g.pts[0]);
+    const start = pts();
+    assert.equal(start.length, 2);
+    nudge(d, ["c0.o2", "c0.o6"], 20, 12);
+    assert.deepEqual(pin, bare);
+    assert.deepEqual(pin.slice(3), [0, "W1QTH"]);
+    for (const [i, [x, y]] of pts().entries()) {
+      assert.ok(Math.abs(x - start[i][0] - 20) < 0.05);
+      assert.ok(Math.abs(y - start[i][1] - 12) < 0.05);
+    }
+    assert.ok(!snapGeometry(d).some(g => g.kind !== "pin" && ["c0.o2", "c0.o6"].includes(g.id)));
+    const moved = pin.slice();
+    nudge(d, ["c0.o1", "c0.o2"], 10, 0);
+    assert.deepEqual(pin, moved, "moving the owning map carries the pin once");
+  }
 });
 
 test("dragging a rectangle on the map sets the region, and zoom scales it about its centre", () => {

@@ -91,3 +91,8 @@ dialog.form-entry {
   .form-entry-fields { grid-template-columns: minmax(0, 1fr); }
   .form-entry > :is(header, .form-entry-fields, footer) { padding: .75rem 1rem; }
 }
+
+.received-forms { max-height: 35vh; overflow: auto; padding: .5rem .75rem; }
+.filled-fields { display: grid; grid-template-columns: minmax(5rem, 1fr) minmax(0, 2fr); gap: .35rem .75rem; }
+.filled-fields :is(dt, dd) { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.form-entry-fields > .filled-fields { grid-column: 1 / -1; }

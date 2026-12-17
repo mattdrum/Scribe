@@ -1,15 +1,15 @@
-; SCRIBE assembly (359 bytes)
-.scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text
-.chunk H {'w': 460, 'h': 480, 'bg': 17}
-COLOR 16, 255, 253, 248  ; #fffdf8
-COLOR 17, 29, 53, 87  ; #1d3557
-COLOR 18, 255, 210, 63  ; #ffd23f
-COLOR 19, 26, 26, 26  ; #1a1a1a
-COLOR 20, 248, 250, 252  ; #f8fafc
-COLOR 21, 100, 116, 139  ; #64748b
-COLOR 22, 148, 163, 184  ; #94a3b8
-COLOR 23, 214, 40, 40  ; #d62828
-.chunk D {'pass_': 0}
+; SCRIBE assembly (321 bytes)
+.scribe {'version': 2, 'caps': 1, 'libset': 1, 'grammar': 2, 'form': 'file'}  ; caps: text
+.canvas 460 480 17
+  COLOR 16, 255, 253, 248  ; #fffdf8
+  COLOR 17, 29, 53, 87  ; #1d3557
+  COLOR 18, 255, 210, 63  ; #ffd23f
+  COLOR 19, 26, 26, 26  ; #1a1a1a
+  COLOR 20, 248, 250, 252  ; #f8fafc
+  COLOR 21, 100, 116, 139  ; #64748b
+  COLOR 22, 148, 163, 184  ; #94a3b8
+  COLOR 23, 214, 40, 40  ; #d62828
+.chunk D {'pass_': 0, 'cmode': 1}
 FILL 17
 STROKE 18
 RECT (0, 0), 460, 480
@@ -32,9 +32,7 @@ PUSH
 FILL 0
 P_MOVE (380, 270)
 P_CUBIC ((380, 353), (313, 420), (230, 420))
-P_CUBIC ((147, 420), (80, 353), (80, 270))
-P_CUBIC ((80, 187), (147, 120), (230, 120))
-P_CUBIC ((313, 120), (380, 187), (380, 270))
+P_SCUBICS [((80, 353), (80, 270)), ((147, 120), (230, 120)), ((380, 187), (380, 270))]
 CLIP 0
 FILL 21
 CIRCLE (230, 270), 150

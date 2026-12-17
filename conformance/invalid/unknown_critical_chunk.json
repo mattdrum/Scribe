@@ -14,9 +14,9 @@
  "best_effort": {
   "outcome": "ok",
   "form": "file",
-  "version": 1,
+  "version": 2,
   "caps": 1,
-  "chunk_types": "HDQ",
+  "chunk_types": "DQ",
   "undecodable": 0,
   "notices": false
  }

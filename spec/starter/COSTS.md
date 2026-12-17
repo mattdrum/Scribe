@@ -4,34 +4,34 @@ Filled-in = a plain file anyone can render. By reference = H + the template refe
 
 | Template | Filled-in | By reference | Slots only | Saved |
 |---|---:|---:|---:|---:|
-| `classic-l` | 852 | 279 | 66 | 68% |
-| `classic-p` | 971 | 279 | 66 | 72% |
-| `classic-l-multi` | 955 | 338 | 126 | 65% |
-| `classic-l-nomap` | 812 | 161 | 66 | 81% |
-| `minimal-l` | 465 | 91 | 66 | 81% |
-| `minimal-p` | 499 | 91 | 66 | 82% |
-| `contest-l` | 835 | 278 | 182 | 67% |
-| `contest-p` | 727 | 252 | 197 | 66% |
-| `pota-l` | 1349 | 305 | 88 | 78% |
-| `pota-p` | 1138 | 266 | 88 | 77% |
-| `pota-l-multi` | 1452 | 366 | 149 | 75% |
-| `sota-l` | 1386 | 297 | 81 | 79% |
-| `sota-p` | 1178 | 259 | 81 | 79% |
-| `dx-l` | 1419 | 278 | 88 | 81% |
-| `dx-p` | 1200 | 240 | 88 | 80% |
-| `dx-l-multi` | 1488 | 323 | 132 | 79% |
-| `sat-l` | 976 | 185 | 90 | 82% |
-| `sat-p` | 912 | 143 | 90 | 85% |
-| `holiday-l` | 1043 | 115 | 90 | 89% |
-| `holiday-p` | 1014 | 115 | 90 | 89% |
-| `swl-l` | 600 | 165 | 70 | 73% |
-| `swl-p` | 562 | 123 | 70 | 79% |
-| `ft8-l` | 846 | 241 | 145 | 72% |
-| `ft8-p` | 940 | 255 | 159 | 73% |
-| `eyeball-l` | 872 | 188 | 121 | 79% |
-| `eyeball-p` | 769 | 188 | 121 | 76% |
+| `classic-l` | 724 | 266 | 61 | 64% |
+| `classic-p` | 792 | 267 | 62 | 67% |
+| `classic-l-multi` | 778 | 321 | 117 | 59% |
+| `classic-l-nomap` | 675 | 144 | 61 | 79% |
+| `minimal-l` | 400 | 76 | 61 | 81% |
+| `minimal-p` | 435 | 76 | 61 | 83% |
+| `contest-l` | 642 | 240 | 156 | 63% |
+| `contest-p` | 550 | 216 | 171 | 61% |
+| `pota-l` | 839 | 294 | 85 | 65% |
+| `pota-p` | 796 | 256 | 85 | 68% |
+| `pota-l-multi` | 890 | 351 | 142 | 61% |
+| `sota-l` | 856 | 286 | 78 | 67% |
+| `sota-p` | 815 | 249 | 78 | 70% |
+| `dx-l` | 781 | 267 | 85 | 66% |
+| `dx-p` | 738 | 230 | 85 | 69% |
+| `dx-l-multi` | 825 | 307 | 125 | 63% |
+| `sat-l` | 763 | 170 | 87 | 78% |
+| `sat-p` | 713 | 130 | 87 | 82% |
+| `holiday-l` | 723 | 79 | 64 | 90% |
+| `holiday-p` | 699 | 79 | 64 | 89% |
+| `swl-l` | 553 | 147 | 64 | 74% |
+| `swl-p` | 511 | 107 | 64 | 80% |
+| `ft8-l` | 670 | 198 | 115 | 71% |
+| `ft8-p` | 731 | 215 | 131 | 71% |
+| `eyeball-l` | 589 | 141 | 86 | 77% |
+| `eyeball-p` | 536 | 141 | 86 | 74% |
 
-Average over 26 templates: filled-in 971 B, by reference 223 B (77% smaller).
+Average over 26 templates: filled-in 693 B, by reference 202 B (71% smaller).
 
 ## Cost per theme
 
@@ -39,24 +39,24 @@ Average over all templates, same data. The theme changes what a *filled-in* mess
 
 | Theme | id | Filled-in avg | Filled-in min-max | By reference avg | Theme id cost |
 |---|---:|---:|---:|---:|---:|
-| Classic parchment | 1 | 901 | 626-1149 | 224 | 1 |
-| Modern flat | 2 | 731 | 465-978 | 224 | 1 |
-| Dark | 3 | 800 | 532-1045 | 224 | 1 |
-| High contrast (accessible) | 4 | 720 | 457-961 | 224 | 1 |
-| Retro 70s | 5 | 811 | 545-1054 | 224 | 1 |
-| Military / tactical | 6 | 867 | 592-1115 | 224 | 1 |
-| Nautical | 7 | 1305 | 971-1623 | 224 | 1 |
-| Holiday: Christmas | 8 | 1238 | 970-1486 | 224 | 1 |
-| Holiday: winter ice | 9 | 968 | 699-1207 | 224 | 1 |
-| Minimal mono | 10 | 669 | 420-918 | 224 | 1 |
-| Print-friendly B&W | 11 | 671 | 411-907 | 221 | 1 |
-| Blueprint | 12 | 863 | 597-1101 | 224 | 1 |
-| Sunset gradient | 13 | 881 | 611-1130 | 224 | 1 |
-| Park / field | 14 | 1139 | 805-1452 | 224 | 1 |
+| Classic parchment | 1 | 723 | 527-927 | 202 | 1 |
+| Modern flat | 2 | 599 | 400-799 | 202 | 1 |
+| Dark | 3 | 651 | 455-848 | 202 | 1 |
+| High contrast (accessible) | 4 | 590 | 391-786 | 202 | 1 |
+| Retro 70s | 5 | 654 | 462-854 | 202 | 1 |
+| Military / tactical | 6 | 702 | 505-906 | 203 | 1 |
+| Nautical | 7 | 731 | 536-938 | 202 | 1 |
+| Holiday: Christmas | 8 | 895 | 699-1100 | 202 | 1 |
+| Holiday: winter ice | 9 | 748 | 558-952 | 203 | 1 |
+| Minimal mono | 10 | 569 | 374-773 | 203 | 1 |
+| Print-friendly B&W | 11 | 565 | 374-759 | 200 | 1 |
+| Blueprint | 12 | 688 | 499-883 | 202 | 1 |
+| Sunset gradient | 13 | 713 | 519-911 | 203 | 1 |
+| Park / field | 14 | 689 | 495-890 | 202 | 1 |
 
 ## Overrides
 
-`classic-l` by reference: default theme 279 B; with one accent override 284 B (+5); theme 3 + accent + head override 289 B (+10).
+`classic-l` by reference: default theme 266 B; with one accent override 271 B (+5); theme 3 + accent + head override 276 B (+10).
 
 ## Combinations
 

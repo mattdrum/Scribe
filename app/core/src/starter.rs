@@ -137,14 +137,14 @@ fn utf8(data: &[u8]) -> Result<String, ReadError> {
     std::str::from_utf8(data).map(str::to_owned).map_err(|_| ReadError("invalid UTF-8 slot".into()))
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 enum SlotVal {
     Index(u64),
     Text(String),
     Qsos(Vec<Qso>),
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct Qso {
     call: String,
     utc: String,
@@ -513,8 +513,7 @@ fn header_count(r: &mut R) -> Result<usize, ReadError> {
     Ok(count)
 }
 
-fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
-    let mut r = R::new(data);
+fn read_ref_header(r: &mut R) -> Result<(u8, TplRef), ReadError> {
     let flags = r.u8()?;
     if flags & 0xf0 != 0 && flags & 8 == 0 {
         return Err(ReadError("reserved TPLREF flag bits set".into()));
@@ -538,13 +537,13 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
     }
     let mut switches = Vec::new();
     if flags & 32 != 0 {
-        for _ in 0..header_count(&mut r)? {
+        for _ in 0..header_count(r)? {
             switches.push((r.u()?, r.u()?));
         }
     }
     let mut header_ext = Vec::new();
     if flags & 128 != 0 {
-        for _ in 0..header_count(&mut r)? {
+        for _ in 0..header_count(r)? {
             let key = r.u()?;
             let length = r.size()?;
             let body = r.raw(length)?;
@@ -554,8 +553,14 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
             header_ext.push((key, hex(body)));
         }
     }
-    let mut received = Vec::new();
-    let mut slots = HashMap::new();
+    Ok((flags, TplRef { template, style, theme, overrides, pack_id, switches, lib_version, header_ext,
+        slots: HashMap::new(), received: Vec::new() }))
+}
+
+fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
+    let mut r = R::new(data);
+    let (flags, mut reference) = read_ref_header(&mut r)?;
+    let TplRef { received, slots, .. } = &mut reference;
     if flags & 8 != 0 {
         let expanded = crate::short_slots::decode_list(&mut r)?;
         for field in keyed_slots::decode(&mut R::new(&expanded))? {
@@ -599,7 +604,187 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
             slots.insert(slot.name.into(), value);
         }
     }
-    Ok(TplRef { received, template, style, theme, overrides, slots, pack_id, switches, lib_version, header_ext })
+    Ok(reference)
+}
+
+/// Remove station/contact bindings from a design without expanding its artwork.
+pub fn unbind_station(raw: &[u8]) -> Result<Vec<u8>, ReadError> {
+    if raw.len() > crate::fuel::MAX_INPUT_BYTES { return Err(ReadError("template reference exceeds the SCRIBE receive limit".into())); }
+    let _request = crate::fuel::Scope::enter();
+    if !crate::fuel::charge(raw.len()) { return Err(ReadError(crate::fuel::EXHAUSTED.into())); }
+    let mut r = R::new(raw);
+    let (flags, _) = read_ref_header(&mut r)?;
+    // Frozen slot-registry-v1 station, address, location and contact identifiers.
+    let station_slot = |id: u64| matches!(id, 1..=4 | 12..=14 | 21 | 29 | 30 | 34 | 41 | 46 | 47
+        | 49..=61 | 74..=76 | 96 | 111 | 113..=115 | 122..=124 | 126..=128 | 140 | 144 | 188 | 189 | 191);
+    let mut out = W::new();
+    out.raw(raw.get(..r.p).ok_or(ReadError("invalid template header".into()))?);
+    if flags & 8 != 0 {
+        let block = crate::short_slots::decode_list(&mut r)?;
+        let mut fields = keyed_slots::decode(&mut R::new(&block))?;
+        if !fields.iter().any(|field| station_slot(field.slot_id)) { return Ok(raw.to_vec()); }
+        fields.retain(|field| !station_slot(field.slot_id));
+        let block = keyed_slots::encode(&fields)?;
+        out.raw(&crate::short_slots::smallest(&block).unwrap_or_else(|_| crate::short_slots::keyed_count(block)));
+    } else {
+        let mut kept = Vec::new();
+        for _ in 0..r.u()? {
+            let start = r.p;
+            let id = r.u8()?;
+            let slot = slot_of(id).ok_or(ReadError("unknown legacy template slot".into()))?;
+            dec_value(&mut r, slot.typ, false)?;
+            if !station_slot(u64::from(id)) {
+                kept.push(raw.get(start..r.p).ok_or(ReadError("invalid template slot".into()))?);
+            }
+        }
+        out.u(kept.len() as u64);
+        for field in kept { out.raw(field); }
+    }
+    if r.more() { return Err(ReadError("trailing template slot data".into())); }
+    Ok(out.b)
+}
+
+// T1 is fixed by slot name. Non-callsign To entries contribute no binding.
+fn header_calls(msg: &Value) -> impl Iterator<Item = (u64, &'static str, &str)> + Clone {
+    let contact = msg["to"].as_array().and_then(|to| to.iter().find_map(|v| v["call"].as_str()));
+    [(1, "call", msg["from"].as_str()), (12, "their_call", contact)]
+        .into_iter().filter_map(|(id, name, value)| Some((id, name, value?)))
+}
+
+fn omit_header_calls(raw: &[u8], msg: &Value) -> Result<Option<Vec<u8>>, ReadError> {
+    let calls = header_calls(msg);
+    if calls.clone().next().is_none() { return Ok(None); }
+    let mut r = R::new(raw);
+    let (flags, _) = read_ref_header(&mut r)?;
+    let prefix = raw.get(..r.p).ok_or_else(|| ReadError("invalid template header".into()))?;
+    let mut w = W::new();
+    w.raw(prefix);
+    if flags & 8 != 0 {
+        let ordinary = crate::short_slots::decode_list(&mut r)?;
+        let mut fields = keyed_slots::decode(&mut R::new(&ordinary))?;
+        let mut changed = false;
+        for (id, _, call) in calls {
+            let mut occurrences = fields.iter().filter(|f| f.slot_id == id);
+            // The last value wins. Keep opaque entries carrying the same slot ID.
+            if occurrences.next_back().is_some_and(|f| f.value == WireValue::Bytes(call.as_bytes()))
+                && occurrences.all(|f| matches!(f.value, WireValue::Bytes(b) if std::str::from_utf8(b).is_ok())) {
+                fields.retain(|field| field.slot_id != id);
+                changed = true;
+            }
+        }
+        if !changed { return Ok(None); }
+        let ordinary = keyed_slots::encode(&fields)?;
+        let block = crate::short_slots::smallest(&ordinary)
+            .unwrap_or_else(|_| crate::short_slots::keyed_count(ordinary));
+        w.raw(&block);
+    } else {
+        let count = r.u()?;
+        let mut spans = Vec::new();
+        let mut omit = Vec::new();
+        let mut end = r.p;
+        for _ in 0..count {
+            let start = r.p;
+            let id = r.u8()?;
+            let Some(slot) = slot_of(id) else { break };
+            let value = dec_value(&mut r, slot.typ, false)?;
+            if let Some((_, _, call)) = calls.clone().find(|(sid, _, _)| *sid == u64::from(id)) {
+                spans.push((id, start, r.p));
+                omit.retain(|&sid| sid != id);
+                if matches!(value, SlotVal::Text(text) if text == call) { omit.push(id); }
+            }
+        }
+        if omit.is_empty() { return Ok(None); }
+        spans.retain(|(id, _, _)| omit.contains(id));
+        w.u(count.saturating_sub(spans.len() as u64));
+        for (_, start, next) in spans {
+            w.raw(raw.get(end..start).ok_or_else(|| ReadError("invalid slot extent".into()))?);
+            end = next;
+        }
+        w.raw(raw.get(end..).ok_or_else(|| ReadError("invalid slot extent".into()))?);
+    }
+    Ok(Some(w.b))
+}
+
+/// The resolved template fixes the artwork. Only its field strings depend
+/// on carried slot values. Trial omissions are cumulative, in registry order.
+pub(crate) fn trim_reference(chunk: &mut Value, msg: &Value) -> Result<Option<(&'static Value, Vec<String>)>, String> {
+    let mut raw = decode_received_hex(chunk.pointer("/data/$hex").and_then(Value::as_str).unwrap_or(""))?;
+    if let Ok(Some(trimmed)) = omit_header_calls(&raw, msg) {
+        raw = trimmed;
+        chunk["data"] = json!({"$hex": hex(&raw)});
+    }
+    let mut r = match decode_ref(&raw) {
+        Ok(r) if r.pack_id == 1 => r,
+        _ => return Ok(None),
+    };
+    let original_size = raw.len();
+    let mut reader = R::new(&raw);
+    let (flags, _) = read_ref_header(&mut reader).map_err(|e| e.0)?;
+    let start = reader.p;
+    if flags & 8 == 0 && r.received.iter().all(|f| f.2) {
+        // Frozen short tags use the legacy operand layouts. Check decoded
+        // equality as keyed calls and typed fields have stricter admission.
+        let count = reader.u().map_err(|e| e.0)?;
+        if let Ok(count @ 0..=48) = u8::try_from(count) {
+            let mut candidate = raw.get(..start).ok_or("invalid template header")?.to_vec();
+            *candidate.first_mut().ok_or("missing template flags")? |= 8;
+            candidate.push(if count == 0 { 0 } else { 0x40 | count });
+            candidate.extend_from_slice(raw.get(reader.p..).ok_or("invalid legacy slot list")?);
+            if let Ok(keyed) = decode_ref(&candidate) {
+                if keyed.received.iter().all(|f| f.2) && keyed.slots == r.slots {
+                    r = keyed;
+                    raw = candidate;
+                }
+            }
+        }
+    }
+    let pk = pack()?;
+    let (alias, theme, _, notice) = resolve(&r, pk);
+    let Some(alias) = alias.filter(|_| notice.is_none()) else { return Ok(None) };
+    let Some(compiled) = pk.compiled.get(&(alias, theme)) else { return Ok(None) };
+    let tm = pk.templates.get(&alias).ok_or("missing template")?;
+    let calls: HashMap<_, _> = header_calls(msg).map(|(_, name, call)| (name, call)).collect();
+    for (id, name, call) in header_calls(msg) {
+        if !r.received.iter().any(|f| f.0 == id) {
+            r.slots.insert(name.into(), SlotVal::Text(call.into()));
+        }
+    }
+    let values = |slots: &HashMap<String, SlotVal>| {
+        charge_slots(slots, 1)?;
+        let flat = flat_slots(slots);
+        tm.fields.iter().map(|f| expand_field(f, &flat)).collect::<Result<Vec<_>, String>>()
+    };
+    let drawn = values(&r.slots)?;
+    if raw.first().is_some_and(|flags| flags & 8 != 0) {
+        let mut reader = R::new(raw.get(start..).ok_or("invalid template header")?);
+        let ordinary = crate::short_slots::decode_list(&mut reader).map_err(|e| e.0)?;
+        let mut fields = keyed_slots::decode(&mut R::new(&ordinary)).map_err(|e| e.0)?;
+        let mut omit = std::collections::HashSet::new();
+        let opaque: std::collections::HashSet<_> = r.received.iter().filter(|f| !f.2).map(|f| f.0).collect();
+        for slot in registry_slots() {
+            let (Some(id), Some(name)) = (slot["id"].as_u64(), slot["name"].as_str()) else { continue };
+            if opaque.contains(&id) { continue; }
+            let Some(previous) = r.slots.remove(name) else { continue };
+            if let Some(call) = calls.get(name) {
+                r.slots.insert(name.into(), SlotVal::Text((*call).into()));
+            }
+            if values(&r.slots)? == drawn {
+                omit.insert(id);
+            } else {
+                r.slots.insert(name.into(), previous);
+            }
+        }
+        fields.retain(|f| !omit.contains(&f.slot_id));
+        let block = keyed_slots::encode(&fields).map_err(|e| e.0)?;
+        let best = crate::short_slots::smallest(&block)
+            .unwrap_or_else(|_| crate::short_slots::keyed_count(block));
+        if start.saturating_add(best.len()) <= original_size {
+            let mut out = raw.get(..start).ok_or("invalid template header")?.to_vec();
+            out.extend(best);
+            chunk["data"] = json!({"$hex": hex(&out)});
+        }
+    }
+    Ok(Some((compiled, drawn)))
 }
 
 fn qso_text_bytes(q: &Qso) -> usize {
@@ -855,10 +1040,15 @@ fn fallback_chunk(r: &TplRef, title: &str, rows: &[Value]) -> Result<(Value, Str
 
 /// Replace ext-67 chunks with the expanded template, or with a text list when the pack is absent.
 pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) -> Vec<Value> {
+    expand_with_message(chunks, notices, &Value::Null)
+}
+
+pub fn expand_with_message(chunks: &mut Vec<Value>, notices: &mut Vec<String>, msg: &Value) -> Vec<Value> {
     let mut extras = Vec::new();
     let _request = crate::fuel::Scope::enter();
+    let calls = header_calls(msg);
     let mut out = Vec::with_capacity(crate::read::cap(chunks.len().saturating_add(2)));
-    for c in chunks.drain(..) {
+    'chunks: for c in chunks.drain(..) {
         if !crate::fuel::charge(1) {
             notices.push(crate::fuel::EXHAUSTED.into());
             break;
@@ -876,7 +1066,7 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) -> Vec<Value> 
                 continue;
             }
         };
-        let r = match decode_ref(&raw) {
+        let mut r = match decode_ref(&raw) {
             Ok(r) => r,
             Err(e) => {
                 notices.push(format!("A template reference could not be read ({e})."));
@@ -884,6 +1074,12 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) -> Vec<Value> 
                 continue;
             }
         };
+        for (id, name, value) in calls.clone() {
+            if !r.received.iter().any(|entry| entry.0 == id) {
+                if let Err(err) = expansion_charge(value.len()) { notices.push(err); break 'chunks; }
+                r.slots.insert(name.into(), SlotVal::Text(value.into()));
+            }
+        }
         let pk = (r.pack_id == 1).then(pack).transpose();
         let (alias, theme, title, notice) = match pk {
             Ok(Some(pk)) => resolve(&r, pk),
@@ -960,11 +1156,8 @@ fn encode_t_payload(t: &Value) -> Result<Vec<u8>, String> {
         "chunks": [t]
     });
     let bytes = crate::encode::encode_doc_in_scope(&doc)?;
-    // Stream is version, caps, libset, then the framed chunk; CRC covers its body.
     let mut r = R::new(&bytes);
-    r.u8().map_err(|e| e.0)?;
-    r.u().map_err(|e| e.0)?;
-    r.u().map_err(|e| e.0)?;
+    crate::skip_stream_header(&mut r).map_err(|e| e.0)?;
     r.u8().map_err(|e| e.0)?;
     let n = r.size().map_err(|e| e.0)?;
     r.raw(n).map(<[u8]>::to_vec).map_err(|e| e.0)
@@ -983,6 +1176,21 @@ fn decode_received_hex(s: &str) -> Result<Vec<u8>, String> {
     }
     expansion_charge(s.len().saturating_add(s.len() / 2))?;
     decode_hex(s).ok_or_else(|| "invalid template reference".into())
+}
+
+/// The "call" slot of a received pack-1 reference, without requiring an
+/// editor round-trip (legacy references still carry a readable callsign).
+pub fn received_call(payload: &str) -> Option<String> {
+    let _request = crate::fuel::Scope::enter();
+    let raw = decode_received_hex(payload).ok()?;
+    let r = decode_ref(&raw).ok()?;
+    if r.pack_id != 1 {
+        return None;
+    }
+    match r.slots.get("call") {
+        Some(SlotVal::Text(call)) => Some(call.clone()),
+        _ => None,
+    }
 }
 
 /// Return editable fields for a losslessly round-trippable reference to the deployed pack.
@@ -1042,7 +1250,7 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
     if by_ref {
         let payload = encode_ref(spec, template, theme)?;
         let doc = json!({
-            "form": "file", "version": 1, "caps": 1, "libset": 1, "libs": [],
+            "form": "file", "grammar": 2, "version": 2, "caps": 1, "libset": 1, "libs": [],
             "chunks": [
                 {"type": "H", "w": w, "h": h, "bg": bg, "ops": [], "cmode": 0},
                 {"type": "x", "ext_id": 67, "data": {"$hex": hex(&payload)}, "ops": [], "cmode": 0}
@@ -1068,7 +1276,7 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
             let pos = op.get(1).ok_or("missing field position")?;
             let index = op.get(2).ok_or("missing field index")?;
             ops.push(json!(["TEXT", pos, field(index)?]));
-        } else if matches!(name, Some("COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "HATCH" | "PATTERN")) {
+        } else if matches!(name, Some("COLOR" | "COLORA" | "LINGRAD" | "RADGRAD" | "CONIC" | "HATCH" | "PATTERN" | "TEXTURE")) {
             header.push(op);
         } else {
             if name == Some("TABLE") {
@@ -1084,7 +1292,7 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
         }
     }
     let doc = json!({
-        "form": "file", "version": 1, "caps": 1, "libset": 1, "libs": [],
+        "form": "file", "grammar": 2, "version": 2, "caps": 1, "libset": 1, "libs": [],
         "chunks": [
             {"type": "H", "w": w, "h": h, "bg": bg, "ops": header, "cmode": 0},
             {"type": "D", "pass": 0, "ops": ops, "cmode": 0}
@@ -1533,6 +1741,30 @@ mod receiver_tests {
             };
             assert_eq!((alias, theme, title), expected, "{}", case["name"]);
         }
+    }
+
+    #[test]
+    fn design_unbinds_duplicate_identity_slots_and_preserves_unknown_fields() {
+        let _scope = crate::fuel::Scope::enter();
+        let fields = [
+            Field { slot_id: 1, value: WireValue::Bytes(b"W1AW") },
+            Field { slot_id: 2000, value: WireValue::Bytes(b"opaque") },
+            Field { slot_id: 1, value: WireValue::Bytes(b"K2XYZ") },
+        ];
+        let mut raw = vec![8, 2];
+        raw.extend(crate::short_slots::keyed_count(keyed_slots::encode(&fields).unwrap()));
+        let scrubbed = unbind_station(&raw).unwrap();
+        let mut reader = R::new(&scrubbed);
+        let (_, header) = read_ref_header(&mut reader).unwrap();
+        assert_eq!(header.template, 2);
+        let ordinary = crate::short_slots::decode_list(&mut reader).unwrap();
+        let kept = keyed_slots::decode(&mut R::new(&ordinary)).unwrap();
+        assert_eq!(kept, [Field { slot_id: 2000, value: WireValue::Bytes(b"opaque") }]);
+        assert_eq!(unbind_station(&scrubbed).unwrap(), scrubbed);
+
+        // Legacy slot list with a literal callsign followed by a band enum.
+        let legacy = [0, 2, 2, 1, 8, b'W', b'1', b'A', b'W', 7, 5];
+        assert_eq!(unbind_station(&legacy).unwrap(), [0, 2, 1, 7, 5]);
     }
 
     #[test]

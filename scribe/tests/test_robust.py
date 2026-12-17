@@ -54,7 +54,7 @@ def test_newer_core_skips_ops_by_length():
     doc = decode(encode(S.mapsketch().build()))
     dch = next(c for c in doc if c.type == "D")
     new_p = F.chunk_payload(dch) + bytes([0xE5, 3, 65, 66, 67])  # 0xE5, u(3), ABC
-    doc.version = 2
+    doc.version = 3
     w = W(); F.write_header(w, doc)
     out = bytearray(w.b)
     patched = False
@@ -65,7 +65,7 @@ def test_newer_core_skips_ops_by_length():
         else:
             out += F.frame_chunk(c)
     got = decode(bytes(out))
-    assert "Core version 2 (this decoder: 1)" in got.warnings[0]
+    assert "Core version 3 (this decoder: 1)" in got.warnings[0]
     assert "Upgrade recommended" in got.warnings[0]
     assert any("Skipped 1 unknown op(s) (0xe5)" in w for w in got.warnings)
     ops = next(c.ops for c in got if c.type == "D")

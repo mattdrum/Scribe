@@ -1,6 +1,6 @@
 {
  "form": "file",
- "version": 1,
+ "version": 2,
  "caps": 3,
  "libset": 1,
  "libs": [],
@@ -13,7 +13,7 @@
    "ops": [],
    "cmode": 0,
    "tid": 2,
-   "tcrc": 21769,
+   "tcrc": 59921,
    "values": [
     "EOC Logistics / Section Chief",
     "Shelter 3 Manager / J. Ortiz",
@@ -32,5 +32,8 @@
     "M. Chen / Logistics"
    ]
   }
- ]
+ ],
+ "grammar": 2,
+ "nocrc": false,
+ "lite": false
 }

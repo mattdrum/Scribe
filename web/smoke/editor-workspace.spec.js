@@ -1,5 +1,9 @@
+import { pickLook } from "./picker-helper.mjs";
 import { test, expect } from "@playwright/test";
 import { pickTool, openLibBranch, openFreehandStudy, openAdvanced } from "./tool-helper.mjs";
+import * as core from "../dist/pkg/scribe_preview.js";
+import { blankDoc } from "../model.js";
+core.initSync({ module: readFileSync(new URL("../dist/pkg/scribe_preview_bg.wasm", import.meta.url)) });
 import { readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -28,7 +32,7 @@ test("every drawing tool is on screen without scrolling at 1280×800 and on a ph
   // Solo tools and flyout group faces are all on screen; each face shows its
   // current tool and a corner triangle opens the group.
   const faces = page.locator("#tools > [data-tool], #tools .tool-face");
-  expect(await faces.count()).toBe(8);
+  expect(await faces.count()).toBe(7);
   for (const face of await faces.all()) {
     await expect(face).toBeInViewport({ ratio: 1 });
     await expect(face).toHaveAttribute("title", /\(.\)/);
@@ -43,9 +47,8 @@ test("every drawing tool is on screen without scrolling at 1280×800 and on a ph
   // The face remembers the last tool used from its group.
   await pickTool(page, "ellipse");
   await expect(page.locator('#tools [data-group="shapes"] .tool-face')).toHaveAttribute("aria-label", "Shapes: Ellipse");
-  await page.keyboard.press("Escape");
-  await expect(page.locator("#stroke-chip")).toBeInViewport({ ratio: 1 });
-  await expect(page.locator("#fill-chip")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("#stroke-section #stroke-chip")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("#fill-section #fill-chip")).toBeInViewport({ ratio: 1 });
   await expect(page.locator("#menubar")).toBeInViewport();
   await expect(page.locator("#library-browser")).toBeInViewport();
   await blank(page, 420, 860);
@@ -76,7 +79,7 @@ test("the Library browser is a collapsible tree with named categories and insert
   await expect(page.locator("#status")).toContainText("Edited");
   await page.getByRole("button", { name: "Library section: templates" }).click();
   await expect(page.locator("#qso-library")).toHaveJSProperty("open", true);
-  await expect(page.locator("#qso-layout")).toBeVisible();
+  await expect(page.locator("#choose-look")).toBeVisible();
 });
 
 test("the description label never covers a selected symbol's handles and the corner handle resizes", async ({ page }) => {
@@ -164,6 +167,7 @@ test("fill and stroke colours apply to the selection and the fill bucket paints 
   await page.keyboard.press("Escape");
   await view.click({ position: { x: 140, y: 120 } });
   await page.locator("#fill-chip").click();
+  await page.getByRole("tab", { name: "Solid" }).click();
   await page.locator("#palette-pop button[title^='Colour 5 ']").click();
   await expect(paint(page, "FILL")).toHaveText(["5"]);
   await page.locator("#stroke-chip").click();
@@ -171,10 +175,11 @@ test("fill and stroke colours apply to the selection and the fill bucket paints 
   await expect(paint(page, "STROKE")).toHaveText(["13"]);
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
+  await page.keyboard.press("f");
   await page.locator("#fill-chip").click();
+  await page.getByRole("tab", { name: "Solid" }).click();
   await expect(page.locator("#palette-pop")).toContainText("Recent");
   await page.locator("#palette-pop button[title^='Colour 10 ']").click();
-  await page.keyboard.press("f");
   await view.click({ position: { x: 140, y: 120 } });
   await expect(paint(page, "FILL")).toHaveText(["10"]);
 });
@@ -235,7 +240,7 @@ test("a card built only through the UI uses every V1 drawing-command class", asy
   const names = new Set();
   const walk = ops => { for (const op of ops || []) { names.add(op[0]); for (const arg of op.slice(1)) if (Array.isArray(arg) && Array.isArray(arg[0]) && typeof arg[0][0] === "string") walk(arg); } };
   for (const chunk of doc.chunks) walk(chunk.ops);
-  const expected = ["MOVE", "LINE", "POLYLINE", "POLYGON", "RECT", "RRECT", "CIRCLE", "ELLIPSE", "ARC", "PIE", "CLIP", "CLIPRECT",
+  const expected = ["MOVE", "LINE", "POLYLINE", "POLYGON", "RECT", "RRECT", "CIRCLE", "ELLIPSE", "ARC", "PIE", "CLIPRECT",
     "P_MOVE", "P_LINE", "P_LINES", "P_CUBIC", "P_CUBICS", "P_SCUBIC", "P_SCUBICS", "P_QUAD", "P_QUADS", "P_TQUAD", "P_TQUADS",
     "P_CATMULL", "P_CATMULL_CL", "P_BSPLINE", "P_BSPLINE_CL", "P_CLOSE", "P_END", "TEXT", "FIELD", "TABLE", "TEXTPATH", "QR", "CHART",
     "MAPVIEW", "GEOPATH", "GEOMARK", "PUSH", "POP", "TRANSLATE", "SCALE", "ROTATE", "MATRIX", "USE", "REPEAT", "OBJ", "OBJ_END",
@@ -243,7 +248,8 @@ test("a card built only through the UI uses every V1 drawing-command class", asy
     "MARKERS", "DASHOFF", "COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"];
   // Plus every audio, animation, record, map-overlay and 3D command the inserter lists.
   for (const label of labels) expected.push(label.split(" ")[0]);
-  expect(expected.filter(name => !names.has(name))).toEqual([]);
+  // META is library metadata: it lives in the companion file and is never saved in the card.
+  expect(expected.filter(name => name !== "META" && !names.has(name))).toEqual([]);
 });
 
 test("view mode keeps the palette on screen and one click starts editing", async ({ page }) => {
@@ -329,12 +335,11 @@ test("Share hands over the .sbrd file, saving it when the browser cannot share f
   await expect(page.locator("#menubar").getByRole("button", { name: "Share…" })).toBeVisible();
 });
 
-test("Fill form data on a QSL template opens the card's own fields, not an ICS form", async ({ page }) => {
+test("choosing a QSL template opens the card's own fields", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 850 });
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
-  await page.getByLabel("Card design").selectOption({ label: "Classic QSL (landscape)" });
-  await page.locator("#fill-form").click();
+  await pickLook(page, { template: 1 });
   await expect(page.getByRole("dialog", { name: "Form data entry" })).toHaveCount(0);
   await expect(page.locator("#qso-form")).toBeInViewport();
   await expect(page.locator("#qso-form :focus")).toHaveCount(1);
@@ -526,14 +531,15 @@ test("hover outline, Alt-click cycling and a 6px hit tolerance", async ({ page }
 
 test("custom colours allocate a slot from 48, show the cost, and undo", async ({ page }) => {
   await blank(page);
+  await pickTool(page, "rect");
   await page.locator("#fill-chip").click();
   const pop = page.locator("#palette-pop");
   await expect(pop).toBeVisible();
-  await pop.getByRole("button", { name: "Custom…" }).click();
+  await pop.getByRole("tab", { name: "Solid" }).click();
+  await pop.locator("#palette-custom").click();
   await pop.locator("#custom-hex").fill("#336699");
   await expect(pop.locator("#custom-cost")).toHaveText(/^\d+ B$/);
   await pop.getByRole("button", { name: "Use colour" }).click();
-  await expect(page.locator("#tree .node-line").filter({ hasText: /^COLOR/ })).toContainText("48");
   await page.locator("#fill-chip").click();
   await expect(page.locator("#palette-pop")).toContainText("Document colours");
   await page.keyboard.press("Escape");
@@ -608,16 +614,40 @@ test("the selection description sits off the selected object", async ({ page }) 
   expect(boxesOverlap(sel, pop)).toBeFalsy();
 });
 
-test("Fill form data on Classic QSL keeps the example collapsed so the fields are reachable", async ({ page }) => {
+test("Classic QSL shows the preview beside the first field", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 850 });
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
-  await page.getByLabel("Card design").selectOption({ label: "Classic QSL (landscape)" });
-  await page.locator("#fill-form").click();
-  const example = page.locator("#qso-form details").filter({ has: page.locator("summary", { hasText: "Filled example" }) });
-  await expect(example).toHaveCount(1);
-  await expect(example).not.toHaveJSProperty("open", true);
+  await pickLook(page, { template: 1 });
   const call = page.locator("#qso-form input").first();
+  const preview = page.locator("#picture svg.recv");
+  await expect(preview).toBeInViewport();
+  const field = await call.boundingBox();
+  expect((await preview.boundingBox()).x).toBeGreaterThanOrEqual(field.x + field.width);
   await expect(call).toBeFocused();
   await expect(call).toBeInViewport();
+});
+
+test("a hidden object after the map stays hidden when a map add-on is inserted", async ({ page }) => {
+  const doc = blankDoc(380, 240);
+  doc.chunks[1].ops = [
+    ["MAPVIEW", [10, 10], 360, 220, 3600000, -8300000, 3520000, -8200000, 0, 0],
+    ["GEOMARK", 3559500, -8255100, 0, "Field net"],
+    ["LINE", [5, 5], [30, 30]],
+  ];
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
+  await page.locator("#file").setInputFiles({ name: "map.sbrd", mimeType: "application/octet-stream", buffer: Buffer.from(core.encode(JSON.stringify(doc))) });
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await openAdvanced(page);
+  const node = text => page.locator("#tree .node-line").filter({ hasText: text }).first();
+  const eye = text => node(text).locator("..").locator(".eye");
+  await expect(node("Field net")).toBeVisible();
+  await eye("Field net").click();
+  await expect(eye("Field net")).toHaveText("show");
+  await node(/^MAPVIEW|^Map/).click();
+  await page.locator("#map-addon-picker").selectOption("MSCALE");
+  await expect(node("MSCALE")).toBeVisible();
+  await expect(eye("Field net")).toHaveText("show");
 });

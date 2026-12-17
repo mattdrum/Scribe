@@ -14,7 +14,8 @@ sys.path.insert(0, str(ROOT / "scribe"))
 from PIL import Image, ImageChops, ImageStat
 from scribe import hershey, templates, tplref
 from scribe.builder import Builder
-from scribe.format import Doc, FILE_MAGIC, decode, encode
+from scribe.format import Doc, FILE_MAGIC, decode
+from trim_samples import encode_sample as encode
 from scribe.render import Interpreter, render_png, surface_to_pil
 from scribe.tiles import configure
 
@@ -91,6 +92,7 @@ def custom(tid, title, tag, dark, tint, labels, values):
     t.text(28, 340, "EXERCISE ONLY  /  FICTIONAL DATA", align="l", size=11, width=1, tcolor="#415a60")
     layout = b.build(include=("T",))
     f = b.fields_chunk(tid, values)
+    f.tcrc = decode(encode(layout))[0].received_tcrc
     return encode(layout, file=True), encode(Doc([f]), file=False), encode(Doc([*layout, f]), file=True)
 
 
@@ -208,8 +210,8 @@ def starter_card(key, slots, **theme):
     stream = encode(ref_doc, file=False)
     filled = encode(filled_doc, file=True)
     doc = checked_decode(stream)
-    assert doc[1].type == "x" and doc[1].ext_id == tplref.EXT_ID
-    ref = tplref.decode(doc[1].data)
+    assert doc[0].type == "x" and doc[0].ext_id == tplref.EXT_ID
+    ref = tplref.decode(doc[0].data)
     assert ref.template == templates.get(key)["id"]
     # Exercise the native reference and filled paths; show what the by-reference
     # recipient actually sees, not a copied image from the starter sample tree.

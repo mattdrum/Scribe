@@ -1,5 +1,5 @@
 {
- "description": "version byte only",
+ "description": "grammar byte only",
  "strict": {
   "outcome": "damaged"
  },

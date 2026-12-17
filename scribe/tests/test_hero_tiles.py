@@ -9,7 +9,8 @@ sys.path.insert(0, str(ROOT / "scribe"))
 from PIL import Image  # noqa: E402
 
 from scribe import tiles  # noqa: E402
-from scribe.format import FILE_MAGIC, decode, frame_chunk  # noqa: E402
+from scribe.transport import chunkmap
+from scribe.format import FILE_MAGIC, as_stream, decode  # noqa: E402
 
 HERO = ROOT / "samples" / "hero"
 
@@ -40,7 +41,9 @@ def test_hero_is_small_and_matches_the_readme_caption():
     assert len(map_chunks) == len(geographic_records) == 1
     assert {op[0] for op in geographic_records[0].ops} == {"WPT", "ROUTE"}
     assert not any(op[0] in ("RECT", "P_MOVE", "TEXT") for op in map_chunks[0].ops)
-    count = sum(len(frame_chunk(c)) for c in map_chunks + geographic_records)
+    _, spans = chunkmap.spans(as_stream(raw))
+    count = sum(end - start for chunk, (start, end, _) in zip(doc, spans, strict=True)
+                if chunk in map_chunks + geographic_records)
     assert f"**{count:,} B for the map overlay**" in readme
     with Image.open(HERO / "hero.png") as hero_image:
         assert hero_image.size == (888, 533)

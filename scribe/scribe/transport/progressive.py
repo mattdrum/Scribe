@@ -1,6 +1,6 @@
 """Progressive reception: render whatever whole chunks have arrived and say what is missing.
 
-SCRIBE messages are a stream header followed by self-framed, CRC-protected chunks (coarse to fine). A fragment
+SCRIBE messages are a stream header followed by self-framed chunks (coarse to fine). A fragment
 that never arrives therefore costs only the chunks that overlap it. Fragments carry a chunk-boundary pointer
 (PART header P field), so after a gap the receiver can re-synchronise on the next fragment that did arrive.
 This module needs only the data fragments received so far; parity is used by the receiver when it can finish the
@@ -9,7 +9,7 @@ message outright.
 from __future__ import annotations
 from dataclasses import dataclass, field
 
-from .. import reassembly as guard
+from .. import hdr02, reassembly as guard
 from ..format import CORE_VERSION, DEFAULT_LIBSET, ReceiveFuel, ReceiveWorkLimit, decode
 from . import chunkmap
 
@@ -74,20 +74,30 @@ def salvage(shards: dict, k: int, s: int | None, tail: int | None, ptrs: dict | 
         if shard is None:
             break
         pre += len(shard)
+    view = memoryview(buf)
+    header = bytes([CORE_VERSION, 0, DEFAULT_LIBSET])
+    if pre and hdr02.is_v02(buf[0]):
+        # Keep the received grammar, NOCRC and LITE. The implicit libset is the default.
+        header = bytes([buf[0] & ~(hdr02.MSG | hdr02.CANVAS | hdr02.LIBSET), 0])
     hl = None
     found = {}
     limited = False
     try:
         hl = chunkmap.header_len(buf, pre, fuel=fuel) if pre else None
         starts = {hl} if hl is not None else set()
-        for i, p in ptrs.items():
-            if i in data and 0 <= p < len(data[i]):
-                starts.add(i * s + p)
-        used = hl if hl is not None else 3
+        if hl is not None:
+            header = view[:hl]
+        if pre:  # Pointers locate frames, but only byte 0 tells us how to decode them.
+            for i, p in ptrs.items():
+                if i in data and 0 <= p < len(data[i]):
+                    starts.add(i * s + p)
+        used = len(header)
+        with_crc = chunkmap.has_crc(header)
         for st in sorted(starts):
             p = st
             while p < total and p not in found:
-                status, typ, stop = chunkmap.chunk_at(buf, p, total, avail, fuel=fuel)
+                status, typ, stop = chunkmap.chunk_at(buf, p, total, avail, fuel=fuel,
+                                                      crc=with_crc)
                 if status == "ok":
                     # Independent resyncs can overlap; count even the overlap in the output.
                     used = guard.add_bytes(used, stop - p)
@@ -102,10 +112,8 @@ def salvage(shards: dict, k: int, s: int | None, tail: int | None, ptrs: dict | 
     # an 'incomplete' entry may be superseded by an 'ok' discovered from another start; keep best per start
     chunks = [(a, n, t, st) for a, (n, t, st) in sorted(found.items())]
     ok = [(a, n) for a, n, t, st in chunks if st == "ok"]
-    view = memoryview(buf)
-    header = view[:hl] if hl is not None else bytes([CORE_VERSION, 0, DEFAULT_LIBSET])
     stream = b"".join([header, *(view[a:a + n] for a, n in ok)])
-    complete = not missing and not limited
+    complete = bool(pre) and not missing and not limited
     sv = Salvage(stream, k, len(data), missing, missing_bytes, total, chunks, hl is not None, complete)
     if not complete or any(st != "ok" for *_, st in chunks):
         parts = [f"PARTIAL: {len(data)} of {k} fragments received"]
@@ -115,7 +123,9 @@ def salvage(shards: dict, k: int, s: int | None, tail: int | None, ptrs: dict | 
             parts.append(f"{len(missing)} missing ({ms}; about {pct:.0f}% of the data)")
         nin = sum(1 for c in chunks if c[3] != "ok")
         parts.append(f"{len(ok)} chunk(s) arrived whole" + (f", {nin} cut by a gap" if nin else ""))
-        if not sv.header_known:
+        if not pre:
+            parts.append("stream header not received, grammar unknown")
+        elif not sv.header_known:
             parts.append("stream header not received, defaults assumed")
         if limited:
             parts.append("receive work budget reached; stopped checking further chunks")

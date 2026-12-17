@@ -62,14 +62,14 @@ def test_default_ecc_level_is_m_and_stream_form_input_gets_the_magic():
 
 
 def test_past_version_40_warns_and_builds_a_sequence_from_chunks():
-    data = load("ham_map") * 0 + (ROOT / "samples/p3/sar.sbrd").read_bytes()          # 2386 B: too big for one code at M
+    data = load("ham_map") * 0 + (ROOT / "samples/p3/sar.sbrd").read_bytes()          # 1956 B: too big for one code at Q
     with pytest.raises(Q.QrTooBig):
-        Q.make(F.as_file(data), "M")
-    codes, notes = Q.export(data, "M")
+        Q.make(F.as_file(data), "Q")
+    codes, notes = Q.export(data, "Q")
     assert len(codes) >= 2 and notes and "does not fit a single QR" in notes[0]
     assert all(c.version <= 40 for c in codes)
     assert scan(codes) == F.as_file(data)                # merged back byte for byte
-    parts = Q.split_parts(data, "M")
+    parts = Q.split_parts(data, "Q")
     assert Q.merge_parts(parts[::-1]) == F.as_file(data)         # scan order does not matter
     with pytest.raises(ValueError, match="duplicate QR part index"):
         Q.merge_parts(parts + parts[:1])
@@ -77,31 +77,32 @@ def test_past_version_40_warns_and_builds_a_sequence_from_chunks():
     for p in parts:
         assert p[:8] == F.FILE_MAGIC
         d = decode(p)
-        assert d[0].type == "H" and d[0].w == decode(data)[0].w
+        assert d.canvas["w"] == decode(data).canvas["w"]
     with pytest.raises(ValueError, match="missing QR part"):
         Q.merge_parts(parts[:1])
 
 
 def test_sequence_respects_max_version_and_reports_what_cannot_be_split():
-    big = (ROOT / "samples/xmas.sbrd").read_bytes()      # 1.4 KB: picture + animation + audio chunks
-    parts = Q.split_parts(big, "L", max_version=20)      # a v20 L code holds 858 B
-    assert len(parts) == 3 and all(len(p) <= Q.capacity(20, "L") for p in parts)
+    big = (ROOT / "samples/xmas.sbrd").read_bytes()      # 889 B: picture + animation + audio chunks
+    parts = Q.split_parts(big, "L", max_version=15)      # a v15 L code holds 520 B
+    assert len(parts) == 3 and all(len(p) <= Q.capacity(15, "L") for p in parts)
     assert Q.merge_parts(parts) == F.as_file(big)
-    with pytest.raises(Q.QrTooBig, match="smaller --chunk"):     # one 448 B draw chunk cannot fit a v10 code
+    with pytest.raises(Q.QrTooBig, match="smaller --chunk"):     # one 359 B draw chunk cannot fit a v10 code
         Q.split_parts(load("tree_animation"), "L", max_version=10)
     sar = (ROOT / "samples/p3/sar.sbrd").read_bytes()
     with pytest.raises(Q.QrTooBig, match="simplify"):    # a single 1.6 KB track record cannot be cut
-        Q.export(sar, "Q")
+        Q.export(sar, "H")
 
 
 def test_parts_of_different_sets_do_not_mix():
-    a = Q.split_parts((ROOT / "samples/p3/sar.sbrd").read_bytes(), "M")
-    b = Q.split_parts((ROOT / "samples/xmas.sbrd").read_bytes(), "H")
+    a = Q.split_parts((ROOT / "samples/p3/sar.sbrd").read_bytes(), "Q")
+    b = Q.split_parts((ROOT / "samples/xmas.sbrd").read_bytes(), "L", max_version=15)
     with pytest.raises(ValueError, match="different sets"):
         Q.merge_parts([a[0], b[0]])
 
 
-def test_oversized_records_chunk_is_cut_at_record_boundaries():
+@pytest.mark.parametrize("nocrc", [False, True])
+def test_oversized_records_chunk_is_cut_at_record_boundaries(nocrc):
     # records are independent ops, so an r chunk may be dealt over several codes
     from scribe.builder import Builder
     from scribe import maps
@@ -109,7 +110,10 @@ def test_oversized_records_chunk_is_cut_at_record_boundaries():
     m = maps.MapBuilder(b)
     for i in range(60):
         m.waypoint(36.19 + i * 1e-3, -82.7, f"WP{i:02d}", "pin")
-    raw = F.encode(b.build(include=("H", "r")))
+    doc = b.build(include=("H", "r"))
+    if nocrc:
+        doc.grammar, doc.nocrc = 2, True
+    raw = F.encode(doc)
     parts = Q.split_parts(raw, "L", max_version=6)
     assert len(parts) > 1
     back = decode(Q.merge_parts(parts))
@@ -122,7 +126,7 @@ def test_scanning_the_qsl_card_with_the_rig_qr_on_it():
         pytest.skip("run tools/make_qr_samples.py first")
     got, _ = Q.decode_images([Image.open(card)])
     assert got == F.as_file(load("qrp_schematic"))
-    assert decode(got)[0].type == "H"
+    assert decode(got).canvas["w"] > 0
 
 
 def test_garbage_image_is_reported_not_crashed():
@@ -172,15 +176,15 @@ def run(*args, cwd=ROOT):
 def test_cli_table_encode_scan_and_sequence(tmp_path):
     src = ROOT / SAMPLES["qrp_schematic"]
     r = run("qr", str(src))
-    assert r.returncode == 0 and "ECC M: QR version 13" in r.stdout and "ECC H: QR version 19" in r.stdout
+    assert r.returncode == 0 and "ECC M: QR version 12" in r.stdout and "ECC H: QR version 17" in r.stdout
     png = tmp_path / "rig.png"
     r = run("qr", str(src), str(png), "--ecc", "Q")
-    assert r.returncode == 0 and "version 16, ECC Q" in r.stdout
+    assert r.returncode == 0 and "version 15, ECC Q" in r.stdout
     out = tmp_path / "rig_back.sbrd"
     r = run("qr-decode", str(png), str(out))
     assert r.returncode == 0 and out.read_bytes() == F.as_file(src.read_bytes())
     # a sequence
-    r = run("qr", "samples/p3/sar.sbrd", str(tmp_path / "sar.png"))
+    r = run("qr", "samples/p3/sar.sbrd", str(tmp_path / "sar.png"), "--ecc", "Q")
     assert r.returncode == 0 and "WARNING" in r.stderr and (tmp_path / "sar-1of2.png").exists()
     r = run("qr-decode", str(tmp_path / "sar-*.png"), str(tmp_path / "sar_back.sbrd"))
     assert r.returncode == 0 and (tmp_path / "sar_back.sbrd").read_bytes() == (ROOT / "samples/p3/sar.sbrd").read_bytes()
@@ -190,7 +194,7 @@ def test_cli_table_encode_scan_and_sequence(tmp_path):
 
 def test_qr_part_marker_crc_is_checked_before_index(monkeypatch):
     parts = Q.split_parts(load("ham_map"), "M")
-    head, chunks = Q._split(F.as_stream(parts[0]))
+    head, chunks, _ = Q._split(F.as_stream(parts[0]))
     # Simulate an ordinary bad scan changing one bit of the marker CRC.
     marker = chunks[0][1]
     damaged = marker[:-1] + bytes([marker[-1] ^ 1])
@@ -210,7 +214,7 @@ def test_qr_merge_checks_every_crc_valid_canvas():
     def canvas(width):
         return next(raw for kind, raw in Q._split(F.as_stream(F.encode(Builder(width, 100).build())))[1] if kind == "H")
 
-    head, _ = Q._split(F.as_stream(F.encode(F.Doc())))
+    head, _, _ = Q._split(F.as_stream(F.encode(F.Doc())))
     first = F.FILE_MAGIC + head + Q._part_chunk(1, 2, 0) + canvas(100)
     second = F.FILE_MAGIC + head + Q._part_chunk(2, 2, 0) + canvas(100)
     assert Q.merge_parts([second, first]) == F.FILE_MAGIC + head + canvas(100)

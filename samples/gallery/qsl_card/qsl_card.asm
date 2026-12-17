@@ -1,20 +1,21 @@
-; SCRIBE assembly (528 bytes)
-.scribe {'version': 1, 'caps': 33, 'libset': 1, 'form': 'file'}  ; caps: text records
-.chunk H {'w': 640, 'h': 400, 'bg': 0}
-COLOR 16, 11, 29, 81  ; #0b1d51
-COLOR 17, 91, 42, 134  ; #5b2a86
-LINGRAD 18, 0, 0, 640, 400, [(0, 17), (255, 18)]
-COLORA 19, 255, 255, 255, 85
-COLORA 20, 255, 255, 255, 0
-RADGRAD 21, 520, 80, 180, [(0, 20), (255, 21)]
-COLOR 22, 255, 210, 63  ; #ffd23f
-COLOR 23, 255, 107, 53  ; #ff6b35
-LINGRAD 24, 0, 70, 0, 160, [(0, 23), (255, 24)]
-COLOR 25, 62, 193, 211  ; #3ec1d3
-COLORA 26, 0, 0, 0, 102
-COLORA 27, 255, 255, 255, 192
-COLORA 28, 255, 255, 255, 170
-.chunk D {'pass_': 0}
+; SCRIBE assembly (412 bytes)
+.scribe {'version': 2, 'caps': 33, 'libset': 1, 'grammar': 2, 'form': 'file'}  ; caps: text records
+.msg {'from': 'K2XYZ', 'time': 29409120}
+.canvas 640 400 0
+  COLOR 16, 11, 29, 81  ; #0b1d51
+  COLOR 17, 91, 42, 134  ; #5b2a86
+  LINGRAD 18, 0, 0, 640, 400, [(0, 17), (255, 18)]
+  COLORA 19, 255, 255, 255, 85
+  COLORA 20, 255, 255, 255, 0
+  RADGRAD 21, 520, 80, 180, [(0, 20), (255, 21)]
+  COLOR 22, 255, 210, 63  ; #ffd23f
+  COLOR 23, 255, 107, 53  ; #ff6b35
+  LINGRAD 24, 0, 70, 0, 160, [(0, 23), (255, 24)]
+  COLOR 25, 62, 193, 211  ; #3ec1d3
+  COLORA 26, 0, 0, 0, 102
+  COLORA 27, 255, 255, 255, 192
+  COLORA 28, 255, 255, 255, 170
+.chunk D {'pass_': 0, 'cmode': 1}
 FILL 19
 STROKE 0
 RECT (0, 0), 640, 400
@@ -58,6 +59,4 @@ TALIGN 2
 TCOLOR 29
 TEXT (620, 386), 'SCRIBE'
 .chunk r {}
-META [('TITLE', 'QSL K2XYZ'), ('AUTHOR', 'K2XYZ'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'Confirming QSO. Newington, Connecticut, grid FN42.')]
-GRID 5956993, 6
-VCARD [('FN', 'Michael'), ('CALL', 'K2XYZ'), ('ADR', 'Newington, CT'), ('GRID', 47655950), ('NOTE', 'QRZ')]
+VCARD [('FN', 'Michael'), ('ADR', 'Newington, CT'), ('GRID', 47655950)]

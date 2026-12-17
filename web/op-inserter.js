@@ -33,7 +33,6 @@ export const OP_GROUPS = [
     ["P_CATMULL · Catmull-Rom spline", P(["P_CATMULL", [[10, -10], [20, 10], [30, 0]]])], ["P_CATMULL_CL · closed Catmull-Rom", P(["P_CATMULL_CL", [[20, -20], [30, 10], [0, 16]]], 3)],
     ["P_BSPLINE · B-spline", P(["P_BSPLINE", [[10, -10], [20, 10], [30, 0]]])], ["P_BSPLINE_CL · closed B-spline", P(["P_BSPLINE_CL", [[20, -20], [30, 10], [0, 16]]], 3)],
     ["P_CLOSE · closed filled path", [["P_MOVE", [0, 0]], ["P_LINES", [[30, 0], [16, -24]]], ["P_CLOSE"], ["P_END", 3]]],
-    ["CLIP · clip to a path", [["P_MOVE", [-16, -16]], ["P_LINES", [[16, -16], [0, 16]]], ["P_CLOSE"], ["CLIP", 0], ["RECT", [-20, -20], 40, 40]]],
     ["TEXTPATH · text along a path", [["P_MOVE", [-40, 10]], ["P_QUAD", [[0, -30], [40, 10]]], ["TEXTPATH", 1, 0, "W1AW"]]],
   ]],
   ["Text, data and codes", [
@@ -46,7 +45,6 @@ export const OP_GROUPS = [
     ["MATRIX · affine matrix", [["MATRIX", 256, 0, 64, 256, 0, 0]]],
     ["REPEAT · repeated copies", [["REPEAT", 4, 14, 0, 0, [["CIRCLE", [0, 0], 5]]]]],
     ["OBJ · animatable object", [["OBJ", 1, [0, 0]], ["CIRCLE", [0, 0], 10], ["OBJ_END"]]],
-    ["NOP · no operation", [["NOP"]]],
     ["PUSH · group", [["PUSH"], ["CIRCLE", [0, 0], 10], ["POP"]]],
     ["USE · library symbol", [["USE", 128, [0, 0], 16]]],
     ["IMAGE · image placeholder", [["IMAGE", [0, 0], 8, 8, 1, {"$hex": "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63fccfc0500f000485018084a98c210000000049454e44ae426082"}]]],
@@ -71,23 +69,6 @@ export function findEntry(label) {
 // an object group like every other insert.
 export const MORE_GROUPS = [
   ["Maps (overlay commands)", [
-    ["MOPT \u00b7 map options", [["MOPT", 0, 0, 0]]],
-    ["MWPT \u00b7 map waypoint", [["MWPT", 0, 1, 16]]],
-    ["MROUTE \u00b7 map route", [["MROUTE", 1, 4]]],
-    ["MTRACK \u00b7 map track", [["MTRACK", 1, 7]]],
-    ["MAREA \u00b7 map area", [["MAREA", 1, 3, 0, 0]]],
-    ["MRINGS \u00b7 range rings", [["MRINGS", 3620500, -8266000, 5, 1, 0, 0]]],
-    ["MLINE \u00b7 map line", [["MLINE", 3623100, -8270000, 3620900, -8266400, 16, ""]]],
-    ["MRAY \u00b7 map bearing ray", [["MRAY", 3635000, -8255000, 2200, 25, 0, 21, "favored"]]],
-    ["MGRID \u00b7 map grid", [["MGRID", 1, 2, 5]]],
-    ["MSCALE \u00b7 scale bar", [["MSCALE", 0, 0]]],
-    ["MNORTH \u00b7 north arrow", [["MNORTH", 3, 26]]],
-    ["MLEGEND \u00b7 map legend", [["MLEGEND", 0, [[3, 25, "EOC"], [3, 16, "Hospital"], [3, 22, "Shelter"], [3, 18, "Fire"]]]]],
-    ["MTEXT \u00b7 map label", [["MTEXT", 3720000, -8520000, 0, "COLD FRONT"]]],
-    ["MDECL \u00b7 declination", [["MDECL", 1, 64, 7, 542]]],
-    ["MCOORD \u00b7 map coordinate readout", [["MCOORD", 0, 0, 1, 0, "lat/lon"]]],
-    ["MLAYER \u00b7 map layer", [["MLAYER", 1, 0, 0]]],
-    ["GROUNDTRACK \u00b7 satellite ground track", [["GROUNDTRACK", 25544, 29934918, 90, 60]]],
   ]],
   ["3D models", [
     ["M3_LATHE \u00b7 3D lathe solid", [["M3_LATHE", 1, 8, 3, 18, [[2, 0], [2, 478]]]]],
@@ -101,7 +82,6 @@ export const MORE_GROUPS = [
     ["M3_DRAW \u00b7 draw 3D model", [["M3_DRAW", 10, [300, 262], 6, 3]]],
   ]],
   ["Layers, symbols and schematics", [
-    ["LAYER \u00b7 layer", [["LAYER", 1, 0, "Background"]]],
     ["SYMDEF \u00b7 define symbol", [["SYMDEF", 1024, [["CIRCLE", [0, 0], 8]]]]],
     ["SCHEM \u00b7 packed schematic", [["SCHEM", {"$hex": "106006861913036c10200c000448461111000c6108000f080200041e100d03000c1007000402000e03000c1500"}]]],
   ]],
@@ -125,7 +105,6 @@ export const MORE_GROUPS = [
     ["PLAY \u00b7 play pattern", [["PLAY", 4, 1, 8, 16]], "u"],
   ]],
   ["Data records (r chunk)", [
-    ["META \u00b7 card details", [["META", [[1, "Observing log"], [3, "W1AW"], [4, 29409120], [9, "CC0"], [11, "en"], [13, "scribe gallery"], [7, "Visual notes from Newington."]]]], "r"],
     ["GEO \u00b7 geographic point", [["GEO", 1, 4169700, -7272300, []]], "r"],
     ["GRID \u00b7 grid locator", [["GRID", 5983433, 6]], "r"],
     ["APRS \u00b7 APRS position", [["APRS", 4169700, -7272300, 47, 95, [[7, "W1AW FN31pr"], [8, 315], [10, 25], [12, 35], [14, 44], [27, "W1AW"]]]], "r"],

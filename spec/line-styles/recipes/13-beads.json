@@ -1,0 +1,80 @@
+{
+  "v": 1,
+  "kind": 13,
+  "name": "beads",
+  "tier": "recipe",
+  "controls": {
+    "PS": 5.0,
+    "PP": 9.0,
+    "SD": 29
+  },
+  "carrier": [
+    {
+      "type": "stroke",
+      "d": 0,
+      "stroke": "#6b7079",
+      "w": "0.4*(W)",
+      "cap": 5,
+      "alpha": 1
+    }
+  ],
+  "ramps": {
+    "dark": "dark"
+  },
+  "units": [
+    {
+      "layers": [
+        {
+          "shape": "ellipse",
+          "x": 0,
+          "y": 0,
+          "rx": "0.5*(P)",
+          "ry": "0.5*(P)",
+          "fill": {
+            "radial": {
+              "c": [
+                0,
+                0
+              ],
+              "r": "0.525*(P)",
+              "f": [
+                "-0.175*(P)",
+                "-0.19*(P)"
+              ],
+              "stops": [
+                [
+                  0,
+                  "dark[4]"
+                ],
+                [
+                  0.5,
+                  "dark[2]"
+                ],
+                [
+                  1,
+                  "dark[0]"
+                ]
+              ]
+            }
+          },
+          "stroke": "dark[0]",
+          "w": 0.2,
+          "cap": 1,
+          "alpha": 1.0
+        },
+        {
+          "shape": "ellipse",
+          "x": "-0.19*(P)",
+          "y": "-0.21*(P)",
+          "rx": "0.13*(P)",
+          "ry": "0.075*(P)",
+          "fill": "#ffffff",
+          "w": 0.2,
+          "cap": 1,
+          "alpha": 0.85
+        }
+      ],
+      "rot": "fixed"
+    }
+  ]
+}

@@ -31,7 +31,7 @@
     <a class="brand" href="#workspace"><img src="icon.svg" alt="">SCRIBE</a>
     <nav class="destinations" aria-label="Main navigation">
       <a href="#workspace" data-nav="workspace" aria-current="page">Workspace</a>
-      <a href="#editor" data-nav="document">Editor</a>
+      <a href="#editor" data-nav="document">Designer</a>
       <a href="#templates" data-nav="templates">Templates</a>
       <a id="custom-forms" href="custom-forms.html" aria-label="Custom forms">Forms</a>
       <a href="#listen" data-nav="radio">Radio</a>
@@ -65,7 +65,7 @@
   </ul>
   <form method="dialog"><button>Close</button></form>
 </dialog>
-<input type="file" id="file" hidden accept=".sbrd,.scribe-asm,application/vnd.scribe">
+<input type="file" id="file" multiple hidden accept=".sbrd,.meta.json,.scribe-asm,application/vnd.scribe">
 <main id="app-main" class="page">
   <p id="app-error" class="feedback" role="alert" hidden></p>
   <section id="workspace" aria-labelledby="workspace-title">
@@ -76,7 +76,7 @@
     <section class="radio-launch" aria-label="Radio modes"><h2>Radio</h2><div class="radio-shortcuts">
       <a class="button" href="#listen">Listen</a><a class="button" href="#send">Send</a><a class="button" href="#chat">Chat</a></div></section>
     <div class="launch-grid">
-      <section class="paper launch-card"><h2>Editor</h2><p>Draw or open a SCRIBE document.</p>
+      <section class="paper launch-card"><h2>Designer</h2><p>Draw or open a SCRIBE document.</p>
         <div class="actions"><button type="button" id="newdoc" class="primary" disabled>New drawing</button>
           <button type="button" data-open-file disabled>Open file</button></div>
         <div class="launch-links"><button type="button" id="paste" disabled>Paste base64</button><button type="button" id="scan" disabled>Scan QR</button></div>
@@ -118,7 +118,7 @@
           <label class="check"><input id="byref" type="checkbox" checked> Use compact template reference</label>
         </details>
         <div class="preset-actions"><label>Setup name<input id="preset-name" maxlength="80" placeholder="Name this setup"></label><button type="button" id="save-preset">Save setup</button><button type="button" id="pin-preset" aria-pressed="false">Favorite</button></div>
-        <div class="template-dock actions"><button id="make-card" type="button" disabled>Open in editor</button><button type="button" class="primary" id="template-send" disabled>Review &amp; send</button></div>
+        <div class="template-dock actions"><button id="make-card" type="button" disabled>Open in Designer</button><button type="button" class="primary" id="template-send" disabled>Review &amp; send</button></div>
         <p id="card-status" role="status"></p>
       </section>
       <section class="paper template-preview"><h2>Card preview</h2><div id="template-picture"></div><p id="template-description"></p></section>
@@ -146,6 +146,7 @@
         </div>
         <p id="file-save-result" role="status"></p>
         <div class="canvas-footer"><button id="fit" type="button">Fit to view</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><span id="playback" hidden><button id="play" data-play type="button">Play</button> <button data-stop type="button" hidden>Stop</button></span><button type="button" id="reset-view" hidden>Reset to as received</button><button type="button" data-open-file disabled>Open file</button><button type="button" id="finish-path" hidden>Finish path</button><span id="dim-readout"></span></div>
+        <div id="received-forms" class="received-forms" hidden></div>
         <div id="document-text" class="text-copy" hidden><details><summary>Read document text</summary><pre dir="auto"></pre></details></div>
       <nav id="page-nav" aria-label="Document pages" hidden>
         <button id="page-prev" type="button" disabled>Previous page</button>
@@ -260,7 +261,7 @@
       <section class="paper radio-card" id="fm-listen-panel"><h2>Receiver</h2>
         <div id="native-signal" hidden><div id="fm-meter" aria-label="Input level"><span></span></div><canvas id="fm-waterfall" width="288" height="96" aria-label="Signal waterfall"></canvas><p id="fm-frames">frames —</p></div>
         <div id="listen-activity-slot"></div>
-        <h3>Received bulletins</h3><ul id="fm-rx-log"></ul><button id="rx-open" type="button" disabled>Open received bulletin</button>
+        <h3>Received bulletins</h3><label><input type="checkbox" id="fm-to-me"> To me</label><ul id="fm-rx-log"></ul><button id="rx-open" type="button" disabled>Open received bulletin</button>
       </section>
       <section class="paper radio-card" id="chat-history" hidden><h2>Session messages</h2><ul id="fm-text-log" aria-live="polite"></ul></section>
     </div>
@@ -282,7 +283,6 @@
 </dialog>
 <div id="cam" hidden>
   <video id="video" playsinline autoplay></video>
-  <canvas id="camc" hidden></canvas>
   <button id="camclose" type="button">Close camera</button>
 </div>
 <script src="vendor/jsQR.js"></script>

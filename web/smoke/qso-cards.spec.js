@@ -1,3 +1,4 @@
+import { pickLook } from "./picker-helper.mjs";
 import { test, expect, devices } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
@@ -9,11 +10,174 @@ async function save(page) {
   return readFileSync(await (await next).path());
 }
 
+async function openReplyChoices(page) {
+  const dialog = page.locator(".station-dialog");
+  await expect(dialog).toBeAttached();
+  await page.locator("#menubar summary").filter({ hasText: /^File$/ }).click();
+  await page.getByRole("button", { name: "My station…", exact: true }).click();
+  await dialog.getByText("Default reply card", { exact: true }).click();
+  return dialog;
+}
+
+async function openStarterWithRecord(page, record, capability) {
+  const bytes = await page.evaluate(async ({ record, capability }) => {
+    const api = await (await import("/core.js")).loadCore();
+    const card = api.starter_card(JSON.stringify({
+      template: 2, by_ref: true, slots: { call: "W1AW", their_call: "K2XYZ" },
+    }));
+    const doc = JSON.parse(api.decode_json(card));
+    doc.caps |= 32 | capability;
+    doc.chunks.push(record);
+    return [...api.encode(JSON.stringify(doc))];
+  }, { record, capability });
+  const buffer = Buffer.from(bytes);
+  await page.locator("#file").setInputFiles({
+    name: "contact.sbrd", mimeType: "application/octet-stream", buffer,
+  });
+  await expect(page.locator("#name")).toHaveText("contact.sbrd");
+  await expect(page.getByLabel("Your callsign", { exact: true })).toHaveValue("W1AW");
+  return buffer;
+}
+
+test("first-run station setup saves a profile or can be skipped", async ({ browser, baseURL }) => {
+  for (const action of ["Save station", "Skip"]) {
+    await test.step(action, async () => {
+      const context = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
+      try {
+        const page = await context.newPage();
+        await page.goto("/");
+        const dialog = page.locator(".station-dialog");
+        await expect(dialog).toBeVisible();
+        await expect(dialog).toHaveAccessibleName("My station");
+        if (action === "Save station") {
+          await dialog.getByLabel("Callsign").fill("K4NEW");
+          await dialog.getByLabel("Grid square").fill("FN31");
+          await dialog.getByLabel("Default send method").selectOption({ label: "QR code" });
+        }
+        await dialog.getByRole("button", { name: action, exact: true }).click();
+        await expect(dialog).toBeHidden();
+        if (action === "Save station") await expect(page.locator("#radio-call")).toHaveValue("K4NEW");
+        await page.reload();
+        await expect(dialog).toBeAttached();
+        await expect(dialog).toBeHidden();
+        if (action === "Save station") {
+          const profile = await page.evaluate(() => JSON.parse(localStorage.getItem("scribe.station.v1")));
+          expect(profile).toMatchObject({ call: "K4NEW", grid: "FN31", send: "qr" });
+          await page.locator("#menubar summary").getByText("File", { exact: true }).click();
+          await page.getByRole("button", { name: "My station…", exact: true }).click();
+          await expect(dialog).toBeVisible();
+          await expect(dialog.getByLabel("Callsign")).toHaveValue("K4NEW");
+        }
+      } finally {
+        await context.close();
+      }
+    });
+  }
+});
+
+test("My station saves and reloads default reply card choices", async ({ page }) => {
+  await page.goto("/");
+  const dialog = await openReplyChoices(page);
+  const classic = dialog.getByLabel(/^Classic QSL/);
+  const ics = dialog.getByLabel(/^ICS 213/);
+  await expect(classic.locator("option:checked")).toHaveText("Sender's card");
+  await expect(ics.locator("option:checked")).toHaveText("Same form");
+  await classic.selectOption("2");
+  await ics.selectOption({ label: "QSL card" });
+  await dialog.getByRole("button", { name: "Save station" }).click();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("scribe.station.v1")).replies))
+    .toEqual({ classic: "2", ics213: "qsl" });
+  await page.reload();
+  await openReplyChoices(page);
+  await expect(classic).toHaveValue("2");
+  await expect(ics).toHaveValue("qsl");
+});
+
+test("My station omits Contest from default reply card choices", async ({ page }) => {
+  await page.goto("/");
+  const dialog = await openReplyChoices(page);
+  await expect(dialog.getByLabel(/^Classic QSL/)).toBeVisible();
+  await expect(dialog.getByLabel(/^Contest/)).toHaveCount(0);
+});
+
+test("changing a starter design preserves a reply REF after the starter reference", async ({ page }) => {
+  await page.goto("/");
+  const ref = { type: "p", data: { $hex: "0001020304" } };
+  await openStarterWithRecord(page, ref, 16384);
+
+  await pickLook(page, { template: 1, change: true });
+  const saved = await save(page);
+  const result = await page.evaluate(async bytes => {
+    const api = await (await import("/core.js")).loadCore();
+    const { chunks } = JSON.parse(api.decode_json(Uint8Array.from(bytes)));
+    const starter = chunks.find(c => c.ext_id === 67);
+    return {
+      template: JSON.parse(api.starter_read(starter.data.$hex)).template,
+      replyRef: chunks.find(c => c.type === "p")?.data,
+    };
+  }, [...saved]);
+  expect(result).toEqual({ template: 1, replyRef: ref.data });
+});
+
+test("dismissing the signed starter edit warning restores the field and preserves the card", async ({ page }) => {
+  await page.goto("/");
+  const original = await openStarterWithRecord(page, { type: "r", ops: [
+    ["SIG", 1, "W1AW", { $hex: "00".repeat(32) }, { $hex: "00".repeat(64) }],
+  ] }, 1024);
+  const svg = page.locator("#picture svg.recv");
+  await expect(svg).toBeVisible();
+  const displayed = await svg.innerHTML();
+  const call = page.getByLabel("Your callsign", { exact: true });
+  const warning = page.waitForEvent("dialog").then(async dialog => {
+    await dialog.dismiss();
+    expect(dialog.type()).toBe("confirm");
+    expect(dialog.message()).toContain("Editing invalidates this document’s signature");
+  });
+
+  await Promise.all([warning, call.fill("K4TST")]);
+  await expect(call).toHaveValue("W1AW");
+  expect(await svg.innerHTML()).toBe(displayed);
+  expect(await save(page)).toEqual(original);
+});
+
+test("station profile prefills callsigns for a new QSO card", async ({page}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("scribe.station.v1", JSON.stringify({call:"K2XYZ",name:"Pat",grid:"FN31pr",send:"qr"}));
+  });
+  await page.goto("/");
+  await page.locator("#qso-library > summary").click();
+  await pickLook(page, { template: 5 });
+  await expect(page.getByLabel("Your callsign", {exact:true})).toHaveValue("K2XYZ");
+  await expect(page.locator("#radio-call")).toHaveValue("K2XYZ");
+  await expect(page.locator('#qso-form [data-slot="grid"]')).toHaveValue("FN31pr");
+  expect(await page.locator("#qso-form input").evaluateAll(inputs => inputs.every(input =>
+    input.type === (input.dataset.slot === "date" ? "date" :
+      input.getAttribute("aria-label") === "Custom accent color" ? "color" : "text")))).toBe(true);
+});
+
+test("customizing a local Fill saves the drawing with blank station slots", async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem("scribe.station.v1",
+    JSON.stringify({call:"K2XYZ", name:"Rowan", grid:"FN31pr", send:"file"})));
+  await page.goto("/");
+  await page.locator("#qso-library > summary").click();
+  await pickLook(page, {template: 2});
+  await page.getByLabel("Contact callsign").fill("W1AW");
+  await page.locator("#customize").tap();
+  await expect(page.locator("#tools")).toBeVisible();
+  const saved = await save(page);
+  const drawing = await page.evaluate(async bytes => {
+    const api = await (await import("/core.js")).loadCore();
+    return JSON.parse(api.decode_json(Uint8Array.from(bytes))).chunks;
+  }, [...saved]);
+  for (const value of ["K2XYZ", "W1AW", "Rowan", "FN31pr"]) expect(JSON.stringify(drawing)).not.toContain(value);
+  expect(drawing.some(chunk => chunk.type === "D" && chunk.ops.length > 0)).toBe(true);
+});
+
 test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({page}, info) => {
   await page.goto("/");
   await page.locator("#qso-library > summary").click();
   await expect(page.locator("#bytes")).toContainText("bytes");
-  await page.getByLabel("Card design").selectOption("5");
+  await pickLook(page, { template: 5 });
   await expect(page.locator("#tools")).toBeHidden();
   const call = page.getByLabel("Your callsign", {exact:true});
   await call.fill("K2XYZ");
@@ -28,7 +192,7 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
   await page.getByLabel("Date", {exact:true}).fill("2026-12-03");
   await page.getByLabel("Band", {exact:true}).fill("20 m");
   await page.getByLabel("Mode", {exact:true}).fill("SSB");
-  await page.getByLabel("Theme", {exact:true}).selectOption({label:"Sunset gradient"});
+  await pickLook(page, { template: 5, theme: 13, change: true });
   const svg = page.locator("#picture svg.recv");
   await page.getByLabel("Library symbol").selectOption({label:"star"});
   const before = await svg.innerHTML();
@@ -45,43 +209,57 @@ test("fill, decorate, reopen and unlock a compact QSO card on a phone", async ({
     const api = await (await import("/core.js")).loadCore();
     return JSON.parse(api.decode_json(Uint8Array.from(bytes)));
   }, [...bytes]);
+  expect(original.subarray(0, 8)).toEqual(Buffer.from("89534352420d0a1a", "hex"));
+  expect(original[8] & 7).toBe(2);
   const compact = await describe(original);
-  expect(compact.chunks.map(c=>c.type)).toEqual(["H","x","D"]);
-  expect(compact.chunks[1].ext_id).toBe(67);
-  expect(compact.chunks[2].ops).toContainEqual(["USE",132,[0,0],16]);
-  await page.locator("#new").tap();
+  expect(compact.grammar).toBe(2);
+  expect(compact.chunks.map(c=>c.type)).toEqual(["x","D"]);
+  expect(compact.chunks[0].ext_id).toBe(67);
+  expect(compact.chunks[1].ops).toContainEqual(["USE",132,[0,0],16]);
   await page.locator("#file").setInputFiles({name:"contact.sbrd",mimeType:"application/octet-stream",buffer:original});
+  await expect(page.locator("#name")).toHaveText("contact.sbrd");
   await expect(call).toHaveValue("K2XYZ");
   await expect(report).toHaveValue("599");
   expect(await save(page)).toEqual(original);
-  await expect(page.getByLabel("Theme",{exact:true})).toHaveValue("13");
   await expect(svg).toBeVisible();
   expect(await svg.innerHTML()).toBe(artwork);
-  await page.getByRole("button", {name:"Edit", exact:true}).tap();
-  await page.getByRole("button",{name:"Open template in editor"}).tap();
+  await page.locator("#change-look").click();
+  await expect(page.locator('[data-theme-id="13"]')).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("dialog", { name: "Choose a card look" }).getByRole("button", { name: "Cancel" }).click();
+  await page.getByRole("button",{name:"Customize"}).tap();
   await expect(page.locator("#tools")).toBeVisible();
-  const expanded = await describe(await save(page));
+  const expandedBytes = await save(page);
+  expect(expandedBytes.subarray(0, 8)).toEqual(original.subarray(0, 8));
+  expect(expandedBytes[8] & 7).toBe(2);
+  const expanded = await describe(expandedBytes);
+  expect(expanded.grammar).toBe(2);
   expect(expanded.chunks.some(c=>c.ext_id===67)).toBe(false);
-  expect(expanded.chunks.flatMap(c=>c.ops).some(op=>op[0]==="TEXT" && String(op[2]).includes("K2XYZ"))).toBe(true);
-  expect(await svg.innerHTML()).toBe(artwork);
+  expect(expanded.chunks.flatMap(c=>c.ops)).toContainEqual(["USE",132,[0,0],16]);
+  expect(JSON.stringify(expanded.chunks)).not.toContain("K2XYZ");
 });
 
 test("every listed QSO layout can be themed, saved and reopened", async ({page}) => {
   await page.goto("/");
   await page.locator("#qso-library > summary").click();
-  const picker = page.getByLabel("Card design");
-  await expect(picker.locator("option")).toHaveCount(27);
   test.setTimeout(180000);
-  await expect(picker.locator("optgroup")).toHaveCount(11);
-  const options = await picker.locator("option").evaluateAll(items => items.map(o => o.value).filter(Boolean));
+  await page.locator("#new-card").click();
+  const tiles = page.locator("[data-family]");
+  await expect(tiles).toHaveCount(11);
+  const options = [];
+  for (const tile of await tiles.all()) {
+    await tile.click();
+    options.push(...await page.locator("[data-template-id]").evaluateAll(items => items.map(b => b.dataset.templateId)));
+  }
+  expect(options).toHaveLength(26);
   for (const id of options) {
-    await picker.selectOption(id);
+    await pickLook(page, { template: id, theme: 13 });
     await page.getByLabel("Your callsign", {exact:true}).fill("TEST" + id);
-    await page.getByLabel("Theme", {exact:true}).selectOption("13");
     const bytes = await save(page);
-    await page.locator("#new").tap();
     await page.locator("#file").setInputFiles({name:"bench.sbrd",mimeType:"application/octet-stream",buffer:bytes});
-    await expect(picker).toHaveValue(id);
+    await expect(page.locator("#name")).toHaveText("bench.sbrd");
+    await page.locator("#change-look").click();
+    await expect(page.locator(`[data-template-id="${id}"]`)).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("dialog", { name: "Choose a card look" }).getByRole("button", { name: "Cancel" }).click();
     await expect(page.getByLabel("Your callsign", {exact:true})).toHaveValue("TEST" + id);
     expect(await save(page)).toEqual(bytes);
   }
@@ -101,7 +279,7 @@ test.describe("first visit", () => {
     await page.goto("/", {waitUntil: "domcontentloaded"});
     await requested;
     await page.locator("#qso-library > summary").click();
-    await page.getByLabel("Card design").selectOption("4");
+    await pickLook(page, { template: 4 });
     const call = page.getByLabel("Your callsign", {exact:true});
     await call.fill("TEST4");
     const displayed = await save(page);
@@ -117,24 +295,44 @@ test.describe("first visit", () => {
 test("search the library and save user-entered multi-contact rows", async ({page}) => {
   await page.goto("/");
   await page.locator("#qso-library > summary").click();
-  const design = page.getByLabel("Card design");
-  await expect(design.locator("option")).toHaveCount(27);
+  await page.locator("#new-card").click();
+  await expect(page.locator("[data-family]")).toHaveCount(11);
   const multi = await page.evaluate(async () => {
     const api = await (await import("/core.js")).loadCore();
     return JSON.parse(api.starter_palette()).templates.find(t => t.slots.includes("qsos"));
   });
   await page.getByLabel("Find a template").fill(multi.label);
-  await expect(design.locator("option")).toHaveCount(2);
-  await design.selectOption(String(multi.id));
+  await expect(page.locator("[data-family]")).toHaveCount(1);
+  await pickLook(page, { template: multi.id });
   await expect(page.locator("#template-cost")).toContainText("Expanded");
   await page.getByRole("button",{name:"Add contact"}).click();
   const row = page.getByRole("group",{name:"Contact 1"});
   for (const [i,value] of ["W1AW","1430","20 m","CW","579","599"].entries())
     await row.locator("input").nth(i).fill(value);
   const bytes = await save(page);
-  await page.locator("#new").click();
   await page.locator("#file").setInputFiles({name:"multi.sbrd",mimeType:"application/octet-stream",buffer:bytes});
+  await expect(page.locator("#name")).toHaveText("multi.sbrd");
   await expect(row.getByLabel("Callsign")).toHaveValue("W1AW");
   await expect(page.getByLabel("Your callsign",{exact:true})).toBeEmpty();
   expect(await save(page)).toEqual(bytes);
+});
+
+test("dismissing the signature warning keeps a signed card's layout when changing designs", async ({ page }) => {
+  await page.goto("/");
+  const original = await openStarterWithRecord(page, { type: "r", ops: [
+    ["SIG", 1, "W1AW", { $hex: "00".repeat(32) }, { $hex: "00".repeat(64) }],
+  ] }, 1024);
+  const svg = page.locator("#picture svg.recv");
+  const displayed = await svg.innerHTML();
+  let asked = 0;
+  page.on("dialog", async dialog => {
+    asked++;
+    expect(dialog.message()).toContain("Editing invalidates this document’s signature");
+    await dialog.dismiss();
+  });
+  await pickLook(page, { template: 1, change: true });
+  expect(asked).toBe(1);
+  expect(await svg.innerHTML()).toBe(displayed);
+  expect(await save(page)).toEqual(original);
+  await expect(page.getByLabel("Your callsign", { exact: true })).toHaveValue("W1AW");
 });

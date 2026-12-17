@@ -1,7 +1,7 @@
 ; Fictional reconstruction of the independent F04 report's multipage case.
 ; Nonconsecutive/nonascending IDs test traversal by stream order, not arithmetic.
-.scribe {'version': 1, 'caps': 801, 'libset': 1, 'form': 'file'}
-.chunk H {'w': 400, 'h': 240, 'bg': 16777215}
+.scribe {'version': 2, 'grammar': 2, 'caps': 801, 'libset': 1, 'form': 'file'}
+.canvas 400 240 16777215
 .chunk D {'pass_': 0}
 TEXT (20, 35), 'Depot inventory'
 TABLE (20, 50), (1, [110, 100], 24, [['Item', 'Count'], ['Paper lamps', '7'], ['Signal flags', '3']])

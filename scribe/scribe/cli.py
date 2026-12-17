@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """SCRIBE command line (`python scribe.py ...` or `python -m scribe ...`).
-  scribe encode in.svg out.sbrd [--chunk 160] [--robust|--compress dict]
-  scribe pack in.sbrd out.sbrd [--robust|--compress dict]   recompress per chunk
+  scribe encode in.svg out.sbrd [--chunk 160] [--compress none|robust|dict] (default robust)
+  scribe pack in.sbrd out.sbrd [--compress none|robust|dict]   recompress per chunk
   scribe render in.sbrd out.png [--w 1280 --h 1024] [--t 1.0] [--templates dir]
   scribe svg in.sbrd out.svg                      SCRIBE -> SVG
   scribe dump in.sbrd                             chunk summary + ops
-  scribe disasm in.sbrd [out.scribe-asm]              SCRIBE assembly (exact round trip)
-  scribe asm in.scribe-asm out.sbrd                   assemble
+  scribe disasm in.sbrd [out.scribe-asm]              SCRIBE assembly for alpha and grammar 2
+  scribe asm in.scribe-asm out.sbrd                   assemble (.scribe, optional .msg and .canvas for grammar 2, .chunk)
   scribe info in.sbrd                             header: version, caps, libraries, decoder verdict
   scribe render in.sbrd out.png [--page N] [--best-effort]
   scribe gpx2sbrd in.gpx out.sbrd [--simplify M] [--robust]   waypoints/routes/tracks -> records-only SCRIBE
@@ -31,15 +31,34 @@ import io
 import sys
 from pathlib import Path
 from scribe.animlint import ScribeLintWarning, lint_loop_seams, print_authoring_warnings
-from scribe.format import encode, decode, frame_chunk, crc16, as_file, as_stream
+from scribe.format import ScribeReject, encode, decode, frame_chunk, crc16, as_file, as_stream
 from scribe.receive_io import InputLimit, read_file
 from scribe.svgio import compile_svg, to_svg
 from scribe.render import render_png
 
 
-def dump(b):
-    rep = []
-    doc = decode(b, report=rep, policy="best-effort")
+def _open_card(path):
+    b = read_file(path)
+    report = []
+    try:
+        doc = decode(b, report=report, policy="best-effort")
+    except ValueError:
+        return b, None, report
+    if doc or getattr(doc, "canvas", None) is not None or getattr(doc, "msg", None):
+        return b, doc, report
+    if not report:
+        # A complete header alone can also be a valid blank card.
+        from scribe.refs import MessageIntegrityError, message_id
+        try:
+            message_id(b)
+        except MessageIntegrityError:
+            pass
+        else:
+            return b, doc, report
+    return b, None, report
+
+
+def dump(b, doc, rep):
     print(f"# {len(b)} bytes ({'file' if b[:1] == b'\x89' else 'stream'} form), {len(rep)} chunks: {rep}")
     for c in doc:
         fb = frame_chunk(c)
@@ -86,19 +105,30 @@ def main():
     ap.add_argument("--robust", action="store_true",
                     help="per-chunk min(raw, plain zstd); survives a dictionary mismatch")
     ap.add_argument("--compress", choices=["none", "robust", "dict"], default=None,
-                    help="per-chunk compression: robust = no dictionary, dict = also try zstd+dict")
+                    help="per-chunk compression (default robust): none = raw, robust = no dictionary, dict = also try zstd+dict")
     ap.add_argument("--id-len", type=int, choices=[4, 5, 6, 8], default=8, help="id: ID length in bytes")
     a = ap.parse_args()
     a.cmd = {"gpx2vr": "gpx2sbrd", "kml2vr": "kml2sbrd", "vr2gpx": "sbrd2gpx", "vr2kml": "sbrd2kml"}.get(a.cmd, a.cmd)
+
+    air_commands = ("pack", "qr")
+    if a.cmd in (*air_commands, "render", "disasm", "info", "svg", "dump", "sbrd2gpx", "sbrd2kml"):
+        try:
+            b, doc, report = _open_card(a.inp)
+        except (InputLimit, OSError) as e:
+            sys.exit(str(e))
+        if doc is None:
+            print("empty card")
+            sys.exit(int(a.cmd in air_commands))
 
     def _out(b):
         """file form by default (what lives on disk); --stream for the bare on-air bytes"""
         return b if a.stream else as_file(b)
 
     def _compress():
-        if a.robust:
+        # 0.2 decision (d): the Python tools compress by default; --compress none writes raw.
+        if a.robust or a.compress is None:
             return "robust"
-        return a.compress
+        return None if a.compress == "none" else a.compress
     if a.cmd == "encode":
         import warnings
         with warnings.catch_warnings():
@@ -109,21 +139,19 @@ def main():
         Path(a.out).write_bytes(_out(b))
         print(f"{len(b)} bytes (stream form; file form {len(b) + 8})" + (f"  compress={_compress()}" if _compress() else ""))
     elif a.cmd == "pack":
-        from scribe.format import decode as dec
-        doc = dec(read_file(a.inp), policy="best-effort")
         b = encode(doc, compress=_compress() or "robust")
         Path(a.out).write_bytes(_out(b))
         print(f"{len(b)} bytes (stream form)  compress={_compress() or 'robust'}")
     elif a.cmd == "render":
-        from scribe.format import ScribeReject
-        try:
-            doc = decode(read_file(a.inp), policy="best-effort" if a.best_effort else "reject")
-        except ScribeReject as e:
-            sys.exit(f"rejected: {e}  (use --best-effort to render what is understood)")
+        if not a.best_effort:
+            try:
+                doc = decode(b)
+            except ScribeReject as e:
+                sys.exit(f"rejected: {e}  (use --best-effort to render what is understood)")
         render_png(doc, a.out, size=(a.w, a.h) if a.w else None, t=a.t, page=a.page)
     elif a.cmd == "disasm":
         from scribe.asm import disassemble
-        t = disassemble(read_file(a.inp))
+        t = disassemble(b)
         Path(a.out).write_text(t) if a.out else print(t)
     elif a.cmd == "asm":
         from scribe.asm import assemble
@@ -133,8 +161,8 @@ def main():
         print(f"{len(b)} bytes (stream form)")
     elif a.cmd == "id":
         from scribe import refs as RF
-        b = read_file(a.inp)
         try:
+            b = read_file(a.inp)
             m = RF.parse_message(b)
         except (RF.MessageIntegrityError, InputLimit) as exc:
             sys.exit(f"no complete SCRIBE-ID1: {exc}")
@@ -156,12 +184,11 @@ def main():
         TV.render_thread(st, st.root_of(last)).save(a.out)
         print(f"thread of {len(st)} messages written to {a.out}")
     elif a.cmd == "info":
-        from scribe.format import CAPS, ScribeReject
-        b = read_file(a.inp)
+        from scribe.format import CAPS
         try:
             d = decode(b); verdict = "OK"
         except ScribeReject as e:
-            d = decode(b, policy="best-effort"); verdict = f"REJECT: {e}"
+            d = doc; verdict = f"REJECT: {e}"
         print(f"{d.form} form  core v{d.version}  caps 0x{d.caps:x} ({' '.join(n for n, (bit, _) in CAPS.items() if d.caps & bit)})"
               f"  libset {d.libset} {list(d.libs)}  -> {verdict}")
         for w in d.warnings:
@@ -174,9 +201,13 @@ def main():
         if modes:
             print("  compressed chunks:", sum(1 for c in d if c.cmode), "of", len(d))
     elif a.cmd == "svg":
-        Path(a.out).write_text(to_svg(decode(read_file(a.inp)), scribe_attrs=True))
+        try:
+            doc = decode(b)
+        except ScribeReject as e:
+            sys.exit(f"rejected: {e}")
+        Path(a.out).write_text(to_svg(doc, scribe_attrs=True))
     elif a.cmd == "dump":
-        dump(read_file(a.inp))
+        dump(b, doc, report)
     elif a.cmd in ("gpx2sbrd", "kml2sbrd"):
         from scribe import maps
         from scribe.builder import Builder
@@ -212,13 +243,12 @@ def main():
             print(f"png={a.png}")
     elif a.cmd in ("sbrd2gpx", "sbrd2kml"):
         from scribe import maps
-        doc = decode(read_file(a.inp), policy="best-effort")
         recs = [op for c in doc if c.type == "r" for op in c.ops]
         Path(a.out).write_text(maps.gpx_export(recs) if a.cmd == "sbrd2gpx" else maps.kml_export(recs))
         print(f"{len(recs)} records")
     elif a.cmd == "qr":
         from scribe import qr as Q
-        data = as_file(read_file(a.inp))            # a QR always carries the file form (magic included)
+        data = as_file(b)                            # a QR always carries the file form (magic included)
         ecc = a.ecc.upper()
         if not a.out:
             print(f"{a.inp}: {len(data)} bytes in file form")

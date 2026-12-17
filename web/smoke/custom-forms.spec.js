@@ -17,6 +17,59 @@ async function open(page, bytes) {
     name: "fictional-survey.json", mimeType: "application/json", buffer: bytes,
   });
 }
+
+test("field roles persist in saved designs and responses", async ({ page }) => {
+  await page.goto(app + "custom-forms.html");
+  const roles = ["None", "To", "From", "Date/time", "Subject", "Message", "Location", "Callsign", "Priority"];
+  const schema = { title: "Fictional relay", fields: roles.map((_, index) => ({
+    id: `field${index}`, label: `Entry ${index}`, type: "text", required: false,
+  })) };
+  const schemaHash = createHash("sha256").update(JSON.stringify(schema)).digest("hex");
+  const bytes = Buffer.from(JSON.stringify({
+    format: "scribe-local-form", version: 1, kind: "design", schemaHash, schema,
+  }, null, 2) + "\n");
+  await open(page, bytes);
+  const editField = page.getByRole("combobox", { name: "Edit field", exact: true });
+  const role = page.getByRole("combobox", { name: "Role", exact: true });
+  await expect(role).toHaveValue("0");
+  await expect(role.locator("option")).toHaveText(roles);
+  await role.selectOption("1");
+  await role.selectOption("0");
+  expect((await downloaded(page, "Download design")).bytes.equals(bytes)).toBe(true);
+
+  for (let index = 1; index < roles.length; index++) {
+    await editField.selectOption({ index });
+    await expect(role).toHaveValue("0");
+    await role.selectOption({ label: roles[index] });
+    await expect(role).toHaveValue(String(index));
+  }
+  await page.getByRole("button", { name: "Save to library" }).tap();
+  await expect(page.getByRole("status")).toContainText("Design saved");
+  const { doc: design } = await downloaded(page, "Download design");
+  expect(design.schema.fields.map(field => field.role ?? 0)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  expect(design.schema.fields[0]).toEqual(schema.fields[0]);
+  expect(design.schemaHash).not.toBe(schemaHash);
+
+  await page.reload();
+  await page.getByRole("button", { name: /Fictional relay ·/ }).tap();
+  for (let index = 0; index < roles.length; index++) {
+    await editField.selectOption({ index });
+    await expect(role).toHaveValue(String(index));
+  }
+  await page.getByRole("button", { name: "Fill this form" }).tap();
+  await page.getByRole("textbox", { name: "Entry 7", exact: true }).fill("K2XYZ");
+  const response = await downloaded(page, "Download response");
+  expect(response.doc.schema).toEqual(design.schema);
+  expect(response.doc.schemaHash).toBe(design.schemaHash);
+  expect(response.doc.answers).toEqual({ field7: "K2XYZ" });
+  await open(page, response.bytes);
+  await expect(page.getByRole("status")).toContainText("Local file opened");
+  await expect(page.getByRole("textbox", { name: "Entry 7", exact: true })).toHaveValue("K2XYZ");
+  await page.getByRole("button", { name: "Edit form design" }).tap();
+  await editField.selectOption({ index: 7 });
+  await expect(role).toHaveValue("7");
+});
+
 test("creates a reusable version and reopens answers on a second phone session", async ({ page, browser }) => {
   await page.goto(app);
   await page.getByRole("link", { name: "Custom forms", exact: true }).tap();
@@ -124,7 +177,7 @@ test("cancelling Custom forms navigation keeps a drawing and its unsaved layer",
   await page.goto(app);
   await expect(page.locator("#mode-label")).toHaveText("viewer");
   await page.locator("#newdoc").tap();
-  await expect(page.locator("#mode-label")).toHaveText("editor");
+  await expect(page.locator("#mode-label")).toHaveText("designer");
   await page.locator("#add-layer").tap();
   await expect(page.locator("#viewport svg")).toBeVisible();
   // Leaving edit mode must not make unsaved content expendable.

@@ -53,9 +53,9 @@ def test_signature_covers_the_stream_form_so_both_forms_verify():
 
 
 def test_reject_rules_and_best_effort():
-    b = bytearray(encode(S.qsl().build())); b[0] = 2
+    b = bytearray(encode(S.qsl().build())); b[0] = 3
     d = decode(bytes(b))
-    assert "Core version 2 (this decoder: 1)" in d.warnings[0] and "Upgrade recommended" in d.warnings[0]
+    assert "Core version 3 (this decoder: 1)" in d.warnings[0] and "Upgrade recommended" in d.warnings[0]
     assert [c.type for c in d] == [c.type for c in decode(encode(S.qsl().build()))]
     t = encode(S2.tree3d().build())
     with pytest.raises(ScribeReject, match="3d"):

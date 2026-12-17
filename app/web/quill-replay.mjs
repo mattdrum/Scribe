@@ -13,15 +13,16 @@ export function replaySession() {
   const listeners = new Set();
   const state = {active:false, generation:0, events:[], stations:new Map(), lanes:new Set(),
     cards:0, messages:0, incomplete:0, lastSent:null};
-  function notify() { for (const listener of listeners) listener(state); }
+  function notify(entry) { for (const listener of listeners) listener(state, entry); }
   function append(entry) {
     if (entry.type === "heard") { state.stations.set(entry.station, entry); state.lanes.add(entry.lane); }
     if (entry.type === "card" && !entry.outgoing) state.cards++;
     if (entry.type === "message") state.messages++;
     if (entry.type === "incomplete") state.incomplete++;
-    state.events.push({...entry, id: ++sequence, when: new Date()});
+    const received = {...entry, id: ++sequence, when: new Date()};
+    state.events.push(received);
     if (state.events.length > 160) state.events.shift();
-    notify();
+    notify(received);
   }
   function stop() {
     clearInterval(timer);

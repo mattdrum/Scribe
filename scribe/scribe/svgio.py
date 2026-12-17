@@ -20,6 +20,10 @@ def fmt(v):
     return str(int(r)) if r == int(r) else f"{r:.1f}"
 
 
+def _style_number(v):
+    return f"{v:.8f}".rstrip("0").rstrip(".")
+
+
 def hexc(rgba):
     r, g, b, a = rgba
     h = f"#{r:02x}{g:02x}{b:02x}"
@@ -93,9 +97,57 @@ class SvgBackend:
     def begin(self, w, h, transparent=False):
         self.w, self.h = w, h
 
-    def _paint(self, p, prop):
+    def _sampled(self, paint, prop, box=None):
+        import base64
+        import io
+        import numpy as np
+        from PIL import Image
+
+        _, sample, fallback, renderer = paint
+        x0, y0, x1, y1 = 0, 0, self.w, self.h
+        if box is not None:
+            # Only the shape's pixel bounds (clipped to the canvas) are sampled and charged.
+            x0, y0 = max(0, math.floor(box[0])), max(0, math.floor(box[1]))
+            x1, y1 = min(self.w, math.ceil(box[2])), min(self.h, math.ceil(box[3]))
+        w, h = x1 - x0, y1 - y0
+        if w <= 0 or h <= 0 or not renderer.admit_offscreen(w * h):
+            return self._paint(fallback, prop)
+        rgba = np.empty((h, w, 4), dtype=np.uint8)
+        x = ((np.arange(w)[None, :] + x0) << 16) + 32768
+        rows = max(1, 32768 // w)
+        for top in range(0, h, rows):
+            strip = rgba[top:top + rows]
+            y = ((np.arange(len(strip))[:, None] + top + y0) << 16) + 32768
+            strip[:] = sample(*np.broadcast_arrays(x, y))
+        stream = io.BytesIO()
+        Image.fromarray(rgba).save(stream, format="PNG")
+        data = base64.b64encode(stream.getvalue()).decode("ascii")
+        ident = f"paint{len(self.defs)}"
+        at = f' x="{x0}" y="{y0}"' if x0 or y0 else ""
+        self.defs.append(f'<pattern id="{ident}"{at} width="{w}" height="{h}" patternUnits="userSpaceOnUse">'
+                         f'<image{at} width="{w}" height="{h}" href="data:image/png;base64,{data}"/></pattern>')
+        return f'{prop}="url(#{ident})"'
+
+    @staticmethod
+    def _bounds(segs, pad=0.0):
+        pts = [q for seg in segs for q in seg[1:] if isinstance(q, (tuple, list)) and len(q) >= 2]
+        if not pts:
+            return None
+        xs, ys = [q[0] for q in pts], [q[1] for q in pts]
+        return (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
+
+    def _paint(self, p, prop, box=None):
         if p is None:
             return f'{prop}="none"' if prop == "fill" else ""
+        if p[0] == "sections":
+            ident = f"linepaint{len(self.defs)}"
+            bands = "".join(f'<path d="{self.d(path, _style_number)}" {self._paint(ink, "fill")}/>'
+                            for path, ink in p[1])
+            self.defs.append(f'<pattern id="{ident}" width="{self.w}" height="{self.h}" '
+                             f'patternUnits="userSpaceOnUse" shape-rendering="crispEdges">{bands}</pattern>')
+            return f'{prop}="url(#{ident})"'
+        if p[0] == "sampled":
+            return self._sampled(p, prop, box)
         if p[0] in ("hatch", "surf"):        # patterns: flat fallback colour in SVG export
             p = ("solid", p[4] if p[0] == "hatch" else (128, 128, 128, 255))
         if p[0] == "solid":
@@ -105,6 +157,11 @@ class SvgBackend:
             return s
         key = repr(p)
         if key not in self.grads:
+            transform = ""
+            if p[0] == "affine":
+                matrix = " ".join(str(n) for n in p[2])
+                transform = f'gradientTransform="matrix({matrix})" '
+                p = p[1]
             gid = f"g{len(self.grads)}"
             self.grads[key] = gid
             stops = "".join(
@@ -113,26 +170,31 @@ class SvgBackend:
                 for o, c in p[-1])
             if p[0] == "lin":
                 (x1, y1), (x2, y2) = p[1], p[2]
-                self.defs.append(f'<linearGradient id="{gid}" gradientUnits="userSpaceOnUse" '
+                self.defs.append(f'<linearGradient id="{gid}" {transform}gradientUnits="userSpaceOnUse" '
                                  f'x1="{fmt(x1)}" y1="{fmt(y1)}" x2="{fmt(x2)}" y2="{fmt(y2)}">{stops}</linearGradient>')
             else:
                 (cx, cy), r = p[1], p[2]
-                self.defs.append(f'<radialGradient id="{gid}" gradientUnits="userSpaceOnUse" '
+                focus = f'fx="{fmt(p[3][0])}" fy="{fmt(p[3][1])}" ' if p[0] == "focal" else ""
+                self.defs.append(f'<radialGradient id="{gid}" {focus}{transform}gradientUnits="userSpaceOnUse" '
                                  f'cx="{fmt(cx)}" cy="{fmt(cy)}" r="{fmt(r)}">{stops}</radialGradient>')
         return f'{prop}="url(#{self.grads[key]})"'
 
     @staticmethod
-    def d(segs):
+    def d(segs, number=fmt):
         out = []
         for s in segs:
-            out.append(s[0] + " ".join(f"{fmt(p[0])} {fmt(p[1])}" for p in s[1:]))
+            out.append(s[0] + " ".join(f"{number(p[0])} {number(p[1])}" for p in s[1:]))
         return "".join(out)
 
-    def _attrs(self, fp, sp, width, st, evenodd):
-        a = [self._paint(fp, "fill")]
+    def _attrs(self, fp, sp, width, st, evenodd, box=None):
+        a = [self._paint(fp, "fill", box)]
         if sp:
-            a.append(self._paint(sp, "stroke"))
-            if abs(width - 1) > 0.01:
+            a.append(self._paint(sp, "stroke", box))
+            if st.get("styled_path"):
+                w = max(width, st.get("min_stroke_width", .5))
+                a.append(f'stroke-width="{_style_number(w)}"')
+                a.append('stroke-miterlimit="3"')
+            elif abs(width - 1) > 0.01:
                 a.append(f'stroke-width="{fmt(width)}"')
             cap = st["capjoin"] & 3
             join = (st["capjoin"] >> 2) & 3
@@ -148,7 +210,7 @@ class SvgBackend:
 
     @_svg_element
     def draw(self, segs, fp, sp, width, st, evenodd, kind=None):
-        at = self._attrs(fp, sp, width, st, evenodd)
+        at = self._attrs(fp, sp, width, st, evenodd, self._bounds(segs, 4 * abs(width) if sp else 0.0))
         if kind and kind[0] == "rect":
             _, x, y, w, h, r = kind
             rr = f' rx="{fmt(r)}"' if r else ""
@@ -166,7 +228,10 @@ class SvgBackend:
             pts = " ".join(f"{fmt(x)},{fmt(y)}" for x, y in kind[1])
             self.out.append(f'<{kind[0]} points="{pts}" {at}/>')
         else:
-            self.out.append(f'<path d="{self.d(segs)}" {at}/>')
+            # Keep fitted line-style vertices precise at high export zoom.
+            precise = st.get("styled_path") or st.get("precise_path")
+            data = self.d(segs, _style_number if precise else fmt)
+            self.out.append(f'<path d="{data}" {at}/>')
 
     @_svg_element
     def text(self, segs, sp, width, st, info=None, m=None):
@@ -184,9 +249,9 @@ class SvgBackend:
             esc = _XML_INVALID.sub("", s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
             vr = f' data-scribe-font="{font}" data-scribe-width="{fmt(width)}" data-scribe-size="{size}"' if self.scribe_attrs else ""
             self.out.append(f'<text x="{fmt(x)}" y="{fmt(yy)}" font-family="{fam}" '
-                            f'font-size="{fmt(size / 0.72)}"{anchor}{fw}{vr} {self._paint(sp, "fill")}>{esc}</text>')
+                            f'font-size="{fmt(size / 0.72)}"{anchor}{fw}{vr} {self._paint(sp, "fill", (x - w - size, yy - 2 * size, x + w + size, yy + size))}>{esc}</text>')
         else:
-            at = self._attrs(None, sp, width, dict(st, capjoin=5), False)
+            at = self._attrs(None, sp, width, dict(st, capjoin=5), False, self._bounds(segs, 4 * abs(width)))
             self.out.append(f'<path d="{self.d(segs)}" {at}/>')
 
     def finish(self):
@@ -198,11 +263,13 @@ class SvgBackend:
                 f'width="{self.w}" height="{self.h}">{defs}{"".join(self.out)}</svg>')
 
 
-def to_svg(doc, templates=None, hershey_paths=False, t=0.0, scribe_attrs=False):
+def to_svg(doc, templates=None, hershey_paths=False, t=0.0, scribe_attrs=False, *, line_palette=None):
     """scribe_attrs=True adds data-scribe-* attributes so compile_svg() restores the exact
-    Hershey font/weight (lossless round trip for SCRIBE-originated SVG)."""
+    Hershey font/weight (lossless round trip for SCRIBE-originated SVG).
+    line_palette maps material slot names to RGB8 triples.
+    """
     be = SvgBackend(hershey_paths, scribe_attrs)
-    Interpreter(be, templates, t=t).run(doc)
+    Interpreter(be, templates, t=t, line_palette=line_palette).run(doc)
     return be.svg()
 
 

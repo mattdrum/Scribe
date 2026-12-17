@@ -1,0 +1,80 @@
+{
+  "v": 1,
+  "kind": 133,
+  "name": "candy cane stripe",
+  "tier": "recipe",
+  "controls": {
+    "PS": 8.0,
+    "PP": 7.0
+  },
+  "ramps": {
+    "candy_red": {
+      "lib": "candy_red",
+      "accent": true
+    },
+    "paper": "paper"
+  },
+  "carrier": [
+    {
+      "type": "stroke",
+      "d": 0,
+      "stroke": "paper[0]",
+      "w": "P",
+      "cap": 4,
+      "alpha": 1
+    },
+    {
+      "type": "stroke",
+      "d": 0,
+      "stroke": "paper[3]",
+      "w": "(P)+(-0.6)",
+      "cap": 4,
+      "alpha": 1
+    },
+    {
+      "type": "stripe",
+      "every": "S",
+      "dx": "1.8*((0.5*(P))+(-0.3))",
+      "d0": "-1*((0.5*(P))+(-0.3))",
+      "d1": "(0.5*(P))+(-0.3)",
+      "w": "0.48*(S)",
+      "fill": "candy_red[2]",
+      "alpha": 1,
+      "shift": 0.27
+    }
+  ],
+  "carrier_top": [
+    {
+      "type": "stroke",
+      "d": "0.28*(P)",
+      "stroke": "candy_red[0]",
+      "w": "0.34*(P)",
+      "cap": 5,
+      "alpha": 0.28
+    },
+    {
+      "type": "stroke",
+      "d": "-0.22*(P)",
+      "stroke": "paper[4]",
+      "w": "0.16*(P)",
+      "cap": 5,
+      "alpha": 0.7
+    },
+    {
+      "type": "stroke",
+      "d": "-1*((0.5*(P))+(-0.1))",
+      "stroke": "candy_red[0]",
+      "w": 0.22,
+      "cap": 5,
+      "alpha": 0.45
+    },
+    {
+      "type": "stroke",
+      "d": "(0.5*(P))+(-0.1)",
+      "stroke": "candy_red[0]",
+      "w": 0.22,
+      "cap": 5,
+      "alpha": 0.45
+    }
+  ]
+}

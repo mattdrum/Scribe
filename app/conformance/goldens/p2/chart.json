@@ -1,6 +1,6 @@
 {
  "form": "file",
- "version": 1,
+ "version": 2,
  "caps": 33,
  "libset": 1,
  "libs": [],
@@ -8,14 +8,6 @@
  "undecodable": [],
  "reject": null,
  "chunks": [
-  {
-   "type": "H",
-   "ops": [],
-   "cmode": 0,
-   "w": 320,
-   "h": 200,
-   "bg": 2
-  },
   {
    "type": "D",
    "ops": [
@@ -42,31 +34,6 @@
    "type": "r",
    "ops": [
     [
-     "META",
-     [
-      [
-       1,
-       "N1VEC station pack"
-      ],
-      [
-       3,
-       "N1VEC"
-      ],
-      [
-       4,
-       29935440
-      ],
-      [
-       9,
-       "CC0"
-      ],
-      [
-       13,
-       "scribe 0.2"
-      ]
-     ]
-    ],
-    [
      "GEO",
      1,
      4236010,
@@ -83,20 +50,11 @@
      ]
     ],
     [
-     "GRID",
-     5957264,
-     6
-    ],
-    [
      "VCARD",
      [
       [
        1,
        "Matthew"
-      ],
-      [
-       19,
-       "N1VEC"
       ],
       [
        11,
@@ -105,10 +63,6 @@
       [
        20,
        47658118
-      ],
-      [
-       17,
-       "EE, SDR, SCRIBE"
       ]
      ]
     ],
@@ -373,5 +327,19 @@
    ],
    "cmode": 0
   }
- ]
+ ],
+ "grammar": 2,
+ "nocrc": false,
+ "lite": false,
+ "canvas": {
+  "w": 320,
+  "h": 200,
+  "bg": 2,
+  "npal": 0,
+  "ops": []
+ },
+ "msg": {
+  "from": "N1VEC",
+  "time": 29935440
+ }
 }

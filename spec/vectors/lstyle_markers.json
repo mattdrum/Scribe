@@ -1,0 +1,2122 @@
+{
+  "description": "v02-12 section 7, Python reference at zoom 1. Each card is 128 x 64 on opaque white. points_sha256 covers every drawn carrier and marker path in paint order, excluding the canvas. For each path, hash its little-endian uint32 point count then signed little-endian int64 x,y pairs (including cubic controls), rounded to 1/1024 grid unit, ties away from zero. Z adds no point. rgba_sha256 covers decoded top-down RGBA8. Exact comparisons throughout.",
+  "shapes": {
+    "straight": [
+      [
+        "MOVE",
+        [
+          16,
+          32
+        ]
+      ],
+      [
+        "LINE",
+        [
+          112,
+          32
+        ]
+      ]
+    ],
+    "curve": [
+      [
+        "MOVE",
+        [
+          16,
+          32
+        ]
+      ],
+      [
+        "P_CUBIC",
+        [
+          [
+            16,
+            2
+          ],
+          [
+            112,
+            62
+          ],
+          [
+            112,
+            32
+          ]
+        ]
+      ],
+      [
+        "P_END",
+        2
+      ]
+    ],
+    "ring": [
+      [
+        "CIRCLE",
+        [
+          64,
+          32
+        ],
+        21
+      ]
+    ]
+  },
+  "catalogue": [
+    {
+      "name": "straight marker 0",
+      "id": 0,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 0,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de0701090000000218a4c2440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "0539fe2c1b7a2140a617928ddf1a01d743e3729b30b2bb609cf60a2f83acf49a",
+      "rgba_sha256": "7bf9a8d1fc31958fadd772c051978fa4b5913f51e18cd905b2dafe6e59312489"
+    },
+    {
+      "name": "curve marker 0",
+      "id": 0,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 0,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109000000031018829a441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "977bc87f698f7ab146fbd9dd969a8537314b0f9fad601aa2dd22a5426c4c8810",
+      "rgba_sha256": "2a1f391bf56363dd381f4139775d30270e8876fe13c496171a3b69b93c6c8f49"
+    },
+    {
+      "name": "straight marker 1",
+      "id": 1,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 1,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de070109000001021893f2440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "368ca342db10aa8762436863f4e6367c802ae3ede7585f30a74e2f188d179720",
+      "rgba_sha256": "9bdff4abcc60f6fd5daf9d578cfda6f306d115b0935b82fa2b82e80c8ed6aa2f"
+    },
+    {
+      "name": "curve marker 1",
+      "id": 1,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 1,
+          "end_type": 1,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de0801090001010310185e7f441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "d9ef38fc55c1ae48195e277fafe3d1d55f2f6db471703f5b789b27e68c6f3adb",
+      "rgba_sha256": "dee07a7bf2f35d7afa96bfc4b7f4fd71a4a074d9afe3fb087b1cb19961b8befb"
+    },
+    {
+      "name": "straight marker 2",
+      "id": 2,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 2,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de0701090000020218caa2440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "70cacee2dbadb211d54bce316d5a3511f1d3f5cb967fdc6835bf6e1f107d5b06",
+      "rgba_sha256": "3b5cae4298cb93f43d74dcd41c2a3334679324df0b8f823f6e51031a7b3d5118"
+    },
+    {
+      "name": "curve marker 2",
+      "id": 2,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 2,
+          "end_type": 2,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de0801090002020310182b71441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "2438e7e0c7ee2407d2a571b9bfaa8b482da73544ef7ebdde7fb8d2e8f81deaa4",
+      "rgba_sha256": "c5075e8fd90199dcbe18b18cebbcb42961477fff584780dd8e87446f039d2062"
+    },
+    {
+      "name": "straight marker 3",
+      "id": 3,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 3,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de0701090000030218fd92440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "cbd88c8c05ddbc223593406d8222889a5036ae0c7e74791a9dcec8831563b176",
+      "rgba_sha256": "bd71b4923d85aa2351a149caa6098739f1657eef83fa04dc7b4a2303fe89dd15"
+    },
+    {
+      "name": "curve marker 3",
+      "id": 3,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 3,
+          "end_type": 3,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109000303031018f794441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "0d825c03a4dbc7281999ba56b63271bcd44a580ecc2ad02fef187648e6c54c64",
+      "rgba_sha256": "d1494ba1915959ceb12fdb8351e8b89c460303f66aaba5b634d89c1658502765"
+    },
+    {
+      "name": "straight marker 4",
+      "id": 4,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 4,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900000402187802440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "a3d88bfe676dc72e4ba654cc8df2e7b345a07febe789ee440c693540f16ab8d1",
+      "rgba_sha256": "2a892f35d70bab76c0fb9ee3b643d02f157258016ade10e07f6e55821c028564"
+    },
+    {
+      "name": "curve marker 4",
+      "id": 4,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 4,
+          "end_type": 4,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109000404031018c16d441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "1ec5dbd2d61db98bbd08788a8e67b228bda3e3f00eba2c4781f294712bdf5dba",
+      "rgba_sha256": "681002aea6ab5ff95aba01ddfb6541405fe805fac9ac3dbeee7f9065cbd5d5c0"
+    },
+    {
+      "name": "straight marker 5",
+      "id": 5,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 5,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900000502184f32440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "255b9a2afa0cba155dbfc52b746a82843c130460b033ccaafa3206fe3f88b415",
+      "rgba_sha256": "295b4d385b911fadf04251c2854852a4ca898798661a29d4d423fe51a0c5f0e1"
+    },
+    {
+      "name": "curve marker 5",
+      "id": 5,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 5,
+          "end_type": 5,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de0801090005050310181d88441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "4b206514a4dff7c60a808e5e8289b865f96a738f7d1cf8401ecd904cdb52c962",
+      "rgba_sha256": "dd21c0e33646bbf59c4c561e3ca3edddc2011eefead06435f1b7acb024e96009"
+    },
+    {
+      "name": "straight marker 6",
+      "id": 6,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 6,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900000602181662440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "284445a7058ace4a011dc26d45b8957b26b96c38785b311c9272808459da3129",
+      "rgba_sha256": "04c61b78e8bb1ffdb58a6c6b8c17ea227a89b1afac14953179022c39a5bfa802"
+    },
+    {
+      "name": "curve marker 6",
+      "id": 6,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 6,
+          "end_type": 6,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de0801090006060310186886441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "d84ce179db5c2efa9e8a39c5c7c7c13e9df544e62311491d2868d794dabc50ba",
+      "rgba_sha256": "3ab064640c36e3fffc0983a7ed501529c833cc8fc75787d9af3ed85ae091d901"
+    },
+    {
+      "name": "straight marker 7",
+      "id": 7,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 7,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900000702182152440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "801baa7454efe36aa51bbf1ab27b301eb11643963c4dc41fd8dc4a6771df4480",
+      "rgba_sha256": "57d3c4c052a0250667dc2e9e43beccd7e0b3ac3a892e6d0b75aa25d11a5455b4"
+    },
+    {
+      "name": "curve marker 7",
+      "id": 7,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 7,
+          "end_type": 7,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109000707031018b463441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "1db2c74d4d4f782fb46d8d75ec3c8c77049482c7e36877f137490eb9722bdd23",
+      "rgba_sha256": "4b9c7fc54a4e7db4712ec9fba560cbc9beb0fad2e1096ba1896cf29c192b480e"
+    },
+    {
+      "name": "straight marker 8",
+      "id": 8,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 8,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900000802180d63440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "5fcf8324f4227ac779779d08f75f3e4ec8395069200918df083b5c472e610202",
+      "rgba_sha256": "bfd3088af077c00e2eec8ba22674c41f5dcd8244f2970844df9cf8e0784a84d8"
+    },
+    {
+      "name": "curve marker 8",
+      "id": 8,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 8,
+          "end_type": 8,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de0801090008080310180574441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "9dbd7978593aba4d2cee5788fde0ee624b59ac2dc3825db3caa2e6e5532da36d",
+      "rgba_sha256": "a400ac352f2a5e6c816116265335bb6340eded1eb8b22bbe9fb3a5bab6ee18a7"
+    },
+    {
+      "name": "straight marker 9",
+      "id": 9,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 9,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900000902183a53440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "5fcf8324f4227ac779779d08f75f3e4ec8395069200918df083b5c472e610202",
+      "rgba_sha256": "368e271458e84c1607311f83dd43624c739d8f6b86a1ce152f8df487164f1da4"
+    },
+    {
+      "name": "curve marker 9",
+      "id": 9,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 9,
+          "end_type": 9,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109000909031018d991441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "9dbd7978593aba4d2cee5788fde0ee624b59ac2dc3825db3caa2e6e5532da36d",
+      "rgba_sha256": "d73754b438dee9e47be9e0675a3acd525470831eb4b90746c2b00d1794fa69a1"
+    },
+    {
+      "name": "straight marker 10",
+      "id": 10,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 10,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900000a02186303440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "0e91088706b2dbbb0d528acc18b481c4938e4a55c85ee0323508d9a2e6c9b508",
+      "rgba_sha256": "a718396cfaa3d8ec2ad1d046b705649a4fdd6be5bbec5845c704d0fe972eec2a"
+    },
+    {
+      "name": "curve marker 10",
+      "id": 10,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 10,
+          "end_type": 10,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109000a0a031018ac9f441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "1bd92880c5f936fb809f984b4856656306ed30524c7bc990c8dc905663b29b73",
+      "rgba_sha256": "a8c11dae55253cd39c8e1b1497ffcec3906754d2128223c72cf51cd4d17eb1c4"
+    },
+    {
+      "name": "straight marker 11",
+      "id": 11,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 11,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900000b02185433440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "2ff7743174aa8627548734f64a9bb7429be655e0dc25ee1a1e6bd60be6b5363b",
+      "rgba_sha256": "0cf74880c4a1d3182ff493d845706bccfc89296b58478a5fb8a728c3a069a126"
+    },
+    {
+      "name": "curve marker 11",
+      "id": 11,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 11,
+          "end_type": 11,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109000b0b031018707a441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "64e06e581997bd3c25f82b852552c10935c6c9454142173c6573fbba3f6ec8f5",
+      "rgba_sha256": "5e718b534f3e6376b402b83e0d76c50cb38a58ef07b76e431cea5d8ecb4c8c65"
+    },
+    {
+      "name": "straight marker 12",
+      "id": 12,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 12,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900000c0218d1a3440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "7bd89e0aa44fd07d02fd45f50298cda3a07d0078f4fa976fd208c84068941b41",
+      "rgba_sha256": "a1c0f92a5e0d11f0d62907633d93061f67940c0922c7abcb4625eeaf8a58795d"
+    },
+    {
+      "name": "curve marker 12",
+      "id": 12,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 12,
+          "end_type": 12,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109000c0c0310184683441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "2eddd5d6bad1e1277f29c70979a1241a17d464edd7ec14aee5c0eb1b00751ea6",
+      "rgba_sha256": "268c16cc2b48352fc9fbb5f2896b0143c6d168c0b23d43e107f12cc853a763bf"
+    },
+    {
+      "name": "straight marker 13",
+      "id": 13,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 13,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900000d0218e693440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "a2476517fd6c49451245fa6cd0cd5e5b051cdb534e2546aab468afc9c1ea4da3",
+      "rgba_sha256": "400d4bab8529f42ecdedd98672bcf4ffff313e4a3047875bdeab0fd481d554d8"
+    },
+    {
+      "name": "curve marker 13",
+      "id": 13,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 13,
+          "end_type": 13,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109000d0d0310189a66441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "63787ca48f0dedb16544bfaa89bae1da62e37ee7be0b32d13d5e4ccfbe9d679d",
+      "rgba_sha256": "5133ac55269551fe67dda2c7cf1f06ecc7bbf8b8a3807343d355cff43f998b2a"
+    },
+    {
+      "name": "straight marker 14",
+      "id": 14,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 14,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900000e0218bfc3440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "55f9f5776c357d616851fdbb06e5301a27e85eb05eba885e965b3ae7936d9111",
+      "rgba_sha256": "bbb89c341e3cf6357254f421eae0ed43ef55786f370a0f9e030e0045d00260d2"
+    },
+    {
+      "name": "curve marker 14",
+      "id": 14,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 14,
+          "end_type": 14,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109000e0e031018ef68441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "ef1b4b636d42af455cf0e6eae266c25f6aee55714b302c7489e01757cbc83bd8",
+      "rgba_sha256": "386a1eff8a3846e4bd1f1cbb690d503f995218829ee65b6d8e6ea8d5bc8921f3"
+    },
+    {
+      "name": "straight marker 15",
+      "id": 15,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 15,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900000f021888f3440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "9173f0f504c1bb4c8193bba9a44b717e658bbfebdc7b2c16af1dbc40c8dfa970",
+      "rgba_sha256": "22cecd4de09942462464c41e14b0ffc36ffb191a54da4197e4de424fbdc7f21f"
+    },
+    {
+      "name": "curve marker 15",
+      "id": 15,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 15,
+          "end_type": 15,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109000f0f031018338d441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "ac7d268e2367b39a14cc18580e82236fe394d540a099e775a32cdc0857070578",
+      "rgba_sha256": "0eaa9d99a73d593b0ed115f505534995e87087421c41e38dd30ff6b42e212db8"
+    },
+    {
+      "name": "straight marker 16",
+      "id": 16,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 16,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de0701090000100218e7a1440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "284445a7058ace4a011dc26d45b8957b26b96c38785b311c9272808459da3129",
+      "rgba_sha256": "04c61b78e8bb1ffdb58a6c6b8c17ea227a89b1afac14953179022c39a5bfa802"
+    },
+    {
+      "name": "curve marker 16",
+      "id": 16,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 16,
+          "end_type": 16,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de0801090010100310189d67441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "d84ce179db5c2efa9e8a39c5c7c7c13e9df544e62311491d2868d794dabc50ba",
+      "rgba_sha256": "3ab064640c36e3fffc0983a7ed501529c833cc8fc75787d9af3ed85ae091d901"
+    },
+    {
+      "name": "straight marker 17",
+      "id": 17,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 17,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de0701090000110218d091440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "37f644db0d833da74e9dd448fc940d09322d9b055907b658b2faff5e7646bc08",
+      "rgba_sha256": "c9f09242eac1750ff221c0fdebc9ead3e8c1637122c3d4e5ca23ed6edfd44e98"
+    },
+    {
+      "name": "curve marker 17",
+      "id": 17,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 17,
+          "end_type": 17,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de0801090011110310184182441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "9f223018e2110834ef37bddc2d8caa1a8158ba820579ff1b18c40651fc140c06",
+      "rgba_sha256": "e31986b18a16f9d9189bf89f04f34a2c9f354abc0230126ea981c781f4404492"
+    },
+    {
+      "name": "straight marker 18",
+      "id": 18,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 18,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de070109000012021889c1440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "f8bc3e30cb9dc3dfaf7db59d37c74bc833d322aefd768a5bb9a72277a0996518",
+      "rgba_sha256": "7983be02b94c2a9082b58f7b775fc17508f5ee484a95288f0cacedae9ad1f29c"
+    },
+    {
+      "name": "curve marker 18",
+      "id": 18,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 18,
+          "end_type": 18,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109001212031018348c441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "56d80a4024544d3ddb4462161ddf0efce541b4ce45584bcc294f13416c710a3c",
+      "rgba_sha256": "d7fcc9a83f33e3a0d14e79a1d82233fd43734920030eefca80bbaa1eaaa5ce9e"
+    },
+    {
+      "name": "straight marker 19",
+      "id": 19,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 19,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de0701090000130218bef1440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "31ebdf2516c6d7ce937837556eb31d525750f3b7cc51b2d78d669253ae2d294d",
+      "rgba_sha256": "954ad67b1491ffc415f0b91155f7db737990bd499b9c7cea490b46b6c981072a"
+    },
+    {
+      "name": "curve marker 19",
+      "id": 19,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 19,
+          "end_type": 19,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109001313031018e869441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "4b567784cf3092681ac6f03217a01a0fc4daf5bf047967a87d954fd78f6ac7ed",
+      "rgba_sha256": "b03d0aa14fef9c4e3488b15f919af4b29983c042b35c7cd089d76ac70eb7c359"
+    },
+    {
+      "name": "straight marker 20",
+      "id": 20,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 20,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900001402183b61440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "10b8b0e19f706690ab4a03ff2eb10667e4810b4f7c8d87d7c4a4e5325eb29d90",
+      "rgba_sha256": "b3b3a4fe03e18b8649e4cd3c9fa61013b414ebbdbc7ae1ef33f09324f3e319ec"
+    },
+    {
+      "name": "curve marker 20",
+      "id": 20,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 20,
+          "end_type": 20,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109001414031018de90441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "250c1db6105afdf5ddbba83e28aa0a919764cac8d9144162796844e239873c53",
+      "rgba_sha256": "a28d2ce3d45c66485172eb5c77555ec2cc492edbcbb16c110666cf8403002d8a"
+    },
+    {
+      "name": "straight marker 21",
+      "id": 21,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 21,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900001502180c51440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "b7dd9e05f2e2393f5166de8c0637d8c29567d74e69de51c29d372882e4bef211",
+      "rgba_sha256": "81316c526c69f844aee44b7456d01dbb5e009f7772fb764b2a43cd512985201b"
+    },
+    {
+      "name": "curve marker 21",
+      "id": 21,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 21,
+          "end_type": 21,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de0801090015150310180275441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "950e215c8c0c8462b033e86af53cf5cf5dc44fb1a1a0ae1e6c041269f5675376",
+      "rgba_sha256": "ce25e5dc243f43f74c4b1d605029d428a2af9e6e5f4d0566325fb0ee90a172c7"
+    },
+    {
+      "name": "straight marker 22",
+      "id": 22,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 22,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900001602185501440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "03cc7d701edc6930086f50426980cc57589d7ee18d148fb29f04cdfae733a097",
+      "rgba_sha256": "eb2f7c29e9e0460ac3e053b6f66a885d1d610c5be2877d697e4ed5693852d4b5"
+    },
+    {
+      "name": "curve marker 22",
+      "id": 22,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 22,
+          "end_type": 22,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109001616031018777b441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "6a3e364e71d9c7a17791217d2de351d51c03e43943abdb0ab078254fec0dd159",
+      "rgba_sha256": "c72e379b25a7edf70e6d7a0962ff9a9f459af660cd731b6477bbf31c545e0700"
+    },
+    {
+      "name": "straight marker 23",
+      "id": 23,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 23,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900001702186231440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "bd9046405c3794c2db865b7b7b32826d424031e87aa8943d574544b568210d3f",
+      "rgba_sha256": "c7081ed3577d6645eb7823633d12f0b5a12f3910edd95810058919cdd7f04050"
+    },
+    {
+      "name": "curve marker 23",
+      "id": 23,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 23,
+          "end_type": 23,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109001717031018ab9e441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "432d00aeaaf2bac89f1a1c5bc728da87dd42e208c69dee5ce5df27430d996eb7",
+      "rgba_sha256": "e4495a46c228ec588b41d0cee963e7fb9b1ae6fea25d37ab0128e5d5e9a1fb1e"
+    },
+    {
+      "name": "straight marker 24",
+      "id": 24,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 24,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900001802184e00440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "4219b7d2215de59394483b350e6a6a337ba7fec82f8cccad5bd01089da8c1cbd",
+      "rgba_sha256": "108e902a8cf6bd2dcc46373685689e22fa249fe1d52ee848f521ac3db2d0d86f"
+    },
+    {
+      "name": "curve marker 24",
+      "id": 24,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 24,
+          "end_type": 24,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de0801090018180310181a89441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "88412dba2216af6d5a1bc8cd248720e53b911ac6c7f6afa788ceb9ee426323c1",
+      "rgba_sha256": "3bdac8f25760c882edb1e5c36bea38918cc3f6320b0c9da5db52bdb362e9b5f6"
+    },
+    {
+      "name": "straight marker 25",
+      "id": 25,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 25,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900001902187930440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "7538eaf6200c03aa5131217cc5dfc364a0d028d58c6443632fe775c035a94e2c",
+      "rgba_sha256": "533acd7f55d0c339b32b0589cb40db798b4796bd3395a41cb7d60038c5eac569"
+    },
+    {
+      "name": "curve marker 25",
+      "id": 25,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 25,
+          "end_type": 25,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109001919031018c66c441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "bfae89f68db72a0dcad506678fb15d14e7d1585018e68707cbb416b3f76cb013",
+      "rgba_sha256": "6ade21e2c0e31ca3f18f016ad5cd30f8f35c4bf456ca9c2308a34b8ea669acb6"
+    },
+    {
+      "name": "straight marker 26",
+      "id": 26,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 26,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900001a02182060440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "ba8ec38f971097724c900b4988e3914a3322c73b219d427006786b0743be897b",
+      "rgba_sha256": "30681ad02b4e71046cc838c1c93bc735fb29f14a59290c690170441d691e75ac"
+    },
+    {
+      "name": "curve marker 26",
+      "id": 26,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 26,
+          "end_type": 26,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109001a1a031018b362441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "04f0816609d0d01d1b21d1ac50db5423b71cef0270cc6fbf202003437f5efe17",
+      "rgba_sha256": "6423611e94bc78e617c47ec2dc8e4b715f7f4ad57aa0bec91d8c688e6f82b232"
+    },
+    {
+      "name": "straight marker 27",
+      "id": 27,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 27,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900001b02181750440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "670ea0507ec78dc7323ec5a9452b2d710ba2629f2cb4d5b2ab22e27b8e9c21df",
+      "rgba_sha256": "ad8f072434effcde3008547f8c9335f778b5e31f650494835be7e7afc2ec5480"
+    },
+    {
+      "name": "curve marker 27",
+      "id": 27,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 27,
+          "end_type": 27,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109001b1b0310186f87441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "4e5c234b9357a4745570654e4463c7ae3a55f9d09a306290d26d3f6d53906127",
+      "rgba_sha256": "cbc227fe333cee0554bedf8b16f5b2aaa509a030f88c21b6b611e66c5bbcfb3f"
+    },
+    {
+      "name": "straight marker 28",
+      "id": 28,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 28,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900001c021892c0440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "9bebac650470ecc65d1d71b312a14b11fecd8cac37d6fef7a6d8a73bec7c4f9e",
+      "rgba_sha256": "41f4baaf32b7d641fb45a3b65358b43a336c1c2e2b659ae3aceab686f70d372f"
+    },
+    {
+      "name": "curve marker 28",
+      "id": 28,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 28,
+          "end_type": 28,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109001c1c031018597e441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "a7efbeaa42f381825f89c5eeded6d1e8f11d3834a0ad8a4fd9af35d3afb2d1f6",
+      "rgba_sha256": "46baeeaf6672b8ac306a2f3b216f26c2883ad0bf84b8e39976a2379b0ff502c6"
+    },
+    {
+      "name": "straight marker 29",
+      "id": 29,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 29,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900001d0218a5f0440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "f85cf9b117d793f37de28ffcd7db819a9229a68567084be612bc3ee1bbb700d3",
+      "rgba_sha256": "b3dad7a92c48657b83d1ff52007aae9ccb3f1f2a398cdc41e2322814f8882a92"
+    },
+    {
+      "name": "curve marker 29",
+      "id": 29,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 29,
+          "end_type": 29,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109001d1d031018859b441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "f08ea00fa3af4e6709df0970b39e05590a8fdd86d376893a88a13d7cfcadab5b",
+      "rgba_sha256": "2b450197ddd02411d4d45b3c22852a32bf050fc28592695777b5fac0374b7ba8"
+    },
+    {
+      "name": "straight marker 30",
+      "id": 30,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 30,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900001e0218fca0440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "a3ff5f06b636d6351626343f888a556fb5327a75cf85c3832aabe533ff4474e3",
+      "rgba_sha256": "1abfdabc71f85511fffd0eb7f666ad07d3abc8fc566db8ab6a82827f0f36bea6"
+    },
+    {
+      "name": "curve marker 30",
+      "id": 30,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 30,
+          "end_type": 30,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109001e1e031018f095441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "44b43ea966dbc68351876e0f5f10fca7d75c127ccdaf1a8531f54a517522d743",
+      "rgba_sha256": "84f4db868632d01524828e1fee255e1f84fbb4c365a02280529ec240a039e50c"
+    },
+    {
+      "name": "straight marker 31",
+      "id": 31,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 31,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900001f0218cb90440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "7b9b7ff4696f1ca85553a6143c759deaf69f70267f1b74fc54eb7f214c62b6a7",
+      "rgba_sha256": "697251a8c0547741d35a181755e87b589389b5300286ad67578d0f7a82d16289"
+    },
+    {
+      "name": "curve marker 31",
+      "id": 31,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 31,
+          "end_type": 31,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109001f1f0310182c70441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "2ed2b453c8ad7d398003e0b68fa80652e58867f0c50554ea8144260f3e446e9e",
+      "rgba_sha256": "1f1fff29dba2c3da3ca467053708e7ac65534b28a13a6b5bbecf4aa8b5374f88"
+    },
+    {
+      "name": "straight marker 32",
+      "id": 32,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 32,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900002002182204440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "fa83518d6d18d6cc13112e921215c96ac949c943bb2dbaae6c4422c9f90fd715",
+      "rgba_sha256": "7a4aee655cde72d5aa85db317a55763f264d97d6296141d24b82ce846c02a10f"
+    },
+    {
+      "name": "curve marker 32",
+      "id": 32,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 32,
+          "end_type": 32,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de080109002020031018bd60441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "4f4a9f443d849bad4dd6d9893b1a568f064526d96937a208ee12a56bf815f8c9",
+      "rgba_sha256": "31e67527e6f7a0431e9be1ec02f268b1ca0d205e2aff4145208cdb0dc4da644c"
+    },
+    {
+      "name": "straight marker 33",
+      "id": 33,
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 33,
+          "mflags": 2,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de07010900002102181534440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "70672ab1bc9a7e391687e4381143dcec4d2e9f3db9629efe0bab4f0403ed4835",
+      "rgba_sha256": "0a5d720752d2df556a4e96ca457df9fb0243ef329da7966c73e46f99a33e38d7"
+    },
+    {
+      "name": "curve marker 33",
+      "id": 33,
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 33,
+          "end_type": 33,
+          "mflags": 3,
+          "start_size": 16,
+          "end_size": 24
+        }
+      },
+      "card_hex": "42008001400201de0801090021210310186185441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "b96babef8f86fb552625917e4c6b097f4a56faf2a49f77f59f8165101975ee30",
+      "rgba_sha256": "f3e7a9f4c842ff2bd67dbf216831c6fb23f3675d510b150422436ca087c62196"
+    }
+  ],
+  "cases": [
+    {
+      "name": "flip 1 and 2",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 1,
+          "end_type": 2,
+          "mflags": 96
+        }
+      },
+      "card_hex": "42008001400201de060109000102603743440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "c82b610f94578c6ba43f24499b32c458d4f0f9bfa586d382b35d24af2f850f5a",
+      "rgba_sha256": "1cf7ec6fd10b5f4a526ad2f19003ff11b7021630fd4888e97c34f6cf449fa2d5"
+    },
+    {
+      "name": "flip 3 and 17",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 3,
+          "end_type": 17,
+          "mflags": 96
+        }
+      },
+      "card_hex": "42008001400201de060109000311600f03440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "713e5ead2afd147f55ce694c1a7c45148aa7a35206076451e75bcfc639d18c0c",
+      "rgba_sha256": "b77368985338f91b65c3c458c302d15ba1cee0902dac5dd8492fe2155cb43c02"
+    },
+    {
+      "name": "flip 5 and 13",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 5,
+          "end_type": 13,
+          "mflags": 96
+        }
+      },
+      "card_hex": "42008001400201de06010900050d60fbbd440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "f370e73bf8d75f213c9128e3b915ea062662f140732b8e12d2ac6a34d021362d",
+      "rgba_sha256": "c25932052f4f208c6092f2c255ffebac1a707e874a99128c392cb05a7f30e0fa"
+    },
+    {
+      "name": "flip 6 and 7",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 6,
+          "end_type": 7,
+          "mflags": 96
+        }
+      },
+      "card_hex": "42008001400201de060109000607604d26440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "03aa0cdf83a8cb5f4d2338aacde2e118810e47bed02f57e601632fb21fa119ca",
+      "rgba_sha256": "56d4ecd39256d121192b948ae1bb5da4939d9bded62bf147444cfc53d865e7e0"
+    },
+    {
+      "name": "flip 8 and 9",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 8,
+          "end_type": 9,
+          "mflags": 96
+        }
+      },
+      "card_hex": "42008001400201de060109000809607528440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "8779cf94f66216711987dfde22919ad0c49712feae4aa0e8373205dfeee446a6",
+      "rgba_sha256": "f593ec1e2259e39135eb694bf4901b559dbbe6d81a1ebbc4040c42f70050be80"
+    },
+    {
+      "name": "flip 20 and 21",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 20,
+          "end_type": 21,
+          "mflags": 96
+        }
+      },
+      "card_hex": "42008001400201de060109001415600534440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "f5b3983b35e8b2f74209e5e8623ffb22a2ebd1cc7aee05e12ae3df4e67371851",
+      "rgba_sha256": "63336294281ae087ab5c99a9982ffcbedc8258cd0799175da440a089932128ad"
+    },
+    {
+      "name": "signed offsets and explicit inset",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 1,
+          "end_type": 13,
+          "mflags": 31,
+          "start_size": 12,
+          "end_size": 22,
+          "start_offset": 8,
+          "end_offset": -6,
+          "inset": 10
+        }
+      },
+      "card_hex": "42008001400201de0b010900010d1f0c16100b0a08c3440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "4232cb4409cf0dbc58240db65219a02ec4acec3e37ce70e422d6fe85180c14b6",
+      "rgba_sha256": "44ac709808acab269b1153796c829584390d543b4e2f5dcfeeb417b9ff6ddfac"
+    },
+    {
+      "name": "insets consume short carrier",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 1,
+          "end_type": 8,
+          "mflags": 16,
+          "inset": 512
+        }
+      },
+      "card_hex": "42008001400201de0801090001081080047c6d440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "208c87434464e1c21412884a04010206466c3c659642582d3a92358a20e75a66",
+      "rgba_sha256": "43b876c43bf9f14ab6874b1c3d2c8aa58a2013af0e107f37dbf541ec0f0a435c"
+    },
+    {
+      "name": "zero inset",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 0,
+          "end_type": 17,
+          "mflags": 16,
+          "inset": 0
+        }
+      },
+      "card_hex": "42008001400201de070109000011100026b9440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "74582a88583fcd6f3a7417041adb2317a0bdafedd0718dcb67cc8f7cfb0dd069",
+      "rgba_sha256": "c922f9f05a2a929834817c8ae4ce15d7bd1116c00b9d885d75c4f00678c0b3e7"
+    },
+    {
+      "name": "kind 0 default marker size",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de06010900010400f143440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "56bb1007c931d28cc0db845b3e10d6df031260f28c935b61627bb723eaf17676",
+      "rgba_sha256": "7d3d5226dff82c360be326ad10ee84583334d9b7be99fc0b3f4b8ddc70e02fba"
+    },
+    {
+      "name": "kind 0 changed marker size",
+      "shape": "straight",
+      "width": 7,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de06010900010400f143440e11011207df02c07fea2040c001009e4f",
+      "points_sha256": "25a219e26f6c3a85a056d8095b451b3f821626cffabf4efbaba6edc8fc8b8081",
+      "rgba_sha256": "d34ebd2eef71d261973b4c42f0a3e6a93a4caa1273f086bcd8a1ed61ca4f82ce"
+    },
+    {
+      "name": "kind 6 default marker size",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 6,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de06010906010400d6da440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "931a4b25a926277ecda2244304251fb39b61d9e8a3af851685d90abba8ccdece",
+      "rgba_sha256": "1706b9b29b947fa9dabb0b8cc7fe49b2f8666ff27055275125fdbf3fb927d55e"
+    },
+    {
+      "name": "kind 6 changed marker size",
+      "shape": "straight",
+      "width": 7,
+      "fields": {
+        "kind": 6,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        },
+        "params": {
+          "GAP": 41
+        }
+      },
+      "card_hex": "42008001400201de08014906010400042902a2440e11011207df02c07fea2040c001009e4f",
+      "points_sha256": "d39089df1d97a6f50250230d7d64066dbcc9c0089224a569f154aecf516f0f4b",
+      "rgba_sha256": "0739675eaf424f1bd7347020e7f5daaa1caa5cfde4f682706df7026e07563ff9"
+    },
+    {
+      "name": "kind 9 default marker size",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 9,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de060109090104000234440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "74d0c122ec23a5c94d8eae4597472d52e4e1cb19cabb21b29ad09b1309925cd4",
+      "rgba_sha256": "823ddb0dde14eb4bfe98836333f5f2b5ced96c345d1fdcf6e3a681320aa9f044"
+    },
+    {
+      "name": "kind 9 changed marker size",
+      "shape": "straight",
+      "width": 7,
+      "fields": {
+        "kind": 9,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        },
+        "params": {
+          "PS": 23
+        }
+      },
+      "card_hex": "42008001400201de080149090104000117efc9440e11011207df02c07fea2040c001009e4f",
+      "points_sha256": "a9f7e987ca322f0f353dad0d327919ecb9a1f410d343cc02526f754bc0dec47f",
+      "rgba_sha256": "12d36df5b1e9ccbd3f559f07372e5555d0614e6a6c4929fd04d6adbd24de0289"
+    },
+    {
+      "name": "kind 30 default marker size",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 30,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de0601091e01040048be440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "56bb1007c931d28cc0db845b3e10d6df031260f28c935b61627bb723eaf17676",
+      "rgba_sha256": "3e1f9e7bd372e94c4cbf9cf59381bedaf38f398c146af7a8aef0bea001857c77"
+    },
+    {
+      "name": "kind 30 changed marker size",
+      "shape": "straight",
+      "width": 7,
+      "fields": {
+        "kind": 30,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de0601091e01040048be440e11011207df02c07fea2040c001009e4f",
+      "points_sha256": "25a219e26f6c3a85a056d8095b451b3f821626cffabf4efbaba6edc8fc8b8081",
+      "rgba_sha256": "9979896c308cf79cbaa76f9b88970da9b565776e6c0e067f2fbbb00ff0c526d8"
+    },
+    {
+      "name": "kind 77 default marker size",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 77,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de0601094d010400a659440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "e5e067222cd3c392b8709993a6edf1634204aa1ad2fc5f72517774a5bb91e9b7",
+      "rgba_sha256": "33c7ecbda2758083cda87a703b2417c60ec898e773c3840570715c07b6915929"
+    },
+    {
+      "name": "kind 77 changed marker size",
+      "shape": "straight",
+      "width": 7,
+      "fields": {
+        "kind": 77,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        },
+        "params": {
+          "PS": 50,
+          "DS": 21
+        }
+      },
+      "card_hex": "42008001400201de0b01494d01040081800232151c04440e11011207df02c07fea2040c001009e4f",
+      "points_sha256": "a4a1dedeacd576e08693839d4d84062e25340b260d2653a7695963a2924fdd91",
+      "rgba_sha256": "236df19c3e61e48e28fc5aa5c8b17c154ef3b9e9f60f01d1d3dd227686c6386d"
+    },
+    {
+      "name": "kind 90 default marker size",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 90,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de0601095a010400ecd3440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "df8f07f1be22981f92c2652cca56f4be4881e29d4b961e44b67949717afc3ca0",
+      "rgba_sha256": "81cbcaa517f8176cd1322dcf4bd40aefc276ddf702ac92e6d4e66a38e7b5c18c"
+    },
+    {
+      "name": "kind 90 changed marker size",
+      "shape": "straight",
+      "width": 7,
+      "fields": {
+        "kind": 90,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        },
+        "params": {
+          "PS": 50,
+          "DS": 21
+        }
+      },
+      "card_hex": "42008001400201de0b01495a0104008180023215fe51440e11011207df02c07fea2040c001009e4f",
+      "points_sha256": "f314fabb4a4868016405a4910250e5cbf5edc47cc396f50b94b123b4f4248e33",
+      "rgba_sha256": "c2140254cf28e75608e4ff75171926ad22c5df2c69fd5f5ebc9a4c79b2632ce2"
+    },
+    {
+      "name": "kind 92 default marker size",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 92,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de0601095c010400cb4a440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "9d3b4f9e8179e0209e88951c508b01077ff14a98cbf158d46e7a02c1d088c344",
+      "rgba_sha256": "d305260065b57f2e394fcaca670777358183def4d548c3604300e30114e99190"
+    },
+    {
+      "name": "kind 92 changed marker size",
+      "shape": "straight",
+      "width": 7,
+      "fields": {
+        "kind": 92,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        },
+        "params": {
+          "PS": 50,
+          "DS": 21
+        }
+      },
+      "card_hex": "42008001400201de0b01495c0104008180023215a4d9440e11011207df02c07fea2040c001009e4f",
+      "points_sha256": "179f34e02e307972c66c9bb569170592ecd566b71894c60ff4c534c8772712e1",
+      "rgba_sha256": "ba9e0e93c2799d3fe856cb232935bc990a5959fbac329fdf2d80056ddf769bdf"
+    },
+    {
+      "name": "kind 96 default marker size",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 96,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de06010960010400a891440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "0ebbbcb5c5219692bfd39924f36f69bffb35614731c319da415c2567a013808f",
+      "rgba_sha256": "46532f9ef749573a39021297e559d07c3b4c11bc5fd38b1b6551d9cdd66a536e"
+    },
+    {
+      "name": "kind 96 changed marker size",
+      "shape": "straight",
+      "width": 7,
+      "fields": {
+        "kind": 96,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        },
+        "params": {
+          "PS": 50,
+          "DS": 21
+        }
+      },
+      "card_hex": "42008001400201de0b0149600104008180023215e5cb440e11011207df02c07fea2040c001009e4f",
+      "points_sha256": "a6ddbef3d9cb81fc8ca9ef5355214e997a631f59186032ee8b79454a1c882ea5",
+      "rgba_sha256": "144697676313782d20a320372474a932f837dc725f84fb16a17d10b98bec8110"
+    },
+    {
+      "name": "kind 98 default marker size",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 98,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de0601096201040045f9440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "4122a20138681cd25635380a47c22e6172a86071a12784a7d101793f3809495a",
+      "rgba_sha256": "dfd6e7daad1ac7ba351277acb04b432fb6236e45fe64c2f878b83f08f77bbb0e"
+    },
+    {
+      "name": "kind 98 changed marker size",
+      "shape": "straight",
+      "width": 7,
+      "fields": {
+        "kind": 98,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        },
+        "params": {
+          "PS": 50,
+          "DS": 21
+        }
+      },
+      "card_hex": "42008001400201de0b014962010400818002321523ac440e11011207df02c07fea2040c001009e4f",
+      "points_sha256": "5871ad69caff561dabea71f80481bab99516166d1e093288b702d26913ff12e4",
+      "rgba_sha256": "ed76015b5fd37d19995030a8b6742909cf90870bd46eef8d1bdde98dbb343ba6"
+    },
+    {
+      "name": "kind 99 default marker size",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 99,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de06010963010400334d440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "106ff484353fcdb7af42b1768553a6c5edd251f8dcce63768e68d4371a0b739e",
+      "rgba_sha256": "e6c2576d190e89adc20d4e1efe8d7454489a00a8dc2d79a1a396f4887385b3fb"
+    },
+    {
+      "name": "kind 99 changed marker size",
+      "shape": "straight",
+      "width": 7,
+      "fields": {
+        "kind": 99,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        },
+        "params": {
+          "PS": 50,
+          "DS": 21
+        }
+      },
+      "card_hex": "42008001400201de0b0149630104008180023215c88f440e11011207df02c07fea2040c001009e4f",
+      "points_sha256": "280d84dc54603dc0eff00bf9f9383f026d0765c86948a885edd905b63c52cebe",
+      "rgba_sha256": "96d9f685709265094a0ffb0cf76894e74bdd8be7d3ae5e6899bd89879f00e1f0"
+    },
+    {
+      "name": "kind 114 default marker size",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 114,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de060109720104005e5e440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "2a329d35ca2d56669ea96ab50e127595028c836ccb2264bd104d310001348f6c",
+      "rgba_sha256": "49d70629bbeadccd5ec0866ff53b2d3c13ec198877f60be9045960f29343d521"
+    },
+    {
+      "name": "kind 114 changed marker size",
+      "shape": "straight",
+      "width": 7,
+      "fields": {
+        "kind": 114,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        },
+        "params": {
+          "GAP": 41
+        }
+      },
+      "card_hex": "42008001400201de080149720104000429419f440e11011207df02c07fea2040c001009e4f",
+      "points_sha256": "d9af2fa760a6ccd95bd1ff9ed42cf9d75a8dfcebf01ec31ad74b4c6dd1075404",
+      "rgba_sha256": "c48d3f1ce8dea415eff075de1e4b9fd7340f29d9c4e13e5455303fd7b7c35241"
+    },
+    {
+      "name": "kind 128 default marker size",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 128,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de0701098001010400fe09440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "0d2fd817a152484c2bedc3e5948972ae8ef4815acfe157de6fd3e74f0fe7837b",
+      "rgba_sha256": "3e54f183157e4737eb1fab88064165572fe430124181457ca0f2e7d31afbad2e"
+    },
+    {
+      "name": "kind 128 changed marker size",
+      "shape": "straight",
+      "width": 7,
+      "fields": {
+        "kind": 128,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 0
+        },
+        "params": {
+          "PS": 23
+        }
+      },
+      "card_hex": "42008001400201de090149800101040001173f24440e11011207df02c07fea2040c001009e4f",
+      "points_sha256": "1a3184ce838943201d4ca85e6fab5e1bb6816f2705872d9763483ac4716d2307",
+      "rgba_sha256": "8fed7319564c210d26bf265679d87c4bd3d879ae6a03d13a03b3298c1cf90c4c"
+    },
+    {
+      "name": "fixed sizes WIDTH 2 PS 8",
+      "shape": "straight",
+      "width": 2,
+      "fields": {
+        "kind": 9,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 3,
+          "start_size": 10,
+          "end_size": 14
+        },
+        "params": {
+          "PS": 8
+        }
+      },
+      "card_hex": "42008001400201de0a0149090104030a0e0108775c440e11011202df02c07fea2040c001001741",
+      "points_sha256": "5d4d65578ccdeeacde3ee71dc1d84026009a8730b0e4ecd93a8a178f5d39ed8d",
+      "rgba_sha256": "d122a9041e769ffa246c5e9404018d99f59d9fe023803416bb2ae6661d508349"
+    },
+    {
+      "name": "fixed sizes WIDTH 8 PS 24",
+      "shape": "straight",
+      "width": 8,
+      "fields": {
+        "kind": 9,
+        "markers": {
+          "start_type": 1,
+          "end_type": 4,
+          "mflags": 3,
+          "start_size": 10,
+          "end_size": 14
+        },
+        "params": {
+          "PS": 24
+        }
+      },
+      "card_hex": "42008001400201de0a0149090104030a0e0118656d440e11011208df02c07fea2040c00100157c",
+      "points_sha256": "00f7b2df79ea91f621602f79dcc2f601e9eadd708802f932c66b748d165c196a",
+      "rgba_sha256": "4e7d0d23b44480ac3d27f4e582f801c898b2c6b0cbe680c904783d368b4c51d7"
+    },
+    {
+      "name": "plain maximum default size",
+      "shape": "straight",
+      "width": 48,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 4,
+          "end_type": 4,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de060109000404001ab3440e11011230df02c07fea2040c0010048b5",
+      "points_sha256": "34b58404c4a812c117783004da8724d0e087fbb232a677f61e5a1e29192eed63",
+      "rgba_sha256": "3a0bddf7451eea13eb2bbd5d3aecd15acad8dc90366022ef0be31a6026773a3d"
+    },
+    {
+      "name": "displaced sine",
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 9,
+        "markers": {
+          "start_type": 1,
+          "end_type": 13,
+          "mflags": 16,
+          "inset": 6
+        },
+        "params": {
+          "PS": 10,
+          "PH": 40
+        }
+      },
+      "card_hex": "42008001400201de0a014909010d1006090a28e70c441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "d6c824081947122acb4dd9775594cb53a5f4ec0ff58092c3afee6b43d9234bfd",
+      "rgba_sha256": "485a3723540efe5991b9198a3d6e1117408919f74a29e425c84aa57f8dde7eab"
+    },
+    {
+      "name": "displaced square",
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 50,
+        "markers": {
+          "start_type": 8,
+          "end_type": 4,
+          "mflags": 0
+        },
+        "params": {
+          "PH": 64
+        }
+      },
+      "card_hex": "42008001400201de0801493208040008403b11441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "a96a4367213e1f34bbcfec98d783beb56906f92988c2be688905416d8b4ecfc6",
+      "rgba_sha256": "84feeb2e2ad428d7817a08cde24f98f2243903fd2fffc1297dea918022b7b11a"
+    },
+    {
+      "name": "ring ignores markers",
+      "shape": "ring",
+      "width": 3,
+      "fields": {
+        "kind": 9,
+        "markers": {
+          "start_type": 33,
+          "end_type": 1,
+          "mflags": 16,
+          "inset": 512
+        }
+      },
+      "card_hex": "42008001400201de080109092101108004cf4c440d11011203df02c07f3680014015b0e2",
+      "points_sha256": "4ab42a7639e4073e5dc30e44b59e943b59bc7e2c8bd9e8c2a9ab2a9f4108d088",
+      "rgba_sha256": "c2900ff7bf8fb2be351d6e5e734075faabe1aef72d66101224389859c50bc91d"
+    },
+    {
+      "name": "ring unmarked",
+      "shape": "ring",
+      "width": 3,
+      "fields": {
+        "kind": 9,
+        "markers": {
+          "start_type": 0,
+          "end_type": 0,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de06010909000000f9c0440d11011203df02c07f3680014015b0e2",
+      "points_sha256": "4ab42a7639e4073e5dc30e44b59e943b59bc7e2c8bd9e8c2a9ab2a9f4108d088",
+      "rgba_sha256": "c2900ff7bf8fb2be351d6e5e734075faabe1aef72d66101224389859c50bc91d"
+    },
+    {
+      "name": "unknown start retains end",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 128,
+        "markers": {
+          "start_type": 900,
+          "end_type": 13,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de080109800184070d00d1f4440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "868230a1fc001c15b789cadf33e31a81cf8f8f4f57b4addabb34e31cd5742092",
+      "rgba_sha256": "fefe2c11f604bcf4252bb8a841a717544a59cddf53d88fe3d9313f60c5a9aedc"
+    },
+    {
+      "name": "unknown start reference",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 128,
+        "markers": {
+          "start_type": 0,
+          "end_type": 13,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de0701098001000d0073a1440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "868230a1fc001c15b789cadf33e31a81cf8f8f4f57b4addabb34e31cd5742092",
+      "rgba_sha256": "fefe2c11f604bcf4252bb8a841a717544a59cddf53d88fe3d9313f60c5a9aedc"
+    },
+    {
+      "name": "unknown kind plain fallback",
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 210,
+        "markers": {
+          "start_type": 1,
+          "end_type": 13,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de070109d201010d001520441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "885c146115ecfa186f58f0fbfab59cb2137b075d5bcbbb81ce4676912af46bf4",
+      "rgba_sha256": "c77cf25604066745cf46b81a3dfa78b087f51f9d24ed3e4c3ded75f5098e6b6c"
+    },
+    {
+      "name": "zero explicit size",
+      "shape": "straight",
+      "width": 3,
+      "fields": {
+        "kind": 0,
+        "markers": {
+          "start_type": 8,
+          "end_type": 4,
+          "mflags": 1,
+          "start_size": 0
+        }
+      },
+      "card_hex": "42008001400201de07010900080401003bab440e11011203df02c07fea2040c00100cf08",
+      "points_sha256": "127d8d398576d682594304f4e1ad68ca99df23791ea8c5433157f7ab311317df",
+      "rgba_sha256": "5701de8ad8243a1957c557e8a8b77456d4253ff645a76fa31f8684db23d1c615"
+    },
+    {
+      "name": "multilayer wire",
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 160,
+        "markers": {
+          "start_type": 9,
+          "end_type": 23,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de070109a001091700093c441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "58403b0b5f3441b2c4cb656cca2b90ead5cdfc04b3f69c70d8fc7a02cda86e38",
+      "rgba_sha256": "14a5d63708f15b5258afcf36139691c63659fa4e1d677e7ff98a1130a0585942"
+    },
+    {
+      "name": "weather front",
+      "shape": "curve",
+      "width": 3,
+      "fields": {
+        "kind": 32,
+        "markers": {
+          "start_type": 19,
+          "end_type": 2,
+          "mflags": 0
+        }
+      },
+      "card_hex": "42008001400201de0601092013020041a8441511011203df02c07f30204043003bc00100003c50025f4c",
+      "points_sha256": "233a1f49d7c52527f6eaac65527bd1645f4cbe457c53aaaef53e88c1e278dace",
+      "rgba_sha256": "101bc55c93b21402377cc2883ad7931a85488d8805ed6f1260b6676343a41742"
+    }
+  ]
+}

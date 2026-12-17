@@ -21,9 +21,10 @@ scribe = "scribe.cli:main"
 [tool.hatch.build.targets.sdist]
 include = [
   "/pyproject.toml", "/LICENSE", "/scribe/README.md", "/scribe/scribe",
-  "/spec/library/manifest-v1.json",
+  "/app/core/assets/schem.json", "/spec/library/manifest-v1.json",
   "/scribe/lib", "/scribe/fonts", "/scribe/dict", "/scribe/layers/dem",
   "/spec/dictionaries", "/spec/equipment", "/spec/lexicon", "/spec/places",
+  "/spec/library/atan256.json", "/spec/v02/textures.json", "/spec/v02/sin1024.json", "/spec/v02/linekinds.json", "/spec/v02/lineart-library-17.json",
   "/spec/forms", "/spec/weather", "/spec/phrases", "/spec/starter", "/spec/library/slot-registry-v1.json", "/spec/library/starter-fallbacks.json", "/spec/regions",
 ]
 
@@ -33,6 +34,7 @@ sources = { "scribe/scribe" = "scribe" }
 exclude = ["**/tests/**", "**/transport/results/**"]
 
 [tool.hatch.build.targets.wheel.force-include]
+"app/core/assets/schem.json" = "scribe/_data/app/core/assets/schem.json"
 "scribe/lib" = "scribe/_data/scribe/lib"
 "scribe/fonts/outline-v1" = "scribe/_data/scribe/fonts/outline-v1"
 "scribe/fonts/outline-packs" = "scribe/_data/scribe/fonts/outline-packs"
@@ -50,6 +52,13 @@ exclude = ["**/tests/**", "**/transport/results/**"]
 "spec/library/manifest-v1.json" = "scribe/_data/spec/library/manifest-v1.json"
 "spec/library/slot-registry-v1.json" = "scribe/_data/spec/library/slot-registry-v1.json"
 "spec/library/starter-fallbacks.json" = "scribe/_data/spec/library/starter-fallbacks.json"
+
+"spec/v02/textures.json" = "scribe/_data/spec/v02/textures.json"
+"spec/library/atan256.json" = "scribe/_data/spec/library/atan256.json"
+"spec/v02/sin1024.json" = "scribe/_data/spec/v02/sin1024.json"
+"spec/v02/linekinds.json" = "scribe/_data/spec/v02/linekinds.json"
+
+"spec/v02/lineart-library-17.json" = "scribe/_data/spec/v02/lineart-library-17.json"
 
 [tool.pytest.ini_options]
 pythonpath = ["scribe"]

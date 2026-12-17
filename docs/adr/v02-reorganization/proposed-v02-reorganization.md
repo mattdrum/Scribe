@@ -21,13 +21,13 @@ The never-restrict rule still holds: every optimization below has a general form
 
 ## Decision
 
-**D1. Grammar version 2.** The first stream byte carries the grammar version in bits 0 to 3 (value 2) and flags (D4). 0.2 apps read 0.2 only. An alpha (0.1) card is rejected with a plain message: **"old format (0.1)"**. The 8-byte file magic is unchanged.
+**D1. Grammar version 2.** The first stream byte carries the grammar version in bits 0 to 2 (value 2) and flags (D4, D18). 0.2 apps read 0.2 only. An alpha (0.1) card is rejected with a plain message: **"old format (0.1)"**. The 8-byte file magic is unchanged.
 
 **D2. Opcode map (full re-sort by family, decided Q1).** All opcodes are laid out by family in drawing-pipeline order; families start on a multiple of 8 and spare codes sit at the end of each block. Of the 149 alpha codes, 74 keep their number (16 of them private use) and 75 move. The fixed area is 0x00 to 0xAF (fixed grammar); the skippable block is 0xB0 to 0xDF; fused shortcuts 0xE0 to 0xEF; private 0xF0 to 0xFF.
 
 | range | family | contents |
 |---|---|---|
-| 00 to 05 | control and structure | NOP, END, REQLIB, LAYER, XOP, XOPM (06 to 08 reserved: CDIV, SSTYLE, LSTYLE) |
+| 00 to 05 | control and structure | NOP, END, REQLIB, LAYER, XOP, XOPM (06 reserved: CDIV; 07 and 08 free) |
 | 10 to 1D | drawing state | FILL, STROKE, WIDTH, CAPJOIN, DASH, DASHOFF, MARKERS, FONT, TSIZE, TALIGN, TCOLOR, SHIFT, ALPHA, **PINSIZE 1D** (1E reserved TFX) |
 | 20 to 27 | paint | COLOR, COLORA, LINGRAD, RADGRAD, HATCH, PATTERN (26 reserved TEXTURE; **27 reserved CONIC**) |
 | 30 to 3B | shapes and clipping | MOVE ... CLIPRECT |
@@ -53,14 +53,14 @@ New ops: CLASS, USEG, PINSIZE (map pin size), ANCHOR, LEAD, GAUGE, FLAG, LBOX. R
 
 **3D decisions (PM, Dec 7 2026).** 3D object library = **library 15**, tunes keep **library 14**. The two new 3D ops are **0xDC M3_USE3D** (library reference) and **0xDD M3_PRIM** (native primitive), both skippable; 0x86/0x87 stay free for the 3D family. The textured/plain/override mode lives only in M3PAINT (0xDB). A receiver that knows M3PAINT but not the optional glow flags list ignores trailing bytes inside `len`. M3_PRIM uses the textures record's lathe/extrude canonical face order (textures ADR draft §8.4), and face-group ids 16 to 26 (top, bottom, side, surface, tire, hub, spokes, cap_top, cap_bottom, slope, back). The primitive segment rule is integer-only (threshold table in `v02-01-numbering-plan.md`). The compact mesh encoding stays a study until a decoder exists. Lite uses the text fallback for 3D library entries; the 8-entry subset is optional.
 
-**D3. One skippable block, 0xB0 to 0xDF.** Every op in that block is `code u len body`. A decoder that does not know a code in the block skips it by its length, in every grammar version. Codes outside the block that a decoder does not know make the stream invalid, as in v1. All later additions go into the block's free slots (15 reserved), so the "!" special case in the registry goes away. The 12 draft codes from pending ADRs (CDIV, SSTYLE, LSTYLE, TFX, TEXTURE, LOGREC, LOGBATCH, DIAGRAM, CHARTX, PRIM, MATH, ALT) become reservations at the codes shown in the plan; those ADRs are rebased onto them before merge. Registered ops in the block receive the pen, so `P` fields in them are deltas and move the pen like core ops (WPT and the others can use this later for a further saving, not counted here).
+**D3. One skippable block, 0xB0 to 0xDF.** Every op in that block is `code u len body`. A decoder that does not know a code in the block skips it by its length, in every grammar version. Codes outside the block that a decoder does not know make the stream invalid, as in v1. All later additions go into the block's free slots, so the "!" special case in the registry goes away. The 12 draft codes from pending ADRs (CDIV, SSTYLE, LSTYLE, TFX, TEXTURE, LOGREC, LOGBATCH, DIAGRAM, CHARTX, PRIM, MATH, ALT) become reservations at the codes shown in the plan; those ADRs are rebased onto them before merge. ADR v02-12 assigns SSTYLE and LSTYLE to 0xDE and 0xDF. Registered ops in the block receive the pen, so `P` fields in them are deltas and move the pen like core ops (WPT and the others can use this later for a further saving, not counted here).
 
 **D4. Framing diet.**
-- Byte 0 = `grammar (bits 0 to 3) | NOCRC (0x10) | LIBSET (0x20) | CANVAS (0x40) | LITE (0x80)` (LITE: see D14). Then `u caps`. File/stream auto-detection: file form = the exact 8-byte magic `89 53 43 52 42 0D 0A 1A` (replaces the alpha sentence "a version byte is always < 0x80"). Then `u caps`. The libset is sent only when it is not the default (flag LIBSET). The header is 2 bytes instead of 3.
-- CANVAS puts `u W, u H, u bg, u npal` in the header and moves the palette ops (the old `H` chunk body) to the start of the first pass-0 drawing chunk; the `H` chunk disappears. `npal` is the number of those leading ops.
+- Byte 0 = `grammar (bits 0 to 2) | MSG (0x08, D18) | NOCRC (0x10) | LIBSET (0x20) | CANVAS (0x40) | LITE (0x80)` (LITE: see D14). Then `u caps`. File/stream auto-detection: file form = the exact 8-byte magic `89 53 43 52 42 0D 0A 1A` (replaces the alpha sentence "a version byte is always < 0x80"). Then `u caps`. The libset is sent only when it is not the default (flag LIBSET). The minimal header is 2 bytes instead of 3.
+- CANVAS puts `u W, u H, u bg, u npal` in the header, immediately followed by `npal` top-level wire ops encoded with a fresh pen. This replaces the alpha `H` chunk. The first `D` is an ordinary drawing chunk with its own fresh pen. A palette-only canvas needs no drawing chunk.
 - A pass-0 drawing chunk is letter `D` with no pass byte. Pass 1 and up use a new letter `L` with the pass byte. (Critical, upper case, as `D`.)
-- NOCRC drops the 2-byte chunk CRC. **Default: CRC stays on.** NOCRC is for carriers that already protect integrity (QUILL objects). Q3.
-- Message ID: domain tag `SCRIBE-ID2`; the preimage is the header bytes after `caps`, then every chunk as `type u len payload`, as today. All message ids change; a reference to an alpha id is dangling by design.
+- NOCRC omits the stream header CRC and all chunk CRCs. **Default: CRC stays on.** NOCRC is for carriers that already protect integrity (QUILL objects). Q3.
+- Message ID: domain tag `SCRIBE-ID2`; the preimage is the header bytes after `caps` excluding the header CRC, then every chunk as `type u len payload`, as today. All message ids change; a reference to an alpha id is dangling by design.
 
 **D5. Fused ops (recommend 12, not 16).** Twelve one-byte shortcuts, E0 to EB, each a fixed run of at most 3 base ops. A fused op is only a shorter spelling; the encoder may always write the plain ops and the decoder expands. The set: COLOR+COLOR, TCOLOR+TEXT, FILL+STROKE, FONT+TSIZE, TALIGN+TCOLOR+TEXT, WIDTH+FONT+TSIZE, FILL+STROKE+RECT, WIDTH+TSIZE, P_MOVE+P_LINE, COLOR+COLOR+COLOR, MOVE+LINE, FILL+STROKE+WIDTH. Four codes (EC to EF) stay spare. This **deviates from the "16 pairs" in the request** on purpose: the unconstrained top 16 includes several long project-specific macros (5 to 13 base ops) that fit the corpus, not the format. Limited to 3 base ops, 12 give median 15 B after compression, 16 give 16 B. Extra codes buy almost nothing. Matthew's call (Q5).
 
@@ -102,7 +102,119 @@ New ops: CLASS, USEG, PINSIZE (map pin size), ANCHOR, LEAD, GAUGE, FLAG, LBOX. R
 
 **D16. No-growth regression test.** A size ledger of exact sizes for shipped cards plus 12 frozen canary cards re-encoded by the current encoder; growth fails CI unless the PR attributes it (`history/SIZE-HISTORY.md`, `history/proposed-no-growth/`).
 
-**D17. Sequencing.** This ADR lands first; PRs 159 to 162 and ADRs 0015 to 0017, and the tunes, textures and 3D drafts, are rebased onto the new map afterwards. Nothing is merged without Matthew's OK. The conversion/migration is not started.
+**D17. Sequencing.** This ADR lands first; PRs 159 to 162 and ADRs 0015 to 0017, and the tunes, textures and 3D drafts, are rebased onto the new map afterwards. Nothing is merged without Matthew's OK. Update Dec 13, 2026: Matthew approved starting the one-time conversion now (phase 1: backup, this update and the plan in `docs/roadmap/0.2-conversion-plan.md`).
+
+
+## Update, Dec 13, 2026: header roles in the core, plus textures and 3D folded in
+
+Matthew approved doing the one-time 0.2 conversion now, before more content is made, and widened 0.2 to include four more items. Old receivers do not matter (nobody uses SCRIBE yet), so nothing here needs to be skippable for their sake.
+
+**Symbol library expansion: not finished.** The 7,401-symbol catalog v2 is still a proposal ("nothing on the wire"). It lists 6,688 entries, and 234 of them exist today. It was supposed to come before 0.2, but 0.2 does not need to wait for it: D6 already gives every catalog class its id page. Symbols drawn later fill ids that are already reserved, so adding them never renumbers anything or forces a second conversion.
+
+**D18. Message header in the core (replaces the skippable XOP 72 in ADR 0054 draft, PR #240).**
+
+*Where it sits.* Byte 0 changes slightly. The grammar version uses bits 0 to 2 (value 2; eight versions is plenty before and after 1.0). Bit 3 is a new flag, **MSG** (0x08): the card carries a message header. The other bits stay as in D4: NOCRC 0x10, LIBSET 0x20, CANVAS 0x40, LITE 0x80. The stream header becomes:
+
+```
+byte0  u caps  [libset if LIBSET]  [u W, u H, u bg, u npal, palette ops (npal ops) if CANVAS]  [u hlen, entries (hlen bytes) if MSG]  [crc16 if (MSG or CANVAS) and not NOCRC]
+```
+
+- With MSG clear, the sender omits both hlen and the entries. The 1,281 budgets are untouched either way, because they measure TPLREF payloads only.
+- Decided Dec 13: the canvas header carries the CRC too (2 B, same as alpha's H chunk CRC). When MSG or CANVAS is set and NOCRC is clear, one CRC-16 covers byte 0 through the last header byte, including any palette and message entries. With both flags clear or with NOCRC set, the sender omits the CRC.
+- On a CRC mismatch, the receiver keeps the canvas and continues decoding chunks. With MSG set it drops the entries and warns `message header damaged`. A canvas-only header warns `stream header damaged`. Message ID admission fails with the same text.
+- The message ID preimage (D4) already starts at the bytes after caps, so it covers the message header. The header CRC is left out of the preimage, just as chunk CRCs are. SIG and HASH cover every stream byte before their record, so they sign the header too, and no placement rule is needed any more.
+- Lite cards may carry the header.
+
+*Entry framing.* Each entry is `u tag` followed by its body. The tag range sets the body's size, so a reader skips tags it doesn't know and keeps them as raw data. This lets the header grow between 0.2 and 1.0 without breaking anything:
+
+| tags | body |
+|---:|---|
+| 0–7 | none |
+| 8–15 | 1 byte |
+| 16–23 | 2 bytes |
+| 24–31 | 4 bytes |
+| 32–47 | base-40 text: `u nchars` then 2 × ceil(nchars / 3) bytes (no length byte needed: the size follows from nchars) |
+| 48–63 | core, `u len` then bytes |
+| 64–127 | registry, `u len` then bytes |
+| 128+ | private or experimental, `u len` then bytes |
+
+*Core tags (0.2).* Base-40 packing, grid packing, the canonical forms and the To matching rules are as in ADR 0054 draft sections 4 to 6. The changes from 0054 are: no XOP wrapper; no To-list wrapper (tag 32 in 0054), because To entries can now simply repeat and their order is the list order; a size-implied base-40 range, which saves the length byte on every callsign; and a 1-byte @EVERYONE.
+
+| tag | role | body | bytes incl. tag |
+|---:|---|---|---:|
+| 0 | To: CQ, no target | none | 1 |
+| 1 | To: @EVERYONE (general traffic, never "To you") | none | 1 |
+| 8 | Priority: 0 routine, 1 welfare, 2 priority, 3 emergency | 1 byte | 2 |
+| 9 | To: CQ target (enum below) | 1 byte | 2 |
+| 16 | To: CQ grid, 2 or 4 characters | 2 bytes | 3 |
+| 17 | Location: grid, 4 characters | 2 bytes | 3 |
+| 24 | To: CQ grid, 6 characters | 4 bytes | 5 |
+| 25 | Location: grid, 6 characters | 4 bytes | 5 |
+| 26 | Date/time: Unix minutes, UTC, unsigned | 4 bytes | 5 |
+| 32 | To: callsign | base-40 | `K2XYZ` 6, `W1AW/P` 6, `VE3/K2XYZ` 8 |
+| 33 | To: @group (1–12 of A–Z 0–9 -, stored without @) | base-40 | `SCRIBENET` 8, `ARES-TN` 8 |
+| 34 | From (sending station) | base-40 | `K2XYZ` 6 |
+| 35 | Callsign, when not the same as From | base-40 | 6 typical |
+| 48 | Subject | UTF-8 | 2 + text (`Net check-in` 14) |
+| 49 | Message (only when the drawing, a template field or a form field does not already carry the text) | UTF-8 | 2 + text |
+| 50 | Location: lat/lon, `s lat·1e5, s lon·1e5` | core | about 10 |
+| 51 | To: @group, UTF-8 fallback (longer than 12 characters, or characters outside base 40) | UTF-8 | 2 + text |
+
+For the examples below, hlen takes 1 byte. A card with MSG alone adds 2 more bytes for the CRC unless NOCRC is set. A card with CANVAS already carries that CRC when enabled.
+- To `K2XYZ` only: 6 + 3 = **9 B** (0054 in XOP form: 13 B).
+- To `K2XYZ @SCRIBENET CQ DX`: 16 + 3 = **19 B** (0054: 24 B).
+- A typical reply (To, From, Date/time): 17 + 3 = **20 B**. The converter counts the META bytes this replaces, so the real net change gets measured rather than guessed.
+
+Every role appears at most once, except the To entries. Reply-to stays the REF reply entry (§28.3–28.4).
+
+*CQ target enum (1 byte):* 0 DX; 1–40 CQ zones; 41–47 continents NA, SA, EU, AF, **AS = Asia**, OC, AN; 48–98 US states and DC in USPS order; **99 US-AS American Samoa**, 100 US-GU, 101 US-MP, 102 US-PR, 103 US-VI; 104–255 reserved. `CQ AS` always means Asia, and American Samoa is written `CQ US-AS`. Input may also give the other territories without the `US-` prefix, because PR, VI, GU and MP don't collide with anything.
+
+**D19. Receivers, META and DX (decided Dec 12–13, 2026).**
+- Receive shows all traffic in time order. "To you" only marks a card, drives the To me filter and raises alerts. It **never re-sorts** anything (this replaces 0054 §10 item 3).
+- **META AUTHOR is dropped from new cards.** The header From is the originator for message-ID scope (§28.2) and for the "who may correct" rule. If there is no From, the transport-reported sender is used, as today. META TITLE and META CREATED are dropped the same way, in favour of Subject and Date/time. The other META keys stay (DESC, LICENSE, LANG, SOFTWARE, SERIAL, URL, KEYWORDS). The converter moves AUTHOR, TITLE and CREATED into the header, and its "same fields" check compares across that mapping.
+- **DX** uses a pinned, dated copy of AD1C's `cty.dat` country file, bundled with every receiver as library data. Its release date and SHA-256 go in the library manifest, and it changes only with a library revision. `CQ DX` matches when my country is not the sender's country. If either country is unknown, it does not match.
+
+**D20. Textures and fill patterns.** The textures draft is now part of 0.2: [`v02-09-textures-and-fill-patterns.md`](v02-09-textures-and-fill-patterns.md). Already fixed by this plan: CONIC 0x27, PFX 0xDA, M3PAINT 0xDB, face-group ids 16–26, and Lite drawing the 3D text fallback. It builds on ADR 0017's `TEXTURE` 0x26 registry (PRs #49 and #52, still open), so 0.2 takes in TEXTURE and its 100 core ids as well. Its remaining choices are listed under open decisions below.
+
+**D21. Procedural 3D operations (needs its own ADR, outline only).** The alpha already has M3_LATHE, M3_EXTRUDE, M3_MESH, M3_WIRE, M3_PLACE, M3_REPEAT, M3_CAMERA, M3_LIGHT and M3_DRAW (0x7C–0x84 in 0.2), and the plan adds M3_PRIM 0xDD, M3_USE3D 0xDC and M3PAINT 0xDB. The ADR has to settle:
+1. Which ops are missing: sweep along a path is the obvious one, perhaps loft as well. Slots: 0x86 and 0x87 are the last free codes in the 3D family, and the skippable block has room.
+2. Exact integer tessellation for every op (Q15 sine table, segment-count threshold table, rounding), so that Python and Rust produce identical triangles and identical pixels.
+3. Units and precision of 3D coordinates, and how they relate to CDIV and the canvas.
+4. Face order and face groups for each op, so M3PAINT plans and library defaults can point at faces (the M3_PRIM rules in D15 extend to sweep).
+5. Booleans (CSG): yes or no.
+6. Limits: triangles per object and per card, nesting depth for repeat and place.
+7. Shading model and painter's-sort tie-break (the textures draft §8.8 has one).
+8. Lite behaviour (static frame or text fallback).
+9. Vectors: one per op, and one cross-implementation pixel test per op.
+
+**D22. 3D object library id layout (library 15, agreed spec).**
+- 65,536 ids in **64 blocks of 1,024**. As a varint, ids 0–127 cost 1 byte, ids up to 16,383 cost 2 bytes, and higher ids cost 3 bytes.
+- The **most-used items get the lowest ids**. Block 0 (0–1,023) holds the most-used objects across all categories, in order of use, so the top 128 are 1-byte references. Blocks 1–61 hold category blocks for everything else. **Block 62 (63,488–64,511) is local-only and experimental**: it is never sent as a standard reference, and a receiver that doesn't have the object shows the text fallback. **Block 63 (64,512–65,535) is reserved.**
+- Ids are permanent. A replaced or improved item **keeps its id and is marked deprecated** (it is still drawn), and its successor gets a new id. Ids are never reused.
+- **Levels per id:** L0 frozen procedural build steps, at most 300 B. L1 GLB, at most 2k triangles and 50 KB. L2 GLB, at most 10k triangles and 300 KB. L3 GLB, at most 30k triangles and 2 MB. All levels share footprint, orientation and up to 8 named colour groups.
+- **Everything ships fully bundled** in every receiver, with no downloads. A card sends only M3_USE3D (id plus parameters, 4–7 B).
+
+### 0.2 decisions U1 to U17 (all decided by the PM on Dec 13, 2026, each as recommended)
+
+| # | question | decision |
+|---|---|---|
+| U1 | Should the message header carry its own 2-byte check value when CRC is on? | **Decided:** **Yes.** A misrouted or mislabelled card is worse than 2 bytes. |
+| U2 | Besides AUTHOR, should META TITLE and CREATED also go, now that Subject and Date/time exist? | **Decided:** **Yes.** One home per fact. The converter moves them. |
+| U3 | When a card's GRID or GEO record is the card's own location, should it become the header Location? | **Decided:** **Yes**, for card-level location only. Map and waypoint data stay as they are. |
+| U4 | Which cty.dat release to pin, and can it be bundled? | **Decided: bundle it.** AD1C's country files are published under an MIT-style permission notice (country-files.com/copyright, checked Dec 13, 2026): use, copy, modify and redistribute are allowed if the copyright and permission notice ship with every copy. So the apps bundle `cty.dat` with that notice in the third-party licenses (About, not on cards). Pin the newest release on the day the apps slice starts (newest on Dec 13, 2026: CTY-3639, VER20261130, Nov 30, 2026) and record its date and SHA-256 in the library manifest. Fallback if the terms ever change: our own prefix table built from the ITU allocations. |
+| U5 | Bring ADR 0017's TEXTURE (#49/#52) into 0.2? | **Decided:** **Yes.** The textures draft depends on it, and adding it later would be another breaking change. |
+| U6 | Free hatch angle: new HATCH styles 7/8, or only through PFX rotation? | **Decided:** **Styles 7/8.** They're cheaper (8–9 B against 12–13 B), and that's fine before 1.0. |
+| U7 | Pattern transform per paint slot (PFX with an object-anchor flag), or per shape? | **Decided:** **Per paint slot.** Shapes that share it cost 0 extra bytes. |
+| U8 | Geometric tilings as TEXTURE presets in a new family T? | **Decided:** **Yes.** One registry, 5 B each. |
+| U9 | Texture library size: 51 one-byte slugs now (all of the 1-byte ids that are left), more later at 2 bytes? | **Decided:** **Accept 51 now.** |
+| U10 | Move section-steel (88) into the core tier? | **Decided:** **Yes.** |
+| U11 | A name like "galvanized" in a 3D default: texture or colour? | **Decided:** Look it up as a **texture first, then as a colour**. |
+| U12 | Procedural 3D: add sweep (and loft)? Which slots? | **Decided:** Add **sweep at 0x86** (fixed grammar, part of the 3D family). Leave loft out until a real card needs it. |
+| U13 | Procedural 3D: booleans (CSG)? | **Decided:** **No.** Exact integer CSG is hard to make identical everywhere. Use place, repeat and the library instead. |
+| U14 | 3D library: does the card ever choose L0–L3? | **Decided:** **No.** The receiver picks the level. L0 is the normative render used for vectors and the converter's pixel checks, and L1–L3 are display upgrades. |
+| U15 | 3D library: are ids assigned by use now, at the 0.2 freeze, replacing the batch category ranges (ham-radio 0–127, components 128–255)? | **Decided:** **Yes, assign at the 0.2 freeze.** Nothing has shipped, so nothing has to be deprecated yet. |
+| U16 | Signed cards: demo-key re-signing is already decided. What about Matthew's own signed cards? | **Decided:** **He re-signs them on his own machine** with a script from the converter slice. Private keys never leave it. |
+| U17 | PR #240 once this lands? | **Decided:** **Close it as superseded** by D18 and keep its tables as the reference. |
 
 ## Consequences
 

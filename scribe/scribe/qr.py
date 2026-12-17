@@ -6,18 +6,18 @@
 
 A single QR carries the **file form** (8-byte magic + stream), so a scanned code is a complete `.sbrd`.
 
-A sequence reuses the chunk mechanism of SPEC section 3: chunks are self-delimiting and CRC-checked, so they are
-simply dealt out to the QR codes. Each code is itself a valid SCRIBE file (magic, header, the canvas `H` chunk, and some of
-the other chunks), plus one ancillary `q` chunk `u index, u total, u2 set-id` that older decoders skip. A part
-therefore renders on its own (partial picture, like a lost SSTV line); `merge_parts` stitches any complete set
-back together, in any scan order, into the original stream byte for byte (except the repeated H chunks).
+Each part repeats the complete stream header, which carries the grammar-2 canvas and palette.
+For alpha streams it also repeats the canvas H chunk. Each part adds a q marker (index, total,
+set ID) and its share of the framed chunks. The marker and any split record chunks use the
+CRC mode declared by the stream header. Each part can be rendered on its own. merge_parts
+accepts parts in any order and emits one header and one copy of any repeated alpha canvas.
 """
 from __future__ import annotations
 
 import io
 import struct
 
-from . import format as F, raster, reassembly as guard
+from . import format as F, hdr02, raster, reassembly as guard
 
 ECC_LEVELS = ("L", "M", "Q", "H")
 # data capacity in bytes of a version-40 symbol in byte mode (ISO/IEC 18004), per error-correction level
@@ -96,44 +96,56 @@ def to_image(qr, scale: int = 8, border: int = 4, dark="black", light="white"):
 
 
 # ----------------------------------------------------------------------------- raw chunk handling
-def _split(stream: bytes):
-    """stream form -> (header bytes, [raw chunk bytes]); chunks are cut by their own framing, not decoded"""
-    r = F.R(stream)
-    doc = F.Doc()
-    F.read_header(r, doc, F.ALL_CAPS, "best-effort")
+def _split(stream: bytes, *, allow_standalone=False):
+    """Return header bytes, raw chunks and the chunk CRC mode."""
+    r = F.R(stream, fuel=F.ReceiveFuel())
+    v02 = bool(stream) and hdr02.is_v02(stream[0])
+    if v02:
+        byte = r.u8()
+        header = hdr02.read_header(r, byte)
+        with_crc = not (byte & hdr02.NOCRC)
+    else:
+        F.read_header(r, F.Doc(), F.ALL_CAPS, "best-effort")
+        with_crc = True
     head = stream[:r.p]
+    trailer = 2 if with_crc else 0
     chunks = []
     while r.more():
         start = r.p
-        typ = r.u8()
+        typ = chr(r.u8() & 0x7F)
+        if v02 and typ == "H":
+            raise ValueError("invalid grammar-2 chunk")
         n = r.u()
         # Check the whole chunk (including CRC trailer) before copying,
         # then copy only the retained raw frame, not an intermediate payload.
-        if n + 2 > r.end - r.p:
+        if n + trailer > r.end - r.p:
             raise ValueError("short read")
-        r.p += n + 2
-        chunks.append((chr(typ & 0x7F), stream[start:r.p]))
-    return head, chunks
+        r.p += n + trailer
+        chunks.append((typ, stream[start:r.p]))
+    # A single scanned file goes to the normal best-effort decoder. For a
+    # multipart transfer, check the CRC covering the repeated folded canvas.
+    if v02 and header.crc_error and (not allow_standalone or any(t == QR_PART_CHUNK for t, _ in chunks)):
+        raise ValueError(header.crc_error)
+    return head, chunks, with_crc
 
 
-def _part_chunk(idx: int, total: int, setid: int) -> bytes:
+def _part_chunk(idx: int, total: int, setid: int, with_crc=True) -> bytes:
     w = F.W(); w.u(idx); w.u(total); w.raw(struct.pack(">H", setid))
-    return F._frame(QR_PART_CHUNK, bytes(w.b))
+    return F._frame(QR_PART_CHUNK, bytes(w.b), with_crc=with_crc)
 
 
 def _read_part(part: bytes):
     """-> (idx, total, setid, header, canvas, [(type, raw chunk)]) or None if the bytes carry no `q` chunk"""
-    head, chunks = _split(F.as_stream(part))
+    head, chunks, with_crc = _split(F.as_stream(part), allow_standalone=True)
     marker = None
     canvas = None
     if not any(t == QR_PART_CHUNK for t, _ in chunks):
         return None
     for t, raw in chunks:
-        # _split has already checked that the trailer is present. Validate the
-        # received bytes, including the raw length, before trusting any metadata.
-        frame = memoryview(raw)
-        if F.crc16(frame[:-2]) != int.from_bytes(frame[-2:], "big"):
-            raise ValueError(f"invalid QR part '{t}' chunk CRC")
+        if with_crc:
+            frame = memoryview(raw)
+            if F.crc16(frame[:-2]) != int.from_bytes(frame[-2:], "big"):
+                raise ValueError(f"invalid QR part '{t}' chunk CRC")
         if t == QR_PART_CHUNK:
             if marker is not None:
                 raise ValueError("duplicate QR part marker")
@@ -155,20 +167,22 @@ def _read_part(part: bytes):
     return idx, total, setid, head, canvas, chunks
 
 
-def _shrink(t, raw, room):
+def _shrink(t, raw, room, version=F.CORE_VERSION, with_crc=True):
     """An oversized raw `r` (records) chunk is cut at record boundaries into several `r` chunks, which the format allows
     (records are independent ops). Other chunks, and single records larger than `room`, are returned unchanged."""
     if len(raw) <= room or t != "r" or raw[0] & F.CHUNK_COMP_FLAG:
         return [(t, raw)]
     r = F.R(raw); r.u8(); n = r.u()
-    chunk = F.parse_payload("r", r.raw(n))
+    chunk = F.parse_payload("r", r.raw(n), version=version)
     out, cur = [], []
+    def frame(ops):
+        return F._frame("r", F.chunk_payload(F.Chunk("r", ops=list(ops)), version=version), with_crc=with_crc)
     def flush():
         if cur:
-            out.append(("r", F.frame_chunk(F.Chunk("r", ops=list(cur)), cmode=0)))
+            out.append(("r", frame(cur)))
             cur.clear()
     for op in chunk.ops:
-        trial = F.frame_chunk(F.Chunk("r", ops=cur + [op]), cmode=0)
+        trial = frame(cur + [op])
         if len(trial) > room and cur:
             flush()
         cur.append(op)
@@ -182,18 +196,18 @@ def split_parts(data: bytes, ecc: str = "M", max_version: int = 40) -> list:
     (rebuild the picture with a smaller `--chunk`)."""
     ecc = ecc.upper()
     stream = F.as_stream(data)
-    head, chunks = _split(stream)
+    head, chunks, with_crc = _split(stream)
     h_chunk = next((c for t, c in chunks if t == "H"), b"")
     body = [(t, c) for t, c in chunks if t != "H"]
     cap = capacity(max_version, ecc)
     setid = F.crc16(stream)
-    fixed = len(F.FILE_MAGIC) + len(head) + len(h_chunk) + len(_part_chunk(127, 127, 0))
+    fixed = len(F.FILE_MAGIC) + len(head) + len(h_chunk) + len(_part_chunk(127, 127, 0, with_crc))
     room = cap - fixed
     if room < 16:
         raise QrTooBig("QR version too small for even the framing of a part; raise max_version")
     pieces = []
     for t, c in body:
-        pieces += _shrink(t, c, room)
+        pieces += _shrink(t, c, room, F.CORE_VERSION if not hdr02.is_v02(stream[0]) else hdr02.GRAMMAR, with_crc)
     for t, c in pieces:
         if len(c) > room:
             hint = ("one record (a long track?) is bigger than a part; simplify it (--simplify) or use a larger QR version/lower ECC"
@@ -222,7 +236,7 @@ def split_parts(data: bytes, ecc: str = "M", max_version: int = 40) -> list:
     n = len(groups)
     parts = []
     for i, g in enumerate(groups):
-        parts.append(F.FILE_MAGIC + head + _part_chunk(i + 1, n, setid) + h_chunk + b"".join(g))
+        parts.append(F.FILE_MAGIC + head + _part_chunk(i + 1, n, setid, with_crc) + h_chunk + b"".join(g))
     return parts
 
 

@@ -1,0 +1,163 @@
+{
+  "v": 1,
+  "kind": 197,
+  "name": "ocean waves",
+  "tier": "recipe",
+  "controls": {
+    "PS": 8.0,
+    "PP": 22.0,
+    "SD": 70
+  },
+  "ramps": {
+    "sea": "sea"
+  },
+  "let": {
+    "wavePitch": "period"
+  },
+  "carrier": [
+    {
+      "type": "ribbon",
+      "d0": "-P*.55-P*0.225*(sin(6.283185307179586*((t-mv)/wavePitch-phase+0.5))+.35*sin(12.566370614359172*((t-mv)/wavePitch-phase+0.5)+1))",
+      "d1": "0.3*(P)",
+      "step": "period/4",
+      "gradient": [
+        "-1.2*(P)",
+        "0.3*(P)"
+      ],
+      "stops": [
+        [
+          0,
+          "mix(sea[1],sea[3],0.4)"
+        ],
+        [
+          0.45,
+          "sea[1]"
+        ],
+        [
+          1,
+          "mix(sea[1],sea[0],0.68)"
+        ]
+      ]
+    },
+    {
+      "type": "stroke",
+      "d": "-P*.55-P*0.225*(sin(6.283185307179586*((t-mv)/wavePitch-phase+0.5))+.35*sin(12.566370614359172*((t-mv)/wavePitch-phase+0.5)+1))",
+      "stroke": "sea[0]",
+      "w": "1.15*(W)",
+      "cap": 5,
+      "alpha": 1,
+      "step": "period/4"
+    },
+    {
+      "type": "stroke",
+      "d": "-P*.55-P*0.225*(sin(6.283185307179586*((t-mv)/wavePitch-phase+0.5))+.35*sin(12.566370614359172*((t-mv)/wavePitch-phase+0.5)+1))",
+      "stroke": "sea[4]",
+      "w": "0.5*(W)",
+      "cap": 5,
+      "alpha": 0.95,
+      "step": "period/4"
+    },
+    {
+      "type": "ribbon",
+      "d0": "-P*.55-P*0.3*(sin(6.283185307179586*((t-mv)/wavePitch-phase+0))+.35*sin(12.566370614359172*((t-mv)/wavePitch-phase+0)+1))",
+      "d1": 0,
+      "step": "period/4",
+      "gradient": [
+        "-1.2*(P)",
+        0
+      ],
+      "stops": [
+        [
+          0,
+          "mix(sea[2],sea[3],0.4)"
+        ],
+        [
+          0.45,
+          "sea[2]"
+        ],
+        [
+          1,
+          "mix(sea[2],sea[0],0.68)"
+        ]
+      ]
+    },
+    {
+      "type": "stroke",
+      "d": "-P*.55-P*0.3*(sin(6.283185307179586*((t-mv)/wavePitch-phase+0))+.35*sin(12.566370614359172*((t-mv)/wavePitch-phase+0)+1))",
+      "stroke": "sea[0]",
+      "w": "1.15*(W)",
+      "cap": 5,
+      "alpha": 1,
+      "step": "period/4"
+    },
+    {
+      "type": "stroke",
+      "d": "-P*.55-P*0.3*(sin(6.283185307179586*((t-mv)/wavePitch-phase+0))+.35*sin(12.566370614359172*((t-mv)/wavePitch-phase+0)+1))",
+      "stroke": "sea[4]",
+      "w": "0.5*(W)",
+      "cap": 5,
+      "alpha": 0.95,
+      "step": "period/4"
+    }
+  ],
+  "carrier_top": [
+    {
+      "type": "stroke",
+      "d": "-P*.55-P*0.3*(sin(6.283185307179586*((t-mv)/wavePitch-phase+0))+.35*sin(12.566370614359172*((t-mv)/wavePitch-phase+0)+1))+.7",
+      "stroke": "sea[3]",
+      "w": 0.55,
+      "cap": 5,
+      "alpha": 0.8,
+      "step": "period/4"
+    },
+    {
+      "type": "stroke",
+      "d": "0.3*(P)",
+      "stroke": "sea[0]",
+      "w": 0.8,
+      "cap": 5,
+      "alpha": 1
+    }
+  ],
+  "units": [
+    {
+      "layers": [
+        {
+          "shape": "circle",
+          "x": "2.2*((r1)+(-0.5))",
+          "y": "(-1.4*(r2))+(-0.3)",
+          "r": "(0.24*(r3))+(0.2)",
+          "fill": "sea[4]",
+          "alpha": 0.95
+        },
+        {
+          "shape": "circle",
+          "x": "2.2*((r4)+(-0.5))",
+          "y": "(-1.4*(rand(SD,KIND,k,5)))+(-0.3)",
+          "r": "(0.24*(rand(SD,KIND,k,6)))+(0.2)",
+          "fill": "sea[4]",
+          "alpha": 0.95
+        },
+        {
+          "shape": "circle",
+          "x": "2.2*((rand(SD,KIND,k,7))+(-0.5))",
+          "y": "(-1.4*(rand(SD,KIND,k,8)))+(-0.3)",
+          "r": "(0.24*(rand(SD,KIND,k,9)))+(0.2)",
+          "fill": "sea[4]",
+          "alpha": 0.95
+        },
+        {
+          "shape": "circle",
+          "x": "2.2*((rand(SD,KIND,k,10))+(-0.5))",
+          "y": "(-1.4*(rand(SD,KIND,k,11)))+(-0.3)",
+          "r": "(0.24*(rand(SD,KIND,k,12)))+(0.2)",
+          "fill": "sea[4]",
+          "alpha": 0.95
+        }
+      ],
+      "every": "0.5*(S)",
+      "rot": "fixed",
+      "offset": "-P*.55-P*0.3*(sin(6.283185307179586*((s-mv)/wavePitch-phase+0))+.35*sin(12.566370614359172*((s-mv)/wavePitch-phase+0)+1))"
+    }
+  ]
+}

@@ -13,7 +13,6 @@ const commands = {
   paste: ["Paste a copy of the clipboard", "Copy or cut an object first", "Ctrl/Cmd+V"],
   share: ["Share the .sbrd file by email, chat or another app", "Open a valid card"],
   "select-all": ["Select every object on this page", "Choose Edit first", "Ctrl/Cmd+A"],
-  "swap-colors": ["Swap stroke and fill colours", "", "X"],
   back: ["Move the selection backward", "Select an object with an earlier neighbour", "["],
   forward: ["Move the selection forward", "Select an object with a later neighbour", "]"],
   symbol: ["Make a symbol from the selection", "Select objects in one drawing chunk with a free symbol ID"],
@@ -39,7 +38,7 @@ const commands = {
   "circuit-connect": ["Connect the chosen pins", "Select two different pins"],
   "quill-submit": ["Review the simulated card", "Start replay, select a station and open a valid card"],
   "template-send": ["Review the template before sending", "Complete the template fields"],
-  "make-card": ["Open the template in the editor", "Complete the template fields"],
+  "make-card": ["Open the template in the Designer", "Complete the template fields"],
   "rx-open": ["Open the locally received bulletin", "Receive a complete bulletin first"],
   "quill-last": ["Open the last simulated card", "Simulate a card send first"],
   "quill-start": ["Start the local replay", "Replay is already running"],
@@ -71,11 +70,12 @@ function describe(button) {
       button.hasAttribute("data-open-file") ? "Wait for the reader to load" : "Open a valid card and complete the required fields") :
     original || drawing[button.dataset.tool] || action || label;
   const keys = shortcut || button.dataset.shortcut;
-  const title = (button.disabled ? label + " — " : "") + explanation + (keys ? " (" + keys + ")" : "");
+  const title = button.disabled && button.dataset.disabledTitle ||
+    (button.disabled ? label + " — " : "") + explanation + (keys ? " (" + keys + ")" : "");
   previous.set(button, {original, title});
   if (button.title !== title) button.title = title;
   button.setAttribute("aria-disabled", String(button.disabled));
-  if (button.disabled) button.setAttribute("aria-description", explanation);
+  if (button.disabled) button.setAttribute("aria-description", button.dataset.disabledTitle || explanation);
   else button.removeAttribute("aria-description");
 }
 function collect(node, pending) {
@@ -92,4 +92,4 @@ new MutationObserver(records => {
     for (const node of record.addedNodes) collect(node, pending);
   }
   pending.forEach(describe);
-}).observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:["disabled", "data-reason", "aria-label", "title"]});
+}).observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:["disabled", "data-reason", "data-disabled-title", "aria-label", "title"]});

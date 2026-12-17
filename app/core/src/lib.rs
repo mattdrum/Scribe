@@ -13,7 +13,12 @@ pub mod encode;
 pub mod geom;
 mod fuel;
 mod forms;
-pub use forms::editor_info as form_editor_info;
+mod hdr02;
+pub mod lstyle;
+mod v02_tables;
+mod v02_tables_ext;
+pub use hdr02::skip_stream_header;
+pub use forms::{editor_info as form_editor_info, encode_custom_form};
 pub mod hershey;
 pub mod keyed_slots;
 mod compact_slots;
@@ -23,6 +28,7 @@ mod map_context;
 pub mod nebase;
 pub mod r3d;
 mod raster;
+mod texture;
 #[deny(clippy::arithmetic_side_effects)]
 pub mod read;
 #[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
@@ -42,7 +48,7 @@ pub mod wmm;
 
 pub use fuel::MAX_INPUT_BYTES;
 pub use encode::with_authoring_json;
-pub use view::{render_doc, render_with, render_with_opts, RenderOpts, ATTRIBUTION_CLASS};
+pub use view::{render_doc, render_with, render_with_line_palette, render_with_opts, LinePalette, RenderOpts, ATTRIBUTION_CLASS};
 
 #[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 mod wasm_glue {
@@ -160,8 +166,8 @@ fn app_view(n: usize, t_sec: f64, page: u32, local_maps: bool) -> *const u8 {
     finish_out(&json)
 }
 
-pub use decode::{decode, reject_reason, DecErr, Doc, Policy};
-pub use encode::encode_doc;
+pub use decode::{decode, decode_with_options, reject_reason, DecErr, Doc, Policy};
+pub use encode::{encode_for_air, encode_doc, encode_doc_with_options, EncoderOptions};
 
 /// Decode the bytes in `scribe_in` and return the document JSON (length-prefixed).
 #[deny(clippy::arithmetic_side_effects)]
@@ -208,6 +214,21 @@ pub extern "C" fn scribe_dim_move(n: usize, dx: i32, dy: i32) -> *const u8 {
 /// Encode a document JSON previously written to `scribe_in`. Returns length-prefixed `.sbrd` bytes.
 #[no_mangle]
 pub extern "C" fn scribe_encode(n: usize) -> *const u8 {
+    encode_input(n, encode_doc)
+}
+
+/// Encode the same document JSON with the grammar-2 on-air trims.
+#[no_mangle]
+pub extern "C" fn scribe_encode_for_air(n: usize) -> *const u8 {
+    encode_input(n, encode_for_air)
+}
+
+#[no_mangle]
+pub extern "C" fn scribe_encode_custom_form(n: usize, with_schema_hash: bool) -> *const u8 {
+    encode_input(n, |form| encode_custom_form(form, with_schema_hash))
+}
+
+fn encode_input(n: usize, encode: impl FnOnce(&serde_json::Value) -> Result<Vec<u8>, String>) -> *const u8 {
     let bytes = INPUT.lock().unwrap();
     let Some(data) = input_buffer(&bytes, n) else {
         return finish_out(format!("ERR:{INPUT_MISMATCH}").as_bytes());
@@ -217,7 +238,7 @@ pub extern "C" fn scribe_encode(n: usize) -> *const u8 {
         return finish_out(format!("ERR:{}", fuel::AUTHOR_EXHAUSTED).as_bytes());
     }
     let out = match serde_json::from_slice::<serde_json::Value>(data) {
-        Ok(doc) => match encode_doc(&doc) {
+        Ok(doc) => match encode(&doc) {
             Ok(b) => b,
             Err(e) => format!("ERR:{e}").into_bytes(),
         },
@@ -260,6 +281,22 @@ pub extern "C" fn scribe_edit_frame(n: usize, split: usize) -> *const u8 {
         });
     drop(input);
     finish_out(&result.unwrap_or_else(|e|format!("ERR:{e}").into_bytes()))
+}
+
+#[no_mangle]
+pub extern "C" fn scribe_starter_read(n: usize) -> *const u8 {
+    let input = INPUT.lock().unwrap();
+    let spec = input_buffer(&input, n).and_then(|data| std::str::from_utf8(data).ok())
+        .and_then(|payload| starter::read_card(payload).ok());
+    finish_out(&serde_json::to_vec(&spec).unwrap_or_default())
+}
+
+#[no_mangle]
+pub extern "C" fn scribe_unbind_station(n: usize) -> *const u8 {
+    let input = INPUT.lock().unwrap();
+    let result = input_buffer(&input, n).ok_or_else(|| INPUT_MISMATCH.to_string())
+        .and_then(|raw| starter::unbind_station(raw).map_err(|e| e.to_string()));
+    finish_out(&result.unwrap_or_else(|e| format!("ERR:{e}").into_bytes()))
 }
 
 /// Build a starter card from JSON in `scribe_in`: `{template, theme, overrides, slots, by_ref}`.

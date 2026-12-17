@@ -1,0 +1,564 @@
+{
+  "version": 1,
+  "conventions": "Angles and phase in turns. mv, s and PP in grid units. xy1024 and tangent1024 are nearest 1/1024, ties away from zero. Flatten digest is SHA-256 over ordered (x,y) pairs of signed little-endian i64 at that scale. Spine frames are [s,x1024,y1024,tx1024,ty1024]; outline frames use a fraction of the perimeter in place of s. Curved-placement rows prefix a spine frame with k. Moving units are [k,s,tone,first state]; cycles are [k,origin,clipped start,clipped end]. Motion results are [mv,direction,show both AC markers].",
+  "trig": [
+    {
+      "turn": 0,
+      "sin": 0.0,
+      "cos": 1.0
+    },
+    {
+      "turn": 0.25,
+      "sin": 1.0,
+      "cos": 0.0
+    },
+    {
+      "turn": -0.25,
+      "sin": -1.0,
+      "cos": 0.0
+    },
+    {
+      "turn": 0.125,
+      "sin": 0.70709228515625,
+      "cos": 0.70709228515625
+    },
+    {
+      "turn": -0.00048828125,
+      "sin": -0.0030670166015625,
+      "cos": 0.9999847412109375
+    },
+    {
+      "turn": 1.000244140625,
+      "sin": 0.00153350830078125,
+      "cos": 0.9999923706054688
+    }
+  ],
+  "xorshift32": [
+    {
+      "seed": 7,
+      "states": [1892583, 470389255, 3882205507, 3069989445]
+    },
+    {
+      "seed": 0,
+      "states": [270369, 67634689, 2647435461]
+    }
+  ],
+  "streams": [
+    {
+      "seed": 11,
+      "kind": 110,
+      "k": 0,
+      "states": [362072080, 507987259, 720082731]
+    },
+    {
+      "seed": 0,
+      "kind": 0,
+      "k": -1,
+      "states": [307599695, 2398689233, 745495504]
+    },
+    {
+      "seed": 11,
+      "kind": 110,
+      "k": -4,
+      "states": [763677201, 739294770, 1091213561]
+    },
+    {
+      "seed": 4294967295,
+      "kind": 58,
+      "k": 2147483647,
+      "states": [3942413692, 3995807221, 4180463583]
+    }
+  ],
+  "value_noise": [
+    {
+      "s": -11,
+      "seed": 11,
+      "kind": 110,
+      "wavelength": 8,
+      "value": -0.45051086609601043
+    },
+    {
+      "s": -2,
+      "seed": 11,
+      "kind": 110,
+      "wavelength": 8,
+      "value": -0.8524602597171906
+    },
+    {
+      "s": 0,
+      "seed": 11,
+      "kind": 110,
+      "wavelength": 8,
+      "value": -0.8313970491290092
+    },
+    {
+      "s": 2,
+      "seed": 11,
+      "kind": 110,
+      "wavelength": 8,
+      "value": -0.836274168046657
+    },
+    {
+      "s": 4,
+      "seed": 11,
+      "kind": 110,
+      "wavelength": 8,
+      "value": -0.847003829665482
+    },
+    {
+      "s": 8,
+      "seed": 11,
+      "kind": 110,
+      "wavelength": 8,
+      "value": -0.8626106102019548
+    }
+  ],
+  "linear_noise": {
+    "seed": 7,
+    "wavelength": 8,
+    "high_bytes": [0, 28, 231, 182],
+    "s": [-1, 0, 1, 2, 4, 6, 8, 12, 16],
+    "values": [-1.0, -1.0, -0.9450980392156862, -0.8901960784313725, -0.7803921568627451, 0.015686274509803977, 0.8117647058823529, 0.42745098039215684, 0.42745098039215684]
+  },
+  "spines": [
+    {
+      "name": "cubic chain with analytic speed 3(1+t*t), then a nonuniform straight cubic",
+      "cubics": [[[0, 0], [1, 0], [2, 1], [2, 3]], [[2, 3], [2, 3], [2, 3], [10, 3]]],
+      "length": 12,
+      "frames": [[0, 0, 0, 1024, 0], [1.625, 1408, 768, 614, 819], [4, 2048, 3072, 1024, 0], [5, 3072, 3072, 1024, 0], [12, 10240, 3072, 1024, 0]]
+    },
+    {
+      "name": "stationary cubic endpoint, tangent from earlier controls",
+      "cubics": [[[0, 0], [0, 2], [0, 2], [0, 2]]],
+      "length": 2,
+      "frames": [[0, 0, 0, 0, 1024], [1, 0, 1024, 0, 1024], [2, 0, 2048, 0, 1024]]
+    },
+    {
+      "name": "zero length at authored point",
+      "cubics": [[[4, 3], [4, 3], [4, 3], [4, 3]]],
+      "length": 0,
+      "frames": [[0, 4096, 3072, 1024, 0]]
+    }
+  ],
+  "flatten": [
+    {
+      "formula": "x=20*t, y=192*t^2*(1-t)^2*(2*t-1)",
+      "breaks": [0, 0.25, 1],
+      "zoom": 1,
+      "max_units": 0.05,
+      "max_px": 0.2,
+      "cubics": 8,
+      "points": 41,
+      "points_sha256": "cdbadf70279520670518209447ad668fc60d3152285006f5736d4c6eb400c541"
+    },
+    {
+      "formula": "x=20*t, y=192*t^2*(1-t)^2*(2*t-1)",
+      "breaks": [0, 0.25, 1],
+      "zoom": 32,
+      "max_units": 0.05,
+      "max_px": 0.2,
+      "cubics": 14,
+      "points": 124,
+      "points_sha256": "c505871bcd755bd9ba2cc712bcd40eb8639467d53fca5d74a2b42b72fba35f77"
+    }
+  ],
+  "placements": [
+    {
+      "name": "unit lattice starts at PH",
+      "path": [[0, 0], [25, 0]],
+      "period": 8,
+      "phase": 0.25,
+      "want": [[0, 2], [1, 10], [2, 18]]
+    },
+    {
+      "name": "centred open",
+      "path": [[0, 0], [25, 0]],
+      "period": 8,
+      "centered": true,
+      "want": [[0, 4.5], [1, 12.5], [2, 20.5]]
+    },
+    {
+      "name": "footprint fits short path",
+      "path": [[0, 0], [3, 0]],
+      "period": 8,
+      "size": 3,
+      "centered": true,
+      "want": [[0, 1.5]]
+    },
+    {
+      "name": "footprint exceeds short path",
+      "path": [[0, 0], [3, 0]],
+      "period": 8,
+      "size": 4,
+      "centered": true,
+      "want": []
+    },
+    {
+      "name": "corner snap keeps k",
+      "path": [[0, 0], [10, 0], [10, 20]],
+      "period": 10,
+      "size": 4,
+      "snap": true,
+      "want": [[0, 0], [1, 12], [2, 20], [3, 30]]
+    },
+    {
+      "name": "fitted ring half-period seam",
+      "path": [[0, 0], [4, 0], [4, 3], [0, 3]],
+      "closed": true,
+      "period": 4,
+      "want": [[0, 1.75], [1, 5.25], [2, 8.75], [3, 12.25]]
+    },
+    {
+      "name": "nofit exact pitch no duplicate seam",
+      "path": [[0, 0], [4, 0], [4, 3], [0, 3]],
+      "closed": true,
+      "period": 4,
+      "nofit": true,
+      "centered": true,
+      "want": [[0, 2], [1, 6], [2, 10]]
+    },
+    {
+      "name": "wrapped corner snap",
+      "path": [[0, 0], [10, 0], [10, 10], [0, 10]],
+      "closed": true,
+      "period": 10,
+      "phase": -0.05,
+      "centered": false,
+      "size": 2,
+      "snap": true,
+      "want": [[1, 9], [2, 19], [3, 29], [4, 39]]
+    }
+  ],
+  "moving_lattice": {
+    "length": 25,
+    "period": 8,
+    "phase": 0.25,
+    "seed": 11,
+    "kind": 110,
+    "tones": [4, 6, 7],
+    "frames": [
+      {
+        "mv": 0,
+        "units": [[0, 2.0, 4, 362072080], [1, 10.0, 6, 295041468], [2, 18.0, 7, 1301310062]],
+        "cycles": [[0, -2.0, 0.0, 6.0], [1, 6.0, 6.0, 14.0], [2, 14.0, 14.0, 22.0], [3, 22.0, 22.0, 25]]
+      },
+      {
+        "mv": 7,
+        "units": [[-1, 1.0, 7, 72581518], [0, 9.0, 4, 362072080], [1, 17.0, 6, 295041468], [2, 25.0, 7, 1301310062]],
+        "cycles": [[-1, -3.0, 0.0, 5.0], [0, 5.0, 5.0, 13.0], [1, 13.0, 13.0, 21.0], [2, 21.0, 21.0, 25]]
+      },
+      {
+        "mv": 19,
+        "units": [[-2, 5.0, 6, 3572630622], [-1, 13.0, 7, 72581518], [0, 21.0, 4, 362072080]],
+        "cycles": [[-3, -7.0, 0.0, 1.0], [-2, 1.0, 1.0, 9.0], [-1, 9.0, 9.0, 17.0], [0, 17.0, 17.0, 25]]
+      },
+      {
+        "mv": 26,
+        "units": [[-3, 4.0, 4, 3701099321], [-2, 12.0, 6, 3572630622], [-1, 20.0, 7, 72581518]],
+        "cycles": [[-3, 0.0, 0.0, 8.0], [-2, 8.0, 8.0, 16.0], [-1, 16.0, 16.0, 24.0], [0, 24.0, 24.0, 25]]
+      },
+      {
+        "mv": -26,
+        "units": [[3, 0.0, 4, 2509696634], [4, 8.0, 6, 3809078424], [5, 16.0, 7, 244722205], [6, 24.0, 4, 3716179566]],
+        "cycles": [[3, -4.0, 0.0, 4.0], [4, 4.0, 4.0, 12.0], [5, 12.0, 12.0, 20.0], [6, 20.0, 20.0, 25]]
+      },
+      {
+        "mv": 8000002.5,
+        "units": [[-1000000, 4.5, 7, 2109060884], [-999999, 12.5, 4, 1774814747], [-999998, 20.5, 6, 2869635104]],
+        "cycles": [[-1000001, -7.5, 0.0, 0.5], [-1000000, 0.5, 0.5, 8.5], [-999999, 8.5, 8.5, 16.5], [-999998, 16.5, 16.5, 24.5], [-999997, 24.5, 24.5, 25]]
+      }
+    ]
+  },
+  "motion": [
+    {
+      "name": "still AC",
+      "speed": 24,
+      "seconds": 4,
+      "ac": 50,
+      "want": [0, 0, true]
+    },
+    {
+      "name": "default speed",
+      "animate": true,
+      "want": [0, 0, false]
+    },
+    {
+      "name": "positive grid speed",
+      "speed": 24,
+      "seconds": 9,
+      "animate": true,
+      "want": [27, 1, false]
+    },
+    {
+      "name": "negative cyclic speed",
+      "speed": -8,
+      "seconds": 3.5,
+      "cycles": true,
+      "period": 8,
+      "animate": true,
+      "want": [-28, -1, false]
+    },
+    {
+      "name": "AC turn",
+      "speed": 16,
+      "seconds": 0.5,
+      "ac": 50,
+      "animate": true,
+      "want": [1, -1, false]
+    },
+    {
+      "name": "AC returning",
+      "speed": 16,
+      "seconds": 0.75,
+      "ac": 50,
+      "animate": true,
+      "want": [0.5, -1, false]
+    },
+    {
+      "name": "AC full round trip",
+      "speed": -16,
+      "seconds": 3,
+      "ac": 50,
+      "animate": true,
+      "want": [0, -1, false]
+    },
+    {
+      "name": "track overrides speed/AC",
+      "speed": 24,
+      "seconds": 10,
+      "ac": 50,
+      "animate": true,
+      "track": -16,
+      "want": [-2, 0, false]
+    },
+    {
+      "name": "still with track",
+      "speed": 24,
+      "seconds": 10,
+      "track": 24,
+      "want": [0, 0, false]
+    }
+  ],
+  "outlines": [
+    {
+      "name": "rect CW",
+      "shape": "rect",
+      "args": [2, 3, 10, 6],
+      "reverse": false,
+      "start": 0,
+      "length1024": 32768,
+      "clockwise": true,
+      "frames": [[0, 2048, 3072, 1024, 0], [0.3125, 12288, 3072, 0, 1024], [0.5, 12288, 9216, -1024, 0], [1, 2048, 3072, 1024, 0]]
+    },
+    {
+      "name": "rrect begins after top-left arc",
+      "shape": "rect",
+      "args": [2, 3, 10, 6, 2],
+      "reverse": false,
+      "start": 0,
+      "length1024": 29252,
+      "clockwise": true,
+      "frames": [[0, 4096, 3072, 1024, 0], [0.5, 10240, 9216, -1024, 0], [1, 4096, 3072, 1024, 0]]
+    },
+    {
+      "name": "east then clockwise",
+      "shape": "circle",
+      "args": [1, 2, 8],
+      "reverse": false,
+      "start": 0,
+      "length1024": 51472,
+      "clockwise": true,
+      "frames": [[0, 9216, 2048, 0, 1024], [0.125, 6817, 7841, -724, 724], [0.25, 1024, 10240, -1024, 0], [0.5, -7168, 2048, 0, -1024], [1, 9216, 2048, 0, 1024]]
+    },
+    {
+      "name": "ellipse",
+      "shape": "ellipse",
+      "args": [1, 2, 8, 4],
+      "reverse": false,
+      "start": 0,
+      "length1024": 39684,
+      "clockwise": true,
+      "frames": [[0, 9216, 2048, 0, 1024], [0.125, 5894, 5342, -960, 355], [0.25, 1024, 6144, -1024, 0], [0.5, -7168, 2048, 0, -1024], [1, 9216, 2048, 0, 1024]]
+    },
+    {
+      "name": "CCW polygon keeps first vertex",
+      "shape": "polygon",
+      "args": [[3, 1], [3, 7], [11, 7], [11, 1]],
+      "reverse": false,
+      "start": 0,
+      "length1024": 28672,
+      "clockwise": true,
+      "frames": [[0, 3072, 1024, 1024, 0], [0.25, 10240, 1024, 1024, 0], [0.5, 11264, 7168, -1024, 0], [1, 3072, 1024, 1024, 0]]
+    },
+    {
+      "name": "reversed ring with start distance",
+      "shape": "polygon",
+      "args": [[3, 1], [3, 7], [11, 7], [11, 1]],
+      "reverse": true,
+      "start": 2,
+      "length1024": 28672,
+      "clockwise": false,
+      "frames": [[0, 3072, 3072, 0, 1024], [0.25, 6144, 7168, 1024, 0], [1, 3072, 3072, 0, 1024]]
+    },
+    {
+      "name": "closed Q+C path keeps start and reverses controls",
+      "shape": "path",
+      "args": [["M", [1, 1]], ["Q", [1, 3], [3, 3]], ["C", [5, 3], [5, 1], [3, 1]], ["Z"]],
+      "reverse": false,
+      "start": 0,
+      "length1024": 9468,
+      "clockwise": true,
+      "frames": [[0, 1024, 1024, 1024, 0], [0.125, 2208, 1024, 1024, 0], [0.5, 4368, 2623, -700, 748], [1, 1024, 1024, 1024, 0]]
+    },
+    {
+      "name": "pie negative as drawn",
+      "shape": "pie",
+      "args": [1, 2, 8, 0, -0.25],
+      "reverse": false,
+      "start": 0,
+      "length1024": 29252,
+      "clockwise": false,
+      "frames": [[0, 1024, 2048, 1024, 0], [0.5, 6817, -3745, -724, -724], [1, 1024, 2048, 1024, 0]]
+    }
+  ],
+  "rails": [
+    {
+      "points": [[0, 0], [10, 0], [10, 10]],
+      "closed": false,
+      "offset": 2,
+      "xy1024": [[0, 2048], [8192, 2048], [8192, 10240]],
+      "rungs": [[0, true], [7, true], [9, false], [10, false], [11, false], [13, true], [20, true]]
+    },
+    {
+      "points": [[0, 0], [10, 0], [1, 2]],
+      "closed": false,
+      "offset": -1,
+      "xy1024": [[0, -1024], [10240, -1024], [10462, 1000], [1246, 3048]],
+      "rungs": []
+    },
+    {
+      "points": [[0, 0], [10, 0], [1, 2]],
+      "closed": false,
+      "offset": 1.05,
+      "xy1024": [[0, 1075], [445, 1075]],
+      "rungs": [[0, true], [1, false], [10, false], [19, false]]
+    },
+    {
+      "points": [[0, 0], [10, 0], [10, 6], [0, 6]],
+      "closed": true,
+      "offset": -1,
+      "xy1024": [[-1024, -1024], [11264, -1024], [11264, 7168], [-1024, 7168], [-1024, -1024]],
+      "rungs": []
+    },
+    {
+      "points": [[0, 0], [10, 0], [10, 6], [0, 6]],
+      "closed": true,
+      "offset": 4,
+      "xy1024": [],
+      "rungs": []
+    }
+  ],
+  "tones": [
+    {
+      "stroke": 5,
+      "tones": [],
+      "indices": [-1, 0, 1, 2],
+      "gap": false,
+      "want": [5, 5, 5, 5]
+    },
+    {
+      "stroke": 5,
+      "tones": [],
+      "indices": [-1, 0, 1, 2],
+      "gap": true,
+      "want": [null, null, null, null]
+    },
+    {
+      "stroke": 5,
+      "tones": [9],
+      "indices": [-1, 0, 1, 2],
+      "gap": false,
+      "want": [5, 5, 5, 5]
+    },
+    {
+      "stroke": 5,
+      "tones": [9],
+      "indices": [-1, 0, 1, 2],
+      "gap": true,
+      "want": [9, 9, 9, 9]
+    },
+    {
+      "stroke": 5,
+      "tones": [2, 3],
+      "indices": [-1, 0, 1, 2],
+      "gap": true,
+      "want": [3, 2, 3, 2]
+    },
+    {
+      "stroke": 5,
+      "tones": [9, 7, 2],
+      "indices": [-1, 0, 1, 2],
+      "gap": false,
+      "want": [2, 9, 7, 2]
+    }
+  ],
+  "pathgrad": {
+    "path": [[0, 0], [10, 0], [10, 20]],
+    "stops": [[0, [255, 20, 0, 255]], [85, [0, 50, 60, 255]], [255, [200, 0, 80, 0]]],
+    "samples": [[0, [255, 20, 0, 255]], [5, [128, 35, 30, 255]], [10, [0, 50, 60, 255]], [20, [100, 25, 70, 128]], [30, [200, 0, 80, 0]]]
+  },
+  "profile": [
+    {
+      "stops": [],
+      "width": 3,
+      "want": [3, 3, 3, 3, 3],
+      "length": 10,
+      "s": [0, 2, 4, 7, 10]
+    },
+    {
+      "stops": [[0, 2], [102, 10], [255, 4]],
+      "width": 3,
+      "want": [1, 3, 5, 3.5, 2],
+      "length": 10,
+      "s": [0, 2, 4, 7, 10]
+    }
+  ],
+  "glow": [
+    {
+      "width": 2,
+      "radius": 0,
+      "stroke": [11, 22, 33, 255],
+      "paint": null,
+      "want": []
+    },
+    {
+      "width": 2,
+      "radius": 8,
+      "stroke": [11, 22, 33, 255],
+      "paint": null,
+      "want": [[10, [11, 22, 33, 40]], [6.0, [11, 22, 33, 80]]]
+    },
+    {
+      "width": 2,
+      "radius": 64,
+      "stroke": [11, 22, 33, 255],
+      "paint": [77, 66, 55, 129],
+      "want": [[66, [77, 66, 55, 64]], [34.0, [77, 66, 55, 129]]]
+    }
+  ],
+  "curved_placement": {
+    "spine": 0,
+    "period": 2,
+    "phase": 0.8125,
+    "units": [[0, 1.625, 1408, 768, 614, 819], [1, 3.625, 2035, 2688, 68, 1022], [2, 5.625, 3712, 3072, 1024, 0], [3, 7.625, 5760, 3072, 1024, 0], [4, 9.625, 7808, 3072, 1024, 0], [5, 11.625, 9856, 3072, 1024, 0]]
+  },
+  "ring_cycles": {
+    "length": 14,
+    "period": 4,
+    "phase": 0.25,
+    "mv": 11,
+    "fitted": 3.5,
+    "spans": [[-3, -0.375, 0.0, 3.125], [-2, 3.125, 3.125, 6.625], [-1, 6.625, 6.625, 10.125], [0, 10.125, 10.125, 13.625], [1, 13.625, 13.625, 14]]
+  },
+  "capjoin": [[0, 0, 0], [5, 1, 1], [9, 1, 2], [15, 2, 2]]
+}

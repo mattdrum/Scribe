@@ -5,6 +5,30 @@ export const MAX_LINES = 50;
 
 const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 
+// Keep the receive list newest first, including while its filter is active.
+export function bindReceivedCards(list, toggle, select = entries => entries.filter(entry => entry.toMe)) {
+  const entries = [];
+  function applyFilter() {
+    const visible = toggle.checked ? new Set(select(entries)) : null;
+    for (const entry of entries) entry.item.hidden = visible !== null && !visible.has(entry);
+  }
+  toggle.onchange = applyFilter;
+  return (title, toMe, refs) => {
+    const item = document.createElement("li");
+    item.textContent = title;
+    if (toMe) {
+      const mark = document.createElement("strong");
+      mark.textContent = "To you";
+      item.append(" · ", mark);
+    }
+    entries.unshift({item, toMe, refs});
+    list.prepend(item);
+    if (entries.length > 40) entries.pop().item.remove();
+    applyFilter();
+    return item;
+  };
+}
+
 export function createListenActivity(anchor, { status } = {}) {
   const box = document.createElement("div");
   box.className = "listen-activity";
@@ -64,6 +88,7 @@ export function createListenActivity(anchor, { status } = {}) {
     }
   }
   let lines = [];
+  let markedStatus;
 
   function render() {
     list.replaceChildren(...lines.slice().reverse().map(line => {
@@ -83,20 +108,28 @@ export function createListenActivity(anchor, { status } = {}) {
     element: box,
     show() { box.hidden = false; },
     /** Add events ({kind, text}) and/or set the status line and progress bar. */
-    add(events, statusText, progressState) {
+    add(events, statusText, progressState, toMe = false) {
       if (progressState && typeof progressState === "object") {
         progress = progressState;
         renderBar();
       }
       const when = new Date();
-      for (const ev of events || []) lines.push({ kind: ev.kind, text: ev.text, when });
+      for (const ev of events || []) {
+        const marked = ev.kind === "card" && toMe;
+        if (ev.kind === "card") markedStatus = marked ? statusText : undefined;
+        lines.push({kind: ev.kind, text: marked ? ev.text + " · To you" : ev.text, when});
+      }
       if (lines.length > MAX_LINES) lines = lines.slice(lines.length - MAX_LINES);
       if (typeof statusText === "string" && statusText) {
-        statusLine.textContent = statusText;
-        if (status && status.textContent !== statusText) status.textContent = statusText;
+        if (markedStatus === statusText) statusText += " · To you";
+        else markedStatus = undefined;
+        if (toMe || statusLine.textContent !== statusText) {
+          statusLine.textContent = statusText;
+          if (status) status.textContent = statusText;
+        }
       }
       render();
     },
-    clear() { lines = []; statusLine.textContent = ""; progress = null; renderBar(); render(); },
+    clear() { lines = []; markedStatus = undefined; statusLine.textContent = ""; progress = null; renderBar(); render(); },
   };
 }

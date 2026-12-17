@@ -216,7 +216,7 @@ def test_gallery_dimension_samples_load_under_a_legacy_decoder():
     for n in ("model_yagi", "model_tower", "model_ground_plane"):
         raw = (ROOT / "samples" / "gallery" / n / f"{n}.sbrd").read_bytes()
         d = F.decode(raw, policy="reject", supported=F.ALL_CAPS & ~(8192 | 16384), caps_rule="legacy")
-        assert not d.caps & 8192 and d[0].type == "H"
+        assert not d.caps & 8192 and d.canvas["w"] > 0
 
 
 # ------------------------------------------------------------------ store, patches

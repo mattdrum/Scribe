@@ -1,3 +1,4 @@
+import { expectAirSize } from "./air-size.mjs";
 import { test, expect } from "@playwright/test";
 import { openAdvanced } from "./tool-helper.mjs";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
@@ -17,8 +18,8 @@ const gallery = file("../../app/web/examples/");
 
 async function opened(page) {
   await page.goto("/");
-  const bytes = readFileSync(new URL("../samples/landing-qsl.sbrd", import.meta.url)).length;
-  await expect(page.locator("#bytes")).toHaveText(`${bytes} bytes`);
+  await expect(page.locator("#name")).toHaveText("QSL card");
+  await expectAirSize(page);
 }
 
 async function load(page, name, buffer) {
@@ -73,13 +74,13 @@ test("map label leader and collision layout agree across renderers", async ({ pa
     // The shared map clip is now emitted once rather than once per draw.
     if (!flags) {
       expect(svg.match(/<clipPath /g)).toHaveLength(1);
-      expect(sha(svg)).toBe("78acc2644690b53f2dcfb94b8bf8c4c349fc1e6a4f79f3698b029063b52d80a0");
+      expect(sha(svg)).toBe("d6a15da09ee62abfbbf7bdd3e852e2f1babca6a853eb29d945b4376ff82d551a");
     }
     await load(page, "map-" + flags, bytes);
     const paths = page.locator("#picture svg > path");
     if (flags) {
       // Each label renders as one Hershey path. The displaced label follows its leader.
-      const geometry = await paths.evaluateAll(nodes => nodes.slice(-3).map(node => {
+      const geometry = await paths.evaluateAll(nodes => nodes.filter(node => !(node.getAttribute("stroke") || "").startsWith("rgba(255,255,255")).slice(-3).map(node => {
         const r = node.getBBox();
         return { x: r.x, y: r.y, w: r.width, h: r.height, d: node.getAttribute("d") };
       }));
@@ -232,7 +233,7 @@ test("temporary and stored drags round-trip through the correct downloads", asyn
   expect(position(saved)).toEqual(["TRANSLATE",110,80]);
   expect(await download(page,"#export-svg")).not.toEqual(before);
   expect(JSON.parse(core.receiver(saved,0)).verified).toBeNull();
-  expect(JSON.stringify(decode(saved))).toContain("locally edited");
+  expect(JSON.stringify(decode(saved))).not.toContain("locally edited");
   await page.locator("#reset-view").click();
   expect(sha(await download(page,"#save"))).toBe(sha(input));
 });
@@ -340,13 +341,14 @@ test("the site samples and every catalog example open without browser errors", a
   for (const sample of JSON.parse(readFileSync(file("../samples.json")))) {
     await page.locator(`#samples button[data-id="${sample.id}"]`).click();
     await expect(page.locator("#name")).toHaveText(sample.title);
-    await expect(page.locator("#bytes")).toHaveText(readFileSync(file("../../"+sample.path)).length.toLocaleString("en-US")+" bytes");
+    await expectAirSize(page);
   }
   for (const item of JSON.parse(readFileSync(join(gallery,"catalog.json")))) {
     const input = readFileSync(join(gallery,item.file));
     await load(page,item.id,input);
     await expect(page.locator("#picture svg")).toBeVisible();
-    await expect(page.locator("#bytes")).toHaveText(input.length.toLocaleString("en-US")+" bytes");
+    if (core.edit_admitted(input)) await expectAirSize(page);
+    else await expect(page.locator("#export")).toBeDisabled();
   }
   expect(errors).toEqual([]);
 });

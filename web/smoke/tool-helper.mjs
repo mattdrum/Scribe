@@ -1,6 +1,6 @@
-// Tools live in Paint Shop-style flyout groups; open the group when needed.
+// The paint tools live in the top bar. Other subtypes live in rail flyouts.
 export async function pickTool(page, id) {
-  const button = page.locator(`#tools [data-tool="${id}"]`);
+  const button = page.locator(`#tools [data-tool="${id}"], #fill-section [data-tool="${id}"]`);
   if (!(await button.isVisible())) await page.locator(`#tools .tool-group:has([data-tool="${id}"]) .flyout-toggle`).click();
   await button.click();
 }
@@ -11,18 +11,19 @@ export async function openLibBranch(page, name) {
   if (!(await branch.evaluate(el => el.open))) await branch.locator(":scope > summary").click();
 }
 
-export async function pickDash(page, name) {
-  await page.locator("#dash-style").click();
-  const pop = page.locator("#dash-pop");
-  await pop.waitFor();
-  await pop.locator("button").filter({ hasText: name }).first().click();
+export async function pickLineKind(page, kind) {
+  await page.locator("#line-style").click();
+  const cell = page.locator(`#line-group-0-kind-${kind}`);
+  await cell.click();
+  await cell.press("Escape");
 }
 
-export async function pickMarker(page, which, name) {
-  await page.locator(which === "start" ? "#marker-start" : "#marker-end").click();
-  const pop = page.locator("#marker-pop");
-  await pop.waitFor();
-  await pop.locator("button").filter({ hasText: name }).first().click();
+export async function pickMarker(page, side, type) {
+  await page.locator("#line-style").click();
+  await page.locator(`#line-marker-${side}-toggle`).click();
+  const cell = page.locator(`#line-marker-${side}-${type}`);
+  await cell.click();
+  await cell.press("Escape");
 }
 
 export async function openFreehandStudy(page) {

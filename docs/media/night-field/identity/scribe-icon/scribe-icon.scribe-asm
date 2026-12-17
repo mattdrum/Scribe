@@ -1,15 +1,15 @@
-; SCRIBE assembly (645 bytes)
-.scribe {'version': 1, 'caps': 0, 'libset': 1}  ; caps: none
-.chunk H {'w': 128, 'h': 128, 'bg': 0}
-COLOR 16, 25, 38, 43  ; #19262b
-COLOR 17, 53, 68, 73  ; #354449
-COLOR 18, 143, 232, 189  ; #8fe8bd
-COLOR 19, 59, 90, 81  ; #3b5a51
-COLOR 20, 147, 143, 117  ; #938f75
-COLOR 21, 173, 146, 103  ; #ad9267
-COLOR 22, 115, 144, 135  ; #739087
-COLOR 23, 255, 196, 123  ; #ffc47b
-.chunk D {'pass_': 0}
+; SCRIBE assembly (498 bytes)
+.scribe {'version': 2, 'grammar': 2, 'caps': 0, 'libset': 1}  ; caps: none
+.canvas 128 128 0
+  COLOR 16, 25, 38, 43  ; #19262b
+  COLOR 17, 53, 68, 73  ; #354449
+  COLOR 18, 143, 232, 189  ; #8fe8bd
+  COLOR 19, 59, 90, 81  ; #3b5a51
+  COLOR 20, 147, 143, 117  ; #938f75
+  COLOR 21, 173, 146, 103  ; #ad9267
+  COLOR 22, 115, 144, 135  ; #739087
+  COLOR 23, 255, 196, 123  ; #ffc47b
+.chunk D {'pass_': 0, 'cmode': 1}
 FILL 17
 STROKE 0
 RECT (0, 0), 128, 128

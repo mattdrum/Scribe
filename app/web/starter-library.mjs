@@ -1,5 +1,5 @@
 import {PRESETS, savedSetups} from "./saved-library.mjs";
-import { station } from "./station.mjs";
+import { designSlots, station } from "./station.mjs";
 
 const $ = id => document.getElementById(id);
 let api;
@@ -9,6 +9,11 @@ export function chooseSavedSetup(id) {
   if (!picker.onchange) { pendingPreset = id; return; }
   picker.value = id;
   picker.dispatchEvent(new Event("change"));
+}
+
+export function starterMeta() {
+  const id = $("preset-choice").value;
+  return id ? savedSetups().find(row => row.id === id)?.meta : {};
 }
 
 export function starterSpec() {
@@ -45,7 +50,6 @@ export function previewStarter() {
 
 
 export function bindStarterLibrary(manifest, coreApi) {
-  // A saved setup holds station overrides. Untouched fields follow My station on reuse.
   api = coreApi;
   const picker = $("preset-choice");
   const layoutFor = () => manifest.templates.find(t => t.id === Number($("tpl").value));
@@ -121,17 +125,13 @@ export function bindStarterLibrary(manifest, coreApi) {
     const spec = starterSpec();
     api.cardOf(spec);
     if (!spec.template) throw Error("Choose a template first.");
-    const data = station();
-    for (const key of ["call", "name", "qth", "grid"]) {
-      if ($("slot-" + key).value.trim() === (data[key] || "")) delete spec.slots[key];
-      else spec.slots[key] = $("slot-" + key).value.trim();
-    }
+    spec.slots = designSlots(spec.slots);
     const rows = savedSetups();
     const existing = rows.find(row => row.id === picker.value);
     const name = $("preset-name").value.trim() || $("tpl").selectedOptions[0].text;
     const id = existing?.name === name ? existing.id : crypto.randomUUID();
     const favorite = favoriteClick ? !existing?.favorite : Boolean(existing?.favorite);
-    const updated = [{id, name, favorite, spec}, ...rows.filter(row => row.id !== id)];
+    const updated = [{id, name, favorite, spec, meta: existing?.meta ?? {}}, ...rows.filter(row => row.id !== id)];
     if (updated.length > 48) throw Error("Remove a saved setup before adding another.");
     localStorage.setItem(PRESETS, JSON.stringify(updated));
     renderPicker(id);

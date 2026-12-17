@@ -1,29 +1,30 @@
-; SCRIBE assembly (1014 bytes)
-.scribe {'version': 1, 'caps': 4193, 'libset': 1, 'form': 'file'}  ; caps: text records geo schematic
-.chunk H {'w': 800, 'h': 480, 'bg': 0}
-COLOR 16, 7, 26, 74  ; #071a4a
-COLOR 17, 59, 42, 122  ; #3b2a7a
-COLOR 18, 122, 47, 127  ; #7a2f7f
-LINGRAD 19, 0, 0, 800, 480, [(0, 17), (140, 18), (255, 19)]
-COLORA 20, 255, 255, 255, 68
-COLORA 21, 255, 255, 255, 0
-RADGRAD 22, 700, 60, 260, [(0, 21), (255, 22)]
-COLOR 23, 255, 210, 63  ; #ffd23f
-COLOR 24, 255, 107, 53  ; #ff6b35
-LINGRAD 25, 0, 30, 0, 100, [(0, 24), (255, 25)]
-COLOR 26, 62, 193, 211  ; #3ec1d3
-COLORA 27, 62, 193, 211, 136
-COLORA 28, 255, 210, 63, 102
-COLORA 29, 0, 0, 0, 102
-COLORA 30, 255, 255, 255, 238
-COLOR 31, 255, 59, 48  ; #ff3b30
-COLOR 32, 255, 253, 248  ; #fffdf8
-COLOR 33, 26, 26, 26  ; #1a1a1a
-COLOR 34, 29, 53, 87  ; #1d3557
-COLOR 35, 214, 40, 40  ; #d62828
-COLORA 36, 29, 53, 87, 204
-COLORA 37, 255, 255, 255, 170
-.chunk D {'pass_': 0}
+; SCRIBE assembly (889 bytes)
+.scribe {'version': 2, 'caps': 4193, 'libset': 1, 'grammar': 2, 'form': 'file'}  ; caps: text records geo schematic
+.msg {'from': 'K2XYZ', 'time': 29409120}
+.canvas 800 480 0
+  COLOR 16, 7, 26, 74  ; #071a4a
+  COLOR 17, 59, 42, 122  ; #3b2a7a
+  COLOR 18, 122, 47, 127  ; #7a2f7f
+  LINGRAD 19, 0, 0, 800, 480, [(0, 17), (140, 18), (255, 19)]
+  COLORA 20, 255, 255, 255, 68
+  COLORA 21, 255, 255, 255, 0
+  RADGRAD 22, 700, 60, 260, [(0, 21), (255, 22)]
+  COLOR 23, 255, 210, 63  ; #ffd23f
+  COLOR 24, 255, 107, 53  ; #ff6b35
+  LINGRAD 25, 0, 30, 0, 100, [(0, 24), (255, 25)]
+  COLOR 26, 62, 193, 211  ; #3ec1d3
+  COLORA 27, 62, 193, 211, 136
+  COLORA 28, 255, 210, 63, 102
+  COLORA 29, 0, 0, 0, 102
+  COLORA 30, 255, 255, 255, 238
+  COLOR 31, 255, 59, 48  ; #ff3b30
+  COLOR 32, 255, 253, 248  ; #fffdf8
+  COLOR 33, 26, 26, 26  ; #1a1a1a
+  COLOR 34, 29, 53, 87  ; #1d3557
+  COLOR 35, 214, 40, 40  ; #d62828
+  COLORA 36, 29, 53, 87, 204
+  COLORA 37, 255, 255, 255, 170
+.chunk D {'pass_': 0, 'cmode': 1}
 FILL 20
 STROKE 0
 RECT (0, 0), 800, 480
@@ -124,4 +125,3 @@ WPT 4, 4163000, -7013000, None, None, 21, 'Site B', ''
 ROUTE 1, 'Exercise route', 0, [('w', 2), ('w', 3), ('w', 4)]
 .chunk r {}
 DATASET 1, [('TITLE', '20 m MUF (illustration)'), ('XLABEL', 'UTC hour'), ('YLABEL', 'MHz'), ('X0', 0), ('DX', 2), ('YEXP', 0), ('UNIT', 'MHz')], [('MUF', [9, 8, 8, 10, 14, 18, 21, 22, 19, 16, 13, 11])]
-META [('TITLE', 'SCRIBE hero: QSL card K2XYZ'), ('AUTHOR', 'K2XYZ'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'Schematic, route overlay, splines, chart and table in one stream.')]

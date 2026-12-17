@@ -6,7 +6,7 @@
 //! chunk-aware edits that repair the chunk CRC so the damage reaches the parsers), then
 //! runs decode (both policies) and render under `catch_unwind`. Panicking inputs are
 //! saved to OUTDIR, de-duplicated by panic location. Slow inputs (over 3 s) are saved too.
-use scribe_core::read::{crc16, R};
+use scribe_core::read::{crc16, with_receive_scope, R};
 use scribe_core::{decode, render_doc, Policy};
 use std::collections::HashMap;
 use std::panic::{self, AssertUnwindSafe};
@@ -47,13 +47,7 @@ fn layout(data: &[u8]) -> Option<(usize, Vec<(usize, usize, usize, usize)>)> {
     if data.len() <= off { return None; }
     let body = &data[off..];
     let mut r = R::new(body);
-    r.u8().ok()?;
-    r.u().ok()?;
-    let libset = r.u().ok()?;
-    if libset == 0 {
-        let n = r.u().ok()?;
-        for _ in 0..n { r.u().ok()?; r.u().ok()?; r.raw(2).ok()?; }
-    }
+    let with_crc = scribe_core::skip_stream_header(&mut r).ok()?;
     let mut chunks = Vec::new();
     while r.more() {
         let s = r.p;
@@ -62,7 +56,7 @@ fn layout(data: &[u8]) -> Option<(usize, Vec<(usize, usize, usize, usize)>)> {
         let ps = r.p;
         r.raw(n).ok()?;
         let pe = r.p;
-        r.raw(2).ok()?;
+        if with_crc { r.raw(2).ok()?; }
         chunks.push((off + s, off + ps, off + pe, off + r.p));
     }
     Some((off, chunks))
@@ -90,7 +84,7 @@ fn byte_edit(rng: &mut Rng, b: &mut Vec<u8>, lo: usize, hi: usize) {
 fn mutate(rng: &mut Rng, base: &[u8], other: &[u8]) -> Vec<u8> {
     let mut b = base.to_vec();
     let mode = rng.below(10);
-    let lay = layout(&b);
+    let lay = with_receive_scope(|| layout(&b));
     let n = 1 + rng.below(4);
     match (mode, &lay) {
         (0, _) => { for _ in 0..n { let l = b.len(); byte_edit(rng, &mut b, 0, l) } }
@@ -123,8 +117,10 @@ fn mutate(rng: &mut Rng, base: &[u8], other: &[u8]) -> Vec<u8> {
             let mut v = payload.len() as u64;
             loop { let x = (v & 0x7f) as u8; v >>= 7; if v == 0 { chunk.push(x); break } else { chunk.push(x | 0x80) } }
             chunk.extend_from_slice(&payload);
-            let c = crc16(&chunk).to_be_bytes();
-            chunk.extend_from_slice(&c);
+            if e != pe {
+                let c = crc16(&chunk).to_be_bytes();
+                chunk.extend_from_slice(&c);
+            }
             b.splice(s..e, chunk);
         }
         _ => { for _ in 0..n { let l = b.len(); byte_edit(rng, &mut b, 0, l) } }

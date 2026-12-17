@@ -1,14 +1,19 @@
 import {
+  exportCustomForm,
+  readCustomForm,
   formRecordCodec,
   formRevision,
   revisionNotice,
 } from "./form-record.mjs";
+import {MAX_FIELDS} from "./custom-form-model.mjs";
+import {receivedFormUrl} from "./response-store.mjs";
+
 const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 const present = (value) =>
   Array.isArray(value) ? value.length > 0 : value != null && value !== "";
 export function formRecordStatus(host, doc) {
   const newer = [
-    ...new Set((doc?.chunks ?? []).map(formRevision).filter((v) => v > 1)),
+    ...new Set((doc?.chunks ?? []).map(formRevision).filter((v) => v > 1 && v !== 3)),
   ];
   host.hidden = newer.length === 0;
   host.textContent = newer.map(revisionNotice).join(" · ");
@@ -25,6 +30,55 @@ function action(name, click) {
   return b;
 }
 
+function filledFields(form) {
+  const list = elem("dl");
+  list.className = "filled-fields";
+  for (const {label, value} of form.fields) {
+    const answer = Array.isArray(value) ? (value.length ? value.join("\n") : "None selected") :
+      typeof value === "boolean" ? (value ? "Yes" : "No") : value;
+    list.append(elem("dt", label), elem("dd", answer));
+  }
+  return list;
+}
+
+export function bindReceivedForms(host, {info, openForms, writeFile}) {
+  let previous = [];
+  return doc => {
+    const records = (doc?.chunks ?? []).filter(chunk => formRevision(chunk) === 3);
+    if (records.length === previous.length && records.every((c, i) => c.data.$hex === previous[i])) return;
+    previous = records.map(c => c.data.$hex);
+    host.replaceChildren();
+    for (const chunk of records) {
+      const form = readCustomForm(chunk, info);
+      if (!form) continue;
+      const section = elem("section");
+      section.append(elem("h3", form.title || "Filled form"), filledFields(form));
+      const status = elem("span");
+      status.setAttribute("role", "status");
+      function addAction(label, run) {
+        const button = action(label, async () => {
+          button.disabled = true;
+          try { await run(); }
+          catch (error) { status.textContent = error.message; }
+          finally { button.disabled = false; }
+        });
+        section.append(button);
+      }
+      if (form.fields.length <= MAX_FIELDS) {
+        addAction("Reopen in Custom forms", () => openForms(receivedFormUrl(form)));
+      }
+      for (const format of ["csv", "json"]) {
+        addAction("Export " + format.toUpperCase(), () => writeFile("form." + format,
+          new TextEncoder().encode(exportCustomForm(form, format)),
+          format === "csv" ? "text/csv;charset=utf-8" : "application/json"));
+      }
+      section.append(status);
+      host.append(section);
+    }
+    host.hidden = !host.childElementCount;
+  };
+}
+
 // Both shells call this from their data-entry control. The caller commits the
 // resulting x chunk as one signed-aware, undoable document transaction.
 // `intro(doc, close)` may return a node shown under the heading, for example to
@@ -38,7 +92,7 @@ export function bindFormEntry(host, { model, info, commit, onClose, intro }) {
   dialog.className = "form-paper form-entry";
   if (onClose) dialog.addEventListener("close", onClose);
   document.body.append(dialog);
-  host.onclick = () => {
+  function open({ index: selected, field, modal = true } = {}) {
     try {
       dictionary ??= codec.dictionary();
       const doc = model();
@@ -62,6 +116,7 @@ export function bindFormEntry(host, { model, info, commit, onClose, intro }) {
           new Option("New " + f.code + " · " + f.title, "new-" + f.id),
         ),
       );
+      if (selected !== undefined) picker.value = String(selected);
       const body = elem("div"),
         message = elem("p");
       message.setAttribute("role", "status");
@@ -85,7 +140,8 @@ export function bindFormEntry(host, { model, info, commit, onClose, intro }) {
           ? codec.create(Number(picker.value.slice(4)))
           : codec.read(chunk);
         if (record.readOnly) {
-          body.append(elem("p", record.message));
+          if (record.custom) body.append(elem("h3", record.custom.title || "Filled form"), filledFields(record.custom));
+          else body.append(elem("p", record.message));
           return;
         }
         const { meta, schema } = record;
@@ -149,11 +205,12 @@ export function bindFormEntry(host, { model, info, commit, onClose, intro }) {
           label.append(box);
           return label;
         }
+        let target;
         for (const f of schema.fields) {
           if (f.type !== "table") {
-            body.append(
-              input(f, answers.get(f.id), (v) => writeAnswer(f.id, v)),
-            );
+            const label = input(f, answers.get(f.id), (v) => writeAnswer(f.id, v));
+            body.append(label);
+            if (index === selected && f.key === field) target = label.querySelector("input, textarea");
             continue;
           }
           const group = elem("fieldset");
@@ -233,11 +290,15 @@ export function bindFormEntry(host, { model, info, commit, onClose, intro }) {
           );
           body.append(group);
         }
-
+        return target;
       }
       picker.onchange = render;
-      render();
-      dialog.showModal();
+      const target = render();
+      if (!dialog.open) {
+        if (modal) dialog.showModal();
+        else dialog.show();
+      }
+      return target;
     } catch (e) {
       dialog.replaceChildren(
         elem("p", e.message),
@@ -245,5 +306,7 @@ export function bindFormEntry(host, { model, info, commit, onClose, intro }) {
       );
       dialog.showModal();
     }
-  };
+  }
+  host.onclick = () => open();
+  return open;
 }

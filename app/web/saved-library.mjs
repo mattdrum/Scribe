@@ -1,3 +1,5 @@
+import { designSlots } from "./station.mjs";
+import { libraryMeta } from "./card-metadata.mjs";
 import { FILE_CAP } from "./custom-form-model.mjs";
 
 export const KEY = "scribe.local-custom-forms.v1";
@@ -15,7 +17,12 @@ export function libraryEntries() {
     typeof row.data === "string" && row.data.length <= FILE_CAP)) {
     throw new Error("Local form library is unreadable. Open a downloaded design to recover it.");
   }
-  return rows;
+  return rows.map(row => ({...row, meta: libraryMeta(row.meta ?? {KEYWORDS: row.tags || undefined})}));
+}
+export function formMetadata(hash) {
+  // A staged response can still open when local library storage is unavailable.
+  try { return libraryEntries().find(row => row.hash === hash)?.meta; }
+  catch { return undefined; }
 }
 export function savedSetups() {
   const rows = JSON.parse(localStorage.getItem(PRESETS) || "[]");
@@ -23,5 +30,13 @@ export function savedSetups() {
     !row || typeof row.id !== "string" || typeof row.name !== "string" || !row.spec?.slots)) {
     throw Error("The saved template setups could not be read.");
   }
-  return rows;
+  let migrated = false;
+  for (const {spec} of rows) {
+    const slots = designSlots(spec.slots);
+    if (Object.keys(slots).length === Object.keys(spec.slots).length) continue;
+    spec.slots = slots;
+    migrated = true;
+  }
+  if (migrated) localStorage.setItem(PRESETS, JSON.stringify(rows));
+  return rows.map(row => ({...row, meta: libraryMeta(row.meta)}));
 }

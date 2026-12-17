@@ -4,12 +4,17 @@ segments by the interpreter so every backend draws the same thing."""
 from __future__ import annotations
 import math
 from contextlib import contextmanager
+from dataclasses import replace
 from itertools import chain, pairwise
-from . import format as F
+from . import format as F, hdr02
 from .format import DEFAULT_STATE, STD_PALETTE
 from .geom import PathState
-from . import hershey, notice, outline, raster, textlayout
+from . import linegeom, lstyle_colour, lstyle_kinds_a, lstyle_kinds_b, lstyle_markers
+from . import hershey, lstyle, notice, outline, paintfx, raster, recipes, textlayout, textures
 from .r3d import Scene
+
+_KIND_GEOMETRY = {kind: family.geometry for family in (lstyle_kinds_a, lstyle_kinds_b)
+                  for kind in family.CATALOGUE}
 
 K = 0.5522847498  # circle cubic constant
 
@@ -22,6 +27,18 @@ def mul(a, b):  # a then b?  we use column vectors: M = a*b means apply b first
 
 
 IDENT = (1, 0, 0, 1, 0, 0)
+
+
+def concat_state(st, matrix, *, angle=None, parent=None):
+    parent = st if parent is None else parent
+    m = parent["m"]
+    if angle is not None or "paint_matrix" in parent:
+        paint = matrix
+        if angle is not None:
+            s, c = paintfx.sincos(angle)
+            paint = (c / 32768, s / 32768, -s / 32768, c / 32768, *matrix[4:])
+        st["paint_matrix"] = mul(parent.get("paint_matrix", m), paint)
+    st["m"] = mul(m, matrix)
 
 
 def apply(m, p):
@@ -185,9 +202,9 @@ def _repeat_cost(ops, cap, depth=0):
 
 OFFSCREEN_PIXEL_LIMIT = 4 * 1024 * 1024
 _STATE_OPS = frozenset({
-    "MARKERS", "DASHOFF", "FILL", "STROKE", "WIDTH", "FONT", "TSIZE", "TALIGN",
+    "SSTYLE", "LSTYLE", "MARKERS", "DASHOFF", "FILL", "STROKE", "WIDTH", "FONT", "TSIZE", "TALIGN",
     "TCOLOR", "CAPJOIN", "DASH", "SHIFT", "ALPHA", "COLOR", "COLORA", "LINGRAD",
-    "RADGRAD", "HATCH", "PATTERN", "MOVE", "CLIP", "CLIPRECT", "PUSH", "POP",
+    "RADGRAD", "CONIC", "PFX", "HATCH", "PATTERN", "TEXTURE", "MOVE", "CLIP", "CLIPRECT", "PUSH", "POP",
     "TRANSLATE", "SCALE", "ROTATE", "MATRIX", "OBJ", "OBJ_END", "NOP", "END",
     "SYMDEF", "TIMELINE", "TRACK", "LINK", "M3_LATHE", "M3_EXTRUDE", "M3_MESH",
     "M3_WIRE", "M3_PLACE", "M3_REPEAT", "M3_CAMERA", "M3_LIGHT", "MOPT",
@@ -203,18 +220,27 @@ _timeline_ms = F._timeline_ms
 class Budget:
     """One per render, shared with the interpreters that draw pattern tiles, so a tile cannot reset it."""
     __slots__ = ("steps", "cmds", "depth", "track_points", "resonance_work", "fuel",
-                 "offscreen_pixels_left")
+                 "offscreen_pixels_left", "texture_evals_left", "texture_slots", "texture_ops",
+                 "moving_texture_slots", "pfx_ops", "line_budget", "moving_styles")
 
     def __init__(self):
+        self.texture_evals_left = textures.EVAL_LIMIT
+        self.texture_slots = set()
+        self.texture_ops = set()
+        self.pfx_ops = set()
+        self.moving_texture_slots = set()
+        self.line_budget = linegeom.PictureBudget()
+        self.moving_styles = set()
         self.fuel = F.ReceiveFuel()
         self.offscreen_pixels_left = OFFSCREEN_PIXEL_LIMIT
         self.steps = self.cmds = self.depth = self.track_points = self.resonance_work = 0
 
 
 class Interpreter:
-    def __init__(self, backend, templates=None, stdlib=True, t=0.0, page=0, show_hidden=False, budget=None):
+    def __init__(self, backend, templates=None, stdlib=True, t=0.0, page=0, show_hidden=False, budget=None, *, line_palette=None):
         self.budget = budget if budget is not None else Budget()
         self.be = backend
+        self.line_palette = line_palette if line_palette is not None else {}
         self.page = page
         self.show_hidden = show_hidden
         self.scene = Scene()
@@ -251,6 +277,9 @@ class Interpreter:
             from .mapsyms import SYMBOLS as _MAPSYMS
             self.symbols.update(_MAPSYMS)
         self.slots = {i: ("c", (*rgb, 255)) for i, rgb in enumerate(STD_PALETTE)}
+        self.canvas_pfx = {}
+        self.style_rows = {}
+        self.style_definitions = set()
         self.tracks = {}
         self._track3d_cache = {}
         self.timeline = None
@@ -264,32 +293,64 @@ class Interpreter:
             return s[1]
         return (0, 0, 0, 255)
 
-    def paint(self, ref, m, alpha):
+    def paint(self, ref, m, alpha, state=None, *, colour=None):
         if ref == 0:
             return None
         s = self.slots.get(ref - 1)
         if s is None:
-            return ("solid", (255, 0, 255, 255))
+            missing = (255, 0, 255, 255)
+            return ("solid", colour(missing) if colour else missing)
         a = alpha / 255
 
         def ca(c):
-            return (c[0], c[1], c[2], round(c[3] * a))
+            rgba = (*c[:3], round(c[3] * a))
+            return colour(rgba) if colour else rgba
         if s[0] == "c":
             return ("solid", ca(s[1]))
+        pfx = (state.get("pfx", self.canvas_pfx) if state else self.canvas_pfx).get(ref - 1)
+        pm = state.get("paint_matrix", m) if state else m
+        # An explicitly encoded identity uses the ordinary paint too.
+        if pfx and pfx[:5] == (0, 0, 0, 256, 256) and (not pfx[5] or pm == IDENT):
+            pfx = None
+        transform = paintfx.coordinates(pfx, pm) if pfx else None
+        if s[0] == "conic":
+            _, cx, cy, start, stops = s
+            colors = [(o, ca(self.color_of(p))) for o, p in stops]
+            def sample(x, y):
+                return paintfx.conic(cx, cy, start, colors, *(transform(x, y) if transform else (x, y)))
+            return ("sampled", sample, ("solid", colors[0][1] if colors else (0, 0, 0, 0)), self)
+        if s[0] == "texture":
+            return textures.paint(self, s, m, alpha, ref - 1, pfx, pm, state)
         if s[0] == "hatch":
-            _, style, sp, wd, fg, bg = s
+            _, style, sp, wd, fg, bg, *tail = s
+            if style > 8 or (style >= 7 and not tail):
+                return ("solid", ca(self.color_of(bg)) if bg else (0, 0, 0, 0))
+            if tail or transform:
+                ink = ca(self.color_of(fg))
+                paper = ca(self.color_of(bg)) if bg else (0, 0, 0, 0)
+                def sample(x, y):
+                    return paintfx.hatch(style, sp, wd, tail[0] if tail else 0, ink, paper,
+                                         *(transform(x, y) if transform else (x, y)))
+                return ("sampled", sample, ("solid", paper), self)
             return ("hatch", style, sp, wd, ca(self.color_of(fg)), ca(self.color_of(bg)) if bg else None)
         if s[0] == "pat":
             if not getattr(self.be, "supports_pattern_tiles", True):
                 # The SVG backend's documented fallback for raster patterns.
                 return ("solid", (128, 128, 128, round(alpha)))
             tile = self.tile(s)
-            return ("surf", tile, s[1], s[2]) if tile is not None else None
+            if tile is None:
+                return None
+            result = ("surf", tile, s[1], s[2])
+            return ("affine", result, paintfx.forward(pfx, pm)) if pfx else result
         stops = [(o / 255, ca(self.color_of(p))) for o, p in s[-1]]
         if s[0] == "lin":
             _, x1, y1, x2, y2, _st = s
+            if pfx:
+                return ("affine", ("lin", (x1, y1), (x2, y2), stops), paintfx.forward(pfx, pm))
             return ("lin", apply(m, (x1, y1)), apply(m, (x2, y2)), stops)
         _, cx, cy, r, _st = s
+        if pfx:
+            return ("affine", ("rad", (cx, cy), r, stops), paintfx.forward(pfx, pm))
         return ("rad", apply(m, (cx, cy)), r * mscale(m), stops)
 
     def tile(self, s):
@@ -302,12 +363,14 @@ class Interpreter:
                 self._limit()
                 return None
             sub_be = self.be.__class__(scale=getattr(self.be, "sx", 1.0))
-            sub = Interpreter(sub_be, stdlib=False, budget=self.budget)
+            sub = Interpreter(sub_be, stdlib=False, budget=self.budget, t=self.t,
+                              line_palette=self.line_palette)
             sub.incomplete = self.incomplete
             if sub_be.begin(tw, th, transparent=True) is False:
                 sub.offscreen_limit()
                 return None
             sub.slots, sub.symbols = self.slots, self.symbols
+            sub.style_rows, sub.style_definitions = self.style_rows, self.style_definitions
             sub.exec_ops(ops, sub.fresh_state())
             self._tiles[key] = sub_be.surface
         return self._tiles[key]
@@ -413,7 +476,10 @@ class Interpreter:
         if prior is not None and prior[0] is template:
             return prior[1]
         try:
-            crc = F.template_crc(template, fuel=self.budget.fuel)
+            if getattr(self, "_grammar", None) == hdr02.GRAMMAR:
+                crc = F.template_crc(template, fuel=self.budget.fuel, version=hdr02.GRAMMAR)
+            else:
+                crc = F.template_crc(template, fuel=self.budget.fuel)
         except (ValueError, TypeError, IndexError, ArithmeticError, KeyError, AssertionError) as error:
             if isinstance(error, F.ReceiveWorkLimit):
                 raise
@@ -422,6 +488,20 @@ class Interpreter:
         # A new installation of the same ID invalidates the previous CRC.
         self._render_template_crcs[tid] = (template, crc)
         return crc
+
+    def _form_binding_matches(self, c, t):
+        crc = self._form_template_crc(c.tid, t)
+        if crc == c.tcrc:
+            return True
+        # An authored grammar-2 document still carries alpha bindings until it is serialized.
+        if crc is None or getattr(self, "_grammar", None) != hdr02.GRAMMAR or t.received_tcrc is not None:
+            return False
+        try:
+            return F.template_crc(t, fuel=self.budget.fuel) == c.tcrc
+        except (ValueError, TypeError, IndexError, ArithmeticError, KeyError, AssertionError) as error:
+            if isinstance(error, F.ReceiveWorkLimit):
+                raise
+            return False
 
     # document --------------------------------------------------------------
     def run(self, doc):
@@ -436,6 +516,7 @@ class Interpreter:
         self._finish_document(doc)
 
     def _run_document(self, doc):
+        self._grammar = getattr(doc, "grammar", None)
         self._render_template_crcs = {}
         self._track3d_cache.clear()
         from .lbox import EXT_ID as _lb_ext
@@ -476,6 +557,11 @@ class Interpreter:
                             self.orbits[op[1]] = op
             elif c.type == "G":
                 self.pages[c.page] = c.title
+        canvas = getattr(doc, "canvas", None)
+        if canvas is not None and not self.w:
+            # Grammar 2 folds the canvas into the stream header (doc.canvas) instead of an H chunk.
+            self.begin(F.Chunk("H", ops=list(canvas.get("ops") or ()), w=canvas.get("w", 0),
+                               h=canvas.get("h", 0), bg=canvas.get("bg", 0)))
         for c in doc:
             self.budget.fuel.charge(1)
             if c.type == "H" and not self.w:
@@ -483,12 +569,14 @@ class Interpreter:
                 # object: preserve its hard failure and original diagnostic.
                 self.begin(c)
                 continue
+            self.budget.texture_ops.clear()
+            self.budget.pfx_ops.clear()
             with self._object_boundary("chunk"):
                 if c.type == "G":
                     page = c.page
                     continue
                 if c.type == "x" and getattr(c, "ext_id", None) == 67:
-                    self.draw_tplref(c)         # SPEC 31: template by reference, expanded from the receiver's starter pack
+                    self.draw_tplref(c, getattr(doc, "msg", None) if self._grammar == 2 else None)
                     continue
                 if not F.is_critical(c.type) or c.type in ("A",):
                     continue
@@ -521,7 +609,7 @@ class Interpreter:
                         t = self.templates.get(c.tid)
                     if t is not None:
                         self.budget.fuel.charge(1)
-                    if t is None or t.tid != c.tid or self._form_template_crc(c.tid, t) != c.tcrc:
+                    if t is None or t.tid != c.tid or not self._form_binding_matches(c, t):
                         self._form_template_mismatch = True
                         if FORM_TEMPLATE_MISMATCH not in self.incomplete:
                             self.incomplete.append(FORM_TEMPLATE_MISMATCH)
@@ -626,7 +714,7 @@ class Interpreter:
                     self.text(st, x, yy, ln, size=size)
                     yy += size * 1.45
 
-    def draw_tplref(self, c):
+    def draw_tplref(self, c, msg=None):
         """Template-by-reference chunk (x, ext 67, SPEC 31). With the starter pack: the pack's compiled T chunk, palette
         overrides applied, drawn with the field strings the slots give. Without it: a plain list of the slot values."""
         from . import tplref as TR
@@ -634,8 +722,9 @@ class Interpreter:
                                      "Template reference damaged or from a newer format: skipped. Upgrade recommended.")
         if ref is None:
             return
+        bound = TR.bind_header_calls(ref, msg)
         pack = TR.get_pack(ref.pack_id)
-        resolved = pack.resolve(ref) if pack else None
+        resolved = pack.resolve(bound) if pack else None
         alias = resolved[0] if resolved else None
         places = pack.templates.get(alias, {}).get("slots", ()) if pack else ()
         rows = TR.extra_fields(ref, places, fuel=self.budget.fuel)
@@ -645,7 +734,7 @@ class Interpreter:
         try:
             if alias is None:
                 raise KeyError(ref.template)
-            t, f = pack.expand(ref, resolved)
+            t, f = pack.expand(bound, resolved)
         except KeyError:
             title, lines, notice = TR.fallback_lines(ref, pack)
             if resolved:
@@ -687,6 +776,9 @@ class Interpreter:
                                              "Form record uses a form, field or code newer than this receiver's dictionaries: "
                                              "skipped. Upgrade recommended.")
                 if rec is None:
+                    continue
+                if isinstance(rec, FM.CustomForm):
+                    self.form_records.append(rec)
                     continue
                 try:
                     if any(FD.version(i) < v for i, v in rec.dict_versions):
@@ -763,7 +855,7 @@ class Interpreter:
     def missing_symbol(self, st, x, y, sc, sid):
         """Placeholder box for an unknown symbol id (library mismatch or unset id)."""
         sub = dict(st)
-        sub["m"] = mul(st["m"], (sc / 16, 0, 0, sc / 16, x, y))
+        concat_state(sub, (sc / 16, 0, 0, sc / 16, x, y), parent=st)
         sub["capjoin"] = 5
         sub["dash"] = ()
         sub["clips"] = st.get("clips", [])
@@ -833,7 +925,11 @@ class Interpreter:
                          kind=("rect", 0, 0, c.w, c.h, 0))
 
     def _canvas_record(self, op):
-        if op[0] in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"):
+        if op[0] == "SSTYLE":
+            self.define_style(op)
+        elif op[0] == "PFX":
+            self.canvas_pfx = self.update_pfx(self.canvas_pfx, op)
+        elif op[0] in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "CONIC", "HATCH", "PATTERN", "TEXTURE"):
             self.palette_op(op)
         elif op[0] == "LAYER":
             self.layer_flags[op[1]] = op[2]
@@ -844,6 +940,37 @@ class Interpreter:
             self.incomplete.append(f"ext op {op[1]}")
 
 
+    def define_style(self, op):
+        # Direct rendering of authored IR uses the same limits as wire input.
+        # Replaying an op in a symbol or tile costs one definition per stream.
+        try:
+            if id(op) not in self.style_definitions:
+                if len(self.style_definitions) >= lstyle.MAX_ROWS:
+                    raise lstyle.StyleLimit(lstyle.ROW_LIMIT_NOTE)
+                self.style_definitions.add(id(op))
+            row, fields = op[1:]
+            lstyle.check_limits(row, fields)
+            self._record_change(self.style_rows, row)
+            self.style_rows[row] = fields
+        except lstyle.StyleLimit as exc:
+            if str(exc) not in self.warnings:
+                self.warnings.append(str(exc))
+
+    def update_pfx(self, current, op):
+        seen = self.budget.pfx_ops
+        if len(seen) < 64:
+            seen.add(id(op))
+        if id(op) in seen:
+            result = current.copy()
+            if op[2]:
+                result[op[1]] = paintfx.parameters(op)
+            else:
+                result.pop(op[1], None)
+            return result
+        if paintfx.PFX_NOTE not in self.incomplete:
+            self.incomplete.append(paintfx.PFX_NOTE)
+        return current
+
     def palette_op(self, op):
         n = op[0]
         self._record_change(self.slots, op[1])
@@ -853,8 +980,25 @@ class Interpreter:
             self.slots[op[1]] = ("c", tuple(op[2:6]))
         elif n == "LINGRAD":
             self.slots[op[1]] = ("lin", *op[2:6], op[6])
+        elif n == "CONIC":
+            if len(op[5]) > 16 and paintfx.CONIC_NOTE not in self.incomplete:
+                self.incomplete.append(paintfx.CONIC_NOTE)
+            self.slots[op[1]] = ("conic", *op[2:5], op[5][:16])
         elif n == "RADGRAD":
             self.slots[op[1]] = ("rad", *op[2:5], op[5])
+        elif n == "TEXTURE":
+            budget = self.budget
+            # Replaying a definition in a symbol or repeat is still one wire op.
+            op_key = id(op)
+            if len(budget.texture_ops) < textures.CHUNK_LIMIT:
+                budget.texture_ops.add(op_key)
+            admitted = (op_key in budget.texture_ops and
+                        (op[1] in budget.texture_slots or len(budget.texture_slots) < textures.SLOT_LIMIT))
+            if admitted:
+                budget.texture_slots.add(op[1])
+            else:
+                textures.limit_notice(self)
+            self.slots[op[1]] = ("texture", op[2], op[3], admitted)
         elif n == "HATCH":
             self.slots[op[1]] = ("hatch", *op[2:])
         elif n == "PATTERN":
@@ -911,33 +1055,311 @@ class Interpreter:
         if not self.spend((stops(st["fill"]) if fill else 0) +
                           (stops(st["stroke"]) if stroke else 0)):
             return
-        fp = self.paint(st["fill"], m, st["alpha"]) if fill else None
-        sp = self.paint(st["stroke"], m, st["alpha"]) if stroke else None
+        fp = self.paint(st["fill"], m, st["alpha"], st) if fill else None
+        sp = self.paint(st["stroke"], m, st["alpha"], st) if stroke else None
         if not fp and not sp:
             return
         self.be.clips = st["clips"]
         dsegs = tf_segs(m, segs)
+        style = st.get("line_style")
+        row = st.get("marker_row")
+        ends = lstyle_markers.ends(*row, st["width"]/2) if row and open_ and sp else ()
+        legacy = sp and open_ and not row and any(st["markers"][:2])
+        if sp and style and style[0] in recipes.RECIPE_KINDS:
+            if self.recipe_shape(st, segs, dsegs, fp, sp, evenodd, kind, *style, ends, legacy):
+                return
+            style = None
+        if sp and style and self.styled_shape(st, segs, dsegs, fp, sp, evenodd, kind, *style,
+                                              ends=ends, legacy=legacy):
+            return
+        if any(ends) and self.plain_marked_shape(st, segs, dsegs, fp, sp, evenodd, kind, ends):
+            return
         self.be.draw(dsegs, fp, sp, st["width"] / 2 * mscale(m), st, evenodd,
                      kind=kind if (m == IDENT and not st["clips"] and not any(st["markers"][:2])) else None)
-        if sp and open_ and any(st["markers"][:2]):
-            self.markers(st, dsegs, sp, mscale(m))
+        if legacy:
+            for spine in lstyle_kinds_a.outline(segs, kind, self.line_zoom(m)):
+                if spine.length and not spine.closed:
+                    self.markers(st, lstyle_markers.frames(spine), sp)
 
-    def markers(self, st, segs, sp, sc):
+    def marker_paths(self, spine, ends, width, zoom, waves=None):
+        paths = []
+        for marker, frame in zip(ends, lstyle_markers.frames(spine, waves)):
+            if marker:
+                paths.extend(lstyle_markers.geometry(marker, frame, width, zoom))
+        return paths
+
+    def paint_markers(self, st, paths, paint):
+        ink = dict(st, dash=(), capjoin=5, styled_path=True)
+        for p in paths:
+            segs = [("M", p.points[0]), *(("L", pt) for pt in p.points[1:])]
+            if p.closed:
+                segs.append(("Z",))
+            if self.draw_work(ink, len(segs)):
+                self.be.draw(tf_segs(st["m"], segs), paint if p.filled else None,
+                             paint, p.width*mscale(st["m"]), ink, False)
+
+    def line_zoom(self, m):
+        # Largest singular value bounds the device-space error under shear.
+        sx, sy = getattr(self.be, "sx", 1), getattr(self.be, "sy", 1)
+        a, b, c, d = m[0]*sx, m[1]*sy, m[2]*sx, m[3]*sy
+        return max(1., (math.hypot(a+d, b-c) + math.hypot(a-d, b+c)) / 2)
+
+    def plain_marked_shape(self, st, segs, dsegs, fp, sp, evenodd, shape, ends):
+        # Recipe and unknown-kind fallbacks keep their native cubic and dash.
+        width, m = st["width"]/2, st["m"]
+        zoom = self.line_zoom(m)
+        paths, strokes = [], []
+        # Native dashes on a closed sibling retain the authored travel direction.
+        spines = (lstyle_kinds_a.outline(segs, shape, zoom) if shape else
+                  linegeom.path_spines(segs, normalize=False))
+        for spine in spines:
+            if not spine.length:
+                continue
+            if not spine.closed:
+                paths.extend(self.marker_paths(spine, ends, width, zoom))
+                spine = lstyle_markers.trim_spine(spine, ends)
+                if spine is None:
+                    continue
+            strokes.append(("M", spine.origin))
+            strokes.extend(("C", *c[1:]) for c in spine.cubics)
+            if spine.closed:
+                strokes.append(("Z",))
+        if not paths:
+            return False
+        if fp:
+            self.be.draw(dsegs, fp, None, 0, st, evenodd)
+        if strokes and self.draw_work(st, len(strokes)):
+            self.be.draw(tf_segs(m, strokes), None, sp, width*mscale(m),
+                         dict(st, precise_path=True), False)
+        self.paint_markers(st, paths, sp)
+        return True
+
+    def recipe_shape(self, st, segs, dsegs, fp, sp, evenodd, shape, kind, fields, ends, legacy):
+        from .libs import mismatch_notice
+        m, width = st["m"], st["width"]/2
+        zoom = self.line_zoom(m)
+        ink = dict(st, dash=(), styled_path=True, min_stroke_width=0.)
+        paths, markers, frames = [], [], []
+        budget = replace(self.budget.line_budget)
+        moving = self.t and (fields.get("motion") or st.get("line_track") is not None)
+        key = (kind, id(fields) if fields else 0)
+        try:
+            rec = recipes.library().get(kind)
+            if not isinstance(rec, dict) or rec.get("kind") != kind or rec.get("v") != 1:
+                raise recipes.InvalidRecipe("entry missing or unsupported")
+            if moving and key not in self.budget.moving_styles:
+                budget.add_animation(styles=1)
+            for spine in lstyle_kinds_a.outline(segs, shape, zoom):
+                insets = (0., 0.)
+                if spine.length and not spine.closed:
+                    if any(ends):
+                        markers.extend(self.marker_paths(spine, ends, width, zoom))
+                        insets = tuple(end.inset if end else 0 for end in ends)
+                    if legacy:
+                        frames.append(lstyle_markers.frames(spine))
+                paths.extend(recipes.draw_recipe(
+                    spine, rec, fields, width, zoom, matrix=m, seconds=self.t, track=st.get("line_track"),
+                    line=sp[1] if sp[0] == "solid" else (*self.color_of(st["stroke"])[:3], st["alpha"]),
+                    authored=st.get("stroke_authored", False) or st["stroke"] != DEFAULT_STATE["stroke"],
+                    palette=self.line_palette, budget=budget, charge=self.spend, insets=insets))
+        except (recipes.InvalidRecipe, lstyle.StyleLimit) as exc:
+            msg = (mismatch_notice(17, 1, extra=f"Recipe {kind} unavailable. Using plain stroke.")
+                   if isinstance(exc, recipes.InvalidRecipe) else str(exc))
+            if msg not in self.warnings:
+                self.warnings.append(msg)
+            return False
+        self.budget.line_budget = budget
+        if moving:
+            self.budget.moving_styles.add(key)
+        if fp:
+            self.be.draw(dsegs, fp, None, 0, ink, evenodd)
+        for path, fill, stroke, w, cap in paths:
+            if self.draw_work(ink, len(path)):
+                self.be.draw(path, fill, stroke, w, dict(ink, capjoin=cap), False)
+        self.paint_markers(st, markers, sp)
+        for frame in frames:
+            self.markers(st, frame, sp)
+        return True
+
+    def styled_shape(self, st, segs, dsegs, fp, sp, evenodd, shape, kind, fields, *, ends=(), legacy=False):
+        """Expand in local units, then apply the same transform as the fill."""
+        m = st["m"]
+        width = st["width"] / 2
+        sc = mscale(m)
+        zoom = self.line_zoom(m)
+        ink = dict(st, dash=(), capjoin=fields.get("capjoin", st["capjoin"]), styled_path=True)
+        if kind in lstyle_kinds_b.SIZE_WIDTH_KINDS:
+            # Material highlights and stripes can be finer than one WIDTH step.
+            ink["min_stroke_width"] = 0.
+        tones = [self.paint(ref, m, st["alpha"], st) for ref in fields.get("tones", ())]
+        def rgba(ref):
+            col = self.color_of(ref)
+            return (*col[:3], round(col[3] * st["alpha"]/255))
+
+        stops = [(offset, rgba(ref)) for offset, ref in fields.get("pathgrad", ())]
+        profile = fields.get("profile", ())
+        gl = fields.get("glow", (0,))
+        glow_ink = rgba(gl[1]) if len(gl) > 1 else (*self.color_of(st["stroke"])[:3], st["alpha"]*80//255)
+
+        mode = lstyle_colour.mode(kind, fields)
+        authored = st.get("stroke_authored", False) or st["stroke"] != DEFAULT_STATE["stroke"]
+
+        def piece_paint(piece, length):
+            paint = linegeom.tone(tones, piece.index, sp, piece.gap)
+            if not paint:
+                return None
+
+            def layer(col):
+                if mode and piece.colour is not None:
+                    col = lstyle_colour.paint_rgba(piece.colour, col, kind, mode,
+                                                   self.line_palette, authored or bool(stops or tones))
+                return (*col[:3], round(col[3]*piece.opacity))
+
+            if stops:
+                layer_stops = [(offset, layer(col)) for offset, col in stops]
+                first = linegeom.pathgrad(layer_stops, piece.start, length, ())
+                last = linegeom.pathgrad(layer_stops, piece.end, length, ())
+                if first != last and piece.points[0] != piece.points[-1]:
+                    a, b = piece.points[0], piece.points[-1]
+                    if piece.filled and piece.start != piece.end:
+                        # A filled band runs out along one rail and back along
+                        # the other, so its ends both sit at the interval start.
+                        a, b = spine.point(piece.start), spine.point(piece.end)
+                    return ("lin", apply(m, a), apply(m, b),
+                            [(0., first), (1., last)])
+                return ("solid", first)
+            if (mode and piece.colour is not None) or piece.opacity != 1:
+                if paint[0] == "solid":
+                    return ("solid", layer(paint[1]))
+                ref = linegeom.tone(fields.get("tones", ()), piece.index, st["stroke"], piece.gap)
+                return self.paint(ref, m, st["alpha"], st, colour=layer)
+            return paint
+
+        def path(points, closed):
+            if not points:
+                return []
+            segs = [("M", apply(m, points[0]))]
+            segs.extend(("L", apply(m, p)) for p in points[1:])
+            if closed:
+                segs.append(("Z",))
+            return segs
+
+        # Stage across all subpaths. A limit on the last subpath must not
+        # leave the first one painted on top of the fallback.
+        try:
+            glow = linegeom.glow(0, gl[0], glow_ink, glow_ink)
+            passes = [[] for _ in range(len(glow)+1)]
+            budget = replace(self.budget.line_budget)
+            new_style = None
+            if self.t and (fields.get("motion") or st.get("line_track") is not None):
+                key = (kind, id(fields) if fields else 0)
+                if key not in self.budget.moving_styles:
+                    budget.add_animation(styles=1)
+                    new_style = key
+            markers, legacy_frames = [], []
+            for spine in lstyle_kinds_a.outline(segs, shape, zoom):
+                marked = any(ends) and spine.length and not spine.closed
+                wave = kind in lstyle_kinds_a.WAVES or kind in (93, 103)
+                fixed_heads = kind in (61, 62, 64)
+                if marked and not wave:
+                    markers.extend(self.marker_paths(spine, ends, width, zoom))
+                    if not fixed_heads and lstyle_markers.covered(spine, ends):
+                        continue
+                pieces = _KIND_GEOMETRY[kind](kind, spine, fields, width, zoom, seconds=self.t,
+                                              track=st.get("line_track"), dashoff=st.get("dashoff", 0),
+                                              budget=budget, charge=self.spend)
+                if legacy and spine.length and not spine.closed:
+                    legacy_frames.append(lstyle_markers.frames(spine, pieces if wave else None))
+                if marked and wave:
+                    markers.extend(self.marker_paths(spine, ends, width, zoom, pieces))
+                    pieces = lstyle_markers.trim_waves(pieces, ends)
+                elif marked and fixed_heads:
+                    pieces = lstyle_markers.trim_drafting(spine, pieces, ends, zoom)
+                elif marked:
+                    pieces = lstyle_markers.trim_pieces(spine, pieces, ends)
+                for chain in lstyle_kinds_a.paint_chains(pieces):
+                    paints = [piece_paint(p, spine.length) for p in chain]
+                    if not any(paints):
+                        continue
+                    widths = [(p.width, p.width) for p in chain]
+                    if profile and kind not in lstyle_kinds_b.SIZE_WIDTH_KINDS:
+                        widths = [tuple(linegeom.width_profile(profile, s, spine.length, width)
+                                        * p.width/max(.5, width) for s in (p.start, p.end)) for p in chain]
+                    if len(chain) > 1:
+                        # Joined boundaries keep a paint stop from creating
+                        # two end caps, even on a wide translucent understroke.
+                        for j, (extra, col) in enumerate(glow):
+                            polygons = lstyle_kinds_a.stroke_sections(chain, widths, extra, ink["capjoin"], zoom)
+                            combined = [seg for polygon in polygons for seg in path(polygon, True)]
+                            passes[j].append((combined, ("solid", col), None, 0))
+                        polygons = lstyle_kinds_a.stroke_sections(chain, widths, 0, ink["capjoin"], zoom)
+                        combined = [seg for polygon in polygons for seg in path(polygon, True)]
+                        paint = paints[0]
+                        if any(p != paint for p in paints[1:]):
+                            # Shade the antialiased silhouette once. The colour
+                            # bands meet without antialiasing internal edges.
+                            bands = lstyle_kinds_a.stroke_sections(chain, widths, 4/zoom, ink["capjoin"], zoom)
+                            paint = ("sections", [(path(poly, True), p) for poly, p in zip(bands, paints)])
+                            self.spend(sum(len(seg) for seg, _ in paint[1]))
+                        passes[-1].append((combined, paint, None, 0))
+                        continue
+                    piece = chain[0]
+                    seg = path(piece.points, piece.closed)
+                    paint = paints[0]
+                    w = sum(widths[0])/2
+                    square_dot = (not piece.filled and piece.start == piece.end
+                                  and ink["capjoin"] & 3 == 2 and len(piece.points) >= 2
+                                  and all(q == piece.points[0] for q in piece.points))
+                    if square_dot:
+                        # Cairo strokes no zero-length segment with square caps, so
+                        # fill the square the two caps would cover.
+                        (x, y), (_, _, tx, ty) = piece.points[0], spine.at(piece.start)
+                        def square(half):
+                            return path([(x + (tx-ty)*half, y + (ty+tx)*half),
+                                         (x + (tx+ty)*half, y + (ty-tx)*half),
+                                         (x - (tx-ty)*half, y - (ty+tx)*half),
+                                         (x - (tx+ty)*half, y - (ty-tx)*half)], True)
+                        for j, (extra, col) in enumerate(glow):
+                            passes[j].append((square((w+extra)/2), ("solid", col), None, 0))
+                        passes[-1].append((square(w/2), paint, None, 0))
+                        continue
+                    for j, (extra, col) in enumerate(glow):
+                        passes[j].append((seg, None, ("solid", col), ((0 if piece.filled else w)+extra)*sc))
+                    passes[-1].append((seg, paint if piece.filled else None,
+                                       None if piece.filled else paint, w*sc))
+        except lstyle.StyleLimit as exc:
+            if str(exc) not in self.warnings:
+                self.warnings.append(str(exc))
+            return False
+        self.budget.line_budget = budget
+        if new_style is not None:
+            self.budget.moving_styles.add(new_style)
+        if fp:
+            self.be.draw(dsegs, fp, None, 0, ink, evenodd)
+        for layer in passes:
+            for seg, fill, stroke, line_width in layer:
+                if self.draw_work(ink, len(seg)):
+                    self.be.draw(seg, fill, stroke, line_width, ink, False)
+        self.paint_markers(st, markers, sp)
+        for frames in legacy_frames:
+            self.markers(st, frames, sp)
+        return True
+
+    def markers(self, st, frames, sp):
+        """The standalone MARKERS op keeps its original glyph sizes and silhouettes."""
         ms, me, size = st["markers"]
-        size = size * sc
-        pts = [p for s in segs for p in s[1:]]
-        if len(pts) < 2:
-            return
-        ends = []
-        if ms:
-            ends.append((ms, pts[0], next((p for p in pts[1:] if p != pts[0]), pts[1])))
-        if me:
-            ends.append((me, pts[-1], next((p for p in reversed(pts[:-1]) if p != pts[-1]), pts[-2])))
-        mst = dict(st); mst["dash"] = (); mst["capjoin"] = 5
-        for style, tip, frm in ends:
+        m = st["m"]
+        sc = mscale(m)
+        size *= sc
+        mst = dict(st, dash=(), capjoin=5)
+        for style, (tip, inward) in zip((ms, me), frames):
+            if not 1 <= style <= 5:
+                continue
             if not self.draw_work(mst, 6):
                 return
-            dx, dy = tip[0] - frm[0], tip[1] - frm[1]
+            tip = apply(m, tip)
+            dx = -(m[0]*inward[0] + m[2]*inward[1])
+            dy = -(m[1]*inward[0] + m[3]*inward[1])
             L = math.hypot(dx, dy) or 1
             ux, uy = dx / L, dy / L
             px, py = -uy, ux
@@ -982,7 +1404,7 @@ class Interpreter:
         glyphs = hershey.font(fid if isinstance(fid, int) and fid < len(F.FONTS) else 0).all_glyphs
         if any(ch not in glyphs for ch in s) and hasattr(self.be, "utext"):
             # Unicode fallback: characters outside the Hershey set use any receiver font
-            sp = self.paint(st["tcolor"], st["m"], st["alpha"])
+            sp = self.paint(st["tcolor"], st["m"], st["alpha"], st)
             self.be.clips = st["clips"]
             if self.be.utext(s, x, y, size, ta, sp, st["m"]) is False:
                 note = "Text with an invalid drawing transform is not drawn."
@@ -993,7 +1415,7 @@ class Interpreter:
         self.be.clips = st["clips"]
         lines, w = hershey.place(st["font"], s, x, y, size, ta)
         m = st["m"]
-        sp = self.paint(st["tcolor"], m, st["alpha"])
+        sp = self.paint(st["tcolor"], m, st["alpha"], st)
         segs = []
         for ln in lines:
             segs.append(("M", ln[0]))
@@ -1013,7 +1435,7 @@ class Interpreter:
         outline.charge_work(face.fid, s, self.budget.fuel.charge)
         segs, _w, hershey_chars, utext_chars = outline.layout_run(face, s, x, y, size, ta)
         m = st["m"]
-        sp = self.paint(st["tcolor"], m, st["alpha"])
+        sp = self.paint(st["tcolor"], m, st["alpha"], st)
         self.be.clips = st["clips"]
         if segs:
             # Filled outlines; WIDTH does not fake bold (the Bold face does).
@@ -1034,7 +1456,7 @@ class Interpreter:
         textlayout.charge_strokes(0, ch, self.budget.fuel.charge)
         lines, _w = hershey.place(0, ch, x, y, size, 0)
         m = st["m"]
-        sp = self.paint(st["tcolor"], m, st["alpha"])
+        sp = self.paint(st["tcolor"], m, st["alpha"], st)
         segs = []
         for ln in lines:
             segs.append(("M", ln[0]))
@@ -1131,7 +1553,25 @@ class Interpreter:
                     b.fuel.charge(len(st["mapopt"]))
                     st["mapopt"] = dict(st["mapopt"])
                 with self._object_transaction(paint=paint and bool(self.w)):
-                    if n == "MARKERS":
+                    if n == "SSTYLE":
+                        self.define_style(op)
+                    elif n == "LSTYLE":
+                        plain, dash = lstyle.resolve(a[0], self.style_rows)
+                        row = lstyle.row_number(a[0])
+                        fields_used = self.style_rows.get(row, {}) if row is not None else {}
+                        selected = fields_used.get("kind", 0) if row is not None else a[0]
+                        st.pop("marker_row", None)
+                        if "markers" in fields_used and not ({"unknown_mask", "unknown_pmask"} & fields_used.keys()):
+                            st["marker_row"] = (selected, fields_used)
+                        st.pop("line_style", None)
+                        if a[0] and not plain and (selected in _KIND_GEOMETRY or selected in recipes.RECIPE_KINDS):
+                            st["line_style"] = (selected, fields_used)
+                        st["dash"] = st.pop("dash_before_style", st["dash"])
+                        if a[0]:
+                            st["dash_before_style"] = st["dash"]
+                            st["dash"] = dash
+                    elif n == "MARKERS":
+                        st.pop("marker_row", None)
                         st["markers"] = a
                     elif n == "DASHOFF":
                         st["dashoff"] = a[0]
@@ -1140,10 +1580,19 @@ class Interpreter:
                         key = {"TSIZE": "tsize", "TALIGN": "talign", "TCOLOR": "tcolor",
                                "CAPJOIN": "capjoin"}.get(n, n.lower())
                         st[key] = a[0]
+                        if n == "STROKE":
+                            st["stroke_authored"] = True
+                        if n == "DASH":
+                            st.pop("dash_before_style", None)
+                            if "line_style" in st:
+                                selected, row_fields = st["line_style"]
+                                st["line_style"] = (selected, dict(row_fields, dash=a[0]))
                     elif n == "ALPHA":
                         st["local_alpha"] = a[0]
                         st["alpha"] = int(a[0] * st["object_opacity"])
-                    elif n in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"):
+                    elif n == "PFX":
+                        st["pfx"] = self.update_pfx(st.get("pfx", self.canvas_pfx), op)
+                    elif n in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "CONIC", "HATCH", "PATTERN", "TEXTURE"):
                         self.palette_op(op)
                     elif n == "MOVE":
                         cp = a[0]
@@ -1180,16 +1629,17 @@ class Interpreter:
                         cp = a[0]
                         if not st["hidden"] and self.spend(count + (1 if n == "ARC" else 3)):
                             if n == "ARC":
-                                self.shape(st, arc_segs(x, y, r, a0, a1, segments=count), fill=False, open_=True)
+                                self.shape(st, arc_segs(x, y, r, a0, a1, segments=count), fill=False, open_=True,
+                                           kind=("arc", x, y, r, s0/1024, sw/1024))
                             else:
                                 segs = [("M", (x, y))] + arc_segs(x, y, r, a0, a1, move=False, segments=count) + [("Z",)]
-                                self.shape(st, segs)
+                                self.shape(st, segs, kind=("pie", x, y, r, s0/1024, sw/1024))
                     elif n.startswith("P_"):
                         if n == "P_END":
                             if path:
                                 fl = a[0]
                                 self.shape(st, path.segs, fill=bool(fl & 1), stroke=bool(fl & 2),
-                                           evenodd=bool(fl & 4), open_=not any(s[0] == "Z" for s in path.segs))
+                                           evenodd=bool(fl & 4), open_=True)
                                 cp = path.cp
                             path = None
                         else:
@@ -1241,7 +1691,7 @@ class Interpreter:
                             sub = dict(st)
                             t_ = dr * i / 1024 * 2 * math.pi
                             c_, s_ = math.cos(t_), math.sin(t_)
-                            sub["m"] = mul(st["m"], (c_, s_, -s_, c_, dx * i, dy * i))
+                            concat_state(sub, (c_, s_, -s_, c_, dx * i, dy * i), angle=dr*i, parent=st)
                             self.exec_ops(body, sub, fields)
                     elif n.startswith("M3_"):
                         if n == "M3_DRAW":
@@ -1309,22 +1759,22 @@ class Interpreter:
                         if stack:           # a POP with nothing pushed (damaged stream) is ignored
                             st, cp = stack.pop()
                     elif n == "TRANSLATE":
-                        st["m"] = mul(st["m"], (1, 0, 0, 1, a[0], a[1]))
+                        concat_state(st, (1, 0, 0, 1, a[0], a[1]))
                     elif n == "SCALE":
-                        st["m"] = mul(st["m"], (a[0] / 256, 0, 0, a[1] / 256, 0, 0))
+                        concat_state(st, (a[0] / 256, 0, 0, a[1] / 256, 0, 0))
                     elif n == "ROTATE":
                         t = a[0] / 1024 * 2 * math.pi
                         c, s = math.cos(t), math.sin(t)
-                        st["m"] = mul(st["m"], (c, s, -s, c, 0, 0))
+                        concat_state(st, (c, s, -s, c, 0, 0), angle=a[0])
                     elif n == "MATRIX":
-                        st["m"] = mul(st["m"], (a[0] / 1024, a[1] / 1024, a[2] / 1024, a[3] / 1024,
+                        concat_state(st, (a[0] / 1024, a[1] / 1024, a[2] / 1024, a[3] / 1024,
                                                 a[4], a[5]))
                     elif n == "USE":
                         sid, (x, y), sc = a
                         body = self.symbols.get(sid)
                         if body is not None:
                             sub = dict(st)
-                            sub["m"] = mul(st["m"], (sc / 16, 0, 0, sc / 16, x, y))
+                            concat_state(sub, (sc / 16, 0, 0, sc / 16, x, y), parent=st)
                             self.exec_ops(body, sub, fields)
                         else:
                             self.missing_symbol(st, x, y, sc, sid)
@@ -1334,14 +1784,16 @@ class Interpreter:
                         oid, (px, py) = a
                         tr = self.tracks.get(oid, {})
                         tick = self.t * 100
-                        b.fuel.charge(sum(len(tr[k][1]) for k in range(9) if k in tr))
+                        b.fuel.charge(sum(len(tr[k][1]) for k in range(10) if k in tr))
 
                         def val(p, d):
                             if p in tr:
                                 return _interp(tr[p][1], tick, tr[p][0])
                             return d
+                        st["line_track"] = val(9, None)
                         tx, ty = val(0, 0), val(1, 0)
-                        rot = val(2, 0) / 1024 * 2 * math.pi
+                        turn = val(2, 0)
+                        rot = turn / 1024 * 2 * math.pi
                         sc = val(3, 256) / 256
                         op_ = val(4, 255)
                         vis = val(5, 1)
@@ -1351,6 +1803,11 @@ class Interpreter:
                         m = mul(m, (1, 0, 0, 1, px + tx, py + ty))
                         m = mul(m, (c * sc, s * sc, -s * sc, c * sc, 0, 0))
                         m = mul(m, (1, 0, 0, 1, -px, -py))
+                        if "paint_matrix" in st or rot:
+                            pm = mul(st.get("paint_matrix", st["m"]), (1, 0, 0, 1, px + tx, py + ty))
+                            ps, pc = paintfx.sincos(round(turn))
+                            pm = mul(pm, (pc*sc/32768, ps*sc/32768, -ps*sc/32768, pc*sc/32768, 0, 0))
+                            st["paint_matrix"] = mul(pm, (1, 0, 0, 1, -px, -py))
                         st["m"] = m
                         st["object_opacity"] *= max(0, min(255, op_)) / 255
                         st["alpha"] = int(st["local_alpha"] * st["object_opacity"])
@@ -1358,6 +1815,7 @@ class Interpreter:
                             st["hidden"] = True
                         cp = (px, py)
                     elif n == "OBJ_END":
+                        st.pop("line_track", None)
                         st.pop("dim_view", None)
                     elif n in ("NOP", "END", "SYMDEF", "TIMELINE", "TRACK"):
                         if n == "SYMDEF":
@@ -1442,7 +1900,7 @@ class Interpreter:
             pos += wch
         m = st["m"]
         self.be.clips = st["clips"]
-        paint = self.paint(st["tcolor"], m, st["alpha"])
+        paint = self.paint(st["tcolor"], m, st["alpha"], st)
         if fill_segs:
             self.be.draw(tf_segs(m, fill_segs), paint, None, 0, st, False)
         if out:
@@ -1946,6 +2404,8 @@ MAX_CANVAS_PIXELS = 100_000_000
 
 
 class CairoBackend:
+    supports_textures = True
+
     def __init__(self, scale=1.0, size=None):
         import cairo
         self.cairo = cairo
@@ -2151,6 +2611,8 @@ class CairoBackend:
         c = self.ctx
         c.save()
         self._apply_clips()
+        if paint and paint[0] in ("texture", "sampled"):
+            c.set_source(textures.cairo_source(self, paint, c.clip_extents()))
         c.transform(cairo.Matrix(*m))
         c.select_font_face("Noto Sans CJK JP", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
         c.set_font_size(size / 0.72)
@@ -2160,13 +2622,19 @@ class CairoBackend:
         ox = x - (ext.x_advance / 2 if ha == 1 else ext.x_advance if ha == 2 else 0)
         oy = y + (size / 2 if va == 1 else size if va == 2 else 0)
         c.move_to(ox, oy)
-        if paint:
+        if paint and paint[0] not in ("texture", "sampled"):
             c.set_source(self._src(paint))
         c.show_text(s)
         c.restore()
 
     def _src(self, p):
         cairo = self.cairo
+        if p[0] == "affine":
+            pattern = self._src(p[1])
+            inv = cairo.Matrix(*p[2])
+            inv.invert()
+            pattern.set_matrix(inv.multiply(pattern.get_matrix()))
+            return pattern
         if p[0] == "solid":
             r, g, b, a = p[1]
             return cairo.SolidPattern(r / 255, g / 255, b / 255, a / 255)
@@ -2209,8 +2677,9 @@ class CairoBackend:
             pat = cairo.LinearGradient(*p[1], *p[2])
             stops = p[3]
         else:
-            pat = cairo.RadialGradient(*p[1], 0, *p[1], max(p[2], 0.01))
-            stops = p[3]
+            focus = p[3] if p[0] == "focal" else p[1]
+            pat = cairo.RadialGradient(*focus, 0, *p[1], max(p[2], 0.01))
+            stops = p[-1]
         for o, (r, g, b, a) in stops:
             pat.add_color_stop_rgba(o, r / 255, g / 255, b / 255, a / 255)
         return pat
@@ -2238,7 +2707,8 @@ class CairoBackend:
     def _stroke_style(self, width, st):
         c = self.ctx
         cairo = self.cairo
-        c.set_line_width(max(width, 0.5))
+        c.set_line_width(max(width, st.get("min_stroke_width", .5)))
+        c.set_miter_limit(3 if st.get("styled_path") else 10)
         c.set_line_cap([cairo.LINE_CAP_BUTT, cairo.LINE_CAP_ROUND, cairo.LINE_CAP_SQUARE][min(st["capjoin"] & 3, 2)])
         c.set_line_join([cairo.LINE_JOIN_MITER, cairo.LINE_JOIN_ROUND, cairo.LINE_JOIN_BEVEL][min((st["capjoin"] >> 2) & 3, 2)])
         # A nonempty all-zero dash array is a sticky Cairo error. Treat it as solid.
@@ -2264,11 +2734,23 @@ class CairoBackend:
         self._path(segs)
         if fp:
             c.set_fill_rule(self.cairo.FILL_RULE_EVEN_ODD if evenodd else self.cairo.FILL_RULE_WINDING)
-            c.set_source(self._src(fp))
-            c.fill_preserve()
+            if fp[0] == "sections":
+                c.save()
+                c.clip()
+                c.set_antialias(self.cairo.ANTIALIAS_NONE)
+                for section, paint in fp[1]:
+                    self._path(section)
+                    c.set_source(self._src(paint))
+                    c.fill()
+                c.restore()
+            else:
+                c.set_source(textures.cairo_source(self, fp, c.fill_extents())
+                             if fp[0] in ("texture", "sampled") else self._src(fp))
+                c.fill_preserve()
         if sp:
             self._stroke_style(width, st)
-            c.set_source(self._src(sp))
+            c.set_source(textures.cairo_source(self, sp, c.stroke_extents())
+                         if sp[0] in ("texture", "sampled") else self._src(sp))
             c.stroke_preserve()
         c.new_path()
 
@@ -2283,9 +2765,10 @@ class CairoBackend:
         self.surface.write_to_png(path)
 
 
-def render_png(doc, path=None, scale=1.0, size=None, templates=None, t=0.0, page=0, info=None):
+def render_png(doc, path=None, scale=1.0, size=None, templates=None, t=0.0, page=0, info=None, *, line_palette=None):
+    """Render with optional material slot overrides mapping names to RGB8 triples."""
     be = CairoBackend(scale, size)
-    it = Interpreter(be, templates, t=t, page=page)
+    it = Interpreter(be, templates, t=t, page=page, line_palette=line_palette)
     try:
         it.run(doc)
     except AttributeError:

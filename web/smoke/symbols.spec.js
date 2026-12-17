@@ -115,19 +115,19 @@ test("making the first symbol preserves hidden objects through undo and redo", a
   await canvas.dragTo(canvas, { sourcePosition: { x: 80, y: 120 }, targetPosition: { x: 180, y: 190 } });
   await openAdvanced(page);
   const firstObject = chunk => page.locator(`[data-id="c${chunk}.o0"]`).locator("..").locator(".eye");
-  await firstObject(1).click();
+  await firstObject(0).click();
   await pickTool(page, "ellipse");
   await canvas.dragTo(canvas, { sourcePosition: { x: 260, y: 165 }, targetPosition: { x: 420, y: 260 } });
   const picture = page.locator("#picture svg");
   const before = await picture.innerHTML();
   await page.locator("#symbol").click();
-  await expect(firstObject(2)).toHaveText("show");
-  expect(await picture.innerHTML()).toBe(before);
-  await page.locator("#undo").click();
   await expect(firstObject(1)).toHaveText("show");
   expect(await picture.innerHTML()).toBe(before);
+  await page.locator("#undo").click();
+  await expect(firstObject(0)).toHaveText("show");
+  expect(await picture.innerHTML()).toBe(before);
   await page.locator("#redo").click();
-  await expect(firstObject(2)).toHaveText("show");
+  await expect(firstObject(1)).toHaveText("show");
   expect(await picture.innerHTML()).toBe(before);
 });
 

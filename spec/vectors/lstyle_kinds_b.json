@@ -1,0 +1,1899 @@
+{
+  "description": "Python reference. Exact SHA-256, no parity exceptions. Canvas 128 x 64, opaque white, stroke slot ref 1, unless specified otherwise WIDTH 3 (1.5 units), zoom 1. Points hash concatenates each piece in paint order: uint32 little-endian vertex count then signed int64 little-endian x,y pairs rounded to 1/1024 (nearest, ties away from zero). No synthetic closing vertex for Z. RGBA8 in top-down row-major order from the decoded card. Time in seconds.",
+  "shapes": {
+    "s_curve": [
+      [
+        "MOVE",
+        [
+          16,
+          32
+        ]
+      ],
+      [
+        "P_CUBIC",
+        [
+          [
+            48,
+            -8
+          ],
+          [
+            80,
+            72
+          ],
+          [
+            112,
+            32
+          ]
+        ]
+      ],
+      [
+        "P_END",
+        2
+      ]
+    ]
+  },
+  "groups": {
+    "Roads": [
+      {
+        "kind": 114,
+        "name": "interstate / freeway",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df017230204043404fc001003f505002587a",
+        "points_sha256": "5b64c7a63aae7f9f8c240893df149c3c91dca9f9735e19400b8415e5674c535e",
+        "rgba_sha256": "a2ab8842b34f8e0264cf0f40aa6b414ff1d4a21ded07c50d69614044cbb4dc76"
+      },
+      {
+        "kind": 115,
+        "name": "highway",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df017330204043404fc001003f505002231b",
+        "points_sha256": "666cc742baa3042aa851abc7d1dbe6127219469da26c3a4cffb626b6ae57c95a",
+        "rgba_sha256": "d60c74394f358636498db3f92570061286d2acbb7f1115dae2e3ddbbfbbf8e3a"
+      },
+      {
+        "kind": 116,
+        "name": "two-lane road (dashed centre)",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df017430204043404fc001003f505002531d",
+        "points_sha256": "dd4f08452107c378a18073a161df3d8d4fb6eeec8e5113a8eae901ee1741ae7c",
+        "rgba_sha256": "05b1638cd26645ccdee25795e5cd2fd75de2bf804585617a46624bd7208544ea"
+      },
+      {
+        "kind": 117,
+        "name": "road with double-yellow centre",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df017530204043404fc001003f505002287c",
+        "points_sha256": "907606c18f4e959dc59c392ea1cfb4a89b7c27401f23b518faa169d169cb6294",
+        "rgba_sha256": "c5e5b0d66d3d6dc0c54dc3b9c39b1f636ee75a89be5d5208ab92271c3952f9c9"
+      },
+      {
+        "kind": 118,
+        "name": "dirt / gravel road",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df017630204043404fc001003f505002a5df",
+        "points_sha256": "990d341ac5db907c5ea98bb6ca2909925b2f0c4464133586d9fe3c0a82a2f777",
+        "rgba_sha256": "a4eccb36cfa98d8c4c8d4f77bf7114ac6b839ec7924edbca2682401089d09816"
+      },
+      {
+        "kind": 119,
+        "name": "unpaved track (dashed casing)",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df017730204043404fc001003f505002debe",
+        "points_sha256": "4d071669b5da26e8f0312cac61c241d53aca5b3b02637405a961cf3c7f63e9e9",
+        "rgba_sha256": "16f24870bdbd6208b2cef7cf6ec7b2a8c6c85b7d7e9b06e90a5e47a19f004758"
+      },
+      {
+        "kind": 120,
+        "name": "one-way road",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df017830204043404fc001003f50500245d3",
+        "points_sha256": "b99ee49adb49997039f87159466500f6f9ed214ad6bb0c414107f17673c23b98",
+        "rgba_sha256": "b0eaebd4cc6d790d413d62f1cbdc607b106d95268e01efd3f30246c5249b70f7"
+      },
+      {
+        "kind": 121,
+        "name": "road under construction",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df017930204043404fc001003f5050023eb2",
+        "points_sha256": "e03113db302b702294c7030525628f7d44b091181757659de51d01b65097f8f7",
+        "rgba_sha256": "d9b74ca8575ea8262b56c2eabb718192a6764bde74b561365391c694c3be42b4"
+      },
+      {
+        "kind": 122,
+        "name": "bridge",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df017a30204043404fc001003f505002b311",
+        "points_sha256": "091546d1713616457a8a3f5761c3cd888a9889e8fc3dacf07c1b58a0e063c7dc",
+        "rgba_sha256": "2f16bec083373acedf3f9de5f3d8a15ce95883d340039e94086b5776c8dbf436"
+      },
+      {
+        "kind": 123,
+        "name": "ramp",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df017b30204043404fc001003f505002c870",
+        "points_sha256": "242bd3b5d0b52581e958a32984514b1422d62ddd8cd9ce152a64f34c7a2159e7",
+        "rgba_sha256": "f96837ecef6fe4d87ff1da1bd675d8fb156eb8062897d22b0533dcfbcfb11cc7"
+      },
+      {
+        "kind": 124,
+        "name": "bike lane",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df017c30204043404fc001003f505002b876",
+        "points_sha256": "8bd8a2ffa9924c73713b4d4715d5f14c806788f34a676158a9aa1f0874f57a79",
+        "rgba_sha256": "77f849a8bab5f470ae3e572d0854ab33bff0ee244c74b1d6af5a41670bbd648e"
+      },
+      {
+        "kind": 125,
+        "name": "sidewalk / footpath",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df017d30204043404fc001003f505002c317",
+        "points_sha256": "9d61c50ffaa045a134d436e4547a67a480026fe210627b23f2d74a44d87735e7",
+        "rgba_sha256": "e209b239bade9b6253f8be7743d470e1aaeb5e856fb61a9702528e1d1235fb78"
+      },
+      {
+        "kind": 159,
+        "name": "cartoon road (lane stripe)",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441511011203df029f0130204043404fc001003f5050020223",
+        "points_sha256": "4597bd93d81f60adfbf7f162dcf2de24b9d15c94edd590196604e64db19a5c53",
+        "rgba_sha256": "7b08e091b658603cfba51998bff6b7978a9ae14a434be7acb2e6374545faa85e"
+      }
+    ],
+    "Wires": [
+      {
+        "kind": 160,
+        "name": "copper wire (solid)",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441511011203df02a00130204043404fc001003f5050028e6f",
+        "points_sha256": "920b537cac629dac66f05dd4c2f0363db7536c3b5ac59ec44e543ec1aad32e0c",
+        "rgba_sha256": "13c01e50b4404a62c3c2d420aa3af1409d653429901860702bf46160204d80a4"
+      },
+      {
+        "kind": 161,
+        "name": "copper wire (stranded / twisted)",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441511011203df02a10130204043404fc001003f5050022093",
+        "points_sha256": "d2c3fe227d34492975ce261c57aa6f85bd0b7481502d22e607cdd3660c944d49",
+        "rgba_sha256": "9232f46edddc1c9a34e666b47e42bc20e03fd959587bbf3887f2eb80608f546e"
+      },
+      {
+        "kind": 162,
+        "name": "steel wire",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441511011203df02a20130204043404fc001003f505002c3b6",
+        "points_sha256": "a443dc538280b85cf50574faa47914dca13bd6db19a9244f72e447dd143c599d",
+        "rgba_sha256": "489be4c7c3023ad66fd27166fa9b56c91cd6ca510107528ccd06161bb18becc7"
+      },
+      {
+        "kind": 163,
+        "name": "steel cable",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441511011203df02a30130204043404fc001003f5050026d4a",
+        "points_sha256": "40e2ecf461c30753b56951602cd30e854e082e916c40824647478f14cef3c7a6",
+        "rgba_sha256": "397ccb21bbbd145e8c60610294b057d705885bb8259fa67ac38cf2927da88ca4"
+      },
+      {
+        "kind": 164,
+        "name": "braided shield",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441511011203df02a40130204043404fc001003f50500215dd",
+        "points_sha256": "6fd74d8464bf00431fb6e5d5dde0547bf457cc79779d4690f302653c953a9f8e",
+        "rgba_sha256": "50995d06121b0f299a7fcfafbc1d39527dc5d9029c30d9dcfbee96122b25fcef"
+      },
+      {
+        "kind": 165,
+        "name": "enamelled magnet wire",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441511011203df02a50130204043404fc001003f505002bb21",
+        "points_sha256": "d13102f6018c77dea1cfd0ea8aabd0b0af6727b8aa1c3d980cb077ca211e2756",
+        "rgba_sha256": "4ac91d6a1160edc54a512b2ed7db6dc25b644e34b8e41c1e7f43aa19bd3f9410"
+      },
+      {
+        "kind": 166,
+        "name": "aluminum wire",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441511011203df02a60130204043404fc001003f5050025804",
+        "points_sha256": "0b5dfa89c84eaca47a3e035b6bdcbce626e2050c6c2ab22536b70849a4e909a5",
+        "rgba_sha256": "96b2e92a23d82a301ad408cd782ad5a5cca51392f93158d833e84971d8d873f6"
+      },
+      {
+        "kind": 167,
+        "name": "barbed steel",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441511011203df02a70130204043404fc001003f505002f6f8",
+        "points_sha256": "d2c9502c301acf6be7feb44be08aaec29f6561f9b421e13e73718fff98c4e692",
+        "rgba_sha256": "9aa416d21c46bd530b63065ebd9ccf52473b3c0416968ba724c82c48a355b63f"
+      }
+    ],
+    "Hand-drawn": [
+      {
+        "kind": 108,
+        "name": "barbed wire",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df016c30204043404fc001003f5050027e81",
+        "points_sha256": "35aa0a3c39cf3bcb35ea0b8ecaa47b68a61584d8554c9aebe3f78522451e2180",
+        "rgba_sha256": "ec59ca22eef75fd5b7798344e56ef9aaef21bcc98c30d232ff82e1c42b88532e"
+      },
+      {
+        "kind": 110,
+        "name": "sketchy pencil",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df016e30204043404fc001003f5050028843",
+        "points_sha256": "06f0b9ff2b8d55956bf2917eb2df307963b212346a3d09c4afca330452abea07",
+        "rgba_sha256": "7e26091a20dbb19a28dcf338acfa02dc996f4824e9b8c2436781b4e1f132a451"
+      },
+      {
+        "kind": 111,
+        "name": "brush",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df016f30204043404fc001003f505002f322",
+        "points_sha256": "acecbc38c4560fa98f0f6c90ae16503a52e72c1122dbe2371f7718a213d69ab9",
+        "rgba_sha256": "e0bef00c49ee2ae633ca357b298babcff49ca95da33744010464152241d45659"
+      },
+      {
+        "kind": 112,
+        "name": "chalk",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df017030204043404fc001003f505002aeb8",
+        "points_sha256": "84c84110681f12e8ab2779321eb69e6e02e9353c8ae9d96e2e6d881288580ed7",
+        "rgba_sha256": "3442aac89d09b001be47d3fa2c3bbc81bcb0f7f1b478b7e68f1fe86287d7c8a0"
+      },
+      {
+        "kind": 113,
+        "name": "torn edge",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df017130204043404fc001003f505002d5d9",
+        "points_sha256": "209514abfc4edb99b7483d51fa3f81e5e0544bc2b6f3653db8c6530bf37552bc",
+        "rgba_sha256": "5bf799a7949936fd0e02970529681bfdd1729d1bc2c3ae447013eae02c6d27d2"
+      }
+    ],
+    "Maps": [
+      {
+        "kind": 12,
+        "name": "hazard tape",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df010c30204043404fc001003f505002c8f1",
+        "points_sha256": "db11287442a287df2e74b4cb42bb215f5b8bc2e7f60cab68780aae2b87df0a83",
+        "rgba_sha256": "85f4ea8f6887d74674a80190ed6fd93c840d7adf92dd7cd2d40bb1c80c08c4f9"
+      },
+      {
+        "kind": 15,
+        "name": "chevrons",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df010f30204043404fc001003f5050024552",
+        "points_sha256": "7d56288ead4226959a26cd07b1152d586029360bfde659345e66345c25cfa3f0",
+        "rgba_sha256": "dd7e98192e56addde97f8a5d08cf32dd5c331767fdb60095c4d99864f96300d2"
+      },
+      {
+        "kind": 16,
+        "name": "arrows along line",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df011030204043404fc001003f50500218c8",
+        "points_sha256": "e634fdae0fa0805211ad28790dbaacc61622c5b2d7aa19c41d7d960de1da400d",
+        "rgba_sha256": "bfaaa50fbe340de958fa90e69b4e03e64da99c64e2c1929f53709f1ddefe8dfc"
+      },
+      {
+        "kind": 20,
+        "name": "railroad",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df011430204043404fc001003f505002e56d",
+        "points_sha256": "4eb7e3ce1aa33e6123aa7c582363201a3edc322ca3b608ba422ac54920f4e58b",
+        "rgba_sha256": "79875803c275e0b83072eda8f9344782b1aa0e8bda143025caa972cb54fd9414"
+      },
+      {
+        "kind": 21,
+        "name": "fence (x)",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df011530204043404fc001003f5050029e0c",
+        "points_sha256": "f8cc0acd1cb5e6e6cdcd4538e6d355db6e239fc10fb5baf645a6393e6018b890",
+        "rgba_sha256": "fbcf558208294540ef039b24ee15ad4c80f275d1c5f656c7df7c04afaf1c828b"
+      },
+      {
+        "kind": 22,
+        "name": "fence (o)",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df011630204043404fc001003f50500213af",
+        "points_sha256": "ad536a698c89cf9aba63d39ec23b5f87decba58a1e58a986d6b4cc341a52c8b4",
+        "rgba_sha256": "8b531b9d41ded5b82e81affb8da5f96552ae1ffbd4d6791eb8dacaa5675d4cec"
+      },
+      {
+        "kind": 23,
+        "name": "power line",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df011730204043404fc001003f50500268ce",
+        "points_sha256": "2e80f7a730da62117ed369594ee2b3d61163da3ed1899a6ec78bf4d637c1b78f",
+        "rgba_sha256": "85084584e4a7aa3aeac385b5a051c3d98afe10a6b99724b59e6217809ed35f6d"
+      },
+      {
+        "kind": 24,
+        "name": "pipeline",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df011830204043404fc001003f505002f3a3",
+        "points_sha256": "e4e8f73a7b86ea37d21c6e972691ac3ade084bd845f975cb3fb93548fdda453a",
+        "rgba_sha256": "b0aceef10e8bf92de40170759ff10e091371158c12d790cc015140b7a8db4d16"
+      },
+      {
+        "kind": 25,
+        "name": "road (cased)",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df011930204043404fc001003f50500288c2",
+        "points_sha256": "975467cc513d1f5e36180f4ea2656e039c37dcd473e6055a93b41ac9d08b9339",
+        "rgba_sha256": "b3b893f4a7e5862abc0a34c598981f543b5fdea6152ecb0a9e1e8e184e6dcad7"
+      },
+      {
+        "kind": 26,
+        "name": "tunnel",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df011a30204043404fc001003f5050020561",
+        "points_sha256": "c4274de95b362cfd4cfe6b50d6ffb49d9a951b73895fb5d63b769ccd8f5c1cc5",
+        "rgba_sha256": "76e59c4c9730e9e42c366a0109cc5771dbdcccff14615bfc41028346c6bb8a65"
+      },
+      {
+        "kind": 27,
+        "name": "wall",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df011b30204043404fc001003f5050027e00",
+        "points_sha256": "86b330b2ac90055fe6fb6950919ef318df6de91d773762d6d2c6554517e5bc92",
+        "rgba_sha256": "b80fea86e26d233430b3f95dd3c9de8103f338113d291abfb93794e5d20ddcbc"
+      },
+      {
+        "kind": 28,
+        "name": "levee / embankment",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df011c30204043404fc001003f5050020e06",
+        "points_sha256": "afa386fa289061f720c98117032f868df5fd92a42bea3f8acf7d60f4eb5c329e",
+        "rgba_sha256": "a4772d098e107c9657890173cb12defea62412a9b9d279916c8fe6f863e08be4"
+      },
+      {
+        "kind": 29,
+        "name": "cliff / escarpment",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df011d30204043404fc001003f5050027567",
+        "points_sha256": "4b84ee1db4e62a225c1297f1ce15a0ab3b8117998d2767576d3f24b6bd816cdd",
+        "rgba_sha256": "289a28c7f93d4de0825369e802f76c63a45f97fcf78b285e99e46cb5e8e76dea"
+      },
+      {
+        "kind": 30,
+        "name": "contour (intermediate)",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df011e30204043404fc001003f505002f8c4",
+        "points_sha256": "e45d6d82372684a14a1874a523b431b3a2b02b542e2872b8c73735f304a31b63",
+        "rgba_sha256": "bd3486f99ad431dc4f8d967c4085a0f8d56712743a46af2a08b0d2025899227c"
+      },
+      {
+        "kind": 31,
+        "name": "contour (index)",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df011f30204043404fc001003f50500283a5",
+        "points_sha256": "e45d6d82372684a14a1874a523b431b3a2b02b542e2872b8c73735f304a31b63",
+        "rgba_sha256": "8e2b7ec7b4f4a98abe7c398b1df9872ddb3e0e8889e16e32c1ab4016ceb658b7"
+      },
+      {
+        "kind": 90,
+        "name": "international boundary",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df015a30204043404fc001003f5050022ede",
+        "points_sha256": "44e895e55060d5e843090995a3f227036e3492975b6c2d1705f83583e2702ce9",
+        "rgba_sha256": "429b17693f623a7ce7909f9d79571cb481342531cac64a4e3eb5fc704fe60984"
+      },
+      {
+        "kind": 91,
+        "name": "state / province boundary",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df015b30204043404fc001003f50500255bf",
+        "points_sha256": "3a8d87390eadcc0f96ea25eabb29d28a2984320ddab948cfe3f6669adc7a1497",
+        "rgba_sha256": "57181c8744fa566bdd414d87fbcb846cf1f9b7017d92d3b83fea4c184b4977ce"
+      },
+      {
+        "kind": 92,
+        "name": "property line",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df015c30204043404fc001003f50500225b9",
+        "points_sha256": "a916fdb580b7ba2eb375bd76c1af4bfac475adbc6ec9f88c285461327387f91a",
+        "rgba_sha256": "3940d98ccb4b42134be77475fa5d4ad4db445f9b237a5796278d98da1839dd51"
+      },
+      {
+        "kind": 93,
+        "name": "river / stream",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df015d30204043404fc001003f5050025ed8",
+        "points_sha256": "a00a3b550dccaba1b708d6bb4e6c08b6f744209fa500d77e72fb292b2da9e2e4",
+        "rgba_sha256": "f90112d17ebf4b064f1023535160b922e1f44857759f65f9180423cc16f28474"
+      },
+      {
+        "kind": 94,
+        "name": "shoreline",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df015e30204043404fc001003f505002d37b",
+        "points_sha256": "202971b384ab22afeb1acb7bdb02813bc90ba912bcf60ebb93680ada331dcf23",
+        "rgba_sha256": "f9d0d36be4245d8f1a7febb8e245447c37cd2cdcf0f211307a751edca8d6a8c9"
+      },
+      {
+        "kind": 95,
+        "name": "depth contour",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df015f30204043404fc001003f505002a81a",
+        "points_sha256": "b704244695c5a69752624183cbce8a8c415f56e2886fe591285a9694bdecc1b7",
+        "rgba_sha256": "dd398a5f0ee5854191b860b8434af7bdd6958a55a0ed05ab709b8e69c0663fbe"
+      },
+      {
+        "kind": 96,
+        "name": "shipping lane",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df016030204043404fc001003f505002684f",
+        "points_sha256": "07353fec1d8efbaf29c9ba8fb2dc5294c8a11e96a81aa80a3caacc1596afcb8b",
+        "rgba_sha256": "7bbb1ff0e2f482945a8bb5f34a228ae078446ed6a5de5c5fe92cc61b99412f6e"
+      },
+      {
+        "kind": 97,
+        "name": "airway",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df016130204043404fc001003f505002132e",
+        "points_sha256": "36e7b98728bd40b0b42c505107327edc02a56f59967e3b319947a856efa5804b",
+        "rgba_sha256": "3c6805874dce1f9939ec89ff79e8b04f6a6c46f9746d1929810b8aea4feacaf0"
+      },
+      {
+        "kind": 98,
+        "name": "restricted airspace",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df016230204043404fc001003f5050029e8d",
+        "points_sha256": "f6a755fa4fd5b8b293fc24ecce3af5a2562aa34a1cad23d9c77ff3ff7ac8d324",
+        "rgba_sha256": "f89c57b989253ab563abbf4116211c8a5608b9c7ed711b1ff899abdb2b389106"
+      },
+      {
+        "kind": 99,
+        "name": "flight path",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df016330204043404fc001003f505002e5ec",
+        "points_sha256": "671da6ec03b3b8f47831c6d70b9d62979ee5d94ff7efd62e2111e12ceee06134",
+        "rgba_sha256": "98ed2aa942f29c811793994b6e0aa2dc5992ca155365b7cbf83629040d5dee40"
+      },
+      {
+        "kind": 100,
+        "name": "evacuation route",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df016430204043404fc001003f50500295ea",
+        "points_sha256": "e831250ae9eb4ae1df6d6e75f8a767ce726574ef64ab279fd35de6673eb2f89a",
+        "rgba_sha256": "5f0cc72eccad1b6a059d569338590911c9c26acb603193f1b85ef39c14c737cb"
+      }
+    ],
+    "Weather": [
+      {
+        "kind": 32,
+        "name": "cold front",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df012030204043404fc001003f50500243f0",
+        "points_sha256": "43d0bb0e96bca45548fbf0f82511ac6b3946e0a864facf343d14ada1054ccbaa",
+        "rgba_sha256": "b3d8663191534565f7ea6ece900e9dea4dfb6cbece589f6c127f81692bf27fff"
+      },
+      {
+        "kind": 33,
+        "name": "warm front",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df012130204043404fc001003f5050023891",
+        "points_sha256": "2ed4dc78e61041ad00fa2010cf9e36581474583d94f54ae822ba6d38069d96b0",
+        "rgba_sha256": "37771d955522d48c3c30d80fa06d34d576180e507b597e5bb50f5df8a11009be"
+      },
+      {
+        "kind": 34,
+        "name": "occluded front",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df012230204043404fc001003f505002b532",
+        "points_sha256": "8b7eff2e36323974025cf769da9b3b1ad5520dfa7f6cd4ba8f8e963b3e8b0523",
+        "rgba_sha256": "7463953de8e8bcc9d35c23977663b4fa035f921849827f266cc58b6567d736c1"
+      },
+      {
+        "kind": 35,
+        "name": "stationary front",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df012330204043404fc001003f505002ce53",
+        "points_sha256": "34eb254635a4e2e240f26e2ee1ac6998717428d79727d0d9e9db1c6665ccfbe2",
+        "rgba_sha256": "9c1d48e2e08d39b2d1762bfc8aaaa0f2bfc0315c7b1a852738f7ee76d721b60a"
+      },
+      {
+        "kind": 36,
+        "name": "trough",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df012430204043404fc001003f505002be55",
+        "points_sha256": "6be5cf5a37020439fabea39051cef3f7343dddb58b2d41e0cda0b8726503cd92",
+        "rgba_sha256": "cb0366266c508b17d875cc2ed76b8d65fe9db1a92c4ce715f3428fc4e080d13f"
+      },
+      {
+        "kind": 37,
+        "name": "dry line",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df012530204043404fc001003f505002c534",
+        "points_sha256": "8439a5dc079e1b5df448314ede3d8e635392261603966fad4c26073cb900845d",
+        "rgba_sha256": "de8ecb41bf47991b50109f9d3fb1937b2862a570b153bec9fb10b010f6c80dca"
+      },
+      {
+        "kind": 38,
+        "name": "squall line",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df012630204043404fc001003f5050024897",
+        "points_sha256": "df1f80416244ba844ef7dd1e4560924f27376f5e3efc0aed98b4f0290de5c7ee",
+        "rgba_sha256": "b5617c8021ea922664f67397fa772ccd61fd1f8bcb255fcb127c6ecd0b00ee2b"
+      }
+    ],
+    "Decorative": [
+      {
+        "kind": 14,
+        "name": "diamonds",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df010e30204043404fc001003f5050023e33",
+        "points_sha256": "30bf3ee198ed91c6ed41143c7596dbb292ba2901e210456420bc5c6e18001228",
+        "rgba_sha256": "9d9a0b7df076fd44ff7f3455601d18467ac963da9c7b69456d319363f8fe04d4"
+      },
+      {
+        "kind": 102,
+        "name": "stitches",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df016630204043404fc001003f5050026328",
+        "points_sha256": "6cec3710991348a37f424fed752e1ca0325e5162760f06186abd6aea92c4d748",
+        "rgba_sha256": "6d79defc78f3f8af68e410164a234ed52f8293a591c726b389b9bb536f87cee3"
+      },
+      {
+        "kind": 103,
+        "name": "double wave",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df016730204043404fc001003f5050021849",
+        "points_sha256": "614bfae9d0989a9ecea5352ae7de17dfe6c653f7247b47f0a43b571fabb19c5c",
+        "rgba_sha256": "e6868b8918451c427eaf151d3819979dd6a5ce4fe04a56118a0a2cc63867b175"
+      },
+      {
+        "kind": 106,
+        "name": "scalloped",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df016a30204043404fc001003f50500275e6",
+        "points_sha256": "b4b633500a9a32e06334dd1ec49257b781cb385fbaf34a358dfb5a7eb9c5cba3",
+        "rgba_sha256": "4f2b0125817e7ec4557eece9dec052954581851e51d077202c61cc6d30e79258"
+      },
+      {
+        "kind": 107,
+        "name": "cloud outline",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441411011203df016b30204043404fc001003f5050020e87",
+        "points_sha256": "212afbeab25793cea72027f63860a0be376131c1ce3458f1600d8bcf0f9e4253",
+        "rgba_sha256": "b7d8535eab0569a0f87607128f785deb0baf88ab17df939e7b3c6779cd3cbf99"
+      }
+    ],
+    "Fun builtins": [
+      {
+        "kind": 151,
+        "name": "lightning bolt",
+        "shape": "s_curve",
+        "card_hex": "42008001400200636a441511011203df02970130204043404fc001003f5050022566",
+        "points_sha256": "2ff3f1b6bc3cba014eea4e0a8c925e677b173fae9b2ebc7f52d410baa2dae1d4",
+        "rgba_sha256": "a63374acedd0825f5fe109a63e507bdec4b3ae162342f77b73d84ffe495e7f6d"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "kind": 114,
+      "name": "WIDTH independence 114",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441411011213df017230204043404fc001003f505002467b",
+      "points_sha256": "5b64c7a63aae7f9f8c240893df149c3c91dca9f9735e19400b8415e5674c535e",
+      "rgba_sha256": "a2ab8842b34f8e0264cf0f40aa6b414ff1d4a21ded07c50d69614044cbb4dc76",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 114,
+      "name": "changed GAP 114",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de0501417204202901441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "303a94dd35ca19555ecd501e3e3d8da9bde586837e1d162bdf5ff69b34a1a661",
+      "rgba_sha256": "b66758f020356f2b188165c2b4d4642131fe5cdd71befa94785d0da0af030ac1",
+      "fields": {
+        "params": {
+          "GAP": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 115,
+      "name": "WIDTH independence 115",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441411011213df017330204043404fc001003f5050023d1a",
+      "points_sha256": "666cc742baa3042aa851abc7d1dbe6127219469da26c3a4cffb626b6ae57c95a",
+      "rgba_sha256": "d60c74394f358636498db3f92570061286d2acbb7f1115dae2e3ddbbfbbf8e3a",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 115,
+      "name": "changed GAP 115",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de0501417304201e31441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "da845f3f52f853226d98cd0ac63c01c33c4a39e2bb57a18b851c537643558005",
+      "rgba_sha256": "a4e52c58fb7e35b850d1319927d9e34fc0a74d10fbfdd6ecbe099fb054f24e40",
+      "fields": {
+        "params": {
+          "GAP": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 116,
+      "name": "WIDTH independence 116",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441411011213df017430204043404fc001003f5050024d1c",
+      "points_sha256": "dd4f08452107c378a18073a161df3d8d4fb6eeec8e5113a8eae901ee1741ae7c",
+      "rgba_sha256": "05b1638cd26645ccdee25795e5cd2fd75de2bf804585617a46624bd7208544ea",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 116,
+      "name": "changed GAP 116",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de0501417404209ba1441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "779741e25c99f246f2aedaa96f9fc8dde2a8fb13debb416ace90580ee01ab101",
+      "rgba_sha256": "d2c669e7175458c2bf82ba3bfc8323e3f67bf7cdec9d8950cb85bf8172ff64ab",
+      "fields": {
+        "params": {
+          "GAP": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 117,
+      "name": "WIDTH independence 117",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441411011213df017530204043404fc001003f505002367d",
+      "points_sha256": "907606c18f4e959dc59c392ea1cfb4a89b7c27401f23b518faa169d169cb6294",
+      "rgba_sha256": "c5e5b0d66d3d6dc0c54dc3b9c39b1f636ee75a89be5d5208ab92271c3952f9c9",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 117,
+      "name": "changed GAP 117",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de050141750420ac91441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "d8f7867111b8874149c2a20d7ffb35252f94efeb5f0f2302571f5c2a287b8cfd",
+      "rgba_sha256": "96582ef30fa591e1b202a395c269ef72e6493aac7950c9d9c3e1b1b58b76fd63",
+      "fields": {
+        "params": {
+          "GAP": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 118,
+      "name": "WIDTH independence 118",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441411011213df017630204043404fc001003f505002bbde",
+      "points_sha256": "990d341ac5db907c5ea98bb6ca2909925b2f0c4464133586d9fe3c0a82a2f777",
+      "rgba_sha256": "a4eccb36cfa98d8c4c8d4f77bf7114ac6b839ec7924edbca2682401089d09816",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 118,
+      "name": "changed GAP 118",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de050141760420f5c1441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "e19a7680f4af0d7d8e8967451034c52d1d8ccc552a58cc1106e9671cc040bcdf",
+      "rgba_sha256": "a4eb5e8396872ed8ae60b80032cd52a855eea1368f39827c43a1aceea7ebb5d9",
+      "fields": {
+        "params": {
+          "GAP": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 119,
+      "name": "WIDTH independence 119",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441411011213df017730204043404fc001003f505002c0bf",
+      "points_sha256": "4d071669b5da26e8f0312cac61c241d53aca5b3b02637405a961cf3c7f63e9e9",
+      "rgba_sha256": "16f24870bdbd6208b2cef7cf6ec7b2a8c6c85b7d7e9b06e90a5e47a19f004758",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 119,
+      "name": "changed GAP 119",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de050141770420c2f1441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "a0a584047f501a4cee02272271841c01ba440791db09c2c6fa8d8da2bffbc793",
+      "rgba_sha256": "fde94a298fa9850504cc71f71420d978131c6490a63a9111deb1a27bb1bc3084",
+      "fields": {
+        "params": {
+          "GAP": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 120,
+      "name": "WIDTH independence 120",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441411011213df017830204043404fc001003f5050025bd2",
+      "points_sha256": "b99ee49adb49997039f87159466500f6f9ed214ad6bb0c414107f17673c23b98",
+      "rgba_sha256": "b0eaebd4cc6d790d413d62f1cbdc607b106d95268e01efd3f30246c5249b70f7",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 120,
+      "name": "changed GAP 120",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de050141780420eec0441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "698fe335d2d3d64b8d7d431b8fbf98d9fc9340a879b5d61a78e6121344727e18",
+      "rgba_sha256": "4d74daf7dd64e3dfe15ee4a808fd60c0abdb23a58c03e4e572e6be9ed1f37196",
+      "fields": {
+        "params": {
+          "GAP": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 121,
+      "name": "WIDTH independence 121",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441411011213df017930204043404fc001003f50500220b3",
+      "points_sha256": "e03113db302b702294c7030525628f7d44b091181757659de51d01b65097f8f7",
+      "rgba_sha256": "d9b74ca8575ea8262b56c2eabb718192a6764bde74b561365391c694c3be42b4",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 121,
+      "name": "changed GAP 121",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de050141790420d9f0441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "a3291e3ab1bc2ec9c7bcd7cc3b624313e4a435ed005516e5fb4b6769b8514d00",
+      "rgba_sha256": "caaf9ee7cc439d10b66a81d28ffc44313f5ae36689fd104fabd31b1c2a9b4c37",
+      "fields": {
+        "params": {
+          "GAP": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 122,
+      "name": "WIDTH independence 122",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441411011213df017a30204043404fc001003f505002ad10",
+      "points_sha256": "091546d1713616457a8a3f5761c3cd888a9889e8fc3dacf07c1b58a0e063c7dc",
+      "rgba_sha256": "2f16bec083373acedf3f9de5f3d8a15ce95883d340039e94086b5776c8dbf436",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 122,
+      "name": "changed GAP 122",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de0501417a042080a0441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "36ff90622136c6f0548da6a99019de2362267268d1c17365ba1fbd811a45fd1a",
+      "rgba_sha256": "9f2d3ff1ba05c8aa5458d400dd7306689de44723ad5b1ba9a051f1e24b3fc130",
+      "fields": {
+        "params": {
+          "GAP": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 123,
+      "name": "WIDTH independence 123",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441411011213df017b30204043404fc001003f505002d671",
+      "points_sha256": "242bd3b5d0b52581e958a32984514b1422d62ddd8cd9ce152a64f34c7a2159e7",
+      "rgba_sha256": "f96837ecef6fe4d87ff1da1bd675d8fb156eb8062897d22b0533dcfbcfb11cc7",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 123,
+      "name": "changed GAP 123",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de0501417b0420b790441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "a5deba80e4c921bc488441591a759da2bf9fa4043338871bfa381466dd90f623",
+      "rgba_sha256": "98f3ed99633c2b77c8459b8c8962cae9c63567c089b1bdc84026b186e48f4b5b",
+      "fields": {
+        "params": {
+          "GAP": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 124,
+      "name": "WIDTH independence 124",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441411011213df017c30204043404fc001003f505002a677",
+      "points_sha256": "8bd8a2ffa9924c73713b4d4715d5f14c806788f34a676158a9aa1f0874f57a79",
+      "rgba_sha256": "77f849a8bab5f470ae3e572d0854ab33bff0ee244c74b1d6af5a41670bbd648e",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 124,
+      "name": "changed GAP 124",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de0501417c04203200441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "6c655a56dc255ad3191cde6124c324c042543b1bf38c561cdb5a85ca63efdc37",
+      "rgba_sha256": "c1544991f18654b304a497be6290e97cde21ae0ed101a8656886bbf4c5d7a2f4",
+      "fields": {
+        "params": {
+          "GAP": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 125,
+      "name": "WIDTH independence 125",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441411011213df017d30204043404fc001003f505002dd16",
+      "points_sha256": "9d61c50ffaa045a134d436e4547a67a480026fe210627b23f2d74a44d87735e7",
+      "rgba_sha256": "e209b239bade9b6253f8be7743d470e1aaeb5e856fb61a9702528e1d1235fb78",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 125,
+      "name": "changed GAP 125",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de0501417d04200530441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "4d833e4ebfbd874d4623241f5b257c9d2b0eb1a63027d56c4945ec02cfa7d147",
+      "rgba_sha256": "d7072ac42cf63b59e8ff6a91ebd5989eaa05a331120e19f15cd248c67dfee190",
+      "fields": {
+        "params": {
+          "GAP": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 159,
+      "name": "WIDTH independence 159",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441511011213df029f0130204043404fc001003f505002f0dc",
+      "points_sha256": "4597bd93d81f60adfbf7f162dcf2de24b9d15c94edd590196604e64db19a5c53",
+      "rgba_sha256": "7b08e091b658603cfba51998bff6b7978a9ae14a434be7acb2e6374545faa85e",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 159,
+      "name": "changed GAP 159",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de0601419f010420d415441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "02c8c2d0d18fca5c979f2ce2e359f898c80828b32c6abc878d9ce609d8136095",
+      "rgba_sha256": "5792744e142239742a1a8cf96eaa8bb5d6ab0d26d9b574c90d8eeb04e1feaeac",
+      "fields": {
+        "params": {
+          "GAP": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 160,
+      "name": "WIDTH independence 160",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441511011213df02a00130204043404fc001003f5050027c90",
+      "points_sha256": "920b537cac629dac66f05dd4c2f0363db7536c3b5ac59ec44e543ec1aad32e0c",
+      "rgba_sha256": "13c01e50b4404a62c3c2d420aa3af1409d653429901860702bf46160204d80a4",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 160,
+      "name": "changed PS 160",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de060141a0010120d3e7441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "d9a832e77d3cd4cfaf5baf1c9bb37aaf86fcbae2f3b5cdf6d9450b3b98dc0af8",
+      "rgba_sha256": "32beb788d63cb6bc7d703939d810280fce5e161e619052777a695bd9bad527e0",
+      "fields": {
+        "params": {
+          "PS": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 161,
+      "name": "WIDTH independence 161",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441511011213df02a10130204043404fc001003f505002d26c",
+      "points_sha256": "d2c3fe227d34492975ce261c57aa6f85bd0b7481502d22e607cdd3660c944d49",
+      "rgba_sha256": "9232f46edddc1c9a34e666b47e42bc20e03fd959587bbf3887f2eb80608f546e",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 161,
+      "name": "changed PS 161",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de060141a1010120a553441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "aa6094252cb0f010ca5645b397c9cbfd4458f8d0626e41eb2669d831b7f252e7",
+      "rgba_sha256": "c70a46c2c7a32a78698557d2b9f4cc0172a8a786862ddb7267c763697f4adda6",
+      "fields": {
+        "params": {
+          "PS": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 162,
+      "name": "WIDTH independence 162",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441511011213df02a20130204043404fc001003f5050023149",
+      "points_sha256": "a443dc538280b85cf50574faa47914dca13bd6db19a9244f72e447dd143c599d",
+      "rgba_sha256": "489be4c7c3023ad66fd27166fa9b56c91cd6ca510107528ccd06161bb18becc7",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 162,
+      "name": "changed PS 162",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de060141a20101203e8f441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "d9a832e77d3cd4cfaf5baf1c9bb37aaf86fcbae2f3b5cdf6d9450b3b98dc0af8",
+      "rgba_sha256": "bbffda43327a53eb5231e1ee813f60ed1e14e4626020216d5156664e354f4ec6",
+      "fields": {
+        "params": {
+          "PS": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 163,
+      "name": "WIDTH independence 163",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441511011213df02a30130204043404fc001003f5050029fb5",
+      "points_sha256": "40e2ecf461c30753b56951602cd30e854e082e916c40824647478f14cef3c7a6",
+      "rgba_sha256": "397ccb21bbbd145e8c60610294b057d705885bb8259fa67ac38cf2927da88ca4",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 163,
+      "name": "changed PS 163",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de060141a3010120483b441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "6c3356a18074686eb057637636f186b631a3d1ef0a38923eb04f122835c5d1f5",
+      "rgba_sha256": "90ee8dddc536edd5e78e3ed2406ca0a79e863bf3d740f61cc793379952e14461",
+      "fields": {
+        "params": {
+          "PS": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 164,
+      "name": "WIDTH independence 164",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441511011213df02a40130204043404fc001003f505002e722",
+      "points_sha256": "6fd74d8464bf00431fb6e5d5dde0547bf457cc79779d4690f302653c953a9f8e",
+      "rgba_sha256": "50995d06121b0f299a7fcfafbc1d39527dc5d9029c30d9dcfbee96122b25fcef",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 164,
+      "name": "changed PS 164",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de060141a40101201916441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "64c0cf762ca5458f2452af7abbc2028a2201a836022aea8e965cc5817b07a562",
+      "rgba_sha256": "501e44a4cb8c90becd5763bbc5e0cfa2041c8230165a6b03695a634447662d37",
+      "fields": {
+        "params": {
+          "PS": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 165,
+      "name": "WIDTH independence 165",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441511011213df02a50130204043404fc001003f50500249de",
+      "points_sha256": "d13102f6018c77dea1cfd0ea8aabd0b0af6727b8aa1c3d980cb077ca211e2756",
+      "rgba_sha256": "4ac91d6a1160edc54a512b2ed7db6dc25b644e34b8e41c1e7f43aa19bd3f9410",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 165,
+      "name": "changed PS 165",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de060141a50101206fa2441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "124686a6e2f2581293e5196d5e29fb72424dcb063a9c37a5199ff99b35b20f4c",
+      "rgba_sha256": "a2f070b86a948e81f6dfa272bb05822aaff44da216827f8479b72a89c403b1c3",
+      "fields": {
+        "params": {
+          "PS": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 166,
+      "name": "WIDTH independence 166",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441511011213df02a60130204043404fc001003f505002aafb",
+      "points_sha256": "0b5dfa89c84eaca47a3e035b6bdcbce626e2050c6c2ab22536b70849a4e909a5",
+      "rgba_sha256": "96b2e92a23d82a301ad408cd782ad5a5cca51392f93158d833e84971d8d873f6",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 166,
+      "name": "changed PS 166",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de060141a6010120f47e441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "b065b4fb8bb7d5c1dd77afc8fd7f20f75876e6d3fe7dda801244235ea99ffb9a",
+      "rgba_sha256": "67895f58a45a37c6b4f72fa5cc3eee57c00486b104fda663ead3b33fd7dd3bb1",
+      "fields": {
+        "params": {
+          "PS": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 167,
+      "name": "WIDTH independence 167",
+      "shape": "s_curve",
+      "card_hex": "42008001400200636a441511011213df02a70130204043404fc001003f5050020407",
+      "points_sha256": "d2c9502c301acf6be7feb44be08aaec29f6561f9b421e13e73718fff98c4e692",
+      "rgba_sha256": "9aa416d21c46bd530b63065ebd9ccf52473b3c0416968ba724c82c48a355b63f",
+      "width": 19,
+      "invariant": "width_independent"
+    },
+    {
+      "kind": 167,
+      "name": "changed PS 167",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de060141a701012082ca441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "bec2fb8ebb8e2e00ac50e272e52b8de27c80c40849c019c9da889c9838c90e8c",
+      "rgba_sha256": "3dce3a6b441c0816ac9e0e250a9dbd51e3a2f67b81b728a72b96180e13f83935",
+      "fields": {
+        "params": {
+          "PS": 32
+        }
+      },
+      "invariant": "thickness_changed"
+    },
+    {
+      "kind": 113,
+      "name": "constant inner depth on S-curve",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de090141718b0207126013c4b7441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "d180c21070fd86fe922ac14b3c824df9a420669455408e9d641144082f8e0ee6",
+      "rgba_sha256": "843f6debc80b1746268372b612330029a9d6fa2370175bf2b5234fb9c2e6c779",
+      "fields": {
+        "params": {
+          "PS": 7,
+          "PP": 18,
+          "PH": 96,
+          "SD": 19
+        }
+      },
+      "inner_depth": 10.5
+    },
+    {
+      "kind": 118,
+      "name": "changed marking or texture 118",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de0601417680020ce0aa441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "358012b757e49c978f63f90b9933d9fc04eae5c704cfaf9ea8aff855e80f286f",
+      "rgba_sha256": "0adb83b487cb6cb86122590e1b79a9a374eeb16ef48c899d2978fe9e0934a682",
+      "fields": {
+        "params": {
+          "SD": 12
+        }
+      },
+      "invariant": "pattern_changed"
+    },
+    {
+      "kind": 120,
+      "name": "changed marking or texture 120",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de06014178031428edc9441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "0b6eaca7d4130b7fe08390657d1a2cb96108a602c1a922bd273069e92241b1da",
+      "rgba_sha256": "c6401bdb2ccca02c8d8b8ff1dd468c69732dfe11e939cab4152cfd882fba6f68",
+      "fields": {
+        "params": {
+          "PS": 20,
+          "PP": 40
+        }
+      },
+      "invariant": "pattern_changed"
+    },
+    {
+      "kind": 122,
+      "name": "changed marking or texture 122",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de0501417a011629c0441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "dcd7fef61d68c1de266dc2f0bde142840707c058c8d054e159df6fe0969a44e5",
+      "rgba_sha256": "b235a46b48ffd36cedd532b1a291d88a35104ca5cb0238b9cc3b8f3b2dd28144",
+      "fields": {
+        "params": {
+          "PS": 22
+        }
+      },
+      "invariant": "pattern_changed"
+    },
+    {
+      "kind": 161,
+      "name": "changed marking or texture 161",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de060141a1010224b084441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "49ace37ce57e8acd44ce0c65e933103c5341fe7657e633807c5d00fc68e880e0",
+      "rgba_sha256": "cbfcc226a7fb21de4f8c813a505615b29bf3bc9030972d9f303f243b85e47903",
+      "fields": {
+        "params": {
+          "PP": 36
+        }
+      },
+      "invariant": "pattern_changed"
+    },
+    {
+      "kind": 164,
+      "name": "changed marking or texture 164",
+      "shape": "s_curve",
+      "card_hex": "42008001400201de060141a40102125a54441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "8e42dbecee7ce9bf66ba73b3180abe0fc8c0106772efa7ef47a56ea340608e46",
+      "rgba_sha256": "46318f346a2c38216b82b76a72c4fe1615ef901c382eaae808a406441661f161",
+      "fields": {
+        "params": {
+          "PP": 18
+        }
+      },
+      "invariant": "pattern_changed"
+    },
+    {
+      "kind": 12,
+      "name": "hazard tape size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 18
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501410c011203ec441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "44cccee04a66322ed6ae62dbceccbe962e42b167873e598b645fa8afb36db282",
+      "rgba_sha256": "c28c8501c394e49fa5bb392ccc925bd4538364ecdb452ae46c514b7f85e10453"
+    },
+    {
+      "kind": 14,
+      "name": "diamonds size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 21
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501410e01151d6b441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "560185ef291162da0349758e365f55e191ec4e7b9bda363c21bf34c5c9d94664",
+      "rgba_sha256": "9b434946cbcbb9b8b94873b72697c6f0340d4c02a37a830796026a25da206d15"
+    },
+    {
+      "kind": 15,
+      "name": "chevrons size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 21
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501410f01152a5b441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "b5cf6376afccf665e773a18d8f1de9900755b74949943e6abd62e64492117a47",
+      "rgba_sha256": "8b52b9906f9e75051e50b04accd433a806b61d66ee190efbcbc9f2d307fdc2e2"
+    },
+    {
+      "kind": 16,
+      "name": "arrows along line size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 24
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de05014110011894a4441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "9eab03725f5d878a370b8bf267dc1ee16ff80707d3292dbc2e218323b3bf91f2",
+      "rgba_sha256": "38a850fe900e17365f414bcbe79363af33d6671c7f272a4d383844549d59fcdc"
+    },
+    {
+      "kind": 20,
+      "name": "railroad size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 27
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de05014114011b7807441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "a39fb64d92ed78b8781d02f3e18476ddc793a42093cef27e6b0349268e514662",
+      "rgba_sha256": "9658a2ad03bcb46adf0dae0812967600e8a0e2aa9feebd8f6cac2309ec5640b0"
+    },
+    {
+      "kind": 21,
+      "name": "fence (x) size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 15
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de05014115010f1d82441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "0e9c13cce4d9dee26c0cd9f2a4336daa6b44768c741a71fcf949ed0f6e3c1963",
+      "rgba_sha256": "ea27fbf3974c52f7c3e029ace0a6e9addaeed8001f38f912ff252101f8b359c9"
+    },
+    {
+      "kind": 22,
+      "name": "fence (o) size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 15
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de05014116010f44d2441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "d43783f51a096325a93a06e25bcd52d989b970829405cd0c3fd1ff5a5a275d09",
+      "rgba_sha256": "ba1b9fc14a4b28c52bb23e01947afbf14df8311258038b87a02c056d0bf467b2"
+    },
+    {
+      "kind": 23,
+      "name": "power line size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 27
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de05014117011b2157441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "4dfb9d9ea3dc023e8523b743f9806e68bf833764c7e9ffca7ef0b82ac90e6c11",
+      "rgba_sha256": "252d2f2a3d21458ebc79863ac53b01e0b7411bf631802da80b38cb6036cbfd1b"
+    },
+    {
+      "kind": 24,
+      "name": "pipeline size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 27
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de05014118011b0d66441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "93f811f01f2faa4687dc9de8cd150e9922429f536c429953eac049eddafac06b",
+      "rgba_sha256": "ac52ef6de6151ff9d9dccbce6156620c8572d18a6f2e85fbb1b9ed93d1637572"
+    },
+    {
+      "kind": 25,
+      "name": "road (cased) size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "GAP": 24
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de050141190418f5c0441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "07e1502a86837e8a09e8e0a112543218a0077a880fb4f3f9735d7688f4e732e6",
+      "rgba_sha256": "2c1c6ba918412ce213ce018d893e0adc5b7dacb70b0a8b9d3798e798ab0df4a2"
+    },
+    {
+      "kind": 26,
+      "name": "tunnel size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "GAP": 18
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501411a04120dda441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "45678d8410c330bb25e3795f33146f15f796f191f5f5f5a529f70ca8b44476c2",
+      "rgba_sha256": "547fe73d6b16db645d8d60b062150566c36c3d0248696ffb6b23603c7721d63f"
+    },
+    {
+      "kind": 27,
+      "name": "wall size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "GAP": 15
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501411b040ff976441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "949312701d6470d28d23d72065b02e6eaf67ba81c1fb820ba350c2a8493977d0",
+      "rgba_sha256": "f6aa868396c00f233c55811644aee0d3fb130c51a9d4db49c0c29a48ffb6e970"
+    },
+    {
+      "kind": 28,
+      "name": "levee / embankment size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 15
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501411c010f8313441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "53c5e8130ca5f2e920dc49195ce55715ca65ec00f66879e9781e5071d465f79f",
+      "rgba_sha256": "51366dd88cb229592ba501bdffa671d986157dfa52b0cd4165fa1029fb0d47b9"
+    },
+    {
+      "kind": 29,
+      "name": "cliff / escarpment size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 27
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501411d011be696441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "340f39c4c2bd289dfad5368bd50ab1ee2f975ed1d6185f44e82c2b8e2cdb13f3",
+      "rgba_sha256": "a1b8520526521c173122f700c7b6af2bdba8b8490ba9f8e0423d56281a3996c8"
+    },
+    {
+      "kind": 30,
+      "name": "contour (intermediate) width changed",
+      "shape": "s_curve",
+      "width": 7,
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400200636a441411011207df011e30204043404fc001003f505002bb4c",
+      "points_sha256": "e45d6d82372684a14a1874a523b431b3a2b02b542e2872b8c73735f304a31b63",
+      "rgba_sha256": "ef9b87d3adb94f88e7bfac62e2310eac0bd0e5984581083da8d88303d26be000"
+    },
+    {
+      "kind": 31,
+      "name": "contour (index) width changed",
+      "shape": "s_curve",
+      "width": 7,
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400200636a441411011207df011f30204043404fc001003f505002c02d",
+      "points_sha256": "e45d6d82372684a14a1874a523b431b3a2b02b542e2872b8c73735f304a31b63",
+      "rgba_sha256": "9a924dd61374d8fd2715720c591a5fd686e5993e82df895b5c072c4cc905903e"
+    },
+    {
+      "kind": 32,
+      "name": "cold front size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 27
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de05014120011b6162441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "216d8cb67c84f55a913ca1e5d7e105035a8b6a73a344b0eb9b66aad43234a82b",
+      "rgba_sha256": "91021c499b0df775ce50e98f04755e27a3dff879daffc8267529be749a0544be"
+    },
+    {
+      "kind": 33,
+      "name": "warm front size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 27
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de05014121011b5652441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "60308ab2143679dfa27e9857fdb7880e65ff4d134631a73a582d2ee905109224",
+      "rgba_sha256": "b2c2008f4afc7c1e0ffaac011805d4f435dd555dfc6762576832e7deccd20246"
+    },
+    {
+      "kind": 34,
+      "name": "occluded front size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 27
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de05014122011b0f02441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "9c49e7cf839d8d61049b712faf49cf3f5d128e20a5dd8b3254f373a3eda1d2f8",
+      "rgba_sha256": "760b408e5850694f7587d7277865887e9fe0c916d89a491eed97328ef272c378"
+    },
+    {
+      "kind": 35,
+      "name": "stationary front size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 27
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de05014123011b3832441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "1f7638ddd2e006e9a032fae1e8845941af18c44bf46ab425c1ae8381a09cb08d",
+      "rgba_sha256": "4818f002b33d58f012fecbb2916d7d1545c957572d2a92c1d01fa2fa664b074e"
+    },
+    {
+      "kind": 36,
+      "name": "trough size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 39
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501412401274a7d441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "8d101f9e8e8da710821e77aaf4ce408cabd01485b95b87f2e8353baa841a45c4",
+      "rgba_sha256": "5fd0c28774fc482df94699e277ea7f89c330c02860f7dcac03f7668782e143f8"
+    },
+    {
+      "kind": 37,
+      "name": "dry line size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 21
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501412501156b5c441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "ca8a35f9bc5a99c7a596658c343c0c7a6b6c85f8c23d555f5d90545fdb05746a",
+      "rgba_sha256": "5ea9d896ab22c76943c5cf037029a86aaf181d0653e038415953040c27692027"
+    },
+    {
+      "kind": 38,
+      "name": "squall line size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 42
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de05014126012af5b0441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "523eb80b9194d54caf2fb5787c239aee1c5baf89c7af217a3626f7b7da6f178d",
+      "rgba_sha256": "674eed7b3bc9bd33f3721f67af4b313e3eb2a0983a62151729f8a139392aeef9"
+    },
+    {
+      "kind": 90,
+      "name": "international boundary size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "DS": 18
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0701415a80800212d724441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "287ecec6f919539f20cb4a504e883d624df2ad7b8ad39125a2507d0d75fac1db",
+      "rgba_sha256": "66f95b69c3125d9db1037f27ef53328dd223fad388ce4cd083f7948d615533a8"
+    },
+    {
+      "kind": 91,
+      "name": "state / province boundary size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 54
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501415b0136bc54441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "fbad53562668e3066a34e39a48580138a37dfb748007faf466afcdedd42ea28b",
+      "rgba_sha256": "19560cae4979dfd64bb05e02a48a014a4d54b1ebfa0b4933eddd94467b1d6eab"
+    },
+    {
+      "kind": 92,
+      "name": "property line size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "DS": 12
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0701415c8080020ce95e441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "c02f2d4f887a164f3143d43205b2d64d08012db6082ca9f5f8d72f07ea4cb2c6",
+      "rgba_sha256": "d2ca687f89826cd8125932cd6ad1629b883c427ab5f90bd010cc611446e2dec7"
+    },
+    {
+      "kind": 93,
+      "name": "river / stream size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 5
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501415d010508c4441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "407db63ce5efcabbf27f940baa4fef68dddff636a18767675ee9ed632397ac36",
+      "rgba_sha256": "1fb673cc494b8868c7751c2cb03bbe8b350d0b6ba62df4792913ef72a9188abb"
+    },
+    {
+      "kind": 94,
+      "name": "shoreline size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 9
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501415e01099018441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "51eb347d1ad3d292d0855a1a5a1687839e376d3dcd2d621c5ef8e65bbaa48d9a",
+      "rgba_sha256": "d2032eff16ad24335861efd89db0e187d718a1d5e32531805364716dc54196de"
+    },
+    {
+      "kind": 95,
+      "name": "depth contour size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 24
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501415f0118a538441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "c4b0b49afc2f695ebe310b131fab356324e18bd6dc57bf4bc859859fb0cde964",
+      "rgba_sha256": "1e71a930c98ccc21269130abc89523567f9e55e18389135f5880ae911bb97736"
+    },
+    {
+      "kind": 96,
+      "name": "shipping lane size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "DS": 21
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0701416080800215ed83441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "4f7316988965667b6e4cfaa72dd646338f7fc00b47aa47f5f71e7c2ece6dfa2e",
+      "rgba_sha256": "5560b69fe2f0838a205f16f23c3d7a5ff13e444a97e6860007e77a4115ab8ebd"
+    },
+    {
+      "kind": 97,
+      "name": "airway size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 18
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de050141610112dad6441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "eb85c142cde20849c3f2e239805e3e47bf22a60356de210d3e81e1eb0a11385f",
+      "rgba_sha256": "c032629f8a0d2a9dddde0fa214d40bc14f17268a3f067830f6b7474653f128dd"
+    },
+    {
+      "kind": 98,
+      "name": "restricted airspace size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "DS": 18
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0701416280800212d9e7441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "8371f2746a1bcb7210db4116d32fa5f9235af2acc7a0dce22b22fe6e2ad9d5f2",
+      "rgba_sha256": "e606d96ae323cf38a680b03aa657836e23df5c1d70df7d89de2197ac6992363c"
+    },
+    {
+      "kind": 99,
+      "name": "flight path size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "DS": 24
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0701416380800218d2fc441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "e88c10d27919e83689b6606bc7b65a543c0efe065db68e43ce1be3fa2487da2a",
+      "rgba_sha256": "c697bc1e53c0ad709471ac19492d738b3b0b0406e33c55f4f998db6d0ef33f49"
+    },
+    {
+      "kind": 100,
+      "name": "evacuation route size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 24
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de050141640118906c441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "6d7436d118fb0945bf4806078b63649823c2ecb5fbe7c6f1b12123df4e87d345",
+      "rgba_sha256": "20b0a7fcf50238a0d85bb82bb1216eab4b8e356593d123930b487f0e44d8458a"
+    },
+    {
+      "kind": 102,
+      "name": "stitches size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 18
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501416601125f46441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "2b672685d0e5413cabbbaa31a0aba63a8f163b2791f36b8cde7e9de942e99ed8",
+      "rgba_sha256": "b7c17c156500d0461a5fd717a61393e41c32682c951d88d188d9f37efde9667e"
+    },
+    {
+      "kind": 103,
+      "name": "double wave size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 4
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501416701041a81441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "f08dcf248ba2c35d9d5a45de19b9254d04a3d81c2f7eacd0c6ff58afe8dab95d",
+      "rgba_sha256": "6c55b531c49e5666ebb6bf63092fb7c200112846f4380e2719fafbc76c0fc993"
+    },
+    {
+      "kind": 106,
+      "name": "scalloped size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 24
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501416a01188b6d441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "5ce0f35ad965f82aace538a58f9ec08e37716be65aa0a246f0df76cf74d872a2",
+      "rgba_sha256": "fd205f6a0eb158fe9f063279ff3be94947d69a4ff59e6ca885a8bc441dcb255a"
+    },
+    {
+      "kind": 107,
+      "name": "cloud outline size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 30
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501416b011edc9b441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "058054061da995bb31520d13757257dbcc11d47800d9543453ae4ee6dcf7fccb",
+      "rgba_sha256": "2692e2d073549c55fd5e910649942737be08d9d9ff895da4d130359ea2ebc376"
+    },
+    {
+      "kind": 108,
+      "name": "barbed wire size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 15
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501416c010f5b1b441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "d5956f1131c0b9d41f66735ce096e99a8377a16f385ea1a46c0d6b307a28e003",
+      "rgba_sha256": "3f0012701ebb70f0bb30d5ec380c23eb523188b784ac6b1ed1b35bb12fbec353"
+    },
+    {
+      "kind": 110,
+      "name": "sketchy pencil size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 3
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501416e0103f4f7441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "312f8b67239037453ea62a93a0de1c5d11d45d3f25ed0bc652b973d0505ddfcb",
+      "rgba_sha256": "e98670ed1671aff627e9edfb3926cd4b636cbc34c1bfb89fbb06167685df1bc1"
+    },
+    {
+      "kind": 111,
+      "name": "brush size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "WD": 11
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0601416f80200b1819441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "7aaab0c050507556027643200ba9a7afc704a2a4ed6953a123b571458eca17fd",
+      "rgba_sha256": "b7c64f56695be4f320725769ea31e21bda5237ce9c4643e4029b2ba1804f1bc2"
+    },
+    {
+      "kind": 112,
+      "name": "chalk size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 3
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de050141700103ac95441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "b2e874f1a4e1b70635af3d965b3a85fee073e0fcb275ffa589c2af9fa2dfad93",
+      "rgba_sha256": "59c61ec69bf4174e3a778cd72d22fd6ca050c9cd3ffa061f0221b98799707c35"
+    },
+    {
+      "kind": 151,
+      "name": "lightning bolt size changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 15
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0601419701010f7bae441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "55d80594a6910b6f83402169481a25a0fafdb612cb93ac9d01e3c6e204928e65",
+      "rgba_sha256": "cbe9851a16c2db9a5b6b01fc9f76a6c1788fe2fdb18ac176f3ac550029ab8c6e"
+    },
+    {
+      "kind": 12,
+      "name": "hazard tape CM changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "CM": true
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0601410c8080016623441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "db11287442a287df2e74b4cb42bb215f5b8bc2e7f60cab68780aae2b87df0a83",
+      "rgba_sha256": "6eca21b4f7766c67f2885f85e56e564ba716482d76448818a61cfe3dda94d6bb"
+    },
+    {
+      "kind": 24,
+      "name": "pipeline GAP changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "GAP": 18
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de05014118041263ba441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "73c479b61cbec02aca27b3cbd3177a169c5864f4d0f69319fa533567d258e19e",
+      "rgba_sha256": "40dfe6a90dabfe86c5a6f3c14c4becd5d59ad160dd7bcb98c66d3e7a771a8618"
+    },
+    {
+      "kind": 32,
+      "name": "cold front CM changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "CM": true
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de060141208080011e5f441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "43d0bb0e96bca45548fbf0f82511ac6b3946e0a864facf343d14ada1054ccbaa",
+      "rgba_sha256": "bca93e12a5b5c98e5dbeb974d460c179b2fcd814464443e1ef2223d7d152703d"
+    },
+    {
+      "kind": 35,
+      "name": "stationary front PP changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PP": 22
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de050141230216bccc441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "d4b53a7413c7bd4b4e9af3bfaebbc5a7ad5d9d5d08a35acfb1bca3463656ac3e",
+      "rgba_sha256": "488e12e94f3f0a171d938c0e177ad7af7877d81b4cde54c2135b32ee41efc0fd"
+    },
+    {
+      "kind": 90,
+      "name": "international boundary PS changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PS": 20
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501415a01148f44441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "4d742c442477832315e6642c107fbd06678437bcf90c2be022f656057e4bdc60",
+      "rgba_sha256": "c34a9031255cfa725a5d1b2ab58aecad8dbdb1795ec50742e625bad34724c015"
+    },
+    {
+      "kind": 93,
+      "name": "river / stream PH changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PH": 64
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0501415d0840aa3d441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "ddfa2ff25a3067d77c466800dc286605fd465ce11f13bf3355af62e733aa5eb7",
+      "rgba_sha256": "43482677443c3ee0feb8c0450edd64f2a787281f62710f49beffe610c8f7682d"
+    },
+    {
+      "kind": 106,
+      "name": "scalloped CM changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "CM": true
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0601416a8080011868441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "b4b633500a9a32e06334dd1ec49257b781cb385fbaf34a358dfb5a7eb9c5cba3",
+      "rgba_sha256": "36c83578426c99d9cf9a5ba6c8fa75f20380b141d438cb2cbcc6cf3d94d88b61"
+    },
+    {
+      "kind": 110,
+      "name": "sketchy pencil SD changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "SD": 99
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0601416e800263e387441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "1c1ebf9067949b6be3e6183af59bcbb73478f39c7701d0bd4d3f7a3fb74f9a5c",
+      "rgba_sha256": "44dd7793ea80b9af98a7a2f4417d911b20baec5d589138e168ad86a76a6f4d40"
+    },
+    {
+      "kind": 112,
+      "name": "chalk WD changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "WD": 9
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de06014170802009f712441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "abc9c4f36ea37c1e0ee0390d20a9b276a6cfac6ceb4ca7b2611cdda5b9374960",
+      "rgba_sha256": "e3e368554df36cbb26a2e73ced309cf1f5d68bef8dc54c1d75443d707f09ef23"
+    },
+    {
+      "kind": 151,
+      "name": "lightning bolt PP changed",
+      "shape": "s_curve",
+      "fields": {
+        "params": {
+          "PP": 47
+        }
+      },
+      "invariant": "pattern_changed",
+      "card_hex": "42008001400201de0601419701022f0a9f441511011203df02c07f30204043404fc001003f505002a9f9",
+      "points_sha256": "075df7b6ce27d6baf7cf2fd066c07e7d9b0639e0d969662c529f851bd2e0a7b3",
+      "rgba_sha256": "bc02d473262cf4ae31464045695be53e0aefe88c17f04cca7b0f6b461a61541f"
+    }
+  ]
+}

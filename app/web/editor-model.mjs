@@ -49,8 +49,18 @@ export function blankDoc(w = 800, h = 500) {
   };
 }
 
+export function newDrawingDoc(w = 800, h = 500) {
+  const { chunks: [header, drawing], ...doc } = blankDoc(w, h);
+  return {
+    ...doc, grammar: 2, version: 2, nocrc: false,
+    canvas: { w, h, bg: header.bg, npal: 0, ops: [] },
+    chunks: [drawing],
+  };
+}
+
 export function pageSize(doc) {
-  const h = (doc.chunks || []).find((c) => c.type === "H");
+  const chunks = doc.chunks || [];
+  const h = doc.canvas || chunks.find((c) => c.type === "H") || chunks.find((c) => c.type === "T");
   return { w: (h && h.w) || 800, h: (h && h.h) || 500 };
 }
 
@@ -91,7 +101,7 @@ export function declareSymbolLibrary(doc, id) {
   if (doc.libset !== 0) return;
   const library = [[2, LIB2], [5, LIB5], [10, LIB10]].find(([, rows]) => rows.some(([number]) => number === id))?.[0];
   if (library === undefined) return;
-  const hashes = { 2: "fc4f", 5: "8fc6", 10: "e76b" };
+  const hashes = { 2: "e9bc", 5: "8fc6", 10: "e76b" };
   if (!doc.libs.some(([number]) => number === library)) doc.libs.push([library, 1, { $hex: hashes[library] }]);
 }
 
@@ -129,6 +139,24 @@ export function span(ops, i) {
     }
   }
   return [i, i + 1];
+}
+
+// POP restores both the stroke and the pen. Keep a following bare line connected
+// to its original start point when the selected primitive advances the pen.
+function penAfterShape([name, point, placement]) {
+  if (name === "POLYLINE" || name === "POLYGON") return point.at(-1);
+  if (name === "USE") return placement;
+  if (["MOVE", "LINE", "RECT", "RRECT", "CIRCLE", "ELLIPSE", "ARC", "PIE", "TEXT", "FIELD",
+    "IMAGE", "LINK", "CHART", "TABLE", "QR"].includes(name)) return point;
+}
+
+export function wrapStyledPrimitive(list, index, styles) {
+  const op = list[index];
+  const push = ["PUSH"];
+  const end = penAfterShape(op);
+  const restorePen = end && index + 1 < list.length ? [["MOVE", end.slice()]] : [];
+  list.splice(index, 1, push, ...styles, op, ["POP"], ...restorePen);
+  return push;
 }
 
 function bodyOf(op) {
@@ -314,6 +342,11 @@ export function sampleTrack(op, tick) {
 }
 
 const projectionBoxes=new WeakMap();
+const ADDON_BOX_OPS = new Set(["MOPT", "MWPT", "MROUTE", "MTRACK", "MAREA", "MRINGS", "MLINE", "MRAY", "MGRID", "MSCALE", "MNORTH", "MLEGEND", "MCOORD", "MTEXT", "MDECL", "MLAYER", "GROUNDTRACK"]);
+let ADDON_BOX = null;
+export function setAddonBoxFn(fn) { ADDON_BOX = fn; }
+let ADDON_MOVE = null;
+export function setAddonMoveFn(fn) { ADDON_MOVE = fn; }
 const animatedPoses = new WeakMap();
 export function measureProjections(doc,receiver,seconds=0){
   if(!doc)return;
@@ -335,7 +368,68 @@ export function measureProjections(doc,receiver,seconds=0){
   }
   for(const [op,box] of measured)projectionBoxes.set(op,box);
 }
-function cornersOf(op, m, text = { size: 14, align: 0 }) {
+// The web editor supplies local ink bounds from the receiver's SVG paths.
+let measureInk;
+export function setInkMeasurer(fn) { measureInk = fn; }
+
+const defaultStyle = { size: 20, align: 0, font: 0, width: 2, stroke: 1, fill: 0 };
+
+function textBox(op, value, style, align, matrix) {
+  const measured = measureInk?.([["FONT", style.font], ["TSIZE", style.size], ["WIDTH", style.width],
+    ["TALIGN", align], ["TEXT", [0, 0], value]], op, null, matrix);
+  if (measured) return measured;
+  // A model without a receiver still provides a target for an unpainted run.
+  const w = Math.max(8, value.length * style.size * 0.8);
+  const x = (align & 3) === 1 ? -w / 2 : (align & 3) === 2 ? -w : 0;
+  const y = ((align >> 2) === 1 ? -0.5 : (align >> 2) === 2 ? 0 : -1) * style.size;
+  if (!matrix) return { x, y, w, h: style.size };
+  const [a, b, c, d] = matrix;
+  return { x: a * x + c * y + Math.min(0, a * w) + Math.min(0, c * style.size),
+    y: b * x + d * y + Math.min(0, b * w) + Math.min(0, d * style.size),
+    w: Math.abs(a * w) + Math.abs(c * style.size), h: Math.abs(b * w) + Math.abs(d * style.size) };
+}
+
+function pinBox(op, style) {
+  const map = style.map;
+  if (!map) return null;
+  // Suppress the basemap and frame in the measurement drawing. The receiver
+  // still projects the marker, expands its symbol and positions its label.
+  const frame = [...map.slice(0, 9), 32];
+  const paint = [["FONT", style.font], ["TSIZE", style.size], ["WIDTH", style.width], ["STROKE", style.stroke], ["FILL", style.fill]];
+  if (style.labelBox) paint.push(style.labelBox);
+  const measured = measureInk?.([frame, ...paint, op], op, style.doc);
+  if (measured && (!style.collide || !op[4])) return measured;
+
+  let x, y;
+  if (map[8] === 2) {
+    // A bare dot gives the geodesic projection's centre in drawing units.
+    const dot = measureInk?.([frame, ["GEOMARK", op[1], op[2], 0, ""]], op, style.doc);
+    if (!dot) return measured;
+    x = dot.x + dot.w / 2;
+    y = dot.y + dot.h / 2;
+  } else {
+    const latitude = v => map[8] === 1
+      ? Math.log(Math.tan(Math.PI / 4 + Math.max(-85.05, Math.min(85.05, v / 1e5)) * Math.PI / 360)) : v;
+    x = map[1][0] + map[2] * (op[2] - map[5]) / (map[7] - map[5]);
+    y = map[1][1] + map[3] * (latitude(op[1]) - latitude(map[4])) / (latitude(map[6]) - latitude(map[4]));
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  }
+  const r = op[3] ? 9 : 2.5 + style.width / 4;
+  const marker = { x: x - r, y: y - r, w: 2 * r, h: 2 * r };
+  if (!op[4]) return marker;
+  const label = textBox(op, op[4], style, 0);
+  if (!style.collide) return union(marker, { ...label, x: x + 5 + label.x, y: y + style.size / 2 - 1 + label.y });
+  // map_label can place the baseline E/NE/SE, W/NW/SW or N/S. The left
+  // and right aligned runs include the font's side bearings at both ends.
+  const height = Math.max(6, style.size), gap = 0.8 * height, dy = gap + height / 2;
+  const rightAligned = textBox(op, op[4], { ...style, size: height }, 2);
+  const leftAligned = height === style.size ? label : textBox(op, op[4], { ...style, size: height }, 0);
+  const advance = Math.max(8, leftAligned.x - rightAligned.x);
+  return union(measured || marker, { x: x - gap - advance + label.x, y: y - dy + label.y,
+    w: 2 * gap + advance + label.w, h: 2 * dy + label.h });
+}
+
+function cornersOf(op, m, text) {
   const n = op[0];
   const pts = [];
   const put = (x, y) => pts.push(apply(m, x, y));
@@ -354,15 +448,15 @@ function cornersOf(op, m, text = { size: 14, align: 0 }) {
     const r = op[2] || 8;
     put(x - r, y - r); put(x + r, y + r);
   } else if (n === "TEXT" || n === "FIELD") {
-    // Text sits on its baseline: cover the glyphs above it so a click on the
-    // letters selects the run.
-    // Size and alignment come from the TSIZE and TALIGN in force, so large text is as easy to pick as small.
-    const [x, y] = op[1];
-    const size = Math.max(8, text.size || 14), align = text.align || 0;
-    const w = n === "TEXT" ? Math.max(12, String(op[2] || "").length * Math.max(8, size * 0.6)) : 48;
-    const left = (align & 3) === 1 ? x - w / 2 : (align & 3) === 2 ? x - w : x;
-    const above = align >> 2 ? size / 2 : Math.max(14, size * 0.8), below = align >> 2 ? size / 2 : Math.max(4, size * 0.25);
-    put(left, y - above); put(left + w, y + below);
+    const [x, y] = apply(m, ...op[1]);
+    const value = n === "TEXT" ? op[2] : text.fields?.[op[2]] || "";
+    const box = textBox(op, value, text, text.align, m);
+    return { x: x + box.x, y: y + box.y, w: box.w, h: box.h };
+  } else if (n === "GEOMARK") {
+    const box = pinBox(op, text);
+    if (!box) return null;
+    const { x, y, w, h } = box;
+    put(x, y); put(x + w, y); put(x, y + h); put(x + w, y + h);
   } else if (n === "LINE" || n === "MOVE") {
     const [x, y] = op[1];
     put(x, y);
@@ -408,8 +502,9 @@ function cornersOf(op, m, text = { size: 14, align: 0 }) {
     x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]);
     x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]);
   }
-  if (n === "TEXT") { y0 -= 16; }
-  return { x: x0, y: y0, w: Math.max(8, x1 - x0), h: Math.max(8, y1 - y0) };
+  // Path segments are bounded together by their points; a lone P_MOVE point must not add an 8-unit box.
+  const min = n.startsWith("P_") ? 0 : 8;
+  return { x: x0, y: y0, w: Math.max(min, x1 - x0), h: Math.max(min, y1 - y0) };
 }
 
 function linPoints(hex) {
@@ -453,13 +548,16 @@ function linPoints(hex) {
 
 export function boxes(doc) {
   const map = new Map();
+  repeatBudget.left = 10000;
   (doc.chunks || []).forEach((chunk, ci) => {
-    measure(chunk.ops || [], [1, 0, 0, 1, 0, 0], `c${ci}.o`, map, animatedPoses.get(doc));
+    const fields = chunk.type === "T" && doc.chunks.find(c => c.type === "F" && c.tid === chunk.tid && c.tcrc === chunk.tcrc);
+    measure(chunk.ops || [], [1, 0, 0, 1, 0, 0], `c${ci}.o`, map, animatedPoses.get(doc), { ...defaultStyle, fields: fields?.values, doc });
   });
   return map;
 }
 
-function measure(ops, m, idBase, map, poses, text = { size: 14, align: 0 }) {
+const repeatBudget = { left: 0 };
+function measure(ops, m, idBase, map, poses, text = defaultStyle) {
   const stack = [];
   text = { ...text };
   for (let i = 0; i < ops.length; i++) {
@@ -480,6 +578,21 @@ function measure(ops, m, idBase, map, poses, text = { size: 14, align: 0 }) {
       continue;
     }
     if (n === "POP") continue;
+    if (n === "MAPVIEW") text.map = op;
+    if (ADDON_BOX_OPS.has(n) && text.map) {
+      const box = ADDON_BOX && ADDON_BOX(op, text.map, m);
+      if (box) map.set(id, box);
+    }
+    if (n === "XOP" && op[1] === 70) {
+      // Persistent LBOX settings may anchor a pin label or give it an offset.
+      if (!(parseInt(op[2]?.$hex?.slice(0, 2), 16) & 32)) text.labelBox = op;
+      continue;
+    }
+    if (n === "STROKE") { text.stroke = op[1]; continue; }
+    if (n === "FILL") { text.fill = op[1]; continue; }
+    if (n === "MOPT") { text.collide = op[1] & 1; continue; }
+    if (n === "FONT") { text.font = op[1]; continue; }
+    if (n === "WIDTH") { text.width = op[1]; continue; }
     if (n === "TSIZE") { text.size = op[1]; continue; }
     if (n === "TALIGN") { text.align = op[1]; continue; }
     if (n === "OBJ" && poses?.has(op[1])) {
@@ -489,13 +602,59 @@ function measure(ops, m, idBase, map, poses, text = { size: 14, align: 0 }) {
       const [x,y] = op[2], radians = turn * TAU / 1024;
       const c = scale * Math.cos(radians) / 256, s = scale * Math.sin(radians) / 256;
       m = mul(m, [c,s,-s,c,x+tx-c*x+s*y,y+ty-s*x-c*y]);
-    } else if (n === "TRANSLATE") m = mul(m, [1, 0, 0, 1, op[1], op[2]]);
+    } else if (n === "MATRIX") m = mul(m, [op[1] / 1024, op[2] / 1024, op[3] / 1024, op[4] / 1024, op[5], op[6]]);
+    else if (n === "TRANSLATE") m = mul(m, [1, 0, 0, 1, op[1], op[2]]);
     else if (n === "ROTATE") {
       const t = (op[1] || 0) / 1024 * TAU;
       const c = Math.cos(t), s = Math.sin(t);
       m = mul(m, [c, s, -s, c, 0, 0]);
     } else if (n === "SCALE") m = mul(m, [(op[1] || 256) / 256, 0, 0, (op[2] || 256) / 256, 0, 0]);
-    else if (n === "SYMDEF" || n === "REPEAT") {
+    else if (n === "REPEAT") {
+      // Copies are drawn with translate(i dx, i dy) then rotate(i drot); bound all of them cheaply.
+      const body = bodyOf(op);
+      if (body) {
+        const count = Math.max(1, Math.min(100000, Number(op[1]) || 1));
+        const [dx, dy, dr] = [Number(op[2]) || 0, Number(op[3]) || 0, Number(op[4]) || 0];
+        const child = new Map();
+        measure(body, m.slice(), `${id}.b`, child, poses, text);
+        let base = null;
+        for (const value of child.values()) base = union(base, value);
+        for (const [key, value] of child) map.set(key, value);
+        let box = base;
+        if (base && count > 1) {
+          if (!dr) {
+            // Translation only: the union of all copies is the body bounds joined with the last copy's.
+            const sx = dx * (count - 1), sy = dy * (count - 1);
+            // A transformed (sheared or rotated) frame maps the shift through m; extents follow the mapped corners.
+            const corners = [[0, 0], [base.w, 0], [0, base.h], [base.w, base.h]].map(([cx, cy]) => [base.x + cx + m[0] * sx + m[2] * sy, base.y + cy + m[1] * sx + m[3] * sy]);
+            const xs = corners.map(p => p[0]), ys = corners.map(p => p[1]);
+            box = union(base, { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) });
+          } else if ((repeatBudget.left -= count) >= 0) {
+            box = null;
+            for (let k = 0; k < count; k++) {
+              const t = dr * k / 1024 * TAU, c = Math.cos(t), sn = Math.sin(t);
+              const copy = new Map();
+              measure(body, mul(m, [c, sn, -sn, c, dx * k, dy * k]), `${id}.b`, copy, poses, text);
+              for (const value of copy.values()) box = union(box, value);
+            }
+          } else {
+            // Too many rotated copies: bound in the REPEAT's local space by a circle around the local
+            // rotation origin, then map that circle's bounding square through the parent transform m.
+            const local = new Map();
+            measure(body, [1, 0, 0, 1, 0, 0], id + ".b", local, poses, text);
+            let lb = null;
+            for (const value of local.values()) lb = union(lb, value);
+            lb = lb || { x: 0, y: 0, w: 0, h: 0 };
+            const rad = Math.max(...[[lb.x, lb.y], [lb.x + lb.w, lb.y], [lb.x, lb.y + lb.h], [lb.x + lb.w, lb.y + lb.h]].map(([x, y]) => Math.hypot(x, y)))
+              + Math.hypot(dx, dy) * (count - 1);
+            const pts = [[-rad, -rad], [rad, -rad], [-rad, rad], [rad, rad]].map(([x, y]) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]);
+            const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+            box = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+          }
+        }
+        if (box) map.set(id, box);
+      }
+    } else if (n === "SYMDEF") {
       const body = bodyOf(op);
       if (body) measure(body, m.slice(), `${id}.b`, map, poses, text);
     } else {
@@ -516,10 +675,18 @@ function union(a, b) {
 // `pad` is the hit tolerance in drawing units (the editor passes about six
 // screen pixels at the current zoom), so thin lines and small marks stay easy
 // to pick.
+// A drawing pass hidden by its LAYER flag (bit 0) is not drawn, so it cannot be picked.
+function onHiddenLayer(doc, hit) {
+  if (!hit || hit.chunk?.type !== "D") return false;
+  const pass = hit.chunk.pass || 0;
+  const entries = doc.canvas?.ops || doc.chunks.find(c => c.type === "H")?.ops || [];
+  return entries.some(op => op[0] === "LAYER" && op[1] === pass && (op[2] & 1) !== 0);
+}
+
 export function hitStack(doc, x, y, hidden, pad = 4) {
   return [...boxes(doc)].reverse().filter(([id, box]) => {
     const hit=resolve(doc,id);
-    if(!hit || hit.chunk.type!=="D" || hidden.has(id))return false;
+    if(!hit || hit.chunk.type!=="D" || hidden.has(id) || onHiddenLayer(doc, hit))return false;
     if(id.includes(".b") && (hit.op[0]!=="M3_DRAW" || [...hidden].some(parent=>id.startsWith(parent+"."))))return false;
     return x >= box.x - pad && y >= box.y - pad && x <= box.x + box.w + pad && y <= box.y + box.h + pad;
   }).map(([id]) => id);
@@ -532,8 +699,9 @@ export function hitsIn(doc, x, y, w, h) {
     if (box.x + box.w < x || box.x > x + w || box.y + box.h < y || box.y > y + h) continue;
     if (id.includes(".b")) continue;
     const resolved = resolve(doc, id);
+    if (onHiddenLayer(doc, resolved)) continue;
     if (resolved && resolved.op && resolved.op[0] === "PUSH") ids.push(id);
-    else if (resolved && resolved.op && DRAW.has(resolved.op[0]) && !insideGroup(doc, id)) ids.push(id);
+    else if (resolved && resolved.op && (DRAW.has(resolved.op[0]) || ADDON_BOX_OPS.has(resolved.op[0])) && !insideGroup(doc, id)) ids.push(id);
   }
   return ids;
 }
@@ -649,9 +817,45 @@ export function ungroup(doc, id) {
   const hit = resolve(doc, id);
   if (!hit || !hit.op || hit.op[0] !== "PUSH") return;
   const [a, b] = span(hit.list, hit.index);
+  // Tool groups: never let the placement or a CLIP leak onto the objects that follow.
+  const g = groupPlacement(doc, id);
+  if (g) {
+    const [, b2] = span(g.list, a);
+    const prefix = g.list.slice(a + 1, g.end);
+    const inner = g.list.slice(g.end, b2 - 1);
+    let tx = 0, ty = 0, other = false;
+    for (const op of prefix) {
+      if (op[0] === "TRANSLATE") { tx += op[1] || 0; ty += op[2] || 0; }
+      else if (op[0] === "ROTATE" ? op[1] : op[0] === "SCALE" ? (op[1] !== 256 || op[2] !== 256) : true) other = true;
+    }
+    const active = other || Boolean(tx || ty);
+    // A bare REPEAT cannot be rotated or resized, so pattern pieces always stay wrapped.
+    const wrapPiece = piece => active || piece[0]?.[0] === "REPEAT" ? [["PUSH"], ...cloneOps(prefix), ...piece, ["POP"]] : piece;
+    let depth = 0, clipAt = -1;
+    for (let k = 0; k < inner.length; k++) {
+      if (inner[k][0] === "PUSH") depth++;
+      else if (inner[k][0] === "POP") depth--;
+      else if (depth === 0 && (inner[k][0] === "CLIP" || inner[k][0] === "CLIPRECT")) clipAt = k;
+    }
+    let out = [];
+    if (clipAt >= 0) {
+      // Like Release clip: drop the clip path and keep the clipped objects together.
+      const rest = inner.slice(clipAt + 1);
+      out = active ? [["PUSH"], ...cloneOps(prefix), ...rest, ["POP"]] : rest;
+    } else {
+      for (let k = 0; k < inner.length;) {
+        const [x, y] = span(inner, k);
+        out.push(...wrapPiece(inner.slice(x, y)));
+        k = y;
+      }
+    }
+    g.list.splice(a, b2 - a, ...out);
+    return;
+  }
   hit.list.splice(b - 1, 1);
   hit.list.splice(a, 1);
 }
+const cloneOps = v => JSON.parse(JSON.stringify(v));
 
 export function userSymbolIds(doc) {
   const ids = [];
@@ -775,7 +979,45 @@ export function convertRepeats(doc, key) {
   return sid;
 }
 
+
+const GROUP_TRANSFORMS = new Set(["TRANSLATE", "ROTATE", "SCALE", "MATRIX"]);
+
+// Tool groups (clip, pattern, Mirror/Skew wrapper), and any group holding one at any depth, carry their own placement right after PUSH:
+// TRANSLATE c, ROTATE, SCALE, TRANSLATE -c. Returns where that placement is, upgrading older
+// groups that lack it, or null when id is not a tool group.
+function groupPlacement(doc, id) {
+  const hit = resolve(doc, id);
+  if (!hit || hit.op[0] !== "PUSH") return null;
+  const [a, b] = span(hit.list, hit.index);
+  const list = hit.list;
+  let depth = 0, tool = false;
+  for (let i = a + 1; i < b - 1; i++) {
+    const n = list[i][0];
+    if (n === "PUSH") depth++;
+    else if (n === "POP") depth--;
+    else if (n === "CLIP" || n === "CLIPRECT" || n === "REPEAT" || n === "MATRIX") tool = true;
+  }
+  if (!tool) return null;
+  let end = a + 1;
+  while (end < b - 1 && GROUP_TRANSFORMS.has(list[end][0])) end++;
+  const pre = list.slice(a + 1, end);
+  const placed = pre.length >= 4 && pre[0][0] === "TRANSLATE" && pre[1][0] === "ROTATE" && pre[2][0] === "SCALE" && pre[3][0] === "TRANSLATE";
+  if (placed) return { list, a, end, rot: a + 2, scale: a + 3 };
+  const box = boxes(doc).get(id);
+  const cx = box ? Math.round(box.x + box.w / 2) : 0, cy = box ? Math.round(box.y + box.h / 2) : 0;
+  list.splice(a + 1, 0, ["TRANSLATE", cx, cy], ["ROTATE", 0], ["SCALE", 256, 256], ["TRANSLATE", -cx, -cy]);
+  return { list, a, end: end + 4, rot: a + 2, scale: a + 3 };
+}
+
 export function scaleSelection(doc, id, sx, sy) {
+  const g = groupPlacement(doc, id);
+  if (g) {
+    // Resize the group through its own SCALE so clip paths, repeats and wrappers scale together.
+    const sc = g.list[g.scale];
+    sc[1] = Math.max(1, Math.round((sc[1] ?? 256) * sx));
+    sc[2] = Math.max(1, Math.round((sc[2] ?? 256) * sy));
+    return;
+  }
   const hit = resolve(doc, id);
   if (!hit) return;
   const [a, b] = span(hit.list, hit.index);
@@ -824,6 +1066,8 @@ function scaleOp(op, sx, sy) {
 }
 
 export function setRotate(doc, id, units) {
+  const g = groupPlacement(doc, id);
+  if (g) { g.list[g.rot][1] = Math.round(units); return; }
   const hit = resolve(doc, id);
   if (!hit) return;
   const [a, b] = span(hit.list, hit.index);
@@ -841,6 +1085,7 @@ export function setTranslate(doc, id, x, y) {
 }
 
 export function nudge(doc, ids, dx, dy) {
+  const movedMaps = new Set(ids.map((id) => resolve(doc, id)?.op).filter((op) => op?.[0] === "MAPVIEW"));
   for (const id of ids) {
     const hit = resolve(doc, id);
     if (!hit) continue;
@@ -859,8 +1104,31 @@ export function nudge(doc, ids, dx, dy) {
       // every curve segment moves together without rewriting its points.
       hit.list.splice(a + 1, 0, ["TRANSLATE", dx, dy]);
     }
+    else if (ADDON_BOX_OPS.has(hit.op[0]) && ADDON_MOVE) {
+      const owner = ownerMapOp(hit);
+      // The owning map carries its add-ons along, so skip them when it moves too.
+      if (owner && !movedMaps.has(owner)) { const [ax, ay] = toParentDelta(doc, id, dx, dy); ADDON_MOVE(hit.op, owner, ax, ay); }
+    }
     else shiftOps(slice, dx, dy);
   }
+}
+
+// The map in effect just before list[index], honouring PUSH/POP: a map inside a closed
+// group no longer applies after its POP, while the map in effect before the PUSH does.
+export function effectiveMapIndex(list, index) {
+  let depth = 0;
+  for (let i = index - 1; i >= 0; i--) {
+    const name = list[i][0];
+    if (name === "POP") depth++;
+    else if (name === "PUSH") { if (depth) depth--; }
+    else if (name === "MAPVIEW" && !depth) return i;
+  }
+  return -1;
+}
+
+function ownerMapOp(hit) {
+  const i = effectiveMapIndex(hit.list, hit.index);
+  return i >= 0 ? hit.list[i] : null;
 }
 
 export function reorder(doc, id, dir) {
@@ -960,4 +1228,59 @@ export function pngSize(bytes) {
 
 export function toHex(bytes) {
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Transform in effect just before list[index], within that list and its enclosing groups.
+function transformBefore(list, index) {
+  let m = [1, 0, 0, 1, 0, 0];
+  const stack = [];
+  for (let i = 0; i < index && i < list.length; i++) {
+    const op = list[i], n = op[0];
+    if (n === "PUSH") stack.push(m.slice());
+    else if (n === "POP") { if (stack.length) m = stack.pop(); }
+    else if (n === "MATRIX") m = mul(m, [op[1] / 1024, op[2] / 1024, op[3] / 1024, op[4] / 1024, op[5], op[6]]);
+    else if (n === "TRANSLATE") m = mul(m, [1, 0, 0, 1, op[1], op[2]]);
+    else if (n === "ROTATE") { const t = (op[1] || 0) / 1024 * TAU, c = Math.cos(t), sn = Math.sin(t); m = mul(m, [c, sn, -sn, c, 0, 0]); }
+    else if (n === "SCALE") m = mul(m, [(op[1] || 256) / 256, 0, 0, (op[2] || 256) / 256, 0, 0]);
+  }
+  return m;
+}
+
+// Map a drawing-space point into the parent coordinates of the op at id.
+export function toParentPoint(doc, id, p) {
+  if (!id) return p;
+  const parts = id.split(".");
+  let list = doc.chunks?.[Number(parts[0].slice(1))]?.ops;
+  if (!list) return p;
+  let m = [1, 0, 0, 1, 0, 0];
+  let index = Number(parts[1].slice(1));
+  for (const part of parts.slice(2)) {
+    const op = list[index];
+    if (!op) return p;
+    m = mul(m, transformBefore(list, index));
+    const k = Number(part.slice(1));
+    if (op[0] === "PUSH") { const [a] = span(list, index); index = a + 1 + k; }
+    else { list = bodyOf(op); if (!list) return p; index = k; }
+  }
+  return applyInverse(mul(m, transformBefore(list, index)), p);
+}
+
+function applyInverse(m, p) {
+  const det = m[0] * m[3] - m[1] * m[2];
+  if (!det) return p;
+  const x = p[0] - m[4], y = p[1] - m[5];
+  return [(m[3] * x - m[2] * y) / det, (m[0] * y - m[1] * x) / det];
+}
+
+// Map a drawing-space delta vector into the parent coordinates of the op at id
+// (linear part only, so translation drops out).
+export function toParentDelta(doc, id, dx, dy) {
+  const [ox, oy] = toParentPoint(doc, id, [0, 0]);
+  const [px, py] = toParentPoint(doc, id, [dx, dy]);
+  return [px - ox, py - oy];
+}
+
+// Id of the op at index i in the same list as the op at id (nested PUSH/REPEAT paths kept).
+export function siblingId(id, i) {
+  return id.replace(/[ob]\d+$/, m => m[0] + i);
 }

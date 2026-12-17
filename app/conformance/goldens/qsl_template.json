@@ -1,6 +1,6 @@
 {
  "form": "file",
- "version": 1,
+ "version": 2,
  "caps": 3,
  "libset": 1,
  "libs": [],
@@ -616,12 +616,15 @@
      "SCRIBE digital SSTV"
     ]
    ],
-   "cmode": 0,
+   "cmode": 1,
    "w": 640,
    "h": 512,
    "bg": 0,
    "tid": 1,
-   "tcrc": 10532
+   "tcrc": 56117
   }
- ]
+ ],
+ "grammar": 2,
+ "nocrc": false,
+ "lite": false
 }

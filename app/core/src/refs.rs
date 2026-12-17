@@ -221,27 +221,21 @@ pub fn inspect(bytes: &[u8], complete: bool) -> Result<ReceiptReferences, ReadEr
     };
     let mut r = R::new(raw);
     let version = r.u8()?;
-    if !(1..0x80).contains(&version) {
+    let v02 = crate::hdr02::is_v02(version);
+    if !v02 && !(1..0x80).contains(&version) {
         return Err(ReadError("invalid SCRIBE version byte".into()));
     }
-    let carried_caps = r.u()?;
-    let library_start = r.p;
-    if r.u()? == 0 {
-        let count = r.size()?;
-        if count > (raw.len().saturating_sub(r.p)) / 4 {
-            return Err(ReadError("short library list".into()));
-        }
-        for _ in 0..count {
-            r.u()?;
-            r.u()?;
-            r.raw(2)?;
-        }
-    }
-
+    let header = crate::hdr02::scan_header(&mut r, version)?;
+    if let Some(error) = header.crc_error { return Err(ReadError(error.into())); }
+    let carried_caps = header.caps;
     let mut hash = Sha256::new();
-    hash.update(ID_DOMAIN);
-    hash.update([version]);
-    hash.update(raw.get(library_start..r.p).ok_or_else(|| ReadError("invalid library frame".into()))?);
+    if v02 {
+        hash.update(b"SCRIBE-ID2");
+    } else {
+        hash.update(ID_DOMAIN);
+        hash.update([version]);
+    }
+    hash.update(header.id_bytes);
     let mut framed_refs = Vec::new();
     let mut seen = 0usize;
     while r.more() {
@@ -257,11 +251,10 @@ pub fn inspect(bytes: &[u8], complete: bool) -> Result<ReceiptReferences, ReadEr
         let len = r.size()?;
         let data = r.raw(len)?;
         let carried = raw.get(start..r.p).ok_or_else(|| ReadError("invalid chunk frame".into()))?;
-        let checksum: [u8; 2] = r.raw(2)?.try_into().map_err(|_| ReadError("short checksum".into()))?;
         if !crate::fuel::charge(carried.len().saturating_add(carried.len())) {
             return Err(ReadError(crate::fuel::EXHAUSTED.into()));
         }
-        if crc16(carried) != u16::from_be_bytes(checksum) {
+        if !header.nocrc && crc16(carried).to_be_bytes() != r.raw(2)? {
             return Err(ReadError("chunk CRC failed".into()));
         }
         if typ & 0x7f == b'q' {
@@ -317,6 +310,90 @@ pub fn inspection_json(bytes: &[u8], complete: bool) -> Value {
     }
 }
 
+fn meta_author(chunks: &[Value]) -> Option<&str> {
+    for chunk in chunks.iter().filter(|c| c["type"] == "r") {
+        for op in chunk["ops"].as_array()?.iter().filter(|op| op[0] == "META") {
+            // META AUTHOR is string key 1, encoded as (1 << 1) | 1.
+            for row in op[1].as_array()? {
+                if row[0] == 3 {
+                    if let Some(author) = row[1].as_str().map(str::trim).filter(|s| !s.is_empty()) {
+                        return Some(author);
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+fn starter_call(chunks: &[Value]) -> Option<String> {
+    let reference = chunks.iter().find(|c| c["type"] == "x" && c["ext_id"] == 67)?;
+    let call = crate::starter::received_call(reference.pointer("/data/$hex")?.as_str()?)?;
+    let call = call.trim();
+    (!call.is_empty()).then(|| call.to_owned())
+}
+
+fn plain_callsign(sender: &str) -> bool {
+    sender.len() >= 3
+        && sender.bytes().any(|b| b.is_ascii_digit())
+        && sender.bytes().any(|b| b.is_ascii_alphabetic())
+        && sender.split('/').all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_alphanumeric()))
+}
+
+/// Identify a complete received card and encode a single reply REF entry for it.
+pub fn reply_info_json(bytes: &[u8]) -> Value {
+    reply_info_with_transport(bytes, None)
+}
+
+pub fn reply_info_with_transport(bytes: &[u8], transport_sender: Option<&str>) -> Value {
+    let _scope = fuel::Scope::enter();
+    let error = |message: String| json!({
+        "id": null, "digest": null, "sender": null, "sender_source": null,
+        "reply_ref": null, "error": message,
+    });
+    let info = match inspect(bytes, true) {
+        Ok(info) => info,
+        Err(err) => return error(err.to_string()),
+    };
+    let doc = match crate::decode(bytes, crate::Policy::BestEffort) {
+        Ok(doc) => doc,
+        Err(err) => return error(err.to_string()),
+    };
+    let Some(chunks) = doc.value.get("chunks").and_then(Value::as_array) else {
+        return error("decoded card has no chunk list".into());
+    };
+    let header_from = doc.value.pointer("/msg/from").and_then(Value::as_str)
+        .map(str::trim).filter(|s| !s.is_empty());
+    let transport = transport_sender.map(str::trim).filter(|s| !s.is_empty());
+    let (sender, source) = if let Some(call) = header_from {
+        (Some(call.to_owned()), Some("header"))
+    } else if let Some(call) = transport {
+        (Some(call.to_ascii_uppercase()), Some("transport"))
+    } else if doc.value.get("grammar").and_then(Value::as_u64) != Some(2) {
+        // Preserve the original REF origin for alpha cards opened from disk.
+        meta_author(chunks).map(|s| (s.to_owned(), "meta"))
+            .or_else(|| starter_call(chunks).map(|s| (s, "starter"))).unzip()
+    } else {
+        (None, None)
+    };
+    if fuel::denied() || !fuel::charge(sender.as_ref().map_or(0, |s| s.len().saturating_mul(6))) {
+        return error(fuel::EXHAUSTED.into());
+    }
+    let origin = sender.as_deref().filter(|s| plain_callsign(s));
+    let id = &info.digest[..4];
+    let mut entry = crate::encode::W::new();
+    entry.u8(if origin.is_some() { 4 } else { 0 });
+    entry.raw(id);
+    if let Some(call) = origin {
+        entry.u(call.len() as u64);
+        entry.raw(call.to_ascii_uppercase().as_bytes());
+    }
+    json!({
+        "id": hex_encode(id), "digest": hex_encode(&info.digest), "sender": sender,
+        "sender_source": source, "reply_ref": hex_encode(&entry.b), "error": null,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -327,6 +404,123 @@ mod tests {
         raw.extend_from_slice(body);
         let checksum = crc16(&raw[start..]);
         raw.extend_from_slice(&checksum.to_be_bytes());
+    }
+
+    fn add_author(card: &mut Vec<u8>, author: &str) {
+        let mut body = crate::encode::W::new();
+        body.raw(&[0xa0, 1, 3]); // META with one AUTHOR row
+        body.tstr(author);
+        push_short_frame(card, b'r', &body.b);
+    }
+
+    fn parsed_reply(info: &Value) -> Reference {
+        let _scope = fuel::Scope::enter();
+        let hex = info["reply_ref"].as_str().unwrap();
+        let bytes: Vec<_> = (0..hex.len()).step_by(2)
+            .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
+        let mut entries = Vec::new();
+        assert!(read_entries(&bytes, &mut entries));
+        assert_eq!(entries.len(), 1);
+        entries.pop().unwrap()
+    }
+
+    #[test]
+    fn reply_to_meta_author() {
+        let mut card = vec![1, 0, 1];
+        add_author(&mut card, " K2XYZ ");
+        let info = reply_info_json(&card);
+        let inspection = inspection_json(&card, true);
+        assert_eq!(info["error"], Value::Null);
+        assert_eq!(info["id"], inspection["id4"]);
+        assert_eq!(info["digest"], inspection["digest"]);
+        assert_eq!(info["sender"], "K2XYZ");
+        assert_eq!(info["sender_source"], "meta");
+        let entry = parsed_reply(&info);
+        assert_eq!(entry.relation, 0);
+        assert_eq!(hex_encode(&entry.target), info["id"]);
+        assert_eq!(entry.origin.as_deref(), Some("K2XYZ"));
+        assert_eq!(entry.selector_kind, None);
+    }
+
+    #[test]
+    fn reply_to_starter_with_meta_fallback_precedence() {
+        let authored = crate::starter::card(&json!({
+            "template": 1, "slots": {"call": "W1AW"}, "by_ref": true,
+        })).unwrap();
+        let reference = crate::decode(&authored, crate::Policy::Reject).unwrap().value["chunks"][0].clone();
+        // META and starter slots are sender fallbacks for alpha receipts.
+        let mut card = crate::encode_doc(&json!({
+            "form": "file", "version": 1, "libset": 1, "chunks": [reference],
+        })).unwrap();
+        let info = reply_info_json(&card);
+        assert_eq!(info["sender"], "W1AW");
+        assert_eq!(info["sender_source"], "starter");
+        assert_eq!(parsed_reply(&info).origin.as_deref(), Some("W1AW"));
+        add_author(&mut card, "   ");
+        assert_eq!(reply_info_json(&card)["sender"], "W1AW");
+        add_author(&mut card, "k2xyz/p");
+        let info = reply_info_json(&card);
+        assert_eq!(info["sender"], "k2xyz/p");
+        assert_eq!(info["sender_source"], "meta");
+        assert_eq!(parsed_reply(&info).origin.as_deref(), Some("K2XYZ/P"));
+    }
+
+    #[test]
+    fn reply_to_legacy_starter_reference() {
+        let mut payload = vec![0, 1, 1, 1, 12];
+        payload.extend_from_slice(b"N0CALL");
+        let doc = json!({
+            "version": 1, "libset": 1, "caps": 0,
+            "chunks": [{"type": "x", "ext_id": 67, "data": {"$hex": hex_encode(&payload)}}]
+        });
+        let card = crate::encode_doc(&doc).unwrap();
+        let info = reply_info_json(&card);
+        assert_eq!(info["sender"], "N0CALL");
+        assert_eq!(info["sender_source"], "starter");
+        assert_eq!(parsed_reply(&info).origin.as_deref(), Some("N0CALL"));
+    }
+
+    #[test]
+    fn reply_without_origin_matches_reply4() {
+        let mut card = vec![1, 0, 1];
+        push_short_frame(&mut card, b'H', &[32, 24, 2]);
+        let info = reply_info_json(&card);
+        assert!(info["sender"].is_null() && info["sender_source"].is_null());
+        assert_eq!(parsed_reply(&info).origin, None);
+        assert_eq!(info["reply_ref"], inspection_json(&card, true)["reply4"]);
+        add_author(&mut card, "Field Day Club");
+        let info = reply_info_json(&card);
+        assert_eq!(info["sender"], "Field Day Club");
+        assert_eq!(info["reply_ref"], inspection_json(&card, true)["reply4"]);
+    }
+
+    #[test]
+    fn transport_origin_uses_received_identity_and_defers_to_header_from() {
+        for (msg, sender, source) in [
+            (json!({"to": [{"cq": null}]}), "W1AW", "transport"),
+            (json!({"from": "K2XYZ"}), "K2XYZ", "header"),
+        ] {
+            let bytes = crate::encode_doc(&json!({
+                "form": "file", "grammar": 2, "version": 2, "msg": msg, "chunks": [],
+            })).unwrap();
+            let info = reply_info_with_transport(&bytes, Some(" w1aw "));
+            let entry = parsed_reply(&info);
+            assert_eq!(info["sender"], sender);
+            assert_eq!(info["sender_source"], source);
+            assert_eq!(entry.origin.as_deref(), Some(sender));
+            assert_eq!(hex_encode(&entry.target), inspection_json(&bytes, true)["id4"]);
+        }
+    }
+
+    #[test]
+    fn reply_to_truncated_card_returns_only_error() {
+        let card = [1, 0, 1, b'H', 3, 32];
+        let error = inspection_json(&card, true)["error"].clone();
+        assert!(error.is_string());
+        assert_eq!(reply_info_json(&card), json!({
+            "id": null, "digest": null, "sender": null, "sender_source": null,
+            "reply_ref": null, "error": error,
+        }));
     }
 
     #[test]

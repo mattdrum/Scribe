@@ -1,10 +1,10 @@
-; SCRIBE assembly (126 bytes)
-.scribe {'version': 1, 'caps': 1, 'libset': 1, 'form': 'file'}  ; caps: text
-.chunk H {'w': 320, 'h': 80, 'bg': 17}
-COLOR 16, 255, 253, 248  ; #fffdf8
-COLOR 17, 13, 110, 130  ; #0d6e82
-COLOR 18, 26, 26, 26  ; #1a1a1a
-.chunk p {'data': hex'047f9ec3a7054b3258595a'}  ; REF: reply K2XYZ #7f9ec3a7
+; SCRIBE assembly (114 bytes)
+.scribe {'version': 2, 'caps': 1, 'libset': 1, 'grammar': 2, 'form': 'file'}  ; caps: text
+.canvas 320 80 17
+  COLOR 16, 255, 253, 248  ; #fffdf8
+  COLOR 17, 13, 110, 130  ; #0d6e82
+  COLOR 18, 26, 26, 26  ; #1a1a1a
+.chunk p {'data': hex'04cbbf6cec054b3258595a'}  ; REF: reply K2XYZ #cbbf6cec
 .chunk D {'pass_': 0}
 FILL 18
 STROKE 0

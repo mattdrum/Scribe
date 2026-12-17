@@ -9,7 +9,7 @@ only the first 2). They detect a mismatch. They are not an authentication code.
 | id | name | version | range | in set 1 | hash4 |
 |---|---|---:|---|---|---|
 | 1 | hershey-fonts | 1 | font ids 0-19 | yes | `933d6f18` |
-| 2 | symbols | 1 | symbol ids 128-255 | yes | `fc4fbc2d` |
+| 2 | symbols | 1 | symbol ids 128-255 | yes | `e9bca92c` |
 | 3 | palette | 1 | paint slots 0-15 | yes | `93a2cd7f` |
 | 4 | zstd-dict | 1 | - | yes | `3cdd96c6` |
 | 5 | schematic | 1 | symbol ids 256-511 | yes | `8fc6ef9f` |
@@ -19,6 +19,7 @@ only the first 2). They detect a mismatch. They are not an authentication code.
 | 9 | schematic-std | 1 | SCHEM type indices 0-1023 | yes | `67453c3c` |
 | 10 | map-symbols | 1 | symbol ids 512-639 | yes | `e76b2226` |
 | 11 | outline-fonts | 1 | font ids 20-211 | no | `57bab599` |
+| 17 | line-art | 1 | recipe kinds | no | `0adf03f1` |
 
 Library 6 (STX1) is core grammar, not a member of set 1. Set 1 therefore names
 nine libraries: 1, 2, 3, 4, 5, 7, 8, 9 and 10.

@@ -1,3 +1,6 @@
+import catalog from "./picker-catalog.json" with { type: "json" };
+import { specKey } from "./picker-store.mjs";
+
 // Palette helpers for the colour pop-up. Slots 0–15 are the standard V1
 // palette; 16–27 are theme role slots on compiled templates; 28–47 are
 // template shades and gradients; sender-defined colours start at 48.
@@ -37,11 +40,13 @@ function walkOps(doc, fn) {
       }
     }
   };
+  walk(doc?.canvas?.ops);
   for (const chunk of doc?.chunks || []) walk(chunk.ops);
 }
 
-export function definedSlots(doc) {
+function collectSlots(doc, definitions) {
   const map = new Map();
+  const headerOps = definitions && new Set(doc?.canvas?.ops ?? doc?.chunks?.find(c => c.type === "H")?.ops);
   STANDARD_RGB.forEach(([r, g, b], slot) => {
     map.set(slot, { kind: "standard", slot, r, g, b, a: 255, css: cssOf(r, g, b) });
   });
@@ -51,9 +56,29 @@ export function definedSlots(doc) {
     else if (n === "COLORA") map.set(op[1], { kind: "COLORA", slot: op[1], r: op[2], g: op[3], b: op[4], a: op[5], css: cssOf(op[2], op[3], op[4], op[5]) });
     else if (n === "LINGRAD") map.set(op[1], { kind: "LINGRAD", slot: op[1], x1: op[2], y1: op[3], x2: op[4], y2: op[5], stops: op[6] });
     else if (n === "RADGRAD") map.set(op[1], { kind: "RADGRAD", slot: op[1], cx: op[2], cy: op[3], r: op[4], stops: op[5] });
-    else if (n === "HATCH" || n === "PATTERN") map.set(op[1], { kind: n, slot: op[1] });
+    else if (n === "CONIC") map.set(op[1], { kind: n, slot: op[1], cx: op[2], cy: op[3], start: op[4], stops: op[5] });
+    else if (n === "TEXTURE") {
+      const texture = catalog.textures.find(t => t.id === op[2]);
+      const css = texture ? cssOf(...texture.avg_rgba) : "#888";
+      map.set(op[1], { kind: n, slot: op[1], preset: op[2], opts: op[3], name: texture?.name, css });
+    } else if (n === "HATCH") {
+      const [, slot, style, spacing, width, fg, bg, angle] = op;
+      map.set(slot, { kind: n, slot, style, spacing, width, fg, bg, angle });
+    } else if (n === "PATTERN") map.set(op[1], { kind: n, slot: op[1] });
+    else return;
+    // A picker may apply before any drawing op. Only an unshadowed header
+    // definition can be reused independently of the object's position.
+    if (definitions) {
+      const fields = [n, ...op.slice(2)];
+      if (headerOps.has(op)) definitions.set(op[1], fields);
+      else if (definitions.has(op[1]) && specKey(definitions.get(op[1])) !== specKey(fields)) definitions.delete(op[1]);
+    }
   });
   return map;
+}
+
+export function definedSlots(doc) {
+  return collectSlots(doc);
 }
 
 export function matchSolid(slots, r, g, b, a) {
@@ -66,18 +91,46 @@ export function matchSolid(slots, r, g, b, a) {
   return found;
 }
 
-export function gradientCss(entry, slots) {
-  const stops = (entry.stops || []).map(([off, paint]) => {
-    const p = slots.get(paint - 1);
-    return `${p?.css || "#888"} ${Math.round((off / 255) * 100)}%`;
-  }).join(", ");
-  if (entry.kind === "RADGRAD") return `radial-gradient(circle, ${stops})`;
-  const ang = Math.atan2(entry.x2 - entry.x1, -(entry.y2 - entry.y1)) * (180 / Math.PI);
-  return `linear-gradient(${ang}deg, ${stops})`;
+export function gradientAngle(entry) {
+  if (entry.kind === "CONIC") return (90 + (entry.start & 1023) * 360 / 1024) % 360;
+  if (entry.kind === "RADGRAD") return 90;
+  return (Math.atan2(entry.x2 - entry.x1, entry.y1 - entry.y2) * 180 / Math.PI + 360) % 360;
 }
 
-export function documentSolids(doc) {
-  const slots = definedSlots(doc);
+export function gradientGeometry(kind, angle, { x = 0, y = 0, w, h }) {
+  const mx = x + w / 2, my = y + h / 2;
+  const cx = Math.round(mx), cy = Math.round(my);
+  if (kind === "RADGRAD") return { cx, cy, r: Math.max(4, Math.round(Math.min(w, h) / 2)) };
+  if (kind === "CONIC") return { cx, cy, start: Math.round((angle - 90) * 1024 / 360) & 1023 };
+  const radians = (angle - 90) * Math.PI / 180;
+  const dx = Math.cos(radians), dy = Math.sin(radians);
+  const half = (Math.abs(dx) * w + Math.abs(dy) * h) / 2;
+  return { x1: Math.round(mx - half * dx), y1: Math.round(my - half * dy),
+    x2: Math.round(mx + half * dx), y2: Math.round(my + half * dy) };
+}
+
+// Picker stops carry RGBA. Texture presets can pass wire [offset, paint] pairs.
+function gradientStops(stops) {
+  return stops.map((s, i) => {
+    if (!s.none) return s;
+    const other = i === 0 ? stops.at(-1) : stops[0];
+    const { r, g, b } = other.none ? stops[0] : other;
+    return { ...s, r, g, b, a: 0 };
+  });
+}
+
+export function gradientCss(entry, slots) {
+  const stops = gradientStops(entry.stops || []).map(s => {
+    const [offset, css] = Array.isArray(s) ? [s[0], slots.get(s[1] - 1)?.css || "#888"]
+      : [s.offset, cssOf(s.r, s.g, s.b, s.a)];
+    return `${css} ${offset * 100 / 255}%`;
+  }).join(", ");
+  if (entry.kind === "RADGRAD") return `radial-gradient(circle, ${stops})`;
+  if (entry.kind === "CONIC") return `conic-gradient(from ${gradientAngle(entry)}deg, ${stops})`;
+  return `linear-gradient(${gradientAngle(entry)}deg, ${stops})`;
+}
+
+export function documentSolids(doc, slots = definedSlots(doc)) {
   const byRgba = new Map();
   for (const [slot, p] of slots) {
     if (p.kind !== "COLOR" && p.kind !== "COLORA") continue;
@@ -88,19 +141,18 @@ export function documentSolids(doc) {
   return [...byRgba.values()].sort((a, b) => a.slot - b.slot);
 }
 
-export function documentGradients(doc) {
-  return [...definedSlots(doc).values()].filter(p => p.kind === "LINGRAD" || p.kind === "RADGRAD").sort((a, b) => a.slot - b.slot);
-}
-
-export function resolvePaint(doc, n) {
+export function resolvePaint(doc, n, slots) {
   if (!n) return { none: true, css: "", title: "None" };
-  const slots = definedSlots(doc);
+  slots ??= definedSlots(doc);
   const p = slots.get(n - 1);
   if (!p) return { none: false, css: "#888", title: `Slot ${n - 1}` };
-  if (p.kind === "LINGRAD" || p.kind === "RADGRAD") {
-    return { none: false, css: gradientCss(p, slots), title: `${p.kind === "LINGRAD" ? "Linear" : "Radial"} gradient · slot ${p.slot}`, gradient: true };
-  }
-  if (p.kind === "HATCH" || p.kind === "PATTERN") return { none: false, css: "#888", title: `${p.kind} · slot ${p.slot}` };
+  if (p.kind === "TEXTURE") return {
+    none: false, css: p.css, title: `${p.name ?? "Texture"} · slot ${p.slot}`,
+    texture: { kind: "texture", preset: p.preset, opts: p.opts },
+  };
+  const gradient = { LINGRAD: "Linear", RADGRAD: "Radial", CONIC: "Conic" }[p.kind];
+  if (gradient) return { none: false, css: gradientCss(p, slots), title: `${gradient} gradient · slot ${p.slot}`, gradient: true };
+  if (p.kind === "HATCH" || p.kind === "PATTERN") return { none: false, css: "#888", title: `${p.kind} · slot ${p.slot}`, patterned: true };
   const hex = cssOf(p.r, p.g, p.b, 255);
   const name = p.kind === "standard" ? hex : `${hex}${p.a < 255 ? ` / ${p.a}` : ""} · slot ${p.slot}`;
   return { none: false, css: p.css, title: p.kind === "standard" ? undefined : name, hex, a: p.a, slot: p.slot };
@@ -111,32 +163,48 @@ function nextExtra(used) {
   throw Error("No free palette slot left in this card.");
 }
 
-// Plan COLOR / COLORA / LINGRAD / RADGRAD ops. Reuses an identical slot
-// (including the 16 standard colours). New slots start at 48, never 16–27.
+// All paint constructors return FILL/STROKE references (slot + 1).
 export function planPaints(doc) {
-  const slots = definedSlots(doc);
+  const definitions = new Map();
+  const slots = collectSlots(doc, definitions);
   const used = new Set(slots.keys());
+  const reusable = new Map([...slots].filter(([slot, p]) => p.kind === "standard" || definitions.has(slot)));
   const ops = [];
   const solid = (r, g, b, a = 255) => {
-    const hit = matchSolid(slots, r, g, b, a);
+    const hit = matchSolid(reusable, r, g, b, a);
     if (hit != null) return hit + 1;
     const slot = nextExtra(used);
     used.add(slot);
     const op = a < 255 ? ["COLORA", slot, r, g, b, a] : ["COLOR", slot, r, g, b];
     ops.push(op);
-    slots.set(slot, { kind: op[0], slot, r, g, b, a, css: cssOf(r, g, b, a) });
+    reusable.set(slot, { kind: op[0], slot, r, g, b, a });
     return slot + 1;
   };
-  const gradient = (kind, geometry, stops) => {
-    const painted = stops.map(s => [s.offset, solid(s.r, s.g, s.b, s.a ?? 255)]);
+  const define = definition => {
+    const key = specKey(definition);
+    for (const [slot, existing] of definitions) {
+      if (existing[0] === definition[0] && specKey(existing) === key) return slot + 1;
+    }
     const slot = nextExtra(used);
     used.add(slot);
-    ops.push(kind === "RADGRAD"
-      ? ["RADGRAD", slot, geometry.cx, geometry.cy, geometry.r, painted]
-      : ["LINGRAD", slot, geometry.x1, geometry.y1, geometry.x2, geometry.y2, painted]);
+    definitions.set(slot, definition);
+    ops.push([definition[0], slot, ...definition.slice(1)]);
     return slot + 1;
   };
-  return { solid, gradient, ops: () => ops };
+  const paintStops = stops => gradientStops(stops).map(s => Array.isArray(s) ? s : [s.offset, solid(s.r, s.g, s.b, s.a)]);
+  const gradient = (kind, geometry, stops) => {
+    const painted = paintStops(stops);
+    if (kind === "CONIC") return define([kind, geometry.cx, geometry.cy, geometry.start ?? 0, painted]);
+    const fields = kind === "RADGRAD"
+      ? ["RADGRAD", geometry.cx, geometry.cy, geometry.r, painted]
+      : ["LINGRAD", geometry.x1, geometry.y1, geometry.x2, geometry.y2, painted];
+    return define(fields);
+  };
+  const conic = (geometry, stops) => gradient("CONIC", geometry, stops);
+  const texture = (preset, opts = {}) => define(["TEXTURE", preset, opts]);
+  const hatch = (style, spacing, width, fg, bg, angle = 0) =>
+    define(["HATCH", style, spacing, width, fg, bg, ...([7, 8].includes(style) ? [angle] : [])]);
+  return { solid, gradient, conic, texture, hatch, ops: () => ops };
 }
 
 export const nextFreeSlot = doc => nextExtra(new Set(definedSlots(doc).keys()));

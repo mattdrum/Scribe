@@ -3,8 +3,8 @@
 import argparse
 from pathlib import Path
 
+from trim_samples import encode_sample
 from scribe.builder import Builder
-from scribe.format import encode
 from samples_gen import draw_qsl, qsl_fields
 
 OUTPUT = Path(__file__).resolve().parents[1] / "web/samples/landing-qsl.sbrd"
@@ -15,7 +15,7 @@ def landing_qsl():
     fields = qsl_fields()
     fields[0] = "K2XYZ"
     draw_qsl(card, card, fields, call="W1AW", name=None, qth="Newington, CT FN31")
-    return encode(card.build(include=("H", "S", "D", "A")), file=True)
+    return encode_sample(card.build(include=("H", "S", "D", "A")), file=True)
 
 
 def main():

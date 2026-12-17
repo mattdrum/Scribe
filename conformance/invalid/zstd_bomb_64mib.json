@@ -15,7 +15,7 @@
  "strict": {
   "outcome": "ok",
   "form": "file",
-  "version": 1,
+  "version": 2,
   "caps": 0,
   "chunk_types": "",
   "undecodable": 1,
@@ -24,7 +24,7 @@
  "best_effort": {
   "outcome": "ok",
   "form": "file",
-  "version": 1,
+  "version": 2,
   "caps": 0,
   "chunk_types": "",
   "undecodable": 1,

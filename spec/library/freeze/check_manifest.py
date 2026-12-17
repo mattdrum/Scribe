@@ -25,8 +25,13 @@ def digest(data):
 
 def inventory():
     paths = ["spec/starter/starter-pack-v1.json", "spec/starter/starter-pack-v1.sbtp",
-             "spec/library/slot-registry-v1.json"]
+             "spec/library/slot-registry-v1.json", "scribe/lib/cty.dat",
+             "scribe/lib/cty-LICENSE.txt"]
     assets = [(ROOT / path).read_bytes() for path in paths]
+    files = [dict(path=path, size=len(data), hash=digest(data)) for path, data in zip(paths, assets)]
+    for entry in files:
+        if entry["path"] == "scribe/lib/cty.dat":
+            entry.update(release="CTY-3639", version="VER20261130", date="2026-11-30")
     pack, registry = [json.loads(assets[i], parse_float=Decimal) for i in (0, 2)]
     objects = []
     # Keyed by the immutable starter template family name. Aliases with QSL
@@ -47,7 +52,7 @@ def inventory():
         objects.append(dict(kind="enum", id=index, version=1, size=len(body), hash=digest(body)))
     return dict(format="scribe-template-library", manifest_version=1, pack_id=1, lib_version=1,
                 dictionary_id=7, dictionary_version=1,
-                files=[dict(path=p, size=len(b), hash=digest(b)) for p, b in zip(paths, assets)],
+                files=files,
                 objects=objects)
 
 

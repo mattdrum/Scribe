@@ -567,7 +567,7 @@ def manifest() -> dict:
 
 def _main(argv):
     import argparse
-    from .format import encode
+    from .format import encode, to_grammar2
     ap = argparse.ArgumentParser(prog="python -m scribe.templates",
                                  description="List starter-pack templates/themes or fill one: "
                                              "fill KEY OUT.sbrd [--theme N|key] [--ref] [--accent #rrggbb] [--example] slot=value ...")
@@ -598,7 +598,7 @@ def _main(argv):
         if theme is not None and theme.isdigit():
             theme = int(theme)
         doc = (fill_ref if a.ref else fill)(a.key, theme=theme, accent=a.accent, **slots)
-        raw = encode(doc, file=True)
+        raw = encode(to_grammar2(doc), compress="robust", file=True)
         open(a.out, "wb").write(raw)
         print(f"{a.out}: {len(raw)} bytes" + (" (by reference)" if a.ref else ""))
 

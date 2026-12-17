@@ -1,4 +1,6 @@
-import { formRevision, revisionNotice } from "./form-record.mjs";
+import { blankTemplateSlots, cleanAirContent, fillDesign, foreignCard, scrubDesign } from "./card-privacy.mjs";
+import { libraryMeta, splitMetadata } from "./card-metadata.mjs";
+import { dropCustomRecords, formRevision, revisionNotice } from "./form-record.mjs";
 // Shared wire-document transaction used by Pages and the packaged browser, desktop and Android shells.
 import { clone, resolve, span, sourceOf, linkSource } from "./editor-model.mjs";
 import { checkInputSize } from "./receive-input.mjs";
@@ -39,19 +41,26 @@ function join(parts) {
 
 function content(doc) {
   // Session labels and decoder notices have no wire representation.
-  return [doc.form, doc.version, doc.caps, doc.libset, doc.libs, doc.chunks];
+  // cmode and dict_version say how a chunk was stored, not what it draws: a compressed
+  // receipt is written back raw by the 0.2 encoder.
+  const chunks = doc.chunks.map?.(({ cmode, dict_version, ...rest }) => rest) ?? doc.chunks;
+  return [doc.form, doc.version, doc.caps, doc.libset, doc.libs, chunks,
+    doc.grammar ?? null,
+    // npal counts the palette ops on the wire; the encoder recalculates it.
+    doc.canvas ? (({ npal, ...rest }) => rest)(doc.canvas) : doc.canvas ?? null,
+    doc.msg ?? null, doc.nocrc ?? null];
 }
 
 function header(doc) {
   return [doc.form, doc.version, doc.caps, doc.libset, doc.libs];
 }
 
-function framePayload(raw) {
+function framePayload(raw, nocrc = false) {
   let i = 1;
   while (raw[i++] & 128) {
     /* length of a receiver-admitted frame */
   }
-  return raw.subarray(i, -2);
+  return nocrc ? raw.subarray(i) : raw.subarray(i, -2);
 }
 
 function crc16(bytes) {
@@ -129,13 +138,43 @@ function bindReadback(working, received) {
   for (const k of Object.keys(working)) bindReadback(working[k], received[k]);
 }
 
-function rewrite(codec, entry, draft) {
-  const { bytes, doc } = entry,
-    table = codec.account(bytes);
+// Receipts bind each F to the CRC of its template's logical payload. Re-encoding a
+// changed T gives the new CRC; F chunks that carried the previous CRC follow it.
+function refreshTemplateBindings(codec, doc, draft) {
+  const mapping = matchChunks(doc.chunks, draft.chunks);
+  for (const [j, c] of draft.chunks.entries()) {
+    if (c.type !== "T") continue;
+    const before = doc.chunks[mapping[j]];
+    // Even a logically unchanged T can re-encode with a different spelling (fused opcodes),
+    // so always refresh its checksum; an identical re-encoding keeps the same value.
+    const one = codec.encode({ ...draft, chunks: [c] });
+    const prev = before?.tcrc;
+    c.tcrc = crc16(framePayload(one.subarray(codec.account(one).header_bytes), draft.nocrc === true));
+    if (before && prev !== c.tcrc)
+      for (const f of draft.chunks) {
+        if (f.type !== "F" || f.tid !== before.tid) continue;
+        if (f.tcrc === c.tcrc)
+          throw Error(
+            "The edited template checksum collides with an unrelated form.",
+          );
+        if (f.tcrc === prev) f.tcrc = c.tcrc;
+      }
+  }
+}
+
+function rewrite(codec, entry, draft, airFrames) {
+  const { bytes, doc } = entry;
+  // Grammar 2 has no alpha frame layout (canvas in the stream header, no pass byte on the
+  // first drawing chunk, compressed frames), so write the whole edited document again.
+  if (draft.grammar === 2 || doc.grammar === 2) {
+    refreshTemplateBindings(codec, doc, draft);
+    return codec.encode(draft);
+  }
+  const table = codec.account(bytes);
   const originalHeader = bytes.subarray(0, table.header_bytes);
-  const start = same(header(doc), header(draft))
+  const start = airFrames?.header ?? (same(header(doc), header(draft))
     ? originalHeader
-    : codec.encode({ ...draft, chunks: [] });
+    : codec.encode({ ...draft, chunks: [] }));
   let offset = table.header_bytes;
   const frames = [],
     pending = [],
@@ -143,7 +182,7 @@ function rewrite(codec, entry, draft) {
   for (const frame of table.chunks) {
     const raw = bytes.subarray(offset, offset + frame.bytes);
     offset += frame.bytes;
-    if (raw.length !== frame.bytes || raw[0] !== frame.type.charCodeAt(0))
+    if (raw.length !== frame.bytes || (raw[0] & 127) !== frame.type.charCodeAt(0))
       throw Error("Incomplete source frame.");
     if (doc.chunks[frames.length]?.type === String.fromCharCode(raw[0] & 127)) {
       extras.push(pending.splice(0));
@@ -156,6 +195,7 @@ function rewrite(codec, entry, draft) {
   const destinations = new Map(mapping.map((source, dest) => [source, dest]));
   for (const [i, original] of doc.chunks.entries()) {
     const revision = formRevision(original);
+    if (revision === 3 && !destinations.has(i)) continue;
     if (revision > 1 && !same(original, draft.chunks[destinations.get(i)]))
       throw Error(revisionNotice(revision));
   }
@@ -178,7 +218,7 @@ function rewrite(codec, entry, draft) {
     if (src && same(before, c)) return src;
     c.cmode = 0;
     delete c.dict_version;
-    if (!src) return encodeOne(c);
+    if (!src) return airFrames?.chunks[j] ?? encodeOne(c);
     const changes =
       c.ops && before.ops
         ? { ...c, _editorSources: sourceOrder(before.ops, c.ops) }
@@ -229,15 +269,24 @@ export class DocumentSession {
   #entry;
   #original;
   #originalDoc;
+  #originalDesign;
+  #originalSigned;
+  #originalMeta;
+  #scrubbed = false;
   #past = [];
   #future = [];
 
-  constructor(codec, bytes) {
+  constructor(codec, bytes, companion) {
     checkInputSize(bytes.length);
     this.#codec = codec;
     this.#original = Uint8Array.from(bytes);
     this.#originalDoc = decode(codec, this.#original);
+    const { design, meta, signed } = splitMetadata(this.#originalDoc);
+    this.#originalSigned = signed;
+    this.#originalDesign = design;
+    this.#originalMeta = { ...meta, ...libraryMeta(companion) };
     this.#entry = {
+      design, meta: this.#originalMeta,
       bytes: this.#original,
       doc: this.#originalDoc,
       selection: null,
@@ -245,7 +294,72 @@ export class DocumentSession {
   }
 
   get model() {
-    return clone(this.#entry.doc);
+    return clone(this.#entry.design);
+  }
+  get originalMeta() {
+    return { ...this.#originalMeta };
+  }
+  get meta() {
+    return { ...this.#entry.meta };
+  }
+  // Local design saves keep library metadata in the companion.
+  designBytes({ blankStation = false } = {}) {
+    const entry = this.#entry;
+    if (blankStation && !this.signed && entry.design.chunks.some(c =>
+      c.type === "x" && (c.ext_id === 67 || formRevision(c) === 3))) {
+      const draft = this.model;
+      blankTemplateSlots(draft, this.#codec);
+      dropCustomRecords(draft);
+      if (!this.matches(draft)) return rewrite(this.#codec, entry, draft);
+    }
+    if (entry.design === entry.doc || this.#originalSigned) return this.encode();
+    entry.designBytes ??= rewrite(this.#codec, entry, clone(entry.design));
+    return entry.designBytes.slice();
+  }
+  // Cache by transaction, station profile and outgoing header. A changed field, undo or new receipt
+  // selects its own entry. Transport code only reads the returned snapshot.
+  airBytes(call = "", profile, header) {
+    const entry = this.#entry;
+    call = call.trim().toUpperCase();
+    const binding = JSON.stringify([profile?.call, profile?.name, profile?.qth, profile?.grid, header]);
+    if (entry.air?.call === call && entry.air.binding === binding) return entry.air.bytes;
+    let bytes = null;
+    try { bytes = this.#airSnapshot(call, profile, header); }
+    catch { /* An unencodable derivative cannot be transmitted. Exact save remains available. */ }
+    entry.air = { call, binding, bytes };
+    return bytes;
+  }
+
+  #airSnapshot(call, profile, header) {
+    const entry = this.#entry;
+    if (this.signed) {
+      // A retained integrity record on an edited receipt no longer covers its content.
+      return entry.bytes === this.#original ? entry.bytes.slice() : null;
+    }
+    if (!this.#codec.complete(entry.bytes)) return null;
+    const draft = this.model;
+    fillDesign(draft, profile, this.#codec);
+    cleanAirContent(draft, call, header, this.#codec.subjectDrawn);
+    draft.form = "file"; // FM removes the file envelope when building its frames.
+    // The alpha frame writer below needs the original T/F bindings to patch
+    // opaque frames. Canonicalize a separate copy for WASM in that case.
+    const hasForms = draft.chunks.some(chunk => chunk.type === "F");
+    const canonical = draft.grammar !== 2 && hasForms ? clone(draft) : draft;
+    if (hasForms) refreshTemplateBindings(this.#codec, entry.doc, canonical);
+    let bytes = this.#codec.encodeForAir(canonical);
+    if (draft.grammar !== 2) {
+      const table = this.#codec.account(bytes);
+      let offset = table.header_bytes;
+      const header = bytes.subarray(0, offset);
+      const chunks = table.chunks.map(frame => {
+        const start = offset;
+        offset += frame.bytes;
+        return bytes.subarray(start, offset);
+      });
+      bytes = rewrite(this.#codec, entry, draft, {header, chunks});
+    }
+    checkInputSize(bytes.length);
+    return bytes;
   }
   get selection() {
     return this.#entry.selection;
@@ -258,7 +372,7 @@ export class DocumentSession {
   }
 
   select(id) {
-    if (id !== null && !resolve(this.#entry.doc, id))
+    if (id !== null && !resolve(this.#entry.design, id))
       throw Error("Selection is absent.");
     this.#entry = { ...this.#entry, selection: id };
   }
@@ -270,13 +384,12 @@ export class DocumentSession {
     return this.#entry.context;
   }
   matches(doc) {
-    return same(content(this.#entry.doc), content(doc));
+    return same(content(this.#entry.design), content(doc));
   }
   get signed() {
-    return (
-      this.#entry.doc.chunks?.some((c) => c.ops?.some((o) => o[0] === "SIG")) ??
-      false
-    );
+    const entry = this.#entry;
+    if (entry.bytes === this.#original) return this.#originalSigned;
+    return entry.signed ??= splitMetadata(entry.doc).signed;
   }
   get canUndo() {
     return this.#past.length > 0;
@@ -285,7 +398,25 @@ export class DocumentSession {
     return this.#future.length > 0;
   }
   get changed() {
-    return this.#entry.bytes !== this.#original;
+    return this.#entry.bytes !== this.#original || !same(this.#entry.meta, this.#originalMeta);
+  }
+
+  get scrubbed() { return this.#scrubbed; }
+
+  needsScrub(received, call) {
+    return !this.#scrubbed && foreignCard(this.#entry.design, received, call);
+  }
+
+  // Start an editable derivative. The original remains available, outside its undo history.
+  startDesign(proposed, { scrub, confirmEdit }) {
+    if (scrub) scrubDesign(proposed, this.#codec);
+    const applied = this.update(proposed, { scrub, confirmEdit, selection: null });
+    if (applied && scrub) {
+      this.#scrubbed = true;
+      this.#past = [];
+      this.#future = [];
+    }
+    return applied;
   }
 
   command(change, confirmEdit) {
@@ -302,7 +433,7 @@ export class DocumentSession {
 
   // View-only transforms are rendered as a temporary derivative, outside history.
   preview(doc) {
-    if (same(content(doc), content(this.#entry.doc))) return this.encode();
+    if (this.matches(doc)) return this.encode();
     const draft = clone(doc);
     for (const c of draft.chunks)
       if (c.type === "r")
@@ -316,22 +447,23 @@ export class DocumentSession {
     proposed,
     {
       confirmEdit = (message) => globalThis.confirm(message),
-      prepare,
+      prepare, scrub = false,
       selection = this.selection,
     } = {},
   ) {
     const old = this.#entry;
-    if (same(content(old.doc), content(proposed))) return false;
+    if (!scrub && this.matches(proposed)) return false;
     if (
       old.doc.reject ||
       old.doc.undecodable?.length ||
-      old.doc.version !== 1 ||
+      ![1, 2].includes(old.doc.version) ||
       !this.#codec.complete(old.bytes)
     )
       throw Error(
         "This receipt can be saved intact but cannot be edited safely.",
       );
-    const draft = clone(proposed);
+    const { design: draft, meta: inserted } = splitMetadata(clone(proposed));
+    const meta = scrub ? {} : { ...old.meta, ...inserted };
     if (this.signed) {
       if (confirmEdit(signatureWarning) !== true) return false;
       for (const c of draft.chunks)
@@ -339,9 +471,16 @@ export class DocumentSession {
           c.ops = c.ops.filter((op) => op[0] !== "SIG" && op[0] !== "HASH");
     }
     prepare?.(draft);
-    const restored = same(content(draft), content(this.#originalDoc));
+    // Structured reviews create a fresh drawing and record together. The drawing editor
+    // cannot map arbitrary changes back to answers, so detach the record in the same undo step.
+    if (draft.chunks.some(c => formRevision(c) === 3) &&
+        (!same(old.design.chunks, draft.chunks) || !same(old.design.canvas, draft.canvas) ||
+         !same(old.design.libs, draft.libs) || old.design.libset !== draft.libset)) {
+      dropCustomRecords(draft);
+    }
+    const restored = !scrub && !this.#scrubbed && same(content(draft), content(this.#originalDesign)) && same(meta, this.#originalMeta);
     const bytes = restored ? this.#original : rewrite(this.#codec, old, draft);
-    const doc = restored ? this.#originalDoc : decode(this.#codec, bytes);
+    const doc = restored ? this.#originalDesign : decode(this.#codec, bytes);
     if (doc.reject || !same(content(doc), content(draft))) {
       function mismatch(left, right, path) {
         if (same(left, right)) return "";
@@ -369,7 +508,7 @@ export class DocumentSession {
     this.#past.push(old);
     if (this.#past.length > 80) this.#past.shift();
     this.#future = [];
-    this.#entry = { bytes, doc, selection };
+    this.#entry = { bytes, doc: restored ? this.#originalDoc : doc, design: doc, meta, selection };
     if (same(content(proposed), content(doc)))
       bindReadback(proposed.chunks, doc.chunks);
     return true;

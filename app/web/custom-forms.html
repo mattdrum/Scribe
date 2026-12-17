@@ -19,7 +19,7 @@
     <a class="brand" href="index.html"><img src="icon.svg" alt="">SCRIBE</a>
     <nav class="destinations" aria-label="Main navigation">
       <a id="back-to-scribe" href="./index.html" aria-label="Back to SCRIBE">Workspace</a>
-      <a href="index.html#editor">Editor</a>
+      <a href="index.html#editor">Designer</a>
       <a href="index.html#templates">Templates</a>
       <button id="form-home" type="button" aria-label="Forms home" aria-current="page">Forms</button>
       <a href="index.html#listen">Radio</a>
@@ -32,9 +32,9 @@
   <section id="home" aria-labelledby="home-title">
     <div class="page-heading"><h1 id="home-title" tabindex="-1">Custom forms</h1></div>
     <div class="form-launch-grid">
-      <section class="paper form-launch"><h2>Fill a survey</h2><p>Review your answers and save a local copy in SCRIBE.</p>
+      <section class="paper form-launch"><h2>Fill a survey</h2>
         <button id="fill-sample" class="primary" type="button">Fill sample survey</button></section>
-      <section class="paper form-launch"><h2>Form designer</h2><p>Build a reusable form or adapt the sample survey.</p>
+      <section class="paper form-launch"><h2>Form designer</h2>
         <div class="actions"><button id="new-design" type="button">Design a form</button><button id="try-survey" type="button">Edit sample design</button></div></section>
     </div>
     <section id="recent-reviews" hidden aria-labelledby="recent-reviews-title">
@@ -56,6 +56,19 @@
         <label class="check"><input id="favorite" type="checkbox"> Pin in library</label></div>
       <div class="field-nav"><label>Edit field<select id="field-choice"></select></label><button id="add-field" type="button">Add field</button></div>
       <div id="design-fields"></div>
+      <template id="field-role">
+        <label>Role <select>
+          <option value="0">None</option>
+          <option value="1">To</option>
+          <option value="2">From</option>
+          <option value="3">Date/time</option>
+          <option value="4">Subject</option>
+          <option value="5">Message</option>
+          <option value="6">Location</option>
+          <option value="7">Callsign</option>
+          <option value="8">Priority</option>
+        </select></label>
+      </template>
     </div>
     <div class="action-dock">
       <button id="save-design" class="primary" type="button">Save to library</button>
@@ -73,6 +86,7 @@
   <section id="fill" hidden aria-labelledby="fill-title">
     <div class="page-heading"><div><h1 id="fill-title" tabindex="-1"></h1><p id="form-version"></p></div></div>
     <div id="answer-fields" class="paper answer-sheet form-paper"></div>
+    <label class="check"><input id="include-form-data" type="checkbox" checked> Include form data</label>
     <div class="action-dock">
       <button id="preview-response" class="primary" type="button">Preview answers</button>
       <button id="store-response" type="button">Save in SCRIBE</button>

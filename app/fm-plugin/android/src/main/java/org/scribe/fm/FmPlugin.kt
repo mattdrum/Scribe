@@ -36,7 +36,11 @@ class FmPlugin(private val activity: Activity) : Plugin(activity) {
             val args = invoke.parseArgs(ExportDocumentArgs::class.java)
             val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
-                type = if (args.name.endsWith(".json", ignoreCase = true)) "application/json" else "application/vnd.scribe"
+                type = when {
+                    args.name.endsWith(".json", ignoreCase = true) -> "application/json"
+                    args.name.endsWith(".csv", ignoreCase = true) -> "text/csv"
+                    else -> "application/vnd.scribe"
+                }
                 putExtra(Intent.EXTRA_TITLE, args.name)
             }
             startActivityForResult(invoke, intent, "exportDocumentResult")

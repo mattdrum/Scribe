@@ -1,4 +1,53 @@
-import {FILE_CAP} from "./custom-form-model.mjs";
+import {FILE_CAP, makeForm} from "./custom-form-model.mjs";
+
+// The tab hands over one receipt. Its history entry keeps the answers on reload
+// and Back, without adding an unreviewed receipt to the send or response shelf.
+const RECEIVED_KEY = "scribe.received-form.v3";
+export function receivedFormUrl(form) {
+  const token = crypto.randomUUID();
+  sessionStorage.setItem(RECEIVED_KEY, JSON.stringify({token, form}));
+  return "custom-forms.html?received=" + token;
+}
+
+export function openReceivedResponse(token) {
+  let receipt = history.state?.receivedForm;
+  if (receipt?.token !== token) {
+    receipt = JSON.parse(sessionStorage.getItem(RECEIVED_KEY));
+    if (receipt?.token !== token) throw Error("Reopen the received card.");
+    history.replaceState({...history.state, receivedForm: receipt}, "");
+    sessionStorage.removeItem(RECEIVED_KEY);
+  }
+  return receivedResponse(receipt.form);
+}
+
+// Revision 3 carries selected labels, without option keys or unselected choices.
+export function receivedResponse({title, fields}) {
+  const answers = Object.create(null);
+  const ids = new Set(fields.map(field => field.id));
+  const used = new Set();
+  let next = 0;
+  const localFields = fields.map(({id, label, role, type, value}) => {
+    if (!/^[a-z][a-z0-9_-]{0,31}$/u.test(id) || used.has(id)) {
+      do { id = "field" + ++next; } while (ids.has(id));
+    }
+    used.add(id);
+    const field = {id, label, required: false,
+      type: ["text", "long", "boolean", "one", "many", "combo"][type - 1]};
+    if (role >= 1 && role <= 8) field.role = role;
+    if (type >= 4) {
+      const labels = type === 5 ? value : [value];
+      field.options = labels.map((label, i) => ({id: "option" + (i + 1), label}));
+      if (type === 5) answers[id] = field.options.map(option => option.id);
+      if (type === 4) answers[id] = field.options[0].id;
+      if (type === 6) {
+        field.allowText = true;
+        answers[id] = {choice: field.options[0].id};
+      }
+    } else answers[id] = value;
+    return field;
+  });
+  return makeForm({received: true, title, fields: localFields}, answers);
+}
 
 export const LEGACY_KEY = "scribe.local-custom-responses.v1";
 const SAVED_MAX = 24;

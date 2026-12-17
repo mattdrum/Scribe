@@ -163,7 +163,22 @@ def _font(size):
 
 def _canvas(doc):
     h = next((c for c in doc if c.type == "H"), None)
-    return (h.w, h.h) if h is not None else (0, 0)
+    if h is not None:
+        return h.w, h.h
+    cv = getattr(doc, "canvas", None)          # grammar 2 folds the canvas into the header
+    return (cv.get("w", 0), cv.get("h", 0)) if cv is not None else (0, 0)
+
+
+def _palette(doc):
+    """The canvas palette ops, from an H chunk or from the grammar-2 header canvas."""
+    for c in doc:
+        if c.type == "H":
+            return [op for op in c.ops if op[0] in PALETTE_OPS]
+    cv = getattr(doc, "canvas", None)
+    return [op for op in (cv or {}).get("ops", ()) if op[0] in PALETTE_OPS]
+
+
+PALETTE_OPS = ("SSTYLE", "COLOR", "COLORA", "LINGRAD", "RADGRAD", "CONIC", "PFX", "HATCH", "PATTERN", "TEXTURE")
 
 
 def _copy_doc(src, chunks):
@@ -184,10 +199,7 @@ def overlay_doc(parent_doc, child_doc):
     wash = F.Chunk("D")
     wash.ops = [("FILL", 2), ("STROKE", 0), ("ALPHA", WASH_ALPHA), ("RECT", (0, 0), w, h)]
     chunks.append(wash)
-    pal = []
-    for c in child_doc:
-        if c.type == "H":
-            pal = [op for op in c.ops if op[0] in ("COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN")]
+    pal = _palette(child_doc)
     first = True
     for c in _content_chunks(child_doc):
         if c.type == "H":
@@ -287,13 +299,21 @@ def _orphan_doc(child_doc, ref):
     if _staging_cost(child_doc) > MAX_STAGED_OPS:
         return _copy_doc(child_doc, _content_chunks(child_doc)), False
     chunks = [copy.copy(c) for c in _content_chunks(child_doc)]
-    if not any(c.type == "H" for c in chunks):
-        h = F.Chunk("H"); h.w, h.h, h.bg = 640, 360, 2
-        chunks.insert(0, h)
-    hc = next(c for c in chunks if c.type == "H")
-    if hc.bg == 0:
-        hc.bg = 2
-    w, hh = hc.w, hc.h
+    cv = getattr(child_doc, "canvas", None)
+    if cv is not None:
+        # Grammar 2: keep the folded canvas; a default background of 0 becomes 2.
+        if cv.get("bg", 0) == 0:
+            child_doc = copy.copy(child_doc)
+            child_doc.canvas = dict(cv, bg=2)
+        w, hh = cv.get("w", 0), cv.get("h", 0)
+    else:
+        if not any(c.type == "H" for c in chunks):
+            h = F.Chunk("H"); h.w, h.h, h.bg = 640, 360, 2
+            chunks.insert(0, h)
+        hc = next(c for c in chunks if c.type == "H")
+        if hc.bg == 0:
+            hc.bg = 2
+        w, hh = hc.w, hc.h
     has_view = any(op[0] == "MAPVIEW" for c in chunks if c.type == "D" for op in c.ops)
     lines = []
     if not has_view:
@@ -395,7 +415,8 @@ def _message_plan(store, m, templates, scale):
         banner = []
         if not any(c.type == "D" and c.ops for c in m.doc):
             doc = _ack_card([f"received {_label(prim, parent)}"] + ([f"\"{t[:40]}\""] if t else []))
-    if not any(c.type in ("H", "F") for c in doc):         # a field message takes its canvas from the template
+    if getattr(doc, "canvas", None) is None and not any(c.type in ("H", "F") for c in doc):
+        # a field message takes its canvas from the template
         h = F.Chunk("H"); h.w, h.h, h.bg = 640, 360, 2
         doc.insert(0, h)
     banner = [_caption(line) for line in banner]
@@ -412,6 +433,9 @@ def _message_plan(store, m, templates, scale):
 def _source_canvas(doc, templates):
     # Cairo keeps the first allocated surface even if a later H/T changes its transform.
     local_templates = {}
+    cv = getattr(doc, "canvas", None)
+    if cv is not None:
+        return cv.get("w", 0), cv.get("h", 0)
     for c in doc:
         if c.type == "H":
             return c.w, c.h

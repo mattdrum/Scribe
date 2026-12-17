@@ -138,6 +138,52 @@ fn load_png(path: &std::path::Path) -> Vec<u8> {
 }
 
 #[test]
+fn gradient_colora_transparent_blue_end() {
+    use scribe_core::encode_doc;
+    use serde_json::json;
+
+    let python = raster_python().expect("gradient pixel test requires CairoSVG");
+    let raster = r#"
+import io, sys
+from cairosvg import svg2png
+from PIL import Image
+png = svg2png(bytestring=sys.argv[1].encode())
+sys.stdout.buffer.write(Image.open(io.BytesIO(png)).convert("RGB").tobytes())
+"#;
+    // Short plateaus let pixel centres reach both exact stop colours, even at the conic seam.
+    let stops = json!([[8, 17], [247, 18]]);
+    for (gradient, samples) in [
+        (json!(["LINGRAD", 18, 32, 32, 96, 32, stops]), [(32, 32), (64, 32), (96, 32)]),
+        (json!(["RADGRAD", 18, 32, 32, 64, stops]), [(32, 32), (64, 32), (96, 32)]),
+        (json!(["CONIC", 18, 64, 32, 0, stops]), [(116, 35), (12, 32), (116, 28)]),
+    ] {
+        // Sample against black and white to check both the blue channel and the opacity.
+        for (bg, middle, end) in [(1, [0, 0, 128], [0, 0, 0]), (2, [128, 128, 255], [255; 3])] {
+            let doc = json!({
+                "grammar": 2, "canvas": {"w": 128, "h": 64, "bg": bg, "ops": [
+                    ["COLOR", 16, 0, 0, 255], ["COLORA", 17, 0, 0, 255, 0], gradient
+                ]},
+                "chunks": [{"type": "D", "pass": 0, "ops": [
+                    ["STROKE", 0], ["FILL", 19], ["RECT", [0, 0], 128, 64]
+                ]}]
+            });
+            let view = render_doc(&encode_doc(&doc).unwrap(), 0.0, 0);
+            assert!(view.notices.is_empty(), "{:?}", view.notices);
+            let out = Command::new(&python).args(["-c", raster, &view.svg]).output().unwrap();
+            assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+            let [first, half, last] = samples.map(|(x, y): (usize, usize)| {
+                let i = 3 * (y * 128 + x);
+                &out.stdout[i..i + 3]
+            });
+            assert_eq!(first, [0, 0, 255], "{gradient} on background {bg}");
+            assert!(half.iter().zip(middle).all(|(v, m)| v.abs_diff(m) <= 3),
+                    "{gradient} on background {bg}: midpoint {half:?}, expected {middle:?}");
+            assert_eq!(last, end, "{gradient} on background {bg}");
+        }
+    }
+}
+
+#[test]
 fn scoped_alpha_vectors() {
     let cases: Vec<serde_json::Value> =
         serde_json::from_str(include_str!("../../../spec/vectors/alpha-scopes.json")).unwrap();

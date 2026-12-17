@@ -1,14 +1,15 @@
-; SCRIBE assembly (700 bytes)
-.scribe {'version': 1, 'caps': 33, 'libset': 1, 'form': 'file'}  ; caps: text records
-.chunk H {'w': 640, 'h': 520, 'bg': 17}
-COLOR 16, 255, 253, 248  ; #fffdf8
-COLOR 17, 29, 53, 87  ; #1d3557
-COLOR 18, 255, 210, 63  ; #ffd23f
-COLOR 19, 26, 26, 26  ; #1a1a1a
-COLOR 20, 247, 241, 227  ; #f7f1e3
-COLOR 21, 122, 46, 14  ; #7a2e0e
-COLOR 22, 92, 107, 122  ; #5c6b7a
-.chunk D {'pass_': 0}
+; SCRIBE assembly (471 bytes)
+.scribe {'version': 2, 'caps': 33, 'libset': 1, 'grammar': 2, 'form': 'file'}  ; caps: text records
+.msg {'from': 'K2XYZ', 'time': 29409120}
+.canvas 640 520 17
+  COLOR 16, 255, 253, 248  ; #fffdf8
+  COLOR 17, 29, 53, 87  ; #1d3557
+  COLOR 18, 255, 210, 63  ; #ffd23f
+  COLOR 19, 26, 26, 26  ; #1a1a1a
+  COLOR 20, 247, 241, 227  ; #f7f1e3
+  COLOR 21, 122, 46, 14  ; #7a2e0e
+  COLOR 22, 92, 107, 122  ; #5c6b7a
+.chunk D {'pass_': 0, 'cmode': 1}
 FILL 17
 STROKE 18
 RECT (0, 0), 640, 520
@@ -113,5 +114,3 @@ TSIZE 8
 TALIGN 2
 TCOLOR 23
 TEXT (632, 512), 'K2XYZ  Newington CT  FN42'
-.chunk r {}
-META [('TITLE', 'ICS-213'), ('AUTHOR', 'K2XYZ'), ('CREATED', 29409120), ('LICENSE', 'CC0'), ('LANG', 'en'), ('SOFTWARE', 'scribe gallery'), ('DESC', 'General message, Greene County exercise.')]

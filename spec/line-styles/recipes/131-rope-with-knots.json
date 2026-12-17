@@ -1,0 +1,30 @@
+{
+ "v": 1,
+ "kind": 131,
+ "name": "rope with knots",
+ "tier": "recipe",
+ "controls": {
+  "PS": 10.0,
+  "PP": 34.0,
+  "SD": 4
+ },
+ "ramps": {
+  "rope": "rope"
+ },
+ "carrier": [
+  {
+   "type": "rope3",
+   "ramp": "rope",
+   "w": "4.4*W",
+   "pitch": 8.0
+  }
+ ],
+ "detours": [
+  {
+   "curve": "overhand",
+   "size": "P",
+   "every": "S",
+   "alternate": true
+  }
+ ]
+}

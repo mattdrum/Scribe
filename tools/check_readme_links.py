@@ -249,6 +249,11 @@ def tree_entry(base, path):
 
 @cache
 def tree_blob(base, path):
+    # A pull request that changes card sizes updates the wiki in the same commit, so compare the
+    # wiki's size claims with the files of the checked-out tree; fall back to main for missing files.
+    local = ROOT / path
+    if local.is_file():
+        return local.read_bytes()
     result = git("show", f"{base}:{path}")
     if result.returncode:
         raise ValueError(f"unreadable main asset: {path}")

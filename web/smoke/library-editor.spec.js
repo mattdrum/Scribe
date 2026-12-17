@@ -60,9 +60,9 @@ test("complete or cancel a multi-point tool with the on-screen controls", async 
   await expect(page.locator("#tree .node-line", { hasText: "POLYLINE" })).toHaveCount(2);
   await pickTool(page, "arc");
   await canvas.click({ position: { x: 160, y: 140 } });
-  await expect(page.locator("#tool-hint")).toContainText("start");
+  await expect(page.locator("#cancel-points")).toBeEnabled();
   await page.locator("#cancel-points").click();
-  await expect(page.locator("#tool-hint")).toContainText("centre");
+  await expect(page.locator("#cancel-points")).toBeDisabled();
 });
 
 test("successive taps select overlapping layers and a drag moves the chosen one", async ({ page }) => {
@@ -92,10 +92,10 @@ test("explicit library headers declare a newly used library once", async ({ page
     const api = await (await import("/core.js")).loadCore();
     const doc = blankDoc();
     doc.libset = 0;
-    doc.libs = [[2, 1, { $hex: "fc4f" }]];
+    doc.libs = [[2, 1, { $hex: "e9bc" }]];
     appendOps(doc, [["USE", 531, [1, 1], 16], ["USE", 552, [2, 2], 16]]);
     const bytes = api.encode(JSON.stringify(doc));
     return JSON.parse(api.decode_json(bytes)).libs;
   });
-  expect(result).toEqual([[2, 1, { $hex: "fc4f" }], [10, 1, { $hex: "e76b" }]]);
+  expect(result).toEqual([[2, 1, { $hex: "e9bc" }], [10, 1, { $hex: "e76b" }]]);
 });

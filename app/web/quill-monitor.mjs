@@ -1,9 +1,10 @@
 import {showDrawingText} from "./send-review.mjs";
 import {fetchBytes} from "./receive-input.mjs";
 import {cardPlayback} from "./card-playback.mjs";
+import {addressedToStation} from "./address-match.mjs";
 import {station} from "./station.mjs";
 
-export function createMonitor(session, {review, viewOf, readText, decode}) {
+export function createMonitor(session, {review, viewOf, readText, decode, onReceipt}) {
   const panel = document.createElement("section");
   panel.className = "quill-monitor";
   panel.setAttribute("aria-label", "QUILL receive pane");
@@ -13,7 +14,7 @@ export function createMonitor(session, {review, viewOf, readText, decode}) {
     <p class="monitor-note"></p>
     <dl class="monitor-totals"><div><dt>Stations heard</dt><dd>0</dd></div><div><dt>Cards received</dt><dd>0</dd></div><div><dt>Chat messages</dt><dd>0</dd></div></dl>
     <nav class="monitor-tabs" aria-label="Receive views"><button data-view="activity">Received data</button><button data-view="threads">Conversations</button><button data-view="net">Net stats</button></nav>
-    <section data-monitor="activity"><h3>Received data</h3><ol class="event-list"></ol></section>
+    <section data-monitor="activity"><h3>Received data</h3><label><input type="checkbox" class="to-me"> To me</label><ol class="event-list"></ol></section>
     <section data-monitor="threads" hidden><h3>Conversations</h3><label>Station<select class="peer"></select></label>
       <ol class="conversation"></ol><form class="quill-compose"><label>Chat message<textarea maxlength="500" rows="2" placeholder="Write a message"></textarea></label>
       <button class="primary" type="submit" disabled>Review simulated message</button></form></section>
@@ -49,7 +50,7 @@ export function createMonitor(session, {review, viewOf, readText, decode}) {
       if (request !== receiptRequest) return;
       const render = (seconds, page) => viewOf(bytes, seconds, page, null);
       const picture = render(0, 0), display = receiptDialog.querySelector(".receipt-picture");
-      receiptDialog.querySelector("h2").textContent = entry.bytes ? "Last simulated card" : "Received card";
+      receiptDialog.querySelector("h2").textContent = !entry.file ? "Last simulated card" : "Received card";
       receiptDialog.querySelector("p").textContent = entry.station + " · " + entry.title + " · Replay";
       showDrawingText(receiptDialog.querySelector(".receipt-text"), readText(bytes));
       const pages = receiptDialog.querySelector("select");
@@ -80,6 +81,7 @@ export function createMonitor(session, {review, viewOf, readText, decode}) {
       const button = label("Open " + entry.title, "button");
       button.type = "button";
       button.onclick = () => openReceipt(entry);
+      if (entry.toMe) li.append(label("To you", "strong"));
       li.append(button);
     } else {
       const body = entry.type === "heard" ? `Heartbeat · lane ${entry.lane} · ${entry.grid}` :
@@ -100,7 +102,8 @@ export function createMonitor(session, {review, viewOf, readText, decode}) {
     if (stations.has(selectedPeer)) peer.value = selectedPeer;
     if (!stations.size) peer.add(new Option("No station heard", ""));
     const inbound = events.filter(entry => !entry.outgoing && entry.type !== "message");
-    receipts.replaceChildren(...inbound.slice().reverse().map(row));
+    const visible = find(".to-me").checked ? inbound.filter(entry => entry.toMe) : inbound;
+    receipts.replaceChildren(...visible.reverse().map(row));
     if (!inbound.length) receipts.append(label("No received data in this session.", "li"));
     const messages = chat.filter(e => e.station === peer.value);
     find(".conversation").replaceChildren(...messages.map(row));
@@ -118,6 +121,7 @@ export function createMonitor(session, {review, viewOf, readText, decode}) {
     submit.disabled = !active || !peer.value || !draft.value.trim();
     choose(view);
   }
+  find(".to-me").onchange = render;
   peer.onchange = render;
   draft.oninput = () => { submit.disabled = !session.state.active || !peer.value || !draft.value.trim(); };
   find(".quill-compose").onsubmit = async event => {
@@ -135,6 +139,24 @@ export function createMonitor(session, {review, viewOf, readText, decode}) {
       status.textContent = "Simulated message added to the conversation.";
     } catch (error) { status.textContent = error.message; }
   };
-  session.subscribe(render);
+  session.subscribe((state, entry) => {
+    if (entry?.type === "card" && !entry.outgoing) {
+      const mark = bytes => {
+        let msg;
+        if (bytes) {
+          try { msg = decode(bytes)?.msg; } catch { /* Preview may still be available. */ }
+        }
+        entry.toMe = addressedToStation(msg, entry.station);
+        const title = msg?.subject || entry.title;
+        if (entry.toMe) status.textContent = title + " · To you";
+        onReceipt?.(title, entry.toMe, bytes);
+      };
+      // Read the header for the mark without holding the card: opening the receipt fetches the file again.
+      if (entry.bytes) mark(entry.bytes);
+      else if (entry.file) fetchBytes(entry.file).then(mark, () => mark(null));
+      else mark(null);
+    }
+    render();
+  });
   return {panel, choose, openSent:openReceipt};
 }

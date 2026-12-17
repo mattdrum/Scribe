@@ -9,6 +9,26 @@ use scribe_core::{with_authoring_json, MAX_INPUT_BYTES};
 use serde_json::{json, Value};
 use wasm_bindgen::prelude::*;
 
+/// Section 17 screen symbol, returned as a row-major square (1 = dark).
+#[wasm_bindgen]
+pub fn qr_modules(bytes: &[u8]) -> Result<Vec<u8>, String> {
+    use qrcode::{bits::Bits, types::Mode, Color, EcLevel, QrCode, Version};
+    for number in 1..=40 {
+        let version = Version::Normal(number);
+        let mut bits = Bits::new(version);
+        let header = 4 + Mode::Byte.length_bits_count(version);
+        let capacity = bits.max_len(EcLevel::L).map_err(|e| e.to_string())?;
+        if bytes.len() > (capacity - header) / 8 {
+            continue;
+        }
+        bits.push_byte_data(bytes).map_err(|e| e.to_string())?;
+        bits.push_terminator(EcLevel::L).map_err(|e| e.to_string())?;
+        let code = QrCode::with_bits(bits, EcLevel::L).map_err(|e| e.to_string())?;
+        return Ok(code.into_colors().into_iter().map(|c| u8::from(c == Color::Dark)).collect());
+    }
+    Err("Too large for one QR code".into())
+}
+
 pub struct Rgba {
     pub width: u32,
     pub height: u32,
@@ -142,7 +162,8 @@ pub fn palette_json() -> String {
 pub fn blank_doc(w: u32, h: u32) -> String {
     json!({
         "form": "file",
-        "version": 1,
+        "grammar": 2,
+        "version": 2,
         "caps": 1,
         "libset": 1,
         "libs": [],
@@ -399,12 +420,12 @@ pub fn receiver_export(
 
 /// Same picture as [`receiver`], plus a local 3D orbit that is not stored in the file.
 #[wasm_bindgen]
-pub fn receiver_view(bytes: &[u8], t_sec: f64, yaw_add: f64, pitch_add: f64, distance_mul: f64, page: Option<u32>) -> String {
+pub fn receiver_view(bytes: &[u8], t_sec: f64, yaw_add: f64, pitch_add: f64, distance_mul: f64, page: Option<u32>, field_titles: Option<bool>) -> String {
     view_json(
         bytes,
         t_sec,
         page.unwrap_or(0),
-        RenderOpts { local_maps: true, attributions: false, yaw_add, pitch_add, distance_mul, hide_badge: false },
+        RenderOpts { local_maps: true, yaw_add, pitch_add, distance_mul, field_titles: field_titles.unwrap_or(false), ..RenderOpts::default() },
     )
 }
 
@@ -424,13 +445,28 @@ pub fn inspect(bytes: &[u8]) -> String {
 }
 
 #[wasm_bindgen]
+pub fn reply_info(bytes: &[u8], transport_sender: Option<String>) -> String {
+    scribe_core::refs::reply_info_with_transport(bytes, transport_sender.as_deref()).to_string()
+}
+
+#[wasm_bindgen]
 pub fn encode(doc_json: &str) -> Result<Vec<u8>, JsValue> {
     encode_json(doc_json).map_err(err)
 }
 
 #[wasm_bindgen]
+pub fn encode_for_air(doc_json: &str) -> Result<Vec<u8>, JsValue> {
+    with_authoring_json([doc_json], |[doc]| scribe_core::encode_for_air(&doc)).map_err(err)
+}
+
+#[wasm_bindgen]
 pub fn starter_card(spec_json: &str) -> Result<Vec<u8>, JsValue> {
     card_bytes(spec_json).map_err(err)
+}
+
+#[wasm_bindgen]
+pub fn unbind_station(raw: &[u8]) -> Result<Vec<u8>, JsValue> {
+    starter::unbind_station(raw).map_err(|e| err(e.to_string()))
 }
 
 #[wasm_bindgen]
@@ -549,10 +585,17 @@ mod tests {
 
     #[test]
     fn starter_card_draws() {
-        let spec = r#"{"template":1,"theme":2,"by_ref":false,"slots":{"call":"N0SIM","name":"Cameron","grid":"FN42ab","their_call":"W1AW"}}"#;
-        let bytes = card_bytes(spec).unwrap();
-        let pic = render_rgba(&bytes).unwrap();
-        assert!(pic.width >= 320, "{}", pic.width);
+        for by_ref in [false, true] {
+            let spec = json!({
+                "template": 1, "theme": 2, "by_ref": by_ref,
+                "slots": {"call": "K2XYZ", "name": "Cameron", "grid": "FN31pr", "their_call": "W1AW"}
+            });
+            let bytes = card_bytes(&spec.to_string()).unwrap();
+            assert_eq!(&bytes[..8], b"\x89SCRB\r\n\x1a");
+            assert_eq!(bytes[8] & 7, 2);
+            let pic = render_rgba(&bytes).unwrap();
+            assert!(pic.width >= 320, "{}", pic.width);
+        }
         let palette: Value = serde_json::from_str(&palette_json()).unwrap();
         assert!(palette["templates"].as_array().unwrap().len() >= 20);
         assert!(palette["themes"].as_array().unwrap().len() >= 10);
@@ -722,4 +765,11 @@ pub fn edit_admitted(bytes: &[u8]) -> bool {
 #[wasm_bindgen]
 pub fn form_info(bytes: &[u8]) -> String {
     scribe_core::form_editor_info(bytes).to_string()
+}
+
+#[wasm_bindgen]
+pub fn encode_custom_form(form: &str, with_schema_hash: bool) -> Result<Vec<u8>, JsValue> {
+    scribe_core::with_authoring_json([form], |[form]| {
+        scribe_core::encode_custom_form(&form, with_schema_hash)
+    }).map_err(err)
 }

@@ -1,40 +1,59 @@
 import {animationPane, hiddenObject, highlightObject} from "./animation-pane.mjs";
 import {arrowPath, circlePath} from "./shape-tools.mjs";
+import * as DT from "./drawing-tools.mjs";
+import * as MA from "./map-addons.mjs";
+import { lineStylePlan, lineStyleRow, lineStyleStart, keepRowsUsedElsewhere, specFromOps, writeObjectLineStyle } from "./line-styles.mjs";
+import { texturePlan, pfxFor, transformFromPfx, pickerSpec, pickerColour, writeGroupFill, editedTransformPfx } from "./texture-fills.mjs";
+import { mountGradientPicker, mountLinePicker, mountTexturePicker, textureImage } from "./style-pickers.mjs";
 import { installSnap } from "./editor-snap.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
-import { measureProjections, sampleTrack } from "./model.js";
-import { bindFormEntry, formRecordStatus } from "./form-entry.mjs";
+import { siblingId, toParentPoint, measureProjections, sampleTrack, setInkMeasurer, sourceOf, wrapStyledPrimitive } from "./model.js";
+import { bindFormEntry, bindReceivedForms, formRecordStatus } from "./form-entry.mjs";
+import { responseDrawing, stagedResponse } from "./form-bulletin.mjs";
+import { dropCustomRecords, formRecordCodec, formRevision } from "./form-record.mjs";
+import { formMetadata } from "./saved-library.mjs";
+import { isBundleName, MAX_BUNDLE_BYTES, readCardBundle, writeCardBundle } from "./card-bundle.mjs";
+import { cardFile, readCompanion, saveCardFiles } from "./card-metadata.mjs";
 import { DocumentSession } from "./document-session.mjs";
 import {drawingText, reviewTransmission, showDrawingText} from "./send-review.mjs";
 import {createMonitor} from "./quill-monitor.mjs";
 import {replaySession} from "./quill-replay.mjs";
 import { circuitEditor, editComponent } from "./circuit-editor.js";
 import { schematicRows, placeSchematics, partAt, describePart } from "./schematic-inspector.js";
+import { bindSendChoices, bindQrScanner, showCardQr, QR_LIMIT } from "./send-choices.mjs";
+import { buildReply, defaultReplyTemplate, replyKind, replyTemplates } from "./reply-builder.mjs";
+import { emptyRequired, requiredFields } from "./send-check.mjs";
+import { addressedToStation, loadCountryTable } from "./address-match.mjs";
+import { matchingReceipts } from "./history-threads.mjs";
+import { bindReceivedCards } from "./listen-activity.mjs";
 import { radioControls } from "./radio/receiver.js";
-import { qsoCards } from "./qso-cards.js";
+import { createTemplatePicker, starredFamilies } from "./template-picker.mjs";
+import { families, familyOf, qsoCards } from "./qso-cards.js";
+import { bindMessageHeader, subjectDrawn } from "./message-header.mjs";
+import { bindStation, station } from "./station.mjs";
 import { OP_GROUPS, MORE_GROUPS, findEntry } from "./op-inserter.js";
-import { documentSolids, documentGradients, planPaints, resolvePaint, parseHex, cssOf } from "./document-colors.js";
+import { STANDARD_RGB, definedSlots, documentSolids, gradientGeometry, planPaints, resolvePaint, parseHex, cssOf } from "./document-colors.js";
 import { fitStroke, wrap as wrapStroke } from "./freehand/fit.mjs";
 import { mapDetail } from "./basemap.js";
 import { createPageNav } from "./pages.mjs";
-import { downloadBytes, formatBytes, loadCore } from "./core.js";
-import { MAX_INPUT_BYTES, checkInputSize, fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
+import { downloadBytes, writeFileBytes, formatBytes, loadCore } from "./core.js";
+import { emptyCardView, isEmptyCard, readBase64Bytes, FILE_MAGIC, hasFileMagic, MAX_INPUT_BYTES, checkInputSize, fetchBytes, fetchJson, readFileBytes } from "./receive-input.mjs";
 import { animatedGif, checkRasterSize, recordWebm, webmType } from "./animation.js";
 import {cardPlayback} from "./card-playback.mjs";
 import { DEFAULT_PLACE, boundsFor, fmtDeg, gridToLatLon, latLonToGrid, mapCentre, searchPlaces } from "./map-tools.mjs";
 import { cellAt, cellRect, columnEdgeAt, deleteCol, deleteRow, insertCol, insertRow, normalizeTable, resizeTo, rowEdgeAt, tableData } from "./table-tools.mjs";
 import {
-  LIB2, LIB5, LIB10, airtime, appendOps, blankDoc, boxes, buildTree, clone, convertRepeats,
+  LIB2, LIB5, LIB10, airtime, appendOps, blankDoc, newDrawingDoc, boxes, buildTree, clone, convertRepeats,
   declareSymbolLibrary, defaultMap, dimHex, drawingPages, duplicateIds, filterHidden, findMap, groupIds, hitStack, hitsIn, lonLat,
   makeSymbol, nextUserId, nudge, objectOps, pageSize, pngSize, removeIds, reorder, repeatedKeys,
-  resolve, scaleSelection, setRotate, setTranslate, summary, symbolsInUse, span, toHex, ungroup, userSymbolIds,
+  resolve, scaleSelection, setAddonBoxFn, setAddonMoveFn, setRotate, setTranslate, summary, symbolsInUse, span, toHex, ungroup, userSymbolIds,
 } from "./model.js";
 import { mountFontPicker, DEFAULT_NEW_FONT } from "./outline-fonts.js";
 
 const showMapDetail = mapDetail();
 let exporting = false;
-let cardForm, updateRadio, animation;
+let messageHeader, cardForm, updateRadio, sendChoices, animation;
 let admitted = false, fieldsValid = true;
 const $ = (id) => document.getElementById(id);
 const pageNav = createPageNav(showPage);
@@ -54,6 +73,7 @@ const TOOLS = [
   ["pen", "Pen", "draw", "", "Bézier pen: tap for corners, drag for curves", "M4 20c4-12 12-12 16 0M4 20l3-6M20 20l-3-6M7 14h0M17 14h0"],
   ["dim", "Dim", "draw", "D", "Dimension", "M3 8v8M21 8v8M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3"],
   ["rect", "Rect", "shape", "R", "Rectangle", "M4 6h16v12H4z"],
+  ["rounded-rect", "Rounded rectangle", "shape", "", "Rounded rectangle", "M8 6h8q4 0 4 4v4q0 4-4 4H8q-4 0-4-4v-4q0-4 4-4z"],
   ["ellipse", "Ellipse", "shape", "E", "Ellipse", "M12 6c5 0 9 2.7 9 6s-4 6-9 6-9-2.7-9-6 4-6 9-6z"],
   ["circle", "Circle", "shape", "C", "Circle", "M12 4a8 8 0 110 16 8 8 0 010-16z"],
   ["polygon", "Polygon", "shape", "G", "Polygon or star", "M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6l-5.4 2.9 1.2-6-4.5-4.2 6.1-.7z"],
@@ -75,9 +95,8 @@ const TOOLS = [
 // Palette layout: solo tools and flyout groups, in Paint Shop order.
 const TOOL_GROUPS = [
   ["pick", "Select", ["select"]],
-  ["fill", "Colour", ["fill", "eyedrop"]],
   ["lines", "Lines and curves", ["line", "polyline", "arrow", "curve", "pen", "arc", "pie", "pencil", "dim"]],
-  ["shapes", "Shapes", ["rect", "ellipse", "circle", "polygon", "clip"]],
+  ["shapes", "Shapes", ["rect", "rounded-rect", "ellipse", "circle", "polygon", "clip"]],
   ["text", "Text and tables", ["text", "table", "textpath", "field"]],
   ["symbols", "Symbols and parts", ["icon", "part"]],
   ["media", "Media and data", ["image", "qr", "chart", "link"]],
@@ -86,49 +105,12 @@ const TOOL_GROUPS = [
 // Creation tools make one object and return to Select unless the user keeps them
 // (Shift while placing, or "Keep tool after placing"). Select and the fill bucket stay.
 const PLACE_TOOLS = new Set(["table", "textpath", "field", "link", "polygon", "curve", "text", "icon", "pin", "chart", "qr", "image", "line", "polyline", "arrow", "arc", "pie", "dim", "rect", "ellipse", "circle", "path"]);
-const PALETTE = ["#000", "#fff", "#808080", "#c0c0c0", "#f00", "#800", "#ff0", "#880", "#0f0", "#080", "#0ff", "#088", "#00f", "#008", "#f0f", "#808"];
 const PALETTE_NAMES = ["Black", "White", "Grey", "Silver", "Red", "Maroon", "Yellow", "Olive", "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Magenta", "Purple"];
 
-const toolHints = {
-  pencil: "Pencil · Draw freehand. Each stroke becomes one curve object; Smoothing trades detail for bytes. Escape returns to Select.",
-  select: "Select · Tap an object to edit it or drag it to move. Tap again to cycle layers.",
-  rect: "Rectangle · Drag from one corner to the opposite corner.",
-  circle: "Circle · Drag from its centre to its rim.",
-  ellipse: "Ellipse · Drag across the area the ellipse should fill.",
-  line: "Line · Drag from the start to the end.",
-  arrow: "Arrow · Drag toward the arrowhead.",
-  dim: "Dimension · Drag between the two points to measure.",
-  text: "Text · Enter your words, then tap the canvas. Change text size in Properties.",
-  qr: "QR · Enter a link or text in Draw, then tap to place the code.",
-  image: "Image · Choose a PNG or JPEG in Draw, then tap to place it.",
-  chart: "Chart · Tap to place a chart.",
-  icon: "Symbol · Tap to place the symbol chosen in the Library.",
-  fill: "Fill bucket · Tap a shape to paint it with the fill colour. Choose No fill to clear it.",
-  eyedrop: "Eyedropper · Tap a shape to sample its colour into the active chip (stroke or fill). Shift samples the other. Escape returns to Select.",
-  wire: "Wire · Tap the first pin, then the second.",
-  part: "Schematic part · Tap to place the selected component.",
-  pin: "Pin · Enter a waypoint label, then tap the map.",
-  arc: "Arc · Tap the centre, start, then end.",
-  pie: "Pie · Tap the centre, start, then end.",
-  polyline: "Polyline · Tap each corner, then choose Finish.",
-  path: "Path · Tap each waypoint, then choose Finish.",
-  table: "Table · Drag to size the table. Click a cell of a selected table to type.",
-  mapview: "Map view · Drag out a frame. With a map selected, drag inside it to pan and scroll to zoom.",
-  pen: "Pen · Tap for corner points, drag to pull curve handles. Finish or Enter ends it.",
-  curve: "Curve · Click each point the curve passes through, then choose Finish.",
-  polygon: "Polygon · Drag from the centre to a corner.",
-  clip: "Clip · Drag a rectangle; the objects inside it are clipped to it.",
-  textpath: "Text on a path · Type the text, click points along the path, then choose Finish.",
-  field: "Form field · Type the field name, then drag out the entry box.",
-  link: "Link · Drag over the area a viewer clicks.",
-};
 
 function updateGuide() {
   const count = state.points.length;
   const multi = ["polyline", "pen", "path", "curve", "textpath"].includes(state.tool);
-  const arcSteps = ["Tap the centre.","Tap the start of the arc.","Tap the end of the arc."];
-  $("tool-hint").textContent = state.tool === "arc" || state.tool === "pie" ? (state.tool === "pie" ? "Pie" : "Arc") + " · " + arcSteps[count] :
-    toolHints[state.tool] + (multi && count ? " Points placed: " + count : "");
   $("finish-points").hidden = false;
   $("finish-points").disabled = !multi || count < 2;
   $("cancel-points").hidden = false;
@@ -137,6 +119,7 @@ function updateGuide() {
 
 const state = {
   cycle: null,
+  multiPick: false,
   api: null,
   doc: null,
   receipt: null,
@@ -156,8 +139,10 @@ const state = {
   tool: "select",
   stroke: 1,
   fill: 0,
+  fillPfx: null,
   width: 1,
   dash: [],
+  lineStyle: null,
   dashoff: 0,
   lineCap: 0,
   lineJoin: 0,
@@ -192,11 +177,15 @@ const state = {
   mapZoom: 1,
   mapPan: { x: 0, y: 0 },
   received: null,
+  receivedReport: undefined,
+  transportSender: undefined,
+  reply: null,
   bytes: null,
   view: null,
 };
 
-function setStatus(text) {
+function setStatus(text, toMe = false) {
+  $("status").toggleAttribute("data-to-me", toMe);
   $("status").textContent = text || "";
 }
 
@@ -223,15 +212,24 @@ function point(ev, snap = true) {
 
 let circuit;
 
-function openSession(bytes) {
+function openSession(bytes, meta) {
   const core=state.api;
   return new DocumentSession({
     decode:b=>JSON.parse(core.decode_json(b)),encode:d=>core.encode(JSON.stringify(d)),
+    subjectDrawn: (doc, subject) => subjectDrawn(core, doc, subject),
+    encodeForAir:d=>core.encode_for_air(JSON.stringify(d)),
+    readStarter(hex) {
+      try { return JSON.parse(core.starter_read(hex)); } catch { return null; }
+    },
+    cardOf: spec => core.starter_card(JSON.stringify(spec)),
+    unbindStation:core.unbind_station, formInfo:raw=>JSON.parse(core.form_info(raw)),
     account:b=>JSON.parse(core.inspect(b)),patch:(raw,c)=>core.edit_frame(raw,JSON.stringify(c)),complete:b=>core.edit_admitted(b)
-  },bytes);
+  },bytes,meta);
 }
 function historyEntry(doc = state.doc) {
+  const defaults = state.savedDefaults ?? state;
   return {
+    fill: defaults.fill, fillPfx: defaults.fillPfx,
     doc:state.hidden.size?clone(doc):null,names:{...doc.names},selected:[...state.selected],
     hidden:new Set(state.hidden),nudges:new Map(state.nudges),inspected:state.inspected,
   };
@@ -239,6 +237,11 @@ function historyEntry(doc = state.doc) {
 function restoreEntry(entry){
   state.doc=entry?.doc ? clone(entry.doc) : state.session.model;
   state.doc.names={...entry?.names};
+  if (entry && "fill" in entry) {
+    const defaults = state.savedDefaults ?? state;
+    defaults.fill = entry.fill;
+    defaults.fillPfx = entry.fillPfx;
+  }
   state.hidden=new Set(entry?.hidden);
   state.nudges=new Map(entry?.nudges);
   state.selected=[...(entry?.selected??[])];
@@ -257,7 +260,7 @@ function confirmReplace() {
   const dlg = $("replace-dialog");
   return new Promise(resolve => {
     const done = value => { dlg.close(); resolve(value); };
-    $("replace-save").onclick = () => { exportFile(); state.unsaved = false; done(true); };
+    $("replace-save").onclick = async () => done(await saveLocalFile());
     $("replace-discard").onclick = () => done(true);
     $("replace-cancel").onclick = () => done(false);
     dlg.oncancel = ev => { ev.preventDefault(); done(false); };
@@ -282,7 +285,7 @@ function wireContent(doc) {
 }
 
 function syncPaperColour() {
-  const select = $("paper-colour"), h = state.doc?.chunks.find(c => c.type === "H");
+  const select = $("paper-colour"), h = paletteHost(state.doc);
   if (!select || !h) return;
   const value = String(h.bg || 0);
   select.value = [...select.options].some(o => o.value === value) ? value : "";
@@ -290,7 +293,7 @@ function syncPaperColour() {
 }
 function bindPaperColour() {
   $("paper-colour").addEventListener("change", () => {
-    const h = state.doc?.chunks.find(c => c.type === "H"), bg = Number($("paper-colour").value);
+    const h = paletteHost(state.doc), bg = Number($("paper-colour").value);
     if (!h || !admitted || !Number.isInteger(bg) || $("paper-colour").value === "" || bg === (h.bg || 0)) return;
     snapshot();
     h.bg = bg;
@@ -323,6 +326,8 @@ function refresh(message, { updateProperties = true, confirmed=false } = {}) {
         if(!state.session.matches(state.doc)){state.doc=state.session.model;state.doc.names=names||{};updateProperties=true;}
       }else{
         stripSignatures(state.doc);
+        if (state.doc.chunks.some(c => formRevision(c) === 3) &&
+            !state.session.model.chunks.some(c => formRevision(c) === 3)) dropCustomRecords(state.doc);
       }
     }
     if(!drag)state.pending=null;
@@ -471,7 +476,74 @@ function bindZoom() {
 }
 function receiver(bytes, time) {
   const { yaw, pitch, zoom } = state.orbit;
-  return JSON.parse(state.api.receiver_view(bytes, time, yaw, pitch, zoom, state.page));
+  return JSON.parse(state.api.receiver_view(bytes, time, yaw, pitch, zoom, state.page, state.reply?.kind === "card"));
+}
+
+// Measure receiver paths in drawing units. Cache runs across pointer moves,
+// zooms and document clones. Their local ink depends only on the drawing ops
+// and, for a pin, the symbol library in force.
+function receiverInkMeasurer(api) {
+  const runs = new WeakMap();
+  let pins = new WeakMap(), pinFrame;
+  const host = document.createElement("div");
+  host.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;overflow:hidden";
+  host.setAttribute("aria-hidden", "true");
+  document.body.append(host);
+  return (ops, owner, source, matrix) => {
+    // Pin symbols can be redefined by an edit elsewhere in the drawing.
+    if (source && pinFrame !== state.displayBytes) { pins = new WeakMap(); pinFrame = state.displayBytes; }
+    const byOp = source ? pins : runs;
+    owner = sourceOf(owner) || owner;
+    const cache = byOp.get(owner) || new Map();
+    byOp.set(owner, cache);
+    const linear = matrix?.slice(0, 4);
+    const key = JSON.stringify([ops, linear]);
+    if (cache.has(key)) return cache.get(key);
+    const doc = blankDoc();
+    doc.chunks[0].bg = 0;
+    doc.chunks[1].ops = ops;
+    // Custom palette slots live in the header; without them custom-coloured pins are not painted.
+    const paletteDoc = source || state.doc;
+    const headerOps = paletteHost(paletteDoc)?.ops || [];
+    doc.chunks[0].ops = headerOps.filter(op => ["COLOR", "COLORA", "LINGRAD", "RADGRAD", "HATCH", "PATTERN"].includes(op[0]));
+    if (source) {
+      doc.libset = source.libset;
+      doc.libs = source.libs;
+      doc.chunks.splice(1, 0, ...source.chunks.filter(c => c.type === "S"));
+    }
+    let box = null;
+    try {
+      host.innerHTML = api.svg(api.encode(JSON.stringify(doc)));
+      const paths = [...host.querySelectorAll("svg > path:not(.scribe-notice)")];
+      // An azimuthal MAPVIEW also paints its circular paper behind the pin.
+      if (ops[0][0] === "MAPVIEW" && ops[0][8] === 2) paths.shift();
+      const transformed = linear && (linear[0] !== 1 || linear[1] || linear[2] || linear[3] !== 1);
+      const group = transformed && document.createElementNS(svgNS, "g");
+      if (group) host.querySelector("svg").append(group);
+      const scale = group ? Math.sqrt(Math.abs(linear[0] * linear[3] - linear[1] * linear[2])) : 1;
+      for (const path of paths) {
+        if (group) {
+          group.replaceChildren(path);
+          path.setAttribute("transform", `matrix(${linear.join(" ")} 0 0)`);
+        }
+        const { x, y, width, height } = (group || path).getBBox();
+        const pen = Number(path.getAttribute("stroke-width"));
+        const r = pen ? Math.max(0.5, pen * scale) / 2 : 0;
+        const left = Math.min(box?.x ?? Infinity, x - r), top = Math.min(box?.y ?? Infinity, y - r);
+        const right = Math.max(box ? box.x + box.w : -Infinity, x + width + r);
+        const bottom = Math.max(box ? box.y + box.h : -Infinity, y + height + r);
+        box = { x: left, y: top, w: right - left, h: bottom - top };
+      }
+    } catch {
+      // A received extension may be drawable but unavailable to the local encoder.
+      box = null;
+    } finally {
+      host.replaceChildren();
+    }
+    if (cache.size >= 8) cache.delete(cache.keys().next().value);
+    cache.set(key, box);
+    return box;
+  };
 }
 
 function paintFrame(info) {
@@ -537,12 +609,19 @@ function onPage(id) {
   return hit?.chunk.type === "D" && state.chunkPages[Number(/^c(\d+)/.exec(id)?.[1])] === state.page;
 }
 
+const showReceivedForms = bindReceivedForms($("received-forms"), {
+  info: raw => JSON.parse(state.api.form_info(raw)),
+  writeFile: writeFileBytes,
+  async openForms(url) { if (await confirmReplace()) location.assign(url); },
+});
+
 function showBytes(bytes) {
+  showReceivedForms(state.doc);
   formRecordStatus($("form-version"),state.doc);
-  const info = receiver(bytes, state.time || 0);
+  const info = state.doc ? receiver(bytes, state.time || 0) : emptyCardView();
   state.view = info;
   measureProjections(state.doc,info,state.time);
-  const account = JSON.parse(state.api.inspect(state.bytes));
+  const account = state.doc ? JSON.parse(state.api.inspect(state.bytes)) : {};
   indexCommands(account);
   if (bytes === state.received && !state.receipt) {
     const svg = new DOMParser().parseFromString(info.svg, "image/svg+xml");
@@ -556,17 +635,6 @@ function showBytes(bytes) {
   const missingGlyph = info.notices?.some(note => note.includes("outside the Hershey set"));
   showDrawingText($("document-text"), missingGlyph ? drawingText(state.doc) : "");
   pageNav.show(info, state.page);
-  $("bytes").textContent = formatBytes(state.bytes.length);
-  const air = airtime(state.bytes.length);
-  $("airtime").textContent = `${air.seconds.toFixed(2)} s on the air · ${air.data} frame${air.data === 1 ? "" : "s"} · mode ${air.mode}`;
-  const body = $("chunks");
-  body.innerHTML = "";
-  const rows = [{ type: "header", bytes: account.header_bytes }].concat(account.chunks || []);
-  for (const row of rows) {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `<td>${row.type}</td><td>${row.bytes}</td>`;
-    body.append(tr);
-  }
   const extra = $("extra-fields");
   const rowsToShow = info.extra_fields || [];
   extra.hidden = !rowsToShow.length;
@@ -580,12 +648,7 @@ function showBytes(bytes) {
     .concat(info.notices || []);
   const seen = new Set();
   const unique = list.filter((w) => w && !seen.has(w) && seen.add(w));
-  if (!unique.length) {
-    const p = document.createElement("p");
-    p.className = "ok";
-    p.textContent = "No decode warnings.";
-    notes.append(p);
-  } else {
+  if (unique.length || !state.doc) {
     for (const w of unique) {
       const p = document.createElement("p");
       p.className = "warn";
@@ -595,12 +658,6 @@ function showBytes(bytes) {
   }
   const media = player.configure(info, state.doc);
   state.duration = media.duration;
-  if (media.limited) {
-    const warning = document.createElement("p");
-    warning.className = "warn";
-    warning.textContent = "Playback stops at the receiver’s preview limit.";
-    notes.append(warning);
-  }
   $("scrub").hidden = document.querySelector('label[for="scrub"]').hidden = !state.duration || state.editing;
   $("scrub").max = String(Math.round(state.duration * 1000));
   animation?.sync();
@@ -618,12 +675,28 @@ function showBytes(bytes) {
 }
 
 function updateFileActions() {
+  $("message-header").hidden = !admitted || state.doc?.grammar !== 2 || state.session?.signed;
   const valid = admitted && fieldsValid;
   for (const id of ["export", "share", "save-new", "save-view", "export-svg", "export-png", "export-jpeg", "export-pdf", "fill-form"]) $(id).disabled = !valid;
   $("save").disabled = !state.bytes || !fieldsValid;
+  $("share-bundle").disabled = !admitted;
   $("export-gif").disabled = !valid || !state.view?.timeline?.duration_ms || exporting;
   $("export-webm").disabled = $("export-gif").disabled || !webmType();
+  $("share").disabled = $("export").disabled = !valid || !outgoingBytes();
+  updateSize();
   updateRadio?.();
+  sendChoices?.update();
+}
+function clearNeedsValue({ currentTarget: field }) {
+  if (!field.value.trim()) return;
+  field.removeAttribute("aria-invalid");
+  field.classList.remove("needs-value");
+  field.removeEventListener("input", clearNeedsValue);
+}
+function markNeedsValue(field) {
+  field.setAttribute("aria-invalid", "true");
+  field.classList.add("needs-value");
+  field.addEventListener("input", clearNeedsValue);
 }
 function updateCommands() {
   // The animation Preview lock disables #mode; redraws must not switch it back on.
@@ -646,7 +719,7 @@ function updateCommands() {
   for (const k of ["undo", "redo", "duplicate", "delete"]) if ($(`bar-${k}`)) $(`bar-${k}`).disabled = $(k).disabled || !state.editing;
   $("tool-palette").hidden = !state.editing && !state.doc;
   $("palette-edit").disabled = $("mode").disabled;
-  for (const tool of $("tools").querySelectorAll("button")) {
+  for (const tool of document.querySelectorAll("#tools button, #fill-section [data-tool]")) {
     tool.disabled = !state.editing || !admitted;
     if (!state.editing) tool.dataset.reason = "Choose Edit to use the drawing tools";
     else delete tool.dataset.reason;
@@ -664,8 +737,11 @@ function drawOverlay() {
   const w = Number(svg.getAttribute("width")) || 1;
   const h = Number(svg.getAttribute("height")) || 1;
   overlay.setAttribute("viewBox", `0 0 ${w} ${h}`);
-  overlay.style.width = `${svg.clientWidth}px`;
-  overlay.style.height = `${svg.clientHeight}px`;
+  const picture = svg.getBoundingClientRect(), view = $("view"), stage = view.getBoundingClientRect();
+  overlay.style.width = `${picture.width}px`;
+  overlay.style.height = `${picture.height}px`;
+  overlay.style.left = `${picture.left - stage.left - view.clientLeft + view.scrollLeft}px`;
+  overlay.style.top = `${picture.top - stage.top - view.clientTop + view.scrollTop}px`;
   const parts = [];
   if (state.tool === "wire") circuit?.drawPins(parts);
   if (snapUI) parts.push(...snapUI.overlayParts());
@@ -767,9 +843,8 @@ function drawOverlay() {
       }
     } else parts.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" class="draft"/>`);
   }
-  overlay.style.left = `${$("picture").offsetLeft}px`;
-  overlay.style.top = `${$("picture").offsetTop}px`;
   overlay.innerHTML = `<g transform="${mapTransform()}">${parts.join("")}</g>`;
+  drawMapAddonDraft();
 }
 
 const HIT_PX = 6;
@@ -778,11 +853,12 @@ const HANDLE_PX = 5.5, HANDLE_HIT_PX = 11, HANDLE_MIN_FRAME_PX = 40, ROT_PX = 26
 function overlayScale() {
   const svg = $("picture").querySelector("svg");
   const w = Number(svg?.getAttribute("width")) || 1;
-  return (svg?.clientWidth || w) / w * (state.mapZoom || 1);
+  return (svg?.getBoundingClientRect().width || w) / w * (state.mapZoom || 1);
 }
 // A tiny symbol still gets a frame big enough to grab each handle separately.
 function handlePoints(box, scale = 1) {
-  const minW = HANDLE_MIN_FRAME_PX / scale;
+  const kinds = state.selected.length === 1 ? objectKinds(state.selected[0]) : [];
+  const minW = kinds.length === 1 && kinds[0] === "text" ? 0 : HANDLE_MIN_FRAME_PX / scale;
   const padX = Math.max(0, (minW - box.w) / 2), padY = Math.max(0, (minW - box.h) / 2);
   const x = box.x - padX, y = box.y - padY, w = box.w + padX * 2, h = box.h + padY * 2, cx = x + w / 2, cy = y + h / 2;
   return {
@@ -792,17 +868,26 @@ function handlePoints(box, scale = 1) {
   };
 }
 
-function hitHandle(p) {
-  if (state.selected.length !== 1 || !state.doc) return null;
-  const box = boxes(state.doc).get(state.selected[0]);
-  if (!box) return null;
+function startHandleDrag(at, p) {
+  if (state.viewOnly || state.selected.length !== 1) return false;
+  const id = state.selected[0], box = boxes(state.doc).get(id);
+  if (!box) return false;
   const scale = overlayScale();
+  const frame = handlePoints(box, scale);
+  const [left, top] = frame.nw, [right, bottom] = frame.se;
   let best = null, bestDistance = HANDLE_HIT_PX / scale;
-  for (const [name, pt] of Object.entries(handlePoints(box, scale))) {
-    const distance = Math.hypot(pt[0] - p[0], pt[1] - p[1]);
+  // Leave room to move small text from inside. On and outside the frame, keep the full hit radius.
+  if (at[0] > left && at[0] < right && at[1] > top && at[1] < bottom) {
+    bestDistance = Math.min(bestDistance, (right - left) / 3, (bottom - top) / 3);
+  }
+  for (const [name, pt] of Object.entries(frame)) {
+    const distance = Math.hypot(pt[0] - at[0], pt[1] - at[1]);
     if (distance <= bestDistance) { best = name; bestDistance = distance; }
   }
-  return best;
+  if (!best) return false;
+  state.drag = { kind: best === "rot" ? "rot" : "resize", id, handle: best, p,
+    ops: clone(sliceOf(id)), box, before: clone(state.doc) };
+  return true;
 }
 
 function inspectDetail(id, placement = null) {
@@ -913,6 +998,7 @@ function bindDrawSettings() {
       }
       return false;
     }, "Corner updated.");
+    markTool();
   });
   $("obj-opacity").addEventListener("change", () => {
     state.opacity = Math.max(5, Math.min(100, Number($("obj-opacity").value) || 100));
@@ -939,7 +1025,18 @@ function syncDrawSettings(slice) {
 }
 function finishDraw(ops) {
   ops = withDrawSettings(ops);
+  // Resolve a custom selector against this card at placement, including after undo or Open.
+  const custom = ops.find(op => op[0] === "LSTYLE" && lineStyleRow(op[1]) != null);
+  let header = [];
+  if (custom) {
+    try {
+      const plan = planCardLineStyle(state.lineStyle);
+      custom[1] = plan.sel;
+      header = plan.ops;
+    } catch (error) { setStatus(error.message); return; }
+  }
   snapshot();
+  commitPaletteOps(header);
   const id = editAndRemap(() => appendOps(state.doc, ops, state.page));
   state.selected = [id];
   state.draft = null;
@@ -955,9 +1052,9 @@ function finishDraw(ops) {
 
 
 // ---- Insert actions that are not a canvas tool ------------------------------
-function insertAction(kind) {
+async function insertAction(kind) {
   if (!admitted) return;
-  if (!state.editing) setEditMode(true);
+  if (!state.editing && !await enterDesigner()) return;
   if (kind === "schematic") {
     showLibrary("parts");
     $("circuit-tools").open = true;
@@ -1354,7 +1451,6 @@ function renderTimeline() {
     row.append(name, lane);
     return row;
   }));
-  if (!objs.length) rows.append(Object.assign(document.createElement("p"), { className: "muted tl-empty", textContent: "No animated objects" }));
   const head = $("tl-head");
   head.style.left = `${Math.min(100, ((state.time || 0) * 100 / dur) * 100)}%`;
   const ease = selOid != null ? tracksOf(selOid)[0]?.[3] : null;
@@ -1720,7 +1816,7 @@ function renderLayers() {
     row.className = "layer-row";
     row.role = "treeitem";
     row.dataset.layer = node.id;
-    row.draggable = depth === 0;
+    row.draggable = depth === 0 || (depth === 1 && currentLayers().length > 1);
     row.style.paddingLeft = `${4 + depth * 14}px`;
     row.setAttribute("aria-selected", String(state.selected.includes(node.id)));
     const hidden = state.hidden.has(node.id), locked = state.locked.has(node.id);
@@ -1798,9 +1894,82 @@ function renderLayers() {
     rows.push(row);
     if (container && state.layerOpen.has(node.id)) for (const kid of [...kids].reverse()) add(kid, depth + 1);
   };
-  for (const node of layerNodes()) add(node, 0);
+  const layers = currentLayers();
+  if (layers.length < 2) {
+    for (const node of layerNodes()) add(node, 0);
+  } else {
+    // Real layers: one header per drawing pass, front layer at the top.
+    const nodes = layerNodes();
+    [...layers].reverse().forEach(layer => {
+      rows.push(layerHeader(layer, layers.indexOf(layer)));
+      for (const node of nodes.filter(n => n.id.startsWith("c" + layer.ci + "."))) add(node, 1);
+    });
+  }
   host.replaceChildren(...rows);
-  if (!rows.length) host.append(Object.assign(document.createElement("p"), { className: "muted layer-empty", textContent: "No objects" }));
+  renderLayerBar();
+}
+function layerHeader(layer, index) {
+  const row = document.createElement("div");
+  row.className = "layer-row layer-head";
+  row.role = "treeitem";
+  row.dataset.pass = String(layer.pass);
+  row.draggable = true;
+  const eye = document.createElement("button");
+  eye.type = "button"; eye.className = "layer-eye";
+  eye.title = layer.hidden ? "Show" : "Hide";
+  eye.setAttribute("aria-pressed", String(!layer.hidden));
+  eye.textContent = layer.hidden ? "\u25cc" : "\u25c9";
+  eye.onclick = ev => {
+    ev.stopPropagation();
+    snapshot();
+    DT.setLayerHidden(state.doc, layer.pass, !layer.hidden);
+    refresh("Edited.");
+  };
+  const name = document.createElement("span");
+  name.className = "layer-name";
+  name.textContent = layerLabel(layer, index);
+  name.title = "Rename";
+  name.ondblclick = ev => {
+    ev.stopPropagation();
+    const input = document.createElement("input");
+    input.type = "text"; input.className = "layer-rename"; input.value = name.textContent;
+    input.setAttribute("aria-label", "Layer name");
+    name.replaceWith(input); input.focus(); input.select();
+    let done = false;
+    const finish = commit => {
+      if (done) return; done = true;
+      const value = input.value.trim();
+      if (commit && value && value !== name.textContent) {
+        snapshot();
+        DT.renameLayer(state.doc, layer.pass, value);
+        state.renameDone = true;
+        refresh("Renamed.");
+      } else { state.renameDone = true; renderLayers(); }
+    };
+    input.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); });
+    input.addEventListener("blur", () => finish(true));
+  };
+  row.append(eye, name);
+  row.ondragstart = ev => { ev.dataTransfer.setData("text/plain", "L:" + layer.ci); ev.dataTransfer.effectAllowed = "move"; };
+  row.ondragover = ev => { ev.preventDefault(); row.classList.add("drop-above"); };
+  row.ondragleave = () => row.classList.remove("drop-above");
+  row.ondrop = ev => {
+    ev.preventDefault();
+    row.classList.remove("drop-above");
+    const from = ev.dataTransfer.getData("text/plain");
+    const layers = currentLayers();
+    const to = layers.findIndex(l => l.ci === layer.ci);
+    snapshot();
+    let ok = false;
+    if (from.startsWith("L:")) {
+      const ci = Number(from.slice(2));
+      ok = ci !== layer.ci && editAndRemap(() => DT.reorderLayer(state.doc, ci, to, state.page || 0));
+    } else if (from) {
+      ok = editAndRemap(() => DT.moveToLayer(state.doc, [from], layer.ci));
+    }
+    if (ok) { state.selected = []; refresh("Edited."); } else renderLayers();
+  };
+  return row;
 }
 // Above in the list means in front, which is later in the drawing.
 function reorderLayer(from, to, above) {
@@ -2001,6 +2170,8 @@ function pageToClient(x, y) {
     rect.top + ((y * state.mapZoom + state.mapPan.y) / h) * rect.height, rect.width / w * state.mapZoom];
 }
 let cellInput = null;
+// r7: an object whose box covers the whole page (background rectangle) is treated as the backdrop.
+function isBackdrop(id) { const b = boxes(state.doc).get(id); const pg = pageSize(state.doc); return !!b && b.x <= 0 && b.y <= 0 && b.x + b.w >= pg.w && b.y + b.h >= pg.h; }
 function closeCellEditor(commit) {
   const box = cellInput;
   if (!box) return;
@@ -2194,7 +2365,7 @@ function onDown(ev) {
   if (animation?.locked || !admitted || ev.button !== 0 || ev.target.closest("button, input, select")) return;
   if ((!state.editing || state.viewOnly) && !ev.altKey && pageNav.activateAt(state.view?.links, ...point(ev, false))) return;
   if (!state.doc) return;
-  if (cardForm.active) { if (state.editing) cardForm.place(point(ev, false)); return; }
+  if (cardForm.active) { cardForm.place(point(ev, false)); return; }
   if (!state.editing) {
     if (ev.altKey && overMap(point(ev,false))) state.drag = {kind:"pan",cx:ev.clientX,cy:ev.clientY,pan:{...state.mapPan}};
     return;
@@ -2204,25 +2375,16 @@ function onDown(ev) {
   if (state.tool==="arrow" && state.draft?.kind==="bend") {
     finishDraw(lineOps(state.draft.a,state.draft.b,true,p));return;
   }
-  // With the Table tool still active, a click inside the selected table types into that cell.
+  // Sticky placement tools still let the user grab the handles of what was just placed.
+  if (state.tool !== "select" && !state.points.length && !state.draft && startHandleDrag(point(ev, false), p)) return;
+  // With the Table tool still active, a press inside the selected table can start a move.
   if (state.tool === "table" && !state.viewOnly) {
     const table = selectedTable(), q = point(ev, false);
     const cell = table && cellAt(table, q[0], q[1]);
     if (cell) {
-      // Open on pointer-up, after the browser has moved focus, so the editor keeps it.
       state.tableCell = cell;
       state.drag = { kind: "move", id: table.id, p, before: clone(state.doc), origin: p,
         previous: state.nudges.get(table.id) || { dx: 0, dy: 0 }, next: table.id, cell, cycle: null };
-      return;
-    }
-  }
-  // Sticky placement tools still let the user grab the handles of what was just placed.
-  if (state.tool !== "select" && !state.viewOnly && !state.points.length && !state.draft) {
-    const handle = hitHandle(point(ev, false));
-    if (handle) {
-      const id = state.selected[0];
-      state.drag = { kind: handle === "rot" ? "rot" : "resize", id, handle, p,
-        ops: clone(sliceOf(id)), box: boxes(state.doc).get(id), before: clone(state.doc) };
       return;
     }
   }
@@ -2230,6 +2392,7 @@ function onDown(ev) {
     circuit.canvasClick(point(ev, false));
     return;
   }
+  if (state.editing && mapAddonDown(ev)) return;
   if (state.tool === "mapview") {
     const q = point(ev, false);
     const id = hitStack(state.doc, q[0], q[1], state.hidden, 0).filter(onPage).find(i => resolve(state.doc, i)?.op?.[0] === "MAPVIEW");
@@ -2247,9 +2410,8 @@ function onDown(ev) {
     }
     const [hitX, hitY] = point(ev, false);
     const stacked = hitStack(state.nudges.size ? previewDoc(false) : state.doc, hitX, hitY, state.hidden, HIT_PX / overlayScale()).filter(onPage).filter(id => !isLocked(id));
-    // Letters win over the shape they sit on; a repeat click walks down the rest of the stack.
-    const isText = id => { try { return objectKinds(id).includes("text"); } catch { return false; } };
-    const ids = [...stacked.filter(isText), ...stacked.filter(id => !isText(id))];
+    // Keep front-to-back drawing order, with the page background last.
+    const ids = [...stacked.filter(id => !isBackdrop(id)), ...stacked.filter(isBackdrop)];
     if (ev.altKey && ids.length) {
       // Alt-click picks the next object down the stack under the pointer.
       const at = ids.indexOf(state.selected[0]);
@@ -2260,47 +2422,57 @@ function onDown(ev) {
     const previous = state.cycle;
     const repeat = previous && Math.hypot(ev.clientX - previous.x, ev.clientY - previous.y) < 5 &&
       previous.ids === ids.join() && ids.includes(state.selected[0]);
+    // r7: a second tap within 300 ms at the same spot on a table edits the cell; a slower one cycles layers.
+    const quick = repeat && previous.t != null && ev.timeStamp - previous.t <= 300;
+    const cycling = repeat && ids.length > 1;
+    const additive = ev.shiftKey || ev.ctrlKey || ev.metaKey || state.multiPick;
+    if (!cycling && !state.multiPick && startHandleDrag([hitX, hitY], p)) return;
     const table = !state.viewOnly && selectedTable();
-    if (table) {
+    if (quick && !additive) {
+      const t = table || (ids[0] && tableInfo(ids[0]));
+      const c = t && cellAt(t, hitX, hitY);
+      if (c) {
+        if (!table) selectOnly(t.id);
+        state.tableCell = c;
+        state.drag = { kind: "move", id: t.id, p, before: clone(state.doc), origin: p,
+          previous: state.nudges.get(t.id) || { dx: 0, dy: 0 }, next: t.id, cell: c, editCell: true, cycle: null };
+        return;
+      }
+    }
+    if (state.multiPick) {
+      // r7: Select toggle acts like Shift held; a drag anywhere draws an additive box, a tap toggles the object.
+      state.cycle = null;
+      state.draft = { kind: "marquee", a: p, b: p, add: true, full: true, tapId: ids[0] && !isBackdrop(ids[0]) ? ids[0] : null };
+      return;
+    }
+    if (table && !additive) {
       const tol = HIT_PX / overlayScale();
       const col = columnEdgeAt(table, hitX, hitY, tol);
       const row = col < 0 ? rowEdgeAt(table, hitX, hitY, tol) : 0;
-      if (col >= 0 || row) {
+      if ((col >= 0 || row) && !cycling) {
         closeCellEditor(true);
         state.drag = { kind: col >= 0 ? "tablecol" : "tablerow", id: table.id, col, row, p: [hitX, hitY],
           w0: col >= 0 ? table.op[2][1][col] : 0, h0: table.op[2][2], before: clone(state.doc) };
         return;
       }
       const cell = cellAt(table, hitX, hitY);
-      if (cell && ids.includes(table.id)) {
+      if (cell && ids.includes(table.id) && !cycling) {
         state.tableCell = cell;
         state.drag = { kind: "move", id: table.id, p, before: clone(state.doc), origin: p,
-          previous: state.nudges.get(table.id) || { dx: 0, dy: 0 }, next: table.id, cell, cycle: null };
+          previous: state.nudges.get(table.id) || { dx: 0, dy: 0 }, next: table.id, cell,
+          cycle: { x: ev.clientX, y: ev.clientY, ids: ids.join(), t: ev.timeStamp } };
         return;
       }
     }
     // A single click on a cell of a table that isn't selected yet selects it and enters the cell.
-    const topTable = !state.viewOnly && !table && ids[0] && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey && tableInfo(ids[0]);
+    const topTable = !state.viewOnly && !cycling && !table && ids[0] && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey && tableInfo(ids[0]);
     const topCell = topTable && cellAt(topTable, hitX, hitY);
     if (topCell) {
       selectOnly(topTable.id);
       state.tableCell = topCell;
       state.drag = { kind: "move", id: topTable.id, p, before: clone(state.doc), origin: p,
-        previous: state.nudges.get(topTable.id) || { dx: 0, dy: 0 }, next: topTable.id, cell: topCell, cycle: null };
-      return;
-    }
-    const handle = !state.viewOnly && !(repeat && ids.length > 1) && hitHandle([hitX, hitY]);
-    if (handle) {
-      const id = state.selected[0];
-      state.drag = {
-        kind: handle === "rot" ? "rot" : "resize",
-        id,
-        handle,
-        p,
-        ops: clone(sliceOf(id)),
-        box: boxes(state.doc).get(id),
-        before: clone(state.doc),
-      };
+        previous: state.nudges.get(topTable.id) || { dx: 0, dy: 0 }, next: topTable.id, cell: topCell,
+        cycle: { x: ev.clientX, y: ev.clientY, ids: ids.join(), t: ev.timeStamp } };
       return;
     }
     const detail = partAt(state.schematics.targets, hitX, hitY);
@@ -2322,16 +2494,31 @@ function onDown(ev) {
         hitX >= g.box[0] && hitY >= g.box[1] && hitX <= g.box[2] && hitY <= g.box[3]);
       if (group) { selectOnly(group[0]); return; }
     }
-    if ((ev.shiftKey || ev.ctrlKey || ev.metaKey) && id) {
+    if (additive && id && !isBackdrop(id)) {
       state.cycle = null;
-      toggleSelect(id);
+      state.drag = { kind: "move", id, p, before: clone(state.doc), origin: p,
+        previous: state.nudges.get(id) || { dx: 0, dy: 0 }, next: id, cycle: null, toggleOnUp: true, keep: state.selected.slice() };
+      return;
+    }
+    if (additive && !repeat) {
+      state.cycle = null;
+      state.draft = { kind: "marquee", a: p, b: p, add: true };
+      return;
+    }
+    if (id && isBackdrop(id) && !repeat && !state.selected.includes(id)) {
+      // r7: a drag on the unselected page background starts a selection box; a plain tap selects the background.
+      state.cycle = null;
+      state.draft = { kind: "marquee", a: p, b: p, backdrop: id };
+      return;
     } else if (id) {
-      selectOnly(id);
+      const group = !repeat && state.selected.length > 1 && state.selected.includes(id) ? state.selected.slice() : null;
+      if (!group) selectOnly(id);
       state.drag = {
         kind: "move", id, p, before: clone(state.doc), origin: p,
         previous: state.nudges.get(id) || { dx: 0, dy: 0 },
         next: repeat ? ids[(ids.indexOf(id) + 1) % ids.length] : id,
-        cycle: { x: ev.clientX, y: ev.clientY, ids: ids.join() },
+        cycle: { x: ev.clientX, y: ev.clientY, ids: ids.join(), t: ev.timeStamp },
+        group,
       };
     } else {
       state.cycle = null;
@@ -2365,7 +2552,10 @@ function onDown(ev) {
     const kinds = objectKinds(id);
     const wantStroke = ev.shiftKey ? state.colorTarget === "fill" : state.colorTarget !== "fill";
     if (wantStroke) state.stroke = kinds.includes("text") ? (paint.TCOLOR || paint.STROKE || 1) : (paint.STROKE || 1);
-    else state.fill = paint.FILL;
+    else {
+      state.fill = paint.FILL;
+      state.fillPfx = paint.pfx.get(state.fill - 1) ?? null;
+    }
     paintSwatches();
     if (!ev.shiftKey) chooseTool("select");
     return;
@@ -2449,6 +2639,7 @@ function onMove(ev) {
     return;
   }
   if (state.drag?.kind === "component") {circuit.move(state.drag,point(ev,false),false);return;}
+  if (state.drag && mapAddonMove(p)) return;
   if (state.drag) {
     applyDrag(p);
     return;
@@ -2510,7 +2701,7 @@ function applyDrag(p) {
       return;
     }
     state.doc = clone(drag.before);
-    nudge(state.doc, [drag.id], dx, dy);
+    nudge(state.doc, drag.group || [drag.id], dx, dy);
     state.dirty = true;
     refresh("Edited.");
     return;
@@ -2568,14 +2759,30 @@ function onUp(ev) {
     setStatus("Map moved on this screen.");
     return;
   }
+  if (state.drag && mapAddonUp(point(ev))) return;
   if (state.drag) {
     if (state.drag.kind === "move" && !state.drag.moved && state.drag.cell) {
-      const { cell } = state.drag;
+      const { cell, cycle, editCell } = state.drag;
       state.drag = null;
-      openCellEditor(cell.r, cell.c);
-      return;
+      state.cycle = cycle || null; // r7: remember the tap so a tap-again can cycle layers
+      if (editCell) openCellEditor(cell.r, cell.c);
+      return; // r7: a single tap only selects the table; a quick double-tap/double-click edits the cell
     }
     if (state.drag.kind === "mappan" && !state.drag.moved) { state.drag = null; return; }
+    if (state.drag.kind === "move" && !state.drag.moved && state.drag.toggleOnUp) {
+      const { id, keep } = state.drag;
+      state.drag = null;
+      state.selected = keep;
+      toggleSelect(id);
+      return;
+    }
+    if (state.drag.kind === "move" && !state.drag.moved && state.drag.group) {
+      const { id } = state.drag;
+      state.drag = null;
+      selectOnly(id);
+      state.cycle = null;
+      return;
+    }
     if (state.drag.kind === "move" && !state.drag.moved) {
       const { next, cycle } = state.drag;
       state.drag = null;
@@ -2605,7 +2812,25 @@ function onUp(ev) {
     const a = state.draft.a, b = state.draft.b;
     const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
     const tiny = Math.abs(b[0] - a[0]) < 3 && Math.abs(b[1] - a[1]) < 3;
-    state.selected = tiny ? [] : hitsIn(state.doc, x, y, Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])).filter(onPage).filter(id => !isLocked(id));
+    const d_tap = state.draft.tapId;
+    if (state.draft.add) {
+      const w = Math.abs(b[0] - a[0]), h = Math.abs(b[1] - a[1]);
+      if (tiny) {
+        state.draft = null;
+        if (state.multiPick && d_tap) toggleSelect(d_tap);
+        return;
+      }
+      let found = hitsIn(state.doc, x, y, w, h).filter(onPage).filter(id => !isLocked(id)).filter(id => !isBackdrop(id));
+      if (state.draft.full) {
+        const all = boxes(state.doc);
+        found = found.filter(id => { const bx = all.get(id); return bx && bx.x >= x && bx.y >= y && bx.x + bx.w <= x + w && bx.y + bx.h <= y + h; });
+      }
+      state.selected = [...new Set([...state.selected, ...found])];
+      state.draft = null;
+      renderTree(); renderProps(); syncFromSelection(); markTool(); drawOverlay(); syncPopover();
+      return;
+    }
+    state.selected = tiny ? (state.draft.backdrop ? [state.draft.backdrop] : []) : hitsIn(state.doc, x, y, Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])).filter(onPage).filter(id => !isLocked(id)).filter(id => !isBackdrop(id));
     if (tiny) $("popover").hidden = true;
     state.draft = null;
     renderTree();
@@ -2629,13 +2854,13 @@ function commitDrawnShape(a, b, tool = state.tool) {
     state.draft={kind:"bend",a,b,control:[(a[0]+b[0])/2,(a[1]+b[1])/2]};
     $("arrow-guide").textContent="Tap the control point.";drawOverlay();return;
   }
-  if(tool==="circle"){finishDraw(objectOps(a[0],a[1],0,[["FILL",state.fill],["STROKE",state.stroke],["WIDTH",state.width],...strokeStyleOps({markers:false}),circlePath([0,0],[b[0]-a[0],b[1]-a[1]])]));return;}
+  if(tool==="circle"){finishDraw(objectOps(a[0],a[1],0,[...fillOps(),["STROKE",state.stroke],["WIDTH",state.width],...strokeStyleOps({markers:false}),circlePath([0,0],[b[0]-a[0],b[1]-a[1]])]));return;}
   if (tool === "line" || tool === "arrow") finishDraw(lineOps(a, b, tool === "arrow"));
   else if (tool === "rect" || tool === "ellipse") finishDraw(boxOps(a, b, tool));
   else if (tool === "dim") finishDraw(dimOps(a, b));
   else if (tool === "table") finishDraw(tableOps(a, b));
   else if (tool === "mapview") finishDraw(mapViewOps(a, b));
-  else if (tool === "polygon") finishDraw(objectOps(a[0], a[1], 0, [["STROKE", state.stroke], ["FILL", state.fill], ["WIDTH", state.width], ...strokeStyleOps({ markers: false }), ["POLYGON", polygonPoints(a, b)]]));
+  else if (tool === "polygon") finishDraw(objectOps(a[0], a[1], 0, [["STROKE", state.stroke], ...fillOps(), ["WIDTH", state.width], ...strokeStyleOps({ markers: false }), ["POLYGON", polygonPoints(a, b)]]));
   else if (tool === "link") finishDraw(linkOps(a, b));
   else if (tool === "chart") placeChart(a, b);
   else if (tool === "field") finishDraw(fieldOps(a, b));
@@ -2668,21 +2893,6 @@ function placeClipRect(a, b) {
 }
 
 
-const DASH_PRESETS = [
-  ["solid", "Solid", []],
-  ["dash", "Dash", [8, 6]],
-  ["dot", "Dot", [2, 4]],
-  ["dashdot", "Dash-dot", [8, 4, 2, 4]],
-  ["long", "Long dash", [16, 6]],
-];
-const MARKER_KINDS = [
-  [0, "None"],
-  [1, "Arrow"],
-  [2, "Open arrow"],
-  [3, "Dot"],
-  [4, "Bar"],
-  [5, "Diamond"],
-];
 const KIND_OF = {
   LINE: "line", POLYLINE: "polyline", ARC: "arc",
   RECT: "rect", RRECT: "rect", ELLIPSE: "ellipse", CIRCLE: "circle", PIE: "ellipse",
@@ -2695,24 +2905,20 @@ const ITALIC_FACE = { 5: 7, 7: 5, 6: 8, 8: 6 };
 const ITALIC_FACES = new Set([5, 6, 7, 8]);
 const TEXT_CHARS = "°±µΩ×÷→←↑↓≈≠≤≥∞πΔΣ√·•–—′″“”‘’©®§";
 
-function sameList(a, b) {
-  const x = a || [], y = b || [];
-  return x.length === y.length && x.every((v, i) => v === y[i]);
-}
-function parseDashList(text) {
-  const n = String(text || "").split(/[,\s]+/).map(Number).filter(v => Number.isFinite(v) && v > 0).map(v => Math.round(v));
-  return n.length ? n : [];
-}
-function dashKey(pattern) {
-  const p = pattern || [];
-  if (!p.length) return "solid";
-  return DASH_PRESETS.find(([, , d]) => sameList(d, p))?.[0] || "custom";
-}
 function capjoinValue() {
   return (state.lineCap & 3) | ((state.lineJoin & 3) << 2);
 }
-function strokeStyleOps({ markers = true } = {}) {
-  const ops = [];
+function planCardLineStyle(spec, explicitSolid = false) {
+  const canvas = paletteHost(state.doc);
+  const plan = lineStylePlan({ canvas }, spec, explicitSolid);
+  if (plan.ops.length && !canvas) throw Error("This card has no header for a line style.");
+  return plan;
+}
+function lineStyleOps(sel = lineStylePlan(null, state.lineStyle).sel) {
+  return sel == null ? [] : [["LSTYLE", sel]];
+}
+function strokeStyleOps({ markers = true, sel } = {}) {
+  const ops = lineStyleOps(sel);
   const pattern = state.dash || [];
   if (pattern.length) ops.push(["DASH", pattern.slice()]);
   if (state.dashoff && pattern.length) ops.push(["DASHOFF", state.dashoff]);
@@ -2725,12 +2931,17 @@ function strokeStyleOps({ markers = true } = {}) {
   return ops;
 }
 function styleBefore(list, index) {
-  let s = { STROKE: 1, FILL: 0, WIDTH: 1, TSIZE: 18, TCOLOR: 1, FONT: 0, TALIGN: 0, DASH: [], MARKERS: [0, 0, 14], CAPJOIN: 0, DASHOFF: 0 };
+  let s = { STROKE: 1, FILL: 0, WIDTH: 1, TSIZE: 18, TCOLOR: 1, FONT: 0, TALIGN: 0, DASH: [], LSTYLE: null, MARKERS: [0, 0, 14], CAPJOIN: 0, DASHOFF: 0 };
+  s.pfx = new Map();
   const stack = [];
   for (const op of list.slice(0, index)) {
     if (op[0] === "PUSH") stack.push({ ...s, DASH: s.DASH.slice(), MARKERS: s.MARKERS.slice() });
     else if (op[0] === "POP" && stack.length) s = stack.pop();
-    else if (op[0] === "DASH") s.DASH = Array.isArray(op[1]) ? op[1].slice() : [];
+    else if (op[0] === "PFX") {
+      s.pfx = new Map(s.pfx);
+      if (op[2]) s.pfx.set(op[1], op);
+      else s.pfx.delete(op[1]);
+    } else if (op[0] === "DASH") s.DASH = Array.isArray(op[1]) ? op[1].slice() : [];
     else if (op[0] === "MARKERS") s.MARKERS = [op[1] | 0, op[2] | 0, op[3] || 14];
     else if (op[0] === "CAPJOIN") s.CAPJOIN = op[1] | 0;
     else if (op[0] === "DASHOFF") s.DASHOFF = op[1] | 0;
@@ -2758,10 +2969,6 @@ function optionTargets() {
     for (const id of state.selected) for (const k of objectKinds(id)) keys.add(k);
   }
   return [...keys];
-}
-function showEndsControls() {
-  const open = new Set(["line", "polyline", "arrow", "arc", "pencil", "path", "dim"]);
-  return optionTargets().some(k => open.has(k));
 }
 function collectObjectStyle(id) {
   const hit = resolve(state.doc, id);
@@ -2791,35 +2998,32 @@ function writeGroupStyle(list, a, b, key, value, isDefault) {
     if (found >= 0) list.splice(found, 1);
     return;
   }
-  const next = key === "MARKERS" ? ["MARKERS", value[0], value[1], value[2]]
-    : key === "DASH" ? ["DASH", value.slice()]
-    : [key, value];
-  if (found >= 0) {
-    if (key === "MARKERS") { list[found][1] = value[0]; list[found][2] = value[1]; list[found][3] = value[2]; }
-    else if (key === "DASH") list[found][1] = value.slice();
-    else list[found][1] = value;
-  } else list.splice(insertAt, 0, next);
+  if (found >= 0) list[found][1] = value;
+  else list.splice(insertAt, 0, [key, value]);
 }
-function applyStrokeStyle(ids, key, value, isDefault, already = false) {
-  if (!admitted || !state.editing || !ids.length) return;
-  if (!already) snapshot();
+function applyStrokeStyle(ids, key, value, inheritedOnly = false) {
+  const grouped = new Map();
   editAndRemap(() => {
     const hits = ids.map(id => resolve(state.doc, id)).filter(hit => hit?.op)
       .sort((a, b) => b.index - a.index);
-    for (const hit of hits) {
-      if (hit.op[0] === "PUSH") {
-        const [a, b] = span(hit.list, hit.index);
-        writeGroupStyle(hit.list, a, b, key, value, isDefault);
-        if (key === "DASH" && isDefault) writeGroupStyle(hit.list, a, b, "DASHOFF", 0, true);
-      } else if (!isDefault) {
-        const op = key === "MARKERS" ? ["MARKERS", value[0], value[1], value[2]]
-          : key === "DASH" ? ["DASH", value.slice()] : [key, value];
-        hit.list.splice(hit.index, 0, op);
+    for (const { list, op } of hits) {
+      const index = list.indexOf(op);
+      if (index < 0) continue;
+      if (key === "LSTYLE") {
+        const previous = styleBefore(list, lineStyleStart(list, index));
+        const selector = inheritedOnly && previous.LSTYLE == null ? null : value;
+        const group = writeObjectLineStyle(list, index, selector, previous);
+        grouped.set(op, group);
+      } else if (op[0] === "PUSH") {
+        const [a, b] = span(list, index);
+        writeGroupStyle(list, a, b, key, value, !value);
+      } else {
+        const previous = styleBefore(list, index)[key];
+        if (value !== previous) changePaint(list, index, key, value, previous);
       }
     }
     return true;
-  });
-  if (!already) refresh("Edited.");
+  }, grouped);
 }
 function applyUseScale(ids, scale, angle) {
   if (!admitted || !state.editing || !ids.length) return;
@@ -2839,165 +3043,123 @@ function applyUseScale(ids, scale, angle) {
   refresh("Edited.");
 }
 
-function dashSwatch(pattern, width = 58, height = 14) {
-  const p = (pattern && pattern.length) ? ` stroke-dasharray="${pattern.join(" ")}"` : "";
-  return `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" aria-hidden="true"><line x1="2" y1="${height / 2}" x2="${width - 2}" y2="${height / 2}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="butt"${p}/></svg>`;
-}
-function markerGlyph(kind, atEnd) {
-  const x = atEnd ? 28 : 4;
-  const dir = atEnd ? 1 : -1;
-  if (kind === 1) return `<path d="M${x - dir * 7},${3} L${x},6 L${x - dir * 7},${9} Z" fill="currentColor"/>`;
-  if (kind === 2) return `<path d="M${x - dir * 7},${3} L${x},6 L${x - dir * 7},${9}" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
-  if (kind === 3) return `<circle cx="${x}" cy="6" r="2.4" fill="currentColor"/>`;
-  if (kind === 4) return `<path d="M${x},2 V10" stroke="currentColor" stroke-width="1.8"/>`;
-  if (kind === 5) return `<path d="M${x},2 L${x + 3},6 L${x},10 L${x - 3},6 Z" fill="currentColor"/>`;
-  return "";
-}
-function markerSwatch(kind, atEnd = true) {
-  return `<svg viewBox="0 0 32 12" width="32" height="12" aria-hidden="true"><line x1="2" y1="6" x2="30" y2="6" stroke="currentColor" stroke-width="2"/>${markerGlyph(kind, atEnd)}</svg>`;
-}
+let linePicker;
 function closeStylePops() {
-  $("dash-pop")?.remove();
-  $("marker-pop")?.remove();
+  linePicker?.close();
   $("char-pop")?.remove();
-  if ($("dash-style")) $("dash-style").setAttribute("aria-expanded", "false");
-  if ($("marker-start")) $("marker-start").setAttribute("aria-expanded", "false");
-  if ($("marker-end")) $("marker-end").setAttribute("aria-expanded", "false");
 }
 function placeStylePop(pop, anchor) {
-  document.body.append(pop);
+  if (!pop.isConnected) document.body.append(pop);
   const r = anchor.getBoundingClientRect();
   const w = pop.offsetWidth, h = pop.offsetHeight;
   let left = r.left, top = r.bottom + 4;
   if (left + w > innerWidth - 8) left = Math.max(8, innerWidth - w - 8);
-  if (top + h > innerHeight - 8) top = Math.max(8, r.top - h - 4);
+  if (pop.id === "line-pop" || pop.id === "palette-pop") {
+    const above = r.top - 4, below = innerHeight - top;
+    const opensAbove = h > below - 8 && above > below;
+    const inset = opensAbove ? innerHeight - above : top;
+    pop.style.maxHeight = `min(34rem, calc(100dvh - ${inset + 8}px))`;
+    pop.style.bottom = opensAbove ? `${inset}px` : "auto";
+    pop.style.top = opensAbove ? "auto" : `${top}px`;
+  } else {
+    if (top + h > innerHeight - 8) top = Math.max(8, r.top - h - 4);
+    pop.style.top = `${top}px`;
+  }
   pop.style.left = `${left}px`;
-  pop.style.top = `${top}px`;
 }
 function styleCostLabel() {
-  const n = paletteBytes(strokeStyleOps());
+  let plan;
+  try { plan = planCardLineStyle(state.lineStyle); }
+  catch { return ""; }
+  const n = paletteBytes(plan.ops, strokeStyleOps({ sel: plan.sel }));
   return n ? `${n} B` : "";
 }
 function paintStrokeChips() {
-  const dash = $("dash-style");
-  if (!dash) return;
-  const pattern = state.dash || [];
-  const key = dashKey(pattern);
-  const name = key === "custom" ? "Custom" : (DASH_PRESETS.find(r => r[0] === key)?.[1] || "Solid");
-  dash.innerHTML = dashSwatch(pattern);
-  dash.setAttribute("aria-label", `Dash: ${name}`);
-  dash.title = `Dash: ${name}`;
-  const [start, end] = state.markers || [0, 0, 14];
-  const startName = MARKER_KINDS.find(r => r[0] === start)?.[1] || "None";
-  const endName = MARKER_KINDS.find(r => r[0] === end)?.[1] || "None";
-  $("marker-start").innerHTML = markerSwatch(start, false);
-  $("marker-start").setAttribute("aria-label", `Start: ${startName}`);
-  $("marker-start").title = `Start: ${startName}`;
-  $("marker-end").innerHTML = markerSwatch(end, true);
-  $("marker-end").setAttribute("aria-label", `End: ${endName}`);
-  $("marker-end").title = `End: ${endName}`;
+  linePicker?.refresh();
   const cost = $("stroke-cost");
   const label = styleCostLabel();
   cost.hidden = !label;
   cost.textContent = label;
-  if ($("dash-off")) $("dash-off").value = String(state.dashoff || 0);
   if ($("line-cap")) $("line-cap").value = String(state.lineCap || 0);
   if ($("line-join")) $("line-join").value = String(state.lineJoin || 0);
-  if ($("marker-size")) $("marker-size").value = String((state.markers && state.markers[2]) || 14);
   if ($("width") && !state.syncingStyle && $("width").value !== "" && document.activeElement !== $("width"))
     $("width").value = String(state.width || 1);
 }
-function commitStrokeChange() {
-  if (state.syncingStyle) return;
+// Rows whose only selectors are being replaced can be reused or removed in the same undo step.
+function replaceableLineRows() {
+  const replaced = new Set();
+  for (const id of state.selected) {
+    const hit = resolve(state.doc, id);
+    if (hit?.op?.[0] !== "PUSH") continue;
+    const [a, b] = span(hit.list, hit.index);
+    for (let i = a + 1; i < b - 1; i++) {
+      const op = hit.list[i];
+      if (op[0] === "LSTYLE" && lineStyleRow(op[1]) != null) replaced.add(op);
+    }
+  }
+  const rows = new Set([...replaced].map(op => lineStyleRow(op[1])));
+  if (rows.size) {
+    keepRowsUsedElsewhere(state.doc.canvas?.ops, replaced, rows);
+    for (const chunk of state.doc.chunks) keepRowsUsedElsewhere(chunk.ops, replaced, rows);
+    for (const slice of state.clipboard?.slices || []) keepRowsUsedElsewhere(slice, replaced, rows);
+  }
+  return rows;
+}
+
+function commitLineStyle(spec) {
+  if (!state.editing || !admitted) return false;
+  const header = paletteHost(state.doc);
+  const rows = replaceableLineRows();
+  let plan, retained, explicitSolid = false;
+  try {
+    // Plan against the header without rows that this edit can replace, so a full card can reuse them.
+    retained = rows.size ? header.ops.filter(op => op[0] !== "SSTYLE" || !rows.has(op[1])) : undefined;
+    const planFor = (explicit = false) => rows.size ? lineStylePlan({ canvas: { ops: retained } }, spec, explicit) : planCardLineStyle(spec, explicit);
+    plan = planFor();
+    if (plan.ops.length && !header) throw Error("This card has no header for a line style.");
+    // The encoder omits LSTYLE 0. Only an inherited selector needs an explicit solid row.
+    if (plan.sel == null) {
+      explicitSolid = state.selected.some(id => {
+        const hit = resolve(state.doc, id);
+        return hit?.op && styleBefore(hit.list, lineStyleStart(hit.list, hit.index)).LSTYLE != null;
+      });
+      if (explicitSolid) plan = planFor(true);
+    }
+    if (!plan.ops.length) rows.delete(lineStyleRow(plan.sel));
+    if (rows.size) {
+      retained = header.ops.filter(op => op[0] !== "SSTYLE" || !rows.has(op[1]));
+    }
+  } catch (error) { setStatus(error.message); return false; }
+  state.lineStyle = plan.sel == null ? null : spec;
+  state.dash = [];
+  state.markers = [0, 0, 14];
+  state.dashoff = 0;
   snapshotToolStyle();
   if (state.selected.length) {
-    const [s, e, sz] = state.markers || [0, 0, 14];
     snapshot();
-    applyStrokeStyle(state.selected, "DASH", state.dash || [], !(state.dash && state.dash.length), true);
-    applyStrokeStyle(state.selected, "MARKERS", [s, e, sz || 14], !(s || e), true);
-    applyStrokeStyle(state.selected, "CAPJOIN", capjoinValue(), !capjoinValue(), true);
-    applyStrokeStyle(state.selected, "DASHOFF", state.dashoff || 0, !state.dashoff || !(state.dash && state.dash.length), true);
+    if (rows.size) header.ops = retained;
+    commitPaletteOps(plan.ops);
+    applyStrokeStyle(state.selected, "LSTYLE", plan.sel, explicitSolid);
+    refresh("Edited.");
+  }
+  paintStrokeChips();
+  return true;
+}
+
+function commitStrokeChange() {
+  if (state.syncingStyle || !admitted || !state.editing) return;
+  snapshotToolStyle();
+  if (state.selected.length) {
+    snapshot();
+    applyStrokeStyle(state.selected, "CAPJOIN", capjoinValue());
     refresh("Edited.");
   }
   paintStrokeChips();
 }
-function openDashPop() {
-  closeStylePops();
-  const pop = document.createElement("div");
-  pop.id = "dash-pop";
-  pop.setAttribute("role", "listbox");
-  pop.setAttribute("aria-label", "Dash");
-  const current = dashKey(state.dash);
-  for (const [id, name, pattern] of DASH_PRESETS) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.setAttribute("role", "option");
-    btn.setAttribute("aria-pressed", String(id === current));
-    btn.innerHTML = `${dashSwatch(pattern)}<span>${name}</span>`;
-    btn.addEventListener("click", () => {
-      state.dash = pattern.slice();
-      if (!state.dash.length) state.dashoff = 0;
-      closeStylePops();
-      commitStrokeChange();
-    });
-    pop.append(btn);
-  }
-  const customBtn = document.createElement("button");
-  customBtn.type = "button";
-  customBtn.setAttribute("aria-pressed", String(current === "custom"));
-  customBtn.textContent = "Custom…";
-  pop.append(customBtn);
-  const row = document.createElement("div");
-  row.id = "dash-custom-row";
-  row.hidden = current !== "custom";
-  row.innerHTML = `<label for="dash-custom" title="Lengths in grid units">Custom</label><input id="dash-custom" type="text" value="${(state.dash || []).join(" ")}" title="Lengths in grid units, like 8 4 2 4">`;
-  pop.append(row);
-  customBtn.addEventListener("click", () => {
-    row.hidden = false;
-    $("dash-custom").focus();
-  });
-  row.querySelector("#dash-custom").addEventListener("change", ev => {
-    const list = parseDashList(ev.target.value);
-    if (!list.length) return;
-    state.dash = list;
-    closeStylePops();
-    commitStrokeChange();
-  });
-  placeStylePop(pop, $("dash-style"));
-  $("dash-style").setAttribute("aria-expanded", "true");
-}
-function openMarkerPop(which) {
-  closeStylePops();
-  const pop = document.createElement("div");
-  pop.id = "marker-pop";
-  pop.setAttribute("role", "listbox");
-  pop.setAttribute("aria-label", which === 0 ? "Start" : "End");
-  const current = (state.markers || [0, 0, 14])[which];
-  for (const [id, name] of MARKER_KINDS) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.setAttribute("role", "option");
-    btn.setAttribute("aria-pressed", String(id === current));
-    btn.innerHTML = `${markerSwatch(id, which === 1)}<span>${name}</span>`;
-    btn.addEventListener("click", () => {
-      const next = [...(state.markers || [0, 0, 14])];
-      next[which] = id;
-      next[2] = next[2] || 14;
-      state.markers = next;
-      closeStylePops();
-      commitStrokeChange();
-    });
-    pop.append(btn);
-  }
-  const anchor = which === 0 ? $("marker-start") : $("marker-end");
-  placeStylePop(pop, anchor);
-  anchor.setAttribute("aria-expanded", "true");
-}
-
 function snapshotToolStyle() {
   if (state.syncingStyle || state.savedDefaults || state.tool === "select" || state.tool === "eyedrop") return;
   state.toolStyle[state.tool] = {
-    width: state.width, dash: (state.dash || []).slice(), dashoff: state.dashoff,
+    width: state.width, lineStyle: state.lineStyle, dash: (state.dash || []).slice(), dashoff: state.dashoff,
     lineCap: state.lineCap, lineJoin: state.lineJoin, markers: [...(state.markers || [0, 0, 14])],
     textSize: state.textSize, textFont: state.textFont, textWidth: state.textWidth,
     textBold: state.textBold, textStyle: state.textStyle, textAlign: state.textAlign,
@@ -3008,6 +3170,7 @@ function restoreToolStyle(id) {
   const s = state.toolStyle[id];
   if (!s) return;
   state.width = s.width;
+  state.lineStyle = s.lineStyle ?? null;
   state.dash = (s.dash || []).slice();
   state.dashoff = s.dashoff || 0;
   state.lineCap = s.lineCap || 0;
@@ -3040,7 +3203,7 @@ function setMixed(el, mixed, value) {
 }
 // While something is selected the chips and options bar show (and edit) its
 // style; the drawing defaults are stashed and come back when it is deselected.
-const STYLE_KEYS = ["stroke", "fill", "width", "dash", "dashoff", "lineCap", "lineJoin", "markers", "textSize", "textFont",
+const STYLE_KEYS = ["stroke", "fill", "fillPfx", "width", "lineStyle", "dash", "dashoff", "lineCap", "lineJoin", "markers", "textSize", "textFont",
   "textWidth", "textBold", "textAlign", "textItalic", "textStyle", "iconScale", "iconAngle"];
 function captureStyle() {
   return Object.fromEntries(STYLE_KEYS.map(k => [k, Array.isArray(state[k]) ? state[k].slice() : state[k]]));
@@ -3050,10 +3213,10 @@ function applyStyleState(s) {
 }
 function clearMixed() {
   state.mixedPaint = null;
-  for (const id of ["width", "dash-off", "icon-scale", "icon-angle", "text-size", "text-width"]) { const el = $(id); if (el) el.placeholder = ""; }
+  for (const id of ["width", "icon-scale", "icon-angle", "text-size", "text-width"]) { const el = $(id); if (el) el.placeholder = ""; }
 }
 function restoreDrawDefaults() {
-  if (!state.savedDefaults) return;
+  if (!state.savedDefaults) { paintSwatches(); return; }
   applyStyleState(state.savedDefaults);
   state.savedDefaults = null;
   clearMixed();
@@ -3081,12 +3244,14 @@ function syncFromSelection() {
   const strokeOf = s => s.isText ? (s.TCOLOR ?? s.STROKE ?? 1) : (s.STROKE ?? 1);
   state.stroke = strokeOf(first);
   state.fill = first.FILL ?? 0;
+  state.fillPfx = first.pfx.get(state.fill - 1) ?? null;
   state.mixedPaint = {
     stroke: styles.some(s => strokeOf(s) !== strokeOf(first)),
     fill: styles.some(s => (s.FILL ?? 0) !== (first.FILL ?? 0)),
   };
   paintSwatches();
   state.width = first.WIDTH || 1;
+  state.lineStyle = first.LSTYLE == null ? null : specFromOps(paletteHost(state.doc)?.ops, first.LSTYLE);
   state.dash = (first.DASH || []).slice();
   state.dashoff = first.DASHOFF || 0;
   state.lineCap = (first.CAPJOIN || 0) & 3;
@@ -3103,7 +3268,6 @@ function syncFromSelection() {
   paintStrokeChips();
   syncTextOptions();
   setMixed($("width"), mixed("WIDTH"), first.WIDTH);
-  setMixed($("dash-off"), mixed("DASHOFF"), first.DASHOFF);
   const icons = styles.filter(s => s.iconScale != null);
   if (icons.length) {
     setMixed($("icon-scale"), icons.some(s => s.iconScale !== icons[0].iconScale), icons[0].iconScale);
@@ -3125,7 +3289,6 @@ function updateSelectActions() {
   hide("dist-set", n < 3);
   hide("opt-group", n < 2);
   hide("opt-ungroup", !canUngroup);
-  if ($("ends-pair")) $("ends-pair").hidden = !showEndsControls();
 }
 function alignSelection(edge) {
   if (state.selected.length < 2 || !admitted) return;
@@ -3198,21 +3361,15 @@ function openCharPop() {
   placeStylePop(pop, $("text-chars"));
 }
 function bindStrokeStyle() {
-  $("dash-style").addEventListener("click", ev => {
-    ev.stopPropagation();
-    $("dash-pop") ? closeStylePops() : openDashPop();
-  });
-  $("marker-start").addEventListener("click", ev => {
-    ev.stopPropagation();
-    $("marker-pop") ? closeStylePops() : openMarkerPop(0);
-  });
-  $("marker-end").addEventListener("click", ev => {
-    ev.stopPropagation();
-    $("marker-pop") ? closeStylePops() : openMarkerPop(1);
-  });
-  $("dash-off").addEventListener("change", () => {
-    state.dashoff = Math.max(0, Number($("dash-off").value) || 0);
-    commitStrokeChange();
+  let storage;
+  try { storage = window.localStorage; } catch { /* Private windows can disable storage. */ }
+  linePicker = mountLinePicker($("line-style"), {
+    api: state.api, getDoc: () => state.doc, storage, getStyle: () => state.lineStyle, getWidth: () => state.width,
+    commitStyle: commitLineStyle, commitWidth(value) {
+      $("width").value = value;
+      $("width").dispatchEvent(new Event("change"));
+    },
+    closePops: closeStylePops, placePop: placeStylePop,
   });
   $("line-cap").addEventListener("change", () => {
     state.lineCap = Number($("line-cap").value) || 0;
@@ -3222,13 +3379,8 @@ function bindStrokeStyle() {
     state.lineJoin = Number($("line-join").value) || 0;
     commitStrokeChange();
   });
-  $("marker-size").addEventListener("change", () => {
-    const sz = Math.max(1, Number($("marker-size").value) || 14);
-    state.markers = [state.markers[0] || 0, state.markers[1] || 0, sz];
-    commitStrokeChange();
-  });
   document.addEventListener("pointerdown", ev => {
-    if (!ev.target.closest("#dash-pop, #marker-pop, #char-pop, #dash-style, #marker-start, #marker-end, #text-chars")) closeStylePops();
+    if (!ev.target.closest("#line-pop, #line-style, #char-pop, #text-chars")) closeStylePops();
   }, true);
   paintStrokeChips();
   $("opt-dup")?.addEventListener("click", () => $("duplicate").click());
@@ -3316,10 +3468,16 @@ function lineOps(a,b,arrow,control=null) {
   return objectOps(a[0],a[1],0,[["STROKE",state.stroke],["FILL",0],["WIDTH",state.width],...strokeStyleOps(),...shaft]);
 }
 
+function fillOps(paint = state.fill) {
+  const ops = [["FILL", paint]];
+  if (state.fillPfx?.[1] === paint - 1) ops.push(state.fillPfx.slice());
+  return ops;
+}
+
 function boxOps(a, b, kind) {
   const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
   const w = Math.max(1, Math.abs(b[0] - a[0])), h = Math.max(1, Math.abs(b[1] - a[1]));
-  const inner = [["STROKE", state.stroke], ["FILL", state.fill], ["WIDTH", state.width], ...strokeStyleOps({markers:false})];
+  const inner = [["STROKE", state.stroke], ...fillOps(), ["WIDTH", state.width], ...strokeStyleOps({markers:false})];
   if (kind === "ellipse") inner.push(["ELLIPSE", [0, 0], Math.max(1, Math.trunc(w / 2)), Math.max(1, Math.trunc(h / 2))]);
   else inner.push(["RECT", [Math.trunc(-w / 2), Math.trunc(-h / 2)], w, h]);
   return objectOps(x + w / 2, y + h / 2, 0, inner);
@@ -3353,7 +3511,7 @@ function fieldOps(a, b) {
   const label = $("label").value.trim() || "Call sign";
   const tsize = Math.max(8, Math.min(16, Math.round(h * 0.45)));
   return objectOps(x, y, 0, [
-    ["STROKE", state.stroke || 1], ["FILL", state.fill || 0], ["WIDTH", 1], ["RECT", [0, 0], w, h],
+    ["STROKE", state.stroke || 1], ...fillOps(), ["WIDTH", 1], ["RECT", [0, 0], w, h],
     ["TSIZE", tsize], ["TCOLOR", state.stroke || 1], ["TALIGN", 0], ["TEXT", [0, -4], label],
   ]);
 }
@@ -3368,7 +3526,7 @@ function tableOps(a, b) {
   const tsize = Math.max(8, Math.min(40, Math.round(data[2] * 0.55)));
   const fill = state.fill === 0 || state.fill == null ? 4 : state.fill;
   return objectOps(x, y, 0, [
-    ["STROKE", state.stroke || 1], ["FILL", fill], ["WIDTH", Math.max(1, state.width || 1)],
+    ["STROKE", state.stroke || 1], ...fillOps(fill), ["WIDTH", Math.max(1, state.width || 1)],
     ["TSIZE", tsize], ["TCOLOR", 1], ["TABLE", [0, 0], data],
   ]);
 }
@@ -3394,8 +3552,8 @@ function placeClick(p) {
   }
   if (state.tool === "icon") {
     finishDraw(objectOps(p[0], p[1], Math.round((state.iconAngle || 0) / 360 * 1024), [
-      ["WIDTH", state.width], ["STROKE", state.stroke], ["FILL", state.fill],
-      ["USE", state.icon, [0, 0], state.iconScale || 16],
+      ["WIDTH", state.width], ["STROKE", state.stroke], ...fillOps(),
+      ...lineStyleOps(), ["USE", state.icon, [0, 0], state.iconScale || 16],
     ]));
     return;
   }
@@ -3458,7 +3616,7 @@ function placeArc(pts, pie = false) {
   const u = (a) => Math.round(a / (Math.PI * 2) * 1024);
   finishDraw(objectOps(c[0], c[1], 0, [
     // A pie is a filled wedge: use the fill colour, or the stroke colour when there is no fill.
-    ["STROKE", state.stroke], ["FILL", pie ? (state.fill || state.stroke || 1) : 0], ["WIDTH", state.width], ...strokeStyleOps({ markers: !pie }),
+    ["STROKE", state.stroke], ...fillOps(pie ? (state.fill || state.stroke || 1) : 0), ["WIDTH", state.width], ...strokeStyleOps({ markers: !pie }),
     [pie ? "PIE" : "ARC", [0, 0], Math.round(r), u(ang(s)), Math.max(1, u(sweep))],
   ]));
 }
@@ -3480,7 +3638,7 @@ function finishPoly() {
       if (!label) { setStatus("Type the text first."); return; }
       finishDraw(objectOps(cx, cy, 0, [["TSIZE", state.textSize], ["TCOLOR", state.stroke || 1], ["FONT", state.textFont || 0], ...path, ["TEXTPATH", 1, 0, label]]));
     } else {
-      finishDraw(objectOps(cx, cy, 0, [["STROKE", state.stroke], ["FILL", closed ? state.fill : 0], ["WIDTH", state.width], ...strokeStyleOps(),
+      finishDraw(objectOps(cx, cy, 0, [["STROKE", state.stroke], ...fillOps(closed ? state.fill : 0), ["WIDTH", state.width], ...strokeStyleOps(),
         ...path, ["P_END", closed ? 3 : 2]]));
     }
     return;
@@ -3527,7 +3685,7 @@ function finishPoly() {
     return;
   }
   finishDraw(objectOps(cx, cy, 0, [
-    ["STROKE", state.stroke], ["FILL", 0], ["WIDTH", state.width], ...strokeStyleOps(),
+    ["STROKE", state.stroke], ...fillOps(state.closePoly ? state.fill : 0), ["WIDTH", state.width], ...strokeStyleOps(),
     [state.closePoly ? "POLYGON" : "POLYLINE", local],
   ]));
 }
@@ -3811,7 +3969,7 @@ function renderProps() {
   colours.id = "property-colours";
   const paints = new Map(["None", "Black", "White", "Grey", "Silver", "Red", "Maroon", "Yellow", "Olive",
     "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Fuchsia", "Purple"].map((name, id) => [id, name]));
-  for (const op of state.doc.chunks.find(c => c.type === "H")?.ops || []) {
+  for (const op of paletteHost(state.doc)?.ops || []) {
     if (["COLOR", "COLORA"].includes(op[0])) paints.set(op[1] + 1, "#" + op.slice(2).map(n => n.toString(16).padStart(2, "0")).join(""));
     if (["LINGRAD", "RADGRAD", "HATCH", "PATTERN"].includes(op[0])) {
       paints.set(op[1] + 1, { LINGRAD: "Linear gradient", RADGRAD: "Radial gradient", HATCH: "Hatch", PATTERN: "Pattern" }[op[0]]);
@@ -3879,9 +4037,6 @@ function renderProps() {
   if (grouped && !composite && lastDrawing) exposed.splice(exposed.indexOf(lastDrawing) + 1);
   for (const op of exposed) operands(op, grouped);
   if (composite) {
-    const hint = document.createElement("p");
-    hint.textContent = "Select a child in the command tree to edit its geometry and appearance.";
-    host.append(hint);
   }
   const shape = grouped ? drawings.filter(op => op[0] !== "MOVE")[0] : node.op;
   const kind = shape?.[0];
@@ -3939,6 +4094,7 @@ function renderProps() {
     note.textContent = label;
     host.append(note);
   }
+  renderMapProps(host);
 }
 
 function renderInventory() {
@@ -3948,7 +4104,7 @@ function renderInventory() {
   const defined = userSymbolIds(state.doc);
   host.textContent = ids.length || defined.length
     ? `In this message: ${[...new Set(ids)].map((id) => symbolName(id)).join(", ")}`
-    : "No symbols in this message yet.";
+    : "";
 }
 
 function symbolName(id) {
@@ -4271,8 +4427,8 @@ async function loadArtLibrary() {
 }
 // Art is unsigned app-bundled drawing commands, not V1 symbol IDs: it is copied
 // into the drawing as one movable group at the middle of the page.
-function insertArt(bytes, item) {
-  if (!state.editing) setEditMode(true);
+async function insertArt(bytes, item) {
+  if (!state.editing && !await enterDesigner()) return;
   if (!state.doc || !admitted) return;
   const art = JSON.parse(state.api.decode_json(bytes));
   const ops = (art.chunks || []).filter(c => c.type === "D").flatMap(c => c.ops || []);
@@ -4306,12 +4462,12 @@ function suggestLibraryTab() {
     button.setAttribute("aria-pressed", String(button.dataset.libJump === want));
   }
 }
-function showLibrary(section, { picked = true } = {}) {
+async function showLibrary(section, { picked = true } = {}) {
   showDock("library-browser");
   const root = $("library-browser");
   root.dataset.lib = section;
   if (picked) state.libTabPicked = true;
-  if (["symbols", "map", "parts", "art"].includes(section) && !state.editing && admitted) setEditMode(true);
+  if (["symbols", "map", "parts", "art"].includes(section) && !state.editing && admitted && !await enterDesigner()) return;
   for (const button of document.querySelectorAll(".lib-tabs [data-lib-jump]")) button.setAttribute("aria-pressed", String(button.dataset.libJump === section));
   if (section === "parts") {
     renderPartsTree();
@@ -4357,8 +4513,11 @@ function chooseTool(id) {
   snapshotToolStyle();
   if (id !== "select" && id !== "eyedrop") restoreToolStyle(id);
   if (id === "text" && !state.toolStyle.text) state.stroke = 1;
+  if (id === "arrow" && !state.toolStyle.arrow && !state.lineStyle && !(state.markers[0] || state.markers[1]))
+    state.markers = [0, 1, state.markers[2] || 14];
   if (showing && state.selected.length) state.savedDefaults = captureStyle();
-  if (id === "arrow" && !(state.markers[0] || state.markers[1])) state.markers = [0, 1, state.markers[2] || 14];
+  state.mapAddon = null;
+  state.mapRegion = null;
   state.tool = id;
   state.points = [];
   state.penOut = [];
@@ -4501,17 +4660,20 @@ function markTool() {
   updateSelectActions();
   state.cycle = null;
   updateGuide();
-  document.querySelectorAll("#tools [data-tool]").forEach((button) => {
-    button.setAttribute("aria-pressed", button.dataset.tool === state.tool ? "true" : "false");
+  const subtype = state.tool === "rect" && state.rectCorner > 0 ? "rounded-rect" : state.tool;
+  document.querySelectorAll("#tools [data-tool], #fill-section [data-tool]").forEach((button) => {
+    const selected = button.dataset.tool === subtype;
+    button.setAttribute("aria-pressed", String(selected));
+    if (button.getAttribute("role") === "menuitemradio") button.setAttribute("aria-checked", String(selected));
   });
   for (const box of document.querySelectorAll("#tools .tool-group")) {
-    if (box.querySelector(`[data-tool="${state.tool}"]`)) box.dataset.current = state.tool;
+    if (box.querySelector(`[data-tool="${subtype}"]`)) box.dataset.current = subtype;
     const row = TOOLS.find(r => r[0] === box.dataset.current);
     const face = box.querySelector(".tool-face");
     face.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${row[5]}"/></svg>`;
     face.title = `${face.dataset.title}: ${row[4]}${row[3] ? ` (${row[3]})` : ""}. Right-click or the corner triangle for more.`;
     face.setAttribute("aria-label", `${face.dataset.title}: ${row[1]}`);
-    face.setAttribute("aria-pressed", String(box.dataset.current === state.tool));
+    face.setAttribute("aria-pressed", String(box.dataset.current === subtype));
   }
 }
 function openFlyout(box) {
@@ -4533,24 +4695,9 @@ function closeFlyouts() {
   for (const t of document.querySelectorAll("#tools .flyout-toggle")) t.setAttribute("aria-expanded", "false");
 }
 
-function swatches(host, get, set, allowNone) {
-  host.innerHTML = "";
-  const paint = (n, label, color) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "swatch";
-    button.title = label;
-    button.textContent = color ? "" : "∅";
-    if (color) button.style.background = color;
-    button.setAttribute("aria-pressed", get() === n ? "true" : "false");
-    button.addEventListener("click", () => { set(n); swatches(host, get, set, allowNone); });
-    host.append(button);
-  };
-  if (allowNone) paint(0, "No fill", "");
-  PALETTE.forEach((color, i) => paint(i + 1, `Colour ${i + 1} · ${PALETTE_NAMES[i]}`, color));
-}
-
 function cancelPoints() {
+  state.mapAddon = null;
+  state.mapRegion = null;
   state.points = [];
   state.penOut = [];
   state.penDrag = null;
@@ -4560,12 +4707,17 @@ function cancelPoints() {
   drawOverlay();
 }
 
+function setMultiPick(on) {
+  state.multiPick = on;
+  const b = $("multi-select");
+  if (b) b.setAttribute("aria-pressed", String(on));
+}
 function buildTools() {
   $("freehand-study").onclick=async()=>{
     const session=state.session;
     if(!session || state.viewOnly)return;
     const {openFreehand}=await import("./freehand/dialog.mjs");
-    const h=state.doc.chunks.find(c=>c.type==="H");
+    const h=state.doc.chunks.find(c=>c.type==="H") ?? (state.doc.canvas && {type:"H",w:state.doc.canvas.w,h:state.doc.canvas.h,bg:state.doc.canvas.bg,ops:[],cmode:0});
     if(!h || state.session!==session)return;
     const encode=doc=>state.api.encode(JSON.stringify(doc));
     const render=ops=>JSON.parse(state.api.receiver_view(encode({...blankDoc(h.w,h.h),chunks:[{...h,bg:2},{type:"D",pass:0,cmode:0,ops}]}),0,0,0,1,0)).svg;
@@ -4577,6 +4729,7 @@ function buildTools() {
   const toolButton = ([id, label, , key, name, path], inFlyout) => {
     const button = document.createElement("button");
     button.type = "button";
+    button.id = "tool-" + id;
     button.dataset.tool = id;
     button.dataset.shortcut = key;
     button.setAttribute("aria-keyshortcuts", key);
@@ -4584,9 +4737,22 @@ function buildTools() {
     button.setAttribute("aria-label", name);
     if (inFlyout) button.setAttribute("role", "menuitemradio");
     button.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${path}"/></svg><span class="tool-label">${inFlyout ? name : label}</span>${inFlyout ? `<kbd>${key}</kbd>` : ""}`;
-    button.addEventListener("click", () => { closeFlyouts(); chooseTool(id); });
+    button.addEventListener("click", () => {
+      closeFlyouts();
+      if (id === "rect" || id === "rounded-rect") {
+        state.rectCorner = id === "rect" ? 0 : 8;
+        chooseTool("rect");
+        $("rect-corner").value = state.rectCorner;
+      } else chooseTool(id);
+    });
     return button;
   };
+  for (const id of ["fill", "eyedrop"]) {
+    const button = toolButton(TOOLS.find(row => row[0] === id), false);
+    button.setAttribute("role", "menuitemradio");
+    button.className = "icon-btn";
+    $("fill-section").append(button);
+  }
   for (const [key, title, ids] of TOOL_GROUPS) {
     const rows = ids.map(id => TOOLS.find(row => row[0] === id));
     if (rows.length === 1) { const b = toolButton(rows[0], false); b.dataset.groupStart = key; host.append(b); continue; }
@@ -4617,7 +4783,7 @@ function buildTools() {
     fly.append(Object.assign(document.createElement("p"), { className: "flyout-title", textContent: title }));
     for (const row of rows) fly.append(toolButton(row, true));
     const open = () => openFlyout(box);
-    face.addEventListener("click", () => { closeFlyouts(); chooseTool(box.dataset.current); });
+    face.addEventListener("click", () => { closeFlyouts(); chooseTool(box.dataset.current === "rounded-rect" ? "rect" : box.dataset.current); });
     face.addEventListener("contextmenu", ev => { ev.preventDefault(); open(); });
     let press;
     face.addEventListener("pointerdown", () => { press = setTimeout(open, 450); });
@@ -4626,13 +4792,21 @@ function buildTools() {
     box.append(face, toggle, fly);
     host.append(box);
   }
+  const multi = document.createElement("button");
+  multi.type = "button";
+  multi.id = "multi-select";
+  multi.setAttribute("aria-pressed", "false");
+  multi.title = "Select: tap objects to add or remove them; drag to box-select";
+  multi.setAttribute("aria-label", multi.title);
+  multi.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h7v7H4zM13 13h7v7h-7z" stroke-dasharray="2 2" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="tool-label">Multi</span>';
+  multi.addEventListener("click", () => setMultiPick(!state.multiPick));
+  host.append(multi);
   document.addEventListener("pointerdown", ev => { if (!ev.target.closest(".tool-group")) closeFlyouts(); });
   document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.querySelector(".flyout:not([hidden])")) { closeFlyouts(); ev.stopPropagation(); } }, true);
   markTool();
   paintSwatches();
   $("stroke-chip").onclick = () => { state.colorTarget = "stroke"; $("stroke-chip").classList.add("active-chip"); $("fill-chip").classList.remove("active-chip"); togglePalette("stroke"); };
   $("fill-chip").onclick = () => { state.colorTarget = "fill"; $("fill-chip").classList.add("active-chip"); $("stroke-chip").classList.remove("active-chip"); togglePalette("fill"); };
-  $("swap-colors").onclick = swapColors;
   const fontHost = $("font-tool");
   if (fontHost) {
     // The picker sets the same typeface the Text options use for new text.
@@ -4653,12 +4827,21 @@ function paintSwatches() {
     const span = $(id).firstElementChild;
     const paint = resolvePaint(state.doc || { chunks: [] }, n);
     span.style.background = paint.css;
+    if (id === "fill-chip" && paint.texture && state.api) {
+      try {
+        const image = textureImage(state.api, paint.texture);
+        span.style.backgroundImage = `url("${image}")`;
+        span.style.backgroundSize = "cover";
+      } catch { /* Keep the average colour if the renderer cannot preview this texture. */ }
+    }
+    span.classList.toggle("translucent", paint.a < 255 || !!paint.gradient);
     span.classList.toggle("none", !!paint.none);
     const base = $(id).getAttribute("aria-label") || $(id).title.replace(/ ·.*$/, "");
     $(id).title = paint.none ? `${base} · None` : `${base} · ${paint.title || PALETTE_NAMES[n - 1] || paint.hex || "Colour"}`;
   };
   chip("stroke-chip", state.stroke);
   chip("fill-chip", state.fill);
+  $("palette-pop")?.refreshPanel?.();
   for (const [id, key] of [["stroke-chip", "stroke"], ["fill-chip", "fill"]]) {
     const mixed = !!(state.selected.length && state.mixedPaint?.[key]);
     $(id).classList.toggle("mixed", mixed);
@@ -4667,39 +4850,145 @@ function paintSwatches() {
 }
 function setColour(which, n, already = false) {
   state[which] = n;
+  if (which === "fill") state.fillPfx = null;
   if (state.mixedPaint) state.mixedPaint[which] = false;
   if (n) state.recentColors = [n, ...(state.recentColors || []).filter(c => c !== n)].slice(0, 8);
   paintSwatches();
   if (state.editing && admitted && state.selected.length && state.tool !== "fill") {
     applyPaint(state.selected, which === "stroke" ? "STROKE" : "FILL", n, already);
   } else if (already) refresh("Edited.");
-  $("palette-pop")?.remove();
 }
-function paletteBytes(ops) {
-  if (!ops.length) return 0;
+function paletteBytes(ops, drawing = []) {
+  if (!ops.length && !drawing.length) return 0;
   try {
     const pack = doc => state.api.encode(JSON.stringify(doc)).length;
     const next = clone(state.doc);
-    const h = next.chunks.find(c => c.type === "H");
+    const h = paletteHost(next);
     (h.ops ||= []).push(...ops);
+    if (drawing.length) appendOps(next, drawing, state.page);
     return pack(next) - pack(state.doc);
   } catch {
-    return ops.reduce((n, op) => n + (op[0] === "COLORA" ? 6 : op[0] === "COLOR" ? 5 : 8), 0);
+    return [...ops, ...drawing].reduce((n, op) => n + (op[0] === "COLORA" ? 6 : op[0] === "COLOR" ? 5 : 8), 0);
   }
 }
-function commitPaletteOps(ops, which, paint) {
+const paletteHost = doc => doc?.canvas || doc?.chunks?.find(c => c.type === "H");
+function commitPaletteOps(ops) {
+  if (ops.length) (paletteHost(state.doc).ops ||= []).push(...ops);
+}
+function commitColourOps(ops, which, paint) {
   if (!state.doc || !admitted) return;
+  if (ops.length && !paletteHost(state.doc)) { setStatus("This card has no header to hold a colour."); return; }
   snapshot();
-  if (ops.length) {
-    const h = state.doc.chunks.find(c => c.type === "H");
-    if (!h) { setStatus("This card has no header to hold a colour."); return; }
-    (h.ops ||= []).push(...ops);
-  }
+  commitPaletteOps(ops);
   setColour(which, which === "stroke" ? paint || 1 : paint, true);
+}
+function gradientBounds() {
+  return (state.selected.length && boxes(state.doc).get(state.selected[0])) || pageSize(state.doc);
+}
+function gradientPickerStyle() {
+  const slots = definedSlots(state.doc);
+  const entry = slots.get(state.fill - 1);
+  const seed = entry?.a != null ? entry : parseHex("#1d4ed8");
+  const defaults = [{ ...seed, offset: 0, none: seed.a === 0 }, { ...parseHex("#ffffff"), offset: 255 }];
+  if (!["LINGRAD", "RADGRAD", "CONIC"].includes(entry?.kind)) {
+    return { kind: "LINGRAD", ...gradientGeometry("LINGRAD", 90, gradientBounds()), stops: defaults, slots };
+  }
+  // Keep intermediate stops from received gradients, including their original paint references.
+  const stops = entry.stops.map(([offset, ref], i) => {
+    if (i > 0 && i < entry.stops.length - 1) return [offset, ref];
+    const p = slots.get(ref - 1);
+    return { ...(p?.a != null ? p : parseHex("#888888")), offset, none: p?.kind === "COLORA" && p.a === 0 };
+  });
+  if (stops.length === 1) stops.push({ ...stops[0], offset: 255 });
+  return { ...entry, stops: stops.length ? stops : defaults, slots };
+}
+function commitGradient(style) {
+  const plan = planPaints(state.doc);
+  let paint;
+  try { paint = plan.gradient(style.kind, style, style.stops); }
+  catch (err) { setStatus(err.message); return; }
+  if (paint !== state.fill || state.mixedPaint?.fill || state.fillPfx || plan.ops().length) {
+    commitColourOps(plan.ops(), "fill", paint);
+  }
+}
+function resetCardTexture() {
+  const defaults = state.savedDefaults ?? state;
+  if (defaults.fill > 16 && pickerSpec(definedSlots(state.doc), defaults.fill)) {
+    defaults.fill = 0;
+    defaults.fillPfx = null;
+  }
+}
+
+function texturePickerStyle() {
+  const slots = definedSlots(state.doc);
+  return {
+    spec: pickerSpec(slots, state.fill), transform: transformFromPfx(state.fillPfx),
+    colours: { stroke: pickerColour(slots, state.stroke, 1), fill: pickerColour(slots, state.fill, 2) },
+  };
+}
+
+async function commitTexture(spec) {
+  if (!state.editing || !admitted) return false;
+  let plan;
+  try { plan = texturePlan(state.doc, spec); }
+  catch (err) { setStatus(err.message); return false; }
+  if (plan.ops.length && !paletteHost(state.doc)) { setStatus("This card has no header to hold a colour."); return false; }
+  if (plan.ops.length || state.selected.length) snapshot();
+  commitPaletteOps(plan.ops);
+  state.fill = plan.slot + 1;
+  state.fillPfx = plan.pfx;
+  const saved = state.selected.length ? await applyPaint(state.selected, "FILL", state.fill, true)
+    : !plan.ops.length || await refresh("Edited.");
+  if (!saved) { syncFromSelection(); return false; }
+  paintSwatches();
+  return true;
+}
+
+function editedPfx(paint, pfx, key, value) {
+  const transform = transformFromPfx(pfx);
+  if (key === "scalePct") delete transform.scaleYPct;
+  return pfxFor(paint - 1, { ...transform, [key]: value });
+}
+
+// Texture fill opacity uses the existing ALPHA drawing state (0-255), scoped by the object's PUSH/POP.
+function selectedOpacityGroups() {
+  return state.selected.filter(id => resolve(state.doc, id)?.op?.[0] === "PUSH");
+}
+function textureOpacity() {
+  const ids = selectedOpacityGroups();
+  if (!ids.length) return state.opacity ?? 100;
+  const hit = resolve(state.doc, ids[0]);
+  const [a, b] = span(hit.list, hit.index);
+  const alpha = hit.list.slice(a + 1, b).find(op => op[0] === "ALPHA");
+  return alpha ? alpha[1] * 100 / 255 : 100;
+}
+async function commitTextureOpacity(pct) {
+  pct = Math.max(0, Math.min(100, pct));
+  if (!state.editing || !admitted) return false;
+  if (!selectedOpacityGroups().length) { state.opacity = pct; return true; }
+  const byte = Math.round(pct * 2.55);
+  return editSelectedGroup(() => true, (list, a, b) => {
+    for (let i = a + 1; i < b; i++) if (list[i][0] === "ALPHA") {
+      if (byte >= 255) list.splice(i, 1); else list[i] = ["ALPHA", byte];
+      return true;
+    }
+    if (byte >= 255) return false;
+    let at = a + 1;
+    while (["TRANSLATE", "ROTATE", "SCALE", "MATRIX", "OBJ"].includes(list[at]?.[0])) at++;
+    list.splice(at, 0, ["ALPHA", byte]);
+    return true;
+  }, "Opacity updated.");
+}
+function commitTextureTransform(key, value) {
+  if (!state.editing || !admitted || !state.fill) return false;
+  if (state.selected.length) return applyPaint(state.selected, "FILL", state.fill, false, true, { key, value });
+  state.fillPfx = editedPfx(state.fill, state.fillPfx, key, value);
+  return true;
 }
 function swapColors() {
   const [stroke, fill] = [state.fill || 1, state.stroke];
   [state.stroke, state.fill] = [stroke, fill];
+  state.fillPfx = null;
   if (state.mixedPaint) state.mixedPaint = { stroke: false, fill: false };
   paintSwatches();
   if (state.editing && admitted && state.selected.length) {
@@ -4711,89 +5000,195 @@ function togglePalette(which) {
   const open = $("palette-pop");
   open?.remove();
   if (open?.dataset.which === which) return;
-  const pop = document.createElement("div");
-  pop.id = "palette-pop";
+  closeStylePops();
+  const chip = $(which + "-chip");
+  const pop = Object.assign(document.createElement("div"), { id: "palette-pop" });
   pop.dataset.which = which;
   pop.setAttribute("role", "dialog");
-  pop.setAttribute("aria-label", which === "stroke" ? "Stroke colour" : "Fill colour");
-  const label = text => Object.assign(document.createElement("p"), { className: "pop-label", textContent: text });
-  const choose = n => setColour(which, which === "stroke" ? n || 1 : n);
-  const swatchBtn = (title, css, onClick, extra = "") => {
-    const b = Object.assign(document.createElement("button"), { type: "button", className: "swatch" + extra, title });
-    if (css) b.style.background = css;
-    b.onclick = onClick;
-    return b;
+  pop.setAttribute("aria-label", chip.getAttribute("aria-label"));
+  const placePop = () => placeStylePop(pop, chip);
+  function close() { pop.remove(); chip.focus(); }
+  pop.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }
+  });
+  const panel = Object.assign(document.createElement("div"), { id: "palette-panel" });
+  pop.append(panel);
+  if (which === "stroke") {
+    showSolidPanel(panel, which, placePop, close);
+    placePop();
+    panel.querySelector("[aria-pressed=true]")?.focus({ preventScroll: true });
+    return;
+  }
+
+  const tabs = Object.assign(document.createElement("div"), { id: "fill-tabs" });
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-label", "Fill");
+  pop.prepend(tabs);
+  panel.setAttribute("role", "tabpanel");
+  function selectTab(tab, apply = false) {
+    for (const button of tabs.children) {
+      const selected = button === tab;
+      button.setAttribute("aria-selected", String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    }
+    panel.setAttribute("aria-labelledby", tab.id);
+    panel.replaceChildren();
+    pop.refreshPanel = null;
+    switch (tab.textContent) {
+      case "None": {
+        if (apply && (state.fill || state.mixedPaint?.fill)) setColour("fill", 0);
+        const none = Object.assign(document.createElement("button"), {
+          id: "fill-none-swatch", type: "button", className: "swatch none-swatch", title: "No fill", textContent: "∅",
+        });
+        none.setAttribute("aria-label", "No fill");
+        none.setAttribute("aria-pressed", String(!state.fill));
+        none.onclick = () => {
+          if (state.fill || state.mixedPaint?.fill) setColour("fill", 0);
+          close();
+        };
+        panel.append(none);
+        break;
+      }
+      case "Solid":
+        pop.refreshPanel = showSolidPanel(panel, which, placePop, close);
+        break;
+      case "Gradient":
+        pop.refreshPanel = mountGradientPicker(panel, {
+          getStyle: gradientPickerStyle, getBounds: gradientBounds, commitStyle: commitGradient,
+        });
+        break;
+      case "Texture": {
+        let storage;
+        try { storage = window.localStorage; } catch { /* Storage may be unavailable. */ }
+        pop.refreshPanel = mountTexturePicker(panel, {
+          api: state.api, storage, getStyle: texturePickerStyle,
+          commitStyle: commitTexture, commitTransform: commitTextureTransform,
+          getOpacity: textureOpacity, commitOpacity: commitTextureOpacity, placePop, close,
+        });
+        break;
+      }
+    }
+    placePop();
+    tab.focus({ preventScroll: true });
+  }
+  for (const name of ["None", "Solid", "Gradient", "Texture"]) {
+    const tab = Object.assign(document.createElement("button"), { type: "button", id: "fill-tab-" + name.toLowerCase(), textContent: name });
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", panel.id);
+    tab.onclick = () => selectTab(tab, true);
+    tabs.append(tab);
+  }
+  tabs.onkeydown = event => {
+    const buttons = [...tabs.children], i = buttons.indexOf(event.target);
+    const count = buttons.length;
+    const next = { ArrowRight: (i + 1) % count, ArrowLeft: (i + count - 1) % count, Home: 0, End: count - 1 }[event.key];
+    if (next == null) return;
+    event.preventDefault();
+    selectTab(buttons[next], true);
   };
-  if (which === "fill") {
-    pop.append(label("None"));
-    const none = swatchBtn("No fill", "", () => choose(0), " none-swatch");
-    none.textContent = "∅";
-    none.setAttribute("aria-pressed", String(!state.fill));
-    const row = document.createElement("div");
-    row.className = "swatches recent-row";
-    row.append(none);
-    pop.append(row);
+  const paint = resolvePaint(state.doc, state.fill);
+  const name = paint.none ? "none" : paint.gradient ? "gradient" : paint.texture || paint.patterned ? "texture" : "solid";
+  selectTab(tabs.querySelector("#fill-tab-" + name));
+}
+
+function showSolidPanel(host, which, placePop, close) {
+  const slots = definedSlots(state.doc);
+  const colours = Object.assign(document.createElement("div"), { className: "solid-colours" });
+  host.append(colours);
+  function row(label, className) {
+    const grid = Object.assign(document.createElement("div"), { className: "swatches " + className });
+    colours.append(Object.assign(document.createElement("p"), { className: "pop-label", textContent: label }), grid);
+    return grid;
   }
-  const recent = (state.recentColors || []).filter(Boolean);
-  {
-    // Always present (even empty) so the popup never jumps when a colour is first used.
-    pop.append(label("Recent"));
-    const row = document.createElement("div");
-    row.className = "swatches recent-row recent-fixed";
-    for (const n of recent) {
-      const paint = resolvePaint(state.doc, n);
-      row.append(swatchBtn(paint.title || `Recent · ${PALETTE_NAMES[n - 1] || n}`, paint.css, () => choose(n)));
+  function swatch(parent, group, ref, title, css, choose) {
+    const button = Object.assign(document.createElement("button"), { type: "button", className: "swatch", title, id: `palette-${group}-${ref}` });
+    button.dataset.paintRef = ref;
+    button.style.background = css;
+    button.setAttribute("aria-pressed", String(state[which] === ref));
+    button.onclick = () => { choose(); close(); };
+    parent.append(button);
+  }
+  function applySolid(r, g, b, alpha) {
+    const plan = planPaints(state.doc);
+    let ref;
+    try { ref = plan.solid(r, g, b, alpha); }
+    catch (err) { setStatus(err.message); return; }
+    if (plan.ops().length) commitColourOps(plan.ops(), which, ref);
+    else setColour(which, ref);
+  }
+
+  const recent = row("Recent", "recent-row recent-fixed");
+  const documentRow = row("Document colours", "recent-row");
+  function renderColours(slots) {
+    recent.replaceChildren();
+    for (const ref of state.recentColors || []) {
+      const paint = resolvePaint(state.doc, ref, slots);
+      if (paint.hex) swatch(recent, "recent", ref, paint.title || `Recent · ${PALETTE_NAMES[ref - 1]}`, paint.css, () => setColour(which, ref));
     }
-    pop.append(row);
-  }
-  const solids = documentSolids(state.doc);
-  const grads = documentGradients(state.doc);
-  if (solids.length || grads.length) {
-    pop.append(label("Document colours"));
-    const row = document.createElement("div");
-    row.className = "swatches recent-row";
+    documentRow.replaceChildren();
+    const solids = documentSolids(state.doc, slots);
+    documentRow.hidden = documentRow.previousElementSibling.hidden = !solids.length;
     for (const p of solids) {
-      row.append(swatchBtn(`${cssOf(p.r, p.g, p.b, 255)}${p.a < 255 ? ` / ${p.a}` : ""} · slot ${p.slot}`, p.css, () => choose(p.slot + 1)));
+      const ref = p.slot + 1;
+      swatch(documentRow, "document", ref, resolvePaint(state.doc, ref, slots).title, p.css, () => setColour(which, ref));
     }
-    for (const g of grads) {
-      const paint = resolvePaint(state.doc, g.slot + 1);
-      row.append(swatchBtn(paint.title, paint.css, () => choose(g.slot + 1), " grad"));
-    }
-    pop.append(row);
   }
-  pop.append(label("Palette (SCRIBE V1)"));
-  const grid = document.createElement("div");
-  grid.className = "swatches";
-  pop.append(grid);
-  swatches(grid, () => state[which], choose, false);
-  const actions = document.createElement("div");
-  actions.className = "pop-actions";
-  const customBtn = Object.assign(document.createElement("button"), { type: "button", textContent: "Custom…" });
-  const gradBtn = Object.assign(document.createElement("button"), { type: "button", textContent: "Gradient…" });
-  actions.append(customBtn, gradBtn);
-  pop.append(actions);
-  const panels = document.createElement("div");
-  pop.append(panels);
-  function placePop() {
-    const r = $(which + "-chip").getBoundingClientRect(), f = pop.getBoundingClientRect();
-    const narrowBar = r.bottom > innerHeight - 80;
-    pop.style.position = "fixed";
-    pop.style.left = `${Math.max(4, Math.min(narrowBar ? r.left : r.right + 6, innerWidth - f.width - 4))}px`;
-    pop.style.top = `${Math.max(4, narrowBar ? r.top - f.height - 6 : Math.min(r.top, innerHeight - f.height - 4))}px`;
-    pop.style.bottom = "auto";
+  renderColours(slots);
+  const grid = row("Palette", "standard-swatches");
+  PALETTE_NAMES.forEach((name, i) => {
+    const p = slots.get(i);
+    const rgb = p?.a == null ? STANDARD_RGB[i] : [p.r, p.g, p.b];
+    swatch(grid, "standard", i + 1, `Colour ${i + 1} · ${name}`, cssOf(...rgb, p?.a), () => {
+      const alpha = which === "fill" ? resolvePaint(state.doc, state.fill).a : undefined;
+      if (p?.a == null || (alpha != null && alpha < 255 && alpha !== p.a)) applySolid(...rgb, alpha ?? 255);
+      else setColour(which, i + 1);
+    });
+  });
+  const custom = Object.assign(document.createElement("button"), { type: "button", id: "palette-custom", textContent: "Custom…" });
+  const editor = document.createElement("div");
+  host.append(custom, editor);
+  custom.onclick = () => {
+    if (which === "fill") host.replaceChildren(editor);
+    showCustomPanel(editor, which, placePop, close);
+  };
+  if (which !== "fill") return;
+
+  const label = Object.assign(document.createElement("label"), { htmlFor: "fill-solid-opacity", className: "texture-slider" });
+  const input = Object.assign(document.createElement("input"), { id: label.htmlFor, type: "range", min: 0, max: 100 });
+  const output = document.createElement("output");
+  output.htmlFor = input.id;
+  label.append("Opacity", input, output);
+  host.insertBefore(label, editor);
+  input.oninput = () => { output.value = input.value + "%"; };
+  input.onchange = () => {
+    const paint = resolvePaint(state.doc, state.fill);
+    if (!paint.hex) return;
+    const { r, g, b } = parseHex(paint.hex);
+    applySolid(r, g, b, Math.round(Number(input.value) * 255 / 100));
+    renderColours(definedSlots(state.doc));
+    sync();
+    placePop();
+  };
+  function sync() {
+    const paint = resolvePaint(state.doc, state.fill);
+    input.disabled = !paint.hex;
+    input.value = Math.round((paint.a ?? 255) * 100 / 255);
+    output.value = input.value + "%";
+    for (const b of host.querySelectorAll(".swatch")) b.setAttribute("aria-pressed", String(Number(b.dataset.paintRef) === state.fill));
   }
-  customBtn.onclick = () => showCustomPanel(pop, panels, which, placePop);
-  gradBtn.onclick = () => showGradientPanel(pop, panels, which, placePop);
-  document.body.append(pop);
-  placePop();
-  grid.querySelector("button[aria-pressed=true]")?.focus();
+  sync();
+  return sync;
 }
 function rgbaFromInputs(hexBox, alphaBox) {
   const parsed = parseHex(hexBox.value) || parseHex("#000000");
   parsed.a = Number(alphaBox.value);
   return parsed;
 }
-function showCustomPanel(pop, host, which, placePop) {
+function showCustomPanel(host, which, placePop, close) {
   host.replaceChildren();
   const current = resolvePaint(state.doc || { chunks: [] }, state[which]);
   const seed = parseHex(current.hex || "#336699") || { r: 51, g: 102, b: 153, a: 255 };
@@ -4838,89 +5233,43 @@ function showCustomPanel(pop, host, which, placePop) {
     const { r, g, b, a } = rgbaFromInputs(hex, alpha);
     const plan = planPaints(state.doc);
     const paint = plan.solid(r, g, b, a);
-    commitPaletteOps(plan.ops(), which, paint);
+    commitColourOps(plan.ops(), which, paint);
+    close();
   };
   sync();
   hex.focus();
   hex.select();
   placePop();
 }
-function showGradientPanel(pop, host, which, placePop) {
-  host.replaceChildren();
-  const box = state.selected[0] && boxes(state.doc).get(state.selected[0]);
-  const { w, h } = pageSize(state.doc);
-  const x = box ? box.x : 0, y = box ? box.y : 0, bw = box ? box.w : w, bh = box ? box.h : h;
-  const panel = document.createElement("div");
-  panel.className = "grad-panel";
-  panel.innerHTML = `<p class="pop-label">Gradient</p>
-    <div class="custom-row" role="group" aria-label="Gradient kind">
-      <label><input type="radio" name="grad-kind" value="LINGRAD" checked> Linear</label>
-      <label><input type="radio" name="grad-kind" value="RADGRAD"> Radial</label>
-    </div>
-    <div id="grad-stops"></div>
-    <button type="button" id="grad-add">Add a stop</button>
-    <p id="grad-cost" class="cost-note"></p>
-    <button type="button" id="grad-use" class="primary">Use gradient</button>`;
-  host.append(panel);
-  const stops = [
-    { offset: 0, r: 0, g: 0, b: 0, a: 255 },
-    { offset: 255, r: 255, g: 255, b: 255, a: 255 },
-  ];
-  const list = panel.querySelector("#grad-stops");
-  const cost = panel.querySelector("#grad-cost");
-  const kind = () => panel.querySelector("[name=grad-kind]:checked").value;
-  function plan() {
-    const p = planPaints(state.doc);
-    const geometry = kind() === "RADGRAD"
-      ? { cx: Math.round(x + bw / 2), cy: Math.round(y + bh / 2), r: Math.max(4, Math.round(Math.min(bw, bh) / 2)) }
-      : { x1: Math.round(x), y1: Math.round(y + bh / 2), x2: Math.round(x + bw), y2: Math.round(y + bh / 2) };
-    const paint = p.gradient(kind(), geometry, stops);
-    return { paint, ops: p.ops() };
-  }
-  function renderStops() {
-    list.replaceChildren();
-    stops.forEach((st, i) => {
-      const row = document.createElement("div");
-      row.className = "custom-row";
-      row.innerHTML = `<input type="color" aria-label="Stop ${i + 1} colour" value="${cssOf(st.r, st.g, st.b)}">
-        <input type="range" min="0" max="255" value="${st.offset}" aria-label="Stop ${i + 1} offset">
-        <span>${Math.round(st.offset / 255 * 100)}%</span>
-        ${stops.length > 2 ? `<button type="button" data-del="${i}" aria-label="Remove stop">×</button>` : ""}`;
-      const [c, o, cap] = row.querySelectorAll("input, span");
-      c.oninput = () => { const p = parseHex(c.value); if (p) { st.r = p.r; st.g = p.g; st.b = p.b; estimate(); } };
-      o.oninput = () => { st.offset = Number(o.value); cap.textContent = `${Math.round(st.offset / 255 * 100)}%`; estimate(); };
-      row.querySelector("[data-del]")?.addEventListener("click", () => { stops.splice(i, 1); renderStops(); });
-      list.append(row);
-    });
-    estimate();
-  }
-  function estimate() {
-    const { ops } = plan();
-    const bytes = paletteBytes(ops);
-    cost.textContent = `${bytes} B`;
-  }
-  panel.querySelector("#grad-add").onclick = () => {
-    if (stops.length >= 8) return;
-    stops.splice(stops.length - 1, 0, { offset: 128, r: 128, g: 128, b: 128, a: 255 });
-    renderStops();
-  };
-  panel.querySelectorAll("[name=grad-kind]").forEach(r => r.onchange = estimate);
-  panel.querySelector("#grad-use").onclick = () => {
-    const { paint, ops } = plan();
-    commitPaletteOps(ops, which, paint);
-  };
-  renderStops();
-  placePop();
-}
 // Set STROKE or FILL (and text colour with stroke) on each selected object.
-function applyPaint(ids, key, value, already = false, refreshView = true) {
+function applyPaint(ids, key, value, already = false, refreshView = true, transformEdit = null) {
   if (!admitted || !state.editing) return;
   if (!already) snapshot();
   let changed = 0;
+  const grouped = new Map();
+  const slots = transformEdit && definedSlots(state.doc);
   editAndRemap(() => {
     const hits = ids.map(id => resolve(state.doc, id)).filter(hit => hit?.op)
       .sort((a, b) => b.index - a.index);
     for (const hit of hits) {
+      if (key === "FILL") {
+        const [a, b] = span(hit.list, hit.index);
+        const style = styleBefore(hit.list, b - 1);
+        const paint = transformEdit ? style.FILL : value;
+        if (transformEdit && !pickerSpec(slots, paint)) continue;
+        const pfx = transformEdit ? editedTransformPfx(paint, style.pfx.get(paint - 1), transformEdit.key, transformEdit.value,
+          styleBefore(hit.list, a).pfx.get(paint - 1)) : state.fillPfx;
+        if (hit.op[0] === "PUSH") {
+          writeGroupFill(hit.list, a, b, style, paint, pfx, !!transformEdit);
+        } else if (pfx) {
+          const push = wrapStyledPrimitive(hit.list, a, [["FILL", paint], pfx.slice()]);
+          grouped.set(hit.op, push);
+        } else if (!transformEdit) {
+          changePaint(hit.list, a, key, paint, style.FILL);
+        }
+        changed++;
+        continue;
+      }
       const keys = key === "STROKE" ? ["STROKE", "TCOLOR"] : [key];
       if (hit.op[0] === "PUSH") {
         const [a, b] = span(hit.list, hit.index);
@@ -4944,8 +5293,8 @@ function applyPaint(ids, key, value, already = false, refreshView = true) {
       changed++;
     }
     return true;
-  });
-  if (refreshView) refresh(changed ? "Edited." : "Nothing to colour.");
+  }, grouped);
+  if (refreshView) return refresh(changed ? "Edited." : "Nothing to colour.");
 }
 
 // Clipboard (in this page only): copies keep their own transform and paint.
@@ -5040,7 +5389,7 @@ function doUngroup() {
 }
 
 // Reconnect editor state to surviving operations when tree paths change.
-function editAndRemap(edit) {
+function editAndRemap(edit, replacements) {
   const oldIds = new Set([...state.hidden, ...state.locked, ...state.nudges.keys(), ...state.selected, ...Object.keys(state.doc.names || {})]);
   const oldOps = new Map([...oldIds].map(id => [id, resolve(state.doc, id)?.op]));
   const result = edit();
@@ -5051,7 +5400,7 @@ function editAndRemap(edit) {
     for (const child of node.children || []) visit(child);
   }
   for (const root of buildTree(state.doc)) visit(root);
-  const path = id => paths.get(oldOps.get(id));
+  const path = id => paths.get(replacements?.get(oldOps.get(id)) ?? oldOps.get(id));
   state.selected = state.selected.map(path).filter(Boolean);
   state.hidden = new Set([...state.hidden].map(path).filter(Boolean));
   state.locked = new Set([...state.locked].map(path).filter(Boolean));
@@ -5072,33 +5421,119 @@ function doSymbol() {
 }
 
 function drawingFilename(suffix, fallback = "message") {
-  const stem = $("filename").value.trim().replace(/[\\/:*?"<>|]/g, "-").replace(/\.sbrd$/i, "");
+  const stem = $("filename").value.trim().replace(/[\\/:*?"<>|]/g, "-").replace(/\.(?:sbrd|scribe-bundle)$/i, "");
   return (stem || fallback) + suffix;
 }
 
-function exportFile() {
-  if (!state.bytes) return;
-  downloadBytes(drawingFilename(".sbrd"), state.bytes);
-  state.unsaved = false;
+let savingLocalFile = false;
+async function saveLocalFile({ copy = false } = {}) {
+  const session = state.session;
+  if (!session || savingLocalFile) return false;
+  savingLocalFile = true;
+  const snapshot = state.bytes;
+  const meta = session.meta;
+  const paired = Object.keys(meta).length > 0;
+  const name = drawingFilename(copy ? (session.changed ? "-edited.sbrd" : "-copy.sbrd") : ".sbrd");
+  const native = /Android/i.test(navigator.userAgent) && (window.__TAURI_INTERNALS__?.invoke || window.__TAURI__?.core?.invoke);
+  let write = writeFileBytes;
+  try {
+    const design = !cardForm.active && !state.reply && session.changed;
+    let bytes = state.received && !design ? session.encode() : session.designBytes({ blankStation: design });
+    if (copy && session.changed) {
+      const doc = JSON.parse(state.api.decode_json(bytes));
+      if (doc.version === 1) {
+        doc.grammar = doc.version = 2;
+        doc.form = "file";
+        for (const chunk of doc.chunks) if (chunk.type === "T") delete chunk.tcrc;
+        bytes = state.api.encode(JSON.stringify(doc));
+      }
+    }
+    let directory;
+    if (copy && !native && paired && window.showDirectoryPicker) {
+      directory = await window.showDirectoryPicker({ mode: "readwrite" });
+    }
+    if (directory || (copy && !native && !paired && window.showSaveFilePicker)) {
+      write = async (filename, data) => {
+        const handle = directory ? await directory.getFileHandle(filename, { create: true })
+          : await window.showSaveFilePicker({ suggestedName: filename, types: [{ description: "SCRIBE card", accept: { "application/vnd.scribe": [".sbrd"] } }] });
+        if (!handle) return false;
+        const stream = await handle.createWritable();
+        await stream.write(data);
+        await stream.close();
+        return handle.name;
+      };
+    }
+    if (!await saveCardFiles(name, bytes, meta, write)) {
+      setStatus("Save cancelled.");
+      return false;
+    }
+    if (state.session !== session || state.bytes !== snapshot) return false;
+    state.unsaved = false;
+    if (paired) setStatus(native || directory ? "Card and metadata saved." : "Card and metadata downloads requested.");
+    else if (copy) setStatus(session.changed ? "Saved the edited copy. The received file is unchanged." : "Saved the original bytes.");
+    return true;
+  } catch (error) {
+    setStatus(error?.name === "AbortError" ? "Save cancelled." : error.message || "Save incomplete.");
+    return false;
+  } finally {
+    savingLocalFile = false;
+  }
 }
 // Share hands the .sbrd file to the system share sheet (mail, chat, Nearby
 // Share and so on). Browsers without file sharing save the file instead so it
 // can be attached by hand.
-async function shareCard() {
-  if (!state.bytes) return;
+async function shareCard(bytes = outgoingBytes(), silent = false) {
+  if (!bytes) return;
   const name = drawingFilename(".sbrd");
-  const file = new File([state.bytes], name, { type: "application/octet-stream" });
+  const file = new File([bytes], name, { type: "application/octet-stream" });
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: name });
-      setStatus(`Shared ${name}.`);
+      if (!silent) setStatus(`Shared ${name}.`);
     } catch (error) {
-      if (error?.name !== "AbortError") setStatus(`Could not share: ${error?.message || error}. Use Save instead.`);
+      if (!silent && error?.name !== "AbortError") setStatus(`Could not share: ${error?.message || error}. Use Save instead.`);
     }
     return;
   }
-  downloadBytes(name, state.bytes);
-  setStatus(`This browser cannot share files directly, so ${name} was saved. Attach it to an email or message, or send it by radio.`);
+  downloadBytes(name, bytes);
+  if (!silent) setStatus(`This browser cannot share files directly, so ${name} was saved. Attach it to an email or message, or send it by radio.`);
+}
+
+function bundleDesign(bytes) {
+  const session = openSession(bytes);
+  session.startDesign(session.model, { scrub: true, confirmEdit: () => true });
+  return session.designBytes();
+}
+
+async function shareBundle() {
+  const name = drawingFilename(".scribe-bundle");
+  const meta = { ...state.session.meta, shared_by: station().call };
+  const card = bundleDesign(state.session.encode());
+  const frame = JSON.parse(state.api.receiver_export(card, 0, true, 0, 0, 1, 0));
+  const scale = Math.min(1, 320 / Math.max(frame.width, frame.height));
+  const width = Math.max(1, Math.round(frame.width * scale));
+  const height = Math.max(1, Math.round(frame.height * scale));
+  const svg = new DOMParser().parseFromString(frame.svg, "image/svg+xml").documentElement;
+  svg.setAttribute("width", width);
+  svg.setAttribute("height", height);
+  const canvas = await rasterFrame({ svg: new XMLSerializer().serializeToString(svg), width, height });
+  const png = await new Promise((resolve, reject) => {
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not create thumbnail.")), "image/png");
+  });
+  const bytes = writeCardBundle({ card, meta, thumb: new Uint8Array(await png.arrayBuffer()) });
+  const file = new File([bytes], name, { type: "application/octet-stream" });
+  if (navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file], title: name });
+  } else {
+    downloadBytes(name, bytes, file.type);
+  }
+}
+
+async function openBundle(bytes, name) {
+  const { card, meta: { shared_by, ...meta } } = await readCardBundle(bytes);
+  await openBytes(bundleDesign(card), name, {
+    meta, bundle: true, sharedBy: typeof shared_by === "string" ? shared_by : "",
+  });
 }
 
 const svgNS = "http://www.w3.org/2000/svg";
@@ -5131,9 +5566,27 @@ function applyMapView() {
   drawOverlay();
 }
 
+async function enterDesigner(proposed) {
+  const session = state.session;
+  const scrub = session.needsScrub(state.receivedViaTransport, station().call);
+  if (scrub || proposed) {
+    if (session.signed && !await confirmUnsignedEdit() || session !== state.session) return false;
+    try {
+      session.startDesign(proposed ?? session.model, { scrub, confirmEdit: () => true });
+    } catch { return false; }
+    cardForm.close();
+    if (scrub) messageHeader.reset();
+    restoreEntry();
+    state.unsaved ||= scrub && session.changed;
+    refresh();
+  }
+  setEditMode(true);
+  return true;
+}
+
 function setEditMode(editing) {
   state.editing = editing;
-  $("qso-form").inert = !editing;
+  $("qso-form").inert = !editing && !cardForm?.active;
   state.drag = state.draft = null;
   state.points = [];
   state.penOut = [];
@@ -5164,6 +5617,8 @@ function setEditMode(editing) {
   animation?.mark();
 }
 function clearView() {
+  $("shared-by").hidden = true;
+  $("shared-by").textContent = "";
   state.cycle = null;
   circuit?.reset();
   player.reset();
@@ -5184,7 +5639,7 @@ function clearView() {
 
 async function resetView() {
   if (state.received) {
-    const opening = openBytes(state.received, $("name").textContent, {autoplay: false});
+    const opening = openBytes(state.received, $("name").textContent, {autoplay: false, report: state.receivedReport, meta: state.session.originalMeta, receivedViaTransport: state.receivedViaTransport, transportSender: state.transportSender});
     const expected = state.received;
     await opening;
     if (state.doc && state.received === expected) setStatus("Showing the file as it was received.");
@@ -5200,42 +5655,6 @@ function stripSignatures(doc) {
     if (!chunk.ops) continue;
     chunk.ops = chunk.ops.filter((op) => op[0] !== "SIG" && op[0]!=="HASH");
   }
-}
-
-function markLocallyEdited(doc) {
-  let rec = (doc.chunks || []).find((c) => c.type === "r");
-  if (!rec) {
-    rec = { type: "r", ops: [], cmode: 0 };
-    doc.chunks.push(rec);
-  }
-  if (!rec.ops.some(op => op[0] === "META" && op[1].some(([k, v]) => k === 13 && v === "locally edited"))) {
-    rec.ops.push(["META", [[13, "locally edited"]]]);
-  }
-}
-
-function saveNewFile() {
-  if (!state.doc) return;
-  let bytes=state.session.encode();
-  if(state.session.changed){const copy=state.session.model;markLocallyEdited(copy);bytes=state.session.preview(copy);}
-  const name = drawingFilename(state.session.changed ? "-edited.sbrd" : "-copy.sbrd");
-  const saved = state.session.changed ? "Saved the edited copy. The received file is unchanged." : "Saved the original bytes.";
-  const androidTauri = Boolean(window.__TAURI_INTERNALS__?.invoke || window.__TAURI__?.core?.invoke) && /Android/i.test(navigator.userAgent);
-  if (!androidTauri && typeof window.showSaveFilePicker === "function") {
-    // The native save dialog can be cancelled: only a written file counts as saved.
-    return window.showSaveFilePicker({ suggestedName: name, types: [{ description: "SCRIBE card", accept: { "application/vnd.scribe": [".sbrd"] } }] })
-      .then(async handle => {
-        if (!handle) return;
-        const writable = await handle.createWritable();
-        await writable.write(bytes);
-        await writable.close();
-        state.unsaved = false;
-        setStatus(saved);
-      })
-      .catch(error => { if (error?.name !== "AbortError") setStatus(`Could not save: ${error?.message || error}.`); });
-  }
-  downloadBytes(name, bytes);
-  state.unsaved = false;
-  setStatus(saved);
 }
 
 function saveSidecar() {
@@ -5367,46 +5786,94 @@ async function exportAnimation(kind) {
   }
 }
 
-async function openBytes(bytes, name, {autoplay = true} = {}) {
+function receivedInfo() {
+  if (!state.received) return;
+  try {
+    const info = JSON.parse(state.api.reply_info(state.received, state.transportSender));
+    if (!info.error && info.reply_ref) return info;
+  } catch { /* A partial receipt may have no reply reference. */ }
+}
+
+function setReceived(bytes, report, transportSender, receivedViaTransport = false) {
+  state.received = bytes;
+  state.receivedViaTransport = receivedViaTransport;
+  state.receivedReport = report;
+  state.transportSender = transportSender;
+  $("received-card").hidden = $("reply-card").hidden = !receivedInfo();
+}
+
+function setReplyMode(reply) {
+  if (state.reply === reply) return;
+  state.reply = reply;
+  document.body.classList.toggle("reply-mode", !!reply);
+  $("change-look").textContent = reply ? "Change card" : "Change look";
+  $("change-look").hidden = !!reply && reply.allowedIds.length <= 1;
+  const fill = $("fill-form");
+  if (reply?.kind === "form") {
+    $("view").after($("message-header"));
+    fill.textContent = "Fill form";
+    $("fill-bar").append(fill);
+  } else if ($("fill-bar").contains(fill)) {
+    fill.textContent = "Fill form data";
+    $("form-version").after(fill);
+    $("qso-form").after($("message-header"));
+  }
+  const radioCall = $("radio-call");
+  if ($("fill-bar").contains(radioCall)) $("radio-send").before(radioCall.closest("label"));
+  layoutControls();
+}
+
+export async function openBytes(bytes, name, {autoplay = true, report, transportSender, receivedViaTransport = transportSender != null, meta, reply = null, draft = false, onReceipt, bundle = false, sharedBy = ""} = {}) {
   checkInputSize(bytes.byteLength);
-  state.unsaved = false;
+  state.unsaved = draft;
   cardForm.close();
+  setReplyMode(reply);
   setEditMode(false);
   clearView();
   state.receipt = null;
   state.loadNotice = "";
-  state.session=openSession(bytes);
+  resetCardTexture();
+  state.session=openSession(bytes, meta);
   admitted = state.api.edit_admitted(bytes);
-  state.received = state.session.original();
-  $("save-original").disabled=false;
-  state.displayBytes = state.received;
-  state.bytes = state.received;
+  state.bytes = state.session.original();
+  state.displayBytes = state.bytes;
   state.dirty = false;
   state.hidden = new Set();
   state.selected = [];
   state.pending=null;
-  let decodeError = "";
-  try {
-    state.doc = state.session.model;
-    if(state.doc.reject || state.doc.version===undefined)throw Error(state.doc.reject || "Damaged SCRIBE document");
-    state.doc.names = state.doc.names || {};
-    state.originalContent = wireContent(state.doc);
-  } catch (err) {
-    decodeError = String(err.message || err);
+  state.doc = state.session.model;
+  const msg = state.doc.msg;
+  messageHeader.reset(msg, !!reply);
+  const empty = isEmptyCard(state.doc, () => admitted);
+  if (empty) {
     state.doc = null;
+    admitted = false;
+    if (!$("send-review").hidden) $("review-back").click();
+    if ($("qr-dialog").open) $("qr-dialog").close();
+    name = "empty card";
+    state.unsaved = false;
+    setReplyMode(null);
+  } else {
+    state.doc.names = state.doc.names || {};
   }
+  state.originalContent = state.doc ? wireContent(state.doc) : null;
+  setReceived(empty || reply || draft || bundle ? null : state.bytes, report, transportSender, receivedViaTransport);
+  $("save-original").disabled = !state.received;
   $("name").textContent = name || "opened file";
-  $("filename").value = (name || "message").replace(/\.sbrd$/i, "");
-  if (!state.doc) {
-    state.bytes = bytes;
-    showBytes(state.received);
-    updateCommands();
-    $("overlay").replaceChildren();
-    $("tree").innerHTML = "";
-    setStatus(decodeError);
+  if (!empty && sharedBy) {
+    $("shared-by").textContent = `Shared by ${sharedBy}`;
+    $("shared-by").hidden = false;
+  }
+  $("filename").value = (name || "message").replace(/\.(?:sbrd|scribe-bundle)$/i, "");
+  showBytes(state.bytes);
+  if (empty) {
+    drawOverlay();
+    renderTree();
+    $("inventory").replaceChildren();
+    $("repeat").hidden = true;
+    setStatus("");
     return;
   }
-  showBytes(state.received);
   drawOverlay();
   renderTree();
   renderProps();
@@ -5415,9 +5882,14 @@ async function openBytes(bytes, name, {autoplay = true} = {}) {
   renderRepeat();
   state.libTabPicked = false;
   suggestLibraryTab();
-  cardForm.restore(state.doc);
+  if (admitted) cardForm.restore(state.doc);
+  if (cardForm.active) {
+    setEditMode(false);
+    showLibrary("templates", { picked: false });
+  }
   if (autoplay) player.autoplay();
-  if (!decodeError) setStatus(state.loadNotice);
+  setStatus(state.loadNotice);
+  onReceipt?.(msg?.subject || name, addressedToStation(msg, transportSender), bytes);
 }
 
 async function newDrawing() {
@@ -5426,12 +5898,17 @@ async function newDrawing() {
   if (state.anim) { state.anim.open = false; state.anim.record = false; stopAnim(); }
   $("popover").hidden = true;
   cardForm.close();
+  setReplyMode(null);
   clearView();
   state.receipt = null;
   state.loadNotice = "";
-  state.doc = blankDoc(800, 500);
-  state.session=openSession(state.api.encode(JSON.stringify(state.doc)));state.doc=state.session.model;state.doc.names={};
-  state.received = null;
+  messageHeader.reset();
+  // Open the authored bytes so the session and the editor start with the same canvas model.
+  resetCardTexture();
+  state.session = openSession(state.api.encode(JSON.stringify(newDrawingDoc())));
+  state.doc = state.session.model;
+  state.doc.names = {};
+  setReceived(null);
   admitted = true;
   state.libTabPicked = false;
   state.points = []; state.draft = state.rubber = null;
@@ -5461,7 +5938,7 @@ function drawingOpsOf(slice) {
   return (slice || []).filter(op => {
     const n = op[0];
     if (!n || n === "PUSH" || n === "POP" || n === "MOVE" || n === "P_MOVE" || n === "P_END" || n === "P_CLOSE" || n === "OBJ" || n === "OBJ_END") return false;
-    if (["TRANSLATE", "ROTATE", "SCALE", "MATRIX", "STROKE", "FILL", "WIDTH", "DASH", "DASHOFF", "CAPJOIN", "MARKERS",
+    if (["TRANSLATE", "ROTATE", "SCALE", "MATRIX", "STROKE", "FILL", "WIDTH", "DASH", "DASHOFF", "CAPJOIN", "MARKERS", "PFX",
          "TSIZE", "TCOLOR", "TALIGN", "FONT", "ALPHA", "TALIGN"].includes(n)) return false;
     return true;
   });
@@ -5593,8 +6070,9 @@ function seek(time) {
 }
 
 function onKey(ev) {
+  if (ev.defaultPrevented) return;
   if(!state.editing || animation?.locked || document.querySelector("dialog[open]") || document.body.classList.contains("reviewing-send"))return;
-  if (!cardForm || cardForm.active) return;
+  if (!cardForm || cardForm.active || state.reply) return;
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName) || ev.target.isContentEditable ||
     /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "") || !!cellInput;
   if (typing) return;
@@ -5643,9 +6121,12 @@ function onKey(ev) {
     selectOnly(next);
     showPopover(next);
   }
+  else if (ev.key === "Escape" && state.multiPick) {
+    setMultiPick(false);
+  }
   else if (ev.key === "Escape") {
     // Escape leaves any drawing or placement tool for Select; a second Escape clears the selection.
-    if ($("dash-pop") || $("marker-pop") || $("char-pop")) { closeStylePops(); ev.preventDefault(); return; }
+    if ($("line-pop") || $("char-pop")) { closeStylePops(); ev.preventDefault(); return; }
     const busy = state.points.length || state.draft;
     cancelPoints();
     if (state.tool !== "select") chooseTool("select");
@@ -5698,7 +6179,7 @@ async function openExample(item) {
 }
 
 async function openSample(item, { onlyIfEmpty = false } = {}) {
-  if (onlyIfEmpty && state.doc) return;
+  if (onlyIfEmpty && state.session) return;
   if (!onlyIfEmpty && !await confirmReplace()) return;
   let bytes;
   try {
@@ -5709,7 +6190,7 @@ async function openSample(item, { onlyIfEmpty = false } = {}) {
     setStatus("Could not fetch " + item.file + ": " + String(err.message || err));
     return;
   }
-  if (onlyIfEmpty && state.doc) return;
+  if (onlyIfEmpty && state.session) return;
   document.querySelectorAll("#samples button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === item.id ? "true" : "false"));
   await openBytes(bytes, item.title);
 }
@@ -5736,16 +6217,53 @@ function bindDockTabs() {
   });
   showDock(state.dockTab || "library-browser");
 }
-function layoutControls() {
-  for (const id of ["qso-library", "sample-library", "card-details"]) $(id).open = !narrow.matches;
-  if (narrow.matches) $("mobile-actions").append($("document-actions"));
-  else $("bytes").before($("document-actions"));
+function designProfile() {
+  const localDesign = state.session?.scrubbed || (state.received && !state.receivedViaTransport && !state.session?.changed);
+  return localDesign && !state.reply ? station() : undefined;
 }
-function showTools(enterEditor) {
-  if (enterEditor) setEditMode(true);
+function headerBytes(session, profile) {
+  if (session.signed) return session.airBytes();
+  const header = messageHeader.read();
+  return header && session.airBytes(station().call, profile, header);
+}
+function outgoingBytes() {
+  return admitted && state.session ? headerBytes(state.session, designProfile()) : null;
+}
+
+function updateSize() {
+  if (!state.bytes) return;
+  const filling = document.body.matches(".qso-mode, .reply-mode");
+  const bytes = outgoingBytes();
+  $("bytes").textContent = bytes ? formatBytes(bytes.length, filling) + (filling ? " · QR max " + formatBytes(QR_LIMIT, true) : "") : "—";
+  const body = $("chunks");
+  body.replaceChildren();
+  $("airtime").textContent = "";
+  if (!bytes) return;
+  const call = $("radio-call").value.trim();
+  const suffix = call.indexOf("/");
+  const extra = suffix < 0 ? 0 : new TextEncoder().encode(call.slice(suffix)).length;
+  const air = airtime(bytes.length + (hasFileMagic(bytes) ? 0 : FILE_MAGIC.length) + extra);
+  $("airtime").textContent = `${air.seconds.toFixed(2)} s on the air · ${air.data} frame${air.data === 1 ? "" : "s"} · mode ${air.mode}`;
+  const account = JSON.parse(state.api.inspect(bytes));
+  for (const row of [{type: "header", bytes: account.header_bytes}, ...(account.chunks || [])]) {
+    const tr = body.insertRow();
+    tr.insertCell().textContent = row.type;
+    tr.insertCell().textContent = row.bytes;
+  }
+}
+function layoutControls() {
+  const filling = document.body.matches(".qso-mode, .reply-mode");
+  const send = $("send-control");
+  if (filling && send.parentNode !== $("fill-bar")) $("fill-bar").prepend(send);
+  if (!filling && send.parentNode === $("fill-bar")) $("export").before(send);
+  for (const id of ["qso-library", "sample-library", "card-details"]) $(id).open = !narrow.matches || (filling && id === "qso-library");
+  if (narrow.matches && !filling) $("mobile-actions").append($("document-actions"));
+  else $("bytes").before($("document-actions"));
+  updateSize();
+}
+function showTools() {
   $("draw-panel").hidden = $("tool-palette").hidden = false;
   document.body.classList.add("tools-shown");
-  if (!state.editing) $("tool-hint").textContent = "Choose Edit to use the drawing tools.";
   if (narrow.matches) $("view").scrollIntoView({block: "start"});
   $("view").focus({preventScroll: true});
 }
@@ -5761,7 +6279,6 @@ function bindOpInserter() {
   const show = () => {
     const entry = findEntry(choice.value);
     $("op-args").value = JSON.stringify(entry.ops);
-    $("op-where").textContent = OP_CHUNKS[entry.chunk];
   };
   choice.onchange = show;
   show();
@@ -5774,12 +6291,11 @@ function bindOpInserter() {
     else insertRecord(ops, chunk, choice.value.split(" ")[0]);
   };
 }
-const OP_CHUNKS = { D: "Goes into the drawing at the page centre, or into the selected group.", A: "Goes into the card’s animation list.", u: "Goes into the card’s audio list.", r: "Goes into the card’s data records." };
 // Non-drawing commands append to the first chunk of their kind, creating it
 // when the card has none, so a card can carry audio, animation and records
 // built from scratch in the editor.
-function insertRecord(ops, type, name) {
-  if (!state.editing && admitted) setEditMode(true);
+async function insertRecord(ops, type, name) {
+  if (!state.editing && admitted && !await enterDesigner()) return;
   if (!state.doc || !admitted) return;
   snapshot();
   let chunk = state.doc.chunks.find(c => c.type === type);
@@ -5790,9 +6306,9 @@ function insertRecord(ops, type, name) {
   chunk.ops.push(...ops);
   refresh(`Edited. Added ${name} to the card’s ${{ A: "animation", u: "audio", r: "records" }[type]}.`);
 }
-function insertCommands(ops, name = "command") {
+async function insertCommands(ops, name = "command") {
   for (const op of ops) normalizeTable(op);
-  if (!state.editing && admitted) setEditMode(true);
+  if (!state.editing && admitted && !await enterDesigner()) return;
   if (!state.doc || !admitted) return;
   const target = state.selected.length === 1 ? resolve(state.doc, state.selected[0]) : null;
   if (target?.op?.[0] === "PUSH") {
@@ -5808,8 +6324,8 @@ function insertCommands(ops, name = "command") {
   if (tool !== "select") markTool();
 }
 
-function openInserter() {
-  if (!state.editing && admitted) setEditMode(true);
+async function openInserter() {
+  if (!state.editing && admitted && !await enterDesigner()) return;
   showDock("tree-panel");
   $("advanced-tree").open = true;
   $("op-inserter").open = true;
@@ -5822,7 +6338,7 @@ function bindMenus() {
   const closeAll = except => menus.forEach(menu => { if (menu !== except) menu.open = false; });
   for (const menu of menus) {
     menu.addEventListener("toggle", () => { if (menu.open) { closeAll(menu); syncMenu(menu); } });
-    menu.addEventListener("click", event => {
+    menu.addEventListener("click", async event => {
       const item = event.target.closest("button");
       if (!item) return;
       menu.open = false;
@@ -5831,7 +6347,7 @@ function bindMenus() {
       else if (item.dataset.libJump) showLibrary(item.dataset.libJump);
       else if (item.hasAttribute("data-op-inserter")) openInserter();
       else if (item.dataset.useTool) {
-        if (!state.editing && admitted) setEditMode(true);
+        if (!state.editing && admitted && !await enterDesigner()) return;
         chooseTool(item.dataset.useTool);
         const group = item.dataset.flyout && document.querySelector(`#tools .tool-group[data-group="${item.dataset.flyout}"]`);
         if (group) openFlyout(group);
@@ -5850,7 +6366,7 @@ function bindMenus() {
   }
   document.addEventListener("pointerdown", event => {
     if (!event.target.closest("#menubar")) closeAll(null);
-    if (!event.target.closest("#palette-pop, .color-chips")) $("palette-pop")?.remove();
+    if (!event.target.closest("#palette-pop, #stroke-chip, #fill-chip")) $("palette-pop")?.remove();
   });
   document.addEventListener("keydown", event => { if (event.key === "Escape") { closeAll(null); $("palette-pop")?.remove(); closeStylePops(); } });
   for (const button of document.querySelectorAll(".lib-tabs [data-lib-jump]")) button.onclick = () => showLibrary(button.dataset.libJump);
@@ -5861,6 +6377,10 @@ function syncMenu(menu) {
     if (target) item.disabled = target.disabled;
     if (item.dataset.toggle) item.setAttribute("aria-checked", String($(item.dataset.toggle).checked));
     if (item.dataset.useTool || item.dataset.insert) item.disabled = !admitted;
+    if (item.dataset.insert === "animate") {
+      item.disabled = !admitted || !state.selected.length;
+      item.title = state.selected.length ? "" : "Select an object first";
+    }
     if (item.dataset.key) item.dataset.hint = item.dataset.key;
   }
 }
@@ -5872,12 +6392,12 @@ async function main() {
   updateCommands();
   updateFileActions();
   narrow.addEventListener("change", layoutControls);
-  $("mode").onclick = () => setEditMode(!state.editing);
+  $("mode").onclick = () => state.editing ? setEditMode(false) : enterDesigner();
   $("palette-edit").onclick = () => $("mode").click();
-  $("palette-commands").onclick = openInserter;
   $("open").addEventListener("click", () => $("file").click());
   setStatus("Loading the preview engine…");
-  state.api = await loadCore();
+  [state.api] = await Promise.all([loadCore(), loadCountryTable("./cty.dat")]);
+  setInkMeasurer(receiverInkMeasurer(state.api));
   animation = animationPane($("animation-pane"), {
     model: () => state.doc, player, paint:seek, canvas:$("view"),
     change(edit) {
@@ -5890,11 +6410,14 @@ async function main() {
       highlightObject($("picture").querySelector("svg"), receiver(bytes, time).svg);
     },
   });
-  bindFormEntry($("fill-form"),{
-    model:()=>state.doc,info:raw=>JSON.parse(state.api.form_info(raw)),
+  const formInfo = raw => JSON.parse(state.api.form_info(raw));
+  const formCodec = formRecordCodec(formInfo);
+  const openFormEntry = bindFormEntry($("fill-form"),{
+    model:()=>state.doc,info:formInfo,
     onClose() {
+      if (state.reply) return;
       if (cardForm.active) { cardForm.close(); refresh(); }
-      showTools(false);
+      showTools();
     },
     async commit(index,chunk){
       snapshot();
@@ -5902,38 +6425,107 @@ async function main() {
       return refresh("Applied form data.");
     }
   });
-  const icsForm = $("fill-form").onclick;
+  function focusCardFields() {
+    showLibrary("templates");
+    const panel = $("qso-library");
+    panel.open = true;
+    const dock = panel.closest("aside.dock");
+    if (dock) dock.scrollTop = Math.max(0, panel.offsetTop - 8);
+    $("qso-form").querySelector("input, select, textarea")?.focus();
+  }
   $("fill-form").onclick = ev => {
     // A templated QSL card's own fields live in the card form, not in an ICS record.
     if (cardForm?.active) {
       ev?.preventDefault?.();
-      showLibrary("templates");
-      const panel = $("qso-library");
-      panel.open = true;
-      const dock = panel.closest("aside.dock");
-      if (dock) dock.scrollTop = Math.max(0, panel.offsetTop - 8);
-      $("qso-form").querySelector("input, select, textarea")?.focus();
+      focusCardFields();
       return;
     }
-    icsForm?.(ev);
+    if (state.reply?.kind === "form") {
+      const index = state.doc.chunks.findIndex(chunk => formRevision(chunk) === 1);
+      const { schema } = formCodec.read(state.doc.chunks[index]);
+      openFormEntry({ index, field: schema?.id === 9 ? "text" : "reply" })?.focus();
+    } else openFormEntry();
   };
 
   circuit = circuitEditor(state, {
     snapshot, refresh, inspectDetail, markTool, drawOverlay, setStatus,
   });
+  const picker = createTemplatePicker(state.api);
+  async function composeReply(relation) {
+    const parentBytes = state.received;
+    const info = receivedInfo();
+    if (!info || !await confirmReplace() || state.received !== parentBytes) return;
+    try {
+      const api = state.api, profile = station();
+      const template = defaultReplyTemplate(api, parentBytes, { defaults: profile.replies, starred: starredFamilies() });
+      const { bytes, name } = buildReply(api, parentBytes, info, profile, { template, report: state.receivedReport, relation });
+      const kind = replyKind(api, bytes);
+      const allowedIds = kind === "form" ? [] : replyTemplates(api, parentBytes);
+      await openBytes(bytes, name, { autoplay: false, reply: { parentBytes, info, kind, allowedIds } });
+    } catch (error) { setStatus(String(error.message || error)); }
+  }
+  $("reply-card").onclick = () => composeReply("reply");
+  const receivedButton = $("received-card");
+  receivedButton.onclick = () => composeReply("ack");
+  window.addEventListener("keydown", ev => {
+    if (ev.defaultPrevented || ev.repeat || (ev.key !== "a" && ev.key !== "A") || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const focus = document.activeElement;
+    if (focus?.isContentEditable || focus?.closest("input, textarea, select, dialog, [role=dialog]")) return;
+    if (!receivedButton.getClientRects().length || getComputedStyle(receivedButton).visibility !== "visible") return;
+    ev.preventDefault();
+    receivedButton.click();
+  });
+  function pickCard(change = false) {
+    picker.open({
+      allowedIds: change ? state.reply?.allowedIds : undefined,
+      current: change ? cardForm.current() : null,
+      async onUse({ layout, theme }) {
+        if (!change) {
+          if (!await confirmReplace()) return;
+          state.unsaved = false;
+          setReplyMode(null);
+          messageHeader.reset();
+        } else if (state.reply) {
+          const current = cardForm.current();
+          if (layout.id !== current.template || theme !== current.theme) state.unsaved = true;
+        }
+        cardForm.start(layout, theme, change);
+        queueMicrotask(focusCardFields);
+      },
+    });
+  }
+  $("new-card").onclick = $("choose-look").onclick = () => pickCard();
+  messageHeader = bindMessageHeader($("message-header"), () => {
+    cardForm.updateCost();
+    updateFileActions();
+  });
   cardForm = qsoCards(state.api, {
-    availability(ok) { fieldsValid = ok; updateFileActions(); }, blank: newDrawing, async unlock(bytes, name) { await openBytes(bytes, name); showTools(true); }, openSession, currentSession:()=>state.session,
+    changeLook: () => pickCard(true),
+    layoutControls,
+    profile: station, designProfile, headerBytes,
+    availability(ok) { fieldsValid = ok; updateFileActions(); },
+    async unlock(doc, label) {
+      const name = state.received ? "Custom card" : label;
+      if (!await enterDesigner(doc)) return;
+      $("received-card").hidden = $("reply-card").hidden = true;
+      $("name").textContent = $("filename").value = name;
+      showTools();
+    },
+    openSession, currentSession:()=>state.session,
     display(bytes,session) {
       const typing = document.activeElement;
       clearView();
-      setEditMode(true);
+      setEditMode(false);
       // Keep focus and the cursor in the form field being typed in.
       if (typing && typing !== document.activeElement && $("qso-form").contains(typing)) {
         const [from, to] = [typing.selectionStart, typing.selectionEnd];
         typing.focus({ preventScroll: true });
         try { typing.setSelectionRange(from, to); } catch { /* not a text field */ }
       }
-      if(state.session!==session){state.received=state.receipt=null;}
+      if (state.session !== session) {
+        setReceived(null);
+        state.receipt = null;
+      } else if (state.received && session.changed) state.unsaved = true;
       state.pending=null;state.selected=[];state.hidden.clear();
       state.bytes = state.displayBytes = bytes;
       state.session=session;state.doc=state.session.model;
@@ -5941,20 +6533,32 @@ async function main() {
       state.dirty = session.changed;
       $("save-original").disabled=!state.received;
       state.loadNotice = "";
-      $("name").textContent = $("qso-layout").selectedOptions[0].textContent;
+      $("name").textContent = cardForm.label;
       showBytes(bytes);
       $("overlay").replaceChildren();
       updateCommands();
       setStatus("");
     },
   });
+  $("qso-form").addEventListener("input", () => {
+    if (state.received || state.reply) state.unsaved = true;
+  });
+  $("picture").addEventListener("click", event => {
+    if (state.reply && cardForm.active) cardForm.focusField(event.target);
+  });
   const previewPage = (bytes, page = 0) => JSON.parse(state.api.receiver_view(bytes, 0, 0, 0, 1, page));
   const readText = bytes => {
     try { return drawingText(JSON.parse(state.api.decode_json(bytes))); } catch { return ""; }
   };
   const review = details => reviewTransmission({...details, originalText: details.bytes ? readText(details.bytes) : ""}, previewPage);
+  const addReceivedCard = bindReceivedCards($("history-cards"), $("history-to-me"), matchingReceipts);
+  function onReceipt(title, toMe, bytes) {
+    addReceivedCard(title, toMe, bytes && state.api.receiptReferences(bytes));
+    $("receive-history").hidden = false;
+    if (toMe) setStatus(title + " · To you", true);
+  }
   const replay = replaySession();
-  const monitor = createMonitor(replay, {review, readText, decode: bytes => JSON.parse(state.api.decode_json(bytes)),
+  const monitor = createMonitor(replay, {review, readText, onReceipt, decode: bytes => JSON.parse(state.api.decode_json(bytes)),
     viewOf: (bytes, time, page) => JSON.parse(state.api.receiver_view(bytes, time, 0, 0, 1, page))});
   $("try-quill").onclick = () => {
     const panel = $("quill-chat-panel");
@@ -5964,15 +6568,62 @@ async function main() {
     panel.scrollIntoView({block: "start"});
   };
   $("quill-chat-panel").append(monitor.panel);
+  const radioCall = $("radio-call");
+  sendChoices = bindSendChoices(sendCard, () => fieldsValid ? outgoingBytes() : null);
+  function senderChanged() {
+    cardForm.updateCost();
+    updateFileActions();
+  }
+  radioCall.addEventListener("input", senderChanged);
+  window.addEventListener("storage", senderChanged);
+  const openReceipt = (bytes, name, options) => openBytes(bytes, name, { ...options, receivedViaTransport: true });
+  bindQrScanner(confirmReplace, (bytes, name) => openReceipt(bytes, name, {onReceipt}));
   updateRadio = radioControls({
+    setAudioAvailable: sendChoices.setAudioAvailable,
     canSend: () => admitted && fieldsValid,
     review: details => review({...details, sourceName: $("name").textContent}),
-    getBytes() {
-      if ($("save").disabled) throw Error("Correct the invalid card fields before transmitting.");
-      return state.bytes;
-    },
-    validate: bytes => state.api.decode_json(bytes), open: openBytes, stopPlayback: player.pause,
+    getBytes: outgoingBytes,
+    validate: bytes => JSON.parse(state.api.decode_json(bytes)), onReceipt, open: openReceipt, stopPlayback: player.pause,
   });
+  function sendCard(method) {
+    if (!admitted || !fieldsValid) return;
+    const missing = cardForm.missing();
+    if (method === "audio" && !radioCall.value.trim()) {
+      if (cardForm.active) $("qso-form").prepend(radioCall.closest("label"));
+      else if (state.reply) $("fill-bar").prepend(radioCall.closest("label"));
+      else {
+        $("browser-radio").open = true;
+        showDock("dock-more");
+      }
+      missing.unshift(radioCall);
+    } else if (missing.length && (!$("qso-library").open || !missing[0].offsetWidth)) {
+      showLibrary("templates", { picked: false });
+      $("qso-library").open = true;
+    }
+
+    const index = state.doc.chunks.findIndex(chunk => {
+      if (formRevision(chunk) !== 1) return false;
+      const { schema, meta } = formCodec.read(chunk);
+      if (schema?.id !== 1) return false;
+      const message = schema.fields.find(field => field.key === "message");
+      const value = meta.fields.find(answer => answer.id === message.id)?.value;
+      return emptyRequired([{ name: "message", value }], requiredFields({ kind: "form", form: schema.id })).length > 0;
+    });
+    if (index !== -1) {
+      const field = openFormEntry({ index, field: "message", modal: !missing.length });
+      if (field) missing.push(field);
+    }
+    for (const field of missing) markNeedsValue(field);
+    if (missing.length || index !== -1) {
+      missing[0]?.scrollIntoView({ block: "center" });
+      missing[0]?.focus({ preventScroll: true });
+      return;
+    }
+    if (method === "audio") updateRadio.send({ review: false });
+    else if (method === "file") shareCard(outgoingBytes(), true);
+    else showCardQr(state.api, outgoingBytes());
+  }
+  if (!$("radio-call").value) { $("radio-call").value = station().call; updateRadio?.(); }
   buildTools();
   $("finish-points").addEventListener("click", finishPoly);
   $("cancel-points").addEventListener("click", cancelPoints);
@@ -5984,16 +6635,24 @@ async function main() {
   bindMenus();
   bindOpInserter();
   $("new").addEventListener("click", newDrawing);
-  async function openFile(file) {
-    if (!await confirmReplace()) return;
-    try { await openBytes(await readFileBytes(file), file.name); }
+  async function openFile(files) {
+    const file = cardFile(files);
+    if (!file || !await confirmReplace()) return;
+    try {
+      if (isBundleName(file.name)) {
+        await openBundle(await readFileBytes(file, MAX_BUNDLE_BYTES), file.name);
+      } else {
+        const bytes = await readFileBytes(file);
+        await openBytes(bytes, file.name, { onReceipt, meta: await readCompanion(files, file.name, bytes) });
+      }
+    }
     catch (err) { setStatus(String(err.message || err)); }
   }
   async function openSelectedFile() {
-    const file = $("file").files[0];
-    if (!file) return;
+    const files = Array.from($("file").files);
+    if (!files.length) return;
     $("file").value = "";
-    await openFile(file);
+    await openFile(files);
   }
   $("file").addEventListener("change", openSelectedFile);
   // A file selected while WASM was starting is already in the input.
@@ -6001,26 +6660,34 @@ async function main() {
   // Tauri: a file opened from the OS is handed over as base64 (opened_file).
   const tauriHost = window.__TAURI_INTERNALS__?.invoke ? window.__TAURI_INTERNALS__
     : window.__TAURI__?.core?.invoke ? window.__TAURI__.core : null;
-  if (tauriHost && !state.doc && !$("file").files[0]) {
+  if (tauriHost && !state.session && !$("file").files[0]) {
     try {
       const b64 = await tauriHost.invoke("opened_file");
-      if (b64 && !state.doc) {
-        const bin = atob(b64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        await openBytes(bytes, "opened.sbrd");
+      if (b64 != null && !state.session) {
+        // UEsD is the first three bytes of a ZIP local file header in base64.
+        if (b64.startsWith("UEsD")) {
+          await openBundle(readBase64Bytes(b64, MAX_BUNDLE_BYTES), "opened.scribe-bundle");
+        } else {
+          await openBytes(readBase64Bytes(b64), "opened.sbrd", {onReceipt});
+        }
       }
     } catch (err) { setStatus(String(err.message || err)); }
   }
-  $("save").addEventListener("click", exportFile);
-  $("share").addEventListener("click", shareCard);
-  $("export").addEventListener("click", exportFile);
+  $("save").addEventListener("click", () => saveLocalFile());
+  $("share").addEventListener("click", () => shareCard());
+  $("share-bundle").addEventListener("click", () => shareBundle().catch(error => {
+    if (error?.name !== "AbortError") setStatus(String(error.message || error));
+  }));
+  $("export").addEventListener("click", () => {
+    const bytes = outgoingBytes();
+    if (bytes) downloadBytes(drawingFilename(".sbrd"), bytes);
+  });
   for (const kind of ["gif", "webm"]) {
     $("export-" + kind).addEventListener("click", () => exportAnimation(kind));
   }
   $("reset-view").addEventListener("click", resetView);
   $("save-original").onclick=()=>downloadBytes(drawingFilename("-original.sbrd"),state.session.original());
-  $("save-new").addEventListener("click", saveNewFile);
+  $("save-new").addEventListener("click", () => saveLocalFile({ copy: true }));
   $("clear-adjustments").onclick = () => {
     state.selected = [];
     state.cycle = state.inspected = null;
@@ -6154,6 +6821,16 @@ async function main() {
     }
   });
   view.addEventListener("dblclick", ev => {
+    if (state.editing && !state.viewOnly && (state.tool === "table" || state.tool === "select") &&
+        !state.multiPick && !ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+      const table = selectedTable();
+      const cell = table && cellAt(table, ...point(ev, false));
+      if (cell) {
+        state.tableCell = cell;
+        if (!cellInput) openCellEditor(cell.r, cell.c);
+        return;
+      }
+    }
     // Double-click finishes a multi-point shape. The second click of the pair added a point
     // on top of the first, so drop it when the last two points coincide.
     if (state.editing && ["polyline", "pen", "path", "curve", "textpath"].includes(state.tool) && state.points.length) {
@@ -6183,8 +6860,7 @@ async function main() {
   view.addEventListener("dragover", (ev) => ev.preventDefault());
   view.addEventListener("drop", async (ev) => {
     ev.preventDefault();
-    const file = ev.dataTransfer.files && ev.dataTransfer.files[0];
-    if (file) await openFile(file);
+    await openFile(Array.from(ev.dataTransfer.files));
   });
   const catalog = await fetchJson("samples/catalog.json");
   const samples = $("samples");
@@ -6201,7 +6877,21 @@ async function main() {
   await loadExamples();
   const first = catalog.find((item) => item.id === "qsl") || catalog[0];
   if (first) await openSample(first, { onlyIfEmpty: true });
-  else if (!state.doc) newDrawing();
+  else if (!state.session) newDrawing();
+  const { templates } = JSON.parse(state.api.starter_palette());
+  const replyChoices = Object.entries(families).flatMap(([key, label]) => {
+    const designs = templates.filter(t => familyOf(t) === key && t.slots.includes("call") && t.slots.includes("their_call"));
+    return designs.length >= 2
+      ? [{ key, label, options: designs.map(t => ({ value: String(t.id), label: t.label })) }]
+      : [];
+  });
+  replyChoices.push({ key: "ics213", label: "ICS 213", options: [
+    { value: "", label: "Same form" }, { value: "qsl", label: "QSL card" },
+  ] });
+  bindStation(saved => {
+    radioCall.value = saved.call;
+    radioCall.dispatchEvent(new Event("input"));
+  }, { firstRun: true, replyChoices });
 }
 
 if ("serviceWorker" in navigator) {
@@ -6217,4 +6907,519 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(reg => reg.update()).catch(() => {});
 }
 
-main().catch((err) => setStatus(String(err.message || err)));
+main().then(async () => {
+  const token = new URLSearchParams(location.search).get("response");
+  if (!token) return;
+  const { doc, includeRecord } = await stagedResponse(token);
+  const encodeForm = form => state.api.encode_custom_form(JSON.stringify(form), true);
+  const drawing = responseDrawing(doc, includeRecord ? encodeForm : null);
+  const bytes = state.api.encode(JSON.stringify(drawing));
+  await openBytes(bytes, doc.schema.title, { meta: formMetadata(doc.schemaHash) });
+}).catch((err) => setStatus(String(err.message || err)));
+
+
+// ---- Mirror, skew, clip to shape, pattern ------------------------------------
+function selectionBox() {
+  const map = boxes(state.doc);
+  return DT.unionBox(state.selected.map(id => map.get(id)));
+}
+function transformSelection(make) {
+  const box = selectionBox();
+  if (!box || !state.selected.length) return;
+  snapshot();
+  const id = editAndRemap(() => DT.applyMatrix(state.doc, state.selected, make(box)));
+  if (id) state.selected = [id];
+  refresh("Edited.");
+}
+$("flip-h")?.addEventListener("click", () => transformSelection(box => DT.mirrorOps("h", box)));
+$("flip-v")?.addEventListener("click", () => transformSelection(box => DT.mirrorOps("v", box)));
+for (const axis of ["x", "y"]) {
+  $("skew-" + axis + "-apply")?.addEventListener("click", () => {
+    const deg = Number($("skew-" + axis).value) || 0;
+    if (deg) transformSelection(box => DT.skewOps(axis, deg, box));
+  });
+}
+$("clip-shape")?.addEventListener("click", () => {
+  if (state.selected.length < 2) return;
+  snapshot();
+  const id = editAndRemap(() => DT.clipToShape(state.doc, state.selected));
+  if (id) state.selected = [id];
+  refresh("Edited.");
+});
+$("clip-release")?.addEventListener("click", () => {
+  const id = state.selected[0];
+  if (state.selected.length !== 1 || !DT.isClipGroup(state.doc, id)) return;
+  snapshot();
+  editAndRemap(() => DT.releaseClip(state.doc, id));
+  refresh("Edited.");
+});
+function syncPatternFields() {
+  const mode = $("pattern-mode").value;
+  for (const el of document.querySelectorAll("#pattern-set [data-pattern]")) {
+    el.hidden = !el.dataset.pattern.split(" ").includes(mode);
+  }
+}
+$("pattern-mode")?.addEventListener("change", syncPatternFields);
+if ($("pattern-mode")) syncPatternFields();
+$("pattern-apply")?.addEventListener("click", () => {
+  if (!state.selected.length) return;
+  const num = id => Number($(id).value) || 0;
+  const mode = $("pattern-mode").value;
+  const p = { n: num("pattern-n"), dx: num("pattern-dx"), dy: num("pattern-dy"), rows: num("pattern-rows"), cols: num("pattern-cols"), arc: num("pattern-arc") };
+  if (mode === "grid") p.dy = num("pattern-dy") || 20;
+  snapshot();
+  const id = editAndRemap(() => DT.makePattern(state.doc, state.selected, mode, p));
+  if (id) state.selected = [id];
+  refresh("Edited.");
+});
+
+// ---- Layers (LAYER) -----------------------------------------------------------
+function currentLayers() {
+  return state.doc ? DT.layersOf(state.doc, state.page || 0) : [];
+}
+function layerLabel(layer, i) {
+  return layer.name || "Layer " + (i + 1);
+}
+function renderLayerBar() {
+  const sel = $("layer-move");
+  if (!sel) return;
+  const layers = currentLayers();
+  sel.replaceChildren(Object.assign(document.createElement("option"), { value: "", textContent: "Move to…" }),
+    ...layers.map((l, i) => Object.assign(document.createElement("option"), { value: String(l.ci), textContent: layerLabel(l, i) })));
+  sel.value = "";
+  sel.disabled = !state.selected.length || layers.length < 2;
+}
+$("layer-add")?.addEventListener("click", () => {
+  if (!state.doc) return;
+  snapshot();
+  editAndRemap(() => DT.addLayer(state.doc, state.page || 0));
+  refresh("Edited.");
+});
+$("layer-move")?.addEventListener("change", ev => {
+  if (ev.target.value === "") return;
+  const ci = Number(ev.target.value);
+  if (!state.selected.length) return;
+  snapshot();
+  editAndRemap(() => DT.moveToLayer(state.doc, state.selected, ci));
+  state.selected = [];
+  refresh("Edited.");
+});
+
+// Keep the More popup under its button; the options bar scrolls, so the popup is fixed.
+$("arrange-more")?.addEventListener("toggle", ev => {
+  const box = ev.currentTarget;
+  if (!box.open) return;
+  const at = box.querySelector("summary").getBoundingClientRect();
+  const pop = box.querySelector(".arrange-more-pop");
+  pop.style.top = (at.bottom + 4) + "px";
+  pop.style.left = Math.max(4, Math.min(at.left, innerWidth - pop.offsetWidth - 4)) + "px";
+});
+// ---- Map add-ons -----------------------------------------------------------
+setAddonBoxFn(MA.addonBoxTransformed);
+setAddonMoveFn(MA.moveAddon);
+
+function selectedMapHit() {
+  if (state.selected.length !== 1) return null;
+  const hit = resolve(state.doc, state.selected[0]);
+  return hit?.op?.[0] === "MAPVIEW" ? hit : null;
+}
+
+function mapOfAddon(id) {
+  const hit = resolve(state.doc, id);
+  if (!hit || !MA.ADDON_OPS.has(hit.op[0]) || hit.op[0] === "MOPT") return null;
+  const owner = MA.ownerMap(state.doc, id);
+  return owner ? { hit, map: owner.op } : null;
+}
+
+function placeAddon(kind, a, b) {
+  const pend = state.mapAddon;
+  const hit = pend && resolve(state.doc, pend.mapId);
+  if (!hit || hit.op[0] !== "MAPVIEW") { state.mapAddon = null; return; }
+  const op = MA.defaultOp(kind, hit.op, a, b);
+  if (!op) return;
+  snapshot();
+  const at = MA.insertIndex(hit.list, hit.index);
+  editAndRemap(() => { hit.list.splice(at, 0, op); return true; });
+  state.mapAddon = null;
+  state.selected = [siblingId(pend.mapId, at)];
+  state.dirty = true;
+  refresh("Edited.");
+}
+
+
+function startAddon(kind) {
+  const hit = selectedMapHit();
+  if (!hit) return;
+  const place = MA.PICKER.flatMap(([, rows]) => rows).find(([op]) => op === kind)?.[2];
+  if (place === "now") {
+    state.mapAddon = { kind, mapId: state.selected[0] };
+    placeAddon(kind);
+  } else {
+    state.mapAddon = { kind, mapId: state.selected[0], place };
+  }
+}
+
+function mapAddonDown(ev) {
+  const q = point(ev, false);
+  if (state.mapAddon && state.mapAddon.place) {
+    const hit = resolve(state.doc, state.mapAddon.mapId);
+    if (!hit) { state.mapAddon = null; return false; }
+    const c = toParentPoint(state.doc, state.mapAddon.mapId, q);
+    const [x, y] = hit.op[1];
+    if (c[0] < x || c[1] < y || c[0] > x + hit.op[2] || c[1] > y + hit.op[3]) { state.mapAddon = null; return false; }
+    if (state.mapAddon.place === "drag") state.drag = { kind: "addon-drag", p: q, before: clone(state.doc) };
+    else placeAddon(state.mapAddon.kind, MA.unproject(hit.op, c[0], c[1]));
+    return true;
+  }
+  if (state.mapRegion && state.selected[0] === state.mapRegion) {
+    const hit = resolve(state.doc, state.mapRegion);
+    if (hit?.op[0] === "MAPVIEW") {
+      const c = toParentPoint(state.doc, state.mapRegion, q);
+      const op = hit.op, [x, y] = op[1];
+      if (c[0] >= x && c[1] >= y && c[0] <= x + op[2] && c[1] <= y + op[3]) {
+        state.drag = { kind: "region-drag", id: state.mapRegion, p: q, before: clone(state.doc) };
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function mapAddonMove(p) {
+  const d = state.drag;
+  if (d) d.q = p;
+  if (d && (d.kind === "addon-drag" || d.kind === "region-drag")) { d.moved = true; drawOverlay(); return true; }
+  return false;
+}
+
+function mapAddonUp(p) {
+  const d = state.drag;
+  if (!d || (d.kind !== "addon-drag" && d.kind !== "region-drag")) return false;
+  state.drag = null;
+  const q = p || d.p;
+  if (d.kind === "addon-drag") {
+    const pend = state.mapAddon;
+    const hit = pend && resolve(state.doc, pend.mapId);
+    const a = hit && toParentPoint(state.doc, pend.mapId, d.p), b = hit && toParentPoint(state.doc, pend.mapId, q);
+    if (hit && Math.hypot(q[0] - d.p[0], q[1] - d.p[1]) > 2) {
+      placeAddon(pend.kind, MA.unproject(hit.op, a[0], a[1]), MA.unproject(hit.op, b[0], b[1]));
+    } else state.mapAddon = null;
+    drawOverlay();
+    return true;
+  }
+  const hit = resolve(state.doc, d.id);
+  const a = toParentPoint(state.doc, d.id, d.p), b = toParentPoint(state.doc, d.id, q);
+  if (hit?.op[0] === "MAPVIEW" && Math.abs(q[0] - d.p[0]) > 3 && Math.abs(q[1] - d.p[1]) > 3) {
+    const region = MA.regionFromDrag(hit.op, a, b);
+    snapshot();
+    hit.op.splice(4, 4, ...region);
+    state.mapRegion = null;
+    state.dirty = true;
+    refresh("Edited.");
+    syncMapSection();
+  } else drawOverlay();
+  return true;
+}
+
+function drawMapAddonDraft() {
+  const d = state.drag;
+  if (!d || (d.kind !== "addon-drag" && d.kind !== "region-drag") || !d.q) return;
+  const overlay = $("overlay");
+  const el = document.createElementNS("http://www.w3.org/2000/svg", d.kind === "region-drag" ? "rect" : "line");
+  if (d.kind === "region-drag") {
+    el.setAttribute("x", Math.min(d.p[0], d.q[0])); el.setAttribute("y", Math.min(d.p[1], d.q[1]));
+    el.setAttribute("width", Math.abs(d.q[0] - d.p[0])); el.setAttribute("height", Math.abs(d.q[1] - d.p[1]));
+  } else {
+    el.setAttribute("x1", d.p[0]); el.setAttribute("y1", d.p[1]); el.setAttribute("x2", d.q[0]); el.setAttribute("y2", d.q[1]);
+  }
+  el.setAttribute("fill", "none"); el.setAttribute("stroke", "#1a73e8"); el.setAttribute("stroke-dasharray", "4 3");
+  overlay.append(el);
+}
+
+function ctl(label, input, title) {
+  const row = document.createElement("label");
+  row.textContent = label;
+  if (title) row.title = title;
+  row.append(input);
+  return row;
+}
+function selectCtl(label, options, value, write) {
+  const s = document.createElement("select");
+  for (const [v, name] of options) s.append(new Option(name, v));
+  if (![...s.options].some(o => Number(o.value) === value)) s.append(new Option(String(value), value));
+  s.value = value;
+  s.onchange = () => { snapshot(); write(Number(s.value)); state.dirty = true; refresh("Edited."); };
+  return ctl(label, s);
+}
+function numberCtl(label, value, write, { step = 1, min, max, title } = {}) {
+  const i = document.createElement("input");
+  i.type = "number"; i.step = step; i.value = value;
+  if (min != null) i.min = min;
+  if (max != null) i.max = max;
+  i.onchange = () => { if (!Number.isFinite(i.valueAsNumber)) return; snapshot(); write(i.valueAsNumber); state.dirty = true; refresh("Edited."); };
+  return ctl(label, i, title);
+}
+function textCtl(label, value, write) {
+  const i = document.createElement("input");
+  i.type = "text"; i.value = value ?? "";
+  i.onchange = () => { snapshot(); write(i.value); state.dirty = true; refresh("Edited."); };
+  return ctl(label, i);
+}
+function checkCtl(label, on, write) {
+  const i = document.createElement("input");
+  i.type = "checkbox"; i.checked = !!on;
+  i.onchange = () => { snapshot(); write(i.checked); state.dirty = true; refresh("Edited."); };
+  const row = document.createElement("label");
+  row.className = "check";
+  row.append(i, label);
+  return row;
+}
+const bit = (op, i, b) => ((op[i] || 0) >> b) & 1;
+const setBit = (op, i, b, on) => { op[i] = on ? (op[i] || 0) | (1 << b) : (op[i] || 0) & ~(1 << b); };
+
+function recordOptions(type) {
+  const out = [];
+  for (const c of state.doc.chunks || []) for (const op of c.ops || []) if (op[0] === type && !out.includes(op[1])) out.push(op[1]);
+  return out;
+}
+
+function heading(host, text) {
+  const h = document.createElement("h4");
+  h.textContent = text;
+  host.append(h);
+}
+
+function renderMapProps(host) {
+  if (state.selected.length !== 1 || !state.doc) return;
+  const id = state.selected[0];
+  const hit = resolve(state.doc, id);
+  if (!hit) return;
+  if (hit.op[0] === "MAPVIEW") { renderMapViewProps(host, hit, id); return; }
+  const owned = mapOfAddon(id);
+  if (owned) renderAddonProps(host, hit.op, owned.map);
+}
+
+function renderMapViewProps(host, hit, id) {
+  const op = hit.op;
+  for (const key of ["prop-MAPVIEW-9", "prop-MAPVIEW-10"]) $(key)?.closest("label")?.remove();
+  host.append(selectCtl("Projection", MA.PROJECTIONS, op[8] || 0, v => { op[8] = v; }));
+  const base = op[9] || 0;
+  host.append(selectCtl("Basemap", MA.BASEMAPS, base & 15, v => { op[9] = ((op[9] || 0) & ~15) | v; }));
+  host.append(checkCtl("Graticule", base & 16, on => { op[9] = on ? (op[9] || 0) | 16 : (op[9] || 0) & ~16; }));
+  host.append(checkCtl("Frame", !(base & 32), on => { op[9] = on ? (op[9] || 0) & ~32 : (op[9] || 0) | 32; }));
+
+  heading(host, "Map add-ons");
+  const pick = document.createElement("select");
+  pick.id = "map-addon-picker";
+  pick.title = "Map add-ons";
+  pick.setAttribute("aria-label", "Map add-ons");
+  pick.append(new Option("Map add-ons…", ""));
+  for (const [group, rows] of MA.PICKER) {
+    const og = document.createElement("optgroup");
+    og.label = group;
+    for (const [kind, name] of rows) og.append(new Option(name, kind));
+    pick.append(og);
+  }
+  pick.onchange = () => { const k = pick.value; pick.value = ""; if (k) startAddon(k); };
+  host.append(pick);
+  const list = MA.mapAddons(hit.list, hit.index);
+  if (list.length) {
+    const items = document.createElement("div");
+    items.className = "map-addon-list";
+    for (const i of list) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = MA.NAMES[hit.list[i][0]] || hit.list[i][0];
+      b.onclick = () => selectOnly(siblingId(id, i));
+      items.append(b);
+    }
+    host.append(items);
+  }
+
+  heading(host, "Map options");
+  const moptAt = list.find(i => hit.list[i][0] === "MOPT");
+  const mopt = moptAt != null ? hit.list[moptAt] : ["MOPT", 0, 0, 0];
+  const editMopt = fn => editAndRemap(() => {
+    let m = moptAt != null ? hit.list[moptAt] : null;
+    if (!m) { m = ["MOPT", 0, 0, 0]; hit.list.splice(hit.index + 1, 0, m); }
+    fn(m);
+    if (m.length <= 4 && !m[1] && !m[2] && !m[3] && !MA.mapInheritsOptions(hit.chunk.ops, hit.op)) hit.list.splice(hit.list.indexOf(m), 1);
+    return true;
+  });
+  host.append(checkCtl("Avoid label overlap", (mopt[1] || 0) & 1, on => editMopt(m => setBit(m, 1, 0, on))));
+  host.append(checkCtl("Label halo", !((mopt[1] || 0) & 2), on => editMopt(m => setBit(m, 1, 1, !on))));
+  host.append(selectCtl("Units", MA.UNITS, mopt[2] || 0, v => editMopt(m => { m[2] = v; })));
+  host.append(selectCtl("Coordinates", MA.FORMATS, mopt[3] || 0, v => editMopt(m => { m[3] = v; })));
+  host.append(selectCtl("Distance model", [[0, "Ellipsoid"], [1, "Sphere"]], (mopt[4] || 0) & 1, v => editMopt(m => {
+    while (m.length < 5) m.push(0);
+    m[4] = ((m[4] || 0) & ~1) | v;
+    if (!m[4] && m.length === 5) m.length = 4;
+  })));
+
+  heading(host, "Region");
+  const rb = document.createElement("button");
+  rb.type = "button";
+  rb.id = "map-region-pick";
+  rb.textContent = state.mapRegion === id ? "Cancel region" : "Pick region";
+  rb.title = "Drag a rectangle on the map";
+  rb.setAttribute("aria-pressed", String(state.mapRegion === id));
+  rb.onclick = () => { state.mapRegion = state.mapRegion === id ? null : id; renderProps(); };
+  const zin = document.createElement("button");
+  zin.type = "button"; zin.textContent = "+"; zin.title = "Zoom region in"; zin.setAttribute("aria-label", "Zoom region in");
+  zin.onclick = () => { snapshot(); op.splice(4, 4, ...MA.zoomRegion(op.slice(4, 8), 0.5, op)); state.dirty = true; refresh("Edited."); syncMapSection(); };
+  const zout = document.createElement("button");
+  zout.type = "button"; zout.textContent = "−"; zout.title = "Zoom region out"; zout.setAttribute("aria-label", "Zoom region out");
+  zout.onclick = () => { snapshot(); op.splice(4, 4, ...MA.zoomRegion(op.slice(4, 8), 2, op)); state.dirty = true; refresh("Edited."); syncMapSection(); };
+  host.append(rb, zin, zout);
+  const det = document.createElement("details");
+  det.id = "map-region-numbers";
+  const sum = document.createElement("summary");
+  sum.textContent = "Region numbers";
+  det.append(sum);
+  for (let k = 5; k <= 8; k++) {
+    const row = $("prop-MAPVIEW-" + k)?.closest("label");
+    if (row) det.append(row);
+  }
+  host.append(det);
+}
+
+function renderAddonProps(host, op, map) {
+  const n = op[0];
+  heading(host, MA.NAMES[n] || n);
+  const latlon = (i, label) => {
+    const pre = label ? label + " " : "";
+    host.append(numberCtl(pre + "latitude (°)", op[i] / MA.E5, v => { op[i] = Math.round(v * MA.E5); }, { step: 0.00001 }));
+    host.append(numberCtl(pre + "longitude (°)", op[i + 1] / MA.E5, v => { op[i + 1] = Math.round(v * MA.E5); }, { step: 0.00001 }));
+  };
+  const flags = (i, names) => names.forEach(([b, label]) => host.append(checkCtl(label, bit(op, i, b), on => setBit(op, i, b, on))));
+  const record = (type, label) => {
+    const opts = recordOptions(type).map(v => [v, label + " " + v]);
+    if (!opts.length) opts.push([op[1], label + " " + op[1]]);
+    if (type === "WPT") opts.unshift([0, "All waypoints"]);
+    host.append(selectCtl(label, opts, op[1], v => { op[1] = v; }));
+  };
+  if (n === "MWPT") {
+    record("WPT", "Waypoint");
+    flags(2, [[0, "Name"], [1, "Elevation"], [2, "Comment"], [3, "Time"], [4, "Coordinates"]]);
+    host.append(numberCtl("Size (px)", op[3] ?? 16, v => { op[3] = Math.max(1, Math.round(v)); }, { min: 1 }));
+  } else if (n === "MROUTE") {
+    record("ROUTE", "Route");
+    flags(2, [[0, "Leg distance"], [1, "Leg bearing"], [2, "Arrows"], [3, "Total"], [4, "Leg numbers"], [5, "Geodesic legs"]]);
+  } else if (n === "MTRACK") {
+    record("GTRACK", "Track");
+    flags(2, [[0, "Start/end markers"], [1, "Elevation colours"], [2, "Stats label"], [3, "Time ticks"]]);
+  } else if (n === "MAREA") {
+    record("AREA", "Area");
+    flags(2, [[0, "Name"], [1, "Area"], [2, "Perimeter"]]);
+    host.append(numberCtl("Sector rows", op[3] || 0, v => { op[3] = Math.max(0, Math.round(v)); }, { min: 0 }));
+    host.append(numberCtl("Sector columns", op[4] || 0, v => { op[4] = Math.max(0, Math.round(v)); }, { min: 0 }));
+  } else if (n === "GROUNDTRACK") {
+    record("ORBIT", "Orbit");
+    const start = new Date((op[2] || 0) * 60000);
+    const inp = document.createElement("input");
+    inp.type = "datetime-local";
+    inp.value = Number.isFinite(start.getTime()) ? start.toISOString().slice(0, 16) : "";
+    inp.onchange = () => { const t = Date.parse(inp.value + "Z"); if (Number.isFinite(t)) { snapshot(); op[2] = Math.round(t / 60000); state.dirty = true; refresh("Edited."); } };
+    host.append(ctl("Start (UTC)", inp));
+    host.append(numberCtl("Duration (min)", op[3] ?? 90, v => { op[3] = Math.max(1, Math.round(v)); }, { min: 1 }));
+    host.append(numberCtl("Step (s)", op[4] ?? 60, v => { op[4] = Math.max(1, Math.round(v)); }, { min: 1 }));
+  } else if (n === "MRINGS") {
+    latlon(1, "Centre");
+    host.append(numberCtl("Spacing", (op[3] || 0) / 10, v => { op[3] = Math.max(0, Math.round(v * 10)); }, { step: 0.1, min: 0 }));
+    host.append(selectCtl("Units", MA.UNITS, op[5] || 0, v => { op[5] = v; }));
+    host.append(numberCtl("Rings", op[4] || 0, v => { op[4] = Math.max(0, Math.round(v)); }, { min: 0 }));
+    flags(6, [[0, "Labels"]]);
+  } else if (n === "MLINE") {
+    latlon(1, "Start"); latlon(3, "End");
+    host.append(selectCtl("Line", [[0, "Straight on map"], [1, "Great circle"], [2, "Rhumb line"]], (op[5] || 0) & 3, v => { op[5] = ((op[5] || 0) & ~3) | v; }));
+    flags(5, [[2, "Distance"], [3, "Bearing"], [4, "Arrow"], [5, "Label at midpoint"], [6, "Magnetic bearing"]]);
+    host.append(textCtl("Label", op[6], v => { op[6] = v; }));
+  } else if (n === "MRAY") {
+    latlon(1, "Start");
+    host.append(numberCtl("Bearing (°)", (op[3] || 0) / 10, v => { op[3] = ((Math.round(v * 10) % 3600) + 3600) % 3600; }, { step: 0.1 }));
+    host.append(numberCtl("Length", op[4] || 0, v => { op[4] = Math.max(0, Math.round(v)); }, { step: 0.1, min: 0, title: "0 = to the frame edge" }));
+    host.append(selectCtl("Units", MA.UNITS, op[5] || 0, v => { op[5] = v; }));
+    host.append(selectCtl("Line", [[0, "Rhumb line"], [1, "Great circle"]], (op[6] || 0) & 1, v => { op[6] = ((op[6] || 0) & ~1) | v; }));
+    flags(6, [[2, "Bearing label"], [4, "Arrow"], [6, "Magnetic bearing"]]);
+    host.append(textCtl("Label", op[7], v => { op[7] = v; }));
+  } else if (n === "MGRID") {
+    host.append(selectCtl("Grid", [[0, "Latitude/longitude"], [1, "Maidenhead"]], op[1] || 0, v => { op[1] = v; }));
+    if ((op[1] || 0) === 1) host.append(selectCtl("Step", [[1, "Field"], [2, "Square"], [3, "Subsquare"]], op[2] || 1, v => { op[2] = v; }));
+    else host.append(numberCtl("Step (°)", (op[2] || MA.gridStep(map)) / 100, v => { op[2] = Math.max(Math.round(MA.minGridStep(map) * 100), Math.round(v * 100)); }, { step: 0.01, min: MA.minGridStep(map) }));
+    flags(3, [[0, "Labels"], [1, "Dashed"], [2, "Labels only"]]);
+  } else if (n === "MTEXT") {
+    latlon(1, "");
+    host.append(textCtl("Text", op[4], v => { op[4] = v; }));
+    flags(3, [[0, "Dot"]]);
+  } else if (n === "MCOORD") {
+    latlon(1, "");
+    host.append(selectCtl("Format", [[255, "Map default"], ...MA.FORMATS], op[3] ?? 255, v => { op[3] = v; }));
+    flags(4, [[0, "Cross"]]);
+    host.append(textCtl("Label", op[5], v => { op[5] = v; }));
+  } else if (["MSCALE", "MNORTH", "MLEGEND", "MDECL"].includes(n)) {
+    host.append(selectCtl("Corner", MA.CORNERS, op[1] || 0, v => { op[1] = v; }));
+    if (n === "MNORTH") host.append(numberCtl("Size (px)", op[2] ?? 28, v => { op[2] = Math.max(1, Math.round(v)); }, { min: 1 }));
+    if (n === "MDECL") {
+      host.append(numberCtl("Size (px)", op[2] ?? 48, v => { op[2] = Math.max(1, Math.round(v)); }, { min: 1 }));
+      flags(3, [[0, "Diagram"], [2, "Annual change"]]);
+    }
+    if (n === "MLEGEND") renderLegendRows(host, op);
+  } else if (n === "MLAYER") {
+    host.append(selectCtl("Layer", MA.LAYERS, op[1] || 1, v => { op[1] = v; }));
+    flags(2, [[1, "Labels"]]);
+    if (op[1] === 5) host.append(numberCtl("Contour interval (m)", (op[3] || 0) / 10, v => { op[3] = Math.max(0, Math.round(v * 10)); }, { step: 0.1, min: 0 }));
+  }
+  const del = document.createElement("button");
+  del.type = "button";
+  del.textContent = "Delete";
+  del.onclick = () => { snapshot(); const h = resolve(state.doc, state.selected[0]); editAndRemap(() => { h.list.splice(h.index, 1); return true; }); state.selected = []; state.dirty = true; refresh("Edited."); };
+  host.append(del);
+}
+
+function legendPaints() {
+  const paints = new Map(["None", "Black", "White", "Grey", "Silver", "Red", "Maroon", "Yellow", "Olive",
+    "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Fuchsia", "Purple"].map((name, id) => [id, name]));
+  for (const op of paletteHost(state.doc)?.ops || []) {
+    if (["COLOR", "COLORA"].includes(op[0])) paints.set(op[1] + 1, "#" + op.slice(2).map(n => n.toString(16).padStart(2, "0")).join(""));
+    if (["LINGRAD", "RADGRAD", "HATCH", "PATTERN"].includes(op[0])) {
+      paints.set(op[1] + 1, { LINGRAD: "Linear gradient", RADGRAD: "Radial gradient", HATCH: "Hatch", PATTERN: "Pattern" }[op[0]]);
+    }
+  }
+  return paints;
+}
+
+function renderLegendRows(host, op) {
+  const rows = Array.isArray(op[2]) ? op[2] : (op[2] = []);
+  const kinds = [[0, "Line"], [1, "Area"], [2, "Dot"], [3, "Symbol"], [4, "Dashed line"]];
+  rows.forEach((row, k) => {
+    const wrap = document.createElement("span");
+    wrap.className = "legend-row";
+    const kind = document.createElement("select");
+    kind.title = "Kind";
+    for (const [v, name] of kinds) kind.append(new Option(name, v));
+    kind.value = row[0];
+    kind.onchange = () => { snapshot(); row[0] = Number(kind.value); state.dirty = true; refresh("Edited."); };
+    const arg = document.createElement("select");
+    arg.title = row[0] === 3 ? "Symbol" : "Paint";
+    if (row[0] === 3) {
+      for (const [sid, name] of LIB10) arg.append(new Option(name, sid >= 512 ? sid - 512 : sid));
+    } else {
+      legendPaints().forEach((name, slot) => arg.append(new Option(name, slot)));
+    }
+    if (![...arg.options].some(o => Number(o.value) === row[1])) arg.append(new Option(row[0] === 3 ? "Current symbol" : "Current paint", row[1]));
+    arg.value = row[1];
+    arg.onchange = () => { snapshot(); row[1] = Number(arg.value); state.dirty = true; refresh("Edited."); };
+    const text = document.createElement("input");
+    text.type = "text"; text.value = row[2] ?? ""; text.title = "Text"; text.style.width = "8em";
+    text.onchange = () => { snapshot(); row[2] = text.value; state.dirty = true; refresh("Edited."); };
+    const rm = document.createElement("button");
+    rm.type = "button"; rm.textContent = "×"; rm.title = "Remove entry";
+    rm.onclick = () => { snapshot(); rows.splice(k, 1); state.dirty = true; refresh("Edited."); };
+    wrap.append(kind, arg, text, rm);
+    host.append(wrap);
+  });
+  const add = document.createElement("button");
+  add.type = "button"; add.textContent = "Add entry";
+  add.onclick = () => { snapshot(); rows.push([0, 1, ""]); state.dirty = true; refresh("Edited."); };
+  host.append(add);
+}

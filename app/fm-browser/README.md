@@ -1,6 +1,6 @@
 # Pre-alpha FM bulletin test
 
-Open the same small SCRIBE card in the web editor, desktop app, or arm64 Android app. The website requires HTTPS (localhost also works). Microphone audio is decoded locally. **Play** in the editor plays the score embedded in the card. **Play bulletin** in the browser or **Send bulletin** in an installed app turns the file into modem audio.
+Open the same small SCRIBE card in the web Designer, desktop app, or arm64 Android app. The website requires HTTPS (localhost also works). Microphone audio is decoded locally. **Play** in the Designer plays the score embedded in the card. **Play bulletin** in the browser or **Send bulletin** in an installed app turns the file into modem audio.
 
 1. First test speaker-to-microphone between two devices at moderate volume. On the receiving device choose **Listen** and grant microphone permission. In the installed app, enter a callsign first. For a known test signal, play the [2.88-second QSL recording](../../samples/fm/README.md) on the second device. On the sending device enter your callsign. Use mode 16, zero parity and 0.36 seconds of lead-in to match the browser pre-alpha defaults.
 2. For the handheld test, put both radios on the same permitted analog FM simplex channel with matching bandwidth and squelch settings. Use a clear channel and identify as required for your station. Put the receiving radio speaker near the listening device’s mic. Put the sending device’s speaker near the transmitting radio mic, or use a suitable audio interface.

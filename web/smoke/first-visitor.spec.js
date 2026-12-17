@@ -1,3 +1,5 @@
+import { expectAirSize } from "./air-size.mjs";
+import { pickLook } from "./picker-helper.mjs";
 import {test, expect} from "@playwright/test";
 import { openAdvanced } from "./tool-helper.mjs";
 import {readFileSync} from "node:fs";
@@ -7,7 +9,8 @@ test.use({serviceWorkers: "block"});
 async function visit(page, width, height) {
   await page.setViewportSize({width, height});
   await page.goto("/");
-  await expect(page.locator("#bytes")).toHaveText(hero.length + " bytes");
+  await expect(page.locator("#name")).toHaveText("QSL card");
+  await expectAirSize(page);
 }
 async function saved(page) {
   const event = page.waitForEvent("download");
@@ -127,9 +130,9 @@ for (const mobile of [false,true]) {
     await expect(page.locator("#mode")).toHaveText("Edit");
     await expect(page.locator('#tools [data-tool="select"]')).toBeDisabled();
     expect(await saved(page)).toEqual(hero);
-    await page.getByLabel("Card design").selectOption("5");
+    await pickLook(page, { template: 5 });
     const compact = await saved(page);
-    await page.locator("#fill-form").click();
+    await pickLook(page, { template: 5, change: true });
     await expect(dialog).toHaveCount(0);
     await expect(page.locator("#qso-form")).toBeVisible();
     await expect(page.locator("#qso-form :focus")).toHaveCount(1);

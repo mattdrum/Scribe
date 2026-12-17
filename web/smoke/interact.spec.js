@@ -1,3 +1,4 @@
+import { expectAirSize } from "./air-size.mjs";
 import { test, expect } from "@playwright/test";
 import { pickTool } from "./tool-helper.mjs";
 import { readFileSync } from "node:fs";
@@ -52,7 +53,9 @@ test("a static chart shows its data without playback controls", async ({ page })
 test("reset clears a map zoom and keeps the received file", async ({ page }) => {
   await page.goto("/");
   await page.locator('#samples button[data-id="ham"]').click();
-  await expect(page.locator("#bytes")).toContainText("456 bytes");
+  // The startup sample may still be showing; wait until the ham sample is the open document.
+  await expect(page.locator('#samples button[data-id="ham"]')).toHaveAttribute("aria-pressed", "true");
+  await expectAirSize(page);
   await expect(page.locator("#picture svg")).toBeVisible();
   const box = await page.locator("#picture svg").boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -68,11 +71,11 @@ test("reset clears a map zoom and keeps the received file", async ({ page }) => 
   await expect(page.locator("#reset-view")).toBeHidden();
   await page.locator("#clear-adjustments").click();
   await expect(page.locator("#status")).toContainText("View adjustments cleared");
-  await expect(page.locator("#bytes")).toContainText("456 bytes");
+  await expectAirSize(page);
   await expect.poll(() => page.locator("#picture svg").evaluate(el => el.querySelector(".map-view")?.getAttribute("transform") || "")).toBe("");
 });
 
-test("save as new file is marked edited and the sidecar leaves the original", async ({ page }) => {
+test("save as new file keeps the edit without a stamp and the sidecar leaves the original", async ({ page }) => {
   await blank(page);
   await pickTool(page, "text");
   await page.locator("#label").fill("NOTE");
@@ -84,6 +87,11 @@ test("save as new file is marked edited and the sidecar leaves the original", as
   expect(edited.suggestedFilename()).toBe("message-edited.sbrd");
   const editedBytes = readFileSync(await edited.path());
   expect(editedBytes.subarray(1, 5).toString()).toBe("SCRB");
+  const ops = await page.evaluate(async bytes => {
+    const core = await (await import("/core.js")).loadCore();
+    return JSON.parse(core.decode_json(Uint8Array.from(bytes))).chunks.flatMap(c => c.ops || []);
+  }, [...editedBytes]);
+  expect(ops.some(op => op[0] === "META")).toBe(false);
   await expect(page.locator("#status")).toContainText("received file is unchanged");
   const [side] = await Promise.all([
     page.waitForEvent("download"),
@@ -94,13 +102,15 @@ test("save as new file is marked edited and the sidecar leaves the original", as
   expect(view).toHaveProperty("orbit");
   expect(view).toHaveProperty("mapZoom");
   await page.locator("#file").setInputFiles(await edited.path());
-  await expect(page.locator("#tree")).toContainText("locally edited");
+  await expect(page.locator("#tree")).toContainText("NOTE");
+  await expect(page.locator("#tree")).not.toContainText("locally edited");
 });
 
 test("an untouched save retains the verified receipt and image exports respect the mark option", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
-  await page.locator("#file").setInputFiles(fileURLToPath(new URL("../../samples/gallery/signed_message/signed_message.sbrd", import.meta.url)));
+  const packaged = new URL("../../app/web/examples/signed_message/signed_message.sbrd", import.meta.url);
+  await page.locator("#file").setInputFiles(fileURLToPath(packaged));
   await expect(page.locator("#verify")).toBeVisible();
   await expect(page.locator("#include-verify")).not.toBeChecked();
   const [plain] = await Promise.all([
@@ -155,7 +165,9 @@ test("frame export writes png, jpeg, svg and pdf", async ({ page }) => {
 test("a map wheel zoom leaves the verification chip in the page", async ({ page }) => {
   await page.goto("/");
   await page.locator('#samples button[data-id="ham"]').click();
-  await expect(page.locator("#bytes")).toContainText("456 bytes");
+  // The startup sample may still be showing; wait until the ham sample is the open document.
+  await expect(page.locator('#samples button[data-id="ham"]')).toHaveAttribute("aria-pressed", "true");
+  await expectAirSize(page);
   const view = page.locator("#view");
   const box = await view.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + 80);

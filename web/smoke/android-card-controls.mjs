@@ -1,6 +1,7 @@
 import {_android, expect} from "@playwright/test";
 import {readFileSync} from "node:fs";
 import {exerciseYagi} from "./animation-mode.mjs";
+import {cardFiles, emptyFiles, expectEmptyCard} from "./empty-card-fixtures.mjs";
 import {checkFormPaper} from "./form-readability.mjs";
 import {exercisePackagedCards, openSiteExample} from "./card-controls.mjs";
 
@@ -29,6 +30,10 @@ try {
   const page = await webview.page();
   // The redesigned editor's New control is #new (the old Workspace app used #newdoc).
   await expect(page.locator("#new, #newdoc").first()).toBeEnabled({timeout:60000});
+  await page.evaluate(() => {
+    if (localStorage.getItem("scribe.station.v1") === null) localStorage.setItem("scribe.station.v1", "{}");
+    document.querySelector(".station-dialog[open]")?.close();
+  });
   const base = new URL("./", page.url()).href;
   // Open the Yagi from the editor's Examples list; a cold WebView may need a retry.
   const edit = page.getByRole("button", {name:"Edit", exact:true});
@@ -44,7 +49,33 @@ try {
   expect(edited).not.toEqual(original);
   await exercisePackagedCards(page, base, {site:true});
   await checkFormPaper(page);
-  console.log("Android System WebView passed Yagi interpolation, editing, receipt identity, playback and form readability.");
+  const {blank, template, ink, partial} = await cardFiles(page);
+  async function openFile(name, bytes) {
+    // Supply the result of the system picker to the app's file input.
+    await page.locator("#file").evaluate((input, {name, bytes}) => {
+      const selection = new DataTransfer();
+      selection.items.add(new File([Uint8Array.from(bytes)], name, {type: "application/vnd.scribe"}));
+      input.files = selection.files;
+      input.dispatchEvent(new Event("change", {bubbles: true}));
+    }, {name, bytes: [...bytes]});
+  }
+  for (const [name, bytes] of emptyFiles) {
+    await openFile("drawing.sbrd", ink);
+    await expect(page.locator("#name")).toHaveText("drawing.sbrd");
+    await expect(page.locator("#send-card")).toBeEnabled();
+    await openFile(name, bytes);
+    await expectEmptyCard(page, expect);
+  }
+  for (const [name, bytes] of [["blank.sbrd", blank], ["template.sbrd", template]]) {
+    await openFile(name, bytes);
+    await expect(page.locator("#name")).toHaveText(name);
+    await expect(page.locator("#send-card")).toBeEnabled();
+  }
+  await openFile("partial.sbrd", partial);
+  await expect(page.locator("#name")).toHaveText("partial.sbrd");
+  await expect(page.locator("#picture svg.recv path")).not.toHaveCount(0);
+  await expect(page.locator("#send-card")).toBeDisabled();
+  console.log("Android System WebView passed Yagi interpolation, editing, receipt identity, playback, form readability and empty card opens.");
 } finally {
   await device.close();
 }

@@ -1,11 +1,11 @@
-; SCRIBE assembly (228 bytes)
-.scribe {'version': 1, 'caps': 33, 'libset': 1, 'form': 'file'}  ; caps: text records
-.chunk H {'w': 480, 'h': 240, 'bg': 17}
-COLOR 16, 255, 253, 248  ; #fffdf8
-COLOR 17, 29, 53, 87  ; #1d3557
-COLOR 18, 255, 210, 63  ; #ffd23f
-COLOR 19, 26, 26, 26  ; #1a1a1a
-COLOR 20, 180, 83, 9  ; #b45309
+; SCRIBE assembly (193 bytes)
+.scribe {'version': 2, 'caps': 33, 'libset': 1, 'grammar': 2, 'form': 'file'}  ; caps: text records
+.canvas 480 240 17
+  COLOR 16, 255, 253, 248  ; #fffdf8
+  COLOR 17, 29, 53, 87  ; #1d3557
+  COLOR 18, 255, 210, 63  ; #ffd23f
+  COLOR 19, 26, 26, 26  ; #1a1a1a
+  COLOR 20, 180, 83, 9  ; #b45309
 .chunk D {'pass_': 0}
 FILL 17
 STROKE 18
@@ -37,5 +37,4 @@ TSIZE 14
 TEXT (24, 150), 'Newington, Connecticut'
 TEXT (24, 176), 'Grid FN42ab'
 .chunk r {}
-VCARD [('FN', 'Michael'), ('N', 'Michael'), ('CALL', 'K2XYZ'), ('ADR', 'Newington, CT'), ('GRID', 47655950), ('NOTE', 'ham radio')]
-GRID 5956993, 6
+VCARD [('FN', 'Michael'), ('N', 'Michael'), ('CALL', 'K2XYZ'), ('ADR', 'Newington, CT'), ('GRID', 47655950)]

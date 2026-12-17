@@ -148,7 +148,6 @@ export function radioControls({ getBytes, validate, onReceipt, open, stopPlaybac
       if (active !== session) return;
       const assembler = (session.assembler = new BulletinReceiver());
       try { tracker = new ListenActivity(); } catch { tracker = null; }
-      log(snapshot("start", inputName(stream.getAudioTracks()[0]?.label)));
       const worker = (session.worker = new Worker(new URL("./rx-worker.js", import.meta.url), { type: "module" }));
       worker.onerror = () => {
         if (active === session) stop("The FM receiver could not start.");
@@ -177,6 +176,9 @@ export function radioControls({ getBytes, validate, onReceipt, open, stopPlaybac
             log(snapshot("audio", data));
             worker.postMessage(data, [data.buffer]);
           };
+          // A user can start playback as soon as the listening notice appears.
+          // Wait for the decoder and the audio handoff to be ready first.
+          log(snapshot("start", inputName(stream.getAudioTracks()[0]?.label)));
           if (!tracker) status.textContent = "Listening for SCRIBE FM or Rattlegram…";
           return;
         }

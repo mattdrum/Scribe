@@ -9,20 +9,25 @@ test("Listen decodes a native FM bulletin from a microphone stream and stops its
   const recording = readFileSync(new URL("./fixtures/bulletin.wav", import.meta.url)).toString(
     "base64",
   );
-  await page.evaluate(async (base64) => {
-    const context = new AudioContext();
-    const output = context.createMediaStreamDestination();
-    const signal = context.createBufferSource();
-    signal.buffer = await context.decodeAudioData(
-      Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer,
-    );
-    signal.connect(output);
-    navigator.mediaDevices.getUserMedia = async () => output.stream;
-    window.transmitFixture = async () => {
-      await context.resume();
-      signal.start();
+  await page.evaluate((base64) => {
+    // Feed the recording once on the receiver's clock. Separate Web Audio
+    // devices drift under load and can drop part of a short recording.
+    let context;
+    const DeviceContext = window.AudioContext;
+    window.AudioContext = class extends DeviceContext {
+      constructor(...args) { super(...args); context = this; }
     };
-    window.rxTrack = output.stream.getAudioTracks()[0];
+    navigator.mediaDevices.getUserMedia = async () => {
+      const output = context.createMediaStreamDestination();
+      const signal = context.createBufferSource();
+      signal.buffer = await context.decodeAudioData(
+        Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer,
+      );
+      signal.connect(output);
+      window.transmitFixture = () => signal.start(context.currentTime + 0.25);
+      window.rxTrack = output.stream.getAudioTracks()[0];
+      return output.stream;
+    };
   }, recording);
   await page.locator("#listen").click();
   await expect(page.locator("#rx-status")).toContainText(

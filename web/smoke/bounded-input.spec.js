@@ -56,6 +56,10 @@ test("FM stalls at four in-flight blocks and resumes only when the worker return
         if (new URL(url).pathname.endsWith("/rx-worker.js")) window.modem = this;
       }
       postMessage(data, ...args) {
+        if (this === window.modem && data === "start") {
+          window.startModem = () => super.postMessage(data);
+          return;
+        }
         if (this === window.modem && data instanceof Int16Array) {
           blocks.push(data);
           return;
@@ -73,6 +77,10 @@ test("FM stalls at four in-flight blocks and resumes only when the worker return
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes");
   await page.locator("#listen").click();
+  await page.waitForFunction(() => !!window.startModem);
+  await expect(page.locator("#rx-status")).toContainText("Starting microphone");
+  await page.evaluate(() => window.startModem());
+  await expect(page.locator("#rx-status")).toContainText("Listening on the microphone");
   await page.waitForFunction(() => blocks.length >= 4);
   const lengths = () => page.evaluate(() => blocks.map(b => b.length));
   // 720 ms spans four more 180 ms blocks at 8 kHz.

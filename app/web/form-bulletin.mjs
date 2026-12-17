@@ -84,7 +84,7 @@ function wrap(text, length) {
 
 export function responseDrawing({schema, answers}, encodeCustomForm) {
   const width = 500, height = 640;
-  const chunks = [{type: "H", w: width, h: height, bg: 0xffffff, ops: [], cmode: 0}];
+  const chunks = [{type: "H", w: width, h: height, bg: 0, ops: [], cmode: 0}];
   let ops, y, page = 0;
   function newPage() {
     if (page) chunks.push({type: "G", page, title: "Continued", ops: [], cmode: 0});

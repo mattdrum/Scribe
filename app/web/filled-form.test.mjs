@@ -33,6 +33,10 @@ function response(include = true, subject = "Road closed") {
   return new DocumentSession(codec, codec.encode(doc));
 }
 
+test("new response drawings use the default paper paint reference", () => {
+  assert.equal(response().model.canvas.bg, 0);
+});
+
 test("Designer cannot overwrite or remove a filled answer or its record", () => {
   const session = response();
   const original = session.encode();

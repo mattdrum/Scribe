@@ -290,6 +290,67 @@ test("curve, polygon, text on a path, link and form field are mouse tools", asyn
   await expect(page.locator("#status")).not.toContainText("failed");
 });
 
+test("chart data previews a typed value and pastes a labelled table as one edit", async ({ page }) => {
+  await blank(page);
+  await pickTool(page, "chart");
+  await drag(page, 100, 100, 340, 260);
+  await page.locator("#chart-data-btn").click();
+  const grid = page.locator("#chart-grid-table");
+  const first = grid.locator('[data-r="0"][data-s="0"]');
+  const picture = page.locator("#picture svg.recv");
+  const before = await picture.innerHTML();
+  await first.fill("23");
+  await expect.poll(() => picture.innerHTML()).not.toBe(before);
+  await first.press("Tab");
+  await page.locator("#chart-x").fill("Day");
+  await page.locator("#chart-y").fill("Volts");
+  const paste = page.locator("#chart-paste");
+  await paste.focus();
+  const insert = text => paste.evaluate((el, text) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", text);
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  }, text);
+  await insert('East,"West, hill"\n1.125,-3\n2,4');
+  await expect(grid.locator("tbody tr")).toHaveCount(2);
+  const cell = page.getByRole("textbox", { name: "West, hill, Day 1, Volts" });
+  await expect(cell).toHaveValue("-3");
+  await cell.click();
+  await cell.press("ArrowUp");
+  await paste.focus();
+  await expect(cell).toHaveValue("-3");
+  await insert("1\t2\n3");
+  await expect(page.locator("#chart-error")).toContainText("same number");
+  await expect(first).toHaveValue("1.125");
+  await page.locator("#chart-data-close").click();
+  await page.keyboard.press("Control+z");
+  await expect(page.locator("#status")).toContainText("Undone");
+  await page.locator("#chart-data-btn").click();
+  await expect(first).toHaveValue("23");
+  await expect(grid.locator("tbody tr")).toHaveCount(5);
+});
+
+test("convert a chart to editable shapes and undo without removing its dataset", async ({ page }) => {
+  await blank(page);
+  await pickTool(page, "chart");
+  await drag(page, 100, 100, 340, 260);
+  await page.locator("#chart-data-btn").click();
+  await page.locator("#chart-convert").click();
+  await expect(page.locator("#status")).toContainText("Converted chart");
+  await expect(page.locator("#tree")).not.toContainText("CHART");
+  await expect(page.locator("#tree")).toContainText("DATASET");
+  await expect(page.locator("#tree")).toContainText("POLYLINE");
+  const title = page.locator(".layer-row", { hasText: "Text: Signal" });
+  await title.locator(".layer-name").click();
+  const before = await selection(page);
+  await page.keyboard.press("ArrowRight");
+  expect((await selection(page)).x).toBeGreaterThan(before.x);
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+z");
+  await expect(page.locator("#tree")).toContainText("CHART");
+  await expect(page.locator("#tree")).not.toContainText("POLYLINE");
+});
+
 test("chart: pick a type, drag to size, edit numbers in the data grid", async ({ page }) => {
   await blank(page);
   await pickTool(page, "chart");

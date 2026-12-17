@@ -6,11 +6,20 @@ export const MAX_LINES = 50;
 const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 
 // Keep the receive list newest first, including while its filter is active.
-export function bindReceivedCards(list, toggle, select = entries => entries.filter(entry => entry.toMe)) {
+export function bindReceivedCards(list, toggle, history) {
   const entries = [];
   function applyFilter() {
-    const visible = toggle.checked ? new Set(select(entries)) : null;
-    for (const entry of entries) entry.item.hidden = visible !== null && !visible.has(entry);
+    const result = history?.(entries, toggle.checked);
+    for (const entry of entries) {
+      entry.item.hidden = result ? !result.visible.has(entry) : toggle.checked && !entry.toMe;
+      const label = result?.notices.get(entry);
+      if (label && !entry.notice) {
+        entry.notice = document.createElement("li");
+        entry.item.before(entry.notice);
+      }
+      if (label) entry.notice.textContent = label;
+      if (entry.notice) entry.notice.hidden = !label || entry.item.hidden;
+    }
   }
   toggle.onchange = applyFilter;
   return (title, toMe, refs) => {
@@ -23,7 +32,11 @@ export function bindReceivedCards(list, toggle, select = entries => entries.filt
     }
     entries.unshift({item, toMe, refs});
     list.prepend(item);
-    if (entries.length > 40) entries.pop().item.remove();
+    if (entries.length > 40) {
+      const oldest = entries.pop();
+      oldest.notice?.remove();
+      oldest.item.remove();
+    }
     applyFilter();
     return item;
   };

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { groupThreads, matchingReceipts } from "./history-threads.mjs";
+import { groupThreads, matchingReceipts, receiptHistory } from "./history-threads.mjs";
 
 test("follows a reply chain with parents later in the input", () => {
   const first = { id: "a", at: 1, toMe: false };
@@ -18,10 +18,10 @@ test("uses an explicit root even when the root entry is absent", () => {
   ]);
 });
 
-test("falls back to the entry ID when a reply parent is missing", () => {
+test("keys a thread by the unheard parent", () => {
   const entry = { id: "a", at: 1, toMe: false, reply: "missing" };
   assert.deepEqual(groupThreads([entry]), [
-    { rootId: "a", items: [entry], toMe: false, latestAt: 1 },
+    { rootId: "missing", items: [entry], toMe: false, latestAt: 1 },
   ]);
 });
 
@@ -81,4 +81,34 @@ test("the receive list filters thread membership without moving interleaved card
     assert.deepEqual(matchingReceipts(arrivals), [reply, other, root]);
     assert.deepEqual(arrivals, [general, reply, other, root]);
   }
+});
+
+test("two receipts of the same content stay distinct, even with the filter on", () => {
+  const refs = { digest: "11223344".padEnd(64, "0") };
+  const a = { refs, toMe: true }, b = { refs, toMe: true };
+  const result = matchingReceipts([b, a]);
+  assert.equal(result.length, 2);
+  assert.equal(result[0], b);
+  assert.equal(result[1], a);
+});
+
+test("a short ambiguous reference warns without pulling either parent into To me", () => {
+  const a = { refs: { digest: "12345678".padEnd(64, "a") } };
+  const b = { refs: { digest: "12345678".padEnd(64, "b") } };
+  const reply = { toMe: true, refs: { reply: { target: "12345678" } } };
+  const result = receiptHistory([reply, a, b], true);
+  assert.deepEqual([...result.visible], [reply]);
+  assert.equal(result.notices.get(reply), "Ambiguous reference");
+});
+
+test("one placeholder for replies to an unheard parent clears on late arrival", () => {
+  const parent = { refs: { digest: "aabbccdd".padEnd(64, "0") } };
+  const reply = { target: "aabbccdd", origin: "W1AW" };
+  const a = { refs: { reply }, toMe: true }, b = { refs: { reply } };
+  const before = receiptHistory([b, a], true);
+  assert.deepEqual([...before.notices], [[b, "Earlier card not heard"]]);
+  assert.equal(before.visible.size, 2);
+  const after = receiptHistory([parent, b, a], true);
+  assert.equal(after.notices.size, 0);
+  assert.equal(after.visible.size, 3);
 });

@@ -190,7 +190,8 @@ test("add-on ids keep the enclosing PUSH or REPEAT path", async () => {
   const repeated = { chunks: [{ ops: [["LINE", [0, 0], [1, 1]], ["REPEAT", 2, 0, 0, 0, [map(), scale]]] }] };
   for (const [d, mapId] of [[grouped, "c0.o1.b0"], [repeated, "c0.o1.b0"]]) {
     assert.equal(resolve(d, mapId)?.op[0], "MAPVIEW", mapId);
-    const addonId = siblingId(mapId, 1);
+    const hit = resolve(d, mapId);
+    const addonId = siblingId(mapId, hit.list.indexOf(scale), hit.index);
     assert.equal(addonId, mapId.slice(0, -1) + "1");
     assert.equal(resolve(d, addonId)?.op, scale, addonId);
   }
@@ -221,4 +222,22 @@ test("nudging an add-on inside a scaled or rotated group moves it by the parent-
   assert.ok(Math.abs(dx) < 1e-9 && Math.abs(dy + 20) < 1e-9, dx + "," + dy);
   const [sx] = toParentDelta(scaled.d, "c0.o0.b2", 20, 0);
   assert.equal(sx, 10);
+});
+
+test("nested PUSH transforms apply once per list, including inside REPEAT", async () => {
+  const { toParentPoint, toParentDelta } = await import("./model.js");
+  const ops = [["PUSH"], ["TRANSLATE", 100, 0], ["PUSH"], MAP, ["POP"], ["POP"]];
+  const d = { chunks: [{ ops }] };
+  assert.deepEqual(toParentPoint(d, "c0.o0.b1.b0", [290, 120]), [190, 120]);
+  d.chunks[0].ops = [["SCALE", 512, 512], ["REPEAT", 2, 0, 0, 0, ops]];
+  assert.deepEqual(toParentPoint(d, "c0.o1.b0.b1.b0", [580, 240]), [190, 120]);
+  assert.deepEqual(toParentDelta(d, "c0.o1.b0.b1.b0", 20, 10), [10, 5]);
+});
+
+test("maps without MOPT retain options until an explicit reset or scope exit", () => {
+  const prefix = [MAP, ["MOPT", 1, 0, 0], MAP.slice()];
+  const target = MAP.slice();
+  assert.equal(MA.mapInheritsOptions([...prefix, target], target), true);
+  assert.equal(MA.mapInheritsOptions([...prefix, ["MOPT", 0, 0, 0], target], target), false);
+  assert.equal(MA.mapInheritsOptions([...prefix, ["PUSH"], MAP.slice(), ["MOPT", 0, 0, 0], ["POP"], target], target), true);
 });

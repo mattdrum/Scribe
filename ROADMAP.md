@@ -1,6 +1,8 @@
 # SCRIBE and QUILL V1 roadmap
 
-This is the project status record. Alpha permanently locks the approved V1 wire formats; pre-alpha commits and simulations are not freezes. Correctness comes before schedule. Unresolved design questions block the freeze, not the review. A checked box means done with evidence; unchecked boxes say **In progress** or **Not started**. Owners are proposed in this draft; one owner per row. The maintainer decides wire changes, phase transitions, merges, tags and when to mirror this roadmap into GitHub milestones.
+**Current status.** SCRIBE [v0.1.0-alpha](https://github.com/mattdrum/Scribe/tree/v0.1.0-alpha) shipped on December 6, 2026. The [alpha scope](ALPHA.md) describes that baseline. Follow [0.2 development and deferrals](docs/roadmap/NEXT-VERSION-CHECKPOINT.md) and [open issues](https://github.com/mattdrum/Scribe/issues) for current work. The original planning checkboxes below reflect earlier review checkpoints.
+
+Alpha permanently locks the approved V1 wire formats; pre-alpha commits and simulations are not freezes. Correctness comes before schedule. Unresolved design questions block the freeze, not the review. A checked box means done with evidence; unchecked boxes say **In progress** or **Not started**. Owners are proposed in this draft; one owner per row. The maintainer decides wire changes, phase transitions, merges, tags and when to mirror this roadmap into GitHub milestones.
 
 ## Working rules
 

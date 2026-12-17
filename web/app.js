@@ -5,6 +5,8 @@ import {arrowPath, circlePath} from "./shape-tools.mjs";
 import * as DT from "./drawing-tools.mjs";
 import * as MA from "./map-addons.mjs";
 import { chartNumber, chartPieces, parseChartTable, scaledSeries, MAX_SERIES, MAX_POINTS } from "./chart-data.mjs";
+import { barPieces, barTextStyle } from "./bar-shapes.mjs";
+import { openBarDialog } from "./bar-dialog.mjs";
 import { lineStylePlan, lineStyleRow, lineStyleStart, keepRowsUsedElsewhere, specFromOps, writeObjectLineStyle } from "./line-styles.mjs";
 import { texturePlan, pfxFor, transformFromPfx, pickerSpec, pickerColour, writeGroupFill, editedTransformPfx } from "./texture-fills.mjs";
 import { mountGradientPicker, mountLinePicker, mountTexturePicker, textureImage } from "./style-pickers.mjs";
@@ -1724,6 +1726,7 @@ function renderChartData() {
   }
   $("chart-add-series").disabled = table.series.length >= MAX_SERIES;
   $("chart-add-row").disabled = n >= MAX_POINTS;
+  $("chart-style-bars").hidden = (sel.chart[5] & 15) !== 1;
   // Keep the inputs when only values change so the next click lands in its
   // intended cell. Assign names as text, including quoted CSV headers.
   const shape = `${table.series.length}x${n}`;
@@ -1767,12 +1770,17 @@ function renderChartData() {
       input.setAttribute("aria-label", `${s.name}, ${table.x || "point"} ${r + 1}, ${table.y || "value"}`);
     }
   }
+  positionChartData();
+}
+function positionChartData() {
+  const box = $("chart-data");
+  if (box.hidden) return;
   const left = $("chart-data-btn").getBoundingClientRect().left;
   box.style.left = Math.max(4, Math.min(left, innerWidth - box.offsetWidth - 8)) + "px";
 }
-function convertChart() {
+function chartTarget() {
   const sel = selectedChart(), id = state.selected[0];
-  if (!sel?.ds || state.viewOnly || isLocked(id)) return;
+  if (!sel?.ds || state.viewOnly || isLocked(id)) throw Error("Select an editable chart with data first.");
   const hit = resolve(state.doc, id);
   const [a, b] = span(hit.list, hit.index);
   const at = hit.list.indexOf(sel.chart, a);
@@ -1783,19 +1791,66 @@ function convertChart() {
       prefix.some(op => !["TRANSLATE", "ROTATE", "SCALE", "MATRIX"].includes(op[0]))))) {
     throw Error("Select a standalone chart to convert it.");
   }
-  const palette = planPaints(state.doc);
-  const pieces = chartPieces(sel.chart, dsTable(sel.ds), palette.solid);
-  if (palette.ops().length && !paletteHost(state.doc)) throw Error("This card cannot store the series colours.");
+  return { ...sel, id, hit, a, b, prefix };
+}
+function convertChart(target, pieces, colours) {
+  const { id, hit, a, b, prefix } = target;
+  if (chartTarget().chart !== target.chart) throw Error("The chart changed. Reopen the chart data.");
+  if (colours.length && !paletteHost(state.doc)) throw Error("This card cannot store the series colours.");
   const ops = pieces.flatMap(piece => [["PUSH"], ...clone(prefix), ...piece, ["POP"]]);
+  // Check the complete replacement, including palette and frame limits,
+  // before recording an edit or changing the user's document.
+  const draft = clone(state.doc);
+  if (colours.length) (paletteHost(draft).ops ||= []).push(...colours);
+  resolve(draft, id).list.splice(a, b - a, ...ops);
+  state.session.preview(draft);
   snapshot();
   editAndRemap(() => {
-    commitPaletteOps(palette.ops());
+    commitPaletteOps(colours);
     hit.list.splice(a, b - a, ...ops);
     return true;
   });
   $("chart-data").hidden = true;
   chooseTool("select");
   refresh("Converted chart to editable shapes. The dataset is still available.");
+}
+function styleBars() {
+  const target = chartTarget();
+  const { chart, ds } = target, table = dsTable(ds);
+  const header = paletteHost(state.doc);
+  const paper = definedSlots(state.doc).get(header?.bg - 1);
+  const dark = !!paper && paper.r * 0.299 + paper.g * 0.587 + paper.b * 0.114 < 128;
+  const widths = new Map();
+  const measure = (text, size) => {
+    const key = size + "/" + text;
+    if (!widths.has(key)) {
+      const ink = state.measureInk([...barTextStyle(size), ["TEXT", [0, 0], text]], chart);
+      if (widths.size >= 512) widths.clear();
+      widths.set(key, ink?.w ?? text.length * size);
+    }
+    return widths.get(key);
+  };
+  function plan(options) {
+    const palette = planPaints(state.doc);
+    const pieces = barPieces(chart, table, { ...options, dark }, palette.solid, measure);
+    return { pieces, colours: palette.ops() };
+  }
+  openBarDialog({
+    table, grid: !!(chart[5] & 16),
+    preview(options) {
+      const { pieces, colours } = plan(options);
+      const [, [x, y], w, h] = chart;
+      const doc = blankDoc(w, h);
+      doc.chunks[0].bg = header?.bg ?? 0;
+      doc.chunks[0].ops = [...(header?.ops || []), ...colours];
+      doc.chunks[1].ops = [["TRANSLATE", -x, -y], ...pieces.flatMap(p => [["PUSH"], ...p, ["POP"]])];
+      return state.api.svg(state.api.encode(JSON.stringify(doc)));
+    },
+    apply(options) {
+      const { pieces, colours } = plan(options);
+      convertChart(target, pieces, colours);
+    },
+  });
 }
 function bindChartSection() {
   const sec = $("chart-section");
@@ -1818,6 +1873,7 @@ function bindChartSection() {
     $(id).addEventListener("change", () => editChart((c, ds) => setChartAttribute(ds, key, $(id).value.trim())));
     $(id).addEventListener("keydown", ev => ev.stopPropagation());
   }
+  window.addEventListener("resize", positionChartData);
   $("chart-data-btn").addEventListener("click", () => {
     box.hidden = !box.hidden;
     error("");
@@ -1829,7 +1885,14 @@ function bindChartSection() {
     if (ev.key === "Escape") { $("chart-data-btn").focus(); box.hidden = true; }
   });
   $("chart-convert").addEventListener("click", () => {
-    try { convertChart(); } catch (err) { error(err.message); }
+    try {
+      const target = chartTarget(), palette = planPaints(state.doc);
+      const pieces = chartPieces(target.chart, dsTable(target.ds), palette.solid);
+      convertChart(target, pieces, palette.ops());
+    } catch (err) { error(err.message); }
+  });
+  $("chart-style-bars").addEventListener("click", () => {
+    try { error(""); styleBars(); } catch (err) { error(err.message); }
   });
   // Pasting in the dedicated field replaces all series in one undo step.
   // A plain paste into one grid cell only edits that cell.
@@ -6662,7 +6725,8 @@ async function main() {
   $("open").addEventListener("click", () => $("file").click());
   setStatus("Loading the preview engine…");
   [state.api] = await Promise.all([loadCore(), loadCountryTable("./cty.dat")]);
-  setInkMeasurer(receiverInkMeasurer(state.api));
+  state.measureInk = receiverInkMeasurer(state.api);
+  setInkMeasurer(state.measureInk);
   setFontPreviewCore(state.api);
   animation = animationPane($("animation-pane"), {
     model: () => state.doc, player, paint:seek, canvas:$("view"),

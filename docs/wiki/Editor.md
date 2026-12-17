@@ -9,3 +9,11 @@ The [viewer and editor](https://github.com/mattdrum/Scribe/blob/main/app/README.
 The editing surface is a prototype. Do not assume a complete rich source/wire round trip, universal platform parity, or readiness for real incident traffic. See the [roadmap](https://github.com/mattdrum/Scribe/blob/main/ROADMAP.md) for future work and the [application build guide](https://github.com/mattdrum/Scribe/blob/main/app/README.md) for platform status.
 
 Treat preserve, display, edit, export, and transmit as separate capabilities. For status and evidence, see [profiles and compatibility](Profiles-and-Compatibility) and the [application completeness checks](https://github.com/mattdrum/Scribe/blob/main/docs/spec/APP-COMPLETENESS.md). A test-branch screenshot or installer is not a released capability.
+
+## Style a bar chart for existing readers
+
+Select a standalone bar chart and open **Data → Style bars…**. Set the Y range and tick step, choose series colours and toggle grid lines or the legend. The range must include zero and every value. For an axis from 0 to 30 with a step of 10, the chart labels 0, 10, 20 and 30.
+
+Choose a point by its row number to add a one- or two-line X caption and an annotation for each series. A dot beside a point indicates saved labels in the preview. If the stroke font cannot show an en dash or middle dot, the dialog offers a punctuation substitution.
+
+**Convert to shapes** replaces the chart with individually editable drawing objects. It keeps the original dataset for other charts and exports. The converted shapes no longer follow data changes and usually take more bytes. Use **Undo** to restore the chart in one step. **Cancel** discards the preview.

@@ -189,7 +189,7 @@
             <textarea id="chart-paste" rows="2" placeholder="Optional series names on the first row, then one point per row"></textarea>
             <span id="chart-error" role="alert" hidden></span>
             <span class="chart-scroll"><table id="chart-grid-table" class="chart-grid-table" aria-label="Chart series and points"></table></span>
-            <span class="row"><button type="button" id="chart-add-row">+ Point</button><button type="button" id="chart-del-row">− Point</button><button type="button" id="chart-add-series">+ Series</button><button type="button" id="chart-del-series">− Series</button><button type="button" id="chart-convert" title="Replace the chart with individually editable drawing objects. Keep its dataset.">Convert to shapes</button><button type="button" id="chart-data-close">Done</button></span>
+            <span class="row"><button type="button" id="chart-add-row">+ Point</button><button type="button" id="chart-del-row">− Point</button><button type="button" id="chart-add-series">+ Series</button><button type="button" id="chart-del-series">− Series</button><button type="button" id="chart-style-bars" aria-haspopup="dialog" hidden>Style bars…</button><button type="button" id="chart-convert" title="Replace the chart with individually editable drawing objects. Keep its dataset.">Convert to shapes</button><button type="button" id="chart-data-close">Done</button></span>
           </span></span></span>
         </div>
         <div class="opt-section" data-for="table" id="table-section">
@@ -654,6 +654,36 @@
   <select id="review-pages" aria-label="Page to review" hidden></select><div id="review-picture"></div><p id="review-text" dir="auto"></p>
   <div class="actions"><button type="button" id="review-back">Back</button><button class="primary" type="button" id="review-confirm">Confirm send</button></div>
 </section>
+  <dialog id="bar-dialog" class="mini-dialog" aria-labelledby="bar-heading" aria-describedby="bar-help">
+    <h3 id="bar-heading">Style bars as editable shapes</h3>
+    <p id="bar-help">Conversion keeps the dataset. Changing its values later won’t update the shapes.</p>
+    <div class="bar-layout">
+      <div id="bar-preview" role="img" aria-label="Bar chart preview"></div>
+      <div>
+        <fieldset><legend>Y axis</legend>
+          <div class="bar-axis">
+            <label>Minimum<input type="text" inputmode="decimal" maxlength="24" id="bar-min"></label>
+            <label>Maximum<input type="text" inputmode="decimal" maxlength="24" id="bar-max"></label>
+            <label>Tick step<input type="text" inputmode="decimal" maxlength="24" id="bar-step"></label>
+          </div>
+          <div class="row">
+            <label class="check"><input type="checkbox" id="bar-grid">Grid lines</label>
+            <label class="check"><input type="checkbox" id="bar-legend">Legend</label>
+          </div>
+        </fieldset>
+        <fieldset><legend>Series colours</legend><div id="bar-colours"></div></fieldset>
+        <fieldset><legend>Point labels</legend>
+          <label>Point<select id="bar-point"></select></label>
+          <label>X caption<textarea id="bar-caption" rows="2" maxlength="256" placeholder="One or two lines"></textarea></label>
+          <div id="bar-annotations"></div>
+          <label id="bar-ascii-option" class="check" hidden><input type="checkbox" id="bar-ascii">Use a hyphen for “–” and a period for “·” in stroke text</label>
+        </fieldset>
+      </div>
+    </div>
+    <p id="bar-error" role="alert" hidden></p>
+    <div class="row"><button type="button" id="bar-cancel">Cancel</button>
+      <button type="button" class="primary" id="bar-apply">Convert to shapes</button></div>
+  </dialog>
   <dialog id="save-copy-dialog" class="mini-dialog" aria-labelledby="save-copy-title">
     <form method="dialog">
       <h3 id="save-copy-title">Save as new</h3>

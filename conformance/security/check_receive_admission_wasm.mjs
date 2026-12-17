@@ -17,6 +17,7 @@ const boundary = core.scribe_input_max();
 assert.equal(boundary, 4194304);
 for (const reserve of [core.scribe_in, core.scribe_extra, core.scribe_region]) {
   assert.notEqual(reserve(1), 0);
+  assert.notEqual(reserve(boundary), 0);
   assert.equal(reserve(boundary + 1), 0);
   assert.notEqual(reserve(1), 0);
 }

@@ -28,13 +28,34 @@
 """
 import argparse
 import io
+import os
 import sys
 from pathlib import Path
 from scribe.animlint import ScribeLintWarning, lint_loop_seams, print_authoring_warnings
 from scribe.format import ScribeReject, encode, decode, frame_chunk, crc16, as_file, as_stream
-from scribe.receive_io import InputLimit, read_file
+from scribe.receive_io import InputLimit, MAX_FILE_BYTES, read_file
 from scribe.svgio import compile_svg, to_svg
 from scribe.render import render_png
+
+
+def _thread_files(directory):
+    """Preflight a bounded batch before decoding any of its messages."""
+    from scribe.refs import Store
+    files, total = [], 0
+    with os.scandir(directory) as entries:
+        for i, entry in enumerate(entries):
+            if i >= 4096:
+                raise InputLimit("thread directory exceeds 4096 entries")
+            if not entry.name.endswith(".sbrd") or not entry.is_file(follow_symlinks=False):
+                continue
+            if len(files) >= Store.MAX_MESSAGES:
+                raise InputLimit("too many thread files")
+            size = entry.stat(follow_symlinks=False).st_size
+            total += size
+            if total > Store.MAX_RAW_BYTES:
+                raise InputLimit("thread files exceed the history byte limit")
+            files.append((Path(entry.path), min(size, MAX_FILE_BYTES)))
+    return sorted(files)
 
 
 def _open_card(path):
@@ -174,9 +195,13 @@ def main():
         # inp: a directory of .sbrd files in arrival order (sorted by name); out: PNG of the thread of the last one
         from scribe import refs as RF, threadview as TV
         st, last = RF.Store(), None
-        for i, f in enumerate(sorted(Path(a.inp).glob("*.sbrd"))):
+        try:
+            files = _thread_files(a.inp)
+        except (InputLimit, OSError) as exc:
+            sys.exit(f"cannot load thread directory: {exc}")
+        for i, (f, limit) in enumerate(files):
             try:
-                last = st.add(read_file(f), arrived=float(i))
+                last = st.add(read_file(f, limit), arrived=float(i))
             except (RF.MessageIntegrityError, InputLimit) as exc:
                 print(f"skipped {f.name}: no complete SCRIBE-ID1 ({exc})", file=sys.stderr)
         if last is None:

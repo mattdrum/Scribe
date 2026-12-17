@@ -1,4 +1,4 @@
-// Each audio block is one modem symbol at 8 kHz. Only decoded frames leave the worker.
+// Each audio block is one modem symbol at 8 kHz. Return the PCM buffer after use.
 const LISTEN_RECORD = 24; // sizeof ScribeFmListen in modem_api.cc
 import { fetchBytes } from "../receive-input.mjs";
 
@@ -79,5 +79,8 @@ self.onmessage = async ({ data }) => {
     });
   } catch (e) {
     postMessage({ error: e.message });
+  } finally {
+    // Also return the credit when a block produced no decoded frame.
+    if (data instanceof Int16Array) postMessage(data, [data.buffer]);
   }
 };

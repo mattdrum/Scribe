@@ -82,6 +82,12 @@ export function radioControls({ getBytes, validate, onReceipt, open, stopPlaybac
     const session = active;
     active = null;
     session?.stream?.getTracks().forEach((track) => track.stop());
+    if (session?.node) {
+      session.node.port.onmessage = null;
+      session.node.port.close();
+      session.source.disconnect();
+      session.node.disconnect();
+    }
     session?.worker?.terminate();
     if (session?.listening) log(snapshot("stop", message || ""));
     session?.assembler?.free();
@@ -142,7 +148,6 @@ export function radioControls({ getBytes, validate, onReceipt, open, stopPlaybac
       if (active !== session) return;
       const assembler = (session.assembler = new BulletinReceiver());
       try { tracker = new ListenActivity(); } catch { tracker = null; }
-      log(snapshot("start", inputName(stream.getAudioTracks()[0]?.label)));
       const worker = (session.worker = new Worker(new URL("./rx-worker.js", import.meta.url), { type: "module" }));
       worker.onerror = () => {
         if (active === session) stop("The FM receiver could not start.");
@@ -151,6 +156,10 @@ export function radioControls({ getBytes, validate, onReceipt, open, stopPlaybac
         if (active !== session) return;
         if (data.error) {
           stop(data.error);
+          return;
+        }
+        if (data instanceof Int16Array) {
+          session.node.port.postMessage(data, [data.buffer]);
           return;
         }
         if (data === "ready") {
@@ -163,9 +172,13 @@ export function radioControls({ getBytes, validate, onReceipt, open, stopPlaybac
           session.node = node;
           session.source = source;
           node.port.onmessage = ({ data }) => {
+            if (active !== session) return;
             log(snapshot("audio", data));
             worker.postMessage(data, [data.buffer]);
           };
+          // A user can start playback as soon as the listening notice appears.
+          // Wait for the decoder and the audio handoff to be ready first.
+          log(snapshot("start", inputName(stream.getAudioTracks()[0]?.label)));
           if (!tracker) status.textContent = "Listening for SCRIBE FM or Rattlegram…";
           return;
         }

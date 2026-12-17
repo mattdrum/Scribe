@@ -18,7 +18,7 @@ fn spend(n: usize) -> Result<(), ReadError> {
 
 // Local editor operations are tracked separately in #68. The editor calls
 // into the linted receiver, never the other way around.
-#[allow(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
+#[allow(clippy::indexing_slicing)]
 pub mod editor;
 mod labels;
 mod v2;

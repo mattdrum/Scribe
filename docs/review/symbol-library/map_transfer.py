@@ -28,6 +28,7 @@ from render_review import (
     render_png,
     themes,
 )
+from small_symbols import check_shape, small_symbol, small_use
 from scribe.maps import MapBuilder
 from scribe.mapsyms import SYM_BASE
 
@@ -39,6 +40,8 @@ BOXED = {
     "Aligned waypoint": 13,
     "Fixed USE": 12,
     "Fixed waypoint": 13,
+    "Revised USE": 13,
+    "Revised waypoint": 13,
 }
 
 
@@ -60,7 +63,9 @@ def place(b, route, sid, x, y, size, theme, patch, records):
     # Keep the same document-local paths and WPT identities. Fix the four
     # paints and glyph width in the test card, independent of map or paper.
     paints = {"face": NAVY, "glyph": "#ffffff", "keyline": "#000000", "halo": "#ffffff"}
-    if route == "Sender ink":
+    if route == "Revised USE":
+        small_use(b, sid, x, y)
+    elif route == "Sender ink":
         ink = max((t[2] for t in THEMES), key=lambda c: themes.contrast(patch, c))
         local = mapmarkers.intern(
             b, mapmarkers.path_ops(marker.glyph, 32), nonzero=True
@@ -85,10 +90,18 @@ def place(b, route, sid, x, y, size, theme, patch, records):
     else:
         with b.group():
             # An odd viewport centres this point on a pixel centre.
-            side = SIDE - 1 if route in ("Aligned waypoint", "Fixed waypoint") else SIDE
+            side = (
+                SIDE - 1
+                if route in ("Aligned waypoint", "Fixed waypoint", "Revised waypoint")
+                else SIDE
+            )
             b.mapview(
                 x - 32, y - 32, side, side, 1, 0, 0, 1, basemap="none", frame=False
             )
+            if route == "Revised waypoint":
+                records.waypoint(0.5, 0.5, sym=marker.name)
+                b.geomark(0.5, 0.5, sym=small_symbol(b, sid))
+                return
             if fixed:
                 records.waypoint(0.5, 0.5, sym=marker.name)
                 mapmarkers.place(
@@ -138,7 +151,9 @@ def measure(maps):
             patch = underlay(image)
             for theme in ("modern", "dark"):
                 for size in SIZES:
-                    for route in STYLES + tuple(BOXED) if size == 13 else STYLES:
+                    routes = STYLES + tuple(BOXED) if size == 13 else STYLES
+                    revised = {}
+                    for route in routes:
                         b = Builder(SIDE, SIDE)
                         place(b, route, sid, 32, 32, size, theme, patch, MapBuilder(b))
                         wire, _ = verify(
@@ -155,6 +170,9 @@ def measure(maps):
                             span = BOXED[route]
                             assert right - left == bottom - top == span
                         rgba = np.asarray(mark, dtype=float)
+                        if route.startswith("Revised"):
+                            check_shape(sid, rgba)
+                            revised[route] = rgba
                         # Never select another paint when the receiver changes.
                         for receiver, bg in receivers.items():
                             yield (
@@ -169,10 +187,14 @@ def measure(maps):
                                 bottom - top,
                                 len(wire),
                             )
+                    if size == 13:
+                        assert np.array_equal(
+                            revised["Revised USE"], revised["Revised waypoint"]
+                        )
 
 
 def sheet(maps):
-    b = Builder(932, 1032, bg="#edf1f3")
+    b = Builder(932, 1064, bg="#edf1f3")
     records = MapBuilder(b)
     expected = []
 
@@ -231,27 +253,33 @@ def sheet(maps):
                     place(b, route, sid, cx, cy, size, "modern", patch, records)
                     if route == "Waypoint":
                         expected.append(sid)
-    b.rect(18, 856, 896, 132, r=10, fill=NAVY, stroke=None)
+    b.rect(18, 856, 896, 164, r=10, fill=NAVY, stroke=None)
     label(36, 883, "BOXED", 13, "#9ce5db")
     label(36, 911, "Standard", 14, PAPER)
-    label(36, 941, "Fixed ink", 14, PAPER)
+    label(36, 941, "First draft", 14, PAPER)
+    label(36, 971, "Revised", 14, PAPER)
     for k, (sid, name) in enumerate(MARKS):
         patch = underlay(dict(backgrounds(sid, maps))["Light"])
         cx = 279 + k * 250
         label(cx, 876, name, 13, PAPER, True)
-        for j, route in enumerate(BOXED):
-            col = (0, 1, 2, 0, 2)[j]
-            x = cx + (col - 1) * 74
-            place(b, route, sid, x, 906 if j < 3 else 936, 13, "modern", patch, records)
-            if not route.endswith("USE"):
-                expected.append(sid)
-            if j < 3:
-                label(x, 965, ("USE", "WPT", "WPT*")[col], 12, PAPER, True)
-            if j == 1:
-                label(x, 936, "-", 12, PAPER, True)
+        for col, title in enumerate(("USE", "WPT", "WPT*")):
+            label(cx + (col - 1) * 74, 997, title, 12, PAPER, True)
+        for y, variants in (
+            (906, ("Boxed USE", "Boxed waypoint", "Aligned waypoint")),
+            (936, ("Fixed USE", None, "Fixed waypoint")),
+            (966, ("Revised USE", None, "Revised waypoint")),
+        ):
+            for col, route in enumerate(variants):
+                x = cx + (col - 1) * 74
+                if route is None:
+                    label(x, y, "-", 12, PAPER, True)
+                    continue
+                place(b, route, sid, x, y, 13, "modern", patch, records)
+                if not route.endswith("USE"):
+                    expected.append(sid)
     label(
         28,
-        1007,
+        1039,
         "WPT* centres the waypoint on a pixel. View at 100% to judge small sizes.",
         13,
         MUTED,
@@ -261,17 +289,78 @@ def sheet(maps):
     render_png(doc, str(OUT / "map-transfer.png"))
 
 
+def small_sheet(maps):
+    b = Builder(952, 664, bg="#edf1f3")
+    records = MapBuilder(b)
+
+    def label(x, y, text, size=14, colour=INK, centre=False):
+        b.text(
+            x,
+            y,
+            text,
+            tcolor=colour,
+            size=size,
+            width=1 if size <= 16 else 2,
+            align="c-mid" if centre else "l-mid",
+        )
+
+    label(30, 39, "Map markers  /  13 px", 26)
+    label(
+        30,
+        77,
+        "The revised symbol is shown at actual size and enlarged nine times.",
+        15,
+        MUTED,
+    )
+    for k, (sid, name) in enumerate(MARKS):
+        x = 174 + k * 302
+        b.rect(x - 144, 108, 288, 502, r=12, fill="#ffffff", stroke=None)
+        label(x, 142, name, 18, INK, True)
+        label(x, 172, "USE " + str(sid), 13, MUTED, True)
+        small_use(b, sid, x, 268, 9)
+        label(x, 357, "DETAIL  /  9X", 12, ACCENT, True)
+        for y, paper, ink in [(388, "#edf1f3", INK), (458, NAVY, PAPER)]:
+            b.rect(x - 125, y, 250, 70, fill=paper, stroke=None)
+            for j, route in enumerate(("Fixed USE", "Revised USE", "Revised waypoint")):
+                cx = x + (j - 1) * 80
+                place(b, route, sid, cx, y + 22, 13, "modern", PAPER, records)
+                label(cx, y + 49, ("Before", "Now", "WPT")[j], 11, ink, True)
+        for j, (_, crop) in enumerate(backgrounds(sid, maps)):
+            cx = x + (2 * j - 3) * 32
+            png = BytesIO()
+            crop.save(png, format="PNG")
+            b.image(cx - 32, 534, 64, 64, png.getvalue(), codec="png")
+            small_use(b, sid, cx, 566)
+    label(
+        30,
+        638,
+        "WPT uses the same artwork at a map coordinate. View at 100% to check the small marks.",
+        12,
+        MUTED,
+    )
+    wire, doc = verify(b, [sid for sid, _ in MARKS for _ in range(2)])
+    (OUT / "small-symbols.sbrd").write_bytes(wire)
+    render_png(doc, str(OUT / "small-symbols.png"))
+
+
 if __name__ == "__main__":
     assert {i: libs.lib_hash(i).hex() for i in LIBRARIES} == LIBRARIES
     maps = bases()
     rows = list(measure(maps))
-    assert len(rows) == 2016
+    assert len(rows) == 2304
     for style in STYLES + tuple(BOXED):
         areas = [row[6] for row in rows if row[4] == style]
         print(
             style, "zero area", areas.count(0), "of", len(areas), "minimum", min(areas)
         )
-        if style in ("Cased USE", "Waypoint", "Fixed USE", "Fixed waypoint"):
+        if style in (
+            "Cased USE",
+            "Waypoint",
+            "Fixed USE",
+            "Fixed waypoint",
+            "Revised USE",
+            "Revised waypoint",
+        ):
             assert min(areas) > 0
     with (OUT / "map-transfer.csv").open("w", newline="") as fp:
         writer = csv.writer(fp, lineterminator="\n")
@@ -291,3 +380,4 @@ if __name__ == "__main__":
         )
         writer.writerows(rows)
     sheet(maps)
+    small_sheet(maps)

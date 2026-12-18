@@ -5,6 +5,33 @@ export const hasFileMagic = bytes => FILE_MAGIC.every((byte, i) => bytes[i] === 
 export const MAX_REASSEMBLY_PARTS = 4096;
 export const INPUT_TOO_LARGE = "Input exceeds the SCRIBE receive limit.";
 
+// A trap (including an allocator abort) may leave Rust state half updated.
+// Stop all subsequent top-level calls into this instance, even cached ones.
+// Ordinary decode errors remain recoverable on the same instance.
+export function guardRenderer(exports) {
+  const api = { ...exports };
+  let stopped;
+  function run(operation, args) {
+    if (stopped) throw stopped;
+    try {
+      return operation(...args);
+    } catch (error) {
+      if (!(error instanceof WebAssembly.RuntimeError)) throw error;
+      stopped = new Error("Renderer stopped. Reload Scribe to try again.", { cause: error });
+      throw stopped;
+    }
+  }
+  // Keep constructors (e.g. GifWriter) and the memory export usable as such.
+  const traps = {
+    apply: (...args) => run(Reflect.apply, args),
+    construct: (...args) => run(Reflect.construct, args),
+  };
+  for (const [key, value] of Object.entries(api)) {
+    if (typeof value === "function") api[key] = new Proxy(value, traps);
+  }
+  return Object.freeze(api);
+}
+
 export function isEmptyCard(doc, admitted) {
   return !doc || doc.reject || doc.version === undefined ||
     (!doc.canvas && !doc.msg && !doc.chunks?.length && !admitted());

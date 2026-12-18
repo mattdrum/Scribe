@@ -18,9 +18,9 @@ unset RUSTFLAGS
 export CARGO_INCREMENTAL=0 SOURCE_DATE_EPOCH=0
 export CARGO_TARGET_DIR="$scratch/target"
 export CARGO_ENCODED_RUSTFLAGS
-CARGO_ENCODED_RUSTFLAGS="$(printf '%s\037%s\037%s\037%s' \
+CARGO_ENCODED_RUSTFLAGS="$(printf '%s\037%s\037%s\037%s\037%s' \
   "--remap-path-prefix=$root=/scribe" "--remap-path-prefix=$cargo_home=/scribe-cargo" \
-  "--remap-path-prefix=$scratch=/scribe-build" "-Clink-arg=--strip-all")"
+  "--remap-path-prefix=$scratch=/scribe-build" "-Clink-arg=--strip-all" "-Clink-arg=--max-memory=536870912")"
 cargo "+$toolchain" build --manifest-path "$root/app/core/Cargo.toml" \
   --locked --release --target "$target"
 fresh="$CARGO_TARGET_DIR/$target/release/scribe_core.wasm"

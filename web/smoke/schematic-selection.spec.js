@@ -166,6 +166,7 @@ test("place and wire all 31 QRP parts from scratch and reopen the result", async
   // New drawings are still written as alpha by the editor (slice 6 moves it to 0.2); the shipped QRP is now the smaller 0.2 file.
   expect(bytes.length).toBeLessThanOrEqual(Math.ceil(qrp.length*1.25));
   await page.locator("#file").setInputFiles({name:"bench-qrp.sbrd",mimeType:"application/octet-stream",buffer:bytes});
+  await expect(page.locator("#name")).toHaveText("bench-qrp.sbrd");
   await expect(partRows(page)).toHaveCount(31);
   expect(await saved(page)).toEqual(bytes);
   const {writeFileSync} = await import("node:fs");

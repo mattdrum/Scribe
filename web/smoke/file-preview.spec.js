@@ -61,6 +61,9 @@ test("a stalled file cannot replace a previous drawing or win a later open", asy
   await expect(page.locator("#bytes")).toContainText("bytes");
   const title = page.locator("#name");
   const previous = await title.textContent();
+  const view = page.locator("#view");
+  const mode = page.locator("#mode");
+  await expect(mode).toBeEnabled();
   await page.evaluate(() => {
     const NativeWorker = window.Worker;
     const nativeTimer = window.setTimeout;
@@ -89,10 +92,15 @@ test("a stalled file cannot replace a previous drawing or win a later open", asy
   const open = name => page.locator("#file").setInputFiles(file(name));
   await open("stalled.sbrd");
   await page.waitForFunction(() => window.stalled[0]?.transferred);
+  await expect(view).toHaveAttribute("aria-busy", "true");
+  await expect(mode).toBeDisabled();
+  await expect(page.locator("#status")).toHaveText("Opening drawing…");
   expect(await page.evaluate(() => window.stalled[0].compiled)).toBe(true);
   await page.evaluate(() => window.expire());
   await expect(page.locator("#status")).toContainText("timed out");
   await expect(title).toHaveText(previous);
+  await expect(view).toHaveAttribute("aria-busy", "false");
+  await expect(mode).toBeEnabled();
   expect(await page.evaluate(() => window.stalled[0].stopped)).toBe(true);
   await open("superseded.sbrd");
   await page.waitForFunction(() => window.stalled[1]?.transferred);

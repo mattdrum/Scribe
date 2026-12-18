@@ -221,9 +221,18 @@ let circuit;
 // A pending file must never replace a newer open or an edit made while the
 // worker was busy. Keep the current session intact until its successor is ready.
 let pendingFile;
+const openingDrawing = "Opening drawing…";
+function setPendingFile(request) {
+  pendingFile = request;
+  $("view").setAttribute("aria-busy", String(!!request));
+  if (request) setStatus(openingDrawing);
+  else if ($("status").textContent === openingDrawing) setStatus("");
+  updateEditButtons();
+}
 function cancelFile() {
-  pendingFile?.abort();
-  pendingFile = null;
+  if (!pendingFile) return;
+  pendingFile.abort();
+  setPendingFile(null);
 }
 
 function openSession(bytes, meta, initialDoc) {
@@ -746,9 +755,13 @@ function markNeedsValue(field) {
   field.classList.add("needs-value");
   field.addEventListener("input", clearNeedsValue);
 }
+function updateEditButtons() {
+  // A click during file preparation would still target the previous drawing.
+  $("mode").disabled = !!pendingFile || !admitted || !!animation?.locked;
+  $("palette-edit").disabled = $("mode").disabled;
+}
 function updateCommands() {
-  // The animation Preview lock disables #mode; redraws must not switch it back on.
-  $("mode").disabled = !admitted || !!animation?.locked;
+  updateEditButtons();
   const hits = state.selected.map(id => resolve(state.doc, id)).filter(hit => hit?.op);
   const first = hits[0];
   const sameDrawing = admitted && first?.chunk.type === "D" && hits.every(hit => hit.list === first.chunk.ops);
@@ -766,7 +779,6 @@ function updateCommands() {
   $("redo").disabled = !state.session?.canRedo;
   for (const k of ["undo", "redo", "duplicate", "delete"]) if ($(`bar-${k}`)) $(`bar-${k}`).disabled = $(k).disabled || !state.editing;
   $("tool-palette").hidden = !state.editing && !state.doc;
-  $("palette-edit").disabled = $("mode").disabled;
   for (const tool of document.querySelectorAll("#tools button, #fill-section [data-tool]")) {
     tool.disabled = !state.editing || !admitted;
     if (!state.editing) tool.dataset.reason = "Choose Edit to use the drawing tools";
@@ -7017,7 +7029,8 @@ async function main() {
   $("new").addEventListener("click", newDrawing);
   async function openLocalDrawing(read, name, files = []) {
     cancelFile();
-    const request = pendingFile = new AbortController();
+    const request = new AbortController();
+    setPendingFile(request);
     const { signal } = request;
     try {
       const bytes = await read();
@@ -7026,12 +7039,12 @@ async function main() {
       if (signal.aborted) return;
       const initial = await previewFile(bytes, signal, state.api.compiledModule);
       if (signal.aborted) return;
-      pendingFile = null;
+      setPendingFile(null);
       displayBytes(bytes, name, { onReceipt, meta }, initial);
     } catch (err) {
       if (!signal.aborted) setStatus(String(err.message || err));
     } finally {
-      if (pendingFile === request) pendingFile = null;
+      if (pendingFile === request) setPendingFile(null);
     }
   }
   async function openFile(files) {

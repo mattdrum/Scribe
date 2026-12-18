@@ -15,6 +15,10 @@ Publish a second version of each affected library. Keep the existing bodies avai
 
 The [library registry](../../spec/appendix-libraries.md) and [0.2 crosswalk](../../spec/v02/use-legacy-remap-0.2.json) supply the identities above. The [field icon proposal](proposed-field-icon-families.md) and map review sheets show candidates. Their embedded drawing costs do not predict the cost of a registered USE.
 
+## Current compatibility evidence
+
+The [eight v1 compatibility cards](../../conformance/app/v1-symbols.md) cover ordinary USE, waypoint records, both grammars, both header styles and both paper colours. Python, Rust and browser tests check them before any v2 artwork is registered. The checks preserve existing v1 rendering, including the original contrast problems.
+
 ## Implementation sequence
 
 1. Freeze byte and render fixtures for set 1, explicit v1 headers, standalone USE and map waypoint references. Capture both grammars, the four symbols and at least one unchanged neighbour in each library. Preserve the original template pack and its CRCs.

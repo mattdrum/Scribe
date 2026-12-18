@@ -8,7 +8,7 @@
 
 **B is selected for the 13 px junction.** Both dots use the wire colour at the same centre. B increases the radius from 3 to 5 in the local symbol coordinates. Keep radius 3 at 26 and 44 px. Compare the actual-size row with the unconnected crossing. The 5× row redraws the same geometry for inspection.
 
-**All three larger outlines are awaiting a second recognition review.** Old 44 shows the previous proposal. Compare New 44 and New 26 on both papers. Mono 44 removes the fire engine's colour cue. These drawings leave the approved 13 px map symbols unchanged.
+**All three revised outlines passed recognition review at 26 and 44 px on both papers.** Use the **New 44** and **New 26** columns of the [reviewed sheet](https://github.com/mattdrum/Scribe/blob/554109255ad1b8523e93f0d4a58409df23875c93/docs/review/symbol-library/large-symbols.png) as the large artwork references. Old 44 is the earlier proposal. Mono 44 removes the fire engine's colour cue. The approved 13 px map symbols are unchanged.
 
 | Symbol | Change to the 26 and 44 px outlines |
 | --- | --- |
@@ -16,7 +16,22 @@
 | 547 · fire engine | A pivot supports a raised ladder with open rungs. The cab has a separate window and beacon. |
 | 555 · restaurant | Wider spaces separate three fork tines. The knife has a curved blade and both utensils have their own handles. |
 
-The [generator](large_symbols.py) checks both paper colours. It verifies that the bold junction differs from the crossing at more pixels than the fine dot does at 3 to 1 contrast. It checks that each revised outline has visible ink and fits its nominal cell, including antialiased edges. The file uses local definitions only. A receiver still needs a rule for choosing size variants.
+The [generator](large_symbols.py) checks both paper colours. It verifies that the bold junction differs from the crossing at more pixels than the fine dot does at 3 to 1 contrast. It checks that each revised outline has visible ink and fits its nominal cell, including antialiased edges. The file uses local definitions only.
+
+## Scope of the recognition decision
+
+The [reference check](check_approved_artwork.py) verifies the exact Scribe drawings and PNGs for the two reviewed sheets, the installed v1 library hashes and the paired header costs. The file digests identify the review material only. A change to a sheet calls for comparing it with the reviewed version before updating the reference.
+
+The selected sizes describe the marks on a 1× canvas. A [standard map symbol](../../../scribe/scribe/mapsyms.py) uses a 32-unit box. [GEOMARK](../../../scribe/scribe/render.py) applies a quarter scale. The check draws solid squares at the same centre as both USE and GEOMARK to separate the nominal box from stroke coverage or the extra casing around a marker.
+
+| Local box width | Width after quarter scaling | Review scope |
+| ---: | ---: | --- |
+| 32 | 8 | Registered map box at default waypoint scale. Recognition at 8 px remains untested. |
+| 52 | 13 | Reviewed compact map tile |
+| 104 | 26 | Reviewed outline size before adding a frame |
+| 176 | 44 | Reviewed outline size before adding a frame |
+
+Do not substitute a 52-unit body for a 32-unit one at the same scale. That would enlarge the waypoint and could cover a nearby label. Approval covers the named sizes on plain paper and the compact tile. The stroke widths inside the larger map frames remain a separate experiment.
 
 ## Larger outlines on maps
 
@@ -122,7 +137,7 @@ The check compares decoded MAPVIEW, GEOMARK and WPT records before and after the
 
 ## Reproduce
 
-From the repository root, with the Python rendering dependencies installed, run the commands below. The first two regenerate the initial drawings, PNGs and CSVs and check the v1 hashes, strict decoding and byte-for-byte round trip. The second also verifies waypoint identities, bounds and contrast. The third checks alignment in memory. The last two rebuild and check the revised outlines, junction and map comparison.
+Run the commands below from the repository root with the Python rendering dependencies installed. The generators rebuild the sheets and measurements. The alignment and reference checks run in memory. To check the committed review files without regenerating them, run only the last command.
 
 ```sh
 PYTHONPATH=scribe python docs/review/symbol-library/render_review.py
@@ -130,4 +145,5 @@ PYTHONPATH=scribe python docs/review/symbol-library/map_transfer.py
 PYTHONPATH=scribe python docs/review/symbol-library/check_waypoint_alignment.py
 PYTHONPATH=scribe python docs/review/symbol-library/large_symbols.py
 PYTHONPATH=scribe python docs/review/symbol-library/large_maps.py
+PYTHONPATH=scribe python docs/review/symbol-library/check_approved_artwork.py
 ```

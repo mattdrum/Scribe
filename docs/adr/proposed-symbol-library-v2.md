@@ -9,15 +9,17 @@ Publish a second version of each affected library. Keep the existing bodies avai
 | Library | Frozen v1 hash4 | Proposed version | Legacy USE → 0.2 global ID | Artwork and acceptance check |
 | --- | --- | --- | --- | --- |
 | 5 schematic | `8fc6ef9f` | 2 | 277 → 7061 | Use the wire ink at the intersection. Select B at 13 px (radius 5 in symbol units). Keep radius 3 at 26 and 44 px. |
-| 10 map-symbols | `e76b2226` | 2 | 544 → 5129 | Test the larger dish with a single feed arm, two signal arcs and a stand in theme ink. |
-| 10 map-symbols | same | 2 | 547 → 3210 | Check that the ladder, cab window and wheels identify the fire engine without the red accent. |
-| 10 map-symbols | same | 2 | 555 → 1564 | Check that the three tines, curved blade and separate handles read as a fork and knife. |
+| 10 map-symbols | `e76b2226` | 2 | 544 → 5129 | Use the revised dish with a single feed arm, two signal arcs and a stand in theme ink at 26 and 44 px. |
+| 10 map-symbols | same | 2 | 547 → 3210 | Retain the open ladder, cab window, beacon and separate wheels at 26 and 44 px. |
+| 10 map-symbols | same | 2 | 555 → 1564 | Keep the three fork tines, curved knife blade and separate handles at 26 and 44 px. |
 
 The [library registry](../../spec/appendix-libraries.md) and [0.2 crosswalk](../../spec/v02/use-legacy-remap-0.2.json) supply the identities above. The [field icon proposal](proposed-field-icon-families.md) and map review sheets show candidates. Their embedded drawing costs do not predict the cost of a registered USE.
 
 ## Current compatibility evidence
 
 The [eight v1 compatibility cards](../../conformance/app/v1-symbols.md) cover ordinary USE, waypoint records, both grammars, both header styles and both paper colours. Python, Rust and browser tests check them before any v2 artwork is registered. The checks preserve existing v1 rendering, including the original contrast problems.
+
+The [reference check](../review/symbol-library/check_approved_artwork.py) replaces the four explicit v1 pins (libraries 1, 3, 5 and 10) with set 1 in memory. Re-encoding reproduces the matching original byte for byte on both papers. Explicit headers add 17 bytes in grammar 1 and 18 bytes in grammar 2 for these cards. Measure again with the final library list before release.
 
 ## Candidate review
 
@@ -27,17 +29,23 @@ The [receiver comparison](../review/symbol-library/README.md#when-the-receiver-h
 
 The [off-centre waypoint trials](../review/symbol-library/README.md#waypoint-alignment) preserved the 13 × 13 footprint in all 144 cases after aligning only the artwork. Keep geographic coordinates unchanged. Evaluate alignment at the final display scale before adopting any placement rule. The trial covers a fixed 1× canvas.
 
-The [junction and larger outlines](../review/symbol-library/README.md#junction-and-larger-outlines) show the selected bold dot beside a crossing and the earlier fine dot. All three original larger outlines needed revision. The replacements at 26 and 44 px await recognition review on both papers.
+The [junction and larger outlines](../review/symbol-library/README.md#junction-and-larger-outlines) show the selected bold dot beside a crossing and the earlier fine dot. All three revised outlines passed recognition review at 26 and 44 px on light and dark paper. Use the New 26 and New 44 columns as the large references for library 10.
 
 The [new map trials](../review/symbol-library/README.md#larger-outlines-on-maps) favour a two-tone casing and wider strokes for waypoint artwork. Test 1.25 px strokes at 26 px and 2 px strokes at 44 px in the versioned design. Verify recognition inside the frame separately. A contrasting frame can surround a barely visible symbol.
 
-The drawings give each size its own local definition where needed. A registered USE currently names a single body. Specify how the receiver selects the artwork at different display sizes, including intermediate scales, plain USE and waypoints, before generating any new hashes. Final approval of both library versions and release timing remains open.
+## Proposed size selection
+
+Resolve the document's library version first. Leave v1 and document-local definitions alone. For a v2 symbol use its nominal box after authored transforms and placement scale, before viewport zoom or device scaling. Use the shorter side for a nonuniform scale. Keep the anchor fixed. Opening a drawing at a different zoom must not switch its artwork.
+
+For the first prototype, use the compact reference and junction B through 13 drawing units. Above 13, use the larger outline and radius-3 junction. Check intermediate sizes just above the transition and test rotated and nonuniform placements. The threshold is a proposal. Recognition was checked at 13, 26 and 44 px on a 1× canvas.
+
+The [scale check](../review/symbol-library/README.md#scope-of-the-recognition-decision) illustrates a constraint on raw GEOMARK. Its quarter scale maps the registered 32-unit map box to 8 units before further transforms. Fit the artwork to the existing box and test the 8-unit result separately. Keep explicit marker sizes and frames in the placement layer. Settle the transition and the smaller waypoint case before generating new hashes. Library registration and release timing remain open.
 
 ## Implementation sequence
 
 1. Freeze byte and render fixtures for set 1, explicit v1 headers, standalone USE and map waypoint references. Capture both grammars, the four symbols and at least one unchanged neighbour in each library. Preserve the original template pack and its CRCs.
 2. Separate version selection from symbol lookup. Resolve by document, library ID and version in Python, Rust, browser WASM and editor previews. Key cached definitions by version too. Preserve user definitions and all existing crosswalk entries. Test alternating v1 and v2 documents in one receiver session.
-3. Start v2 from the v1 definitions. Limit changes to the four symbols above. Use the [compact references](../review/symbol-library/small_symbols.py) and [junction and larger artwork](../review/symbol-library/large_symbols.py) once each size passes review. Pin how inherited ink resolves for plain USE and waypoint renderers. Test a document with custom palette slots. Avoid dependencies on unannounced colours.
+3. Start v2 from the v1 definitions. Limit changes to the four symbols above. Use the [compact references](../review/symbol-library/small_symbols.py) and [junction and larger artwork](../review/symbol-library/large_symbols.py). Pin how inherited ink resolves for plain USE and waypoint renderers. Test a document with custom palette slots. Avoid dependencies on unannounced colours.
 4. Generate the candidate digests after artwork review. Library 5 hashes sorted, encoded schematic definitions in [libs.py](../../scribe/scribe/libs.py). Library 10 uses the registered symbol table hash in [maps.py](../../scribe/scribe/maps.py). Store both versions separately and compare independently rebuilt digests before updating the registry, generated receiver tables and chooser. Never overwrite a v1 pin.
 5. Ship dual-reading receivers first. Enable explicit opt-in for new drawings only after the compatibility checks pass. Use `libset = 0` and list every required library with its version and two-byte hash prefix. Keep set 1 and the implicit default on v1. Preserve four-byte REQLIB pins where used. Do not silently upgrade a received card on edit, copy or save. An explicit upgrade must preview all affected uses in the document together.
 

@@ -120,8 +120,8 @@ export async function readResponseBytes(response, limit = MAX_INPUT_BYTES) {
   }
 }
 
-export async function fetchBytes(url, limit = MAX_INPUT_BYTES) {
-  return readResponseBytes(await fetch(url, { cache: "no-cache" }), limit);
+export async function fetchBytes(url, limit = MAX_INPUT_BYTES, signal) {
+  return readResponseBytes(await fetch(url, { cache: "no-cache", signal }), limit);
 }
 
 export async function fetchJson(url) {

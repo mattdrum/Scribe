@@ -655,10 +655,15 @@
   <div class="actions"><button type="button" id="review-back">Back</button><button class="primary" type="button" id="review-confirm">Confirm send</button></div>
 </section>
   <dialog id="bar-dialog" class="mini-dialog" aria-labelledby="bar-heading" aria-describedby="bar-help">
-    <h3 id="bar-heading">Style bars as editable shapes</h3>
-    <p id="bar-help">Conversion keeps the dataset. Changing its values later won’t update the shapes.</p>
+    <h3 id="bar-heading">Style bars</h3>
+    <p id="bar-help">Download just the chart as shapes, or convert it in this drawing. Conversion keeps the dataset but stops live updates.</p>
     <div class="bar-layout">
-      <div id="bar-preview" role="img" aria-label="Bar chart preview"></div>
+      <div class="bar-copy">
+        <div id="bar-preview" role="img" aria-label="Bar chart preview"></div>
+        <div class="row"><button type="button" id="bar-download" disabled>Download chart</button>
+          <span id="bar-size"></span></div>
+        <p id="bar-paper-note" hidden>The preview and download use plain white paper.</p>
+      </div>
       <div>
         <fieldset><legend>Y axis</legend>
           <div class="bar-axis">

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
-import { decode } from "./shared-editor-fixtures.js";
+import { createHash } from "node:crypto";
+import { decode, encode } from "./shared-editor-fixtures.js";
 import { pickTool } from "./tool-helper.mjs";
 
 test.use({ serviceWorkers: "block" });
@@ -33,15 +34,28 @@ test("style 22 bars, preview and cancel, then convert, save and undo as one edit
   await data.click();
   await style.click();
   const apply = page.locator("#bar-apply");
+  const download = page.locator("#bar-download");
   const preview = page.locator("#bar-preview svg");
   await expect(preview).toBeVisible();
   await expect(page.locator("#bar-max")).toHaveValue("30");
   await page.locator("#bar-max").fill("20");
   await expect(apply).toBeDisabled();
+  await expect(download).toBeDisabled();
   await expect(page.locator("#bar-error")).toContainText("all data");
   await page.locator("#bar-max").fill("40");
   await expect(apply).toBeEnabled();
   await page.locator("#bar-colours input").fill("#123456");
+  const [copy] = await Promise.all([page.waitForEvent("download"), download.click()]);
+  expect(copy.suggestedFilename()).toBe("bar-chart.sbrd");
+  const bytes = readFileSync(await copy.path());
+  const card = decode(bytes);
+  await expect(page.locator("#bar-size")).toHaveText(".sbrd · " + bytes.length + " bytes");
+  expect(encode(card)).toEqual(bytes);
+  expect(card.chunks.map(c => c.type)).toEqual(["H", "D"]);
+  expect(card.chunks[0].ops).toEqual([["COLOR", 48, 18, 52, 86]]);
+  expect(card.chunks[1].ops.filter(op => op[0] === "RECT")).toHaveLength(22);
+  expect(card.chunks[1].ops.some(op => ["CHART", "DATASET"].includes(op[0]))).toBe(false);
+  expect(JSON.stringify(card)).not.toContain("Reports");
   await page.locator("#bar-cancel").click();
   await page.locator("#chart-data-close").click();
   expect(await saved(page)).toEqual(original);
@@ -62,6 +76,10 @@ test("style 22 bars, preview and cancel, then convert, save and undo as one edit
   await page.locator("#bar-point").selectOption("1");
   await expect(page.locator("#bar-caption")).toHaveValue("Nov 11");
   await expect(preview).toBeVisible();
+  const [mobileCopy] = await Promise.all([page.waitForEvent("download"), download.click()]);
+  const mobileOps = decode(readFileSync(await mobileCopy.path())).chunks[1].ops;
+  expect(mobileOps).toContainEqual(["TEXT", expect.any(Array), "29 reports . Nov. 27"]);
+  expect(mobileOps).toContainEqual(["TEXT", expect.any(Array), "Peak day"]);
   await apply.click();
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.locator("#status")).toContainText("Converted chart");
@@ -78,4 +96,29 @@ test("style 22 bars, preview and cancel, then convert, save and undo as one edit
   await page.keyboard.press("Control+z");
   await expect(page.locator("#tree")).toContainText("CHART");
   expect(await saved(page)).toEqual(original);
+});
+
+test("both browser readers preserve legacy charts and the standalone bar example", async ({ page }) => {
+  const read = path => readFileSync(new URL(path, import.meta.url));
+  const samples = JSON.parse(read("../../conformance/app/chart-cards.json"));
+  const { instance: { exports: core } } = await WebAssembly.instantiate(read("../../app/web/scribe_core.wasm"), {});
+  await page.goto("/");
+  for (const { name, hex, rust_svg } of samples) {
+    const wire = Buffer.from(hex, "hex");
+    const preview = await page.evaluate(async raw => {
+      const api = await (await import("./core.js")).loadCore();
+      const input = Uint8Array.from(raw);
+      return { svg: api.svg(input), encoded: [...api.encode(api.decode_json(input))] };
+    }, [...wire]);
+    expect(Buffer.from(preview.encoded), name).toEqual(wire);
+    expect(createHash("sha256").update(preview.svg).digest("hex"), name).toBe(rust_svg);
+    const ptr = core.scribe_in(wire.length);
+    expect(ptr).toBeTruthy();
+    new Uint8Array(core.memory.buffer, ptr, wire.length).set(wire);
+    const out = core.scribe_view(wire.length, 0, 0);
+    const len = new DataView(core.memory.buffer).getUint32(out, true);
+    const view = JSON.parse(Buffer.from(core.memory.buffer, out + 4, len).toString());
+    expect(view.notices, name).toEqual([]);
+    expect(view.svg, name).toBe(preview.svg);
+  }
 });

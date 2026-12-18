@@ -6,13 +6,24 @@ import { checkInputSize, checkUtf8Size, fetchBytes, FILE_MAGIC, hasFileMagic, pr
 const FM_WASM_LIMIT = 1 << 20;
 const FM_FRAME_LIMIT = 170;
 const FM_CALL_LIMIT = 16; // Fixed native receive buffer, including terminator.
+const STARTUP_MS = 30000;
+const PROGRESS_MS = 15000;
+const BLOCK_SAMPLES = 1440;
+const MAX_IN_FLIGHT = 4; // The four credits in rx-worklet.js.
 const BULLETIN_DOCUMENT_LIMIT = 64 * 165; // 64 data frames, at most 165 payload bytes each.
 const BULLETIN_REPORT_LIMIT = 4 * BULLETIN_DOCUMENT_LIMIT + 256;
 let runtime;
-function loadRuntime() {
-  return runtime ??= fetchBytes(new URL("./bulletin_bg.wasm", import.meta.url), FM_WASM_LIMIT)
-    .then(module_or_path => init({ module_or_path }))
-    .catch(err => { runtime = null; throw err; });
+async function loadRuntime(signal) {
+  if (runtime) return runtime;
+  // A stopped session can abort its own download. Only share initialization
+  // after the bytes arrive so an immediate retry starts independently.
+  const module_or_path = await fetchBytes(new URL("./bulletin_bg.wasm", import.meta.url), FM_WASM_LIMIT, signal);
+  return runtime ??= init({ module_or_path }).catch(err => { runtime = null; throw err; });
+}
+function isBlock(block) {
+  // The entire backing store crosses the port, even for a short subarray.
+  return block instanceof Int16Array && block.length === BLOCK_SAMPLES &&
+    block.byteLength === block.buffer.byteLength;
 }
 export function checkFmFrame(data) {
   if (!(data?.payload instanceof Uint8Array) || !data.payload.byteLength ||
@@ -78,9 +89,17 @@ export function radioControls({ getBytes, validate, onReceipt, open, stopPlaybac
   chat?.input.addEventListener("input", availability);
   let messageId = crypto.getRandomValues(new Uint8Array(1))[0];
   received.onclick = () => open(bulletin.bytes, bulletin.call + " bulletin", { report: bulletin.report, transportSender: bulletin.call });
+  function watch(session, delay, message) {
+    clearTimeout(session.timer);
+    session.timer = setTimeout(() => {
+      if (active === session) stop(message);
+    }, delay);
+  }
   function stop(message) {
     const session = active;
     active = null;
+    clearTimeout(session?.timer);
+    session?.download?.abort();
     session?.stream?.getTracks().forEach((track) => track.stop());
     if (session?.node) {
       session.node.port.onmessage = null;
@@ -108,7 +127,7 @@ export function radioControls({ getBytes, validate, onReceipt, open, stopPlaybac
       stop("Listening stopped.");
       return;
     }
-    const session = {listening: true};
+    const session = {listening: true, inFlight: 0};
     active = session;
     tracker?.free();
     tracker = null;
@@ -141,17 +160,24 @@ export function radioControls({ getBytes, validate, onReceipt, open, stopPlaybac
         return;
       }
       session.stream = stream;
+      // The user may take as long as they need to grant permission.
+      watch(session, STARTUP_MS, "FM startup timed out. Microphone stopped. Choose Listen to retry.");
+      session.download = new AbortController();
       stream.getAudioTracks()[0].onended = () => {
         if (active === session) stop("Microphone disconnected.");
       };
-      await Promise.all([loadRuntime(), ctx.audioWorklet.addModule(new URL("./rx-worklet.js", import.meta.url))]);
+      await Promise.all([loadRuntime(session.download.signal), ctx.audioWorklet.addModule(new URL("./rx-worklet.js", import.meta.url))]);
       if (active !== session) return;
       const assembler = (session.assembler = new BulletinReceiver());
       try { tracker = new ListenActivity(); } catch { tracker = null; }
       const worker = (session.worker = new Worker(new URL("./rx-worker.js", import.meta.url), { type: "module" }));
-      worker.onerror = () => {
-        if (active === session) stop("The FM receiver could not start.");
+      const failAudio = () => {
+        if (active === session) stop("FM audio failed. Microphone stopped. Choose Listen to retry.");
       };
+      worker.onerror = worker.onmessageerror = failAudio;
+      // Silence also produces a block every 180 ms. Only a completed block
+      // proves the entire audio path is progressing.
+      const watchAudio = () => watch(session, PROGRESS_MS, "FM audio stalled. Microphone stopped. Choose Listen to retry.");
       worker.onmessage = ({ data }) => {
         if (active !== session) return;
         if (data.error) {
@@ -159,23 +185,32 @@ export function radioControls({ getBytes, validate, onReceipt, open, stopPlaybac
           return;
         }
         if (data instanceof Int16Array) {
+          if (!session.inFlight || !isBlock(data)) return failAudio();
+          session.inFlight--;
           session.node.port.postMessage(data, [data.buffer]);
+          watchAudio();
           return;
         }
         if (data === "ready") {
-          const source = ctx.createMediaStreamSource(stream);
-          const node = new AudioWorkletNode(ctx, "scribe-receiver", {
-            channelCount: 1,
-            channelCountMode: "explicit",
-          });
-          source.connect(node).connect(ctx.destination); // worklet output is silent
-          session.node = node;
-          session.source = source;
+          if (session.node) return failAudio();
+          try {
+            session.source = ctx.createMediaStreamSource(stream);
+            session.node = new AudioWorkletNode(ctx, "scribe-receiver", {
+              channelCount: 1,
+              channelCountMode: "explicit",
+            });
+            session.source.connect(session.node).connect(ctx.destination); // worklet output is silent
+          } catch { return failAudio(); }
+          const node = session.node;
+          node.onprocessorerror = node.port.onmessageerror = failAudio;
           node.port.onmessage = ({ data }) => {
             if (active !== session) return;
+            if (!isBlock(data) || session.inFlight >= MAX_IN_FLIGHT) return failAudio();
+            session.inFlight++;
             log(snapshot("audio", data));
             worker.postMessage(data, [data.buffer]);
           };
+          watchAudio();
           // A user can start playback as soon as the listening notice appears.
           // Wait for the decoder and the audio handoff to be ready first.
           log(snapshot("start", inputName(stream.getAudioTracks()[0]?.label)));

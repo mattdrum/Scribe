@@ -182,6 +182,29 @@ work-limit warning and stop. The unfinished chunk is never classified
 as corrupt. This compares recovery outcomes for one message and leaves
 the cost of individual operations in each implementation independent.
 
+### Browser FM worker
+
+The [browser modem](../../app/fm-browser/README.md) has an 8 MiB linear
+memory maximum. The viewer workflow runs
+`node conformance/security/check_listen_activity.mjs` on the packaged binary.
+It measures memory after a simulated bulletin with two modem instances in
+one module, then checks that a fresh module permits growth to the cap and
+refuses the next 64 KiB page. Each listening worker uses one modem.
+
+The audio worklet holds one partial block and permits four transferred
+blocks. Each owns exactly 1,440 mono 16-bit samples. That bounds the four
+blocks in transit to 11,520 bytes and the five audio buffers together to
+14,400 bytes. For each block the worker can send up to 64 observations,
+one decoded frame of up to 170 payload bytes and one returned buffer.
+The main thread checks the buffer size and available credit on both legs.
+
+The browser tests cover a stalled receiver, recovery of a credit, startup
+and audio timeouts, disconnection and retry. The watchdog starts after
+microphone access, allows 30 seconds for startup and renews a 15-second
+deadline only on a returned audio block. Timer delivery depends on the
+browser event loop. These limits do not bound JavaScript heap usage,
+Web Audio internals, the main-thread card renderer or native receivers.
+
 Remaining qualification includes dedicated isolated cargo-fuzz and
 Atheris jobs, cross-runtime measurements of dependency and output work,
 and per-host memory, watchdog and IPC evidence. Keep the release gate

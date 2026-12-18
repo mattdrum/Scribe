@@ -1,0 +1,2017 @@
+legacy_use,size_px,sender,theme,placement,receiver,area_3to1,width,height,file_bytes
+544,13,Topo,modern,Sender ink,Topo,64,12,13,98
+544,13,Topo,modern,Sender ink,Light,68,12,13,98
+544,13,Topo,modern,Sender ink,Dark,0,12,13,98
+544,13,Topo,modern,Sender ink,Terrain,49,12,13,98
+544,13,Topo,modern,Sender ink,Paper,69,12,13,98
+544,13,Topo,modern,Sender ink,Navy,0,12,13,98
+544,13,Topo,modern,Cased USE,Topo,107,16,16,158
+544,13,Topo,modern,Cased USE,Light,110,16,16,158
+544,13,Topo,modern,Cased USE,Dark,76,16,16,158
+544,13,Topo,modern,Cased USE,Terrain,76,16,16,158
+544,13,Topo,modern,Cased USE,Paper,110,16,16,158
+544,13,Topo,modern,Cased USE,Navy,76,16,16,158
+544,13,Topo,modern,Waypoint,Topo,125,16,16,211
+544,13,Topo,modern,Waypoint,Light,136,16,16,211
+544,13,Topo,modern,Waypoint,Dark,70,16,16,211
+544,13,Topo,modern,Waypoint,Terrain,97,16,16,211
+544,13,Topo,modern,Waypoint,Paper,138,16,16,211
+544,13,Topo,modern,Waypoint,Navy,72,16,16,211
+544,13,Topo,modern,Boxed USE,Topo,104,12,12,198
+544,13,Topo,modern,Boxed USE,Light,129,12,12,198
+544,13,Topo,modern,Boxed USE,Dark,36,12,12,198
+544,13,Topo,modern,Boxed USE,Terrain,76,12,12,198
+544,13,Topo,modern,Boxed USE,Paper,144,12,12,198
+544,13,Topo,modern,Boxed USE,Navy,45,12,12,198
+544,13,Topo,modern,Boxed waypoint,Topo,141,14,14,251
+544,13,Topo,modern,Boxed waypoint,Light,163,14,14,251
+544,13,Topo,modern,Boxed waypoint,Dark,5,14,14,251
+544,13,Topo,modern,Boxed waypoint,Terrain,108,14,14,251
+544,13,Topo,modern,Boxed waypoint,Paper,174,14,14,251
+544,13,Topo,modern,Boxed waypoint,Navy,6,14,14,251
+544,13,Topo,modern,Aligned waypoint,Topo,159,13,13,251
+544,13,Topo,modern,Aligned waypoint,Light,168,13,13,251
+544,13,Topo,modern,Aligned waypoint,Dark,7,13,13,251
+544,13,Topo,modern,Aligned waypoint,Terrain,129,13,13,251
+544,13,Topo,modern,Aligned waypoint,Paper,169,13,13,251
+544,13,Topo,modern,Aligned waypoint,Navy,8,13,13,251
+544,13,Topo,modern,Fixed USE,Topo,78,12,12,188
+544,13,Topo,modern,Fixed USE,Light,82,12,12,188
+544,13,Topo,modern,Fixed USE,Dark,68,12,12,188
+544,13,Topo,modern,Fixed USE,Terrain,70,12,12,188
+544,13,Topo,modern,Fixed USE,Paper,85,12,12,188
+544,13,Topo,modern,Fixed USE,Navy,68,12,12,188
+544,13,Topo,modern,Fixed waypoint,Topo,67,13,13,241
+544,13,Topo,modern,Fixed waypoint,Light,74,13,13,241
+544,13,Topo,modern,Fixed waypoint,Dark,102,13,13,241
+544,13,Topo,modern,Fixed waypoint,Terrain,75,13,13,241
+544,13,Topo,modern,Fixed waypoint,Paper,77,13,13,241
+544,13,Topo,modern,Fixed waypoint,Navy,102,13,13,241
+544,26,Topo,modern,Sender ink,Topo,169,23,25,98
+544,26,Topo,modern,Sender ink,Light,173,23,25,98
+544,26,Topo,modern,Sender ink,Dark,0,23,25,98
+544,26,Topo,modern,Sender ink,Terrain,140,23,25,98
+544,26,Topo,modern,Sender ink,Paper,175,23,25,98
+544,26,Topo,modern,Sender ink,Navy,0,23,25,98
+544,26,Topo,modern,Cased USE,Topo,544,30,30,172
+544,26,Topo,modern,Cased USE,Light,566,30,30,172
+544,26,Topo,modern,Cased USE,Dark,188,30,30,172
+544,26,Topo,modern,Cased USE,Terrain,483,30,30,172
+544,26,Topo,modern,Cased USE,Paper,570,30,30,172
+544,26,Topo,modern,Cased USE,Navy,190,30,30,172
+544,26,Topo,modern,Waypoint,Topo,548,32,32,211
+544,26,Topo,modern,Waypoint,Light,575,32,32,211
+544,26,Topo,modern,Waypoint,Dark,179,32,32,211
+544,26,Topo,modern,Waypoint,Terrain,499,32,32,211
+544,26,Topo,modern,Waypoint,Paper,589,32,32,211
+544,26,Topo,modern,Waypoint,Navy,185,32,32,211
+544,44,Topo,modern,Sender ink,Topo,500,38,42,98
+544,44,Topo,modern,Sender ink,Light,509,38,42,98
+544,44,Topo,modern,Sender ink,Dark,0,38,42,98
+544,44,Topo,modern,Sender ink,Terrain,464,38,42,98
+544,44,Topo,modern,Sender ink,Paper,510,38,42,98
+544,44,Topo,modern,Sender ink,Navy,0,38,42,98
+544,44,Topo,modern,Cased USE,Topo,1465,52,52,174
+544,44,Topo,modern,Cased USE,Light,1490,52,52,174
+544,44,Topo,modern,Cased USE,Dark,558,52,52,174
+544,44,Topo,modern,Cased USE,Terrain,1381,52,52,174
+544,44,Topo,modern,Cased USE,Paper,1502,52,52,174
+544,44,Topo,modern,Cased USE,Navy,569,52,52,174
+544,44,Topo,modern,Waypoint,Topo,1686,52,52,233
+544,44,Topo,modern,Waypoint,Light,1735,52,52,233
+544,44,Topo,modern,Waypoint,Dark,394,52,52,233
+544,44,Topo,modern,Waypoint,Terrain,1593,52,52,233
+544,44,Topo,modern,Waypoint,Paper,1755,52,52,233
+544,44,Topo,modern,Waypoint,Navy,401,52,52,233
+544,13,Topo,dark,Sender ink,Topo,64,12,13,98
+544,13,Topo,dark,Sender ink,Light,68,12,13,98
+544,13,Topo,dark,Sender ink,Dark,0,12,13,98
+544,13,Topo,dark,Sender ink,Terrain,49,12,13,98
+544,13,Topo,dark,Sender ink,Paper,69,12,13,98
+544,13,Topo,dark,Sender ink,Navy,0,12,13,98
+544,13,Topo,dark,Cased USE,Topo,108,16,16,163
+544,13,Topo,dark,Cased USE,Light,112,16,16,163
+544,13,Topo,dark,Cased USE,Dark,75,16,16,163
+544,13,Topo,dark,Cased USE,Terrain,86,16,16,163
+544,13,Topo,dark,Cased USE,Paper,118,16,16,163
+544,13,Topo,dark,Cased USE,Navy,75,16,16,163
+544,13,Topo,dark,Waypoint,Topo,133,16,16,216
+544,13,Topo,dark,Waypoint,Light,140,16,16,216
+544,13,Topo,dark,Waypoint,Dark,57,16,16,216
+544,13,Topo,dark,Waypoint,Terrain,107,16,16,216
+544,13,Topo,dark,Waypoint,Paper,150,16,16,216
+544,13,Topo,dark,Waypoint,Navy,62,16,16,216
+544,13,Topo,dark,Boxed USE,Topo,105,12,12,198
+544,13,Topo,dark,Boxed USE,Light,129,12,12,198
+544,13,Topo,dark,Boxed USE,Dark,33,12,12,198
+544,13,Topo,dark,Boxed USE,Terrain,79,12,12,198
+544,13,Topo,dark,Boxed USE,Paper,144,12,12,198
+544,13,Topo,dark,Boxed USE,Navy,38,12,12,198
+544,13,Topo,dark,Boxed waypoint,Topo,157,14,14,251
+544,13,Topo,dark,Boxed waypoint,Light,183,14,14,251
+544,13,Topo,dark,Boxed waypoint,Dark,5,14,14,251
+544,13,Topo,dark,Boxed waypoint,Terrain,114,14,14,251
+544,13,Topo,dark,Boxed waypoint,Paper,184,14,14,251
+544,13,Topo,dark,Boxed waypoint,Navy,6,14,14,251
+544,13,Topo,dark,Aligned waypoint,Topo,161,13,13,251
+544,13,Topo,dark,Aligned waypoint,Light,168,13,13,251
+544,13,Topo,dark,Aligned waypoint,Dark,7,13,13,251
+544,13,Topo,dark,Aligned waypoint,Terrain,135,13,13,251
+544,13,Topo,dark,Aligned waypoint,Paper,169,13,13,251
+544,13,Topo,dark,Aligned waypoint,Navy,8,13,13,251
+544,13,Topo,dark,Fixed USE,Topo,78,12,12,188
+544,13,Topo,dark,Fixed USE,Light,82,12,12,188
+544,13,Topo,dark,Fixed USE,Dark,68,12,12,188
+544,13,Topo,dark,Fixed USE,Terrain,70,12,12,188
+544,13,Topo,dark,Fixed USE,Paper,85,12,12,188
+544,13,Topo,dark,Fixed USE,Navy,68,12,12,188
+544,13,Topo,dark,Fixed waypoint,Topo,67,13,13,241
+544,13,Topo,dark,Fixed waypoint,Light,74,13,13,241
+544,13,Topo,dark,Fixed waypoint,Dark,102,13,13,241
+544,13,Topo,dark,Fixed waypoint,Terrain,75,13,13,241
+544,13,Topo,dark,Fixed waypoint,Paper,77,13,13,241
+544,13,Topo,dark,Fixed waypoint,Navy,102,13,13,241
+544,26,Topo,dark,Sender ink,Topo,169,23,25,98
+544,26,Topo,dark,Sender ink,Light,173,23,25,98
+544,26,Topo,dark,Sender ink,Dark,0,23,25,98
+544,26,Topo,dark,Sender ink,Terrain,140,23,25,98
+544,26,Topo,dark,Sender ink,Paper,175,23,25,98
+544,26,Topo,dark,Sender ink,Navy,0,23,25,98
+544,26,Topo,dark,Cased USE,Topo,555,30,30,177
+544,26,Topo,dark,Cased USE,Light,573,30,30,177
+544,26,Topo,dark,Cased USE,Dark,178,30,30,177
+544,26,Topo,dark,Cased USE,Terrain,502,30,30,177
+544,26,Topo,dark,Cased USE,Paper,584,30,30,177
+544,26,Topo,dark,Cased USE,Navy,179,30,30,177
+544,26,Topo,dark,Waypoint,Topo,556,32,32,216
+544,26,Topo,dark,Waypoint,Light,599,32,32,216
+544,26,Topo,dark,Waypoint,Dark,171,32,32,216
+544,26,Topo,dark,Waypoint,Terrain,509,32,32,216
+544,26,Topo,dark,Waypoint,Paper,609,32,32,216
+544,26,Topo,dark,Waypoint,Navy,173,32,32,216
+544,44,Topo,dark,Sender ink,Topo,500,38,42,98
+544,44,Topo,dark,Sender ink,Light,509,38,42,98
+544,44,Topo,dark,Sender ink,Dark,0,38,42,98
+544,44,Topo,dark,Sender ink,Terrain,464,38,42,98
+544,44,Topo,dark,Sender ink,Paper,510,38,42,98
+544,44,Topo,dark,Sender ink,Navy,0,38,42,98
+544,44,Topo,dark,Cased USE,Topo,1484,52,52,179
+544,44,Topo,dark,Cased USE,Light,1515,52,52,179
+544,44,Topo,dark,Cased USE,Dark,534,52,52,179
+544,44,Topo,dark,Cased USE,Terrain,1402,52,52,179
+544,44,Topo,dark,Cased USE,Paper,1526,52,52,179
+544,44,Topo,dark,Cased USE,Navy,544,52,52,179
+544,44,Topo,dark,Waypoint,Topo,1706,52,52,238
+544,44,Topo,dark,Waypoint,Light,1777,52,52,238
+544,44,Topo,dark,Waypoint,Dark,375,52,52,238
+544,44,Topo,dark,Waypoint,Terrain,1606,52,52,238
+544,44,Topo,dark,Waypoint,Paper,1809,52,52,238
+544,44,Topo,dark,Waypoint,Navy,390,52,52,238
+544,13,Light,modern,Sender ink,Topo,64,12,13,98
+544,13,Light,modern,Sender ink,Light,68,12,13,98
+544,13,Light,modern,Sender ink,Dark,0,12,13,98
+544,13,Light,modern,Sender ink,Terrain,49,12,13,98
+544,13,Light,modern,Sender ink,Paper,69,12,13,98
+544,13,Light,modern,Sender ink,Navy,0,12,13,98
+544,13,Light,modern,Cased USE,Topo,107,16,16,158
+544,13,Light,modern,Cased USE,Light,110,16,16,158
+544,13,Light,modern,Cased USE,Dark,76,16,16,158
+544,13,Light,modern,Cased USE,Terrain,76,16,16,158
+544,13,Light,modern,Cased USE,Paper,110,16,16,158
+544,13,Light,modern,Cased USE,Navy,76,16,16,158
+544,13,Light,modern,Waypoint,Topo,125,16,16,211
+544,13,Light,modern,Waypoint,Light,136,16,16,211
+544,13,Light,modern,Waypoint,Dark,70,16,16,211
+544,13,Light,modern,Waypoint,Terrain,97,16,16,211
+544,13,Light,modern,Waypoint,Paper,138,16,16,211
+544,13,Light,modern,Waypoint,Navy,72,16,16,211
+544,13,Light,modern,Boxed USE,Topo,104,12,12,198
+544,13,Light,modern,Boxed USE,Light,129,12,12,198
+544,13,Light,modern,Boxed USE,Dark,36,12,12,198
+544,13,Light,modern,Boxed USE,Terrain,76,12,12,198
+544,13,Light,modern,Boxed USE,Paper,144,12,12,198
+544,13,Light,modern,Boxed USE,Navy,45,12,12,198
+544,13,Light,modern,Boxed waypoint,Topo,141,14,14,251
+544,13,Light,modern,Boxed waypoint,Light,163,14,14,251
+544,13,Light,modern,Boxed waypoint,Dark,5,14,14,251
+544,13,Light,modern,Boxed waypoint,Terrain,108,14,14,251
+544,13,Light,modern,Boxed waypoint,Paper,174,14,14,251
+544,13,Light,modern,Boxed waypoint,Navy,6,14,14,251
+544,13,Light,modern,Aligned waypoint,Topo,159,13,13,251
+544,13,Light,modern,Aligned waypoint,Light,168,13,13,251
+544,13,Light,modern,Aligned waypoint,Dark,7,13,13,251
+544,13,Light,modern,Aligned waypoint,Terrain,129,13,13,251
+544,13,Light,modern,Aligned waypoint,Paper,169,13,13,251
+544,13,Light,modern,Aligned waypoint,Navy,8,13,13,251
+544,13,Light,modern,Fixed USE,Topo,78,12,12,188
+544,13,Light,modern,Fixed USE,Light,82,12,12,188
+544,13,Light,modern,Fixed USE,Dark,68,12,12,188
+544,13,Light,modern,Fixed USE,Terrain,70,12,12,188
+544,13,Light,modern,Fixed USE,Paper,85,12,12,188
+544,13,Light,modern,Fixed USE,Navy,68,12,12,188
+544,13,Light,modern,Fixed waypoint,Topo,67,13,13,241
+544,13,Light,modern,Fixed waypoint,Light,74,13,13,241
+544,13,Light,modern,Fixed waypoint,Dark,102,13,13,241
+544,13,Light,modern,Fixed waypoint,Terrain,75,13,13,241
+544,13,Light,modern,Fixed waypoint,Paper,77,13,13,241
+544,13,Light,modern,Fixed waypoint,Navy,102,13,13,241
+544,26,Light,modern,Sender ink,Topo,169,23,25,98
+544,26,Light,modern,Sender ink,Light,173,23,25,98
+544,26,Light,modern,Sender ink,Dark,0,23,25,98
+544,26,Light,modern,Sender ink,Terrain,140,23,25,98
+544,26,Light,modern,Sender ink,Paper,175,23,25,98
+544,26,Light,modern,Sender ink,Navy,0,23,25,98
+544,26,Light,modern,Cased USE,Topo,544,30,30,172
+544,26,Light,modern,Cased USE,Light,566,30,30,172
+544,26,Light,modern,Cased USE,Dark,188,30,30,172
+544,26,Light,modern,Cased USE,Terrain,483,30,30,172
+544,26,Light,modern,Cased USE,Paper,570,30,30,172
+544,26,Light,modern,Cased USE,Navy,190,30,30,172
+544,26,Light,modern,Waypoint,Topo,548,32,32,211
+544,26,Light,modern,Waypoint,Light,575,32,32,211
+544,26,Light,modern,Waypoint,Dark,179,32,32,211
+544,26,Light,modern,Waypoint,Terrain,499,32,32,211
+544,26,Light,modern,Waypoint,Paper,589,32,32,211
+544,26,Light,modern,Waypoint,Navy,185,32,32,211
+544,44,Light,modern,Sender ink,Topo,500,38,42,98
+544,44,Light,modern,Sender ink,Light,509,38,42,98
+544,44,Light,modern,Sender ink,Dark,0,38,42,98
+544,44,Light,modern,Sender ink,Terrain,464,38,42,98
+544,44,Light,modern,Sender ink,Paper,510,38,42,98
+544,44,Light,modern,Sender ink,Navy,0,38,42,98
+544,44,Light,modern,Cased USE,Topo,1465,52,52,174
+544,44,Light,modern,Cased USE,Light,1490,52,52,174
+544,44,Light,modern,Cased USE,Dark,558,52,52,174
+544,44,Light,modern,Cased USE,Terrain,1381,52,52,174
+544,44,Light,modern,Cased USE,Paper,1502,52,52,174
+544,44,Light,modern,Cased USE,Navy,569,52,52,174
+544,44,Light,modern,Waypoint,Topo,1686,52,52,233
+544,44,Light,modern,Waypoint,Light,1735,52,52,233
+544,44,Light,modern,Waypoint,Dark,394,52,52,233
+544,44,Light,modern,Waypoint,Terrain,1593,52,52,233
+544,44,Light,modern,Waypoint,Paper,1755,52,52,233
+544,44,Light,modern,Waypoint,Navy,401,52,52,233
+544,13,Light,dark,Sender ink,Topo,64,12,13,98
+544,13,Light,dark,Sender ink,Light,68,12,13,98
+544,13,Light,dark,Sender ink,Dark,0,12,13,98
+544,13,Light,dark,Sender ink,Terrain,49,12,13,98
+544,13,Light,dark,Sender ink,Paper,69,12,13,98
+544,13,Light,dark,Sender ink,Navy,0,12,13,98
+544,13,Light,dark,Cased USE,Topo,108,16,16,163
+544,13,Light,dark,Cased USE,Light,112,16,16,163
+544,13,Light,dark,Cased USE,Dark,75,16,16,163
+544,13,Light,dark,Cased USE,Terrain,86,16,16,163
+544,13,Light,dark,Cased USE,Paper,118,16,16,163
+544,13,Light,dark,Cased USE,Navy,75,16,16,163
+544,13,Light,dark,Waypoint,Topo,133,16,16,216
+544,13,Light,dark,Waypoint,Light,140,16,16,216
+544,13,Light,dark,Waypoint,Dark,57,16,16,216
+544,13,Light,dark,Waypoint,Terrain,107,16,16,216
+544,13,Light,dark,Waypoint,Paper,150,16,16,216
+544,13,Light,dark,Waypoint,Navy,62,16,16,216
+544,13,Light,dark,Boxed USE,Topo,105,12,12,198
+544,13,Light,dark,Boxed USE,Light,129,12,12,198
+544,13,Light,dark,Boxed USE,Dark,33,12,12,198
+544,13,Light,dark,Boxed USE,Terrain,79,12,12,198
+544,13,Light,dark,Boxed USE,Paper,144,12,12,198
+544,13,Light,dark,Boxed USE,Navy,38,12,12,198
+544,13,Light,dark,Boxed waypoint,Topo,157,14,14,251
+544,13,Light,dark,Boxed waypoint,Light,183,14,14,251
+544,13,Light,dark,Boxed waypoint,Dark,5,14,14,251
+544,13,Light,dark,Boxed waypoint,Terrain,114,14,14,251
+544,13,Light,dark,Boxed waypoint,Paper,184,14,14,251
+544,13,Light,dark,Boxed waypoint,Navy,6,14,14,251
+544,13,Light,dark,Aligned waypoint,Topo,161,13,13,251
+544,13,Light,dark,Aligned waypoint,Light,168,13,13,251
+544,13,Light,dark,Aligned waypoint,Dark,7,13,13,251
+544,13,Light,dark,Aligned waypoint,Terrain,135,13,13,251
+544,13,Light,dark,Aligned waypoint,Paper,169,13,13,251
+544,13,Light,dark,Aligned waypoint,Navy,8,13,13,251
+544,13,Light,dark,Fixed USE,Topo,78,12,12,188
+544,13,Light,dark,Fixed USE,Light,82,12,12,188
+544,13,Light,dark,Fixed USE,Dark,68,12,12,188
+544,13,Light,dark,Fixed USE,Terrain,70,12,12,188
+544,13,Light,dark,Fixed USE,Paper,85,12,12,188
+544,13,Light,dark,Fixed USE,Navy,68,12,12,188
+544,13,Light,dark,Fixed waypoint,Topo,67,13,13,241
+544,13,Light,dark,Fixed waypoint,Light,74,13,13,241
+544,13,Light,dark,Fixed waypoint,Dark,102,13,13,241
+544,13,Light,dark,Fixed waypoint,Terrain,75,13,13,241
+544,13,Light,dark,Fixed waypoint,Paper,77,13,13,241
+544,13,Light,dark,Fixed waypoint,Navy,102,13,13,241
+544,26,Light,dark,Sender ink,Topo,169,23,25,98
+544,26,Light,dark,Sender ink,Light,173,23,25,98
+544,26,Light,dark,Sender ink,Dark,0,23,25,98
+544,26,Light,dark,Sender ink,Terrain,140,23,25,98
+544,26,Light,dark,Sender ink,Paper,175,23,25,98
+544,26,Light,dark,Sender ink,Navy,0,23,25,98
+544,26,Light,dark,Cased USE,Topo,555,30,30,177
+544,26,Light,dark,Cased USE,Light,573,30,30,177
+544,26,Light,dark,Cased USE,Dark,178,30,30,177
+544,26,Light,dark,Cased USE,Terrain,502,30,30,177
+544,26,Light,dark,Cased USE,Paper,584,30,30,177
+544,26,Light,dark,Cased USE,Navy,179,30,30,177
+544,26,Light,dark,Waypoint,Topo,556,32,32,216
+544,26,Light,dark,Waypoint,Light,599,32,32,216
+544,26,Light,dark,Waypoint,Dark,171,32,32,216
+544,26,Light,dark,Waypoint,Terrain,509,32,32,216
+544,26,Light,dark,Waypoint,Paper,609,32,32,216
+544,26,Light,dark,Waypoint,Navy,173,32,32,216
+544,44,Light,dark,Sender ink,Topo,500,38,42,98
+544,44,Light,dark,Sender ink,Light,509,38,42,98
+544,44,Light,dark,Sender ink,Dark,0,38,42,98
+544,44,Light,dark,Sender ink,Terrain,464,38,42,98
+544,44,Light,dark,Sender ink,Paper,510,38,42,98
+544,44,Light,dark,Sender ink,Navy,0,38,42,98
+544,44,Light,dark,Cased USE,Topo,1484,52,52,179
+544,44,Light,dark,Cased USE,Light,1515,52,52,179
+544,44,Light,dark,Cased USE,Dark,534,52,52,179
+544,44,Light,dark,Cased USE,Terrain,1402,52,52,179
+544,44,Light,dark,Cased USE,Paper,1526,52,52,179
+544,44,Light,dark,Cased USE,Navy,544,52,52,179
+544,44,Light,dark,Waypoint,Topo,1706,52,52,238
+544,44,Light,dark,Waypoint,Light,1777,52,52,238
+544,44,Light,dark,Waypoint,Dark,375,52,52,238
+544,44,Light,dark,Waypoint,Terrain,1606,52,52,238
+544,44,Light,dark,Waypoint,Paper,1809,52,52,238
+544,44,Light,dark,Waypoint,Navy,390,52,52,238
+544,13,Dark,modern,Sender ink,Topo,0,12,13,98
+544,13,Dark,modern,Sender ink,Light,0,12,13,98
+544,13,Dark,modern,Sender ink,Dark,76,12,13,98
+544,13,Dark,modern,Sender ink,Terrain,9,12,13,98
+544,13,Dark,modern,Sender ink,Paper,0,12,13,98
+544,13,Dark,modern,Sender ink,Navy,76,12,13,98
+544,13,Dark,modern,Cased USE,Topo,35,16,16,158
+544,13,Dark,modern,Cased USE,Light,57,16,16,158
+544,13,Dark,modern,Cased USE,Dark,123,16,16,158
+544,13,Dark,modern,Cased USE,Terrain,48,16,16,158
+544,13,Dark,modern,Cased USE,Paper,58,16,16,158
+544,13,Dark,modern,Cased USE,Navy,126,16,16,158
+544,13,Dark,modern,Waypoint,Topo,15,16,16,211
+544,13,Dark,modern,Waypoint,Light,35,16,16,211
+544,13,Dark,modern,Waypoint,Dark,149,16,16,211
+544,13,Dark,modern,Waypoint,Terrain,36,16,16,211
+544,13,Dark,modern,Waypoint,Paper,47,16,16,211
+544,13,Dark,modern,Waypoint,Navy,152,16,16,211
+544,13,Dark,modern,Boxed USE,Topo,22,12,12,193
+544,13,Dark,modern,Boxed USE,Light,40,12,12,193
+544,13,Dark,modern,Boxed USE,Dark,117,12,12,193
+544,13,Dark,modern,Boxed USE,Terrain,21,12,12,193
+544,13,Dark,modern,Boxed USE,Paper,51,12,12,193
+544,13,Dark,modern,Boxed USE,Navy,119,12,12,193
+544,13,Dark,modern,Boxed waypoint,Topo,2,14,14,246
+544,13,Dark,modern,Boxed waypoint,Light,11,14,14,246
+544,13,Dark,modern,Boxed waypoint,Dark,187,14,14,246
+544,13,Dark,modern,Boxed waypoint,Terrain,21,14,14,246
+544,13,Dark,modern,Boxed waypoint,Paper,16,14,14,246
+544,13,Dark,modern,Boxed waypoint,Navy,191,14,14,246
+544,13,Dark,modern,Aligned waypoint,Topo,2,13,13,246
+544,13,Dark,modern,Aligned waypoint,Light,12,13,13,246
+544,13,Dark,modern,Aligned waypoint,Dark,168,13,13,246
+544,13,Dark,modern,Aligned waypoint,Terrain,22,13,13,246
+544,13,Dark,modern,Aligned waypoint,Paper,17,13,13,246
+544,13,Dark,modern,Aligned waypoint,Navy,168,13,13,246
+544,13,Dark,modern,Fixed USE,Topo,78,12,12,188
+544,13,Dark,modern,Fixed USE,Light,82,12,12,188
+544,13,Dark,modern,Fixed USE,Dark,68,12,12,188
+544,13,Dark,modern,Fixed USE,Terrain,70,12,12,188
+544,13,Dark,modern,Fixed USE,Paper,85,12,12,188
+544,13,Dark,modern,Fixed USE,Navy,68,12,12,188
+544,13,Dark,modern,Fixed waypoint,Topo,67,13,13,241
+544,13,Dark,modern,Fixed waypoint,Light,74,13,13,241
+544,13,Dark,modern,Fixed waypoint,Dark,102,13,13,241
+544,13,Dark,modern,Fixed waypoint,Terrain,75,13,13,241
+544,13,Dark,modern,Fixed waypoint,Paper,77,13,13,241
+544,13,Dark,modern,Fixed waypoint,Navy,102,13,13,241
+544,26,Dark,modern,Sender ink,Topo,0,23,25,98
+544,26,Dark,modern,Sender ink,Light,0,23,25,98
+544,26,Dark,modern,Sender ink,Dark,210,23,25,98
+544,26,Dark,modern,Sender ink,Terrain,10,23,25,98
+544,26,Dark,modern,Sender ink,Paper,0,23,25,98
+544,26,Dark,modern,Sender ink,Navy,211,23,25,98
+544,26,Dark,modern,Cased USE,Topo,138,30,30,172
+544,26,Dark,modern,Cased USE,Light,167,30,30,172
+544,26,Dark,modern,Cased USE,Dark,579,30,30,172
+544,26,Dark,modern,Cased USE,Terrain,170,30,30,172
+544,26,Dark,modern,Cased USE,Paper,171,30,30,172
+544,26,Dark,modern,Cased USE,Navy,586,30,30,172
+544,26,Dark,modern,Waypoint,Topo,115,32,32,211
+544,26,Dark,modern,Waypoint,Light,157,32,32,211
+544,26,Dark,modern,Waypoint,Dark,622,32,32,211
+544,26,Dark,modern,Waypoint,Terrain,149,32,32,211
+544,26,Dark,modern,Waypoint,Paper,165,32,32,211
+544,26,Dark,modern,Waypoint,Navy,632,32,32,211
+544,44,Dark,modern,Sender ink,Topo,0,38,42,98
+544,44,Dark,modern,Sender ink,Light,0,38,42,98
+544,44,Dark,modern,Sender ink,Dark,551,38,42,98
+544,44,Dark,modern,Sender ink,Terrain,24,38,42,98
+544,44,Dark,modern,Sender ink,Paper,0,38,42,98
+544,44,Dark,modern,Sender ink,Navy,553,38,42,98
+544,44,Dark,modern,Cased USE,Topo,475,52,52,174
+544,44,Dark,modern,Cased USE,Light,505,52,52,174
+544,44,Dark,modern,Cased USE,Dark,1525,52,52,174
+544,44,Dark,modern,Cased USE,Terrain,606,52,52,174
+544,44,Dark,modern,Cased USE,Paper,516,52,52,174
+544,44,Dark,modern,Cased USE,Navy,1529,52,52,174
+544,44,Dark,modern,Waypoint,Topo,249,52,52,233
+544,44,Dark,modern,Waypoint,Light,321,52,52,233
+544,44,Dark,modern,Waypoint,Dark,1820,52,52,233
+544,44,Dark,modern,Waypoint,Terrain,390,52,52,233
+544,44,Dark,modern,Waypoint,Paper,337,52,52,233
+544,44,Dark,modern,Waypoint,Navy,1829,52,52,233
+544,13,Dark,dark,Sender ink,Topo,0,12,13,98
+544,13,Dark,dark,Sender ink,Light,0,12,13,98
+544,13,Dark,dark,Sender ink,Dark,76,12,13,98
+544,13,Dark,dark,Sender ink,Terrain,9,12,13,98
+544,13,Dark,dark,Sender ink,Paper,0,12,13,98
+544,13,Dark,dark,Sender ink,Navy,76,12,13,98
+544,13,Dark,dark,Cased USE,Topo,44,16,16,163
+544,13,Dark,dark,Cased USE,Light,59,16,16,163
+544,13,Dark,dark,Cased USE,Dark,116,16,16,163
+544,13,Dark,dark,Cased USE,Terrain,49,16,16,163
+544,13,Dark,dark,Cased USE,Paper,61,16,16,163
+544,13,Dark,dark,Cased USE,Navy,125,16,16,163
+544,13,Dark,dark,Waypoint,Topo,25,16,16,216
+544,13,Dark,dark,Waypoint,Light,53,16,16,216
+544,13,Dark,dark,Waypoint,Dark,144,16,16,216
+544,13,Dark,dark,Waypoint,Terrain,36,16,16,216
+544,13,Dark,dark,Waypoint,Paper,56,16,16,216
+544,13,Dark,dark,Waypoint,Navy,148,16,16,216
+544,13,Dark,dark,Boxed USE,Topo,22,12,12,198
+544,13,Dark,dark,Boxed USE,Light,43,12,12,198
+544,13,Dark,dark,Boxed USE,Dark,117,12,12,198
+544,13,Dark,dark,Boxed USE,Terrain,17,12,12,198
+544,13,Dark,dark,Boxed USE,Paper,59,12,12,198
+544,13,Dark,dark,Boxed USE,Navy,119,12,12,198
+544,13,Dark,dark,Boxed waypoint,Topo,2,14,14,251
+544,13,Dark,dark,Boxed waypoint,Light,11,14,14,251
+544,13,Dark,dark,Boxed waypoint,Dark,183,14,14,251
+544,13,Dark,dark,Boxed waypoint,Terrain,14,14,14,251
+544,13,Dark,dark,Boxed waypoint,Paper,16,14,14,251
+544,13,Dark,dark,Boxed waypoint,Navy,184,14,14,251
+544,13,Dark,dark,Aligned waypoint,Topo,2,13,13,251
+544,13,Dark,dark,Aligned waypoint,Light,12,13,13,251
+544,13,Dark,dark,Aligned waypoint,Dark,168,13,13,251
+544,13,Dark,dark,Aligned waypoint,Terrain,17,13,13,251
+544,13,Dark,dark,Aligned waypoint,Paper,17,13,13,251
+544,13,Dark,dark,Aligned waypoint,Navy,168,13,13,251
+544,13,Dark,dark,Fixed USE,Topo,78,12,12,188
+544,13,Dark,dark,Fixed USE,Light,82,12,12,188
+544,13,Dark,dark,Fixed USE,Dark,68,12,12,188
+544,13,Dark,dark,Fixed USE,Terrain,70,12,12,188
+544,13,Dark,dark,Fixed USE,Paper,85,12,12,188
+544,13,Dark,dark,Fixed USE,Navy,68,12,12,188
+544,13,Dark,dark,Fixed waypoint,Topo,67,13,13,241
+544,13,Dark,dark,Fixed waypoint,Light,74,13,13,241
+544,13,Dark,dark,Fixed waypoint,Dark,102,13,13,241
+544,13,Dark,dark,Fixed waypoint,Terrain,75,13,13,241
+544,13,Dark,dark,Fixed waypoint,Paper,77,13,13,241
+544,13,Dark,dark,Fixed waypoint,Navy,102,13,13,241
+544,26,Dark,dark,Sender ink,Topo,0,23,25,98
+544,26,Dark,dark,Sender ink,Light,0,23,25,98
+544,26,Dark,dark,Sender ink,Dark,210,23,25,98
+544,26,Dark,dark,Sender ink,Terrain,10,23,25,98
+544,26,Dark,dark,Sender ink,Paper,0,23,25,98
+544,26,Dark,dark,Sender ink,Navy,211,23,25,98
+544,26,Dark,dark,Cased USE,Topo,145,30,30,177
+544,26,Dark,dark,Cased USE,Light,179,30,30,177
+544,26,Dark,dark,Cased USE,Dark,569,30,30,177
+544,26,Dark,dark,Cased USE,Terrain,165,30,30,177
+544,26,Dark,dark,Cased USE,Paper,182,30,30,177
+544,26,Dark,dark,Cased USE,Navy,576,30,30,177
+544,26,Dark,dark,Waypoint,Topo,127,32,32,216
+544,26,Dark,dark,Waypoint,Light,164,32,32,216
+544,26,Dark,dark,Waypoint,Dark,593,32,32,216
+544,26,Dark,dark,Waypoint,Terrain,132,32,32,216
+544,26,Dark,dark,Waypoint,Paper,170,32,32,216
+544,26,Dark,dark,Waypoint,Navy,606,32,32,216
+544,44,Dark,dark,Sender ink,Topo,0,38,42,98
+544,44,Dark,dark,Sender ink,Light,0,38,42,98
+544,44,Dark,dark,Sender ink,Dark,551,38,42,98
+544,44,Dark,dark,Sender ink,Terrain,24,38,42,98
+544,44,Dark,dark,Sender ink,Paper,0,38,42,98
+544,44,Dark,dark,Sender ink,Navy,553,38,42,98
+544,44,Dark,dark,Cased USE,Topo,488,52,52,179
+544,44,Dark,dark,Cased USE,Light,524,52,52,179
+544,44,Dark,dark,Cased USE,Dark,1513,52,52,179
+544,44,Dark,dark,Cased USE,Terrain,534,52,52,179
+544,44,Dark,dark,Cased USE,Paper,532,52,52,179
+544,44,Dark,dark,Cased USE,Navy,1523,52,52,179
+544,44,Dark,dark,Waypoint,Topo,284,52,52,238
+544,44,Dark,dark,Waypoint,Light,349,52,52,238
+544,44,Dark,dark,Waypoint,Dark,1776,52,52,238
+544,44,Dark,dark,Waypoint,Terrain,302,52,52,238
+544,44,Dark,dark,Waypoint,Paper,373,52,52,238
+544,44,Dark,dark,Waypoint,Navy,1805,52,52,238
+544,13,Terrain,modern,Sender ink,Topo,64,12,13,98
+544,13,Terrain,modern,Sender ink,Light,68,12,13,98
+544,13,Terrain,modern,Sender ink,Dark,0,12,13,98
+544,13,Terrain,modern,Sender ink,Terrain,49,12,13,98
+544,13,Terrain,modern,Sender ink,Paper,69,12,13,98
+544,13,Terrain,modern,Sender ink,Navy,0,12,13,98
+544,13,Terrain,modern,Cased USE,Topo,107,16,16,158
+544,13,Terrain,modern,Cased USE,Light,110,16,16,158
+544,13,Terrain,modern,Cased USE,Dark,76,16,16,158
+544,13,Terrain,modern,Cased USE,Terrain,76,16,16,158
+544,13,Terrain,modern,Cased USE,Paper,110,16,16,158
+544,13,Terrain,modern,Cased USE,Navy,76,16,16,158
+544,13,Terrain,modern,Waypoint,Topo,125,16,16,211
+544,13,Terrain,modern,Waypoint,Light,136,16,16,211
+544,13,Terrain,modern,Waypoint,Dark,70,16,16,211
+544,13,Terrain,modern,Waypoint,Terrain,97,16,16,211
+544,13,Terrain,modern,Waypoint,Paper,138,16,16,211
+544,13,Terrain,modern,Waypoint,Navy,72,16,16,211
+544,13,Terrain,modern,Boxed USE,Topo,70,12,12,193
+544,13,Terrain,modern,Boxed USE,Light,81,12,12,193
+544,13,Terrain,modern,Boxed USE,Dark,72,12,12,193
+544,13,Terrain,modern,Boxed USE,Terrain,55,12,12,193
+544,13,Terrain,modern,Boxed USE,Paper,83,12,12,193
+544,13,Terrain,modern,Boxed USE,Navy,74,12,12,193
+544,13,Terrain,modern,Boxed waypoint,Topo,97,14,14,246
+544,13,Terrain,modern,Boxed waypoint,Light,140,14,14,246
+544,13,Terrain,modern,Boxed waypoint,Dark,48,14,14,246
+544,13,Terrain,modern,Boxed waypoint,Terrain,81,14,14,246
+544,13,Terrain,modern,Boxed waypoint,Paper,155,14,14,246
+544,13,Terrain,modern,Boxed waypoint,Navy,52,14,14,246
+544,13,Terrain,modern,Aligned waypoint,Topo,130,13,13,246
+544,13,Terrain,modern,Aligned waypoint,Light,146,13,13,246
+544,13,Terrain,modern,Aligned waypoint,Dark,40,13,13,246
+544,13,Terrain,modern,Aligned waypoint,Terrain,102,13,13,246
+544,13,Terrain,modern,Aligned waypoint,Paper,152,13,13,246
+544,13,Terrain,modern,Aligned waypoint,Navy,45,13,13,246
+544,13,Terrain,modern,Fixed USE,Topo,78,12,12,188
+544,13,Terrain,modern,Fixed USE,Light,82,12,12,188
+544,13,Terrain,modern,Fixed USE,Dark,68,12,12,188
+544,13,Terrain,modern,Fixed USE,Terrain,70,12,12,188
+544,13,Terrain,modern,Fixed USE,Paper,85,12,12,188
+544,13,Terrain,modern,Fixed USE,Navy,68,12,12,188
+544,13,Terrain,modern,Fixed waypoint,Topo,67,13,13,241
+544,13,Terrain,modern,Fixed waypoint,Light,74,13,13,241
+544,13,Terrain,modern,Fixed waypoint,Dark,102,13,13,241
+544,13,Terrain,modern,Fixed waypoint,Terrain,75,13,13,241
+544,13,Terrain,modern,Fixed waypoint,Paper,77,13,13,241
+544,13,Terrain,modern,Fixed waypoint,Navy,102,13,13,241
+544,26,Terrain,modern,Sender ink,Topo,169,23,25,98
+544,26,Terrain,modern,Sender ink,Light,173,23,25,98
+544,26,Terrain,modern,Sender ink,Dark,0,23,25,98
+544,26,Terrain,modern,Sender ink,Terrain,140,23,25,98
+544,26,Terrain,modern,Sender ink,Paper,175,23,25,98
+544,26,Terrain,modern,Sender ink,Navy,0,23,25,98
+544,26,Terrain,modern,Cased USE,Topo,544,30,30,172
+544,26,Terrain,modern,Cased USE,Light,566,30,30,172
+544,26,Terrain,modern,Cased USE,Dark,188,30,30,172
+544,26,Terrain,modern,Cased USE,Terrain,483,30,30,172
+544,26,Terrain,modern,Cased USE,Paper,570,30,30,172
+544,26,Terrain,modern,Cased USE,Navy,190,30,30,172
+544,26,Terrain,modern,Waypoint,Topo,548,32,32,211
+544,26,Terrain,modern,Waypoint,Light,575,32,32,211
+544,26,Terrain,modern,Waypoint,Dark,179,32,32,211
+544,26,Terrain,modern,Waypoint,Terrain,499,32,32,211
+544,26,Terrain,modern,Waypoint,Paper,589,32,32,211
+544,26,Terrain,modern,Waypoint,Navy,185,32,32,211
+544,44,Terrain,modern,Sender ink,Topo,500,38,42,98
+544,44,Terrain,modern,Sender ink,Light,509,38,42,98
+544,44,Terrain,modern,Sender ink,Dark,0,38,42,98
+544,44,Terrain,modern,Sender ink,Terrain,464,38,42,98
+544,44,Terrain,modern,Sender ink,Paper,510,38,42,98
+544,44,Terrain,modern,Sender ink,Navy,0,38,42,98
+544,44,Terrain,modern,Cased USE,Topo,1465,52,52,174
+544,44,Terrain,modern,Cased USE,Light,1490,52,52,174
+544,44,Terrain,modern,Cased USE,Dark,558,52,52,174
+544,44,Terrain,modern,Cased USE,Terrain,1381,52,52,174
+544,44,Terrain,modern,Cased USE,Paper,1502,52,52,174
+544,44,Terrain,modern,Cased USE,Navy,569,52,52,174
+544,44,Terrain,modern,Waypoint,Topo,1686,52,52,233
+544,44,Terrain,modern,Waypoint,Light,1735,52,52,233
+544,44,Terrain,modern,Waypoint,Dark,394,52,52,233
+544,44,Terrain,modern,Waypoint,Terrain,1593,52,52,233
+544,44,Terrain,modern,Waypoint,Paper,1755,52,52,233
+544,44,Terrain,modern,Waypoint,Navy,401,52,52,233
+544,13,Terrain,dark,Sender ink,Topo,64,12,13,98
+544,13,Terrain,dark,Sender ink,Light,68,12,13,98
+544,13,Terrain,dark,Sender ink,Dark,0,12,13,98
+544,13,Terrain,dark,Sender ink,Terrain,49,12,13,98
+544,13,Terrain,dark,Sender ink,Paper,69,12,13,98
+544,13,Terrain,dark,Sender ink,Navy,0,12,13,98
+544,13,Terrain,dark,Cased USE,Topo,108,16,16,163
+544,13,Terrain,dark,Cased USE,Light,112,16,16,163
+544,13,Terrain,dark,Cased USE,Dark,75,16,16,163
+544,13,Terrain,dark,Cased USE,Terrain,86,16,16,163
+544,13,Terrain,dark,Cased USE,Paper,118,16,16,163
+544,13,Terrain,dark,Cased USE,Navy,75,16,16,163
+544,13,Terrain,dark,Waypoint,Topo,133,16,16,216
+544,13,Terrain,dark,Waypoint,Light,140,16,16,216
+544,13,Terrain,dark,Waypoint,Dark,57,16,16,216
+544,13,Terrain,dark,Waypoint,Terrain,107,16,16,216
+544,13,Terrain,dark,Waypoint,Paper,150,16,16,216
+544,13,Terrain,dark,Waypoint,Navy,62,16,16,216
+544,13,Terrain,dark,Boxed USE,Topo,74,12,12,198
+544,13,Terrain,dark,Boxed USE,Light,85,12,12,198
+544,13,Terrain,dark,Boxed USE,Dark,68,12,12,198
+544,13,Terrain,dark,Boxed USE,Terrain,60,12,12,198
+544,13,Terrain,dark,Boxed USE,Paper,89,12,12,198
+544,13,Terrain,dark,Boxed USE,Navy,71,12,12,198
+544,13,Terrain,dark,Boxed waypoint,Topo,122,14,14,251
+544,13,Terrain,dark,Boxed waypoint,Light,164,14,14,251
+544,13,Terrain,dark,Boxed waypoint,Dark,42,14,14,251
+544,13,Terrain,dark,Boxed waypoint,Terrain,88,14,14,251
+544,13,Terrain,dark,Boxed waypoint,Paper,172,14,14,251
+544,13,Terrain,dark,Boxed waypoint,Navy,52,14,14,251
+544,13,Terrain,dark,Aligned waypoint,Topo,136,13,13,251
+544,13,Terrain,dark,Aligned waypoint,Light,152,13,13,251
+544,13,Terrain,dark,Aligned waypoint,Dark,29,13,13,251
+544,13,Terrain,dark,Aligned waypoint,Terrain,109,13,13,251
+544,13,Terrain,dark,Aligned waypoint,Paper,153,13,13,251
+544,13,Terrain,dark,Aligned waypoint,Navy,37,13,13,251
+544,13,Terrain,dark,Fixed USE,Topo,78,12,12,188
+544,13,Terrain,dark,Fixed USE,Light,82,12,12,188
+544,13,Terrain,dark,Fixed USE,Dark,68,12,12,188
+544,13,Terrain,dark,Fixed USE,Terrain,70,12,12,188
+544,13,Terrain,dark,Fixed USE,Paper,85,12,12,188
+544,13,Terrain,dark,Fixed USE,Navy,68,12,12,188
+544,13,Terrain,dark,Fixed waypoint,Topo,67,13,13,241
+544,13,Terrain,dark,Fixed waypoint,Light,74,13,13,241
+544,13,Terrain,dark,Fixed waypoint,Dark,102,13,13,241
+544,13,Terrain,dark,Fixed waypoint,Terrain,75,13,13,241
+544,13,Terrain,dark,Fixed waypoint,Paper,77,13,13,241
+544,13,Terrain,dark,Fixed waypoint,Navy,102,13,13,241
+544,26,Terrain,dark,Sender ink,Topo,169,23,25,98
+544,26,Terrain,dark,Sender ink,Light,173,23,25,98
+544,26,Terrain,dark,Sender ink,Dark,0,23,25,98
+544,26,Terrain,dark,Sender ink,Terrain,140,23,25,98
+544,26,Terrain,dark,Sender ink,Paper,175,23,25,98
+544,26,Terrain,dark,Sender ink,Navy,0,23,25,98
+544,26,Terrain,dark,Cased USE,Topo,555,30,30,177
+544,26,Terrain,dark,Cased USE,Light,573,30,30,177
+544,26,Terrain,dark,Cased USE,Dark,178,30,30,177
+544,26,Terrain,dark,Cased USE,Terrain,502,30,30,177
+544,26,Terrain,dark,Cased USE,Paper,584,30,30,177
+544,26,Terrain,dark,Cased USE,Navy,179,30,30,177
+544,26,Terrain,dark,Waypoint,Topo,556,32,32,216
+544,26,Terrain,dark,Waypoint,Light,599,32,32,216
+544,26,Terrain,dark,Waypoint,Dark,171,32,32,216
+544,26,Terrain,dark,Waypoint,Terrain,509,32,32,216
+544,26,Terrain,dark,Waypoint,Paper,609,32,32,216
+544,26,Terrain,dark,Waypoint,Navy,173,32,32,216
+544,44,Terrain,dark,Sender ink,Topo,500,38,42,98
+544,44,Terrain,dark,Sender ink,Light,509,38,42,98
+544,44,Terrain,dark,Sender ink,Dark,0,38,42,98
+544,44,Terrain,dark,Sender ink,Terrain,464,38,42,98
+544,44,Terrain,dark,Sender ink,Paper,510,38,42,98
+544,44,Terrain,dark,Sender ink,Navy,0,38,42,98
+544,44,Terrain,dark,Cased USE,Topo,1484,52,52,179
+544,44,Terrain,dark,Cased USE,Light,1515,52,52,179
+544,44,Terrain,dark,Cased USE,Dark,534,52,52,179
+544,44,Terrain,dark,Cased USE,Terrain,1402,52,52,179
+544,44,Terrain,dark,Cased USE,Paper,1526,52,52,179
+544,44,Terrain,dark,Cased USE,Navy,544,52,52,179
+544,44,Terrain,dark,Waypoint,Topo,1706,52,52,238
+544,44,Terrain,dark,Waypoint,Light,1777,52,52,238
+544,44,Terrain,dark,Waypoint,Dark,375,52,52,238
+544,44,Terrain,dark,Waypoint,Terrain,1606,52,52,238
+544,44,Terrain,dark,Waypoint,Paper,1809,52,52,238
+544,44,Terrain,dark,Waypoint,Navy,390,52,52,238
+547,13,Topo,modern,Sender ink,Topo,68,14,12,151
+547,13,Topo,modern,Sender ink,Light,76,14,12,151
+547,13,Topo,modern,Sender ink,Dark,0,14,12,151
+547,13,Topo,modern,Sender ink,Terrain,59,14,12,151
+547,13,Topo,modern,Sender ink,Paper,78,14,12,151
+547,13,Topo,modern,Sender ink,Navy,0,14,12,151
+547,13,Topo,modern,Cased USE,Topo,134,16,16,241
+547,13,Topo,modern,Cased USE,Light,141,16,16,241
+547,13,Topo,modern,Cased USE,Dark,112,16,16,241
+547,13,Topo,modern,Cased USE,Terrain,119,16,16,241
+547,13,Topo,modern,Cased USE,Paper,150,16,16,241
+547,13,Topo,modern,Cased USE,Navy,115,16,16,241
+547,13,Topo,modern,Waypoint,Topo,159,16,16,287
+547,13,Topo,modern,Waypoint,Light,167,16,16,287
+547,13,Topo,modern,Waypoint,Dark,78,16,16,287
+547,13,Topo,modern,Waypoint,Terrain,148,16,16,287
+547,13,Topo,modern,Waypoint,Paper,170,16,16,287
+547,13,Topo,modern,Waypoint,Navy,79,16,16,287
+547,13,Topo,modern,Boxed USE,Topo,93,12,12,263
+547,13,Topo,modern,Boxed USE,Light,106,12,12,263
+547,13,Topo,modern,Boxed USE,Dark,65,12,12,263
+547,13,Topo,modern,Boxed USE,Terrain,58,12,12,263
+547,13,Topo,modern,Boxed USE,Paper,144,12,12,263
+547,13,Topo,modern,Boxed USE,Navy,69,12,12,263
+547,13,Topo,modern,Boxed waypoint,Topo,151,14,14,307
+547,13,Topo,modern,Boxed waypoint,Light,169,14,14,307
+547,13,Topo,modern,Boxed waypoint,Dark,1,14,14,307
+547,13,Topo,modern,Boxed waypoint,Terrain,132,14,14,307
+547,13,Topo,modern,Boxed waypoint,Paper,174,14,14,307
+547,13,Topo,modern,Boxed waypoint,Navy,1,14,14,307
+547,13,Topo,modern,Aligned waypoint,Topo,166,13,13,307
+547,13,Topo,modern,Aligned waypoint,Light,169,13,13,307
+547,13,Topo,modern,Aligned waypoint,Dark,1,13,13,307
+547,13,Topo,modern,Aligned waypoint,Terrain,150,13,13,307
+547,13,Topo,modern,Aligned waypoint,Paper,169,13,13,307
+547,13,Topo,modern,Aligned waypoint,Navy,1,13,13,307
+547,13,Topo,modern,Fixed USE,Topo,92,12,12,253
+547,13,Topo,modern,Fixed USE,Light,98,12,12,253
+547,13,Topo,modern,Fixed USE,Dark,55,12,12,253
+547,13,Topo,modern,Fixed USE,Terrain,84,12,12,253
+547,13,Topo,modern,Fixed USE,Paper,102,12,12,253
+547,13,Topo,modern,Fixed USE,Navy,58,12,12,253
+547,13,Topo,modern,Fixed waypoint,Topo,79,13,13,297
+547,13,Topo,modern,Fixed waypoint,Light,86,13,13,297
+547,13,Topo,modern,Fixed waypoint,Dark,93,13,13,297
+547,13,Topo,modern,Fixed waypoint,Terrain,72,13,13,297
+547,13,Topo,modern,Fixed waypoint,Paper,87,13,13,297
+547,13,Topo,modern,Fixed waypoint,Navy,94,13,13,297
+547,26,Topo,modern,Sender ink,Topo,208,26,22,151
+547,26,Topo,modern,Sender ink,Light,213,26,22,151
+547,26,Topo,modern,Sender ink,Dark,0,26,22,151
+547,26,Topo,modern,Sender ink,Terrain,166,26,22,151
+547,26,Topo,modern,Sender ink,Paper,213,26,22,151
+547,26,Topo,modern,Sender ink,Navy,0,26,22,151
+547,26,Topo,modern,Cased USE,Topo,637,30,30,250
+547,26,Topo,modern,Cased USE,Light,669,30,30,250
+547,26,Topo,modern,Cased USE,Dark,254,30,30,250
+547,26,Topo,modern,Cased USE,Terrain,615,30,30,250
+547,26,Topo,modern,Cased USE,Paper,686,30,30,250
+547,26,Topo,modern,Cased USE,Navy,256,30,30,250
+547,26,Topo,modern,Waypoint,Topo,709,32,32,317
+547,26,Topo,modern,Waypoint,Light,732,32,32,317
+547,26,Topo,modern,Waypoint,Dark,182,32,32,317
+547,26,Topo,modern,Waypoint,Terrain,673,32,32,317
+547,26,Topo,modern,Waypoint,Paper,739,32,32,317
+547,26,Topo,modern,Waypoint,Navy,187,32,32,317
+547,44,Topo,modern,Sender ink,Topo,511,44,37,151
+547,44,Topo,modern,Sender ink,Light,531,44,37,151
+547,44,Topo,modern,Sender ink,Dark,0,44,37,151
+547,44,Topo,modern,Sender ink,Terrain,461,44,37,151
+547,44,Topo,modern,Sender ink,Paper,531,44,37,151
+547,44,Topo,modern,Sender ink,Navy,0,44,37,151
+547,44,Topo,modern,Cased USE,Topo,1898,52,52,250
+547,44,Topo,modern,Cased USE,Light,1917,52,52,250
+547,44,Topo,modern,Cased USE,Dark,553,52,52,250
+547,44,Topo,modern,Cased USE,Terrain,1745,52,52,250
+547,44,Topo,modern,Cased USE,Paper,1917,52,52,250
+547,44,Topo,modern,Cased USE,Navy,556,52,52,250
+547,44,Topo,modern,Waypoint,Topo,2121,52,52,322
+547,44,Topo,modern,Waypoint,Light,2171,52,52,322
+547,44,Topo,modern,Waypoint,Dark,488,52,52,322
+547,44,Topo,modern,Waypoint,Terrain,2049,52,52,322
+547,44,Topo,modern,Waypoint,Paper,2207,52,52,322
+547,44,Topo,modern,Waypoint,Navy,496,52,52,322
+547,13,Topo,dark,Sender ink,Topo,68,14,12,151
+547,13,Topo,dark,Sender ink,Light,76,14,12,151
+547,13,Topo,dark,Sender ink,Dark,0,14,12,151
+547,13,Topo,dark,Sender ink,Terrain,59,14,12,151
+547,13,Topo,dark,Sender ink,Paper,78,14,12,151
+547,13,Topo,dark,Sender ink,Navy,0,14,12,151
+547,13,Topo,dark,Cased USE,Topo,141,16,16,246
+547,13,Topo,dark,Cased USE,Light,159,16,16,246
+547,13,Topo,dark,Cased USE,Dark,102,16,16,246
+547,13,Topo,dark,Cased USE,Terrain,120,16,16,246
+547,13,Topo,dark,Cased USE,Paper,159,16,16,246
+547,13,Topo,dark,Cased USE,Navy,103,16,16,246
+547,13,Topo,dark,Waypoint,Topo,163,16,16,292
+547,13,Topo,dark,Waypoint,Light,180,16,16,292
+547,13,Topo,dark,Waypoint,Dark,77,16,16,292
+547,13,Topo,dark,Waypoint,Terrain,156,16,16,292
+547,13,Topo,dark,Waypoint,Paper,180,16,16,292
+547,13,Topo,dark,Waypoint,Navy,77,16,16,292
+547,13,Topo,dark,Boxed USE,Topo,93,12,12,263
+547,13,Topo,dark,Boxed USE,Light,107,12,12,263
+547,13,Topo,dark,Boxed USE,Dark,65,12,12,263
+547,13,Topo,dark,Boxed USE,Terrain,60,12,12,263
+547,13,Topo,dark,Boxed USE,Paper,144,12,12,263
+547,13,Topo,dark,Boxed USE,Navy,69,12,12,263
+547,13,Topo,dark,Boxed waypoint,Topo,173,14,14,307
+547,13,Topo,dark,Boxed waypoint,Light,182,14,14,307
+547,13,Topo,dark,Boxed waypoint,Dark,1,14,14,307
+547,13,Topo,dark,Boxed waypoint,Terrain,133,14,14,307
+547,13,Topo,dark,Boxed waypoint,Paper,184,14,14,307
+547,13,Topo,dark,Boxed waypoint,Navy,1,14,14,307
+547,13,Topo,dark,Aligned waypoint,Topo,169,13,13,307
+547,13,Topo,dark,Aligned waypoint,Light,169,13,13,307
+547,13,Topo,dark,Aligned waypoint,Dark,1,13,13,307
+547,13,Topo,dark,Aligned waypoint,Terrain,150,13,13,307
+547,13,Topo,dark,Aligned waypoint,Paper,169,13,13,307
+547,13,Topo,dark,Aligned waypoint,Navy,1,13,13,307
+547,13,Topo,dark,Fixed USE,Topo,92,12,12,253
+547,13,Topo,dark,Fixed USE,Light,98,12,12,253
+547,13,Topo,dark,Fixed USE,Dark,55,12,12,253
+547,13,Topo,dark,Fixed USE,Terrain,84,12,12,253
+547,13,Topo,dark,Fixed USE,Paper,102,12,12,253
+547,13,Topo,dark,Fixed USE,Navy,58,12,12,253
+547,13,Topo,dark,Fixed waypoint,Topo,79,13,13,297
+547,13,Topo,dark,Fixed waypoint,Light,86,13,13,297
+547,13,Topo,dark,Fixed waypoint,Dark,93,13,13,297
+547,13,Topo,dark,Fixed waypoint,Terrain,72,13,13,297
+547,13,Topo,dark,Fixed waypoint,Paper,87,13,13,297
+547,13,Topo,dark,Fixed waypoint,Navy,94,13,13,297
+547,26,Topo,dark,Sender ink,Topo,208,26,22,151
+547,26,Topo,dark,Sender ink,Light,213,26,22,151
+547,26,Topo,dark,Sender ink,Dark,0,26,22,151
+547,26,Topo,dark,Sender ink,Terrain,166,26,22,151
+547,26,Topo,dark,Sender ink,Paper,213,26,22,151
+547,26,Topo,dark,Sender ink,Navy,0,26,22,151
+547,26,Topo,dark,Cased USE,Topo,657,30,30,255
+547,26,Topo,dark,Cased USE,Light,704,30,30,255
+547,26,Topo,dark,Cased USE,Dark,231,30,30,255
+547,26,Topo,dark,Cased USE,Terrain,619,30,30,255
+547,26,Topo,dark,Cased USE,Paper,708,30,30,255
+547,26,Topo,dark,Cased USE,Navy,247,30,30,255
+547,26,Topo,dark,Waypoint,Topo,725,32,32,322
+547,26,Topo,dark,Waypoint,Light,759,32,32,322
+547,26,Topo,dark,Waypoint,Dark,166,32,32,322
+547,26,Topo,dark,Waypoint,Terrain,683,32,32,322
+547,26,Topo,dark,Waypoint,Paper,765,32,32,322
+547,26,Topo,dark,Waypoint,Navy,179,32,32,322
+547,44,Topo,dark,Sender ink,Topo,511,44,37,151
+547,44,Topo,dark,Sender ink,Light,531,44,37,151
+547,44,Topo,dark,Sender ink,Dark,0,44,37,151
+547,44,Topo,dark,Sender ink,Terrain,461,44,37,151
+547,44,Topo,dark,Sender ink,Paper,531,44,37,151
+547,44,Topo,dark,Sender ink,Navy,0,44,37,151
+547,44,Topo,dark,Cased USE,Topo,1915,52,52,255
+547,44,Topo,dark,Cased USE,Light,1919,52,52,255
+547,44,Topo,dark,Cased USE,Dark,533,52,52,255
+547,44,Topo,dark,Cased USE,Terrain,1798,52,52,255
+547,44,Topo,dark,Cased USE,Paper,1928,52,52,255
+547,44,Topo,dark,Cased USE,Navy,542,52,52,255
+547,44,Topo,dark,Waypoint,Topo,2146,52,52,327
+547,44,Topo,dark,Waypoint,Light,2230,52,52,327
+547,44,Topo,dark,Waypoint,Dark,479,52,52,327
+547,44,Topo,dark,Waypoint,Terrain,2054,52,52,327
+547,44,Topo,dark,Waypoint,Paper,2234,52,52,327
+547,44,Topo,dark,Waypoint,Navy,485,52,52,327
+547,13,Light,modern,Sender ink,Topo,68,14,12,151
+547,13,Light,modern,Sender ink,Light,76,14,12,151
+547,13,Light,modern,Sender ink,Dark,0,14,12,151
+547,13,Light,modern,Sender ink,Terrain,59,14,12,151
+547,13,Light,modern,Sender ink,Paper,78,14,12,151
+547,13,Light,modern,Sender ink,Navy,0,14,12,151
+547,13,Light,modern,Cased USE,Topo,124,16,16,241
+547,13,Light,modern,Cased USE,Light,129,16,16,241
+547,13,Light,modern,Cased USE,Dark,123,16,16,241
+547,13,Light,modern,Cased USE,Terrain,81,16,16,241
+547,13,Light,modern,Cased USE,Paper,139,16,16,241
+547,13,Light,modern,Cased USE,Navy,126,16,16,241
+547,13,Light,modern,Waypoint,Topo,149,16,16,287
+547,13,Light,modern,Waypoint,Light,158,16,16,287
+547,13,Light,modern,Waypoint,Dark,90,16,16,287
+547,13,Light,modern,Waypoint,Terrain,98,16,16,287
+547,13,Light,modern,Waypoint,Paper,159,16,16,287
+547,13,Light,modern,Waypoint,Navy,91,16,16,287
+547,13,Light,modern,Boxed USE,Topo,42,12,12,258
+547,13,Light,modern,Boxed USE,Light,46,12,12,258
+547,13,Light,modern,Boxed USE,Dark,114,12,12,258
+547,13,Light,modern,Boxed USE,Terrain,0,12,12,258
+547,13,Light,modern,Boxed USE,Paper,52,12,12,258
+547,13,Light,modern,Boxed USE,Navy,114,12,12,258
+547,13,Light,modern,Boxed waypoint,Topo,72,14,14,302
+547,13,Light,modern,Boxed waypoint,Light,120,14,14,302
+547,13,Light,modern,Boxed waypoint,Dark,86,14,14,302
+547,13,Light,modern,Boxed waypoint,Terrain,4,14,14,302
+547,13,Light,modern,Boxed waypoint,Paper,149,14,14,302
+547,13,Light,modern,Boxed waypoint,Navy,87,14,14,302
+547,13,Light,modern,Aligned waypoint,Topo,126,13,13,302
+547,13,Light,modern,Aligned waypoint,Light,137,13,13,302
+547,13,Light,modern,Aligned waypoint,Dark,48,13,13,302
+547,13,Light,modern,Aligned waypoint,Terrain,22,13,13,302
+547,13,Light,modern,Aligned waypoint,Paper,142,13,13,302
+547,13,Light,modern,Aligned waypoint,Navy,52,13,13,302
+547,13,Light,modern,Fixed USE,Topo,92,12,12,253
+547,13,Light,modern,Fixed USE,Light,98,12,12,253
+547,13,Light,modern,Fixed USE,Dark,55,12,12,253
+547,13,Light,modern,Fixed USE,Terrain,84,12,12,253
+547,13,Light,modern,Fixed USE,Paper,102,12,12,253
+547,13,Light,modern,Fixed USE,Navy,58,12,12,253
+547,13,Light,modern,Fixed waypoint,Topo,79,13,13,297
+547,13,Light,modern,Fixed waypoint,Light,86,13,13,297
+547,13,Light,modern,Fixed waypoint,Dark,93,13,13,297
+547,13,Light,modern,Fixed waypoint,Terrain,72,13,13,297
+547,13,Light,modern,Fixed waypoint,Paper,87,13,13,297
+547,13,Light,modern,Fixed waypoint,Navy,94,13,13,297
+547,26,Light,modern,Sender ink,Topo,208,26,22,151
+547,26,Light,modern,Sender ink,Light,213,26,22,151
+547,26,Light,modern,Sender ink,Dark,0,26,22,151
+547,26,Light,modern,Sender ink,Terrain,166,26,22,151
+547,26,Light,modern,Sender ink,Paper,213,26,22,151
+547,26,Light,modern,Sender ink,Navy,0,26,22,151
+547,26,Light,modern,Cased USE,Topo,622,30,30,250
+547,26,Light,modern,Cased USE,Light,629,30,30,250
+547,26,Light,modern,Cased USE,Dark,274,30,30,250
+547,26,Light,modern,Cased USE,Terrain,425,30,30,250
+547,26,Light,modern,Cased USE,Paper,629,30,30,250
+547,26,Light,modern,Cased USE,Navy,277,30,30,250
+547,26,Light,modern,Waypoint,Topo,668,32,32,317
+547,26,Light,modern,Waypoint,Light,689,32,32,317
+547,26,Light,modern,Waypoint,Dark,234,32,32,317
+547,26,Light,modern,Waypoint,Terrain,413,32,32,317
+547,26,Light,modern,Waypoint,Paper,708,32,32,317
+547,26,Light,modern,Waypoint,Navy,237,32,32,317
+547,44,Light,modern,Sender ink,Topo,511,44,37,151
+547,44,Light,modern,Sender ink,Light,531,44,37,151
+547,44,Light,modern,Sender ink,Dark,0,44,37,151
+547,44,Light,modern,Sender ink,Terrain,461,44,37,151
+547,44,Light,modern,Sender ink,Paper,531,44,37,151
+547,44,Light,modern,Sender ink,Navy,0,44,37,151
+547,44,Light,modern,Cased USE,Topo,1846,52,52,250
+547,44,Light,modern,Cased USE,Light,1897,52,52,250
+547,44,Light,modern,Cased USE,Dark,576,52,52,250
+547,44,Light,modern,Cased USE,Terrain,1135,52,52,250
+547,44,Light,modern,Cased USE,Paper,1906,52,52,250
+547,44,Light,modern,Cased USE,Navy,589,52,52,250
+547,44,Light,modern,Waypoint,Topo,2057,52,52,322
+547,44,Light,modern,Waypoint,Light,2100,52,52,322
+547,44,Light,modern,Waypoint,Dark,533,52,52,322
+547,44,Light,modern,Waypoint,Terrain,1261,52,52,322
+547,44,Light,modern,Waypoint,Paper,2107,52,52,322
+547,44,Light,modern,Waypoint,Navy,549,52,52,322
+547,13,Light,dark,Sender ink,Topo,68,14,12,151
+547,13,Light,dark,Sender ink,Light,76,14,12,151
+547,13,Light,dark,Sender ink,Dark,0,14,12,151
+547,13,Light,dark,Sender ink,Terrain,59,14,12,151
+547,13,Light,dark,Sender ink,Paper,78,14,12,151
+547,13,Light,dark,Sender ink,Navy,0,14,12,151
+547,13,Light,dark,Cased USE,Topo,128,16,16,246
+547,13,Light,dark,Cased USE,Light,139,16,16,246
+547,13,Light,dark,Cased USE,Dark,116,16,16,246
+547,13,Light,dark,Cased USE,Terrain,82,16,16,246
+547,13,Light,dark,Cased USE,Paper,142,16,16,246
+547,13,Light,dark,Cased USE,Navy,116,16,16,246
+547,13,Light,dark,Waypoint,Topo,154,16,16,292
+547,13,Light,dark,Waypoint,Light,159,16,16,292
+547,13,Light,dark,Waypoint,Dark,89,16,16,292
+547,13,Light,dark,Waypoint,Terrain,102,16,16,292
+547,13,Light,dark,Waypoint,Paper,159,16,16,292
+547,13,Light,dark,Waypoint,Navy,90,16,16,292
+547,13,Light,dark,Boxed USE,Topo,45,12,12,263
+547,13,Light,dark,Boxed USE,Light,56,12,12,263
+547,13,Light,dark,Boxed USE,Dark,110,12,12,263
+547,13,Light,dark,Boxed USE,Terrain,0,12,12,263
+547,13,Light,dark,Boxed USE,Paper,57,12,12,263
+547,13,Light,dark,Boxed USE,Navy,114,12,12,263
+547,13,Light,dark,Boxed waypoint,Topo,106,14,14,307
+547,13,Light,dark,Boxed waypoint,Light,159,14,14,307
+547,13,Light,dark,Boxed waypoint,Dark,86,14,14,307
+547,13,Light,dark,Boxed waypoint,Terrain,6,14,14,307
+547,13,Light,dark,Boxed waypoint,Paper,163,14,14,307
+547,13,Light,dark,Boxed waypoint,Navy,87,14,14,307
+547,13,Light,dark,Aligned waypoint,Topo,135,13,13,307
+547,13,Light,dark,Aligned waypoint,Light,144,13,13,307
+547,13,Light,dark,Aligned waypoint,Dark,47,13,13,307
+547,13,Light,dark,Aligned waypoint,Terrain,49,13,13,307
+547,13,Light,dark,Aligned waypoint,Paper,148,13,13,307
+547,13,Light,dark,Aligned waypoint,Navy,49,13,13,307
+547,13,Light,dark,Fixed USE,Topo,92,12,12,253
+547,13,Light,dark,Fixed USE,Light,98,12,12,253
+547,13,Light,dark,Fixed USE,Dark,55,12,12,253
+547,13,Light,dark,Fixed USE,Terrain,84,12,12,253
+547,13,Light,dark,Fixed USE,Paper,102,12,12,253
+547,13,Light,dark,Fixed USE,Navy,58,12,12,253
+547,13,Light,dark,Fixed waypoint,Topo,79,13,13,297
+547,13,Light,dark,Fixed waypoint,Light,86,13,13,297
+547,13,Light,dark,Fixed waypoint,Dark,93,13,13,297
+547,13,Light,dark,Fixed waypoint,Terrain,72,13,13,297
+547,13,Light,dark,Fixed waypoint,Paper,87,13,13,297
+547,13,Light,dark,Fixed waypoint,Navy,94,13,13,297
+547,26,Light,dark,Sender ink,Topo,208,26,22,151
+547,26,Light,dark,Sender ink,Light,213,26,22,151
+547,26,Light,dark,Sender ink,Dark,0,26,22,151
+547,26,Light,dark,Sender ink,Terrain,166,26,22,151
+547,26,Light,dark,Sender ink,Paper,213,26,22,151
+547,26,Light,dark,Sender ink,Navy,0,26,22,151
+547,26,Light,dark,Cased USE,Topo,624,30,30,255
+547,26,Light,dark,Cased USE,Light,637,30,30,255
+547,26,Light,dark,Cased USE,Dark,265,30,30,255
+547,26,Light,dark,Cased USE,Terrain,428,30,30,255
+547,26,Light,dark,Cased USE,Paper,646,30,30,255
+547,26,Light,dark,Cased USE,Navy,269,30,30,255
+547,26,Light,dark,Waypoint,Topo,678,32,32,322
+547,26,Light,dark,Waypoint,Light,716,32,32,322
+547,26,Light,dark,Waypoint,Dark,223,32,32,322
+547,26,Light,dark,Waypoint,Terrain,420,32,32,322
+547,26,Light,dark,Waypoint,Paper,723,32,32,322
+547,26,Light,dark,Waypoint,Navy,236,32,32,322
+547,44,Light,dark,Sender ink,Topo,511,44,37,151
+547,44,Light,dark,Sender ink,Light,531,44,37,151
+547,44,Light,dark,Sender ink,Dark,0,44,37,151
+547,44,Light,dark,Sender ink,Terrain,461,44,37,151
+547,44,Light,dark,Sender ink,Paper,531,44,37,151
+547,44,Light,dark,Sender ink,Navy,0,44,37,151
+547,44,Light,dark,Cased USE,Topo,1857,52,52,255
+547,44,Light,dark,Cased USE,Light,1908,52,52,255
+547,44,Light,dark,Cased USE,Dark,561,52,52,255
+547,44,Light,dark,Cased USE,Terrain,1191,52,52,255
+547,44,Light,dark,Cased USE,Paper,1920,52,52,255
+547,44,Light,dark,Cased USE,Navy,575,52,52,255
+547,44,Light,dark,Waypoint,Topo,2060,52,52,327
+547,44,Light,dark,Waypoint,Light,2110,52,52,327
+547,44,Light,dark,Waypoint,Dark,525,52,52,327
+547,44,Light,dark,Waypoint,Terrain,1261,52,52,327
+547,44,Light,dark,Waypoint,Paper,2127,52,52,327
+547,44,Light,dark,Waypoint,Navy,538,52,52,327
+547,13,Dark,modern,Sender ink,Topo,0,14,12,151
+547,13,Dark,modern,Sender ink,Light,0,14,12,151
+547,13,Dark,modern,Sender ink,Dark,82,14,12,151
+547,13,Dark,modern,Sender ink,Terrain,0,14,12,151
+547,13,Dark,modern,Sender ink,Paper,0,14,12,151
+547,13,Dark,modern,Sender ink,Navy,82,14,12,151
+547,13,Dark,modern,Cased USE,Topo,68,16,16,241
+547,13,Dark,modern,Cased USE,Light,90,16,16,241
+547,13,Dark,modern,Cased USE,Dark,134,16,16,241
+547,13,Dark,modern,Cased USE,Terrain,40,16,16,241
+547,13,Dark,modern,Cased USE,Paper,100,16,16,241
+547,13,Dark,modern,Cased USE,Navy,138,16,16,241
+547,13,Dark,modern,Waypoint,Topo,45,16,16,287
+547,13,Dark,modern,Waypoint,Light,50,16,16,287
+547,13,Dark,modern,Waypoint,Dark,159,16,16,287
+547,13,Dark,modern,Waypoint,Terrain,17,16,16,287
+547,13,Dark,modern,Waypoint,Paper,53,16,16,287
+547,13,Dark,modern,Waypoint,Navy,159,16,16,287
+547,13,Dark,modern,Boxed USE,Topo,98,12,12,258
+547,13,Dark,modern,Boxed USE,Light,110,12,12,258
+547,13,Dark,modern,Boxed USE,Dark,50,12,12,258
+547,13,Dark,modern,Boxed USE,Terrain,78,12,12,258
+547,13,Dark,modern,Boxed USE,Paper,112,12,12,258
+547,13,Dark,modern,Boxed USE,Navy,55,12,12,258
+547,13,Dark,modern,Boxed waypoint,Topo,75,14,14,302
+547,13,Dark,modern,Boxed waypoint,Light,87,14,14,302
+547,13,Dark,modern,Boxed waypoint,Dark,162,14,14,302
+547,13,Dark,modern,Boxed waypoint,Terrain,14,14,14,302
+547,13,Dark,modern,Boxed waypoint,Paper,89,14,14,302
+547,13,Dark,modern,Boxed waypoint,Navy,166,14,14,302
+547,13,Dark,modern,Aligned waypoint,Topo,41,13,13,302
+547,13,Dark,modern,Aligned waypoint,Light,51,13,13,302
+547,13,Dark,modern,Aligned waypoint,Dark,137,13,13,302
+547,13,Dark,modern,Aligned waypoint,Terrain,10,13,13,302
+547,13,Dark,modern,Aligned waypoint,Paper,53,13,13,302
+547,13,Dark,modern,Aligned waypoint,Navy,142,13,13,302
+547,13,Dark,modern,Fixed USE,Topo,92,12,12,253
+547,13,Dark,modern,Fixed USE,Light,98,12,12,253
+547,13,Dark,modern,Fixed USE,Dark,55,12,12,253
+547,13,Dark,modern,Fixed USE,Terrain,84,12,12,253
+547,13,Dark,modern,Fixed USE,Paper,102,12,12,253
+547,13,Dark,modern,Fixed USE,Navy,58,12,12,253
+547,13,Dark,modern,Fixed waypoint,Topo,79,13,13,297
+547,13,Dark,modern,Fixed waypoint,Light,86,13,13,297
+547,13,Dark,modern,Fixed waypoint,Dark,93,13,13,297
+547,13,Dark,modern,Fixed waypoint,Terrain,72,13,13,297
+547,13,Dark,modern,Fixed waypoint,Paper,87,13,13,297
+547,13,Dark,modern,Fixed waypoint,Navy,94,13,13,297
+547,26,Dark,modern,Sender ink,Topo,0,26,22,151
+547,26,Dark,modern,Sender ink,Light,0,26,22,151
+547,26,Dark,modern,Sender ink,Dark,222,26,22,151
+547,26,Dark,modern,Sender ink,Terrain,0,26,22,151
+547,26,Dark,modern,Sender ink,Paper,0,26,22,151
+547,26,Dark,modern,Sender ink,Navy,222,26,22,151
+547,26,Dark,modern,Cased USE,Topo,247,30,30,250
+547,26,Dark,modern,Cased USE,Light,265,30,30,250
+547,26,Dark,modern,Cased USE,Dark,629,30,30,250
+547,26,Dark,modern,Cased USE,Terrain,140,30,30,250
+547,26,Dark,modern,Cased USE,Paper,281,30,30,250
+547,26,Dark,modern,Cased USE,Navy,629,30,30,250
+547,26,Dark,modern,Waypoint,Topo,187,32,32,317
+547,26,Dark,modern,Waypoint,Light,227,32,32,317
+547,26,Dark,modern,Waypoint,Dark,697,32,32,317
+547,26,Dark,modern,Waypoint,Terrain,117,32,32,317
+547,26,Dark,modern,Waypoint,Paper,239,32,32,317
+547,26,Dark,modern,Waypoint,Navy,705,32,32,317
+547,44,Dark,modern,Sender ink,Topo,0,44,37,151
+547,44,Dark,modern,Sender ink,Light,0,44,37,151
+547,44,Dark,modern,Sender ink,Dark,594,44,37,151
+547,44,Dark,modern,Sender ink,Terrain,42,44,37,151
+547,44,Dark,modern,Sender ink,Paper,0,44,37,151
+547,44,Dark,modern,Sender ink,Navy,595,44,37,151
+547,44,Dark,modern,Cased USE,Topo,536,52,52,250
+547,44,Dark,modern,Cased USE,Light,566,52,52,250
+547,44,Dark,modern,Cased USE,Dark,1904,52,52,250
+547,44,Dark,modern,Cased USE,Terrain,687,52,52,250
+547,44,Dark,modern,Cased USE,Paper,584,52,52,250
+547,44,Dark,modern,Cased USE,Navy,1908,52,52,250
+547,44,Dark,modern,Waypoint,Topo,374,52,52,322
+547,44,Dark,modern,Waypoint,Light,459,52,52,322
+547,44,Dark,modern,Waypoint,Dark,2107,52,52,322
+547,44,Dark,modern,Waypoint,Terrain,432,52,52,322
+547,44,Dark,modern,Waypoint,Paper,497,52,52,322
+547,44,Dark,modern,Waypoint,Navy,2121,52,52,322
+547,13,Dark,dark,Sender ink,Topo,0,14,12,151
+547,13,Dark,dark,Sender ink,Light,0,14,12,151
+547,13,Dark,dark,Sender ink,Dark,82,14,12,151
+547,13,Dark,dark,Sender ink,Terrain,0,14,12,151
+547,13,Dark,dark,Sender ink,Paper,0,14,12,151
+547,13,Dark,dark,Sender ink,Navy,82,14,12,151
+547,13,Dark,dark,Cased USE,Topo,89,16,16,246
+547,13,Dark,dark,Cased USE,Light,107,16,16,246
+547,13,Dark,dark,Cased USE,Dark,133,16,16,246
+547,13,Dark,dark,Cased USE,Terrain,47,16,16,246
+547,13,Dark,dark,Cased USE,Paper,112,16,16,246
+547,13,Dark,dark,Cased USE,Navy,134,16,16,246
+547,13,Dark,dark,Waypoint,Topo,58,16,16,292
+547,13,Dark,dark,Waypoint,Light,89,16,16,292
+547,13,Dark,dark,Waypoint,Dark,157,16,16,292
+547,13,Dark,dark,Waypoint,Terrain,23,16,16,292
+547,13,Dark,dark,Waypoint,Paper,93,16,16,292
+547,13,Dark,dark,Waypoint,Navy,158,16,16,292
+547,13,Dark,dark,Boxed USE,Topo,104,12,12,263
+547,13,Dark,dark,Boxed USE,Light,110,12,12,263
+547,13,Dark,dark,Boxed USE,Dark,49,12,12,263
+547,13,Dark,dark,Boxed USE,Terrain,81,12,12,263
+547,13,Dark,dark,Boxed USE,Paper,112,12,12,263
+547,13,Dark,dark,Boxed USE,Navy,49,12,12,263
+547,13,Dark,dark,Boxed waypoint,Topo,78,14,14,307
+547,13,Dark,dark,Boxed waypoint,Light,87,14,14,307
+547,13,Dark,dark,Boxed waypoint,Dark,125,14,14,307
+547,13,Dark,dark,Boxed waypoint,Terrain,20,14,14,307
+547,13,Dark,dark,Boxed waypoint,Paper,89,14,14,307
+547,13,Dark,dark,Boxed waypoint,Navy,157,14,14,307
+547,13,Dark,dark,Aligned waypoint,Topo,42,13,13,307
+547,13,Dark,dark,Aligned waypoint,Light,52,13,13,307
+547,13,Dark,dark,Aligned waypoint,Dark,136,13,13,307
+547,13,Dark,dark,Aligned waypoint,Terrain,20,13,13,307
+547,13,Dark,dark,Aligned waypoint,Paper,53,13,13,307
+547,13,Dark,dark,Aligned waypoint,Navy,137,13,13,307
+547,13,Dark,dark,Fixed USE,Topo,92,12,12,253
+547,13,Dark,dark,Fixed USE,Light,98,12,12,253
+547,13,Dark,dark,Fixed USE,Dark,55,12,12,253
+547,13,Dark,dark,Fixed USE,Terrain,84,12,12,253
+547,13,Dark,dark,Fixed USE,Paper,102,12,12,253
+547,13,Dark,dark,Fixed USE,Navy,58,12,12,253
+547,13,Dark,dark,Fixed waypoint,Topo,79,13,13,297
+547,13,Dark,dark,Fixed waypoint,Light,86,13,13,297
+547,13,Dark,dark,Fixed waypoint,Dark,93,13,13,297
+547,13,Dark,dark,Fixed waypoint,Terrain,72,13,13,297
+547,13,Dark,dark,Fixed waypoint,Paper,87,13,13,297
+547,13,Dark,dark,Fixed waypoint,Navy,94,13,13,297
+547,26,Dark,dark,Sender ink,Topo,0,26,22,151
+547,26,Dark,dark,Sender ink,Light,0,26,22,151
+547,26,Dark,dark,Sender ink,Dark,222,26,22,151
+547,26,Dark,dark,Sender ink,Terrain,0,26,22,151
+547,26,Dark,dark,Sender ink,Paper,0,26,22,151
+547,26,Dark,dark,Sender ink,Navy,222,26,22,151
+547,26,Dark,dark,Cased USE,Topo,254,30,30,255
+547,26,Dark,dark,Cased USE,Light,271,30,30,255
+547,26,Dark,dark,Cased USE,Dark,627,30,30,255
+547,26,Dark,dark,Cased USE,Terrain,193,30,30,255
+547,26,Dark,dark,Cased USE,Paper,281,30,30,255
+547,26,Dark,dark,Cased USE,Navy,629,30,30,255
+547,26,Dark,dark,Waypoint,Topo,198,32,32,322
+547,26,Dark,dark,Waypoint,Light,235,32,32,322
+547,26,Dark,dark,Waypoint,Dark,694,32,32,322
+547,26,Dark,dark,Waypoint,Terrain,151,32,32,322
+547,26,Dark,dark,Waypoint,Paper,239,32,32,322
+547,26,Dark,dark,Waypoint,Navy,697,32,32,322
+547,44,Dark,dark,Sender ink,Topo,0,44,37,151
+547,44,Dark,dark,Sender ink,Light,0,44,37,151
+547,44,Dark,dark,Sender ink,Dark,594,44,37,151
+547,44,Dark,dark,Sender ink,Terrain,42,44,37,151
+547,44,Dark,dark,Sender ink,Paper,0,44,37,151
+547,44,Dark,dark,Sender ink,Navy,595,44,37,151
+547,44,Dark,dark,Cased USE,Topo,544,52,52,255
+547,44,Dark,dark,Cased USE,Light,569,52,52,255
+547,44,Dark,dark,Cased USE,Dark,1900,52,52,255
+547,44,Dark,dark,Cased USE,Terrain,621,52,52,255
+547,44,Dark,dark,Cased USE,Paper,584,52,52,255
+547,44,Dark,dark,Cased USE,Navy,1904,52,52,255
+547,44,Dark,dark,Waypoint,Topo,425,52,52,327
+547,44,Dark,dark,Waypoint,Light,508,52,52,327
+547,44,Dark,dark,Waypoint,Dark,2095,52,52,327
+547,44,Dark,dark,Waypoint,Terrain,384,52,52,327
+547,44,Dark,dark,Waypoint,Paper,528,52,52,327
+547,44,Dark,dark,Waypoint,Navy,2104,52,52,327
+547,13,Terrain,modern,Sender ink,Topo,68,14,12,151
+547,13,Terrain,modern,Sender ink,Light,76,14,12,151
+547,13,Terrain,modern,Sender ink,Dark,0,14,12,151
+547,13,Terrain,modern,Sender ink,Terrain,59,14,12,151
+547,13,Terrain,modern,Sender ink,Paper,78,14,12,151
+547,13,Terrain,modern,Sender ink,Navy,0,14,12,151
+547,13,Terrain,modern,Cased USE,Topo,134,16,16,241
+547,13,Terrain,modern,Cased USE,Light,141,16,16,241
+547,13,Terrain,modern,Cased USE,Dark,112,16,16,241
+547,13,Terrain,modern,Cased USE,Terrain,119,16,16,241
+547,13,Terrain,modern,Cased USE,Paper,150,16,16,241
+547,13,Terrain,modern,Cased USE,Navy,115,16,16,241
+547,13,Terrain,modern,Waypoint,Topo,159,16,16,287
+547,13,Terrain,modern,Waypoint,Light,167,16,16,287
+547,13,Terrain,modern,Waypoint,Dark,78,16,16,287
+547,13,Terrain,modern,Waypoint,Terrain,148,16,16,287
+547,13,Terrain,modern,Waypoint,Paper,170,16,16,287
+547,13,Terrain,modern,Waypoint,Navy,79,16,16,287
+547,13,Terrain,modern,Boxed USE,Topo,52,12,12,258
+547,13,Terrain,modern,Boxed USE,Light,58,12,12,258
+547,13,Terrain,modern,Boxed USE,Dark,95,12,12,258
+547,13,Terrain,modern,Boxed USE,Terrain,43,12,12,258
+547,13,Terrain,modern,Boxed USE,Paper,62,12,12,258
+547,13,Terrain,modern,Boxed USE,Navy,99,12,12,258
+547,13,Terrain,modern,Boxed waypoint,Topo,124,14,14,302
+547,13,Terrain,modern,Boxed waypoint,Light,154,14,14,302
+547,13,Terrain,modern,Boxed waypoint,Dark,59,14,14,302
+547,13,Terrain,modern,Boxed waypoint,Terrain,64,14,14,302
+547,13,Terrain,modern,Boxed waypoint,Paper,161,14,14,302
+547,13,Terrain,modern,Boxed waypoint,Navy,67,14,14,302
+547,13,Terrain,modern,Aligned waypoint,Topo,145,13,13,302
+547,13,Terrain,modern,Aligned waypoint,Light,153,13,13,302
+547,13,Terrain,modern,Aligned waypoint,Dark,32,13,13,302
+547,13,Terrain,modern,Aligned waypoint,Terrain,97,13,13,302
+547,13,Terrain,modern,Aligned waypoint,Paper,157,13,13,302
+547,13,Terrain,modern,Aligned waypoint,Navy,32,13,13,302
+547,13,Terrain,modern,Fixed USE,Topo,92,12,12,253
+547,13,Terrain,modern,Fixed USE,Light,98,12,12,253
+547,13,Terrain,modern,Fixed USE,Dark,55,12,12,253
+547,13,Terrain,modern,Fixed USE,Terrain,84,12,12,253
+547,13,Terrain,modern,Fixed USE,Paper,102,12,12,253
+547,13,Terrain,modern,Fixed USE,Navy,58,12,12,253
+547,13,Terrain,modern,Fixed waypoint,Topo,79,13,13,297
+547,13,Terrain,modern,Fixed waypoint,Light,86,13,13,297
+547,13,Terrain,modern,Fixed waypoint,Dark,93,13,13,297
+547,13,Terrain,modern,Fixed waypoint,Terrain,72,13,13,297
+547,13,Terrain,modern,Fixed waypoint,Paper,87,13,13,297
+547,13,Terrain,modern,Fixed waypoint,Navy,94,13,13,297
+547,26,Terrain,modern,Sender ink,Topo,208,26,22,151
+547,26,Terrain,modern,Sender ink,Light,213,26,22,151
+547,26,Terrain,modern,Sender ink,Dark,0,26,22,151
+547,26,Terrain,modern,Sender ink,Terrain,166,26,22,151
+547,26,Terrain,modern,Sender ink,Paper,213,26,22,151
+547,26,Terrain,modern,Sender ink,Navy,0,26,22,151
+547,26,Terrain,modern,Cased USE,Topo,637,30,30,250
+547,26,Terrain,modern,Cased USE,Light,669,30,30,250
+547,26,Terrain,modern,Cased USE,Dark,254,30,30,250
+547,26,Terrain,modern,Cased USE,Terrain,615,30,30,250
+547,26,Terrain,modern,Cased USE,Paper,686,30,30,250
+547,26,Terrain,modern,Cased USE,Navy,256,30,30,250
+547,26,Terrain,modern,Waypoint,Topo,709,32,32,317
+547,26,Terrain,modern,Waypoint,Light,732,32,32,317
+547,26,Terrain,modern,Waypoint,Dark,182,32,32,317
+547,26,Terrain,modern,Waypoint,Terrain,673,32,32,317
+547,26,Terrain,modern,Waypoint,Paper,739,32,32,317
+547,26,Terrain,modern,Waypoint,Navy,187,32,32,317
+547,44,Terrain,modern,Sender ink,Topo,511,44,37,151
+547,44,Terrain,modern,Sender ink,Light,531,44,37,151
+547,44,Terrain,modern,Sender ink,Dark,0,44,37,151
+547,44,Terrain,modern,Sender ink,Terrain,461,44,37,151
+547,44,Terrain,modern,Sender ink,Paper,531,44,37,151
+547,44,Terrain,modern,Sender ink,Navy,0,44,37,151
+547,44,Terrain,modern,Cased USE,Topo,1898,52,52,250
+547,44,Terrain,modern,Cased USE,Light,1917,52,52,250
+547,44,Terrain,modern,Cased USE,Dark,553,52,52,250
+547,44,Terrain,modern,Cased USE,Terrain,1745,52,52,250
+547,44,Terrain,modern,Cased USE,Paper,1917,52,52,250
+547,44,Terrain,modern,Cased USE,Navy,556,52,52,250
+547,44,Terrain,modern,Waypoint,Topo,2121,52,52,322
+547,44,Terrain,modern,Waypoint,Light,2171,52,52,322
+547,44,Terrain,modern,Waypoint,Dark,488,52,52,322
+547,44,Terrain,modern,Waypoint,Terrain,2049,52,52,322
+547,44,Terrain,modern,Waypoint,Paper,2207,52,52,322
+547,44,Terrain,modern,Waypoint,Navy,496,52,52,322
+547,13,Terrain,dark,Sender ink,Topo,68,14,12,151
+547,13,Terrain,dark,Sender ink,Light,76,14,12,151
+547,13,Terrain,dark,Sender ink,Dark,0,14,12,151
+547,13,Terrain,dark,Sender ink,Terrain,59,14,12,151
+547,13,Terrain,dark,Sender ink,Paper,78,14,12,151
+547,13,Terrain,dark,Sender ink,Navy,0,14,12,151
+547,13,Terrain,dark,Cased USE,Topo,141,16,16,246
+547,13,Terrain,dark,Cased USE,Light,159,16,16,246
+547,13,Terrain,dark,Cased USE,Dark,102,16,16,246
+547,13,Terrain,dark,Cased USE,Terrain,120,16,16,246
+547,13,Terrain,dark,Cased USE,Paper,159,16,16,246
+547,13,Terrain,dark,Cased USE,Navy,103,16,16,246
+547,13,Terrain,dark,Waypoint,Topo,163,16,16,292
+547,13,Terrain,dark,Waypoint,Light,180,16,16,292
+547,13,Terrain,dark,Waypoint,Dark,77,16,16,292
+547,13,Terrain,dark,Waypoint,Terrain,156,16,16,292
+547,13,Terrain,dark,Waypoint,Paper,180,16,16,292
+547,13,Terrain,dark,Waypoint,Navy,77,16,16,292
+547,13,Terrain,dark,Boxed USE,Topo,55,12,12,263
+547,13,Terrain,dark,Boxed USE,Light,72,12,12,263
+547,13,Terrain,dark,Boxed USE,Dark,88,12,12,263
+547,13,Terrain,dark,Boxed USE,Terrain,44,12,12,263
+547,13,Terrain,dark,Boxed USE,Paper,73,12,12,263
+547,13,Terrain,dark,Boxed USE,Navy,93,12,12,263
+547,13,Terrain,dark,Boxed waypoint,Topo,154,14,14,307
+547,13,Terrain,dark,Boxed waypoint,Light,172,14,14,307
+547,13,Terrain,dark,Boxed waypoint,Dark,32,14,14,307
+547,13,Terrain,dark,Boxed waypoint,Terrain,75,14,14,307
+547,13,Terrain,dark,Boxed waypoint,Paper,178,14,14,307
+547,13,Terrain,dark,Boxed waypoint,Navy,57,14,14,307
+547,13,Terrain,dark,Aligned waypoint,Topo,153,13,13,307
+547,13,Terrain,dark,Aligned waypoint,Light,161,13,13,307
+547,13,Terrain,dark,Aligned waypoint,Dark,25,13,13,307
+547,13,Terrain,dark,Aligned waypoint,Terrain,126,13,13,307
+547,13,Terrain,dark,Aligned waypoint,Paper,161,13,13,307
+547,13,Terrain,dark,Aligned waypoint,Navy,31,13,13,307
+547,13,Terrain,dark,Fixed USE,Topo,92,12,12,253
+547,13,Terrain,dark,Fixed USE,Light,98,12,12,253
+547,13,Terrain,dark,Fixed USE,Dark,55,12,12,253
+547,13,Terrain,dark,Fixed USE,Terrain,84,12,12,253
+547,13,Terrain,dark,Fixed USE,Paper,102,12,12,253
+547,13,Terrain,dark,Fixed USE,Navy,58,12,12,253
+547,13,Terrain,dark,Fixed waypoint,Topo,79,13,13,297
+547,13,Terrain,dark,Fixed waypoint,Light,86,13,13,297
+547,13,Terrain,dark,Fixed waypoint,Dark,93,13,13,297
+547,13,Terrain,dark,Fixed waypoint,Terrain,72,13,13,297
+547,13,Terrain,dark,Fixed waypoint,Paper,87,13,13,297
+547,13,Terrain,dark,Fixed waypoint,Navy,94,13,13,297
+547,26,Terrain,dark,Sender ink,Topo,208,26,22,151
+547,26,Terrain,dark,Sender ink,Light,213,26,22,151
+547,26,Terrain,dark,Sender ink,Dark,0,26,22,151
+547,26,Terrain,dark,Sender ink,Terrain,166,26,22,151
+547,26,Terrain,dark,Sender ink,Paper,213,26,22,151
+547,26,Terrain,dark,Sender ink,Navy,0,26,22,151
+547,26,Terrain,dark,Cased USE,Topo,657,30,30,255
+547,26,Terrain,dark,Cased USE,Light,704,30,30,255
+547,26,Terrain,dark,Cased USE,Dark,231,30,30,255
+547,26,Terrain,dark,Cased USE,Terrain,619,30,30,255
+547,26,Terrain,dark,Cased USE,Paper,708,30,30,255
+547,26,Terrain,dark,Cased USE,Navy,247,30,30,255
+547,26,Terrain,dark,Waypoint,Topo,725,32,32,322
+547,26,Terrain,dark,Waypoint,Light,759,32,32,322
+547,26,Terrain,dark,Waypoint,Dark,166,32,32,322
+547,26,Terrain,dark,Waypoint,Terrain,683,32,32,322
+547,26,Terrain,dark,Waypoint,Paper,765,32,32,322
+547,26,Terrain,dark,Waypoint,Navy,179,32,32,322
+547,44,Terrain,dark,Sender ink,Topo,511,44,37,151
+547,44,Terrain,dark,Sender ink,Light,531,44,37,151
+547,44,Terrain,dark,Sender ink,Dark,0,44,37,151
+547,44,Terrain,dark,Sender ink,Terrain,461,44,37,151
+547,44,Terrain,dark,Sender ink,Paper,531,44,37,151
+547,44,Terrain,dark,Sender ink,Navy,0,44,37,151
+547,44,Terrain,dark,Cased USE,Topo,1915,52,52,255
+547,44,Terrain,dark,Cased USE,Light,1919,52,52,255
+547,44,Terrain,dark,Cased USE,Dark,533,52,52,255
+547,44,Terrain,dark,Cased USE,Terrain,1798,52,52,255
+547,44,Terrain,dark,Cased USE,Paper,1928,52,52,255
+547,44,Terrain,dark,Cased USE,Navy,542,52,52,255
+547,44,Terrain,dark,Waypoint,Topo,2146,52,52,327
+547,44,Terrain,dark,Waypoint,Light,2230,52,52,327
+547,44,Terrain,dark,Waypoint,Dark,479,52,52,327
+547,44,Terrain,dark,Waypoint,Terrain,2054,52,52,327
+547,44,Terrain,dark,Waypoint,Paper,2234,52,52,327
+547,44,Terrain,dark,Waypoint,Navy,485,52,52,327
+555,13,Topo,modern,Sender ink,Topo,57,12,13,92
+555,13,Topo,modern,Sender ink,Light,61,12,13,92
+555,13,Topo,modern,Sender ink,Dark,0,12,13,92
+555,13,Topo,modern,Sender ink,Terrain,35,12,13,92
+555,13,Topo,modern,Sender ink,Paper,61,12,13,92
+555,13,Topo,modern,Sender ink,Navy,0,12,13,92
+555,13,Topo,modern,Cased USE,Topo,133,16,16,191
+555,13,Topo,modern,Cased USE,Light,143,16,16,191
+555,13,Topo,modern,Cased USE,Dark,109,16,16,191
+555,13,Topo,modern,Cased USE,Terrain,125,16,16,191
+555,13,Topo,modern,Cased USE,Paper,172,16,16,191
+555,13,Topo,modern,Cased USE,Navy,111,16,16,191
+555,13,Topo,modern,Waypoint,Topo,163,16,16,228
+555,13,Topo,modern,Waypoint,Light,166,16,16,228
+555,13,Topo,modern,Waypoint,Dark,75,16,16,228
+555,13,Topo,modern,Waypoint,Terrain,148,16,16,228
+555,13,Topo,modern,Waypoint,Paper,187,16,16,228
+555,13,Topo,modern,Waypoint,Navy,76,16,16,228
+555,13,Topo,modern,Boxed USE,Topo,115,12,12,231
+555,13,Topo,modern,Boxed USE,Light,144,12,12,231
+555,13,Topo,modern,Boxed USE,Dark,47,12,12,231
+555,13,Topo,modern,Boxed USE,Terrain,65,12,12,231
+555,13,Topo,modern,Boxed USE,Paper,144,12,12,231
+555,13,Topo,modern,Boxed USE,Navy,52,12,12,231
+555,13,Topo,modern,Boxed waypoint,Topo,154,14,14,268
+555,13,Topo,modern,Boxed waypoint,Light,169,14,14,268
+555,13,Topo,modern,Boxed waypoint,Dark,0,14,14,268
+555,13,Topo,modern,Boxed waypoint,Terrain,110,14,14,268
+555,13,Topo,modern,Boxed waypoint,Paper,174,14,14,268
+555,13,Topo,modern,Boxed waypoint,Navy,0,14,14,268
+555,13,Topo,modern,Aligned waypoint,Topo,165,13,13,268
+555,13,Topo,modern,Aligned waypoint,Light,169,13,13,268
+555,13,Topo,modern,Aligned waypoint,Dark,0,13,13,268
+555,13,Topo,modern,Aligned waypoint,Terrain,139,13,13,268
+555,13,Topo,modern,Aligned waypoint,Paper,169,13,13,268
+555,13,Topo,modern,Aligned waypoint,Navy,0,13,13,268
+555,13,Topo,modern,Fixed USE,Topo,89,12,12,221
+555,13,Topo,modern,Fixed USE,Light,94,12,12,221
+555,13,Topo,modern,Fixed USE,Dark,52,12,12,221
+555,13,Topo,modern,Fixed USE,Terrain,92,12,12,221
+555,13,Topo,modern,Fixed USE,Paper,119,12,12,221
+555,13,Topo,modern,Fixed USE,Navy,55,12,12,221
+555,13,Topo,modern,Fixed waypoint,Topo,86,13,13,258
+555,13,Topo,modern,Fixed waypoint,Light,86,13,13,258
+555,13,Topo,modern,Fixed waypoint,Dark,83,13,13,258
+555,13,Topo,modern,Fixed waypoint,Terrain,86,13,13,258
+555,13,Topo,modern,Fixed waypoint,Paper,87,13,13,258
+555,13,Topo,modern,Fixed waypoint,Navy,83,13,13,258
+555,26,Topo,modern,Sender ink,Topo,140,21,25,92
+555,26,Topo,modern,Sender ink,Light,159,21,25,92
+555,26,Topo,modern,Sender ink,Dark,0,21,25,92
+555,26,Topo,modern,Sender ink,Terrain,119,21,25,92
+555,26,Topo,modern,Sender ink,Paper,161,21,25,92
+555,26,Topo,modern,Sender ink,Navy,0,21,25,92
+555,26,Topo,modern,Cased USE,Topo,641,30,30,191
+555,26,Topo,modern,Cased USE,Light,655,30,30,191
+555,26,Topo,modern,Cased USE,Dark,236,30,30,191
+555,26,Topo,modern,Cased USE,Terrain,591,30,30,191
+555,26,Topo,modern,Cased USE,Paper,743,30,30,191
+555,26,Topo,modern,Cased USE,Navy,240,30,30,191
+555,26,Topo,modern,Waypoint,Topo,712,32,32,238
+555,26,Topo,modern,Waypoint,Light,722,32,32,238
+555,26,Topo,modern,Waypoint,Dark,165,32,32,238
+555,26,Topo,modern,Waypoint,Terrain,648,32,32,238
+555,26,Topo,modern,Waypoint,Paper,755,32,32,238
+555,26,Topo,modern,Waypoint,Navy,165,32,32,238
+555,44,Topo,modern,Sender ink,Topo,407,35,42,92
+555,44,Topo,modern,Sender ink,Light,414,35,42,92
+555,44,Topo,modern,Sender ink,Dark,0,35,42,92
+555,44,Topo,modern,Sender ink,Terrain,332,35,42,92
+555,44,Topo,modern,Sender ink,Paper,416,35,42,92
+555,44,Topo,modern,Sender ink,Navy,0,35,42,92
+555,44,Topo,modern,Cased USE,Topo,1955,52,52,191
+555,44,Topo,modern,Cased USE,Light,1973,52,52,191
+555,44,Topo,modern,Cased USE,Dark,484,52,52,191
+555,44,Topo,modern,Cased USE,Terrain,1855,52,52,191
+555,44,Topo,modern,Cased USE,Paper,1973,52,52,191
+555,44,Topo,modern,Cased USE,Navy,490,52,52,191
+555,44,Topo,modern,Waypoint,Topo,2112,52,52,242
+555,44,Topo,modern,Waypoint,Light,2136,52,52,242
+555,44,Topo,modern,Waypoint,Dark,471,52,52,242
+555,44,Topo,modern,Waypoint,Terrain,2035,52,52,242
+555,44,Topo,modern,Waypoint,Paper,2229,52,52,242
+555,44,Topo,modern,Waypoint,Navy,479,52,52,242
+555,13,Topo,dark,Sender ink,Topo,57,12,13,92
+555,13,Topo,dark,Sender ink,Light,61,12,13,92
+555,13,Topo,dark,Sender ink,Dark,0,12,13,92
+555,13,Topo,dark,Sender ink,Terrain,35,12,13,92
+555,13,Topo,dark,Sender ink,Paper,61,12,13,92
+555,13,Topo,dark,Sender ink,Navy,0,12,13,92
+555,13,Topo,dark,Cased USE,Topo,140,16,16,196
+555,13,Topo,dark,Cased USE,Light,173,16,16,196
+555,13,Topo,dark,Cased USE,Dark,100,16,16,196
+555,13,Topo,dark,Cased USE,Terrain,127,16,16,196
+555,13,Topo,dark,Cased USE,Paper,174,16,16,196
+555,13,Topo,dark,Cased USE,Navy,101,16,16,196
+555,13,Topo,dark,Waypoint,Topo,165,16,16,233
+555,13,Topo,dark,Waypoint,Light,187,16,16,233
+555,13,Topo,dark,Waypoint,Dark,75,16,16,233
+555,13,Topo,dark,Waypoint,Terrain,148,16,16,233
+555,13,Topo,dark,Waypoint,Paper,188,16,16,233
+555,13,Topo,dark,Waypoint,Navy,75,16,16,233
+555,13,Topo,dark,Boxed USE,Topo,116,12,12,231
+555,13,Topo,dark,Boxed USE,Light,144,12,12,231
+555,13,Topo,dark,Boxed USE,Dark,47,12,12,231
+555,13,Topo,dark,Boxed USE,Terrain,66,12,12,231
+555,13,Topo,dark,Boxed USE,Paper,144,12,12,231
+555,13,Topo,dark,Boxed USE,Navy,52,12,12,231
+555,13,Topo,dark,Boxed waypoint,Topo,168,14,14,268
+555,13,Topo,dark,Boxed waypoint,Light,180,14,14,268
+555,13,Topo,dark,Boxed waypoint,Dark,0,14,14,268
+555,13,Topo,dark,Boxed waypoint,Terrain,116,14,14,268
+555,13,Topo,dark,Boxed waypoint,Paper,184,14,14,268
+555,13,Topo,dark,Boxed waypoint,Navy,0,14,14,268
+555,13,Topo,dark,Aligned waypoint,Topo,169,13,13,268
+555,13,Topo,dark,Aligned waypoint,Light,169,13,13,268
+555,13,Topo,dark,Aligned waypoint,Dark,0,13,13,268
+555,13,Topo,dark,Aligned waypoint,Terrain,140,13,13,268
+555,13,Topo,dark,Aligned waypoint,Paper,169,13,13,268
+555,13,Topo,dark,Aligned waypoint,Navy,0,13,13,268
+555,13,Topo,dark,Fixed USE,Topo,89,12,12,221
+555,13,Topo,dark,Fixed USE,Light,94,12,12,221
+555,13,Topo,dark,Fixed USE,Dark,52,12,12,221
+555,13,Topo,dark,Fixed USE,Terrain,92,12,12,221
+555,13,Topo,dark,Fixed USE,Paper,119,12,12,221
+555,13,Topo,dark,Fixed USE,Navy,55,12,12,221
+555,13,Topo,dark,Fixed waypoint,Topo,86,13,13,258
+555,13,Topo,dark,Fixed waypoint,Light,86,13,13,258
+555,13,Topo,dark,Fixed waypoint,Dark,83,13,13,258
+555,13,Topo,dark,Fixed waypoint,Terrain,86,13,13,258
+555,13,Topo,dark,Fixed waypoint,Paper,87,13,13,258
+555,13,Topo,dark,Fixed waypoint,Navy,83,13,13,258
+555,26,Topo,dark,Sender ink,Topo,140,21,25,92
+555,26,Topo,dark,Sender ink,Light,159,21,25,92
+555,26,Topo,dark,Sender ink,Dark,0,21,25,92
+555,26,Topo,dark,Sender ink,Terrain,119,21,25,92
+555,26,Topo,dark,Sender ink,Paper,161,21,25,92
+555,26,Topo,dark,Sender ink,Navy,0,21,25,92
+555,26,Topo,dark,Cased USE,Topo,656,30,30,196
+555,26,Topo,dark,Cased USE,Light,749,30,30,196
+555,26,Topo,dark,Cased USE,Dark,232,30,30,196
+555,26,Topo,dark,Cased USE,Terrain,598,30,30,196
+555,26,Topo,dark,Cased USE,Paper,749,30,30,196
+555,26,Topo,dark,Cased USE,Navy,232,30,30,196
+555,26,Topo,dark,Waypoint,Topo,723,32,32,243
+555,26,Topo,dark,Waypoint,Light,765,32,32,243
+555,26,Topo,dark,Waypoint,Dark,164,32,32,243
+555,26,Topo,dark,Waypoint,Terrain,656,32,32,243
+555,26,Topo,dark,Waypoint,Paper,766,32,32,243
+555,26,Topo,dark,Waypoint,Navy,164,32,32,243
+555,44,Topo,dark,Sender ink,Topo,407,35,42,92
+555,44,Topo,dark,Sender ink,Light,414,35,42,92
+555,44,Topo,dark,Sender ink,Dark,0,35,42,92
+555,44,Topo,dark,Sender ink,Terrain,332,35,42,92
+555,44,Topo,dark,Sender ink,Paper,416,35,42,92
+555,44,Topo,dark,Sender ink,Navy,0,35,42,92
+555,44,Topo,dark,Cased USE,Topo,1969,52,52,196
+555,44,Topo,dark,Cased USE,Light,1978,52,52,196
+555,44,Topo,dark,Cased USE,Dark,470,52,52,196
+555,44,Topo,dark,Cased USE,Terrain,1905,52,52,196
+555,44,Topo,dark,Cased USE,Paper,1984,52,52,196
+555,44,Topo,dark,Cased USE,Navy,478,52,52,196
+555,44,Topo,dark,Waypoint,Topo,2131,52,52,247
+555,44,Topo,dark,Waypoint,Light,2232,52,52,247
+555,44,Topo,dark,Waypoint,Dark,465,52,52,247
+555,44,Topo,dark,Waypoint,Terrain,2038,52,52,247
+555,44,Topo,dark,Waypoint,Paper,2236,52,52,247
+555,44,Topo,dark,Waypoint,Navy,470,52,52,247
+555,13,Light,modern,Sender ink,Topo,57,12,13,92
+555,13,Light,modern,Sender ink,Light,61,12,13,92
+555,13,Light,modern,Sender ink,Dark,0,12,13,92
+555,13,Light,modern,Sender ink,Terrain,35,12,13,92
+555,13,Light,modern,Sender ink,Paper,61,12,13,92
+555,13,Light,modern,Sender ink,Navy,0,12,13,92
+555,13,Light,modern,Cased USE,Topo,133,16,16,191
+555,13,Light,modern,Cased USE,Light,143,16,16,191
+555,13,Light,modern,Cased USE,Dark,109,16,16,191
+555,13,Light,modern,Cased USE,Terrain,125,16,16,191
+555,13,Light,modern,Cased USE,Paper,172,16,16,191
+555,13,Light,modern,Cased USE,Navy,111,16,16,191
+555,13,Light,modern,Waypoint,Topo,163,16,16,228
+555,13,Light,modern,Waypoint,Light,166,16,16,228
+555,13,Light,modern,Waypoint,Dark,75,16,16,228
+555,13,Light,modern,Waypoint,Terrain,148,16,16,228
+555,13,Light,modern,Waypoint,Paper,187,16,16,228
+555,13,Light,modern,Waypoint,Navy,76,16,16,228
+555,13,Light,modern,Boxed USE,Topo,115,12,12,231
+555,13,Light,modern,Boxed USE,Light,144,12,12,231
+555,13,Light,modern,Boxed USE,Dark,47,12,12,231
+555,13,Light,modern,Boxed USE,Terrain,65,12,12,231
+555,13,Light,modern,Boxed USE,Paper,144,12,12,231
+555,13,Light,modern,Boxed USE,Navy,52,12,12,231
+555,13,Light,modern,Boxed waypoint,Topo,154,14,14,268
+555,13,Light,modern,Boxed waypoint,Light,169,14,14,268
+555,13,Light,modern,Boxed waypoint,Dark,0,14,14,268
+555,13,Light,modern,Boxed waypoint,Terrain,110,14,14,268
+555,13,Light,modern,Boxed waypoint,Paper,174,14,14,268
+555,13,Light,modern,Boxed waypoint,Navy,0,14,14,268
+555,13,Light,modern,Aligned waypoint,Topo,165,13,13,268
+555,13,Light,modern,Aligned waypoint,Light,169,13,13,268
+555,13,Light,modern,Aligned waypoint,Dark,0,13,13,268
+555,13,Light,modern,Aligned waypoint,Terrain,139,13,13,268
+555,13,Light,modern,Aligned waypoint,Paper,169,13,13,268
+555,13,Light,modern,Aligned waypoint,Navy,0,13,13,268
+555,13,Light,modern,Fixed USE,Topo,89,12,12,221
+555,13,Light,modern,Fixed USE,Light,94,12,12,221
+555,13,Light,modern,Fixed USE,Dark,52,12,12,221
+555,13,Light,modern,Fixed USE,Terrain,92,12,12,221
+555,13,Light,modern,Fixed USE,Paper,119,12,12,221
+555,13,Light,modern,Fixed USE,Navy,55,12,12,221
+555,13,Light,modern,Fixed waypoint,Topo,86,13,13,258
+555,13,Light,modern,Fixed waypoint,Light,86,13,13,258
+555,13,Light,modern,Fixed waypoint,Dark,83,13,13,258
+555,13,Light,modern,Fixed waypoint,Terrain,86,13,13,258
+555,13,Light,modern,Fixed waypoint,Paper,87,13,13,258
+555,13,Light,modern,Fixed waypoint,Navy,83,13,13,258
+555,26,Light,modern,Sender ink,Topo,140,21,25,92
+555,26,Light,modern,Sender ink,Light,159,21,25,92
+555,26,Light,modern,Sender ink,Dark,0,21,25,92
+555,26,Light,modern,Sender ink,Terrain,119,21,25,92
+555,26,Light,modern,Sender ink,Paper,161,21,25,92
+555,26,Light,modern,Sender ink,Navy,0,21,25,92
+555,26,Light,modern,Cased USE,Topo,641,30,30,191
+555,26,Light,modern,Cased USE,Light,655,30,30,191
+555,26,Light,modern,Cased USE,Dark,236,30,30,191
+555,26,Light,modern,Cased USE,Terrain,591,30,30,191
+555,26,Light,modern,Cased USE,Paper,743,30,30,191
+555,26,Light,modern,Cased USE,Navy,240,30,30,191
+555,26,Light,modern,Waypoint,Topo,712,32,32,238
+555,26,Light,modern,Waypoint,Light,722,32,32,238
+555,26,Light,modern,Waypoint,Dark,165,32,32,238
+555,26,Light,modern,Waypoint,Terrain,648,32,32,238
+555,26,Light,modern,Waypoint,Paper,755,32,32,238
+555,26,Light,modern,Waypoint,Navy,165,32,32,238
+555,44,Light,modern,Sender ink,Topo,407,35,42,92
+555,44,Light,modern,Sender ink,Light,414,35,42,92
+555,44,Light,modern,Sender ink,Dark,0,35,42,92
+555,44,Light,modern,Sender ink,Terrain,332,35,42,92
+555,44,Light,modern,Sender ink,Paper,416,35,42,92
+555,44,Light,modern,Sender ink,Navy,0,35,42,92
+555,44,Light,modern,Cased USE,Topo,1955,52,52,191
+555,44,Light,modern,Cased USE,Light,1973,52,52,191
+555,44,Light,modern,Cased USE,Dark,484,52,52,191
+555,44,Light,modern,Cased USE,Terrain,1855,52,52,191
+555,44,Light,modern,Cased USE,Paper,1973,52,52,191
+555,44,Light,modern,Cased USE,Navy,490,52,52,191
+555,44,Light,modern,Waypoint,Topo,2112,52,52,242
+555,44,Light,modern,Waypoint,Light,2136,52,52,242
+555,44,Light,modern,Waypoint,Dark,471,52,52,242
+555,44,Light,modern,Waypoint,Terrain,2035,52,52,242
+555,44,Light,modern,Waypoint,Paper,2229,52,52,242
+555,44,Light,modern,Waypoint,Navy,479,52,52,242
+555,13,Light,dark,Sender ink,Topo,57,12,13,92
+555,13,Light,dark,Sender ink,Light,61,12,13,92
+555,13,Light,dark,Sender ink,Dark,0,12,13,92
+555,13,Light,dark,Sender ink,Terrain,35,12,13,92
+555,13,Light,dark,Sender ink,Paper,61,12,13,92
+555,13,Light,dark,Sender ink,Navy,0,12,13,92
+555,13,Light,dark,Cased USE,Topo,140,16,16,196
+555,13,Light,dark,Cased USE,Light,173,16,16,196
+555,13,Light,dark,Cased USE,Dark,100,16,16,196
+555,13,Light,dark,Cased USE,Terrain,127,16,16,196
+555,13,Light,dark,Cased USE,Paper,174,16,16,196
+555,13,Light,dark,Cased USE,Navy,101,16,16,196
+555,13,Light,dark,Waypoint,Topo,165,16,16,233
+555,13,Light,dark,Waypoint,Light,187,16,16,233
+555,13,Light,dark,Waypoint,Dark,75,16,16,233
+555,13,Light,dark,Waypoint,Terrain,148,16,16,233
+555,13,Light,dark,Waypoint,Paper,188,16,16,233
+555,13,Light,dark,Waypoint,Navy,75,16,16,233
+555,13,Light,dark,Boxed USE,Topo,116,12,12,231
+555,13,Light,dark,Boxed USE,Light,144,12,12,231
+555,13,Light,dark,Boxed USE,Dark,47,12,12,231
+555,13,Light,dark,Boxed USE,Terrain,66,12,12,231
+555,13,Light,dark,Boxed USE,Paper,144,12,12,231
+555,13,Light,dark,Boxed USE,Navy,52,12,12,231
+555,13,Light,dark,Boxed waypoint,Topo,168,14,14,268
+555,13,Light,dark,Boxed waypoint,Light,180,14,14,268
+555,13,Light,dark,Boxed waypoint,Dark,0,14,14,268
+555,13,Light,dark,Boxed waypoint,Terrain,116,14,14,268
+555,13,Light,dark,Boxed waypoint,Paper,184,14,14,268
+555,13,Light,dark,Boxed waypoint,Navy,0,14,14,268
+555,13,Light,dark,Aligned waypoint,Topo,169,13,13,268
+555,13,Light,dark,Aligned waypoint,Light,169,13,13,268
+555,13,Light,dark,Aligned waypoint,Dark,0,13,13,268
+555,13,Light,dark,Aligned waypoint,Terrain,140,13,13,268
+555,13,Light,dark,Aligned waypoint,Paper,169,13,13,268
+555,13,Light,dark,Aligned waypoint,Navy,0,13,13,268
+555,13,Light,dark,Fixed USE,Topo,89,12,12,221
+555,13,Light,dark,Fixed USE,Light,94,12,12,221
+555,13,Light,dark,Fixed USE,Dark,52,12,12,221
+555,13,Light,dark,Fixed USE,Terrain,92,12,12,221
+555,13,Light,dark,Fixed USE,Paper,119,12,12,221
+555,13,Light,dark,Fixed USE,Navy,55,12,12,221
+555,13,Light,dark,Fixed waypoint,Topo,86,13,13,258
+555,13,Light,dark,Fixed waypoint,Light,86,13,13,258
+555,13,Light,dark,Fixed waypoint,Dark,83,13,13,258
+555,13,Light,dark,Fixed waypoint,Terrain,86,13,13,258
+555,13,Light,dark,Fixed waypoint,Paper,87,13,13,258
+555,13,Light,dark,Fixed waypoint,Navy,83,13,13,258
+555,26,Light,dark,Sender ink,Topo,140,21,25,92
+555,26,Light,dark,Sender ink,Light,159,21,25,92
+555,26,Light,dark,Sender ink,Dark,0,21,25,92
+555,26,Light,dark,Sender ink,Terrain,119,21,25,92
+555,26,Light,dark,Sender ink,Paper,161,21,25,92
+555,26,Light,dark,Sender ink,Navy,0,21,25,92
+555,26,Light,dark,Cased USE,Topo,656,30,30,196
+555,26,Light,dark,Cased USE,Light,749,30,30,196
+555,26,Light,dark,Cased USE,Dark,232,30,30,196
+555,26,Light,dark,Cased USE,Terrain,598,30,30,196
+555,26,Light,dark,Cased USE,Paper,749,30,30,196
+555,26,Light,dark,Cased USE,Navy,232,30,30,196
+555,26,Light,dark,Waypoint,Topo,723,32,32,243
+555,26,Light,dark,Waypoint,Light,765,32,32,243
+555,26,Light,dark,Waypoint,Dark,164,32,32,243
+555,26,Light,dark,Waypoint,Terrain,656,32,32,243
+555,26,Light,dark,Waypoint,Paper,766,32,32,243
+555,26,Light,dark,Waypoint,Navy,164,32,32,243
+555,44,Light,dark,Sender ink,Topo,407,35,42,92
+555,44,Light,dark,Sender ink,Light,414,35,42,92
+555,44,Light,dark,Sender ink,Dark,0,35,42,92
+555,44,Light,dark,Sender ink,Terrain,332,35,42,92
+555,44,Light,dark,Sender ink,Paper,416,35,42,92
+555,44,Light,dark,Sender ink,Navy,0,35,42,92
+555,44,Light,dark,Cased USE,Topo,1969,52,52,196
+555,44,Light,dark,Cased USE,Light,1978,52,52,196
+555,44,Light,dark,Cased USE,Dark,470,52,52,196
+555,44,Light,dark,Cased USE,Terrain,1905,52,52,196
+555,44,Light,dark,Cased USE,Paper,1984,52,52,196
+555,44,Light,dark,Cased USE,Navy,478,52,52,196
+555,44,Light,dark,Waypoint,Topo,2131,52,52,247
+555,44,Light,dark,Waypoint,Light,2232,52,52,247
+555,44,Light,dark,Waypoint,Dark,465,52,52,247
+555,44,Light,dark,Waypoint,Terrain,2038,52,52,247
+555,44,Light,dark,Waypoint,Paper,2236,52,52,247
+555,44,Light,dark,Waypoint,Navy,470,52,52,247
+555,13,Dark,modern,Sender ink,Topo,0,12,13,92
+555,13,Dark,modern,Sender ink,Light,0,12,13,92
+555,13,Dark,modern,Sender ink,Dark,68,12,13,92
+555,13,Dark,modern,Sender ink,Terrain,12,12,13,92
+555,13,Dark,modern,Sender ink,Paper,0,12,13,92
+555,13,Dark,modern,Sender ink,Navy,69,12,13,92
+555,13,Dark,modern,Cased USE,Topo,45,16,16,191
+555,13,Dark,modern,Cased USE,Light,77,16,16,191
+555,13,Dark,modern,Cased USE,Dark,175,16,16,191
+555,13,Dark,modern,Cased USE,Terrain,26,16,16,191
+555,13,Dark,modern,Cased USE,Paper,81,16,16,191
+555,13,Dark,modern,Cased USE,Navy,175,16,16,191
+555,13,Dark,modern,Waypoint,Topo,14,16,16,228
+555,13,Dark,modern,Waypoint,Light,35,16,16,228
+555,13,Dark,modern,Waypoint,Dark,188,16,16,228
+555,13,Dark,modern,Waypoint,Terrain,28,16,16,228
+555,13,Dark,modern,Waypoint,Paper,35,16,16,228
+555,13,Dark,modern,Waypoint,Navy,190,16,16,228
+555,13,Dark,modern,Boxed USE,Topo,50,12,12,226
+555,13,Dark,modern,Boxed USE,Light,58,12,12,226
+555,13,Dark,modern,Boxed USE,Dark,92,12,12,226
+555,13,Dark,modern,Boxed USE,Terrain,9,12,12,226
+555,13,Dark,modern,Boxed USE,Paper,59,12,12,226
+555,13,Dark,modern,Boxed USE,Navy,98,12,12,226
+555,13,Dark,modern,Boxed waypoint,Topo,0,14,14,263
+555,13,Dark,modern,Boxed waypoint,Light,4,14,14,263
+555,13,Dark,modern,Boxed waypoint,Dark,192,14,14,263
+555,13,Dark,modern,Boxed waypoint,Terrain,9,14,14,263
+555,13,Dark,modern,Boxed waypoint,Paper,6,14,14,263
+555,13,Dark,modern,Boxed waypoint,Navy,191,14,14,263
+555,13,Dark,modern,Aligned waypoint,Topo,0,13,13,263
+555,13,Dark,modern,Aligned waypoint,Light,2,13,13,263
+555,13,Dark,modern,Aligned waypoint,Dark,169,13,13,263
+555,13,Dark,modern,Aligned waypoint,Terrain,12,13,13,263
+555,13,Dark,modern,Aligned waypoint,Paper,4,13,13,263
+555,13,Dark,modern,Aligned waypoint,Navy,169,13,13,263
+555,13,Dark,modern,Fixed USE,Topo,89,12,12,221
+555,13,Dark,modern,Fixed USE,Light,94,12,12,221
+555,13,Dark,modern,Fixed USE,Dark,52,12,12,221
+555,13,Dark,modern,Fixed USE,Terrain,92,12,12,221
+555,13,Dark,modern,Fixed USE,Paper,119,12,12,221
+555,13,Dark,modern,Fixed USE,Navy,55,12,12,221
+555,13,Dark,modern,Fixed waypoint,Topo,86,13,13,258
+555,13,Dark,modern,Fixed waypoint,Light,86,13,13,258
+555,13,Dark,modern,Fixed waypoint,Dark,83,13,13,258
+555,13,Dark,modern,Fixed waypoint,Terrain,86,13,13,258
+555,13,Dark,modern,Fixed waypoint,Paper,87,13,13,258
+555,13,Dark,modern,Fixed waypoint,Navy,83,13,13,258
+555,26,Dark,modern,Sender ink,Topo,0,21,25,92
+555,26,Dark,modern,Sender ink,Light,0,21,25,92
+555,26,Dark,modern,Sender ink,Dark,167,21,25,92
+555,26,Dark,modern,Sender ink,Terrain,22,21,25,92
+555,26,Dark,modern,Sender ink,Paper,0,21,25,92
+555,26,Dark,modern,Sender ink,Navy,169,21,25,92
+555,26,Dark,modern,Cased USE,Topo,155,30,30,191
+555,26,Dark,modern,Cased USE,Light,228,30,30,191
+555,26,Dark,modern,Cased USE,Dark,749,30,30,191
+555,26,Dark,modern,Cased USE,Terrain,162,30,30,191
+555,26,Dark,modern,Cased USE,Paper,232,30,30,191
+555,26,Dark,modern,Cased USE,Navy,750,30,30,191
+555,26,Dark,modern,Waypoint,Topo,125,32,32,238
+555,26,Dark,modern,Waypoint,Light,155,32,32,238
+555,26,Dark,modern,Waypoint,Dark,767,32,32,238
+555,26,Dark,modern,Waypoint,Terrain,203,32,32,238
+555,26,Dark,modern,Waypoint,Paper,164,32,32,238
+555,26,Dark,modern,Waypoint,Navy,769,32,32,238
+555,44,Dark,modern,Sender ink,Topo,0,35,42,92
+555,44,Dark,modern,Sender ink,Light,0,35,42,92
+555,44,Dark,modern,Sender ink,Dark,490,35,42,92
+555,44,Dark,modern,Sender ink,Terrain,87,35,42,92
+555,44,Dark,modern,Sender ink,Paper,0,35,42,92
+555,44,Dark,modern,Sender ink,Navy,534,35,42,92
+555,44,Dark,modern,Cased USE,Topo,453,52,52,191
+555,44,Dark,modern,Cased USE,Light,465,52,52,191
+555,44,Dark,modern,Cased USE,Dark,1984,52,52,191
+555,44,Dark,modern,Cased USE,Terrain,782,52,52,191
+555,44,Dark,modern,Cased USE,Paper,468,52,52,191
+555,44,Dark,modern,Cased USE,Navy,1985,52,52,191
+555,44,Dark,modern,Waypoint,Topo,263,52,52,242
+555,44,Dark,modern,Waypoint,Light,386,52,52,242
+555,44,Dark,modern,Waypoint,Dark,2239,52,52,242
+555,44,Dark,modern,Waypoint,Terrain,604,52,52,242
+555,44,Dark,modern,Waypoint,Paper,416,52,52,242
+555,44,Dark,modern,Waypoint,Navy,2251,52,52,242
+555,13,Dark,dark,Sender ink,Topo,0,12,13,92
+555,13,Dark,dark,Sender ink,Light,0,12,13,92
+555,13,Dark,dark,Sender ink,Dark,68,12,13,92
+555,13,Dark,dark,Sender ink,Terrain,12,12,13,92
+555,13,Dark,dark,Sender ink,Paper,0,12,13,92
+555,13,Dark,dark,Sender ink,Navy,69,12,13,92
+555,13,Dark,dark,Cased USE,Topo,57,16,16,196
+555,13,Dark,dark,Cased USE,Light,92,16,16,196
+555,13,Dark,dark,Cased USE,Dark,171,16,16,196
+555,13,Dark,dark,Cased USE,Terrain,24,16,16,196
+555,13,Dark,dark,Cased USE,Paper,95,16,16,196
+555,13,Dark,dark,Cased USE,Navy,174,16,16,196
+555,13,Dark,dark,Waypoint,Topo,32,16,16,233
+555,13,Dark,dark,Waypoint,Light,71,16,16,233
+555,13,Dark,dark,Waypoint,Dark,183,16,16,233
+555,13,Dark,dark,Waypoint,Terrain,20,16,16,233
+555,13,Dark,dark,Waypoint,Paper,76,16,16,233
+555,13,Dark,dark,Waypoint,Navy,188,16,16,233
+555,13,Dark,dark,Boxed USE,Topo,51,12,12,231
+555,13,Dark,dark,Boxed USE,Light,58,12,12,231
+555,13,Dark,dark,Boxed USE,Dark,92,12,12,231
+555,13,Dark,dark,Boxed USE,Terrain,9,12,12,231
+555,13,Dark,dark,Boxed USE,Paper,59,12,12,231
+555,13,Dark,dark,Boxed USE,Navy,92,12,12,231
+555,13,Dark,dark,Boxed waypoint,Topo,0,14,14,268
+555,13,Dark,dark,Boxed waypoint,Light,4,14,14,268
+555,13,Dark,dark,Boxed waypoint,Dark,184,14,14,268
+555,13,Dark,dark,Boxed waypoint,Terrain,9,14,14,268
+555,13,Dark,dark,Boxed waypoint,Paper,6,14,14,268
+555,13,Dark,dark,Boxed waypoint,Navy,184,14,14,268
+555,13,Dark,dark,Aligned waypoint,Topo,0,13,13,268
+555,13,Dark,dark,Aligned waypoint,Light,2,13,13,268
+555,13,Dark,dark,Aligned waypoint,Dark,169,13,13,268
+555,13,Dark,dark,Aligned waypoint,Terrain,11,13,13,268
+555,13,Dark,dark,Aligned waypoint,Paper,4,13,13,268
+555,13,Dark,dark,Aligned waypoint,Navy,169,13,13,268
+555,13,Dark,dark,Fixed USE,Topo,89,12,12,221
+555,13,Dark,dark,Fixed USE,Light,94,12,12,221
+555,13,Dark,dark,Fixed USE,Dark,52,12,12,221
+555,13,Dark,dark,Fixed USE,Terrain,92,12,12,221
+555,13,Dark,dark,Fixed USE,Paper,119,12,12,221
+555,13,Dark,dark,Fixed USE,Navy,55,12,12,221
+555,13,Dark,dark,Fixed waypoint,Topo,86,13,13,258
+555,13,Dark,dark,Fixed waypoint,Light,86,13,13,258
+555,13,Dark,dark,Fixed waypoint,Dark,83,13,13,258
+555,13,Dark,dark,Fixed waypoint,Terrain,86,13,13,258
+555,13,Dark,dark,Fixed waypoint,Paper,87,13,13,258
+555,13,Dark,dark,Fixed waypoint,Navy,83,13,13,258
+555,26,Dark,dark,Sender ink,Topo,0,21,25,92
+555,26,Dark,dark,Sender ink,Light,0,21,25,92
+555,26,Dark,dark,Sender ink,Dark,167,21,25,92
+555,26,Dark,dark,Sender ink,Terrain,22,21,25,92
+555,26,Dark,dark,Sender ink,Paper,0,21,25,92
+555,26,Dark,dark,Sender ink,Navy,169,21,25,92
+555,26,Dark,dark,Cased USE,Topo,182,30,30,196
+555,26,Dark,dark,Cased USE,Light,232,30,30,196
+555,26,Dark,dark,Cased USE,Dark,734,30,30,196
+555,26,Dark,dark,Cased USE,Terrain,177,30,30,196
+555,26,Dark,dark,Cased USE,Paper,232,30,30,196
+555,26,Dark,dark,Cased USE,Navy,749,30,30,196
+555,26,Dark,dark,Waypoint,Topo,136,32,32,243
+555,26,Dark,dark,Waypoint,Light,164,32,32,243
+555,26,Dark,dark,Waypoint,Dark,761,32,32,243
+555,26,Dark,dark,Waypoint,Terrain,180,32,32,243
+555,26,Dark,dark,Waypoint,Paper,165,32,32,243
+555,26,Dark,dark,Waypoint,Navy,765,32,32,243
+555,44,Dark,dark,Sender ink,Topo,0,35,42,92
+555,44,Dark,dark,Sender ink,Light,0,35,42,92
+555,44,Dark,dark,Sender ink,Dark,490,35,42,92
+555,44,Dark,dark,Sender ink,Terrain,87,35,42,92
+555,44,Dark,dark,Sender ink,Paper,0,35,42,92
+555,44,Dark,dark,Sender ink,Navy,534,35,42,92
+555,44,Dark,dark,Cased USE,Topo,454,52,52,196
+555,44,Dark,dark,Cased USE,Light,468,52,52,196
+555,44,Dark,dark,Cased USE,Dark,1981,52,52,196
+555,44,Dark,dark,Cased USE,Terrain,692,52,52,196
+555,44,Dark,dark,Cased USE,Paper,470,52,52,196
+555,44,Dark,dark,Cased USE,Navy,1983,52,52,196
+555,44,Dark,dark,Waypoint,Topo,328,52,52,247
+555,44,Dark,dark,Waypoint,Light,436,52,52,247
+555,44,Dark,dark,Waypoint,Dark,2223,52,52,247
+555,44,Dark,dark,Waypoint,Terrain,493,52,52,247
+555,44,Dark,dark,Waypoint,Paper,448,52,52,247
+555,44,Dark,dark,Waypoint,Navy,2236,52,52,247
+555,13,Terrain,modern,Sender ink,Topo,57,12,13,92
+555,13,Terrain,modern,Sender ink,Light,61,12,13,92
+555,13,Terrain,modern,Sender ink,Dark,0,12,13,92
+555,13,Terrain,modern,Sender ink,Terrain,35,12,13,92
+555,13,Terrain,modern,Sender ink,Paper,61,12,13,92
+555,13,Terrain,modern,Sender ink,Navy,0,12,13,92
+555,13,Terrain,modern,Cased USE,Topo,133,16,16,191
+555,13,Terrain,modern,Cased USE,Light,143,16,16,191
+555,13,Terrain,modern,Cased USE,Dark,109,16,16,191
+555,13,Terrain,modern,Cased USE,Terrain,125,16,16,191
+555,13,Terrain,modern,Cased USE,Paper,172,16,16,191
+555,13,Terrain,modern,Cased USE,Navy,111,16,16,191
+555,13,Terrain,modern,Waypoint,Topo,163,16,16,228
+555,13,Terrain,modern,Waypoint,Light,166,16,16,228
+555,13,Terrain,modern,Waypoint,Dark,75,16,16,228
+555,13,Terrain,modern,Waypoint,Terrain,148,16,16,228
+555,13,Terrain,modern,Waypoint,Paper,187,16,16,228
+555,13,Terrain,modern,Waypoint,Navy,76,16,16,228
+555,13,Terrain,modern,Boxed USE,Topo,49,12,12,226
+555,13,Terrain,modern,Boxed USE,Light,59,12,12,226
+555,13,Terrain,modern,Boxed USE,Dark,92,12,12,226
+555,13,Terrain,modern,Boxed USE,Terrain,64,12,12,226
+555,13,Terrain,modern,Boxed USE,Paper,79,12,12,226
+555,13,Terrain,modern,Boxed USE,Navy,95,12,12,226
+555,13,Terrain,modern,Boxed waypoint,Topo,118,14,14,263
+555,13,Terrain,modern,Boxed waypoint,Light,155,14,14,263
+555,13,Terrain,modern,Boxed waypoint,Dark,48,14,14,263
+555,13,Terrain,modern,Boxed waypoint,Terrain,68,14,14,263
+555,13,Terrain,modern,Boxed waypoint,Paper,168,14,14,263
+555,13,Terrain,modern,Boxed waypoint,Navy,59,14,14,263
+555,13,Terrain,modern,Aligned waypoint,Topo,135,13,13,263
+555,13,Terrain,modern,Aligned waypoint,Light,146,13,13,263
+555,13,Terrain,modern,Aligned waypoint,Dark,31,13,13,263
+555,13,Terrain,modern,Aligned waypoint,Terrain,95,13,13,263
+555,13,Terrain,modern,Aligned waypoint,Paper,162,13,13,263
+555,13,Terrain,modern,Aligned waypoint,Navy,32,13,13,263
+555,13,Terrain,modern,Fixed USE,Topo,89,12,12,221
+555,13,Terrain,modern,Fixed USE,Light,94,12,12,221
+555,13,Terrain,modern,Fixed USE,Dark,52,12,12,221
+555,13,Terrain,modern,Fixed USE,Terrain,92,12,12,221
+555,13,Terrain,modern,Fixed USE,Paper,119,12,12,221
+555,13,Terrain,modern,Fixed USE,Navy,55,12,12,221
+555,13,Terrain,modern,Fixed waypoint,Topo,86,13,13,258
+555,13,Terrain,modern,Fixed waypoint,Light,86,13,13,258
+555,13,Terrain,modern,Fixed waypoint,Dark,83,13,13,258
+555,13,Terrain,modern,Fixed waypoint,Terrain,86,13,13,258
+555,13,Terrain,modern,Fixed waypoint,Paper,87,13,13,258
+555,13,Terrain,modern,Fixed waypoint,Navy,83,13,13,258
+555,26,Terrain,modern,Sender ink,Topo,140,21,25,92
+555,26,Terrain,modern,Sender ink,Light,159,21,25,92
+555,26,Terrain,modern,Sender ink,Dark,0,21,25,92
+555,26,Terrain,modern,Sender ink,Terrain,119,21,25,92
+555,26,Terrain,modern,Sender ink,Paper,161,21,25,92
+555,26,Terrain,modern,Sender ink,Navy,0,21,25,92
+555,26,Terrain,modern,Cased USE,Topo,641,30,30,191
+555,26,Terrain,modern,Cased USE,Light,655,30,30,191
+555,26,Terrain,modern,Cased USE,Dark,236,30,30,191
+555,26,Terrain,modern,Cased USE,Terrain,591,30,30,191
+555,26,Terrain,modern,Cased USE,Paper,743,30,30,191
+555,26,Terrain,modern,Cased USE,Navy,240,30,30,191
+555,26,Terrain,modern,Waypoint,Topo,712,32,32,238
+555,26,Terrain,modern,Waypoint,Light,722,32,32,238
+555,26,Terrain,modern,Waypoint,Dark,165,32,32,238
+555,26,Terrain,modern,Waypoint,Terrain,648,32,32,238
+555,26,Terrain,modern,Waypoint,Paper,755,32,32,238
+555,26,Terrain,modern,Waypoint,Navy,165,32,32,238
+555,44,Terrain,modern,Sender ink,Topo,407,35,42,92
+555,44,Terrain,modern,Sender ink,Light,414,35,42,92
+555,44,Terrain,modern,Sender ink,Dark,0,35,42,92
+555,44,Terrain,modern,Sender ink,Terrain,332,35,42,92
+555,44,Terrain,modern,Sender ink,Paper,416,35,42,92
+555,44,Terrain,modern,Sender ink,Navy,0,35,42,92
+555,44,Terrain,modern,Cased USE,Topo,1955,52,52,191
+555,44,Terrain,modern,Cased USE,Light,1973,52,52,191
+555,44,Terrain,modern,Cased USE,Dark,484,52,52,191
+555,44,Terrain,modern,Cased USE,Terrain,1855,52,52,191
+555,44,Terrain,modern,Cased USE,Paper,1973,52,52,191
+555,44,Terrain,modern,Cased USE,Navy,490,52,52,191
+555,44,Terrain,modern,Waypoint,Topo,2112,52,52,242
+555,44,Terrain,modern,Waypoint,Light,2136,52,52,242
+555,44,Terrain,modern,Waypoint,Dark,471,52,52,242
+555,44,Terrain,modern,Waypoint,Terrain,2035,52,52,242
+555,44,Terrain,modern,Waypoint,Paper,2229,52,52,242
+555,44,Terrain,modern,Waypoint,Navy,479,52,52,242
+555,13,Terrain,dark,Sender ink,Topo,57,12,13,92
+555,13,Terrain,dark,Sender ink,Light,61,12,13,92
+555,13,Terrain,dark,Sender ink,Dark,0,12,13,92
+555,13,Terrain,dark,Sender ink,Terrain,35,12,13,92
+555,13,Terrain,dark,Sender ink,Paper,61,12,13,92
+555,13,Terrain,dark,Sender ink,Navy,0,12,13,92
+555,13,Terrain,dark,Cased USE,Topo,140,16,16,196
+555,13,Terrain,dark,Cased USE,Light,173,16,16,196
+555,13,Terrain,dark,Cased USE,Dark,100,16,16,196
+555,13,Terrain,dark,Cased USE,Terrain,127,16,16,196
+555,13,Terrain,dark,Cased USE,Paper,174,16,16,196
+555,13,Terrain,dark,Cased USE,Navy,101,16,16,196
+555,13,Terrain,dark,Waypoint,Topo,165,16,16,233
+555,13,Terrain,dark,Waypoint,Light,187,16,16,233
+555,13,Terrain,dark,Waypoint,Dark,75,16,16,233
+555,13,Terrain,dark,Waypoint,Terrain,148,16,16,233
+555,13,Terrain,dark,Waypoint,Paper,188,16,16,233
+555,13,Terrain,dark,Waypoint,Navy,75,16,16,233
+555,13,Terrain,dark,Boxed USE,Topo,55,12,12,231
+555,13,Terrain,dark,Boxed USE,Light,84,12,12,231
+555,13,Terrain,dark,Boxed USE,Dark,89,12,12,231
+555,13,Terrain,dark,Boxed USE,Terrain,57,12,12,231
+555,13,Terrain,dark,Boxed USE,Paper,85,12,12,231
+555,13,Terrain,dark,Boxed USE,Navy,92,12,12,231
+555,13,Terrain,dark,Boxed waypoint,Topo,139,14,14,268
+555,13,Terrain,dark,Boxed waypoint,Light,174,14,14,268
+555,13,Terrain,dark,Boxed waypoint,Dark,25,14,14,268
+555,13,Terrain,dark,Boxed waypoint,Terrain,74,14,14,268
+555,13,Terrain,dark,Boxed waypoint,Paper,179,14,14,268
+555,13,Terrain,dark,Boxed waypoint,Navy,35,14,14,268
+555,13,Terrain,dark,Aligned waypoint,Topo,143,13,13,268
+555,13,Terrain,dark,Aligned waypoint,Light,163,13,13,268
+555,13,Terrain,dark,Aligned waypoint,Dark,28,13,13,268
+555,13,Terrain,dark,Aligned waypoint,Terrain,108,13,13,268
+555,13,Terrain,dark,Aligned waypoint,Paper,165,13,13,268
+555,13,Terrain,dark,Aligned waypoint,Navy,28,13,13,268
+555,13,Terrain,dark,Fixed USE,Topo,89,12,12,221
+555,13,Terrain,dark,Fixed USE,Light,94,12,12,221
+555,13,Terrain,dark,Fixed USE,Dark,52,12,12,221
+555,13,Terrain,dark,Fixed USE,Terrain,92,12,12,221
+555,13,Terrain,dark,Fixed USE,Paper,119,12,12,221
+555,13,Terrain,dark,Fixed USE,Navy,55,12,12,221
+555,13,Terrain,dark,Fixed waypoint,Topo,86,13,13,258
+555,13,Terrain,dark,Fixed waypoint,Light,86,13,13,258
+555,13,Terrain,dark,Fixed waypoint,Dark,83,13,13,258
+555,13,Terrain,dark,Fixed waypoint,Terrain,86,13,13,258
+555,13,Terrain,dark,Fixed waypoint,Paper,87,13,13,258
+555,13,Terrain,dark,Fixed waypoint,Navy,83,13,13,258
+555,26,Terrain,dark,Sender ink,Topo,140,21,25,92
+555,26,Terrain,dark,Sender ink,Light,159,21,25,92
+555,26,Terrain,dark,Sender ink,Dark,0,21,25,92
+555,26,Terrain,dark,Sender ink,Terrain,119,21,25,92
+555,26,Terrain,dark,Sender ink,Paper,161,21,25,92
+555,26,Terrain,dark,Sender ink,Navy,0,21,25,92
+555,26,Terrain,dark,Cased USE,Topo,656,30,30,196
+555,26,Terrain,dark,Cased USE,Light,749,30,30,196
+555,26,Terrain,dark,Cased USE,Dark,232,30,30,196
+555,26,Terrain,dark,Cased USE,Terrain,598,30,30,196
+555,26,Terrain,dark,Cased USE,Paper,749,30,30,196
+555,26,Terrain,dark,Cased USE,Navy,232,30,30,196
+555,26,Terrain,dark,Waypoint,Topo,723,32,32,243
+555,26,Terrain,dark,Waypoint,Light,765,32,32,243
+555,26,Terrain,dark,Waypoint,Dark,164,32,32,243
+555,26,Terrain,dark,Waypoint,Terrain,656,32,32,243
+555,26,Terrain,dark,Waypoint,Paper,766,32,32,243
+555,26,Terrain,dark,Waypoint,Navy,164,32,32,243
+555,44,Terrain,dark,Sender ink,Topo,407,35,42,92
+555,44,Terrain,dark,Sender ink,Light,414,35,42,92
+555,44,Terrain,dark,Sender ink,Dark,0,35,42,92
+555,44,Terrain,dark,Sender ink,Terrain,332,35,42,92
+555,44,Terrain,dark,Sender ink,Paper,416,35,42,92
+555,44,Terrain,dark,Sender ink,Navy,0,35,42,92
+555,44,Terrain,dark,Cased USE,Topo,1969,52,52,196
+555,44,Terrain,dark,Cased USE,Light,1978,52,52,196
+555,44,Terrain,dark,Cased USE,Dark,470,52,52,196
+555,44,Terrain,dark,Cased USE,Terrain,1905,52,52,196
+555,44,Terrain,dark,Cased USE,Paper,1984,52,52,196
+555,44,Terrain,dark,Cased USE,Navy,478,52,52,196
+555,44,Terrain,dark,Waypoint,Topo,2131,52,52,247
+555,44,Terrain,dark,Waypoint,Light,2232,52,52,247
+555,44,Terrain,dark,Waypoint,Dark,465,52,52,247
+555,44,Terrain,dark,Waypoint,Terrain,2038,52,52,247
+555,44,Terrain,dark,Waypoint,Paper,2236,52,52,247
+555,44,Terrain,dark,Waypoint,Navy,470,52,52,247

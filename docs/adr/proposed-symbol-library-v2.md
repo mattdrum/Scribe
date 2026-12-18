@@ -23,7 +23,9 @@ The [eight v1 compatibility cards](../../conformance/app/v1-symbols.md) cover or
 
 The [comparison drawing and measurements](../review/symbol-library/README.md) use only local definitions for the four candidates. On plain dark paper the proposed dish ink raises the solid colour contrast ratio from 1.32 to 13.22. Over maps, page colours alone left 30 of 72 placements without a single pixel reaching 3 to 1 contrast. Choosing between two inks using the local background avoided that result across these samples.
 
-Keep the artwork decision open. Before registering the map bodies, compare a two-tone casing with ink chosen by the sender, including the case where the receiver lacks the sender's map tiles. Preserve deterministic rendering and check recognition in both waypoint and standalone use. The 13 px junction and fire engine need particular attention.
+The [receiver comparison](../review/symbol-library/README.md#when-the-receiver-has-different-map-tiles) holds the sender's paints fixed. Single ink lost all qualifying pixels in 166 of 432 placements. A two-tone casing retained contrast for every tested standalone use and waypoint, but a 13 px face took 16 px. For tight cells, review the white-on-navy boxed candidate at the bottom of the sheet. A pixel-centred waypoint occupied 13 px and retained at least 67 qualifying pixels on these backgrounds.
+
+Keep the casing in the placement design. A library glyph also needs to work without it on plain paper. Require recognition checks at actual size, especially the junction and fire engine. Check off-centre waypoints at other zoom levels before promising a hard footprint. Preserve the transmitted coordinates. The review changes the test viewport to study alignment.
 
 ## Implementation sequence
 

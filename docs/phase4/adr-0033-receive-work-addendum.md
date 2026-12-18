@@ -173,10 +173,14 @@ independent chunks. The script limits the test and reference process to
 clock timeout. Compilation runs separately. No core dumps are retained.
 
 The browser suite checks the three input reservation functions at the
-declared byte limit, one byte beyond it and again after refusal. The
-Python ordinary TABLE and REPEAT case exercises exact spend and a
-one-unit shortfall. Rust has independent exact-spend ledger tests.
-These checks do not establish identical accounting across all operations.
+declared byte limit, one byte beyond it and again after refusal.
+The limited test also replays the same ordinary TABLE and nested REPEAT
+message in Python and Rust under both policies. Each reader measures its
+own cost. Spending exactly that amount retains both drawings. With one
+unit less, both readers retain the header and first drawing, report one
+work-limit warning and stop. The unfinished chunk is never classified
+as corrupt. This compares recovery outcomes for one message and leaves
+the cost of individual operations in each implementation independent.
 
 Remaining qualification includes dedicated isolated cargo-fuzz and
 Atheris jobs, cross-runtime measurements of dependency and output work,

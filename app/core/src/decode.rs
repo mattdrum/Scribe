@@ -1595,6 +1595,7 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
                                 .ok_or_else(|| DecErr::Damaged("inflate budget exceeded".into()))?;
                             payload = std::borrow::Cow::Owned(p)
                         }
+                        Err(_) if fuel::denied() => return Err(DecErr::Damaged(fuel::EXHAUSTED.into())),
                         Err(e) => {
                             let reason = format!("Chunk '{t}' could not be decompressed (cmode {cmode}): {e}");
                             undec.push(json!([t, reason.clone()]));
@@ -1619,6 +1620,7 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
                                 .ok_or_else(|| DecErr::Damaged("inflate budget exceeded".into()))?;
                                 payload = std::borrow::Cow::Owned(p)
                             }
+                            Err(_) if fuel::denied() => return Err(DecErr::Damaged(fuel::EXHAUSTED.into())),
                             Err(e) => {
                                 let reason = format!("Chunk '{t}' could not be decompressed (cmode {cmode}): {e}");
                                 undec.push(json!([t, reason.clone()]));
@@ -1641,7 +1643,13 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
             if !chunk_types(&t) && critical(&t) && effective == Policy::Reject {
                 return Err(DecErr::Reject(format!("unknown must-understand chunk type '{t}'")));
             }
-            let mut c = match parse_payload(&t, &payload, pass_zero, op_version, &mut skipped_ops, &mut table_work) {
+            let parsed = parse_payload(&t, &payload, pass_zero, op_version, &mut skipped_ops, &mut table_work);
+            // A denied debit ends the stream even inside a skippable field.
+            // Successfully spending the last unit still commits this chunk.
+            if fuel::denied() {
+                return Err(DecErr::Damaged(fuel::EXHAUSTED.into()));
+            }
+            let mut c = match parsed {
                 Ok(c) => c,
                 // SPEC 21: the chunk is framed correctly, so only it is lost (as in the Python reference)
                 Err(e) if local_payload_error(&e) => {

@@ -66,11 +66,14 @@ export function boundedCore(mod) {
 }
 
 let corePromise = null;
-export function loadCore() {
+export function loadCore(module) {
   if (!corePromise) {
     corePromise = (async () => {
       const mod = await import("./pkg/scribe_preview.js");
-      const wasm = await mod.default();
+      const wasm = await mod.default({ module_or_path: module });
+      // wasm-bindgen retains the compiled module. A dedicated worker can
+      // instantiate it with its own memory without fetching the binary again.
+      const compiledModule = mod.default.__wbindgen_wasm_module;
       function receiptReferences(bytes) {
         checkInputSize(bytes.byteLength);
         if (typeof wasm.scribe_refs !== "function") return null;
@@ -83,7 +86,7 @@ export function loadCore() {
         const {digest, entries} = JSON.parse(new TextDecoder().decode(data));
         return {digest, root: entries.find(ref => ref.kind === "root"), reply: entries.find(ref => ref.kind === "reply")};
       }
-      return guardRenderer(boundedCore({...mod, receiptReferences}));
+      return guardRenderer(boundedCore({...mod, receiptReferences, compiledModule}));
     })().catch((err) => {
       corePromise = null;
       throw err;

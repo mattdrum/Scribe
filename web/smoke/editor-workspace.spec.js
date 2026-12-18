@@ -639,6 +639,7 @@ test("a hidden object after the map stays hidden when a map add-on is inserted",
   await page.goto("/");
   await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
   await page.locator("#file").setInputFiles({ name: "map.sbrd", mimeType: "application/octet-stream", buffer: Buffer.from(core.encode(JSON.stringify(doc))) });
+  await expect(page.locator("#name")).toHaveText("map.sbrd");
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await openAdvanced(page);
   const node = text => page.locator("#tree .node-line").filter({ hasText: text }).first();

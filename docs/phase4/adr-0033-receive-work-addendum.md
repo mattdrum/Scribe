@@ -259,15 +259,58 @@ not wrap methods on previously returned frame or writer objects.
 After building Pages, run `node conformance/security/check_render_memory.mjs`.
 The test renders the six published examples and three chart cards in
 sequence. It reports the packaged app's SVG byte length, the Pages RGBA
-byte length and both linear memory sizes after each card. A local run
-reached 43,057,152 bytes in the viewer and 114,819,072 bytes in Pages, both
-on the hero example. These are observed sizes for that order and build.
-They include reserved allocator space. CI then grows each finished test
-instance to 8,192 pages and requires the next 64 KiB page to fail.
+byte length, file preview transfer size and both linear memory sizes after
+each card. A local run without wasm-opt reached 43,057,152 bytes in the
+viewer and 120,717,312 bytes in Pages, both on the hero example. The
+largest combined file preview was 627,867 bytes on the ham example.
+These are observed sizes for that order and build.
+The linear memory counts include reserved allocator space. CI then grows
+each finished test instance to 8,192 pages and requires the next 64 KiB
+page to fail.
 
 This ceiling applies per instance. JavaScript buffers, browser graphics,
-other instances and native code have separate costs. The check does not
-enforce a rendering deadline or isolate main-thread rendering.
+other instances and native code have separate costs.
+
+### Local drawing preview in the Pages editor
+
+The file chooser, drop target and native file handoff in the
+[editor](../../web/app.js) send ordinary drawing files to a
+[disposable worker](../../web/file-preview-worker.mjs). The worker decodes
+the drawing, checks edit admission, renders the initial page and computes
+the inspection table. The current session stays in place until the result
+passes the host checks. A newer file, a replacement document or an edit
+cancels pending work. A timeout or worker error leaves the current drawing
+available and the next open starts a fresh worker.
+
+The [transfer checks](../../web/file-preview.mjs) allow one copy of the
+selected input range up to 4 MiB. Three transferred buffers share a 64 MiB
+limit for the UTF-8 document, view and inspection JSON. This host budget
+allows room for the existing 32 MiB SVG limit plus JSON escaping and
+metadata. The worker checks each string before encoding it. The editor
+rechecks the total before parsing any buffer. A larger result is refused
+even if the drawing met its input limits. The worker also returns a
+boolean admission flag or a fixed error code.
+
+The 30-second timer covers worker startup through response delivery.
+The editor checks elapsed time on delivery in case the timer ran late.
+The host terminates the worker on success, error, cancellation or timeout.
+Browser scheduling can delay termination. The worker instantiates the
+editor’s compiled WASM module with separate memory. Where the browser
+cannot clone the module, the worker loads the bundled binary under the
+same deadline. The 512 MiB linear memory limit applies to each instance.
+It does not cover the JavaScript heap, the sum of both instances or
+browser graphics. Output
+strings are already materialized inside the worker before transfer checks.
+
+The [browser checks](../../web/smoke/file-preview.spec.js) cover the exact
+transfer limit and one excess byte, a stalled worker, a superseded open,
+retry, and agreement with the existing renderer on a signed drawing and
+a chart. The memory check above also reports the combined transfer size
+for each example. Host JSON parsing, session construction, reference checks,
+DOM painting and later renders still run on the UI thread. Bundle import,
+other receipt paths and the separate app/web viewer need independent
+qualification. The editor shares its code with Tauri. Device memory and
+timer behaviour still need measurement on each target.
 
 ### Browser FM worker
 

@@ -1,3 +1,4 @@
+import { previewFile } from "./file-preview.mjs";
 import { appendClip, bindAudioPicker } from "./audio-picker.mjs";
 import { prepareScore, scheduleScore } from "./audio.js";
 import {animationPane, hiddenObject, highlightObject} from "./animation-pane.mjs";
@@ -217,10 +218,35 @@ function point(ev, snap = true) {
 
 let circuit;
 
-function openSession(bytes, meta) {
+// A pending file must never replace a newer open or an edit made while the
+// worker was busy. Keep the current session intact until its successor is ready.
+let pendingFile;
+const openingDrawing = "Opening drawing…";
+function setPendingFile(request) {
+  pendingFile = request;
+  $("view").setAttribute("aria-busy", String(!!request));
+  if (request) setStatus(openingDrawing);
+  else if ($("status").textContent === openingDrawing) setStatus("");
+  updateEditButtons();
+}
+function cancelFile() {
+  if (!pendingFile) return;
+  pendingFile.abort();
+  setPendingFile(null);
+}
+
+function openSession(bytes, meta, initialDoc) {
   const core=state.api;
   return new DocumentSession({
-    decode:b=>JSON.parse(core.decode_json(b)),encode:d=>core.encode(JSON.stringify(d)),
+    decode(b) {
+      // DocumentSession decodes the original once in its constructor. All
+      // subsequent edits and restores must decode their own bytes.
+      if (initialDoc === undefined) return JSON.parse(core.decode_json(b));
+      const doc = initialDoc;
+      initialDoc = undefined;
+      return doc;
+    },
+    encode:d=>core.encode(JSON.stringify(d)),
     subjectDrawn: (doc, subject) => subjectDrawn(core, doc, subject),
     encodeForAir:d=>core.encode_for_air(JSON.stringify(d)),
     readStarter(hex) {
@@ -254,6 +280,7 @@ function restoreEntry(entry){
   state.dirty=state.session.changed;
 }
 function snapshot(doc=state.doc) {
+  cancelFile();
   state.pending=historyEntry(doc);
   state.session.remember(state.pending);
   state.dirty=true;
@@ -307,6 +334,7 @@ function bindPaperColour() {
   });
 }
 function refresh(message, { updateProperties = true, confirmed=false } = {}) {
+  cancelFile();
   if (!state.doc || !state.session) return;
   try {
     const drag=state.drag && state.drag.kind !== "pan";
@@ -643,14 +671,14 @@ const showReceivedForms = bindReceivedForms($("received-forms"), {
   async openForms(url) { if (await confirmReplace()) location.assign(url); },
 });
 
-function showBytes(bytes) {
+function showBytes(bytes, initial) {
   showReceivedForms(state.doc);
   formRecordStatus($("form-version"),state.doc);
   const preview = state.editing && admitted && bytes === state.bytes && state.session?.templatePreview();
-  const info = state.doc ? receiver(preview || bytes, state.time || 0) : emptyCardView();
+  const info = state.doc ? (initial?.view ?? receiver(preview || bytes, state.time || 0)) : emptyCardView();
   state.view = info;
   measureProjections(state.doc,info,state.time);
-  const account = state.doc ? JSON.parse(state.api.inspect(state.bytes)) : {};
+  const account = state.doc ? (initial?.account ?? JSON.parse(state.api.inspect(state.bytes))) : {};
   indexCommands(account);
   if (bytes === state.received && !state.receipt) {
     const svg = new DOMParser().parseFromString(info.svg, "image/svg+xml");
@@ -727,9 +755,13 @@ function markNeedsValue(field) {
   field.classList.add("needs-value");
   field.addEventListener("input", clearNeedsValue);
 }
+function updateEditButtons() {
+  // A click during file preparation would still target the previous drawing.
+  $("mode").disabled = !!pendingFile || !admitted || !!animation?.locked;
+  $("palette-edit").disabled = $("mode").disabled;
+}
 function updateCommands() {
-  // The animation Preview lock disables #mode; redraws must not switch it back on.
-  $("mode").disabled = !admitted || !!animation?.locked;
+  updateEditButtons();
   const hits = state.selected.map(id => resolve(state.doc, id)).filter(hit => hit?.op);
   const first = hits[0];
   const sameDrawing = admitted && first?.chunk.type === "D" && hits.every(hit => hit.list === first.chunk.ops);
@@ -747,7 +779,6 @@ function updateCommands() {
   $("redo").disabled = !state.session?.canRedo;
   for (const k of ["undo", "redo", "duplicate", "delete"]) if ($(`bar-${k}`)) $(`bar-${k}`).disabled = $(k).disabled || !state.editing;
   $("tool-palette").hidden = !state.editing && !state.doc;
-  $("palette-edit").disabled = $("mode").disabled;
   for (const tool of document.querySelectorAll("#tools button, #fill-section [data-tool]")) {
     tool.disabled = !state.editing || !admitted;
     if (!state.editing) tool.dataset.reason = "Choose Edit to use the drawing tools";
@@ -5971,6 +6002,7 @@ function setEditMode(editing) {
   animation?.mark();
 }
 function clearView() {
+  cancelFile();
   $("shared-by").hidden = true;
   $("shared-by").textContent = "";
   state.cycle = null;
@@ -6177,7 +6209,11 @@ function setReplyMode(reply) {
   layoutControls();
 }
 
-export async function openBytes(bytes, name, {autoplay = true, report, transportSender, receivedViaTransport = transportSender != null, meta, reply = null, draft = false, onReceipt, bundle = false, sharedBy = ""} = {}) {
+export async function openBytes(bytes, name, options) {
+  return displayBytes(bytes, name, options);
+}
+
+function displayBytes(bytes, name, {autoplay = true, report, transportSender, receivedViaTransport = transportSender != null, meta, reply = null, draft = false, onReceipt, bundle = false, sharedBy = ""} = {}, initial) {
   checkInputSize(bytes.byteLength);
   state.unsaved = draft;
   cardForm.close();
@@ -6187,8 +6223,8 @@ export async function openBytes(bytes, name, {autoplay = true, report, transport
   state.receipt = null;
   state.loadNotice = "";
   resetCardTexture();
-  state.session=openSession(bytes, meta);
-  admitted = state.api.edit_admitted(bytes);
+  state.session=openSession(bytes, meta, initial?.doc);
+  admitted = initial?.admitted ?? state.api.edit_admitted(bytes);
   state.bytes = state.session.original();
   state.displayBytes = state.bytes;
   state.dirty = false;
@@ -6219,7 +6255,7 @@ export async function openBytes(bytes, name, {autoplay = true, report, transport
     $("shared-by").hidden = false;
   }
   $("filename").value = (name || "message").replace(/\.(?:sbrd|scribe-bundle)$/i, "");
-  showBytes(state.bytes);
+  showBytes(state.bytes, initial);
   if (empty) {
     drawOverlay();
     renderTree();
@@ -6533,7 +6569,7 @@ async function openExample(item) {
 }
 
 async function openSample(item, { onlyIfEmpty = false } = {}) {
-  if (onlyIfEmpty && state.session) return;
+  if (onlyIfEmpty && (state.session || pendingFile)) return;
   if (!onlyIfEmpty && !await confirmReplace()) return;
   let bytes;
   try {
@@ -6544,7 +6580,7 @@ async function openSample(item, { onlyIfEmpty = false } = {}) {
     setStatus("Could not fetch " + item.file + ": " + String(err.message || err));
     return;
   }
-  if (onlyIfEmpty && state.session) return;
+  if (onlyIfEmpty && (state.session || pendingFile)) return;
   document.querySelectorAll("#samples button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === item.id ? "true" : "false"));
   await openBytes(bytes, item.title);
 }
@@ -6991,18 +7027,37 @@ async function main() {
   bindMenus();
   bindOpInserter();
   $("new").addEventListener("click", newDrawing);
+  async function openLocalDrawing(read, name, files = []) {
+    cancelFile();
+    const request = new AbortController();
+    setPendingFile(request);
+    const { signal } = request;
+    try {
+      const bytes = await read();
+      if (signal.aborted) return;
+      const meta = await readCompanion(files, name, bytes);
+      if (signal.aborted) return;
+      const initial = await previewFile(bytes, signal, state.api.compiledModule);
+      if (signal.aborted) return;
+      setPendingFile(null);
+      displayBytes(bytes, name, { onReceipt, meta }, initial);
+    } catch (err) {
+      if (!signal.aborted) setStatus(String(err.message || err));
+    } finally {
+      if (pendingFile === request) setPendingFile(null);
+    }
+  }
   async function openFile(files) {
     const file = cardFile(files);
-    if (!file || !await confirmReplace()) return;
-    try {
-      if (isBundleName(file.name)) {
-        await openBundle(await readFileBytes(file, MAX_BUNDLE_BYTES), file.name);
-      } else {
-        const bytes = await readFileBytes(file);
-        await openBytes(bytes, file.name, { onReceipt, meta: await readCompanion(files, file.name, bytes) });
-      }
+    if (!file) return;
+    cancelFile();
+    if (!await confirmReplace()) return;
+    if (!isBundleName(file.name)) {
+      return openLocalDrawing(() => readFileBytes(file), file.name, files);
     }
-    catch (err) { setStatus(String(err.message || err)); }
+    try {
+      await openBundle(await readFileBytes(file, MAX_BUNDLE_BYTES), file.name);
+    } catch (err) { setStatus(String(err.message || err)); }
   }
   async function openSelectedFile() {
     const files = Array.from($("file").files);
@@ -7016,15 +7071,15 @@ async function main() {
   // Tauri: a file opened from the OS is handed over as base64 (opened_file).
   const tauriHost = window.__TAURI_INTERNALS__?.invoke ? window.__TAURI_INTERNALS__
     : window.__TAURI__?.core?.invoke ? window.__TAURI__.core : null;
-  if (tauriHost && !state.session && !$("file").files[0]) {
+  if (tauriHost && !state.session && !pendingFile && !$("file").files[0]) {
     try {
       const b64 = await tauriHost.invoke("opened_file");
-      if (b64 != null && !state.session) {
+      if (b64 != null && !state.session && !pendingFile) {
         // UEsD is the first three bytes of a ZIP local file header in base64.
         if (b64.startsWith("UEsD")) {
           await openBundle(readBase64Bytes(b64, MAX_BUNDLE_BYTES), "opened.scribe-bundle");
         } else {
-          await openBytes(readBase64Bytes(b64), "opened.sbrd", {onReceipt});
+          await openLocalDrawing(() => readBase64Bytes(b64), "opened.sbrd");
         }
       }
     } catch (err) { setStatus(String(err.message || err)); }

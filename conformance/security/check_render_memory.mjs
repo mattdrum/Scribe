@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as preview from "../../web/dist/pkg/scribe_preview.js";
+import { boundedCore } from "../../web/dist/core.js";
+import { preparePreview, readPreview } from "../../web/dist/file-preview.mjs";
 import { guardRenderer } from "../../app/web/receive-input.mjs";
 
 const read = path => readFileSync(new URL("../../" + path, import.meta.url));
@@ -14,6 +16,8 @@ const cards = [
 const { instance } = await WebAssembly.instantiate(read("app/web/scribe_core.wasm"));
 const viewer = guardRenderer(instance.exports);
 const pages = preview.initSync({ module: read("web/dist/pkg/scribe_preview_bg.wasm") });
+
+const workerApi = guardRenderer(boundedCore(preview));
 
 function view(bytes) {
   const input = viewer.scribe_in(bytes.length);
@@ -28,13 +32,20 @@ function view(bytes) {
 for (const [name, bytes] of cards) {
   const result = view(bytes);
   assert.match(result.svg, /<svg\b/, name);
+  // Exercise the same response budget as the disposable file worker. This
+  // instance stays alive for the subsequent linear-memory check.
+  const message = preparePreview(workerApi, bytes);
+  const { view: first, account } = readPreview(message);
+  assert.match(first.svg, /<svg\b/, name);
+  assert.equal(account.bytes, bytes.byteLength, name);
+  const transfer = message.doc.byteLength + message.view.byteLength + message.account.byteLength;
   const frame = preview.render_full(bytes);
   try {
     const rgba = frame.rgba;
     assert.ok(rgba.length > 0, name);
     assert.equal(rgba.length, 4 * frame.width * frame.height, name);
     console.log(name, "SVG bytes", Buffer.byteLength(result.svg), "RGBA bytes", rgba.length,
-      "viewer memory", viewer.memory.buffer.byteLength, "Pages memory", pages.memory.buffer.byteLength);
+      "file preview bytes", transfer, "viewer memory", viewer.memory.buffer.byteLength, "Pages memory", pages.memory.buffer.byteLength);
   } finally {
     frame.free();
   }

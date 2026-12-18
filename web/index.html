@@ -189,7 +189,7 @@
             <textarea id="chart-paste" rows="2" placeholder="Optional series names on the first row, then one point per row"></textarea>
             <span id="chart-error" role="alert" hidden></span>
             <span class="chart-scroll"><table id="chart-grid-table" class="chart-grid-table" aria-label="Chart series and points"></table></span>
-            <span class="row"><button type="button" id="chart-add-row">+ Point</button><button type="button" id="chart-del-row">− Point</button><button type="button" id="chart-add-series">+ Series</button><button type="button" id="chart-del-series">− Series</button><button type="button" id="chart-style-bars" aria-haspopup="dialog" hidden>Style bars…</button><button type="button" id="chart-convert" title="Replace the chart with individually editable drawing objects. Keep its dataset.">Convert to shapes</button><button type="button" id="chart-data-close">Done</button></span>
+            <span class="row"><button type="button" id="chart-add-row">+ Point</button><button type="button" id="chart-del-row">− Point</button><button type="button" id="chart-add-series">+ Series</button><button type="button" id="chart-del-series">− Series</button><button type="button" id="chart-style-bars" aria-haspopup="dialog" hidden>Style bars…</button><button type="button" id="chart-forget-bars" hidden>Clear preview</button><button type="button" id="chart-convert" title="Replace the chart with individually editable drawing objects. Keep its dataset.">Convert to shapes</button><button type="button" id="chart-data-close">Done</button></span>
           </span></span></span>
         </div>
         <div class="opt-section" data-for="table" id="table-section">
@@ -656,7 +656,7 @@
 </section>
   <dialog id="bar-dialog" class="mini-dialog" aria-labelledby="bar-heading" aria-describedby="bar-help">
     <h3 id="bar-heading">Style bars</h3>
-    <p id="bar-help">Download just the chart as shapes, or convert it in this drawing. Conversion keeps the dataset but stops live updates.</p>
+    <p id="bar-help">Back to data keeps these settings for value edits in this tab. Only downloads and conversions include the styling, as shapes.</p>
     <div class="bar-layout">
       <div class="bar-copy">
         <div id="bar-preview" role="img" aria-label="Bar chart preview"></div>
@@ -687,6 +687,7 @@
     </div>
     <p id="bar-error" role="alert" hidden></p>
     <div class="row"><button type="button" id="bar-cancel">Cancel</button>
+      <button type="button" id="bar-back">Back to data</button>
       <button type="button" class="primary" id="bar-apply">Convert to shapes</button></div>
   </dialog>
   <dialog id="save-copy-dialog" class="mini-dialog" aria-labelledby="save-copy-title">

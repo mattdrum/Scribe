@@ -16,6 +16,10 @@ Select a standalone bar chart and open **Data → Style bars…**. Set the Y ran
 
 Choose a point by its row number to add a one- or two-line X caption and an annotation for each series. A dot beside a point indicates saved labels in the preview. If the stroke font cannot show an en dash or middle dot, the dialog offers a punctuation substitution.
 
+Choose **Back to data** to adjust values and **Resume bar preview…** to redraw with the same settings. Labels stay on their original rows. Check any numbers you typed into annotations. A value outside the fixed range blocks download until you adjust the range or the data. **Cancel** discards changes since the last **Back to data**. **Clear preview** removes the kept settings.
+
+The settings live in this tab and belong to one chart. Saving a live chart keeps the standard appearance. Reopening a file, restoring a history snapshot, pasting a replacement table or adding or removing points or series clears the preview.
+
 **Download chart** saves the preview as a separate `bar-chart.sbrd` drawing. The file contains the bars, axes and visible labels. It leaves out the dataset, the rest of the page and the source signature. The preview shows the file size and uses white paper if the source has a non-solid background. Your live chart stays editable. Choose **Cancel** when you finish downloading to return to it.
 
 **Convert to shapes** replaces the chart with individually editable drawing objects. It keeps the original dataset for other charts and exports. The converted shapes no longer follow data changes and usually take more bytes. Use **Undo** to restore the chart in one step.

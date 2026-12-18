@@ -1,14 +1,49 @@
 # Schematic and map symbols for review
 
+## Junction and larger outlines
+
+[Open the revised drawing](large-symbols.sbrd) · [View at 100%](large-symbols.png) · [Compact map symbols](#revised-13-px-artwork) · [Release plan](../../adr/proposed-symbol-library-v2.md)
+
+![Earlier and revised map outlines on light and dark paper, with the two junction sizes alongside an unjoined crossing](large-symbols.png)
+
+**B is selected for the 13 px junction.** Both dots use the wire colour at the same centre. B increases the radius from 3 to 5 in the local symbol coordinates. Keep radius 3 at 26 and 44 px. Compare the actual-size row with the unconnected crossing. The 5× row redraws the same geometry for inspection.
+
+**All three larger outlines are awaiting a second recognition review.** Old 44 shows the previous proposal. Compare New 44 and New 26 on both papers. Mono 44 removes the fire engine's colour cue. These drawings leave the approved 13 px map symbols unchanged.
+
+| Symbol | Change to the 26 and 44 px outlines |
+| --- | --- |
+| 544 · dish | One feed arm runs from the bowl to a round receiver. Two arcs show the signal direction. |
+| 547 · fire engine | A pivot supports a raised ladder with open rungs. The cab has a separate window and beacon. |
+| 555 · restaurant | Wider spaces separate three fork tines. The knife has a curved blade and both utensils have their own handles. |
+
+The [generator](large_symbols.py) checks both paper colours. It verifies that the bold junction differs from the crossing at more pixels than the fine dot does at 3 to 1 contrast. It checks that each revised outline has visible ink and fits its nominal cell, including antialiased edges. The file uses local definitions only. A receiver still needs a rule for choosing size variants.
+
+## Larger outlines on maps
+
+[View the map comparison](large-maps.png) · [Open the drawing](large-maps.sbrd) · [All 1,152 measurements](large-maps.csv)
+
+The [map check](large_maps.py) places each new outline at 26 and 44 px. It chooses paints on each of four sender maps in two themes, then holds them fixed across six receiver backgrounds. Each row below counts whole markers, including the frame, against the map or paper underneath.
+
+| Placement | No pixels reaching 3 to 1 contrast | Fewest pixels reaching 3 to 1 contrast |
+| --- | ---: | ---: |
+| Sender ink alone | 110 / 288 | 0 |
+| Cased USE | 0 / 288 | 127 |
+| Waypoint with 0.5 px strokes | 0 / 288 | 98 |
+| Wider waypoint | 0 / 288 | 167 |
+
+The frame can hide a problem with the artwork inside. A second check compares each waypoint with a copy painted in the same colour as its face. This excludes the unchanged frame from the count. The minimum number of symbol pixels reaching 3 to 1 contrast rose from **2 to 84** across 48 comparisons. All 48 improved with strokes of 1.25 px at 26 px and 2 px at 44 px. Check the ladder and fork gaps at actual size before selecting a width. The two waypoint rows preserve the same WPT identities and map coordinates.
+
+## Initial comparison
+
 [Open the Scribe drawing](symbols.sbrd) · [Measurements](map-contrast.csv) · [Release plan](../../adr/proposed-symbol-library-v2.md)
 
 ![The installed v1 artwork and four document-local candidates on both paper colours](symbols.png)
 
 Each V1 column uses the installed library at a nominal 44 px. The three following columns show the same proposed body at 44, 26 and 13 px. The last column removes the fire engine's red accent. View the PNG at 100% to judge the smaller sizes. The drawing uses double coordinates to preserve exact scale steps. Its four new definitions use document-local IDs 1–4. The 1,451-byte file includes labels and both panels. Its size gives no estimate of a registered symbol's transmission cost.
 
-## What to review
+### First review
 
-| V1 reference | Candidate | Decision before registration |
+| V1 reference | Initial candidate | Original review question |
 | --- | --- | --- |
 | 277 · junction | Fill the radius-3 circle with the wire ink. The footer shows a crossing beside a connected junction. | Check that the centre dot stays distinct from a crossing at 13 px. |
 | 544 · dish | Use the existing radio glyph with a feed, bowl and stand. On dark paper the solid ink contrast increases from 1.32 to 13.22 against the paper. | Check the feed and stand at the smallest size. |
@@ -18,6 +53,8 @@ Each V1 column uses the installed library at a nominal 44 px. The three followin
 The contrast figures above compare the two solid paint colours against `#152331` paper. Antialiased edge pixels have lower contrast.
 
 ## Map results
+
+The following measurements use the initial outlines. See [larger outlines on maps](#larger-outlines-on-maps) for the revised designs.
 
 A theme colour that works on plain paper may disappear over the map. With a fixed colour for each page theme, **30 of 72 placements had zero pixels reaching a contrast ratio of 3 to 1** against the underlying map. Switching the outline to dark or light ink based on the map sample raised the count above zero for every placement tested.
 
@@ -31,7 +68,7 @@ For each symbol, the [script](render_review.py) tests the two page themes and th
 
 ## Revised 13 px artwork
 
-**Recognition review passed at actual size** for the revised dish (544), fire engine (547) and restaurant (555) shown in [the reviewed sheet](https://github.com/mattdrum/Scribe/blob/3e5c3396b75a8b5d17bdfa46f11e6ae526e9faaa/docs/review/symbol-library/small-symbols.png). Use the **Now** and **WPT** columns as the compact artwork reference for the versioned update. The junction, larger outlines and library registration remain separate decisions.
+**Recognition review passed at actual size** for the revised dish (544), fire engine (547) and restaurant (555) shown in [the reviewed sheet](https://github.com/mattdrum/Scribe/blob/3e5c3396b75a8b5d17bdfa46f11e6ae526e9faaa/docs/review/symbol-library/small-symbols.png). Use the **Now** and **WPT** columns as the compact artwork reference for the versioned update. Library registration is still pending.
 
 [Open the comparison card](small-symbols.sbrd) · [Actual size and 9× detail](small-symbols.png)
 
@@ -39,7 +76,7 @@ For each symbol, the [script](render_review.py) tests the two page themes and th
 
 The first white-on-navy version retained contrast but failed the recognition review for all three small symbols. The revision uses an 11 × 11 drawing inside a 13 × 13 tile. The dish has a solid bowl, feed arm and foot. The fire engine has a raised ladder, separate cab window and two wheels. The fork has three tines separated by clear gaps. A full column separates the fork from the knife.
 
-Compare **Before** with **Now** at 100% on both backgrounds. **WPT** shows the same body at a map coordinate. The four crops below are Topo, Light, Dark and Terrain. The enlarged view uses the same drawing commands at nine times the scale. Only the 13 px candidates changed. Keep the 26 and 44 px outlines for comparison.
+Compare **Before** with **Now** at 100% on both backgrounds. **WPT** shows the same body at a map coordinate. The four crops below are Topo, Light, Dark and Terrain. The enlarged view uses the same drawing commands at nine times the scale.
 
 The script compares every light and dark cell inside the tile to its intended pattern after a Scribe round trip. The two placement paths produce identical pixels in the aligned test. Isolated card sizes fell from 188–253 to 117–167 bytes for standalone use and from 241–297 to 144–194 for the waypoint.
 
@@ -85,10 +122,12 @@ The check compares decoded MAPVIEW, GEOMARK and WPT records before and after the
 
 ## Reproduce
 
-From the repository root, with the Python rendering dependencies installed, run the commands below. The first two regenerate the drawings, PNGs and CSVs and check the v1 hashes, strict decoding and byte-for-byte round trip. The second also verifies waypoint identities, bounds and contrast. The third checks alignment in memory.
+From the repository root, with the Python rendering dependencies installed, run the commands below. The first two regenerate the initial drawings, PNGs and CSVs and check the v1 hashes, strict decoding and byte-for-byte round trip. The second also verifies waypoint identities, bounds and contrast. The third checks alignment in memory. The last two rebuild and check the revised outlines, junction and map comparison.
 
 ```sh
 PYTHONPATH=scribe python docs/review/symbol-library/render_review.py
 PYTHONPATH=scribe python docs/review/symbol-library/map_transfer.py
 PYTHONPATH=scribe python docs/review/symbol-library/check_waypoint_alignment.py
+PYTHONPATH=scribe python docs/review/symbol-library/large_symbols.py
+PYTHONPATH=scribe python docs/review/symbol-library/large_maps.py
 ```

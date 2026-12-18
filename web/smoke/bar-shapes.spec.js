@@ -164,6 +164,7 @@ test("resume a styled bar preview after value edits without changing the live ch
   await expect(page.locator("#bar-error")).toContainText("all data");
   await expect(back).toBeDisabled();
   await expect(page.locator("#bar-download")).toBeDisabled();
+  await expect(page.locator("#bar-save-style")).toBeDisabled();
   await caption.fill("Discard this");
   await page.locator("#bar-cancel").click();
   await cell.fill("9");
@@ -187,4 +188,78 @@ test("resume a styled bar preview after value edits without changing the live ch
   await page.locator("#chart-forget-bars").click();
   await expect(style).toHaveText("Style bars…");
   await expect(page.locator("#chart-convert")).toBeVisible();
+});
+
+test("save and load style separately from live data and reproduce the daily reports drawing", async ({ page }) => {
+  const read = name => readFileSync(new URL("../../conformance/app/" + name, import.meta.url));
+  const source = read("daily-reports.sbrd");
+  const style = read("daily-reports.style.json");
+  const expected = JSON.parse(read("chart-cards.json")).find(c => c.name === "daily-reports");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
+  await page.locator("#file").setInputFiles({ name: "reports.sbrd", mimeType: "application/vnd.scribe", buffer: source });
+  await expect(page.locator("#name")).toHaveText("reports.sbrd");
+  await page.getByRole("button", { name: "Edit", exact: true }).first().click();
+  await page.locator("#layers .layer-name").first().click();
+  await page.locator("#chart-data-btn").click();
+  await page.locator("#chart-style-bars").click();
+  const status = page.locator("#bar-style-status");
+  const load = buffer => page.locator("#bar-style-file").setInputFiles({
+    name: "reports.style.json", mimeType: "application/json", buffer,
+  });
+  const exportFile = async id => {
+    const [file] = await Promise.all([page.waitForEvent("download"), page.locator(id).click()]);
+    return readFileSync(await file.path());
+  };
+  await load(style);
+  await expect(status).toContainText("Style loaded");
+  await expect(page.locator("#bar-point")).toHaveValue("17");
+  await expect(page.locator("#bar-caption")).toHaveValue("Nov 27\nPeak day");
+  await expect(page.locator("#bar-annotations input")).toHaveValue("29 reports, Nov. 27");
+  await expect(page.locator("#bar-colours input")).toHaveValue("#157d81");
+  await expect(page.locator("#bar-legend")).not.toBeChecked();
+  await expect(page.locator("#bar-grid")).toBeChecked();
+  expect(await exportFile("#bar-save-style")).toEqual(style);
+  const before = await page.locator("#bar-preview").innerHTML();
+  for (const [invalid, message] of [
+    [Buffer.alloc(32769), "32 KiB"],
+    [Buffer.from("not JSON"), "valid Scribe"],
+    [Buffer.from(JSON.stringify({ ...JSON.parse(style), seriesLengths: [21] })), "same number"],
+    [Buffer.from(JSON.stringify({ ...JSON.parse(style), max: 20 })), "all data"],
+  ]) {
+    await load(invalid);
+    await expect(status).toContainText(message);
+    expect(await page.locator("#bar-preview").innerHTML()).toEqual(before);
+  }
+  expect((await exportFile("#bar-download")).toString("hex")).toBe(expected.hex);
+  // A slow file read must not overwrite a newer edit in the dialog.
+  await page.locator("#bar-style-file").evaluate((input, data) => {
+    const file = new File([data], "delayed.json");
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+    const pending = input.files[0];
+    const read = pending.arrayBuffer.bind(pending);
+    pending.arrayBuffer = () => new Promise(resolve => {
+      window.finishStyleRead = () => resolve(read());
+    });
+    window.styleRead = input.onchange();
+  }, style.toString());
+  await page.locator("#bar-max").fill("40");
+  await page.evaluate(() => {
+    window.finishStyleRead();
+    return window.styleRead;
+  });
+  await expect(page.locator("#bar-max")).toHaveValue("40");
+  await expect(page.locator("#bar-style-status")).toBeEmpty();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("#bar-save-style")).toBeInViewport();
+  await expect(page.locator("#bar-load-style")).toBeInViewport();
+  await load(style);
+  await expect(page.locator("#bar-max")).toHaveValue("30");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator("#bar-cancel").click();
+  await page.locator("#chart-data-close").click();
+  expect(await saved(page)).toEqual(source);
 });

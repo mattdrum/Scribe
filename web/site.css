@@ -953,6 +953,7 @@ input.cell-editor { position: fixed; z-index: 60; box-sizing: border-box; paddin
 .bar-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 38%); gap: 1rem; }
 .bar-copy { display: grid; grid-template-rows: 1fr auto; gap: .6rem; min-width: 0; }
 .bar-copy .row { flex-wrap: wrap; justify-content: space-between; }
+.bar-copy .bar-files { justify-content: flex-start; }
 .bar-copy .row span, #bar-paper-note { font-size: .82rem; color: var(--muted); margin: 0; }
 #bar-preview { display: grid; place-items: center; background: var(--bg); border-radius: .5rem; overflow: hidden; }
 #bar-preview svg { width: 100%; height: 100%; max-height: 52vh; }

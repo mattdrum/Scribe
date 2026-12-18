@@ -15,7 +15,9 @@ function packaged(core, wire, operation) {
   new Uint8Array(core.memory.buffer, ptr, wire.length).set(wire);
   const out = operation(wire.length, 0, 0);
   const len = new DataView(core.memory.buffer).getUint32(out, true);
-  return JSON.parse(Buffer.from(core.memory.buffer, out + 4, len).toString());
+  // Include the ABI length word in the amount staged for the host.
+  const data = new Uint8Array(core.memory.buffer, out + 4, len);
+  return { value: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(data)), bytes: len + 4 };
 }
 
 async function preview(page, data, pins) {
@@ -38,6 +40,7 @@ async function preview(page, data, pins) {
       return {
         wire: [...wire],
         doc: JSON.parse(doc),
+        rgbaBytes: rgba.byteLength,
         encoded: [...api.encode(doc)],
         svg: api.svg(wire),
         notices: JSON.parse(frame.notices),
@@ -54,18 +57,39 @@ test("v1 symbol art stays identical across paper, grammar and header switches", 
   await page.goto("/");
   expect(fallbacks).toHaveLength(6);
   const { instance: { exports: core } } = await WebAssembly.instantiate(read("../../app/web/scribe_core.wasm"), {});
+  const peaks = [0, 1, 2].map(warnings => ({
+    warnings, cases: 0, document: 0, canonical: 0, interactive: 0, interactiveSvg: 0, rgba: 0,
+  }));
   // Keep one instance of each reader. Finish every explicit series with a
   // matching card to catch stale warnings, artwork or palette entries.
   for (const { theme, grammar, libset, hex } of baseline.cards) {
     const original = Buffer.from(hex, "hex");
-    const source = packaged(core, original, core.scribe_doc);
+    const source = packaged(core, original, core.scribe_doc).value;
+    const initial = packaged(core, original, core.scribe_app_view).value;
+    expect(initial.tiles).toHaveLength(1);
+    expect(initial.gpx.match(/<wpt\b/g)).toHaveLength(4);
     const cases = libset === 0 ? [...fallbacks, []] : [[]];
     for (const pins of cases) {
       const name = theme + " paper, grammar " + grammar + ", set " + libset + ", pins " + JSON.stringify(pins);
       const result = await preview(page, original, pins);
       const wire = Buffer.from(result.wire);
-      const doc = packaged(core, wire, core.scribe_doc);
-      const view = packaged(core, wire, core.scribe_view);
+      const { value: doc, bytes: docBytes } = packaged(core, wire, core.scribe_doc);
+      const { value: view, bytes: viewBytes } = packaged(core, wire, core.scribe_view);
+      const { value: app, bytes: appBytes } = packaged(core, wire, core.scribe_app_view);
+      // The interactive viewer adds its local basemap. Compare that map's
+      // metadata and waypoints to the matching original, independently of
+      // the canonical SVG checks below.
+      expect(app.tiles, name).toEqual(initial.tiles);
+      expect(app.gpx, name).toEqual(initial.gpx);
+      expect(app.notices, name).toEqual(result.notices);
+      expect(result.rgbaBytes, name).toBe(900 * 320 * 4);
+      const peak = peaks[pins.length];
+      peak.cases++;
+      peak.document = Math.max(peak.document, docBytes);
+      peak.canonical = Math.max(peak.canonical, viewBytes);
+      peak.interactive = Math.max(peak.interactive, appBytes);
+      peak.interactiveSvg = Math.max(peak.interactiveSvg, Buffer.byteLength(app.svg));
+      peak.rgba = Math.max(peak.rgba, result.rgbaBytes);
       expect(Buffer.from(result.encoded), name).toEqual(wire);
       expect(result.doc.chunks, name).toEqual(source.chunks);
       expect(doc.chunks, name).toEqual(source.chunks);
@@ -88,6 +112,7 @@ test("v1 symbol art stays identical across paper, grammar and header switches", 
         expect(result.notices.some(n => n.includes(library) && n.includes(reason)), name).toBe(true);
       }
       if (!pins.length) {
+        expect(digest(app.svg), name).toBe(digest(initial.svg));
         expect(wire, name).toEqual(original);
         expect(digest(result.svg), name).toBe(baseline.svg_sha256[theme]);
       }
@@ -98,4 +123,6 @@ test("v1 symbol art stays identical across paper, grammar and header switches", 
       });
     }
   }
+  expect(peaks.map(row => row.cases)).toEqual([8, 16, 8]);
+  console.log("Symbol output maxima in bytes", JSON.stringify(peaks));
 });

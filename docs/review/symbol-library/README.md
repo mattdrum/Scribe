@@ -18,20 +18,34 @@
 
 The [generator](large_symbols.py) checks both paper colours. It verifies that the bold junction differs from the crossing at more pixels than the fine dot does at 3 to 1 contrast. It checks that each revised outline has visible ink and fits its nominal cell, including antialiased edges. The file uses local definitions only.
 
+## Default 8 px waypoints
+
+[Open the Scribe drawing](waypoints.sbrd) · [View the sheet at 100%](waypoints.png) · [Rebuild the comparison](waypoints.py)
+
+**All three marks in the Draft column passed recognition review at 8 px on both plain papers.** Keep that column as the reference for dish 544, fire engine 547 and restaurant 555 at the default waypoint size. The sheet retains the labels used during review.
+
+![The 13 px reference, a scaled version and the selected 8 px draft on light and dark paper](waypoints.png)
+
+The 8 px frame leaves six interior cells per row. The redrawn dish has a flat base. The fire engine has space under its ladder. The fork has two tines because three tines and a separate knife need at least seven cells. The 13 px reference keeps all three tines.
+
+**Scaled** rounds the edges of the 13 px rectangles to fit a 32-unit box. The diagrams enlarge the interior light and dark cells with a common frame. The actual-size rows place each drawing at a map coordinate. The generator checks all 18 interiors after encoding and decoding. It uses the same red-channel threshold as the 13 px check and leaves out the outermost pixel on each edge.
+
+In the aligned scaling trial, the maximum number of separate white strokes in a restaurant row was two at 8 px, three from 9 to 12 px and four at 13 px. Only the 8 px Draft and 13 px reference underwent recognition review. Test intermediate sizes, map backgrounds and fractional placements separately.
+
 ## Scope of the recognition decision
 
-The [reference check](check_approved_artwork.py) verifies the exact Scribe drawings and PNGs for the two reviewed sheets, the installed v1 library hashes and the paired header costs. The file digests identify the review material only. A change to a sheet calls for comparing it with the reviewed version before updating the reference.
+The [reference check](check_approved_artwork.py) verifies the exact Scribe drawings and PNGs for the three reviewed sheets, the installed v1 library hashes and the paired header costs. The file digests identify the review material only. A change to a sheet calls for comparing it with the reviewed version before updating the reference.
 
 The selected sizes describe the marks on a 1× canvas. A [standard map symbol](../../../scribe/scribe/mapsyms.py) uses a 32-unit box. [GEOMARK](../../../scribe/scribe/render.py) applies a quarter scale. The check draws solid squares at the same centre as both USE and GEOMARK to separate the nominal box from stroke coverage or the extra casing around a marker.
 
 | Local box width | Width after quarter scaling | Review scope |
 | ---: | ---: | --- |
-| 32 | 8 | Registered map box at default waypoint scale. Recognition at 8 px remains untested. |
+| 32 | 8 | Default waypoint box. Reviewed 8 px Draft on both papers. |
 | 52 | 13 | Reviewed compact map tile |
 | 104 | 26 | Reviewed outline size before adding a frame |
 | 176 | 44 | Reviewed outline size before adding a frame |
 
-Do not substitute a 52-unit body for a 32-unit one at the same scale. That would enlarge the waypoint and could cover a nearby label. Approval covers the named sizes on plain paper and the compact tile. The stroke widths inside the larger map frames remain a separate experiment.
+Do not substitute a 52-unit body for a 32-unit one at the same scale. That would enlarge the waypoint and could cover a nearby label. Approval covers the named sizes on plain paper and the two compact tiles. The stroke widths inside the larger map frames remain a separate experiment.
 
 ## Larger outlines on maps
 
@@ -143,6 +157,7 @@ Run the commands below from the repository root with the Python rendering depend
 PYTHONPATH=scribe python docs/review/symbol-library/render_review.py
 PYTHONPATH=scribe python docs/review/symbol-library/map_transfer.py
 PYTHONPATH=scribe python docs/review/symbol-library/check_waypoint_alignment.py
+PYTHONPATH=scribe python docs/review/symbol-library/waypoints.py
 PYTHONPATH=scribe python docs/review/symbol-library/large_symbols.py
 PYTHONPATH=scribe python docs/review/symbol-library/large_maps.py
 PYTHONPATH=scribe python docs/review/symbol-library/check_approved_artwork.py

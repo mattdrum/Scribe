@@ -8,6 +8,8 @@ from render_review import Builder, F, LIBRARIES, OUT, SIDE, libs, pixels
 # SHA-256 of whole review files. These are independent of the hashes used
 # to select installed libraries. Compare any change to the linked reviews.
 REVIEWED = {
+    "waypoints.sbrd": "c0bec2cce29b4405f9e1abcf946001c5abc4c01938a194cbda19a934534c5fdd",
+    "waypoints.png": "984b5f2c2abb8a3695305a2929320be18fdd5f551550860e14e3a9479dfb6291",
     "small-symbols.sbrd": "4f2bfdfdc3f5e11b1aa85b9cad3d130f6cbc83106411fb5d5a71df10040585a6",
     "small-symbols.png": "6944ecfa8431c61ad386408961b99d58c2c773460f2a619c507024814903c0f2",
     "large-symbols.sbrd": "6bc167badc478c4ec44085f6bcac4656102d938f20c035f5ea2f1fcb3ae0ed7a",

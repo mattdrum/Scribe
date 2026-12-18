@@ -6,7 +6,22 @@
 
 Keep [CHART](../../spec/scribe-1.0.md#18-conformance-profiles) and DATASET byte-for-byte compatible. In particular, preserve the existing automatic range, quarter grid, palette, legend and text placement. Never reinterpret unused style bits or add fields to the fixed CHART body.
 
-For new drawings, put custom presentation on the individual chart in the pending CHARTX design. A dataset can appear in two plots with different axes. The [0.2 opcode table](../../spec/v02/opcode-map-0.2.csv) reserves skippable 0xD4. Reconcile with [draft #50](https://github.com/mattdrum/Scribe/pull/50) before assigning a revision or mask bits. Its older opcode allocation cannot be reused directly. Keep the current encoding when the author requests no customization.
+For new drawings, put custom presentation on the individual chart in the pending CHARTX design. A dataset can appear in two plots with different axes. The [0.2 opcode table](../../spec/v02/opcode-map-0.2.csv) reserves skippable 0xD4. Keep the current encoding when the author requests no customization.
+
+## Relationship to draft #50
+
+The [earlier prototype](https://github.com/mattdrum/Scribe/blob/a997674f474c716ff6e9b53a8110496c823c24bc/scribe/scribe/parametric/chart.py) registers fixed-range 0x6B, now free. Its bar rendering delegates to classic CHART. The proposed length-framed slot is in grammar 2 only. Keep the prototype's concepts with the following changes before assigning any revision or presence bits.
+
+| Prototype | Vertical bar profile |
+| --- | --- |
+| Template, box, data, kind | Keep placement and dataset identity. Require a vertical bar presentation. Specify one default when no template is given. |
+| Nested yaxis range, ticks, grid | Keep the signed range pair. Restrict ticks to one positive step in stored units. The first tick is the lower endpoint. Use the chart's grid switch. |
+| Positional series overrides | Carry the existing paint reference and an explicit index so skipping a colour costs no empty series records. |
+| Legend pair | Use a single hide option. A visible legend uses the ordinary placement. |
+| Marks and category references | The old triples cannot address both a sample and series with arbitrary text. Add separate bounded bar annotations and one- or two-line X captions. |
+| Nested masks | Check every mask against the profile before interpreting optional fields. On an unknown bit, skip the remaining framed plot as one unit. |
+
+The [omission card](../../conformance/app/chart-skip.json) inserts an opaque 128-byte body after the first plot in the six-plot grammar 2 fixture. Its two-byte length exercises framing without defining CHARTX content. Current Python, Rust and both browser readers report a single omission. Re-encoding the decoded model reproduces the original six plots and dataset exactly. This also demonstrates that an edit through an old reader can lose an unsupported plot. Keep the received bytes when forwarding.
 
 ## Proposed first profile
 

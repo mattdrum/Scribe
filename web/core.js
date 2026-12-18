@@ -1,5 +1,5 @@
 /** Shared loader for the preview WASM module. */
-import { MAX_INPUT_BYTES, checkInputSize, checkUtf8Size } from "./receive-input.mjs";
+import { guardRenderer, MAX_INPUT_BYTES, checkInputSize, checkUtf8Size } from "./receive-input.mjs";
 
 export const PALETTE = [
   "#000000", "#ffffff", "#808080", "#c0c0c0",
@@ -83,7 +83,7 @@ export function loadCore() {
         const {digest, entries} = JSON.parse(new TextDecoder().decode(data));
         return {digest, root: entries.find(ref => ref.kind === "root"), reply: entries.find(ref => ref.kind === "reply")};
       }
-      return boundedCore({...mod, receiptReferences});
+      return guardRenderer(boundedCore({...mod, receiptReferences}));
     })().catch((err) => {
       corePromise = null;
       throw err;

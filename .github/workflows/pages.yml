@@ -45,6 +45,10 @@ jobs:
           sudo apt-get install -y binaryen libxml2-utils
       - name: Build the site and compare pixels with the native renderer
         run: node web/build.mjs --parity
+      - name: Measure and verify both browser renderer memory limits
+        run: |
+          node --test app/web/renderer.test.mjs
+          node conformance/security/check_render_memory.mjs
       - name: Pin the GPX 1.1 schema for downloaded-file conformance
         run: |
           schema="$RUNNER_TEMP/gpx-1.1.xsd"

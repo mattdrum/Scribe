@@ -35,8 +35,8 @@ if (!skipTest) {
 }
 run("cargo", ["build", "--release", "--manifest-path", manifest, "--bin", "dump_rgba"]);
 run("cargo", [
-  "build", "--release", "--target", "wasm32-unknown-unknown",
-  "--manifest-path", manifest, "--lib",
+  "rustc", "--release", "--target", "wasm32-unknown-unknown",
+  "--manifest-path", manifest, "--lib", "--", "-Clink-arg=--max-memory=536870912",
 ]);
 
 const wasmIn = join(web, "scribe-wasm", "target", "wasm32-unknown-unknown", "release", "scribe_preview.wasm");

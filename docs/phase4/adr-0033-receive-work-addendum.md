@@ -182,6 +182,29 @@ work-limit warning and stop. The unfinished chunk is never classified
 as corrupt. This compares recovery outcomes for one message and leaves
 the cost of individual operations in each implementation independent.
 
+### Browser document renderers
+
+The packaged viewer and Pages preview each link with a 512 MiB WebAssembly
+linear memory maximum. This allows room for the Pages 32 MiB SVG admission
+limit, 64 MiB RGBA surfaces, intermediate renderer storage and copies. A
+large document can still exhaust the instance. After a synchronous WASM
+trap, the host refuses further top-level calls to that instance and asks
+the user to reload. Normal document errors allow a retry. The guard does
+not wrap methods on previously returned frame or writer objects.
+
+After building Pages, run `node conformance/security/check_render_memory.mjs`.
+The test renders the six published examples and three chart cards in
+sequence. It reports the packaged app's SVG byte length, the Pages RGBA
+byte length and both linear memory sizes after each card. A local run
+reached 43,057,152 bytes in the viewer and 114,819,072 bytes in Pages, both
+on the hero example. These are observed sizes for that order and build.
+They include reserved allocator space. CI then grows each finished test
+instance to 8,192 pages and requires the next 64 KiB page to fail.
+
+This ceiling applies per instance. JavaScript buffers, browser graphics,
+other instances and native code have separate costs. The check does not
+enforce a rendering deadline or isolate main-thread rendering.
+
 ### Browser FM worker
 
 The [browser modem](../../app/fm-browser/README.md) has an 8 MiB linear

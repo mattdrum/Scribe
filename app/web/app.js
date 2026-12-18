@@ -16,7 +16,7 @@ import { createPageNav } from "./pages.mjs";
 import {cardPlayback} from "./card-playback.mjs";
 import * as editor from "./editor.js";
 import * as fm from "./fm.js";
-import { checkExampleCatalog, emptyCardView, isEmptyCard, scanQrCamera, checkInputSize, checkUtf8Size, fetchBytes, fetchJson, MAX_INPUT_BYTES, readBase64Bytes, readFileBytes } from "./receive-input.mjs";
+import { guardRenderer, checkExampleCatalog, emptyCardView, isEmptyCard, scanQrCamera, checkInputSize, checkUtf8Size, fetchBytes, fetchJson, MAX_INPUT_BYTES, readBase64Bytes, readFileBytes } from "./receive-input.mjs";
 
 const $ = (id) => document.getElementById(id);
 let core = null;
@@ -243,7 +243,7 @@ async function loadCore() {
   // A separate bound for the bundled runtime, not received SCRIBE data.
   const buf = await fetchBytes("scribe_core.wasm", 16 * 1024 * 1024);
   const { instance } = await WebAssembly.instantiate(buf, {});
-  core = instance.exports;
+  core = guardRenderer(instance.exports);
   memory = core.memory;
 }
 

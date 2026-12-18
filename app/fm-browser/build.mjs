@@ -16,6 +16,8 @@ execFileSync(
     "-Iapp/fm/vendor/rattlegram",
     "app/fm/cpp/modem_api.cc",
     "-Wl,-z,stack-size=1048576",
+    // One modem per worker. Cap linear memory including stack and heap at 8 MiB.
+    "-Wl,--max-memory=8388608",
     "-Wl,--strip-all",
     ...[
       "scribe_fm_modem_new",
@@ -29,6 +31,8 @@ execFileSync(
   ],
   { cwd: root, stdio: "inherit" },
 );
+
+if (process.argv.includes("--modem-only")) process.exit(0);
 
 const manifest = "app/fm-browser/Cargo.toml";
 execFileSync("cargo", ["build", "--locked", "--manifest-path", manifest, "--target", "wasm32-unknown-unknown", "--release"], {cwd: root, stdio: "inherit"});

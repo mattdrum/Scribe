@@ -100,3 +100,17 @@ assert.deepEqual(progress, [
   "receiving 3+0/4 have 3 [received,missing,received,received]",
 ]);
 console.log("Listen activity: browser modem observations, activity lines and progress passed.");
+
+// Check the linked maximum on a fresh, disposable instance. grow() takes
+// 64 KiB pages. Reaching the ceiling is allowed and crossing it must fail.
+const { instance: fresh } = await WebAssembly.instantiate(
+  readFileSync(new URL("app/web/radio/fm.wasm", root)), { wasi_snapshot_preview1: wasi });
+const limit = 8 * 1024 * 1024;
+const memory = fresh.exports.memory;
+const pageSize = 65536;
+assert.ok(api.memory.buffer.byteLength <= limit);
+memory.grow((limit - memory.buffer.byteLength) / pageSize);
+assert.equal(memory.buffer.byteLength, limit);
+assert.throws(() => memory.grow(1), RangeError);
+assert.equal(memory.buffer.byteLength, limit);
+console.log("FM modem linear memory: ordinary run " + api.memory.buffer.byteLength + " bytes, maximum " + limit + " bytes.");

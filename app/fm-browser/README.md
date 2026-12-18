@@ -15,6 +15,16 @@ Both browser frontends use the same 8 kHz Rattlegram modem and the same Rust fra
 node app/fm-browser/build.mjs
 ```
 
+For the C++ modem alone, use `node app/fm-browser/build.mjs --modem-only`
+with Zig 0.14.1. Run `node conformance/security/check_listen_activity.mjs`
+to check the shipped modem on a simulated bulletin and verify its 8 MiB
+linear-memory ceiling. The limit includes the 1 MiB stack.
+
+Browser listening starts a 30-second startup timer after the user grants
+microphone access. Once the modem is ready it must return a processed audio
+block at least every 15 seconds, even on a silent channel. A timeout stops
+the microphone and closes the listening session. Choose **Listen** to retry.
+
 For changes to the shared Rust bulletin framing only, rebuild the checked-in
 browser transport with Rust 1.100.1 and wasm-bindgen CLI 0.2.100:
 `bash tools/rebuild-bulletin-wasm.sh --write`. CI compares both generated files

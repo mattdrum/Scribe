@@ -37,6 +37,10 @@ An older reader may skip the entire CHARTX frame. Show that limitation and offer
 | Invalid and future values | Exercise zero step, reversed range, nondivisible step, missing index, duplicate index, unknown revision, truncated block and each limit at and one past the boundary. Verify the next independent drawing and all notices. |
 | Text and layout | Check ASCII, en dash, middle dot, unsupported glyphs, a narrow frame and a two-line caption. Test readable fallback with the stroke receiver. |
 
-Keep vectors, byte counts and expected renders in conformance tests. Require explicit approval of the CHARTX revision, cross-runtime agreement, unchanged legacy tests and the release note before turning on authoring. The example above specifies a test to build. The original local SO-131 card was unavailable for comparison.
+The [chart compatibility cards](../../conformance/app/chart-cards.json) cover the first row and an existing-format drawing for the second. Each classic card draws six plots from the same two series with YEXP −1. The upper row shows line, bar and scatter without a grid. The lower row turns the grid on. The files use 123 bytes in grammar 1 and 120 in grammar 2. Each renderer must give the same result for both grammars. The hashes pin Python stroke SVG separately from the SVG shared by Rust and browser WASM.
+
+The fictional daily reports example uses 98 bytes for an unstyled live chart. In the [editor](../wiki/Editor.md#style-a-bar-chart-for-existing-readers), downloading just the visible marks uses 380 bytes. Converting in place uses 1,016 bytes including the dataset and separate object transforms. The reported 600-byte SO-131 file was unavailable, so these measurements use different data. The download is a V1 shapes drawing. It cannot track a dataset or serve as a test of CHARTX decoding.
+
+Keep vectors, byte counts and expected renders in conformance tests. Require explicit approval of the CHARTX revision, cross-runtime agreement, unchanged legacy tests and the release note before turning on CHARTX authoring.
 
 Proposed release note — New CHARTX bar charts can set fixed axes, tick grids, series colours, legend visibility, bar labels and two-line X captions. Readers without CHARTX support need the plain-shapes export. Existing CHART drawings retain their rendering.

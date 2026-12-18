@@ -4,11 +4,14 @@ import { cssOf, parseHex } from "./document-colors.js";
 
 // All settings, including labels for points other than the current one,
 // live only for this dialog. Cancel never writes to the document or history.
-export function openBarDialog({ table, grid, preview, apply }) {
+export function openBarDialog({ table, grid, plainPaper, preview, download, apply }) {
   const { series } = table;
   const get = id => document.getElementById("bar-" + id);
   const dialog = get("dialog"), point = get("point"), caption = get("caption");
   const labels = new Map();
+  const save = get("download");
+  let bytes;
+  get("paper-note").hidden = !plainPaper;
   const axis = defaultBarAxis(series);
   for (const key of Object.keys(axis)) get(key).value = axis[key];
   get("ascii").checked = false;
@@ -70,11 +73,22 @@ export function openBarDialog({ table, grid, preview, apply }) {
         dialog.close();
         return;
       }
-      get("preview").innerHTML = preview(options);
+      const result = preview(options);
+      get("preview").innerHTML = result.svg;
+      bytes = result.bytes;
+      get("size").textContent = ".sbrd · " + bytes.length.toLocaleString("en-US") + " bytes";
+      save.disabled = false;
       get("error").hidden = true;
       get("apply").disabled = false;
     } catch (err) {
-      get("preview").replaceChildren();
+      // The current drawing may lack palette or frame space even when the
+      // standalone preview fits. Keep a valid download in that case.
+      if (!commit) {
+        bytes = null;
+        save.disabled = true;
+        get("size").textContent = "";
+        get("preview").replaceChildren();
+      }
       get("error").textContent = err.message;
       get("error").hidden = false;
       get("apply").disabled = true;
@@ -85,8 +99,26 @@ export function openBarDialog({ table, grid, preview, apply }) {
     else render();
   };
   get("cancel").onclick = () => dialog.close();
+  save.onclick = async () => {
+    if (!bytes) return;
+    const current = bytes;
+    save.disabled = true;
+    try {
+      get("error").hidden = true;
+      await download(current);
+    } catch (err) {
+      if (bytes === current) {
+        get("error").textContent = err.message;
+        get("error").hidden = false;
+      }
+    } finally {
+      if (bytes === current) save.disabled = false;
+    }
+  };
   get("apply").onclick = () => render(true);
   dialog.onclose = () => {
+    bytes = null;
+    save.onclick = null;
     dialog.onclose = dialog.oninput = get("apply").onclick = get("cancel").onclick = null;
     get("preview").replaceChildren();
   };

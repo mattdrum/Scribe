@@ -1713,6 +1713,9 @@ function syncChartSection() {
   if (sel && document.activeElement !== $("chart-title")) $("chart-title").value = dsTable(sel.ds).title;
   if (!$("chart-data").hidden) renderChartData();
 }
+// Preview settings belong to this chart in this live dataset only. Neither
+// object identity survives reopening a file or restoring a history snapshot.
+const barDrafts = new WeakMap();
 function renderChartData() {
   const sel = selectedChart();
   const box = $("chart-data");
@@ -1726,7 +1729,12 @@ function renderChartData() {
   }
   $("chart-add-series").disabled = table.series.length >= MAX_SERIES;
   $("chart-add-row").disabled = n >= MAX_POINTS;
-  $("chart-style-bars").hidden = (sel.chart[5] & 15) !== 1;
+  const bars = (sel.chart[5] & 15) === 1;
+  const resume = bars && barDrafts.get(sel.ds)?.has(sel.chart);
+  $("chart-style-bars").hidden = !bars;
+  $("chart-style-bars").textContent = resume ? "Resume bar preview…" : "Style bars…";
+  $("chart-forget-bars").hidden = !resume;
+  $("chart-convert").hidden = !!resume;
   // Keep the inputs when only values change so the next click lands in its
   // intended cell. Assign names as text, including quoted CSV headers.
   const shape = `${table.series.length}x${n}`;
@@ -1836,7 +1844,12 @@ function styleBars() {
     return { pieces, colours: palette.ops() };
   }
   openBarDialog({
-    table, grid: !!(chart[5] & 16),
+    table, grid: !!(chart[5] & 16), draft: barDrafts.get(ds)?.get(chart),
+    keep(options) {
+      if (!barDrafts.has(ds)) barDrafts.set(ds, new WeakMap());
+      barDrafts.get(ds).set(chart, options);
+      renderChartData();
+    },
     plainPaper: !!header?.bg && paper?.r == null,
     preview(options) {
       const doc = barCard(chart, table, { ...options, dark }, paper, measure);
@@ -1893,6 +1906,12 @@ function bindChartSection() {
       convertChart(target, pieces, palette.ops());
     } catch (err) { error(err.message); }
   });
+  $("chart-forget-bars").addEventListener("click", () => {
+    const sel = selectedChart();
+    if (sel) barDrafts.get(sel.ds)?.delete(sel.chart);
+    renderChartData();
+    $("chart-style-bars").focus();
+  });
   $("chart-style-bars").addEventListener("click", () => {
     try { error(""); styleBars(); } catch (err) { error(err.message); }
   });
@@ -1907,6 +1926,7 @@ function bindChartSection() {
       editChart((c, ds) => {
         setChartAttribute(ds, DS_KEY.YEXP, exponent);
         ds[3] = columns;
+        barDrafts.delete(ds); // Point labels cannot follow a replacement table.
       }, "Chart data pasted.");
     } catch (err) { error(err.message); }
   }
@@ -1962,7 +1982,11 @@ function bindChartSection() {
     try {
       const { columns, exponent } = scaledSeries(table.series);
       error("");
-      editChart((c, ds) => { setChartAttribute(ds, DS_KEY.YEXP, exponent); ds[3] = columns; });
+      editChart((c, ds) => {
+        setChartAttribute(ds, DS_KEY.YEXP, exponent);
+        ds[3] = columns;
+        barDrafts.delete(ds); // Rows or series changed.
+      });
     } catch (err) { error(err.message); }
   };
   $("chart-add-row").addEventListener("click", () => shape(tb => tb.series.forEach(s => s.vals.push(s.vals.at(-1) ?? 0))));

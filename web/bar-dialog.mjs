@@ -2,25 +2,27 @@ import { CHART_COLOURS, chartNumber } from "./chart-data.mjs";
 import { defaultBarAxis } from "./bar-shapes.mjs";
 import { cssOf, parseHex } from "./document-colors.js";
 
-// All settings, including labels for points other than the current one,
-// live only for this dialog. Cancel never writes to the document or history.
-export function openBarDialog({ table, grid, plainPaper, preview, download, apply }) {
+// Work on a copy so Cancel preserves the last explicitly kept preview.
+export function openBarDialog({ table, grid, plainPaper, draft, keep, preview, download, apply }) {
   const { series } = table;
   const get = id => document.getElementById("bar-" + id);
   const dialog = get("dialog"), point = get("point"), caption = get("caption");
-  const labels = new Map();
+  const labels = new Map(draft?.labels);
   const save = get("download");
-  let bytes;
+  const back = get("back");
+  let bytes, valid;
   get("paper-note").hidden = !plainPaper;
   const axis = defaultBarAxis(series);
-  for (const key of Object.keys(axis)) get(key).value = axis[key];
-  get("ascii").checked = false;
+  for (const key of Object.keys(axis)) get(key).value = draft?.[key] ?? axis[key];
+  get("ascii").checked = draft?.ascii ?? false;
   const special = text => /[–·]/.test(text);
   const fixedText = [table.title, table.x, table.y].some(special) || series.some(s => special(s.name));
-  get("grid").checked = grid;
-  get("legend").checked = series.length > 1;
+  get("grid").checked = draft?.grid ?? grid;
+  get("legend").checked = draft?.legend ?? series.length > 1;
   const count = Math.max(...series.map(s => s.vals.length));
-  point.replaceChildren(...Array.from({ length: count }, (_, i) => new Option(String(i + 1), String(i + 1))));
+  point.replaceChildren(...Array.from({ length: count }, (_, i) =>
+    new Option(String(i + 1) + (labels.has(i) ? " •" : ""), String(i + 1))));
+  point.selectedIndex = draft?.point ?? 0;
   function controls(container, type) {
     const host = get(container);
     host.replaceChildren();
@@ -28,7 +30,7 @@ export function openBarDialog({ table, grid, plainPaper, preview, download, appl
       const input = document.createElement("input"), label = document.createElement("label");
       input.type = type;
       input.setAttribute("aria-label", (type === "color" ? "Colour for " : "Annotation for ") + name);
-      if (type === "color") input.value = cssOf(...CHART_COLOURS[s]);
+      if (type === "color") input.value = cssOf(...(draft?.colours[s] ?? CHART_COLOURS[s]));
       else input.maxLength = 256;
       label.append(name, input);
       host.append(label);
@@ -77,7 +79,8 @@ export function openBarDialog({ table, grid, plainPaper, preview, download, appl
       get("preview").innerHTML = result.svg;
       bytes = result.bytes;
       get("size").textContent = ".sbrd · " + bytes.length.toLocaleString("en-US") + " bytes";
-      save.disabled = false;
+      valid = options;
+      back.disabled = save.disabled = false;
       get("error").hidden = true;
       get("apply").disabled = false;
     } catch (err) {
@@ -85,7 +88,8 @@ export function openBarDialog({ table, grid, plainPaper, preview, download, appl
       // standalone preview fits. Keep a valid download in that case.
       if (!commit) {
         bytes = null;
-        save.disabled = true;
+        valid = null;
+        back.disabled = save.disabled = true;
         get("size").textContent = "";
         get("preview").replaceChildren();
       }
@@ -99,6 +103,11 @@ export function openBarDialog({ table, grid, plainPaper, preview, download, appl
     else render();
   };
   get("cancel").onclick = () => dialog.close();
+  back.onclick = () => {
+    if (!valid) return;
+    keep({ ...valid, point: point.selectedIndex });
+    dialog.close();
+  };
   save.onclick = async () => {
     if (!bytes) return;
     const current = bytes;
@@ -118,7 +127,7 @@ export function openBarDialog({ table, grid, plainPaper, preview, download, appl
   get("apply").onclick = () => render(true);
   dialog.onclose = () => {
     bytes = null;
-    save.onclick = null;
+    back.onclick = save.onclick = null;
     dialog.onclose = dialog.oninput = get("apply").onclick = get("cancel").onclick = null;
     get("preview").replaceChildren();
   };

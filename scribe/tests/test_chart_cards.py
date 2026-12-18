@@ -38,3 +38,26 @@ def test_chart_cards():
                 "Daily satellite reports (example)", "0", "10", "20", "30", "29 reports, Nov. 27",
                 "Nov 11", "Nov 15", "Nov 19", "Nov 23", "Dec 2", "Nov 27", "Peak day",
             ]
+
+
+def test_unknown_chart_frame_skips_only_its_bounded_body():
+    case = json.loads((Path(__file__).resolve().parents[2] / "conformance/app/chart-skip.json").read_text())
+    classic = next(c for c in SAMPLES if c["name"] == case["fallback"])
+    original = bytes.fromhex(classic["hex"])
+    source = F.decode(original, policy="reject")
+    # Put a deliberately opaque two-byte-length frame after the first plot.
+    # No template ID, revision, mask or CHARTX encoder is assigned here.
+    drawing, first = F.W(2), F.W(2)
+    F.encode_ops(source[0].ops, drawing)
+    F.encode_ops(source[0].ops[:1], first)
+    payload = bytes(drawing.b)
+    frame = b"\xd4\x80\x01" + b"Review only. No registered CHARTX body.".ljust(128)
+    cut = len(first.b)
+    expected = original.replace(F._frame("D", payload), F._frame("D", payload[:cut] + frame + payload[cut:]))
+    wire = bytes.fromhex(case["hex"])
+    assert wire == expected and len(wire) == case["bytes"]
+    for policy in ("reject", "best-effort"):
+        doc = F.decode(wire, policy=policy)
+        assert list(doc.warnings) == [case["notice"]]
+        assert not doc.undecodable
+        assert F.encode(doc, file=True) == original

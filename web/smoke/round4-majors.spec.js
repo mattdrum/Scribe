@@ -22,10 +22,12 @@ test("Card details has a paper colour control (#175)", async ({ page }) => {
   await page.getByRole("button", { name: "Card details and export…" }).click();
   const paper = page.locator("#paper-colour");
   await expect(paper).toBeEnabled();
-  const before = await page.locator("#bytes").textContent();
+  await expect(paper).toHaveValue("0");
+  const picture = page.locator("#picture svg.recv");
+  const before = await picture.innerHTML();
   await paper.selectOption({ label: "Black" });
   await expect(page.locator("#status")).toContainText("Paper colour changed");
-  await expect(page.locator("#bytes")).not.toHaveText(before);
+  await expect.poll(() => picture.innerHTML()).not.toBe(before);
   await expect(paper).toHaveValue("1");
 });
 

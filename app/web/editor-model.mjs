@@ -43,7 +43,7 @@ export function blankDoc(w = 800, h = 500) {
     form: "file", version: 1, caps: 1, libset: 1, libs: [],
     names: {},
     chunks: [
-      { type: "H", w, h, bg: 0xffffff, ops: [], cmode: 0 },
+      { type: "H", w, h, bg: 0, ops: [], cmode: 0 },
       { type: "D", pass: 0, ops: [], cmode: 0 },
     ],
   };

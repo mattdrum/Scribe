@@ -79,7 +79,7 @@ export function parseChartTable(text) {
 // Mirror the receiver's CHART layout in integer drawing units. Each returned
 // piece can be selected independently after conversion. The DATASET is kept
 // because other charts and record exports can still reference it.
-const COLOURS = [[31,119,180], [214,39,40], [44,160,44], [255,127,14], [148,103,189], [140,86,75]];
+export const CHART_COLOURS = [[31,119,180], [214,39,40], [44,160,44], [255,127,14], [148,103,189], [140,86,75]];
 export function chartPieces(chart, table, solid) {
   const [, [x, y], w, h, , style] = chart;
   const { series, title, x: caption } = table;
@@ -111,7 +111,7 @@ export function chartPieces(chart, table, solid) {
   label(x + w / 2, y - 4, title, 1, size + 2);
   label(x + w / 2, y + h + size + 3, caption, 1);
   series.forEach(({ name, vals }, s) => {
-    const paint = solid(...COLOURS[s]);
+    const paint = solid(...CHART_COLOURS[s]);
     if (kind === 1) {
       const bw = w / n / (series.length + 1);
       vals.forEach((v, i) => {

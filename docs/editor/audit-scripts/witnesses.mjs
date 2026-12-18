@@ -34,6 +34,8 @@ const head = [["P_MOVE", [36, 64]]],
 const metadata = { type: "r", cmode: 0, ops: [["META", [[13, "locally edited"]]]] };
 export function symbol75() {
   const doc = blankDoc();
+  // Reproduce the audited Pages file, including its original paper field.
+  doc.chunks[0].bg = 0xffffff;
   doc.chunks.splice(1, 0, {
     type: "S",
     cmode: 0,

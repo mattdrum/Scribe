@@ -182,6 +182,39 @@ work-limit warning and stop. The unfinished chunk is never classified
 as corrupt. This compares recovery outcomes for one message and leaves
 the cost of individual operations in each implementation independent.
 
+### Native render and dependency measurements
+
+The Linux viewer job uses six valid fictional drawings from
+`conformance/valid`. Run the same check with the viewer's Python
+dependencies, CairoSVG, GNU timeout and util-linux installed.
+
+```sh
+cargo build --locked --manifest-path app/core/Cargo.toml --example render_cli
+python3 conformance/security/check_render_resources.py
+```
+
+Each drawing goes through three separate processes. The debug Rust CLI
+writes SVG, CairoSVG rasterizes that file, and the Python reference draws
+the same card directly with Cairo. The check compares both PNG header
+dimensions with the checked-in image. Existing tests cover pixel parity.
+The input cap for this set is 1 KiB. Each stage gets 1 GiB of virtual
+memory, 20 seconds of CPU time, a 30-second wall timeout with two seconds
+to terminate, and a 1 MiB limit per output file. Core dumps are disabled.
+Temporary outputs are removed after each comparison. CI logs only the
+fixture name, stage, file length, peak resident memory and elapsed time.
+
+| Stage | Largest output, bytes | Peak RSS, KiB | Longest elapsed, seconds |
+| --- | ---: | ---: | ---: |
+| Rust SVG | 153,206 | 13,064 | 0.129 |
+| CairoSVG PNG | 126,719 | 27,616 | 0.524 |
+| Python Cairo PNG | 126,803 | 50,112 | 0.612 |
+
+These are independent maxima from one local Linux run. Timing includes
+startup and file I/O. Linux `wait4` reports the largest process RSS in
+the completed run, so the values cannot be added to obtain concurrent
+memory demand. The caps apply to these test processes only. The check
+leaves total host cost, browser isolation and device qualification open.
+
 ### Browser document renderers
 
 The packaged viewer and Pages preview each link with a 512 MiB WebAssembly

@@ -19,6 +19,12 @@ The [library registry](../../spec/appendix-libraries.md) and [0.2 crosswalk](../
 
 The [eight v1 compatibility cards](../../conformance/app/v1-symbols.md) cover ordinary USE, waypoint records, both grammars, both header styles and both paper colours. Python, Rust and browser tests check them before any v2 artwork is registered. The checks preserve existing v1 rendering, including the original contrast problems.
 
+## Candidate review
+
+The [comparison drawing and measurements](../review/symbol-library/README.md) use only local definitions for the four candidates. On plain dark paper the proposed dish ink raises the solid colour contrast ratio from 1.32 to 13.22. Over maps, page colours alone left 30 of 72 placements without a single pixel reaching 3 to 1 contrast. Choosing between two inks using the local background avoided that result across these samples.
+
+Keep the artwork decision open. Before registering the map bodies, compare a two-tone casing with ink chosen by the sender, including the case where the receiver lacks the sender's map tiles. Preserve deterministic rendering and check recognition in both waypoint and standalone use. The 13 px junction and fire engine need particular attention.
+
 ## Implementation sequence
 
 1. Freeze byte and render fixtures for set 1, explicit v1 headers, standalone USE and map waypoint references. Capture both grammars, the four symbols and at least one unchanged neighbour in each library. Preserve the original template pack and its CRCs.

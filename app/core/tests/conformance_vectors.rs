@@ -9,6 +9,9 @@ use std::path::PathBuf;
 use std::sync::mpsc;
 use std::time::Duration;
 
+#[path = "support/reviewed_python.rs"]
+mod reviewed_python;
+
 fn dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../conformance")
 }
@@ -115,16 +118,25 @@ fn every_vector_decodes_to_its_expected_summary() {
     assert!(n >= 50, "expected the full vector set, found {n}");
 }
 
+#[test]
+fn reference_pipe_limit() {
+    use std::io::{repeat, ErrorKind, Read};
+    let exact = reviewed_python::read_summary(repeat(b' ').take(65_536)).unwrap();
+    assert_eq!(exact.len(), 65_536);
+    for (length, left) in [(65_537, 0), (65_538, 1)] {
+        let mut extra = repeat(b' ').take(length);
+        let err = reviewed_python::read_summary(&mut extra).unwrap_err();
+        assert_eq!(err.kind(), ErrorKind::InvalidData);
+        assert_eq!(extra.limit(), left, "stop at the first byte over the limit");
+    }
+}
+
 /// Compare both policies directly on the same small, reviewed inputs. The
 /// individual fixture tests separately pin the expected surviving commands.
 #[test]
 fn reviewed_python_rust_outcomes() {
-    let python = std::env::var_os("SCRIBE_PYTHON").unwrap_or_else(|| "python3".into());
-    let result = std::process::Command::new(python)
-        .arg(dir().join("security/reviewed_outcomes.py"))
-        .output().expect("start reference summary");
-    assert!(result.status.success(), "reference summary failed");
-    let rows: Vec<Value> = serde_json::from_slice(&result.stdout).expect("reference summaries");
+    let output = reviewed_python::run("reviewed_outcomes.py", &[]);
+    let rows: Vec<Value> = serde_json::from_slice(&output).expect("reference summaries");
     assert_eq!(rows.len(), 12);
     for (i, row) in rows.iter().enumerate() {
         let bytes: Vec<u8> = row["hex"].as_str().unwrap().as_bytes().chunks_exact(2)

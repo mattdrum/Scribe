@@ -48,7 +48,7 @@ SMALL = {
 }
 
 
-def small_symbol(b, sid):
+def small_symbol(b, sid, *, offset=(0, 0)):
     # GEOMARK draws at quarter scale. Use whole-pixel runs in the same
     # local body for both placements, merging identical runs down a column.
     ink = b.color("#ffffff")
@@ -61,6 +61,9 @@ def small_symbol(b, sid):
         ("RRECT", (-24, -24), 48, 48, 6),
         ("FILL", ink),
     ]
+    if offset != (0, 0):
+        # For alignment experiments only. Keep the offset inside PUSH/POP.
+        ops.insert(1, ("TRANSLATE", *offset))
     rows = SMALL[sid]
     assert len(rows) == 11
     previous = {}

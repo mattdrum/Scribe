@@ -215,6 +215,29 @@ the completed run, so the values cannot be added to obtain concurrent
 memory demand. The caps apply to these test processes only. The check
 leaves total host cost, browser isolation and device qualification open.
 
+### Browser output with library warnings
+
+The [symbol test](../../web/smoke/v1-symbol-art.spec.js) uses the eight
+[fictional v1 drawings and 24 fallback cases](../../conformance/app/v1-symbols.md).
+It measures the bytes returned to the host by the packaged decoder
+(`scribe_doc`), export renderer (`scribe_view`) and interactive renderer
+(`scribe_app_view`). Each result includes the four-byte length and UTF-8
+JSON body. The interactive renderer draws the local basemap. The test
+checks its tile plan and GPX waypoints against the original and requires
+the original SVG to return after each series of warnings.
+
+| Warnings | Cases | Largest document | Largest export response | Largest interactive response | Largest SVG in interactive response |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 8 | 1,188 | 18,258 | 146,938 | 143,904 |
+| 1 | 16 | 1,280 | 30,235 | 158,915 | 155,763 |
+| 2 | 8 | 1,360 | 40,966 | 169,646 | 166,401 |
+
+These are observed byte counts from one local run. The last column
+measures the decoded SVG in UTF-8. The response already contains the
+escaped SVG. Pages returned 1,152,000 bytes of RGBA per 900 × 320 frame
+in Chromium. These measurements exclude JavaScript heap, graphics
+allocations and additional copies. They establish no general IPC limit.
+
 ### Browser document renderers
 
 The packaged viewer and Pages preview each link with a 512 MiB WebAssembly

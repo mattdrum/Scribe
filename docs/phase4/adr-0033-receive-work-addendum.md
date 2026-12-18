@@ -172,6 +172,14 @@ independent chunks. The script limits the test and reference process to
 1 GiB of virtual memory and 20 CPU seconds each, under a 30-second wall
 clock timeout. Compilation runs separately. No core dumps are retained.
 
+Both parity tests use a [bounded pipe reader](../../app/core/tests/support/reviewed_python.rs)
+for the Python summaries. The file-size limit applies to regular files.
+For each pipe, the reader accepts up to 64 KiB of JSON, checks one more
+byte for overflow and rejects the whole result on excess or read failure.
+It discards diagnostics, stops a failed writer and waits for the child
+before returning. The two reviewed summaries used 4,669 and 572 bytes
+in a local run. This bound applies only to the parity harness.
+
 The browser suite checks the three input reservation functions at the
 declared byte limit, one byte beyond it and again after refusal.
 The limited test also replays the same ordinary TABLE and nested REPEAT

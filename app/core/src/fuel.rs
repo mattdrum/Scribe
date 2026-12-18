@@ -124,6 +124,10 @@ pub(crate) fn charge_cursor(units: usize) -> bool {
 }
 
 #[cfg(test)]
+#[path = "../tests/support/reviewed_python.rs"]
+mod reviewed_python;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     #[test]
@@ -238,13 +242,8 @@ mod tests {
         use crate::decode::{decode, Policy};
         use serde_json::{json, Value};
 
-        let python = std::env::var_os("SCRIBE_PYTHON").unwrap_or_else(|| "python3".into());
-        let output = std::process::Command::new(python)
-            .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/../../conformance/security/make_receive_smoke.py"))
-            .arg("--budget-outcomes")
-            .output().expect("run the reviewed table reference");
-        assert!(output.status.success(), "table reference failed");
-        let reference: Value = serde_json::from_slice(&output.stdout).unwrap();
+        let output = reviewed_python::run("make_receive_smoke.py", &["--budget-outcomes"]);
+        let reference: Value = serde_json::from_slice(&output).expect("table budget summary");
         let hex = reference["wire"].as_str().unwrap();
         assert!(!hex.is_empty() && hex.len() <= 1024 && hex.len().is_multiple_of(2));
         let wire: Vec<_> = hex.as_bytes().chunks_exact(2)

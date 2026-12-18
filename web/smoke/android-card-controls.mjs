@@ -1,5 +1,6 @@
 import {_android, expect} from "@playwright/test";
 import {readFileSync} from "node:fs";
+import {writeCardBundle} from "../../app/web/card-bundle.mjs";
 import {exerciseYagi} from "./animation-mode.mjs";
 import {cardFiles, emptyFiles, expectEmptyCard} from "./empty-card-fixtures.mjs";
 import {checkFormPaper} from "./form-readability.mjs";
@@ -71,6 +72,16 @@ try {
     await expect(page.locator("#name")).toHaveText(name);
     await expect(page.locator("#send-card")).toBeEnabled();
   }
+  const thumb = readFileSync(new URL("../../conformance/security/raster/tiny.png", import.meta.url));
+  const bundle = writeCardBundle({card: ink, meta: {shared_by: "K2XYZ"}, thumb});
+  const start = performance.now();
+  await openFile("drawing.scribe-bundle", bundle);
+  await expect(page.locator("#name")).toHaveText("drawing.scribe-bundle");
+  await expect(page.locator("#shared-by")).toHaveText("Shared by K2XYZ");
+  await expect(page.locator("#save-original")).toBeDisabled();
+  await expect(page.locator("#send-card")).toBeEnabled();
+  console.log("Android System WebView bundle open and checks (ms):", Math.round(performance.now() - start));
+
   await openFile("partial.sbrd", partial);
   await expect(page.locator("#name")).toHaveText("partial.sbrd");
   await expect(page.locator("#picture svg.recv path")).not.toHaveCount(0);

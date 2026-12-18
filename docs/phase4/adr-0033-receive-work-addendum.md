@@ -271,25 +271,32 @@ page to fail.
 This ceiling applies per instance. JavaScript buffers, browser graphics,
 other instances and native code have separate costs.
 
-### Local drawing preview in the Pages editor
+### Incoming drawing previews in the Pages editor
 
-The file chooser, drop target and native file handoff in the
-[editor](../../web/app.js) send ordinary drawing files to a
-[disposable worker](../../web/file-preview-worker.mjs). The worker decodes
-the drawing, checks edit admission, renders the initial page and computes
-the inspection table. The current session stays in place until the result
-passes the host checks. A newer file, a replacement document or an edit
-cancels pending work. A timeout or worker error leaves the current drawing
-available and the next open starts a fresh worker.
+The [editor](../../web/app.js) uses a [disposable worker](../../web/file-preview-worker.mjs)
+for file selection, drops, native file handoff, QR scans and opening a
+received FM bulletin. The worker decodes the drawing, checks edit admission,
+renders the initial page and computes the inspection table. For a design
+bundle it first unpacks the archive and applies the same station cleanup as
+Share. The editor keeps the current session until the result passes host
+checks. A newer open, a replacement document or an edit cancels pending
+work. A timeout or worker error leaves the current drawing available and
+the next open starts a fresh worker.
 
 The [transfer checks](../../web/file-preview.mjs) allow one copy of the
-selected input range up to 4 MiB. Three transferred buffers share a 64 MiB
-limit for the UTF-8 document, view and inspection JSON. This host budget
-allows room for the existing 32 MiB SVG limit plus JSON escaping and
-metadata. The worker checks each string before encoding it. The editor
-rechecks the total before parsing any buffer. A larger result is refused
-even if the drawing met its input limits. The worker also returns a
-boolean admission flag or a fixed error code.
+selected input range up to 4 MiB for a drawing or 35 MiB for a bundle.
+The [archive reader](../../app/web/card-bundle.mjs) allows up to eight
+members of at most 4 MiB each after decompression. The UTF-8 document,
+view and inspection JSON share a 64 MiB response limit. For a bundle the
+cleaned card and filtered metadata (library fields and `shared_by`) also
+count towards this total, with a 4 MiB limit each. The worker keeps the
+original archive and thumbnail out of the response.
+
+The response budget allows room for the existing 32 MiB SVG limit plus
+JSON escaping and metadata. The worker checks each string before encoding
+it. The editor rechecks the total before parsing any buffer. A larger result
+is refused even if the drawing met its input limits. The worker also
+returns a boolean admission flag or a fixed error code.
 
 The 30-second timer covers worker startup through response delivery.
 The editor checks elapsed time on delivery in case the timer ran late.
@@ -299,18 +306,29 @@ editor’s compiled WASM module with separate memory. Where the browser
 cannot clone the module, the worker loads the bundled binary under the
 same deadline. The 512 MiB linear memory limit applies to each instance.
 It does not cover the JavaScript heap, the sum of both instances or
-browser graphics. Output
-strings are already materialized inside the worker before transfer checks.
+browser graphics. Output strings are already materialized inside the
+worker before transfer checks.
 
 The [browser checks](../../web/smoke/file-preview.spec.js) cover the exact
 transfer limit and one excess byte, a stalled worker, a superseded open,
 retry, and agreement with the existing renderer on a signed drawing and
-a chart. The memory check above also reports the combined transfer size
-for each example. Host JSON parsing, session construction, reference checks,
-DOM painting and later renders still run on the UI thread. Bundle import,
-other receipt paths and the separate app/web viewer need independent
-qualification. The editor shares its code with Tauri. Device memory and
-timer behaviour still need measurement on each target.
+a chart. The [QR test](../../web/smoke/send-choices.spec.js) exercises
+capture with a simulated stream. The
+[bundle tests](../../web/smoke/card-bundle.spec.js) check station cleanup,
+attribution, failed imports and desktop handoff. The
+[FM test](../../web/smoke/to-me.spec.js) checks that opening a bulletin
+preserves its single history entry. The memory check above reports the
+combined transfer size for each ordinary example. The [Android WebView
+check](../../web/smoke/android-card-controls.mjs) opens a small bundle in
+the installed debug APK and logs elapsed time including UI assertions.
+The 15-minute CI step limit includes emulator startup and all WebView tests.
+
+The timer starts after input reading or capture. FM assembly and initial
+receipt validation, host JSON parsing, session construction, reference
+checks, DOM painting and later renders still use the UI thread. Other
+receipt paths and the separate app/web viewer need independent qualification.
+The editor shares its code with Tauri. Device memory and timer behaviour
+still need measurement on each target.
 
 ### Browser FM worker
 

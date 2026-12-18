@@ -8,10 +8,10 @@ Publish a second version of each affected library. Keep the existing bodies avai
 
 | Library | Frozen v1 hash4 | Proposed version | Legacy USE → 0.2 global ID | Artwork and acceptance check |
 | --- | --- | --- | --- | --- |
-| 5 schematic | `8fc6ef9f` | 2 | 277 → 7061 | Fill the existing radius-3 junction with line ink. Keep its centre on the wire. Verify joined wires and an unjoined crossing side by side. |
-| 10 map-symbols | `e76b2226` | 2 | 544 → 5129 | Draw the dish rim, feed and mast with theme ink. Keep the bowl visible on dark paper. [Review sheet](../review/map-site/sheets/marker-544.png) |
-| 10 map-symbols | same | 2 | 547 → 3210 | Separate the fire engine's cab, ladder and two wheels. Check recognition without the red accent. [Review sheet](../review/map-site/sheets/marker-547.png) |
-| 10 map-symbols | same | 2 | 555 → 1564 | Separate the fork tines, stem and knife silhouette. Check the space between utensils at the smallest size. [Review sheet](../review/map-site/sheets/marker-555.png) |
+| 5 schematic | `8fc6ef9f` | 2 | 277 → 7061 | Use the wire ink at the intersection. Select B at 13 px (radius 5 in symbol units). Keep radius 3 at 26 and 44 px. |
+| 10 map-symbols | `e76b2226` | 2 | 544 → 5129 | Test the larger dish with a single feed arm, two signal arcs and a stand in theme ink. |
+| 10 map-symbols | same | 2 | 547 → 3210 | Check that the ladder, cab window and wheels identify the fire engine without the red accent. |
+| 10 map-symbols | same | 2 | 555 → 1564 | Check that the three tines, curved blade and separate handles read as a fork and knife. |
 
 The [library registry](../../spec/appendix-libraries.md) and [0.2 crosswalk](../../spec/v02/use-legacy-remap-0.2.json) supply the identities above. The [field icon proposal](proposed-field-icon-families.md) and map review sheets show candidates. Their embedded drawing costs do not predict the cost of a registered USE.
 
@@ -23,15 +23,21 @@ The [eight v1 compatibility cards](../../conformance/app/v1-symbols.md) cover or
 
 The [comparison drawing and measurements](../review/symbol-library/README.md) use only local definitions for the four candidates. On plain dark paper the proposed dish ink raises the solid colour contrast ratio from 1.32 to 13.22. Over maps, page colours alone left 30 of 72 placements without a single pixel reaching 3 to 1 contrast. Choosing between two inks using the local background avoided that result across these samples.
 
-The [receiver comparison](../review/symbol-library/README.md#when-the-receiver-has-different-map-tiles) holds the sender's paints fixed. Single ink lost all qualifying pixels in 166 of 432 placements. A two-tone casing retained contrast for every tested standalone use and waypoint, but a 13 px face took 16 px. The first compact white-on-navy candidates were hard to recognize. Review the [redrawn dish, fire engine and utensils](../review/symbol-library/README.md#revised-13-px-artwork) at actual size. At pixel centres, each revised mark occupied 13 × 13 px in both placement paths and retained at least 62 qualifying pixels on these backgrounds.
+The [receiver comparison](../review/symbol-library/README.md#when-the-receiver-has-different-map-tiles) holds the sender's paints fixed. Single ink lost all qualifying pixels in 166 of 432 placements. A two-tone casing retained contrast for every tested standalone use and waypoint, but a 13 px face took 16 px. The first compact white-on-navy candidates were hard to recognize. The [redrawn dish, fire engine and utensils](../review/symbol-library/README.md#revised-13-px-artwork) passed the actual-size recognition review. Use these three 13 px designs as the compact reference for library 10. At pixel centres, each revised mark occupied 13 × 13 px in both placement paths and retained at least 62 qualifying pixels on these backgrounds.
 
-Keep the casing in the placement design. A library glyph also needs to work without it on plain paper. Require recognition checks at actual size, especially the junction and fire engine. Check off-centre waypoints at other zoom levels before promising a hard footprint. Preserve the transmitted coordinates. The review changes the test viewport to study alignment.
+The [off-centre waypoint trials](../review/symbol-library/README.md#waypoint-alignment) preserved the 13 × 13 footprint in all 144 cases after aligning only the artwork. Keep geographic coordinates unchanged. Evaluate alignment at the final display scale before adopting any placement rule. The trial covers a fixed 1× canvas.
+
+The [junction and larger outlines](../review/symbol-library/README.md#junction-and-larger-outlines) show the selected bold dot beside a crossing and the earlier fine dot. All three original larger outlines needed revision. The replacements at 26 and 44 px await recognition review on both papers.
+
+The [new map trials](../review/symbol-library/README.md#larger-outlines-on-maps) favour a two-tone casing and wider strokes for waypoint artwork. Test 1.25 px strokes at 26 px and 2 px strokes at 44 px in the versioned design. Verify recognition inside the frame separately. A contrasting frame can surround a barely visible symbol.
+
+The drawings give each size its own local definition where needed. A registered USE currently names a single body. Specify how the receiver selects the artwork at different display sizes, including intermediate scales, plain USE and waypoints, before generating any new hashes. Final approval of both library versions and release timing remains open.
 
 ## Implementation sequence
 
 1. Freeze byte and render fixtures for set 1, explicit v1 headers, standalone USE and map waypoint references. Capture both grammars, the four symbols and at least one unchanged neighbour in each library. Preserve the original template pack and its CRCs.
 2. Separate version selection from symbol lookup. Resolve by document, library ID and version in Python, Rust, browser WASM and editor previews. Key cached definitions by version too. Preserve user definitions and all existing crosswalk entries. Test alternating v1 and v2 documents in one receiver session.
-3. Start v2 from the v1 definitions. Change only the four bodies. Use the existing theme's chosen foreground for the dish and junction, and the fire apparatus and service candidates in [mapmarkers.py](../../scribe/scribe/mapmarkers.py) for the two silhouettes. Pin how inherited ink resolves for plain USE and waypoint renderers. Test a document with custom palette slots. Avoid dependencies on unannounced colours.
+3. Start v2 from the v1 definitions. Limit changes to the four symbols above. Use the [compact references](../review/symbol-library/small_symbols.py) and [junction and larger artwork](../review/symbol-library/large_symbols.py) once each size passes review. Pin how inherited ink resolves for plain USE and waypoint renderers. Test a document with custom palette slots. Avoid dependencies on unannounced colours.
 4. Generate the candidate digests after artwork review. Library 5 hashes sorted, encoded schematic definitions in [libs.py](../../scribe/scribe/libs.py). Library 10 uses the registered symbol table hash in [maps.py](../../scribe/scribe/maps.py). Store both versions separately and compare independently rebuilt digests before updating the registry, generated receiver tables and chooser. Never overwrite a v1 pin.
 5. Ship dual-reading receivers first. Enable explicit opt-in for new drawings only after the compatibility checks pass. Use `libset = 0` and list every required library with its version and two-byte hash prefix. Keep set 1 and the implicit default on v1. Preserve four-byte REQLIB pins where used. Do not silently upgrade a received card on edit, copy or save. An explicit upgrade must preview all affected uses in the document together.
 

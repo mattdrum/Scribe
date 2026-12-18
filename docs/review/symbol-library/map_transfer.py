@@ -139,7 +139,7 @@ def verify(b, expected):
     return wire, doc
 
 
-def measure(maps):
+def measure(maps, *, sizes=SIZES, styles=STYLES, place_marker=place):
     for sid, _ in MARKS:
         crops = dict(backgrounds(sid, maps))
         receivers = {k: np.asarray(v, dtype=float) for k, v in crops.items()}
@@ -150,12 +150,14 @@ def measure(maps):
         for sender, image in crops.items():
             patch = underlay(image)
             for theme in ("modern", "dark"):
-                for size in SIZES:
-                    routes = STYLES + tuple(BOXED) if size == 13 else STYLES
+                for size in sizes:
+                    routes = styles + tuple(BOXED) if size == 13 else styles
                     revised = {}
                     for route in routes:
                         b = Builder(SIDE, SIDE)
-                        place(b, route, sid, 32, 32, size, theme, patch, MapBuilder(b))
+                        place_marker(
+                            b, route, sid, 32, 32, size, theme, patch, MapBuilder(b)
+                        )
                         wire, _ = verify(
                             b, [sid] if route.lower().endswith("waypoint") else []
                         )
@@ -343,6 +345,26 @@ def small_sheet(maps):
     render_png(doc, str(OUT / "small-symbols.png"))
 
 
+def write_csv(path, rows):
+    with path.open("w", newline="") as fp:
+        writer = csv.writer(fp, lineterminator="\n")
+        writer.writerow(
+            (
+                "legacy_use",
+                "size_px",
+                "sender",
+                "theme",
+                "placement",
+                "receiver",
+                "area_3to1",
+                "width",
+                "height",
+                "file_bytes",
+            )
+        )
+        writer.writerows(rows)
+
+
 if __name__ == "__main__":
     assert {i: libs.lib_hash(i).hex() for i in LIBRARIES} == LIBRARIES
     maps = bases()
@@ -362,22 +384,6 @@ if __name__ == "__main__":
             "Revised waypoint",
         ):
             assert min(areas) > 0
-    with (OUT / "map-transfer.csv").open("w", newline="") as fp:
-        writer = csv.writer(fp, lineterminator="\n")
-        writer.writerow(
-            (
-                "legacy_use",
-                "size_px",
-                "sender",
-                "theme",
-                "placement",
-                "receiver",
-                "area_3to1",
-                "width",
-                "height",
-                "file_bytes",
-            )
-        )
-        writer.writerows(rows)
+    write_csv(OUT / "map-transfer.csv", rows)
     sheet(maps)
     small_sheet(maps)

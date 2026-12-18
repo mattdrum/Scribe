@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import * as core from "../dist/pkg/scribe_preview.js";
 import { decode } from "./shared-editor-fixtures.js";
 import { newDrawingDoc } from "../../app/web/editor-model.mjs";
@@ -10,6 +11,7 @@ const doc = newDrawingDoc();
 doc.msg = { from: "W1AW", loc: { grid: "FN31pr" } };
 doc.chunks[0].ops.push(["TEXT", [20, 40], "Field card"]);
 doc.chunks.push({ type: "r", ops: [["VCARD", [[17, "private note"]]]] });
+const tinyPng = readFileSync(new URL("../../conformance/security/raster/tiny.png", import.meta.url));
 const source = core.encode(JSON.stringify(doc));
 const file = (name, bytes) => ({ name, mimeType: "application/octet-stream", buffer: Buffer.from(bytes) });
 const ops = bytes => decode(bytes).chunks.flatMap(chunk => chunk.ops || []);
@@ -82,11 +84,48 @@ test("shares a saved starter template with station slots cleared", async ({ page
 });
 
 test("dispatches a ZIP passed in by the desktop host", async ({ page }) => {
-  const thumb = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRysAAAAASUVORK5CYII=", "base64");
-  const bundle = writeCardBundle({ card: source, meta: { shared_by: "K2XYZ" }, thumb });
+  const bundle = writeCardBundle({ card: source, meta: { shared_by: "K2XYZ" }, thumb: tinyPng });
   await setup(page, Buffer.from(bundle).toString("base64"));
   await expect(page.locator("#name")).toHaveText("opened.scribe-bundle");
   await expect(page.locator("#shared-by")).toHaveText("Shared by K2XYZ");
   const saved = await savedAs(page, "#save", "opened.sbrd");
   expect(decode(saved).msg?.from).toBeUndefined();
+});
+
+test("the bundle worker returns only a clean design, library fields and its preview", async ({ page }) => {
+  const meta = { DESC: "Field day", shared_by: "K2XYZ", extra: "unlisted field" };
+  const bundle = writeCardBundle({ card: source, meta, thumb: tinyPng });
+  await setup(page);
+  const result = await page.evaluate(async bytes => {
+    const { previewFile } = await import("./file-preview.mjs");
+    const core = await (await import("./core.js")).loadCore();
+    let fields;
+    window.Worker = class extends Worker {
+      constructor(url, options) {
+        super(url, options);
+        this.addEventListener("message", ({ data }) => { fields = Object.keys(data).sort(); });
+      }
+    };
+    const preview = await previewFile(Uint8Array.from(bytes), new AbortController().signal, core.compiledModule, true);
+    return { fields, card: [...preview.card], meta: preview.meta, doc: preview.doc };
+  }, [...bundle]);
+  expect(result.fields).toEqual(["account", "admitted", "card", "doc", "meta", "view"]);
+  expect(result.meta).toEqual({ DESC: "Field day", shared_by: "K2XYZ" });
+  const card = Uint8Array.from(result.card);
+  expect(result.doc).toEqual(decode(card));
+  expect(result.doc.msg).toBeUndefined();
+  expect(ops(card).some(op => op[0] === "VCARD")).toBe(false);
+  expect(ops(card)).toContainEqual(["TEXT", [20, 40], "Field card"]);
+});
+
+test("an invalid bundle leaves the current drawing available for retry", async ({ page }) => {
+  await setup(page);
+  const name = page.locator("#name");
+  const previous = await name.textContent();
+  const input = page.locator("#file");
+  await input.setInputFiles(file("wrong.scribe-bundle", source));
+  await expect(page.locator("#status")).toHaveText("Invalid SCRIBE bundle.");
+  await expect(name).toHaveText(previous);
+  await input.setInputFiles(file("field.sbrd", source));
+  await expect(name).toHaveText("field.sbrd");
 });

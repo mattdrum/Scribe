@@ -70,7 +70,10 @@ test("FM marks and alerts at receipt, and To me preserves the history order", as
   await expect(log).toHaveText(["Across the border · To you", "First · To you"]);
   await filter.uncheck();
   await expect(log).toHaveText(["Across the border · To you", "Same country", "General", "First · To you"]);
+  const opening = page.waitForEvent("worker", {predicate: worker => new URL(worker.url()).pathname.endsWith("/file-preview-worker.mjs")});
   await page.locator("#rx-open").click();
+  await opening;
+  await expect(page.locator("#name")).toContainText("bulletin");
   await expect(page.locator("#history-cards li")).toHaveCount(4);
 });
 

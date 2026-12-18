@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { PREVIEW_BYTES, preparePreview, readPreview } from "../dist/file-preview.mjs";
+import { PREVIEW_BYTES, preparePreview, previewFile, readPreview } from "../dist/file-preview.mjs";
+import { MAX_BUNDLE_BYTES } from "../dist/card-bundle.mjs";
 import { signed } from "./shared-editor-fixtures.js";
 
 test.use({ serviceWorkers: "block" });
@@ -20,6 +21,11 @@ test("the document, view and inspection share a single UTF-8 byte limit", () => 
   const result = preparePreview(core, chart);
   expect(result.doc.byteLength + result.view.byteLength + result.account.byteLength).toBe(PREVIEW_BYTES);
   expect(readPreview(result).account.label).toBe("café");
+  const extras = { card: new ArrayBuffer(1), meta: new ArrayBuffer(1) };
+  expect(() => readPreview({ ...result, ...extras }, true)).toThrow(/transfer limit/);
+  expect(() => readPreview({ ...result, ...extras })).toThrow(/invalid response/);
+  expect(() => readPreview({ ...result, card: extras.card }, true)).toThrow(/invalid response/);
+  expect(() => readPreview({ ...result, ...extras, meta: new ArrayBuffer(4194305) }, true)).toThrow(/receive limit/);
   core.inspect = () => account + " ".repeat(room + 1);
   expect(() => preparePreview(core, chart)).toThrow(/transfer limit/);
   expect(() => readPreview({ ...result, doc: new ArrayBuffer(result.doc.byteLength + 1) })).toThrow(/transfer limit/);
@@ -29,6 +35,11 @@ test("the document, view and inspection share a single UTF-8 byte limit", () => 
   expect(() => preparePreview(core, chart)).toThrow(/trap/);
   core.decode_json = () => { throw "rejected"; };
   expect(readPreview(preparePreview(core, chart)).doc.reject).toBe("rejected");
+});
+
+test("oversized bundles are refused before creating a worker", async () => {
+  const input = { byteLength: MAX_BUNDLE_BYTES + 1 };
+  await expect(previewFile(input, new AbortController().signal, undefined, true)).rejects.toThrow(/receive limit/);
 });
 
 test("a real worker matches the editor's first frame and leaves the receipt intact", async ({ page }) => {
@@ -75,7 +86,8 @@ test("a stalled file cannot replace a previous drawing or win a later open", asy
         }
         window.stalled.push(this);
       }
-      postMessage({ input, module }, transfer) {
+      postMessage({ input, module, bundle }, transfer) {
+        this.bundle = bundle;
         this.compiled = module instanceof WebAssembly.Module;
         this.transferred = transfer.length === 1 && transfer[0] === input.buffer;
       }
@@ -102,8 +114,9 @@ test("a stalled file cannot replace a previous drawing or win a later open", asy
   await expect(view).toHaveAttribute("aria-busy", "false");
   await expect(mode).toBeEnabled();
   expect(await page.evaluate(() => window.stalled[0].stopped)).toBe(true);
-  await open("superseded.sbrd");
+  await open("superseded.scribe-bundle");
   await page.waitForFunction(() => window.stalled[1]?.transferred);
+  expect(await page.evaluate(() => window.stalled[1].bundle)).toBe(true);
   const requests = [];
   page.on("request", request => {
     if (request.url().includes("scribe_preview_bg.wasm")) requests.push(request.url());

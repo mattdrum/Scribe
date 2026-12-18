@@ -52,20 +52,26 @@ def test_v1_symbols_across_headers():
     assert not expected
 
 
-@pytest.mark.parametrize("lid", [5, 10])
-@pytest.mark.parametrize("wrong_version", [True, False])
-def test_v1_only_reader_reports_unknown_version_or_wrong_prefix(lid, wrong_version):
+FALLBACKS = json.loads((ROOT / "conformance/app/v1-symbol-fallbacks.json").read_text())
+
+
+@pytest.mark.parametrize("pins", FALLBACKS)
+def test_v1_only_reader_reports_unknown_version_or_wrong_prefix(pins):
+    replacements = {lid: (lid, version, bytes.fromhex(prefix)) for lid, version, prefix in pins}
     for case in BASELINE["cards"]:
         if case["libset"] != 0:
             continue
-        doc = F.decode(bytes.fromhex(case["hex"]))
-        # Version 99 is a fictional mismatch, never a proposed library pin.
-        doc.libs = tuple(
-            (i, 99 if i == lid and wrong_version else v, b"\0\0" if i == lid and not wrong_version else pin)
-            for i, v, pin in doc.libs
-        )
-        reopened = F.decode(F.encode(doc, file=True), policy="reject")
+        original = bytes.fromhex(case["hex"])
+        doc = F.decode(original, policy="reject")
+        doc.libs = tuple(replacements.get(entry[0], entry) for entry in doc.libs)
+        wire = F.encode(doc, file=True)
+        reopened = F.decode(wire, policy="reject")
         assert not reopened.undecodable
-        assert len(reopened.warnings) == 1
-        assert libs.lib_name(lid) in reopened.warnings[0]
+        assert tuple(reopened.libs) == doc.libs
+        assert F.encode(reopened, file=True) == wire
+        assert len(reopened.warnings) == len(pins)
+        for lid, version, _ in pins:
+            reason = "v99 required" if version == 99 else "hash differs"
+            assert any(libs.lib_name(lid) in w and reason in w for w in reopened.warnings)
         assert [(c.type, c.ops) for c in reopened] == [(c.type, c.ops) for c in doc]
+        assert not F.decode(original, policy="reject").warnings

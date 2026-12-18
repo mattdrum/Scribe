@@ -20,4 +20,10 @@ node web/build.mjs
 cd web && npx playwright test v1-symbol-art.spec.js
 ```
 
-Python and native Rust also check a fictional unavailable version and an incorrect prefix independently for each library. Each mismatch must leave the drawing and waypoint records readable and identify the affected library. These are v1 reader checks. Mixed v1/v2 fixtures, v2 artwork approval, receiver selection and rollout remain open.
+## When the receiver has different libraries
+
+[Six mismatch cases](v1-symbol-fallbacks.json) apply to each explicit-header card. Each replacement gives the library ID, requested version and two-byte hash prefix in hex. Version 99 is fictional. A zero prefix deliberately differs from both installed hashes. The last two cases combine an unavailable version in one library with a wrong prefix in the other. No case assigns a v2 hash.
+
+Python, native Rust and both browser readers must report the affected libraries and the reason for each mismatch. They keep all explicit pins, the drawing and the waypoint records. Saving the decoded model must preserve the sender's bytes. The browser check compares the two SVGs and samples the installed artwork on every card. It skips only the paper sample at (0, 0) while the warning banner covers it. Each explicit series ends by reading the original card in the same instances and checking for the original SVG and no warnings.
+
+These cases cover older readers falling back to installed v1 artwork. Testing a receiver with two installed versions still requires separate v2 fixtures, version selection and a rollout decision.

@@ -71,6 +71,11 @@ jobs:
         env:
           SCRIBE_PYTHON: python3
         run: cargo test
+      - name: Measure bounded rendering of reviewed conformance drawings
+        timeout-minutes: 5
+        run: |
+          cargo build --locked --manifest-path app/core/Cargo.toml --example render_cli
+          python3 conformance/security/check_render_resources.py
       - name: Verify F03 Python reference GPX export semantics
         run: PYTHONPATH=scribe python3 conformance/app/check_gpx.py reference
       - name: FM bulletin modem

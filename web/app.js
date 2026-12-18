@@ -5,7 +5,7 @@ import {arrowPath, circlePath} from "./shape-tools.mjs";
 import * as DT from "./drawing-tools.mjs";
 import * as MA from "./map-addons.mjs";
 import { chartNumber, chartPieces, parseChartTable, scaledSeries, MAX_SERIES, MAX_POINTS } from "./chart-data.mjs";
-import { barPieces, barTextStyle } from "./bar-shapes.mjs";
+import { barCard, barPieces, barTextStyle } from "./bar-shapes.mjs";
 import { openBarDialog } from "./bar-dialog.mjs";
 import { lineStylePlan, lineStyleRow, lineStyleStart, keepRowsUsedElsewhere, specFromOps, writeObjectLineStyle } from "./line-styles.mjs";
 import { texturePlan, pfxFor, transformFromPfx, pickerSpec, pickerColour, writeGroupFill, editedTransformPfx } from "./texture-fills.mjs";
@@ -1818,7 +1818,7 @@ function styleBars() {
   const target = chartTarget();
   const { chart, ds } = target, table = dsTable(ds);
   const header = paletteHost(state.doc);
-  const paper = definedSlots(state.doc).get(header?.bg - 1);
+  const paper = definedSlots({ canvas: header }).get(header?.bg - 1);
   const dark = !!paper && paper.r * 0.299 + paper.g * 0.587 + paper.b * 0.114 < 128;
   const widths = new Map();
   const measure = (text, size) => {
@@ -1837,14 +1837,16 @@ function styleBars() {
   }
   openBarDialog({
     table, grid: !!(chart[5] & 16),
+    plainPaper: !!header?.bg && paper?.r == null,
     preview(options) {
-      const { pieces, colours } = plan(options);
-      const [, [x, y], w, h] = chart;
-      const doc = blankDoc(w, h);
-      doc.chunks[0].bg = header?.bg ?? 0;
-      doc.chunks[0].ops = [...(header?.ops || []), ...colours];
-      doc.chunks[1].ops = [["TRANSLATE", -x, -y], ...pieces.flatMap(p => [["PUSH"], ...p, ["POP"]])];
-      return state.api.svg(state.api.encode(JSON.stringify(doc)));
+      const doc = barCard(chart, table, { ...options, dark }, paper, measure);
+      const bytes = state.api.encode(JSON.stringify(doc));
+      return { svg: state.api.svg(bytes), bytes };
+    },
+    async download(bytes) {
+      if (state.session.signed && !await confirmUnsignedEdit()) return;
+      if (chartTarget().chart !== target.chart) throw Error("The chart changed. Reopen the chart data.");
+      await writeFileBytes("bar-chart.sbrd", bytes);
     },
     apply(options) {
       const { pieces, colours } = plan(options);

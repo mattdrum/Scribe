@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { barPieces, defaultBarAxis } from "./bar-shapes.mjs";
+import { barCard, barPieces, defaultBarAxis } from "./bar-shapes.mjs";
 
 const chart = ["CHART", [-300, -150], 600, 300, 7, 17];
 const one = vals => [{ name: "Reports", vals }];
@@ -12,6 +12,29 @@ const layout = (series, options = {}, frame = chart) =>
   }, (r, g, b) => r + g + b, measure);
 const commands = (pieces, name) => pieces.filter(p => p.at(-1)[0] === name).map(p => p.at(-1));
 const texts = pieces => commands(pieces, "TEXT").map(op => op[2]);
+
+test("chart-only copies use local coordinates, visible labels and a fresh palette", () => {
+  const series = one([1, 3]);
+  const options = {
+    ...defaultBarAxis(series), grid: true, legend: false, labels: new Map(),
+    colours: [[21, 125, 129]], dark: true,
+  };
+  const paper = { slot: 90, r: 21, g: 35, b: 49, a: 255 };
+  const doc = barCard(chart, { series }, options, paper, measure);
+  const [header, drawing] = doc.chunks;
+  assert.deepEqual(doc.chunks.map(c => c.type), ["H", "D"]);
+  assert.equal(header.bg, 49);
+  assert.deepEqual(header.ops, [["COLOR", 48, 21, 35, 49], ["COLOR", 49, 21, 125, 129]]);
+  assert.deepEqual(drawing.ops.filter(op => op[0] === "FILL"), [["FILL", 50]]);
+  assert.ok(drawing.ops.some(op => op[0] === "TCOLOR" && op[1] === 2));
+  assert.ok(!JSON.stringify(doc).includes("Reports")); // Hidden legend.
+  for (const [name, pos] of drawing.ops) if (["MOVE", "LINE", "RECT", "TEXT"].includes(name)) {
+    assert.ok(pos[0] >= 0 && pos[0] <= header.w && pos[1] >= 0 && pos[1] <= header.h);
+  }
+  const plain = barCard(chart, { series }, { ...options, dark: false }, { kind: "PATTERN" }, measure);
+  assert.equal(plain.chunks[0].bg, 0);
+  assert.deepEqual(plain.chunks[0].ops, [["COLOR", 48, 21, 125, 129]]);
+});
 
 test("22 bars have a fixed range, full ticks, a highlighted peak label and two caption lines", () => {
   const series = one([4,6,5,8,12,10,13,9,7,5,8,14,18,16,21,24,29,19,13,12,7,9]);

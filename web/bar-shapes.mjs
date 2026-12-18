@@ -1,6 +1,8 @@
 // An authoring option for the existing shape conversion. No CHART flags or
 // DATASET fields are repurposed. All positions are local to the selected chart.
 import { MAX_POINTS, MAX_SERIES, scaledSeries } from "./chart-data.mjs";
+import { planPaints } from "./document-colors.js";
+import { blankDoc } from "./model.js";
 
 function limits(series) {
   const n = Math.max(0, ...series.map(s => s.vals.length));
@@ -62,6 +64,30 @@ function labelLimits(labels, series, n) {
 
 export function barTextStyle(size) {
   return [["FONT", 0], ["TSIZE", size], ["TALIGN", 5], ["WIDTH", Math.max(1, Math.round(size / 5))]];
+}
+
+// Build a new file from visible marks only. A source header may contain
+// unrelated resources, text, or sender details. Never serialize it here.
+export function barCard(chart, table, options, paper, measure) {
+  const [, , w, h, id, style] = chart;
+  const card = blankDoc(w, h);
+  const [header, drawing] = card.chunks;
+  const palette = planPaints(card);
+  if (paper?.r != null) header.bg = palette.solid(paper.r, paper.g, paper.b, paper.a);
+  const pieces = barPieces(["CHART", [0, 0], w, h, id, style], table, options, palette.solid, measure);
+  header.ops = palette.ops();
+  // These pieces use flat geometry and scalar style commands. Emit style
+  // changes once, without the independent placement groups used in the editor.
+  const active = new Map();
+  for (const piece of pieces) for (const op of piece) {
+    const [key, value] = op;
+    if (["STROKE", "FILL", "WIDTH", "FONT", "TSIZE", "TALIGN", "TCOLOR"].includes(key)) {
+      if (active.get(key) === value) continue;
+      active.set(key, value);
+    }
+    drawing.ops.push(op);
+  }
+  return card;
 }
 
 export function barPieces(chart, table, options, solid, measure) {

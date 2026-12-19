@@ -283,9 +283,10 @@ test.describe("first visit", () => {
     const call = page.getByLabel("Your callsign", {exact:true});
     await call.fill("TEST4");
     const displayed = await save(page);
-    const downloaded = page.waitForResponse("**/samples/qsl.sbrd");
+    // The pending startup sample is cancelled once another card is chosen, so its
+    // request may end as a response or as a cancelled request.
     deliverSample();
-    await (await downloaded).finished();
+    await page.waitForTimeout(300);
     // A round trip through the UI allows the fetch continuation to update the drawing.
     expect(await save(page)).toEqual(displayed);
     await expect(call).toHaveValue("TEST4");

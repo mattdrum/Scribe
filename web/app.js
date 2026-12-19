@@ -9,6 +9,7 @@ import { chartNumber, chartPieces, parseChartTable, scaledSeries, MAX_SERIES, MA
 import { barCard, barPieces, barTextStyle } from "./bar-shapes.mjs";
 import { openBarDialog } from "./bar-dialog.mjs";
 import { lineStylePlan, lineStyleRow, lineStyleStart, keepRowsUsedElsewhere, specFromOps, writeObjectLineStyle } from "./line-styles.mjs";
+import pickerCatalog from "./picker-catalog.json" with { type: "json" };
 import { texturePlan, pfxFor, transformFromPfx, pickerSpec, pickerColour, writeGroupFill, editedTransformPfx } from "./texture-fills.mjs";
 import { mountGradientPicker, mountLinePicker, mountTexturePicker, textureImage } from "./style-pickers.mjs";
 import { installSnap } from "./editor-snap.mjs";
@@ -1862,7 +1863,6 @@ function styleBars() {
       barDrafts.get(ds).set(chart, options);
       renderChartData();
     },
-    plainPaper: !!header?.bg && paper?.r == null,
     preview(options) {
       const doc = barCard(chart, table, { ...options, dark }, paper, measure);
       const bytes = state.api.encode(JSON.stringify(doc));
@@ -4261,8 +4261,7 @@ function renderProps() {
   for (const op of paletteHost(state.doc)?.ops || []) {
     if (["COLOR", "COLORA"].includes(op[0])) paints.set(op[1] + 1, "#" + op.slice(2).map(n => n.toString(16).padStart(2, "0")).join(""));
     if (["LINGRAD", "RADGRAD", "CONIC", "HATCH", "PATTERN", "TEXTURE"].includes(op[0])) {
-      const name = { LINGRAD: "Linear gradient", RADGRAD: "Radial gradient", CONIC: "Conic gradient", HATCH: "Hatch", PATTERN: "Pattern", TEXTURE: "Texture" }[op[0]];
-      paints.set(op[1] + 1, name + " " + (op[1] + 1));
+      paints.set(op[1] + 1, paintName(op));
     }
   }
   const markers = ["None", "Arrow", "Open arrow", "Dot", "Bar", "Diamond"].map((name, i) => [i, name]);
@@ -4379,7 +4378,7 @@ function renderProps() {
     const use = uses[0];
     const label = document.createElement("label");
     const select = document.createElement("select");
-    const mine = userSymbolIds(state.doc).map(id => [id, `symbol ${id}`]);
+    const mine = userSymbolIds(state.doc).map(id => [id, "Custom symbol"]);
     for (const [title, rows] of [["Drawing symbols", LIB2], ["Schematic", LIB5], ["Map symbols", LIB10], ["This drawing", mine]]) {
       if (!rows.length) continue;
       const group = document.createElement("optgroup");
@@ -4388,7 +4387,7 @@ function renderProps() {
       select.append(group);
     }
     if (![...select.options].some(option => Number(option.value) === use[1])) {
-      select.add(new Option(`Current symbol #${use[1]}`, use[1]));
+      select.add(new Option("Custom symbol", use[1]));
     }
     select.value = use[1];
     select.setAttribute("aria-label", "Symbol");
@@ -4430,8 +4429,8 @@ function renderInventory() {
 function symbolName(id) {
   const hit = [...LIB2, ...LIB5, ...LIB10].find((row) => row[0] === id);
   if (hit) return hit[1];
-  if (id < 128) return `symbol ${id}`;
-  return `#${id}`;
+  if (userSymbolIds(state.doc || { chunks: [] }).includes(id)) return "Custom symbol";
+  return "Unknown symbol";
 }
 
 function renderRepeat() {
@@ -4471,7 +4470,7 @@ const SYMBOL_CATEGORIES = [
   ["station", "Radio station", "Library 2", () => LIB2.slice(0, 4), 131],
   ["signs", "Signs and field", "Library 2", () => LIB2.slice(4), 139],
   ["schematic", "Circuit symbols", "Library 5", () => LIB5, 256],
-  ["mine", "This drawing", "Your symbols", () => userSymbolIds(state.doc || { chunks: [] }).map(id => [id, `symbol ${id}`]), "star"],
+  ["mine", "This drawing", "Your symbols", () => userSymbolIds(state.doc || { chunks: [] }).map(id => [id, "Custom symbol"]), "star"],
 ];
 const MAP_CATEGORIES = [
   ["waypoints", "Waypoints", "Library 10", [512, 513, 514, 515, 516, 517, 518, 519, 520, 557, 558, 559], 512],
@@ -6526,29 +6525,56 @@ async function loadExamples() {
   paint();
 }
 
+// Sample and gallery downloads share the pending-file guard with file opens, so an
+// edit, clear or newer open made while they download cancels them.
+function beginSampleLoad() {
+  cancelFile();
+  const request = new AbortController();
+  setPendingFile(request);
+  return request;
+}
+function endSampleLoad(request) {
+  if (pendingFile === request) setPendingFile(null);
+}
+
 async function openExample(item) {
   if (!await confirmReplace()) return;
+  const request = beginSampleLoad();
+  const { signal } = request;
   try {
     if (!/^[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+\.sbrd$/.test(item.file)) throw Error("Invalid example file path");
-    await openBytes(await fetchBytes("examples/" + item.file), item.name);
+    const bytes = await fetchBytes("examples/" + item.file, undefined, signal);
+    if (signal.aborted) return;
+    endSampleLoad(request);
+    await openBytes(bytes, item.name);
   } catch (err) {
-    setStatus("Could not open " + item.name + ": " + String(err.message || err));
+    if (!signal.aborted) setStatus("Could not open " + item.name + ": " + String(err.message || err));
+  } finally {
+    endSampleLoad(request);
   }
 }
 
 async function openSample(item, { onlyIfEmpty = false } = {}) {
   if (onlyIfEmpty && (state.session || pendingFile)) return;
   if (!onlyIfEmpty && !await confirmReplace()) return;
+  if (onlyIfEmpty && (state.session || pendingFile)) return;
+  const request = beginSampleLoad();
+  const { signal } = request;
   let bytes;
   try {
     // The Pages catalog points to bundled files, not inline data/base64 URLs.
     if (!/^samples\/[a-zA-Z0-9_-]+\.sbrd$/.test(item.file)) throw Error("Invalid sample file path");
-    bytes = await fetchBytes(item.file);
+    bytes = await fetchBytes(item.file, undefined, signal);
   } catch (err) {
-    setStatus("Could not fetch " + item.file + ": " + String(err.message || err));
+    if (!signal.aborted) setStatus("Could not fetch " + item.file + ": " + String(err.message || err));
+    endSampleLoad(request);
     return;
   }
-  if (onlyIfEmpty && (state.session || pendingFile)) return;
+  if (signal.aborted || (onlyIfEmpty && (state.session || pendingFile !== request))) {
+    endSampleLoad(request);
+    return;
+  }
+  endSampleLoad(request);
   document.querySelectorAll("#samples button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === item.id ? "true" : "false"));
   await openBytes(bytes, item.title);
 }
@@ -7027,8 +7053,8 @@ async function main() {
   async function openFile(files) {
     const file = cardFile(files);
     if (!file) return;
-    cancelFile();
     if (!await confirmReplace()) return;
+    cancelFile();
     const bundle = isBundleName(file.name);
     const limit = bundle ? MAX_BUNDLE_BYTES : MAX_INPUT_BYTES;
     return openDrawing(() => readFileBytes(file, limit), file.name, { bundle, onReceipt }, files);
@@ -7761,14 +7787,27 @@ function renderAddonProps(host, op, map) {
   host.append(del);
 }
 
+// Paint slots are internal numbers, so name each defined paint by its preset.
+const titleCase = text => text.replace(/(^|[\s-])([a-z])/g, (_, sep, ch) => sep + ch.toUpperCase());
+function paintName(op) {
+  if (op[0] === "HATCH") {
+    const hatch = pickerCatalog.hatches.find(h => h.id === op[2]);
+    return hatch ? hatch.name + " hatch" : "Custom hatch";
+  }
+  if (op[0] === "TEXTURE") {
+    const texture = pickerCatalog.textures.find(t => t.id === op[2]);
+    return texture ? titleCase(texture.name) : "Custom texture";
+  }
+  if (op[0] === "PATTERN") return "Custom pattern";
+  return { LINGRAD: "Linear gradient", RADGRAD: "Radial gradient", CONIC: "Conic gradient" }[op[0]];
+}
 function legendPaints() {
   const paints = new Map(["None", "Black", "White", "Grey", "Silver", "Red", "Maroon", "Yellow", "Olive",
     "Lime", "Green", "Aqua", "Teal", "Blue", "Navy", "Fuchsia", "Purple"].map((name, id) => [id, name]));
   for (const op of paletteHost(state.doc)?.ops || []) {
     if (["COLOR", "COLORA"].includes(op[0])) paints.set(op[1] + 1, "#" + op.slice(2).map(n => n.toString(16).padStart(2, "0")).join(""));
     if (["LINGRAD", "RADGRAD", "CONIC", "HATCH", "PATTERN", "TEXTURE"].includes(op[0])) {
-      const name = { LINGRAD: "Linear gradient", RADGRAD: "Radial gradient", CONIC: "Conic gradient", HATCH: "Hatch", PATTERN: "Pattern", TEXTURE: "Texture" }[op[0]];
-      paints.set(op[1] + 1, name + " " + (op[1] + 1));
+      paints.set(op[1] + 1, paintName(op));
     }
   }
   return paints;

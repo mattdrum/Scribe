@@ -48,7 +48,7 @@ export function bindAudioPicker({ prepareScore, scheduleScore, insert }) {
     const playable = score && score.events.length && !score.limited;
     $("cw-insert").disabled = listen.disabled = !playable;
     status.textContent = playable ? [tune && tune.category, score.duration.toFixed(2) + " s",
-      tune?.music && "Music · check local radio rules before sending"].filter(Boolean).join(" · ")
+      tune?.music && "Music"].filter(Boolean).join(" · ")
       : mode.value === "tune" && !tune ? "No matches. Try a title or occasion."
       : valid ? "Choose a playable clip." : "Check the clip settings.";
   }

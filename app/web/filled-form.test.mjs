@@ -109,3 +109,52 @@ test("privacy scrubbing creates an unbound copy and preserves the foreign origin
   assert.deepEqual(session.original(), original);
   assert.equal(session.undo(), false);
 });
+
+test("filled form text can move and gain new labels, but its strings stay locked", () => {
+  const textOps = draft => draft.chunks.filter(c => c.type === "D").flatMap(c => c.ops).filter(op => op[0] === "TEXT");
+
+  // (b) moving answer text is allowed
+  let session = response();
+  let draft = session.model;
+  const moved = textOps(draft).find(op => op[2] === "Road closed");
+  moved[1] = [moved[1][0] + 15, moved[1][1] + 10];
+  assert.ok(session.update(draft));
+  assert.deepEqual(textOps(session.model).find(op => op[2] === "Road closed")[1], moved[1]);
+
+  // (c) adding a new text label is allowed, before and after the answers
+  session = response();
+  draft = session.model;
+  const ops = draft.chunks.find(c => c.type === "D").ops;
+  ops.push(["TEXT", [20, 300], "Received by K2XYZ"]);
+  ops.splice(ops.findIndex(op => op[0] === "TEXT"), 0, ["TEXT", [20, 12], "Exercise"]);
+  assert.ok(session.update(draft));
+  assert.ok(textOps(session.model).some(op => op[2] === "Received by K2XYZ"));
+
+  // (a) changing, deleting or reordering the locked strings is still blocked
+  for (const edit of [
+    ops => { ops.find(op => op[2] === "Road closed")[2] = "Road open"; },
+    ops => { ops.find(op => op[2] === "Road closed")[1] = [45, 90]; ops.find(op => op[2] === "Road closed")[2] = "Road open"; },
+    ops => { ops.splice(ops.findIndex(op => op[2] === "Road closed"), 1); },
+    ops => {
+      const a = ops.findIndex(op => op[2] === "Subject"), b = ops.findIndex(op => op[2] === "Road closed");
+      [ops[a][2], ops[b][2]] = [ops[b][2], ops[a][2]];
+    },
+  ]) {
+    session = response();
+    const original = session.encode();
+    draft = session.model;
+    edit(draft.chunks.find(c => c.type === "D").ops);
+    assert.throws(() => session.update(draft), /Custom forms/);
+    assert.deepEqual(session.encode(), original);
+  }
+});
+
+test("locked text moved onto another page is still blocked", () => {
+  const session = response(true, "Bridge inspection ".repeat(60));
+  const draft = session.model;
+  const draws = draft.chunks.filter(c => c.type === "D");
+  const i = draws[0].ops.findIndex(op => op[0] === "TEXT" && op[2] === "inspection Bridge");
+  const [op] = draws[0].ops.splice(i, 1);
+  draws[1].ops.push(op);
+  assert.throws(() => session.update(draft), /Custom forms/);
+});

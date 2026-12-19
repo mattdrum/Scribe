@@ -654,9 +654,8 @@
   <select id="review-pages" aria-label="Page to review" hidden></select><div id="review-picture"></div><p id="review-text" dir="auto"></p>
   <div class="actions"><button type="button" id="review-back">Back</button><button class="primary" type="button" id="review-confirm">Confirm send</button></div>
 </section>
-  <dialog id="bar-dialog" class="mini-dialog" aria-labelledby="bar-heading" aria-describedby="bar-help">
+  <dialog id="bar-dialog" class="mini-dialog" aria-labelledby="bar-heading">
     <h3 id="bar-heading">Style bars</h3>
-    <p id="bar-help">Back to data keeps the preview in this tab. Download chart saves the visible shapes. Save style keeps formatting and point labels in a separate file for reuse.</p>
     <div class="bar-layout">
       <div class="bar-copy">
         <div id="bar-preview" role="img" aria-label="Bar chart preview"></div>
@@ -668,7 +667,6 @@
           <input id="bar-style-file" type="file" accept=".json,application/json" hidden>
           <span id="bar-style-status" role="status"></span>
         </div>
-        <p id="bar-paper-note" hidden>The preview and download use plain white paper.</p>
       </div>
       <div>
         <fieldset><legend>Y axis</legend>
@@ -701,7 +699,6 @@
       <h3 id="save-copy-title">Save as new</h3>
       <label for="copy-filename">File name</label>
       <input id="copy-filename" type="text" required maxlength="128" autocomplete="off">
-      <p class="muted">Your browser will download the copy to its usual location.</p>
       <div class="row"><button type="button" id="copy-cancel">Cancel</button><button class="primary" type="submit" value="save">Save copy</button></div>
     </form>
   </dialog>

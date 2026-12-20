@@ -271,10 +271,7 @@ export function mountFontPicker(host, value, onChange, {id} = {}) {
   italicBox.setAttribute("aria-label", "Italic");
   italic.append(italicBox, " Italic");
 
-  const note = document.createElement("small");
-  note.textContent = "Canvas uses a stroke fallback";
   function sync(idValue) {
-    note.hidden = !isOutlineId(idValue);
     value = idValue;
     const s = styleOf(idValue);
     if (s.family) {
@@ -302,7 +299,6 @@ export function mountFontPicker(host, value, onChange, {id} = {}) {
       const family = OUTLINE_FAMILIES.find(f => f.key === fam.value);
       next = styleId(family, boldBox.checked, italicBox.checked);
     }
-    note.hidden = !isOutlineId(next);
     if (next === value) return;
     const previous = value;
     value = next;
@@ -329,7 +325,7 @@ export function mountFontPicker(host, value, onChange, {id} = {}) {
   sync(value);
   const label = document.createElement("label");
   label.append("Font ", fam);
-  row.append(label, hershey, bold, italic, note);
+  row.append(label, hershey, bold, italic);
   host.append(row);
   previewChoices(fam, families);
   previewChoices(hershey, new Map(Array.from(hershey.options, o => [o, Number(o.value)])));

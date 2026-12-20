@@ -57,7 +57,8 @@ function responseContent(doc) {
   const rows = [];
   function collect(ops) {
     for (const op of ops) {
-      if (op[0] === "TEXT") rows.push(op);
+      // Position and styling may change; the drawn string itself is the answer.
+      if (op[0] === "TEXT") rows.push(op[2]);
       if (["REPEAT", "SYMDEF", "PATTERN"].includes(op[0]) && Array.isArray(op.at(-1)))
         collect(op.at(-1));
     }
@@ -68,6 +69,28 @@ function responseContent(doc) {
     if (chunk.type === "D") collect(chunk.ops);
   }
   return rows;
+}
+
+// Every retained record and page boundary stays in place, and each page keeps its
+// existing text strings in their original order. Moving that text or adding new
+// text labels is fine; editing, deleting or reordering the locked strings is not.
+function keepsResponse(before, after) {
+  const structure = rows => rows.filter(row => typeof row !== "string");
+  if (!same(structure(before), structure(after))) return false;
+  const pages = rows => {
+    const out = [[]];
+    for (const row of rows) {
+      if (typeof row === "string") out.at(-1).push(row);
+      else if (Array.isArray(row) && row[0] === "page") out.push([]);
+    }
+    return out;
+  };
+  const oldPages = pages(before), newPages = pages(after);
+  return oldPages.length === newPages.length && oldPages.every((texts, page) => {
+    let i = 0;
+    for (const text of newPages[page]) if (i < texts.length && text === texts[i]) i++;
+    return i === texts.length;
+  });
 }
 
 function header(doc) {
@@ -515,7 +538,7 @@ export class DocumentSession {
     // Privacy scrubbing deliberately creates an unbound drawing from a
     // foreign card. Ordinary edits must never silently strip the answers.
     if (!scrub && old.design.chunks.some(c => formRevision(c) === 3) &&
-        !same(responseContent(old.design), responseContent(draft))) {
+        !keepsResponse(responseContent(old.design), responseContent(draft))) {
       throw Error("Filled form text is locked. Reopen in Custom forms to change answers.");
     }
     const restored = !scrub && !this.#scrubbed && same(content(draft), content(this.#originalDesign)) && same(meta, this.#originalMeta);

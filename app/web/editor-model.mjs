@@ -266,8 +266,8 @@ export function summary(op) {
   if (!op) return "";
   const n = op[0];
   if (n === "TEXT") return String(op[2] || "").slice(0, 24);
-  if (n === "USE") return `#${op[1]} ×${op[3]}`;
-  if (n === "SYMDEF") return `#${op[1]}`;
+  if (n === "USE") return op[3] === undefined ? "" : `×${op[3]}`;
+  if (n === "SYMDEF") return "";
   if (n === "RECT") return `${op[2]}×${op[3]}`;
   if (n === "ELLIPSE") return `${op[2]}×${op[3]}`;
   if (n === "TRANSLATE") return `${op[1]}, ${op[2]}`;
@@ -637,7 +637,7 @@ function collectFields(op, id, m, style) {
   }
   function add(index, title, x, y, align, size) {
     if (style.fields?.[index] || labels.length >= 2048) return;
-    const label = (typeof title === "string" && title.trim()) || "Field " + index;
+    const label = (typeof title === "string" && title.trim()) || "Unnamed field";
     labels.push({ label, x, y, align, size, matrix: m });
   }
   const [x, y] = op[1];

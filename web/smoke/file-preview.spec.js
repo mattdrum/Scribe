@@ -144,3 +144,127 @@ test("a stalled file cannot replace a previous drawing or win a later open", asy
   await expect(title).toHaveText("new drawing");
   expect(await page.evaluate(() => window.stalled[3].stopped)).toBe(true);
 });
+
+test("cancelling the replace prompt keeps a file load that is still in flight", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
+  await page.locator("#new").click();
+  await expect(page.locator("#status")).toContainText("New drawing");
+  const { pickTool } = await import("./tool-helper.mjs");
+  await pickTool(page, "rect");
+  await page.locator("#view").dragTo(page.locator("#view"), { sourcePosition: { x: 100, y: 100 }, targetPosition: { x: 260, y: 200 } });
+  await page.evaluate(() => {
+    const NativeWorker = window.Worker;
+    window.stalled = [];
+    window.Worker = class {
+      constructor(url, options) {
+        if (!url.pathname.endsWith("/file-preview-worker.mjs") || window.release) return new NativeWorker(url, options);
+        window.stalled.push(this);
+      }
+      postMessage({ input }, transfer) { this.transferred = transfer.length === 1 && transfer[0] === input.buffer; }
+      terminate() { this.stopped = true; }
+    };
+  });
+  const dlg = page.locator("#replace-dialog");
+  const open = name => page.locator("#file").setInputFiles(file(name));
+  await open("first.sbrd");
+  await expect(dlg).toBeVisible();
+  await dlg.getByRole("button", { name: "Don’t save" }).click();
+  await page.waitForFunction(() => window.stalled[0]?.transferred);
+  await expect(page.locator("#view")).toHaveAttribute("aria-busy", "true");
+
+  await open("second.sbrd");
+  await expect(dlg).toBeVisible();
+  await dlg.getByRole("button", { name: "Cancel" }).click();
+  await expect(dlg).toBeHidden();
+  expect(await page.evaluate(() => window.stalled[0].stopped ?? false)).toBe(false);
+  expect(await page.evaluate(() => window.stalled.length)).toBe(1);
+  await expect(page.locator("#view")).toHaveAttribute("aria-busy", "true");
+
+  // Confirming a later replace still cancels the older load and opens the new file.
+  await open("third.sbrd");
+  await expect(dlg).toBeVisible();
+  await page.evaluate(() => { window.release = true; });
+  await dlg.getByRole("button", { name: "Don’t save" }).click();
+  await expect(page.locator("#name")).toHaveText("third.sbrd");
+  expect(await page.evaluate(() => window.stalled[0].stopped)).toBe(true);
+});
+
+async function designerWithRectangle(page) {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
+  await page.locator("#new").click();
+  await expect(page.locator("#status")).toContainText("New drawing");
+  const { pickTool } = await import("./tool-helper.mjs");
+  await pickTool(page, "rect");
+  await page.locator("#view").dragTo(page.locator("#view"), { sourcePosition: { x: 100, y: 100 }, targetPosition: { x: 260, y: 200 } });
+  await expect(page.locator("#layers")).toContainText("Rectangle");
+}
+
+async function holdRequests(page, pattern) {
+  const held = [];
+  await page.route(pattern, route => { held.push(route); });
+  return held;
+}
+
+async function openGalleryExample(page) {
+  await page.getByRole("button", { name: "Insert" }).or(page.locator(".mb-menu > summary", { hasText: "Insert" })).first().click();
+  await page.locator('[data-lib-jump="examples"]').first().click();
+  const library = page.locator("#examples-library");
+  if (!(await library.evaluate(el => el.open))) await library.locator("summary").click();
+  await page.locator("#examples-list button").first().click();
+}
+
+test("a delayed gallery example does not overwrite edits made while it downloads", async ({ page }) => {
+  await designerWithRectangle(page);
+  const held = await holdRequests(page, "**/examples/*/*.sbrd*");
+  const name = await page.locator("#name").textContent();
+  await openGalleryExample(page);
+  const dlg = page.locator("#replace-dialog");
+  if (await dlg.isVisible()) await dlg.getByRole("button", { name: "Don’t save" }).click();
+  await expect.poll(() => held.length).toBe(1);
+  // Edit the current drawing while the example is still downloading.
+  const { pickTool } = await import("./tool-helper.mjs");
+  await pickTool(page, "rect");
+  await page.locator("#view").dragTo(page.locator("#view"), { sourcePosition: { x: 300, y: 300 }, targetPosition: { x: 420, y: 380 } });
+  await expect(page.locator("#layers .layer-row")).toHaveCount(2);
+  await held[0].continue();
+  await page.waitForTimeout(500);
+  await expect(page.locator("#name")).toHaveText(name);
+  await expect(page.locator("#layers .layer-row")).toHaveCount(2);
+});
+
+test("a delayed gallery example does not supersede a newer file open", async ({ page }) => {
+  await designerWithRectangle(page);
+  const held = await holdRequests(page, "**/examples/*/*.sbrd*");
+  await openGalleryExample(page);
+  const dlg = page.locator("#replace-dialog");
+  if (await dlg.isVisible()) await dlg.getByRole("button", { name: "Don’t save" }).click();
+  await expect.poll(() => held.length).toBe(1);
+  await page.locator("#file").setInputFiles(file("newer.sbrd"));
+  if (await dlg.isVisible()) await dlg.getByRole("button", { name: "Don’t save" }).click();
+  await expect(page.locator("#name")).toHaveText("newer.sbrd");
+  await held[0].continue().catch(() => {});
+  await page.waitForTimeout(500);
+  await expect(page.locator("#name")).toHaveText("newer.sbrd");
+});
+
+test("a delayed sample does not overwrite edits made while it downloads", async ({ page }) => {
+  await designerWithRectangle(page);
+  const held = await holdRequests(page, "**/samples/*.sbrd*");
+  const name = await page.locator("#name").textContent();
+  await page.locator("#samples button").first().click();
+  const dlg = page.locator("#replace-dialog");
+  if (await dlg.isVisible()) await dlg.getByRole("button", { name: "Don’t save" }).click();
+  await expect.poll(() => held.length).toBe(1);
+  const { pickTool } = await import("./tool-helper.mjs");
+  await pickTool(page, "rect");
+  await page.locator("#view").dragTo(page.locator("#view"), { sourcePosition: { x: 300, y: 300 }, targetPosition: { x: 420, y: 380 } });
+  await expect(page.locator("#layers .layer-row")).toHaveCount(2);
+  await held[0].continue();
+  await page.waitForTimeout(500);
+  await expect(page.locator("#name")).toHaveText(name);
+  await expect(page.locator("#layers .layer-row")).toHaveCount(2);
+});

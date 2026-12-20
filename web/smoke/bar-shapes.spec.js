@@ -263,3 +263,38 @@ test("save and load style separately from live data and reproduce the daily repo
   await page.locator("#chart-data-close").click();
   expect(await saved(page)).toEqual(source);
 });
+
+test("cancelling the Android style save does not report Style saved", async ({ browser }) => {
+  const source = readFileSync(new URL("../../conformance/app/daily-reports.sbrd", import.meta.url));
+  const context = await browser.newContext({
+    userAgent: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36",
+    viewport: { width: 1440, height: 900 }, serviceWorkers: "block",
+  });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    window.savedCalls = [];
+    window.__TAURI_INTERNALS__ = { invoke: async (cmd, args) => {
+      window.savedCalls.push([cmd, args?.name]);
+      return window.saveResult;
+    } };
+  });
+  await page.goto("/");
+  await expect(page.locator("#bytes")).toContainText("bytes", { timeout: 20000 });
+  await page.locator("#file").setInputFiles({ name: "reports.sbrd", mimeType: "application/vnd.scribe", buffer: source });
+  await expect(page.locator("#name")).toHaveText("reports.sbrd");
+  await page.getByRole("button", { name: "Edit", exact: true }).first().click();
+  await page.locator("#layers .layer-name").first().click();
+  await page.locator("#chart-data-btn").click();
+  await page.locator("#chart-style-bars").click();
+  const status = page.locator("#bar-style-status");
+  await page.evaluate(() => { window.saveResult = false; });
+  await page.locator("#bar-save-style").click();
+  await expect.poll(() => page.evaluate(() => window.savedCalls.filter(c => c[0] === "save_android_document").length)).toBe(1);
+  await page.waitForTimeout(200);
+  await expect(status).not.toContainText("Style saved");
+  await page.evaluate(() => { window.saveResult = true; });
+  await page.locator("#bar-save-style").click();
+  await expect(status).toHaveText("Style saved.");
+  expect(await page.evaluate(() => window.savedCalls.filter(c => c[0] === "save_android_document").length)).toBe(2);
+  await context.close();
+});

@@ -6,7 +6,7 @@ import { readFileBytes } from "./receive-input.mjs";
 import { cssOf, parseHex } from "./document-colors.js";
 
 // Work on a copy so Cancel preserves the last explicitly kept preview.
-export function openBarDialog({ table, grid, plainPaper, draft, keep, preview, download, apply }) {
+export function openBarDialog({ table, grid, draft, keep, preview, download, apply }) {
   const { series } = table;
   const get = id => document.getElementById("bar-" + id);
   const dialog = get("dialog"), point = get("point"), caption = get("caption");
@@ -17,7 +17,6 @@ export function openBarDialog({ table, grid, plainPaper, draft, keep, preview, d
   let revision = 0;
   const back = get("back");
   let bytes, valid;
-  get("paper-note").hidden = !plainPaper;
   const axis = defaultBarAxis(series);
   const special = text => /[–·]/.test(text);
   const fixedText = [table.title, table.x, table.y].some(special) || series.some(s => special(s.name));
@@ -125,8 +124,9 @@ export function openBarDialog({ table, grid, plainPaper, draft, keep, preview, d
     if (!valid) return;
     const request = ++revision;
     try {
-      await writeFileBytes("bar-chart.style.json", encodeBarStyle(series, valid, point.selectedIndex), "application/json");
-      if (revision === request) status.textContent = "Style saved.";
+      const saved = await writeFileBytes("bar-chart.style.json", encodeBarStyle(series, valid, point.selectedIndex), "application/json");
+      // Android resolves false when the user cancels its document picker.
+      if (saved !== false && revision === request) status.textContent = "Style saved.";
     } catch (err) {
       if (revision === request) status.textContent = err.message;
     }
@@ -147,7 +147,7 @@ export function openBarDialog({ table, grid, plainPaper, draft, keep, preview, d
       const result = preview(options);
       populate(options);
       showPreview(options, result);
-      status.textContent = "Style loaded. Check labels against the current values.";
+      status.textContent = "Style loaded.";
     } catch (err) {
       if (revision === request) status.textContent = "Style unchanged. " + err.message;
     }

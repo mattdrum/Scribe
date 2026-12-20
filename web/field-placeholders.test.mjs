@@ -25,14 +25,14 @@ test("table labels use headers or adjacent captions and skip populated bindings"
     ["TABLE", [0, 80], [0, [90, 90], 30, [["Subject", ["F", 2]]]]],
     ["FIELD", [20, 120], 3],
   ] }, { type: "F", tid: 1, tcrc: 12, values: ["W1AW", "", ""] }] };
-  assert.deepEqual(labelsOf(doc).map(row => row.label), ["UTC", "Subject", "Field 3"]);
+  assert.deepEqual(labelsOf(doc).map(row => row.label), ["UTC", "Subject", "Unnamed field"]);
   doc.chunks[1].tcrc++;
-  assert.deepEqual(labelsOf(doc).map(row => row.label), ["Call", "UTC", "Subject", "Field 3"]);
+  assert.deepEqual(labelsOf(doc).map(row => row.label), ["Call", "UTC", "Subject", "Unnamed field"]);
 });
 
 test("page changes and hidden layers limit the overlay", () => {
   const doc = { chunks: [{type: "G", page: 3}, {type: "D", ops: [["FIELD", [1, 2], 0]]}] };
   assert.deepEqual(labelsOf(doc), []);
   assert.deepEqual(labelsOf(doc, 3, new Set([1])), []);
-  assert.equal(labelsOf(doc, 3)[0].label, "Field 0");
+  assert.equal(labelsOf(doc, 3)[0].label, "Unnamed field");
 });

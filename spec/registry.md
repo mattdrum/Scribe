@@ -93,9 +93,14 @@ These are property bytes of opcode 0x83. Every property uses the counted §5 key
 | ID | Property | Value |
 |---:|---|---|
 | 0–8 | tx, ty, rotation, scale, opacity, visible, rx, ry, rz | Existing §5 units |
-| 9 | Color | §2 paint reference |
+| 9 | Dash phase (live) / colour reservation (ADR 0053) | 1/8 unit for dash-phase; ADR 0053 colour keys stay a static fallback in this alpha |
 | 10 | Progressive path reveal | 0–255 inclusive, fraction of stroked path length in units of 1/255 |
-| 11–255 | Unassigned | Silently skip the counted keys |
+| 11 | Morph | 256 = one `MORPH` target step |
+| 12–13 | scale_x, scale_y | 1/256, default 256 |
+| 14–15 | skew_x, skew_y | 1/1024 turn |
+| 16 | stroke_width | half grid units |
+| 17–18 | fill_morph, stroke_morph | 256 = one `PMORPH` target step |
+| 19–255 | Unassigned | Silently skip the counted keys |
 
 The alpha uses the static drawing for 9 and 10. [Decision and fallback](../docs/adr/0053-animation-color-and-path-reveal.md)
 

@@ -93,6 +93,75 @@ def _use_clause(duration, period):
     return "; use " + " or ".join(labels)
 
 
+def lint_morphs(doc):
+    """Authoring warnings for MORPH / PMORPH records: bounds, topology, determinism."""
+    from . import morph
+    chunks = _chunks(doc)
+    bases = morph.collect_bases(chunks)
+    paints = {}
+    for chunk in chunks:
+        if getattr(chunk, "type", None) != "H":
+            continue
+        for op in getattr(chunk, "ops", ()) or ():
+            if op and op[0] in ("COLOR", "COLORA", "LINGRAD", "RADGRAD"):
+                paints[op[1] + 1] = op
+    out = []
+    morphs = 0
+    tracks = {}
+    anim_ops = []
+    for chunk in chunks:
+        if getattr(chunk, "type", None) != "A":
+            continue
+        for op in getattr(chunk, "ops", ()) or ():
+            if not op:
+                continue
+            anim_ops.append(op)
+            if op[0] == "TRACK" and len(op) > 4:
+                tracks.setdefault(op[1], set()).add(op[2])
+    for op in anim_ops:
+        if op[0] == "MORPH":
+            morphs += 1
+            oid, kind, targets = op[1], op[2], op[3]
+            if morphs > morph.MAX_MORPHS:
+                out.append(f"morph {oid}: more than {morph.MAX_MORPHS} morph records")
+            if not targets or len(targets) > morph.MAX_TARGETS:
+                out.append(f"morph {oid}: target count {len(targets)} is outside 1..{morph.MAX_TARGETS}")
+            base = bases.get(oid)
+            if base is None:
+                out.append(f"morph {oid}: no morphable shape in the matching OBJ")
+                continue
+            if base[0] != kind:
+                out.append(f"morph {oid}: kind {kind} does not match the base shape")
+                if morph.PROP_MORPH not in tracks.get(oid, ()):
+                    out.append(f"note: morph {oid} has targets but no morph track")
+                continue
+            if morph.point_count(kind, base[1]) > morph.MAX_POINTS:
+                out.append(f"morph {oid}: base point count exceeds {morph.MAX_POINTS}")
+            for i, target in enumerate(targets, 1):
+                if not morph.topology_ok(kind, base[1], target):
+                    out.append(f"morph {oid} target {i}: topology or vertex count does not match the base")
+                elif morph.point_count(kind, target) > morph.MAX_POINTS:
+                    out.append(f"morph {oid} target {i}: point count exceeds {morph.MAX_POINTS}")
+            if morph.PROP_MORPH not in tracks.get(oid, ()):
+                out.append(f"note: morph {oid} has targets but no morph track")
+        elif op[0] == "PMORPH":
+            oid, channel, refs = op[1], op[2], op[3]
+            if not refs or len(refs) > morph.MAX_PAINT_TARGETS:
+                out.append(f"paint morph {oid}: target count {len(refs)} is outside 1..{morph.MAX_PAINT_TARGETS}")
+            kinds = []
+            for ref in refs:
+                rec = paints.get(ref)
+                kinds.append(None if rec is None and ref else (rec[0] if rec else "none"))
+                if rec is None and ref > 16:
+                    out.append(f"paint morph {oid}: paint {ref} is not defined in the header")
+            if len({k for k in kinds if k}) > 1:
+                out.append(f"paint morph {oid}: mixed paint types; playback steps or falls back")
+            prop = morph.PROP_FILL_MORPH if channel == 0 else morph.PROP_STROKE_MORPH
+            if prop not in tracks.get(oid, set()):
+                out.append(f"note: paint morph {oid} channel {channel} has no driving track")
+    return out
+
+
 def lint_loop_seams(doc):
     """Return authoring warning strings for a Doc or an editor {chunks} object."""
     chunks = _chunks(doc)
@@ -132,9 +201,14 @@ def lint_loop_seams(doc):
     return out
 
 
+def lint_animation(doc):
+    """Loop-seam notes plus morph target, bounds and mismatch notes."""
+    return lint_loop_seams(doc) + lint_morphs(doc)
+
+
 def warn_loop_seams(doc, stacklevel=2):
     """Lint and emit :class:`ScribeLintWarning` for each finding. Returns the messages."""
-    messages = lint_loop_seams(doc)
+    messages = lint_animation(doc)
     for text in messages:
         warnings.warn(text, ScribeLintWarning, stacklevel=stacklevel)
     return messages
@@ -143,7 +217,7 @@ def warn_loop_seams(doc, stacklevel=2):
 def print_authoring_warnings(doc, file=None):
     """Write 'authoring: …' lines to *file* (stderr by default)."""
     file = sys.stderr if file is None else file
-    messages = lint_loop_seams(doc)
+    messages = lint_animation(doc)
     for text in messages:
         print(f"authoring: {text}", file=file)
     return messages

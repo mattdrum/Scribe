@@ -3,7 +3,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 import warnings
 from . import format as F
-from .animlint import ScribeLintWarning, lint_loop_seams
+from .animlint import ScribeLintWarning, lint_animation
 from .format import Chunk, DEFAULT_STATE, STD_PALETTE, STD_COLOR_NAMES, PROPS, EASE
 
 NAMED = dict(zip(STD_COLOR_NAMES, STD_PALETTE))
@@ -465,13 +465,45 @@ class Builder(Canvas):
 
     def track(self, oid, prop, keys, ease="linear", cycle=False):
         """keys: [(t_seconds, value)]; value units: tx/ty grid units, rot degrees,
-        scale factor, opacity 0..1, visible 0/1"""
+        scale factor, opacity 0..1, visible 0/1, morph target index, scale_x/y
+        factors, skew degrees, stroke width in grid units, dash-phase in 1/8 unit,
+        fill_morph/stroke_morph target index."""
         conv = {"tx": lambda v: round(v), "ty": lambda v: round(v),
                 "rot": lambda v: round(v / 360 * 1024), "scale": lambda v: round(v * 256),
                 "opacity": lambda v: round(v * 255), "visible": lambda v: int(v),
+                "dash_phase": lambda v: round(v), "dash-phase": lambda v: round(v),
+                "reveal": lambda v: round(v * 255),
+                "morph": lambda v: round(v * 256),
+                "scale_x": lambda v: round(v * 256), "scale_y": lambda v: round(v * 256),
+                "skew_x": lambda v: round(v / 360 * 1024), "skew_y": lambda v: round(v / 360 * 1024),
+                "stroke_width": lambda v: round(v * 2),
+                "fill_morph": lambda v: round(v * 256), "stroke_morph": lambda v: round(v * 256),
                 **{k: (lambda v: round(v / 360 * 1024)) for k in ("rx", "ry", "rz")}}[prop]
         self.anim.append(("TRACK", oid, PROPS[prop], EASE[ease] | (0x80 if cycle else 0),
                           [(round(t * 100), conv(v)) for t, v in keys]))
+
+    def morph(self, oid, targets, kind=None):
+        """Attach absolute morph targets for *oid*. *targets* is a list of geometries."""
+        from .morph import extract_base, KIND_NAME
+        if kind is None:
+            found = None
+            for passes in (self.passes,):
+                for stream in passes.values():
+                    found = extract_base(stream.ops)
+                    if found:
+                        break
+            if not found:
+                raise ValueError("no morphable shape is available to infer the morph kind")
+            kind = found[0]
+        if isinstance(kind, str):
+            kind = {v: k for k, v in KIND_NAME.items()}[kind]
+        self.anim.append(("MORPH", oid, kind, list(targets)))
+
+    def pmorph(self, oid, paints, channel="fill"):
+        """Attach fill or stroke paint-ref targets for *oid*."""
+        ch = 0 if channel in (0, "fill") else 1
+        refs = [p if isinstance(p, int) else self.pal.color(p) for p in paints]
+        self.anim.append(("PMORPH", oid, ch, refs))
 
     # ------------------------------------------------------------ audio
     def audio(self):
@@ -510,7 +542,7 @@ class Builder(Canvas):
             doc.append(Chunk("u", ops=self._audio.ops()))
         if self.records and "r" in include:
             doc.append(Chunk("r", ops=list(self.records)))
-        notes = lint_loop_seams(doc)
+        notes = lint_animation(doc)
         doc.authoring_warnings = tuple(notes)
         for text in notes:
             warnings.warn(text, ScribeLintWarning, stacklevel=2)

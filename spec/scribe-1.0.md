@@ -439,6 +439,8 @@ editors, 64-4095 assigned on request (a public list, like the APRS tocall list),
 | 81 | OBJ_END | | |
 | 82 | TIMELINE | u duration (10 ms ticks), b fps, b loop | |
 | 83 | TRACK | u obj, b prop, b ease, u n, n×(u dt ticks, s dvalue) | keys are delta-coded |
+| 84 | MORPH | length-prefixed body: obj, kind, 1..N delta targets | shape morph targets for an OBJ (ADR 0054) |
+| 85 | PMORPH | length-prefixed body: obj, channel, paint refs | fill/stroke paint morph targets (ADR 0054) |
 
 Animation properties: 0 tx, 1 ty (grid units); 2 rotation (1/1024 turn); 3 scale (1/256);
 4 opacity (0-255); 5 visible (0/1). Ease: 0 linear, 1 step (hold), 2 smoothstep. The object's
@@ -464,6 +466,8 @@ MUST silently consume the counted keys of any unsupported property and continue 
 following content. Unsupported color leaves the authored paints intact. Unsupported
 reveal leaves the stroke fully drawn. Independently supported tracks still apply.
 The two reservations and their conformance vectors are specified in [ADR 0053](../docs/adr/0053-animation-color-and-path-reveal.md).
+
+TRACK properties 11–18 and Chunk A `MORPH`/`PMORPH` are specified in [ADR 0054](../docs/adr/0054-chunk-a-shape-morph.md). Property 9 remains the live dash-phase track used by line styles. Unknown property ids consume their counted keys and have no visual effect.
 
 ## 6. Standard tables (pre-installed)
 

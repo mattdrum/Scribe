@@ -315,6 +315,10 @@ def build():
     add("lbox_callout", _file(_lbox_callout()),
         "LBOX one-shot group of 2 label ops (payload `62 07 02 77 50`) with an elbow leader to (-60, 40) "
         "from the first text point: one rounded box around W1AW / Newington CT.")
+    add("morph_rect", _file(_morph_rect()),
+        "Chunk A MORPH (0x84) with two rectangle targets and a morph track. Static receivers draw the 20×12 base rectangle.")
+    add("morph_paints", _file(_morph_paints()),
+        "Chunk A PMORPH (0x85) between two matching LINGRADs, plus scale_x and dash-phase tracks.")
     add("lbox_malformed", _file(_lbox_malformed()),
         "LBOX malformed payloads: `42 18` is truncated and ignored whole (K2XYZ plain); `13 ff` has a trailing unknown "
         "byte that is ignored (WA4XAB in a navy pill). Neither makes the stream invalid.")
@@ -371,6 +375,30 @@ def _lbox_callout():
     b.lbox("rounded", once=2, pointer="elbow", target=(-60, 40))
     b.text(140, 40, "W1AW", align="c")
     b.text(140, 62, "Newington CT", align="c")
+    return b.build()
+
+
+def _morph_rect():
+    b = Builder(64, 48, bg="white")
+    with b.obj(1, (20, 20)):
+        b.rect(10, 10, 20, 12, fill="red", stroke=None)
+    b.morph(1, [(10, 10, 28, 12), (10, 10, 20, 20)])
+    b.timeline(1.0, fps=10, loop=False)
+    b.track(1, "morph", [(0, 0), (1, 1), (2, 2)])
+    return b.build()
+
+
+def _morph_paints():
+    b = Builder(64, 48, bg="white")
+    fill_a = b.lingrad(8, 8, 40, 8, [(0, "red"), (1, "blue")])
+    fill_b = b.lingrad(8, 8, 40, 24, [(0, "yellow"), (1, "navy")])
+    with b.obj(1, (24, 20)):
+        b.rect(8, 8, 32, 24, fill=fill_a, stroke=None)
+    b.pmorph(1, [fill_b], channel="fill")
+    b.timeline(1.0, fps=10, loop=False)
+    b.track(1, "fill_morph", [(0, 0), (1, 1)])
+    b.track(1, "scale_x", [(0, 1), (1, 1.5)])
+    b.track(1, "dash_phase", [(0, 0), (1, 8)])
     return b.build()
 
 

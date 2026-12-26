@@ -19,6 +19,8 @@ radio, Winlink/VARA and any other slow link. Ham radio is the first use; the for
 
 ## Proposed for review
 
+- Animation can morph most shapes, colours and gradients. Chunk A `MORPH` (`0x84`) stores compact target geometry for lines, rectangles, rounded rectangles, circles, ellipses, polylines, polygons and paths. `PMORPH` (`0x85`) morphs fill and stroke paints, including matching linear and radial gradients. New tracks cover morph, independent `scale_x`/`scale_y`, skew, stroke width, fill morph and stroke morph. Dash-phase remains property 9. Unknown track properties are skipped. Static receivers still draw the base picture. [ADR 0054](docs/adr/0054-chunk-a-shape-morph.md).
+
 - A parametric `FLAG` command (`XOP` extension 71, decided) would place a national, state, maritime, status, weather or symbolic flag by namespace and code in 9 bytes, with a text-in-a-box fallback when the receiver does not know the code. Artwork would be frozen per (kind, code, revision) so a later change of a country's flag does not rewrite old cards. Draft ADR: `docs/adr/proposed-flag-command.md`. Not allocated and not implemented until the ADR is accepted.
 
 - HF station draft adds a versioned local rig library and an operator-armed Python console for conducted qualification.

@@ -92,6 +92,8 @@ OPS = {op[0]: op for op in json.loads(r"""[
     ["OBJ_END"],
     ["TIMELINE",1,1,1],
     ["TRACK",1,1,1,[[1,2]]],
+    ["MORPH",1,1,[[1,2,3,4]]],
+    ["PMORPH",1,0,[2,3]],
     ["TEMPO",1],
     ["TPQ",1],
     ["PROGRAM",1,1],
@@ -255,7 +257,7 @@ def test_nested_numbering():
 
 
 def test_numbering_tables_are_inverse():
-    assert len(CROSSREF) == len(OPS) == len(tables.V02_OF_ALPHA) == len(tables.ALPHA_OF_V02) == 149
+    assert len(CROSSREF) == len(OPS) == len(tables.V02_OF_ALPHA) == len(tables.ALPHA_OF_V02) == 151
     assert {v: k for k, v in tables.V02_OF_ALPHA.items()} == tables.ALPHA_OF_V02
     assert {v: k for k, v in tables.GLOBAL_OF_LEGACY.items()} == tables.LEGACY_OF_GLOBAL
     assert len(tables.GLOBAL_OF_LEGACY) == len(tables.LEGACY_OF_GLOBAL)

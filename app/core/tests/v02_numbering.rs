@@ -126,6 +126,8 @@ fn every_alpha_opcode_uses_the_cross_reference_number() {
             ["OBJ_END"],
             ["TIMELINE",1,1,1],
             ["TRACK",1,1,1,[[1,2]]],
+            ["MORPH",1,1,[[1,2,3,4]]],
+            ["PMORPH",1,0,[2,3]],
             ["TEMPO",1],
             ["TPQ",1],
             ["PROGRAM",1,1],
@@ -201,7 +203,7 @@ fn every_alpha_opcode_uses_the_cross_reference_number() {
     )
     .unwrap();
     let rows: Vec<_> = CROSSREF.lines().skip(1).collect();
-    assert_eq!(rows.len(), 149);
+    assert_eq!(rows.len(), 151);
     assert_eq!(cases.len(), rows.len());
     for (op, row) in cases.into_iter().zip(rows) {
         let mut columns = row.split(',');
@@ -322,6 +324,6 @@ fn generated_opcode_tables_are_inverses() {
             assert_eq!(usize::from(to[usize::from(target)]), source);
             mapped += 1;
         }
-        assert_eq!(mapped, 149);
+        assert_eq!(mapped, 151);
     }
 }

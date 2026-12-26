@@ -586,6 +586,8 @@ pub(crate) fn known_code(code: u8) -> Option<(&'static str, &'static [&'static s
         0x81 => ("OBJ_END", &[]),
         0x82 => ("TIMELINE", &["u", "b", "b"]),
         0x83 => ("TRACK", &["u", "b", "b", "keys"]),
+        0x84 => ("MORPH", &["!"]),
+        0x85 => ("PMORPH", &["!"]),
         0x90 => ("TEMPO", &["u"]),
         0x91 => ("TPQ", &["u"]),
         0x92 => ("PROGRAM", &["b", "u"]),
@@ -681,7 +683,7 @@ fn is_op_name(s: &str) -> bool {
             | "P_CATMULL_CL" | "P_BSPLINE" | "P_BSPLINE_CL" | "P_CLOSE" | "P_END" | "TEXT" | "FIELD"
             | "TABLE" | "TEXTPATH" | "QR" | "CHART" | "MAPVIEW" | "GEOPATH" | "GEOMARK" | "GROUNDTRACK"
             | "SCHEM" | "PUSH" | "POP" | "TRANSLATE" | "SCALE" | "ROTATE" | "MATRIX" | "SYMDEF" | "USE"
-            | "REPEAT" | "OBJ" | "OBJ_END" | "TIMELINE" | "TRACK" | "TEMPO" | "TPQ" | "PROGRAM"
+            | "REPEAT" | "OBJ" | "OBJ_END" | "TIMELINE" | "TRACK" | "MORPH" | "PMORPH" | "TEMPO" | "TPQ" | "PROGRAM"
             | "NOTES" | "CW" | "TONE" | "CHIRP" | "WAIT" | "START" | "START_KEY" | "VOLUME" | "PATDEF"
             | "PLAY" | "META" | "GEO" | "GRID" | "APRS" | "VCARD" | "QSO" | "SCHED" | "DATASET"
             | "ORBIT" | "HASH" | "SIG" | "WPT" | "ROUTE" | "GTRACK" | "AREA" | "MOPT" | "MWPT"
@@ -986,6 +988,30 @@ pub(crate) fn dec_codec(name: &str, r: &mut R, table_work: &mut usize) -> Result
         "MTEXT" => simple_p(r, &["s", "s", "b", "str"], 2)?,
         "MDECL" => dec_mdecl(r)?,
         "MLAYER" => dec_mlayer(r)?,
+        "MORPH" => {
+            let oid = nu(r.u()?);
+            let kind = jn(r.u8()? as i64);
+            let n = r.size()?;
+            if n > 16 { return Err(ReadError("morph target count exceeds the limit".into())); }
+            let mut targets = Vec::new();
+            for _ in 0..n {
+                let count = r.size()?;
+                if count > 8192 { return Err(ReadError("morph point count exceeds the limit".into())); }
+                let mut flat = Vec::new();
+                for _ in 0..count { flat.push(jn(r.s()?)); }
+                targets.push(Value::Array(flat));
+            }
+            vec![oid, kind, Value::Array(targets)]
+        }
+        "PMORPH" => {
+            let oid = nu(r.u()?);
+            let channel = jn((r.u8()? & 1) as i64);
+            let n = r.size()?;
+            if n > 16 { return Err(ReadError("paint morph target count exceeds the limit".into())); }
+            let mut paints = Vec::new();
+            for _ in 0..n { paints.push(nu(r.u()?)); }
+            vec![oid, channel, Value::Array(paints)]
+        }
         _ => return Err(ReadError(format!("no codec {name}"))),
     })
 }

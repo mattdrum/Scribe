@@ -10,7 +10,7 @@ from . import format as F, hdr02
 from .format import DEFAULT_STATE, STD_PALETTE
 from .geom import PathState
 from . import linegeom, lstyle_colour, lstyle_kinds_a, lstyle_kinds_b, lstyle_markers
-from . import hershey, lstyle, notice, outline, paintfx, raster, recipes, textlayout, textures
+from . import hershey, lstyle, morph, notice, outline, paintfx, raster, recipes, textlayout, textures
 from .r3d import Scene
 
 _KIND_GEOMETRY = {kind: family.travelled_geometry for family in (lstyle_kinds_a, lstyle_kinds_b)
@@ -281,6 +281,8 @@ class Interpreter:
         self.style_rows = {}
         self.style_definitions = set()
         self.tracks = {}
+        self.morphs = {}
+        self.pmorphs = {}
         self._track3d_cache = {}
         self.timeline = None
         self.t = t
@@ -307,6 +309,12 @@ class Interpreter:
             return colour(rgba) if colour else rgba
         if s[0] == "c":
             return ("solid", ca(s[1]))
+        if s[0] in ("lin", "rad") and s[-1] and isinstance(s[-1], tuple) and s[-1][0] == "mix":
+            mixed = [(o, ca(c)) for o, c in morph.blend_stop_colors(self.slots, s[-1], self.color_of)]
+            pm = state.get("paint_matrix", m) if state else m
+            if s[0] == "lin":
+                return ("lin", apply(pm, (s[1], s[2])), apply(pm, (s[3], s[4])), mixed)
+            return ("rad", apply(pm, (s[1], s[2])), s[3] * mscale(m), mixed)
         pfx = (state.get("pfx", self.canvas_pfx) if state else self.canvas_pfx).get(ref - 1)
         pm = state.get("paint_matrix", m) if state else m
         # An explicitly encoded identity uses the ordinary paint too.
@@ -545,6 +553,12 @@ class Interpreter:
                         elif op[0] == "TRACK":
                             _, oid, prop, ease, keys = op
                             self.tracks.setdefault(oid, {})[prop] = (ease, keys)
+                        elif op[0] == "MORPH":
+                            _, oid, kind, targets = op
+                            self.morphs[oid] = (kind, targets)
+                        elif op[0] == "PMORPH":
+                            _, oid, channel, paints = op
+                            self.pmorphs.setdefault(oid, {})[channel] = paints
             elif c.type == "r":
                 for op in c.ops:
                     self.budget.fuel.charge(1)
@@ -1016,6 +1030,54 @@ class Interpreter:
         st["map"] = None
         st["rot3"] = (0, 0, 0)
         return st
+
+    def _note(self, text):
+        if text not in self.incomplete:
+            self.incomplete.append(text)
+
+    def _apply_object_morph(self, st, oid, val):
+        rec = self.morphs.get(oid)
+        if rec:
+            kind, targets = rec
+            value = val(11, 0)
+            # Absolute targets after decode; wire deltas if the base was missing.
+            st["morph_shape"] = (kind, targets, value)
+        fill_targets = self.pmorphs.get(oid, {}).get(0)
+        stroke_targets = self.pmorphs.get(oid, {}).get(1)
+        if fill_targets:
+            self._apply_paint_morph(st, "fill", fill_targets, val(17, 0), oid, 0)
+        if stroke_targets:
+            self._apply_paint_morph(st, "stroke", stroke_targets, val(18, 0), oid, 1)
+
+    def _apply_paint_morph(self, st, key, targets, value, oid, channel):
+        authored = st.get(key, 0)
+        paints = [authored] + list(targets)
+        i, j, u = morph.morph_index(targets, value)
+        mixed = morph.interpolate_paint(self.slots, paints[i], paints[j], u)
+        if mixed is None:
+            self._note(morph.PAINT_NOTE)
+            return
+        if mixed[0] == "none":
+            st[key] = 0
+            return
+        slot = 0x7000 + (oid & 0xFF) * 2 + channel
+        self.slots[slot] = mixed
+        st[key] = slot + 1
+
+    def _morphed_ops_geom(self, st, ops_slice_base_kind_geom):
+        kind, targets, value = st["morph_shape"]
+        base_kind, base = ops_slice_base_kind_geom
+        if base_kind != kind:
+            self._note(morph.MISMATCH_NOTE)
+            return None
+        resolved = []
+        for t in targets:
+            if morph.topology_ok(kind, base, t):
+                resolved.append(t)
+            else:
+                self._note(morph.MISMATCH_NOTE)
+                return None
+        return morph.interpolate_shape(kind, base, resolved, value)
 
     # ops -------------------------------------------------------------------
     def spend(self, amount=1):
@@ -1583,6 +1645,10 @@ class Interpreter:
                         st[key] = a[0]
                         if n == "STROKE":
                             st["stroke_authored"] = True
+                        if n == "WIDTH" and "stroke_width_track" in st:
+                            st["width"] = st["stroke_width_track"]
+                        if n in ("FILL", "STROKE") and st.get("anim_oid") is not None:
+                            self._apply_object_morph(st, st["anim_oid"], st["anim_val"])
                         if n == "DASH":
                             st.pop("dash_before_style", None)
                             if "line_style" in st:
@@ -1598,11 +1664,25 @@ class Interpreter:
                     elif n == "MOVE":
                         cp = a[0]
                     elif n == "LINE":
-                        self.shape(st, [("M", cp), ("L", a[0])], fill=False,
-                                   kind=("line", cp, a[0]), open_=True)
-                        cp = a[0]
+                        geom = None
+                        if st.get("morph_shape") and st["morph_shape"][0] == morph.KIND_LINE:
+                            geom = self._morphed_ops_geom(st, (morph.KIND_LINE, (cp[0], cp[1], a[0][0], a[0][1])))
+                        if geom:
+                            cp = (geom[0], geom[1])
+                            self.shape(st, [("M", cp), ("L", (geom[2], geom[3]))], fill=False,
+                                       kind=("line", cp, (geom[2], geom[3])), open_=True)
+                            cp = (geom[2], geom[3])
+                        else:
+                            self.shape(st, [("M", cp), ("L", a[0])], fill=False,
+                                       kind=("line", cp, a[0]), open_=True)
+                            cp = a[0]
                     elif n in ("POLYLINE", "POLYGON"):
+                        kind_id = morph.KIND_POLYGON if n == "POLYGON" else morph.KIND_POLYLINE
                         pts = [cp] + list(a[0])
+                        if st.get("morph_shape") and st["morph_shape"][0] == kind_id:
+                            geom = self._morphed_ops_geom(st, (kind_id, pts))
+                            if geom:
+                                pts = list(geom)
                         segs = [("M", pts[0])] + [("L", p) for p in pts[1:]]
                         if n == "POLYGON":
                             segs.append(("Z",))
@@ -1613,21 +1693,43 @@ class Interpreter:
                     elif n in ("RECT", "RRECT"):
                         (x, y), w, h = a[0], a[1], a[2]
                         r = a[3] if n == "RRECT" else 0
+                        kind_id = morph.KIND_RRECT if n == "RRECT" else morph.KIND_RECT
+                        if st.get("morph_shape") and st["morph_shape"][0] != kind_id:
+                            self._note(morph.MISMATCH_NOTE)
+                        elif st.get("morph_shape") and st["morph_shape"][0] == kind_id:
+                            base = (x, y, w, h, r) if n == "RRECT" else (x, y, w, h)
+                            geom = self._morphed_ops_geom(st, (kind_id, base))
+                            if geom:
+                                x, y, w, h = geom[:4]
+                                r = geom[4] if n == "RRECT" else 0
                         self.shape(st, rrect_segs(x, y, w, h, r), kind=("rect", x, y, w, h, r))
-                        cp = a[0]
+                        cp = (x, y)
                     elif n == "CIRCLE":
                         (x, y), r = a
+                        if st.get("morph_shape") and st["morph_shape"][0] == morph.KIND_CIRCLE:
+                            geom = self._morphed_ops_geom(st, (morph.KIND_CIRCLE, (x, y, r)))
+                            if geom:
+                                x, y, r = geom
                         self.shape(st, ellipse_segs(x, y, r, r), kind=("circle", x, y, r))
-                        cp = a[0]
+                        cp = (x, y)
                     elif n == "ELLIPSE":
                         (x, y), rx, ry = a
+                        if st.get("morph_shape") and st["morph_shape"][0] == morph.KIND_ELLIPSE:
+                            geom = self._morphed_ops_geom(st, (morph.KIND_ELLIPSE, (x, y, rx, ry)))
+                            if geom:
+                                x, y, rx, ry = geom
                         self.shape(st, ellipse_segs(x, y, rx, ry), kind=("ellipse", x, y, rx, ry))
-                        cp = a[0]
+                        cp = (x, y)
                     elif n in ("ARC", "PIE"):
                         (x, y), r, s0, sw = a
+                        kind_id = morph.KIND_ARC if n == "ARC" else morph.KIND_PIE
+                        if st.get("morph_shape") and st["morph_shape"][0] == kind_id:
+                            geom = self._morphed_ops_geom(st, (kind_id, (x, y, r, s0, sw)))
+                            if geom:
+                                x, y, r, s0, sw = geom
                         a0, a1 = s0 / 1024 * 2 * math.pi, (s0 + sw) / 1024 * 2 * math.pi
                         count = arc_subdivisions(a0, a1)
-                        cp = a[0]
+                        cp = (x, y)
                         if not st["hidden"] and self.spend(count + (1 if n == "ARC" else 3)):
                             if n == "ARC":
                                 self.shape(st, arc_segs(x, y, r, a0, a1, segments=count), fill=False, open_=True,
@@ -1637,6 +1739,14 @@ class Interpreter:
                                 self.shape(st, segs, kind=("pie", x, y, r, s0/1024, sw/1024))
                     elif n.startswith("P_"):
                         if n == "P_END":
+                            if st.get("morph_shape") and st["morph_shape"][0] == morph.KIND_PATH and path:
+                                base = getattr(path, "_morph_cmds", None)
+                                if base:
+                                    geom = self._morphed_ops_geom(st, (morph.KIND_PATH, base))
+                                    if geom:
+                                        path = PathState(path.start)
+                                        for cmd in geom:
+                                            path.op(cmd[0], cmd[1] if len(cmd) > 1 else None)
                             if path:
                                 fl = a[0]
                                 self.shape(st, path.segs, fill=bool(fl & 1), stroke=bool(fl & 2),
@@ -1646,7 +1756,10 @@ class Interpreter:
                         else:
                             if path is None:
                                 path = PathState(cp)
+                                path._morph_cmds = []
                             path.op(n, a[0] if a else None)
+                            if hasattr(path, "_morph_cmds"):
+                                path._morph_cmds.append(morph._norm_path_op((n, *(a if a else ()))))
                             cp = path.cp
                             if n in ("P_CATMULL_CL", "P_BSPLINE_CL"):
                                 pass
@@ -1785,7 +1898,7 @@ class Interpreter:
                         oid, (px, py) = a
                         tr = self.tracks.get(oid, {})
                         tick = self.t * 100
-                        b.fuel.charge(sum(len(tr[k][1]) for k in range(10) if k in tr))
+                        b.fuel.charge(sum(len(keys) for _, keys in tr.values()))
 
                         def val(p, d):
                             if p in tr:
@@ -1796,18 +1909,34 @@ class Interpreter:
                         turn = val(2, 0)
                         rot = turn / 1024 * 2 * math.pi
                         sc = val(3, 256) / 256
+                        sx = sc * (val(12, 256) / 256)
+                        sy = sc * (val(13, 256) / 256)
+                        skew_x = val(14, 0) / 1024 * 2 * math.pi
+                        skew_y = val(15, 0) / 1024 * 2 * math.pi
                         op_ = val(4, 255)
                         vis = val(5, 1)
+                        if 16 in tr:
+                            st["width"] = max(0, val(16, st["width"]))
+                            st["stroke_width_track"] = st["width"]
+                        st["anim_oid"] = oid
+                        st["anim_val"] = val
+                        self._apply_object_morph(st, oid, val)
                         st["rot3"] = tuple(st["rot3"][i] + val(6 + i, 0) for i in range(3))
                         c, s = math.cos(rot), math.sin(rot)
                         m = st["m"]
                         m = mul(m, (1, 0, 0, 1, px + tx, py + ty))
-                        m = mul(m, (c * sc, s * sc, -s * sc, c * sc, 0, 0))
+                        m = mul(m, (c, s, -s, c, 0, 0))
+                        if skew_x or skew_y:
+                            m = mul(m, (1, math.tan(skew_y), math.tan(skew_x), 1, 0, 0))
+                        m = mul(m, (sx, 0, 0, sy, 0, 0))
                         m = mul(m, (1, 0, 0, 1, -px, -py))
-                        if "paint_matrix" in st or rot:
+                        if "paint_matrix" in st or rot or sx != sy or skew_x or skew_y:
                             pm = mul(st.get("paint_matrix", st["m"]), (1, 0, 0, 1, px + tx, py + ty))
                             ps, pc = paintfx.sincos(round(turn))
-                            pm = mul(pm, (pc*sc/32768, ps*sc/32768, -ps*sc/32768, pc*sc/32768, 0, 0))
+                            pm = mul(pm, (pc/32768, ps/32768, -ps/32768, pc/32768, 0, 0))
+                            if skew_x or skew_y:
+                                pm = mul(pm, (1, math.tan(skew_y), math.tan(skew_x), 1, 0, 0))
+                            pm = mul(pm, (sx, 0, 0, sy, 0, 0))
                             st["paint_matrix"] = mul(pm, (1, 0, 0, 1, -px, -py))
                         st["m"] = m
                         st["object_opacity"] *= max(0, min(255, op_)) / 255
@@ -1818,7 +1947,11 @@ class Interpreter:
                     elif n == "OBJ_END":
                         st.pop("line_track", None)
                         st.pop("dim_view", None)
-                    elif n in ("NOP", "END", "SYMDEF", "TIMELINE", "TRACK"):
+                        st.pop("morph_shape", None)
+                        st.pop("anim_oid", None)
+                        st.pop("anim_val", None)
+                        st.pop("stroke_width_track", None)
+                    elif n in ("NOP", "END", "SYMDEF", "TIMELINE", "TRACK", "MORPH", "PMORPH"):
                         if n == "SYMDEF":
                             self._record_change(self.symbols, a[0])
                             self.symbols[a[0]] = a[1]

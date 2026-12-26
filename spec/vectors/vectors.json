@@ -342,6 +342,32 @@
     ]
   },
   {
+    "name": "morph_rect",
+    "note": "Chunk A MORPH (0x84) with two rectangle targets and a morph track. Static receivers draw the 20\u00d712 base rectangle.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a0104014803403002a1ef441100708001282810051100341313140c8171c6a44120840d01010204000010000400000f1082640a0083010b00030000648004648004cd48",
+    "asm": "; SCRIBE assembly (75 bytes)\n.scribe {'version': 1, 'caps': 4, 'libset': 1, 'form': 'file'}  ; caps: anim\n.chunk H {'w': 64, 'h': 48, 'bg': 2}\n.chunk D {'pass_': 0}\nPUSH\nOBJ 1, (20, 20)\nFILL 5\nSTROKE 0\nRECT (10, 10), 20, 12\nOBJ_END\nPOP\n.chunk A {}\nMORPH 1, 1, [(10, 10, 28, 12), (10, 10, 20, 20)]\nTIMELINE 100, 10, 0\nTRACK 1, 11, 0, [(0, 0), (100, 256), (200, 512)]\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "D",
+      "A"
+    ]
+  },
+  {
+    "name": "morph_paints",
+    "note": "Chunk A PMORPH (0x85) between two matching LINGRADs, plus scale_x and dash-phase tracks.",
+    "roundtrip": true,
+    "hex": "89534352420d0a1a0104014819403002221010105010020005ff0d221110105030020007ff0e8baf441100708001302810111100341f172018817119b7412885040100011282640a008301110002000064800483010c0002008004648002830109000200006410117d",
+    "asm": "; SCRIBE assembly (105 bytes)\n.scribe {'version': 1, 'caps': 4, 'libset': 1, 'form': 'file'}  ; caps: anim\n.chunk H {'w': 64, 'h': 48, 'bg': 2}\nLINGRAD 16, 8, 8, 40, 8, [(0, 5), (255, 13)]\nLINGRAD 17, 8, 8, 40, 24, [(0, 7), (255, 14)]\n.chunk D {'pass_': 0}\nPUSH\nOBJ 1, (24, 20)\nFILL 17\nSTROKE 0\nRECT (8, 8), 32, 24\nOBJ_END\nPOP\n.chunk A {}\nPMORPH 1, 0, [18]\nTIMELINE 100, 10, 0\nTRACK 1, 17, 0, [(0, 0), (100, 256)]\nTRACK 1, 12, 0, [(0, 256), (100, 384)]\nTRACK 1, 9, 0, [(0, 0), (100, 8)]\n",
+    "warnings": [],
+    "chunks": [
+      "H",
+      "D",
+      "A"
+    ]
+  },
+  {
     "name": "lbox_malformed",
     "note": "LBOX malformed payloads: `42 18` is truncated and ignored whole (K2XYZ plain); `13 ff` has a trailing unknown byte that is ignored (WA4XAB in a navy pill). Neither makes the stream invalid.",
     "roundtrip": true,

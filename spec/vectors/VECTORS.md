@@ -641,6 +641,75 @@ Hex (58 bytes):
 77501501609802500768db1060002c115307e99867b4b396b6bf
 ```
 
+## morph_rect
+
+Chunk A MORPH (0x84) with two rectangle targets and a morph track. Static receivers draw the 20×12 base rectangle.
+
+Chunks after decode: H, D, A.
+
+```
+; SCRIBE assembly (75 bytes)
+.scribe {'version': 1, 'caps': 4, 'libset': 1, 'form': 'file'}  ; caps: anim
+.chunk H {'w': 64, 'h': 48, 'bg': 2}
+.chunk D {'pass_': 0}
+PUSH
+OBJ 1, (20, 20)
+FILL 5
+STROKE 0
+RECT (10, 10), 20, 12
+OBJ_END
+POP
+.chunk A {}
+MORPH 1, 1, [(10, 10, 28, 12), (10, 10, 20, 20)]
+TIMELINE 100, 10, 0
+TRACK 1, 11, 0, [(0, 0), (100, 256), (200, 512)]
+```
+
+Hex (75 bytes):
+
+```
+89534352420d0a1a0104014803403002a1ef4411007080012828100511003413
+13140c8171c6a44120840d01010204000010000400000f1082640a0083010b00
+030000648004648004cd48
+```
+
+## morph_paints
+
+Chunk A PMORPH (0x85) between two matching LINGRADs, plus scale_x and dash-phase tracks.
+
+Chunks after decode: H, D, A.
+
+```
+; SCRIBE assembly (105 bytes)
+.scribe {'version': 1, 'caps': 4, 'libset': 1, 'form': 'file'}  ; caps: anim
+.chunk H {'w': 64, 'h': 48, 'bg': 2}
+LINGRAD 16, 8, 8, 40, 8, [(0, 5), (255, 13)]
+LINGRAD 17, 8, 8, 40, 24, [(0, 7), (255, 14)]
+.chunk D {'pass_': 0}
+PUSH
+OBJ 1, (24, 20)
+FILL 17
+STROKE 0
+RECT (8, 8), 32, 24
+OBJ_END
+POP
+.chunk A {}
+PMORPH 1, 0, [18]
+TIMELINE 100, 10, 0
+TRACK 1, 17, 0, [(0, 0), (100, 256)]
+TRACK 1, 12, 0, [(0, 256), (100, 384)]
+TRACK 1, 9, 0, [(0, 0), (100, 8)]
+```
+
+Hex (105 bytes):
+
+```
+89534352420d0a1a0104014819403002221010105010020005ff0d2211101050
+30020007ff0e8baf441100708001302810111100341f172018817119b7412885
+040100011282640a008301110002000064800483010c00020080046480028301
+09000200006410117d
+```
+
 ## lbox_malformed
 
 LBOX malformed payloads: `42 18` is truncated and ignored whole (K2XYZ plain); `13 ff` has a trailing unknown byte that is ignored (WA4XAB in a navy pill). Neither makes the stream invalid.

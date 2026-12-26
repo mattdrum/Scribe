@@ -31,7 +31,7 @@ import io
 import os
 import sys
 from pathlib import Path
-from scribe.animlint import ScribeLintWarning, lint_loop_seams, print_authoring_warnings
+from scribe.animlint import ScribeLintWarning, lint_animation, lint_loop_seams, print_authoring_warnings
 from scribe.format import ScribeReject, encode, decode, frame_chunk, crc16, as_file, as_stream
 from scribe.receive_io import InputLimit, MAX_FILE_BYTES, read_file
 from scribe.svgio import compile_svg, to_svg
@@ -218,7 +218,7 @@ def main():
               f"  libset {d.libset} {list(d.libs)}  -> {verdict}")
         for w in d.warnings:
             print("  notice:", w)
-        for w in lint_loop_seams(d):
+        for w in lint_animation(d):
             print("  authoring:", w)
         for t, reason in d.undecodable:
             print(f"  undecodable [{t}]:", reason)

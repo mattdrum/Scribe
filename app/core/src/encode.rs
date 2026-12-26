@@ -934,6 +934,24 @@ fn enc_codec(w: &mut W, name: &str, args: &[Value]) -> Result<(), String> {
         "MTEXT" => enc_simple_p(w, &["s", "s", "b", "str"], 2, args)?,
         "MDECL" => enc_mdecl(w, args)?,
         "MLAYER" => enc_mlayer(w, args)?,
+        "MORPH" => {
+            w.u(u_of(args.get(0).ok_or("missing encoding operand")?)?);
+            w.u8(byte_of(args.get(1).ok_or("missing encoding operand")?)?);
+            let targets = args.get(2).and_then(Value::as_array).ok_or("MORPH targets")?;
+            w.u(targets.len() as u64);
+            for target in targets {
+                let flat = target.as_array().ok_or("MORPH target")?;
+                w.u(flat.len() as u64);
+                for d in flat { w.s(i_of(d)?); }
+            }
+        }
+        "PMORPH" => {
+            w.u(u_of(args.get(0).ok_or("missing encoding operand")?)?);
+            w.u8(byte_of(args.get(1).ok_or("missing encoding operand")?)? & 1);
+            let paints = args.get(2).and_then(Value::as_array).ok_or("PMORPH paints")?;
+            w.u(paints.len() as u64);
+            for p in paints { w.u(u_of(p)?); }
+        }
         other => return Err(format!("codec {other}")),
     }
     Ok(())

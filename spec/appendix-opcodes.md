@@ -84,6 +84,8 @@ the core specification. A field of `!` is a length-prefixed body (`u len`, then
 | `0x81` | `OBJ_END` | `—` |
 | `0x82` | `TIMELINE` | `u b b` |
 | `0x83` | `TRACK` | `u b b keys` |
+| `0x84` | `MORPH` | `!` |
+| `0x85` | `PMORPH` | `!` |
 | `0x90` | `TEMPO` | `u` |
 | `0x91` | `TPQ` | `u` |
 | `0x92` | `PROGRAM` | `b u` |
@@ -157,4 +159,4 @@ the core specification. A field of `!` is a length-prefixed body (`u len`, then
 | `0xBD` | `MTEXT` | `!` |
 | `0x6A` | `SCHEM` | `!` |
 
-149 opcodes, including the 16 private codes `0xF0`–`0xFF`.
+151 opcodes, including the 16 private codes `0xF0`–`0xFF`.

@@ -2843,6 +2843,7 @@ impl Interp {
             }
             "M3_LIGHT" => self.scene.light = (nf(a.get(1).unwrap_or(&Value::Null)), nf(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null))),
             "M3_DRAW" => self.draw3d(nu(a.get(1).unwrap_or(&Value::Null)), npt(a.get(2).unwrap_or(&Value::Null)), nf(a.get(3).unwrap_or(&Value::Null)), nu(a.get(4).unwrap_or(&Value::Null)), a.get(5).and_then(Value::as_str)),
+            "MORPH" | "PMORPH" => {}
             _ => return Err(format!("{name} is not drawn in this build").into()),
         }
         Ok(())

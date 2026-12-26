@@ -308,6 +308,8 @@ OPS = [
     (0x81, "OBJ_END", ""),
     (0x82, "TIMELINE", "u b b"),  # duration (10 ms ticks), fps, loop
     (0x83, "TRACK", "u b b keys"),  # obj prop ease keys[(dt, dv)]
+    (0x84, "MORPH", "!"),          # obj, kind, 1..N shape targets (length-prefixed body)
+    (0x85, "PMORPH", "!"),         # obj, channel (0 fill, 1 stroke), paint refs
     # --- audio (in U chunks). All events sit on one time cursor measured in ticks
     #     (TPQ ticks per quarter note at TEMPO bpm); each event has a delta time.
     (0x90, "TEMPO", "u"),         # beats per minute
@@ -386,7 +388,12 @@ BY_NAME["TEXTURE"] = (0x26, ["!"])
 CODEC["TEXTURE"] = (textures.encode, textures.decode)
 
 PROPS = {"tx": 0, "ty": 1, "rot": 2, "scale": 3, "opacity": 4, "visible": 5,
-         "rx": 6, "ry": 7, "rz": 8}           # rx/ry/rz rotate 3D content inside the object (1/1024 turn)
+         "rx": 6, "ry": 7, "rz": 8,           # rx/ry/rz rotate 3D content inside the object (1/1024 turn)
+         "dash_phase": 9, "dash-phase": 9,  # 1/8 unit; ADR 0016, live in both renderers
+         "reveal": 10,                      # ADR 0053 path reveal; alpha static fallback
+         "morph": 11, "scale_x": 12, "scale_y": 13,
+         "skew_x": 14, "skew_y": 15, "stroke_width": 16,
+         "fill_morph": 17, "stroke_morph": 18}
 # Stream-header capability flags. (bit, must_understand). A decoder that lacks a
 # must-understand capability rejects the stream with a reason; a missing ignorable one is
 # skipped. Bits not defined in this core version are classed by position (SPEC 3.1.1): bit
@@ -1748,6 +1755,8 @@ def encode(doc, with_crc=True, header=True, compress=None, dict_bytes=None, dict
         dict_bytes = standard_dicts().get(dict_version)
     if file is None:
         file = getattr(doc, "form", "stream") == "file"
+    from .morph import bind_for_encode
+    doc = bind_for_encode(doc)
     if getattr(doc, "grammar", None) == hdr02.GRAMMAR:
         if trim:
             from .airtrim import trim_for_air
@@ -1924,9 +1933,16 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
     doc.receive_stx_left = fuel.stx_remaining
     doc.warnings = tuple(warn)
     doc.undecodable = tuple(undec)
-    return doc
+    from .morph import realize_after_decode
+    return realize_after_decode(doc)
 
 
 from . import maps  # noqa: E402,F401  registers the map records and drawing ops
 from . import schematic  # noqa: E402,F401  registers SCHEM (0x6A), cap 4096, library 9
 from . import dims  # noqa: E402,F401  dimension annotations: XOP 64, cap 8192
+from . import morph as _morph  # noqa: E402
+
+CODEC["MORPH"] = (_morph.encode_morph, _morph.decode_morph)
+CODEC["PMORPH"] = (_morph.encode_pmorph, _morph.decode_pmorph)
+OP_CAPS["MORPH"] = 4
+OP_CAPS["PMORPH"] = 4

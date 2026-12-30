@@ -1031,7 +1031,18 @@ fn hint(r: &TplRef, key: u64) -> Option<u64> {
 }
 
 fn art_fallback(r: &TplRef) -> Option<u64> {
-    match (r.pack_id, r.lib_version, r.style, r.template) {
+    art_alias(r.pack_id, r.lib_version, r.style, r.template)
+}
+
+fn band_for_mhz(mhz: f64) -> Option<&'static str> {
+    static BANDS_MHZ: OnceLock<Vec<(&str, f64, f64)>> = OnceLock::new();
+    let bands = BANDS_MHZ.get_or_init(|| serde_json::from_str(include_str!(
+        "../../../spec/equipment/adif-bands.json")).expect("bundled ADIF band plan"));
+    bands.iter().find(|(_, low, high)| (*low..=*high).contains(&mhz)).map(|row| row.0)
+}
+
+fn art_alias(pack_id: u64, version: Option<u64>, style: Option<u64>, template: u64) -> Option<u64> {
+    match (pack_id, version, style, template) {
         (1, Some(2), Some(id @ 32..=111), 27) => Some(if id & 1 == 0 { 1 } else { 2 }),
         (1, Some(2), Some(id @ 32..=111), 40 | 46 | 51 | 215) => Some(if id & 1 == 0 { 5 } else { 6 }),
         _ => None,
@@ -1163,7 +1174,12 @@ fn expand_received(chunks: &mut Vec<Value>, notices: &mut Vec<String>, msg: &Val
         #[cfg(feature = "bundled-art")]
         if art_fallback(&r).is_some() && _bundled_art {
             match art::expand(&r) {
-                Ok(Some((drawing, rows))) => {
+                Ok(Some((mut drawing, rows))) => {
+                    // Only the display copy carries this marker. Ordinary H chunks
+                    // establish shared document paper, including on later pages.
+                    if let Some(header) = drawing.first_mut().filter(|c| c["type"] == "H") {
+                        header["art_canvas"] = Value::Bool(true);
+                    }
                     out.extend(drawing);
                     extras.extend(rows);
                     continue;
@@ -1204,13 +1220,29 @@ fn expand_received(chunks: &mut Vec<Value>, notices: &mut Vec<String>, msg: &Val
             break;
         }
         let mut t = apply_overrides(compiled, &r.overrides);
-        let flat = flat_slots(&r.slots);
+        let mut flat = flat_slots(&r.slots);
         let mut placed = art_fallback(&r).map(|_| Vec::new());
-        let values = match tm.fields.iter().map(|f| expand_field_with_placements(f, &flat, placed.as_mut())
-            .map(Value::String)).collect::<Result<Vec<_>, _>>() {
+        if placed.is_some() && tm.places.iter().any(|s| s == "band") && !r.received.iter().any(|f| f.0 == 7) {
+            if let Some(band) = flat.get("freq").and_then(|s| s.parse().ok()).and_then(band_for_mhz) {
+                flat.insert("band".into(), band.into());
+            }
+        }
+        let mut values = match tm.fields.iter().map(|f| expand_field_with_placements(f, &flat, placed.as_mut()))
+            .collect::<Result<Vec<_>, _>>() {
             Ok(values) => values,
             Err(err) => { notices.push(err); break; }
         };
+        if let (Some(names), Some(grid)) = (&mut placed, flat.get("grid")) {
+            // Without a name or QTH the grid line may be blank. Prefer the
+            // footer if present, unless another line already shows the grid.
+            if !names.contains(&"grid") && tm.places.iter().any(|s| s == "grid") {
+                if let Some((_, line)) = tm.fields.iter().zip(&mut values).rev()
+                    .find(|(fmt, line)| line.is_empty() && fmt.contains("{grid}")) {
+                    line.clone_from(grid);
+                    names.push("grid");
+                }
+            }
+        }
         let rows = match extra_fields(&r, |name| match &placed {
             Some(names) => names.contains(&name),
             None => tm.places.iter().any(|s| s == name),
@@ -1421,8 +1453,11 @@ fn encode_ref(spec: &Value, template: u64, theme: Option<u64>) -> Result<Vec<u8>
     let mut w = Vec::new();
     let style = spec.get("style").map(|v| v.as_u64().ok_or("invalid style")).transpose()?;
     let version = spec.get("lib_version").map(|v| v.as_u64().filter(|&n| n != 0).ok_or("invalid library version")).transpose()?;
-    let switches: Vec<(u64, u64)> = spec.get("switches").map(|v| serde_json::from_value(v.clone()))
+    let mut switches: Vec<(u64, u64)> = spec.get("switches").map(|v| serde_json::from_value(v.clone()))
         .transpose().map_err(|_| "invalid switches")?.unwrap_or_default();
+    if art_alias(1, version, style, template).is_some() {
+        switches.retain(|&(key, value)| !matches!((key, value), (13 | 14, 0)));
+    }
     let extensions: Vec<(u64, String)> = spec.get("header_ext").map(|v| serde_json::from_value(v.clone()))
         .transpose().map_err(|_| "invalid header extensions")?.unwrap_or_default();
     let flags = 8 | u8::from(theme.is_some()) | (u8::from(!overrides.is_empty()) << 1)
@@ -1994,6 +2029,94 @@ mod receiver_tests {
 
     #[cfg(feature = "bundled-art")]
     #[test]
+    fn art_paper_is_local_to_its_page_and_layer() {
+        let payload = "5802284800"; // Field Day Ops CQ, empty slots.
+        let reference = json!({"type":"x", "ext_id":67, "data":{"$hex":payload}});
+        let mut explicit = {
+            let _scope = crate::fuel::Scope::enter();
+            art::expand(&decode_ref(&decode_hex(payload).unwrap()).unwrap()).unwrap().unwrap().0
+        };
+        // In the explicit stream the H supplies shared resources and the
+        // full-canvas rectangle draws on pass 0 alongside the card.
+        let header = &mut explicit[0];
+        let paint = header["bg"].take();
+        header["bg"] = json!(0);
+        let paper = json!({"type":"D", "pass":0, "ops":[
+            ["FILL",paint], ["STROKE",0], ["RECT",[0,0],header["w"],header["h"]]
+        ]});
+        explicit.insert(1, paper);
+
+        for card_page in [0, 1] {
+            for hidden in [0, 1] {
+                let render = |card: &[Value], page| {
+                    let mut chunks = vec![
+                        json!({"type":"H","w":640,"h":400,"bg":2,
+                               "ops":[["COLOR",240,255,0,0],["LAYER",0,hidden,"Art"]]}),
+                        json!({"type":"D","pass":1,"ops":[["FILL",241],["STROKE",0],["RECT",[20,20],50,50]]}),
+                        json!({"type":"G","page":card_page,"title":"Art"}),
+                    ];
+                    chunks.extend_from_slice(card);
+                    chunks.push(json!({"type":"G","page":1-card_page,"title":""}));
+                    chunks.push(json!({"type":"D","pass":1,"ops":[
+                        ["FILL",17],["STROKE",0],["RECT",[80,20],50,50],["USE",1,[170,50],16]
+                    ]}));
+                    let bytes = crate::encode_doc(&json!({"version":1,"libset":1,"chunks":chunks})).unwrap();
+                    let view = crate::render_doc(&bytes, 0.0, page);
+                    assert!(view.notices.is_empty(), "{:?}", view.notices);
+                    view.svg
+                };
+                for page in [0, 1] {
+                    let svg = render(std::slice::from_ref(&reference), page);
+                    assert!(svg == render(&explicit, page), "card page {card_page}, view {page}, hidden {hidden}");
+                    if page == 0 && card_page == 1 {
+                        let out = python::command().args(["-c", r#"
+import io, sys
+from cairosvg import svg2png
+from PIL import Image
+image = Image.open(io.BytesIO(svg2png(bytestring=sys.argv[1].encode()))).convert("RGB")
+assert image.getpixel((40, 40)) == (255, 0, 0)
+assert image.getpixel((100, 40)) == (29, 127, 210)
+"#, &svg]).output().unwrap();
+                        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+                    }
+                }
+            }
+        }
+    }
+
+    #[cfg(feature = "bundled-art")]
+    #[test]
+    fn bundled_animation_tracks_follow_document_order() {
+        let payload = "78022848010d0100"; // Animated Field Day Ops CQ, empty slots.
+        let reference = json!({"type":"x", "ext_id":67, "data":{"$hex":payload}});
+        let art = {
+            let _scope = crate::fuel::Scope::enter();
+            art::expand(&decode_ref(&decode_hex(payload).unwrap()).unwrap()).unwrap().unwrap().0
+        };
+        let canvas = json!({"type":"H", "w":art[0]["w"], "h":art[0]["h"], "bg":0, "ops":[]});
+        let outer = json!({"type":"A", "ops":[["TRACK",311,0,0,[[0,90],[400,90]]]]});
+        let encode = |card: &[Value], outer_first: bool| {
+            let mut chunks = vec![canvas.clone()];
+            chunks.extend_from_slice(card);
+            chunks.insert(if outer_first { 1 } else { chunks.len() }, outer.clone());
+            crate::encode_doc(&json!({"version":1, "libset":1, "chunks":chunks})).unwrap()
+        };
+        let reference = std::slice::from_ref(&reference);
+        let pairs = [true, false].map(|first| (encode(reference, first), encode(&art, first)));
+        for t in [0.0, 0.75, 1.5] {
+            let frames = pairs.each_ref().map(|(reference, explicit)| {
+                let actual = crate::render_doc(reference, t, 0);
+                let expected = crate::render_doc(explicit, t, 0);
+                assert!(actual.notices.is_empty() && expected.notices.is_empty());
+                assert!(actual.svg == expected.svg, "reference differs from explicit art at {t}s");
+                actual.svg
+            });
+            assert!(frames[0] != frames[1], "track order should change the frame at {t}s");
+        }
+    }
+
+    #[cfg(feature = "bundled-art")]
+    #[test]
     fn art_text_matches_python_and_geometry_matches_the_selected_asset() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let output = python::command()
@@ -2022,6 +2145,7 @@ mod receiver_tests {
                     ops.remove(oi);
                 }
             }
+            assert_eq!(chunks[0].as_object_mut().unwrap().remove("art_canvas"), Some(json!(true)));
             assert_eq!(chunks.as_slice(), drawing["chunks"].as_array().unwrap(), "{path}");
             if count < 10 {
                 let bare = json!({"version":1,"libset":1,"caps":0,"chunks":[extension]});
@@ -2077,7 +2201,7 @@ mod receiver_tests {
             for (name, qth) in [(false, false), (true, false), (false, true), (true, true)] {
                 let _scope = crate::fuel::Scope::enter();
                 let mut fields = vec![("freq", "14.250"), ("grid", "FN31PR"), ("call", "K2XYZ"), ("mode", "SSB")];
-                if name { fields.push(("name", "Sam")); }
+                if name { fields.push(("name", "DEMO STATION")); }
                 if qth { fields.push(("qth", "Salem")); }
                 let mut block = W::new();
                 block.u(fields.len() as u64);
@@ -2092,18 +2216,89 @@ mod receiver_tests {
                 let rows = expand_received(&mut chunks, &mut notices, &Value::Null, false);
                 assert_eq!(notices, ["Shown with the default style."]);
                 let mut expected = vec!["14.250"];
-                if !(name || style == 73 && qth) {
-                    expected.push("FN31pr");
-                    if qth { expected.push("Salem"); }
-                }
+                if style == 72 && !name && qth { expected.push("Salem"); }
                 assert_eq!(rows.iter().map(|row| row["value"].as_str().unwrap()).collect::<Vec<_>>(), expected);
                 let drawn = chunks[1]["values"].as_array().unwrap();
-                for (value, present) in [("14.250", true), ("FN31pr", true), ("K2XYZ", true), ("SSB", true),
-                                         ("Sam", name), ("Salem", qth)] {
+                for (value, present) in [("14.250", true), ("20m", true), ("FN31pr", true), ("K2XYZ", true), ("SSB", true),
+                                         ("DEMO STATION", name), ("Salem", qth)] {
                     assert_eq!(drawn.iter().any(|s| s.as_str().unwrap().contains(value)), present && !expected.contains(&value));
                 }
             }
         }
+    }
+
+    #[test]
+    fn field_day_portrait_lite_forward() {
+        let wire = decode_hex(concat!("89534352420d0a1a01000148059803800500875a781843580228490406054b32",
+                                      "58595a10c999ed0220012ca4d9089962")).unwrap();
+        let received = decode::decode(&wire, Policy::Reject).unwrap().value;
+        let mut drawing = received["chunks"].as_array().unwrap().clone();
+        let mut notices = Vec::new();
+        let rows = expand_received(&mut drawing, &mut notices, &Value::Null, false);
+        assert_eq!(notices, ["Shown with the default style."]);
+        assert_eq!(drawing[2]["values"], json!(["K2XYZ", "", "", "", "", "", "73 and best wishes",
+                                                 "", "", "20m", "SSB", "FN31pr"]));
+        assert_eq!(rows, [json!({"id":11, "label":"Frequency MHz", "value":"14.250"})]);
+        assert_eq!(crate::encode_doc(&received).unwrap(), wire);
+    }
+
+    #[test]
+    fn lite_qso_fields() {
+        for (freq, band, expected) in [(Some("14.250"), None, "20m"), (Some("14.250"), Some("40m"), "40 m"),
+            (Some("14.350"), None, "20m"), (Some("14.3501"), None, ""), (None, None, "")] {
+            let _scope = crate::fuel::Scope::enter();
+            let mut spec = json!({"style":73, "lib_version":2, "slots":{"date":"2026-12-29", "utc":"0000"}});
+            if let Some(f) = freq { spec["slots"]["freq"] = json!(f); }
+            if let Some(b) = band { spec["slots"]["band"] = json!(b); }
+            let raw = encode_ref(&spec, 40, None).unwrap();
+            let mut chunks = vec![json!({"type":"x","ext_id":67,"data":{"$hex":hex(&raw)}})];
+            let rows = expand_received(&mut chunks, &mut Vec::new(), &Value::Null, false);
+            let values = chunks[1]["values"].as_array().unwrap();
+            assert_eq!(&values[7..10], [json!("2026-12-29"), json!("0000"), json!(expected)]);
+            assert_eq!(rows.iter().map(|r| r["value"].as_str().unwrap()).collect::<Vec<_>>(),
+                       freq.into_iter().collect::<Vec<_>>());
+        }
+    }
+
+    #[test]
+    fn ordinary_minimal_portrait_display() {
+        for (template, mut spec) in [(27, json!({"lib_version":1,"style":4})), (6, json!({}))] {
+            let _scope = crate::fuel::Scope::enter();
+            spec["slots"] = json!({"call":"K2XYZ","freq":"14.250","grid":"FN31PR","mode":"SSB"});
+            let raw = encode_ref(&spec, template, None).unwrap();
+            let mut chunks = vec![json!({"type":"x","ext_id":67,"data":{"$hex":hex(&raw)}})];
+            let rows = expand_received(&mut chunks, &mut Vec::new(), &Value::Null, false);
+            assert_eq!(chunks[1]["values"], json!(["K2XYZ", "", "", "", "", "", "73 and best wishes",
+                                                   "", "", "", "SSB", ""]));
+            assert_eq!(rows, [json!({"id":11, "label":"Frequency MHz", "value":"14.250"})]);
+        }
+    }
+
+    #[test]
+    fn art_switch_defaults_are_omitted_only_on_fresh_cards() {
+        let _scope = crate::fuel::Scope::enter();
+        let mut spec = json!({"style":72, "lib_version":2, "slots":{}});
+        let omitted = encode_ref(&spec, 40, None).unwrap();
+        assert_eq!(hex(&omitted), "5802284800");
+        for switches in [json!([[13,0]]), json!([[14,0]]), json!([[13,0],[14,0]])] {
+            spec["switches"] = switches;
+            assert_eq!(encode_ref(&spec, 40, None).unwrap(), omitted);
+        }
+        spec["lib_version"] = json!(1);
+        assert_eq!(hex(&encode_ref(&spec, 40, None).unwrap()), "78012848020d000e0000");
+        spec["lib_version"] = json!(2);
+        spec["switches"] = json!([[13,1],[6,0],[14,1]]);
+        assert_eq!(hex(&encode_ref(&spec, 40, None).unwrap()), "78022848030d0106000e0100");
+        spec["switches"] = json!([[13,0],[14,1]]);
+        assert_eq!(hex(&encode_ref(&spec, 40, None).unwrap()), "78022848010e0100");
+
+        let raw = "78022848020d000e0000";
+        let x = json!({"type":"x","ext_id":67,"data":{"$hex":raw}});
+        let doc = json!({"version":1,"libset":1,"caps":0,"chunks":[x]});
+        let wire = crate::encode_doc(&doc).unwrap();
+        let received = decode::decode(&wire, Policy::Reject).unwrap();
+        assert_eq!(received.value["chunks"][0]["data"]["$hex"], raw);
+        assert_eq!(crate::encode_doc(&received.value).unwrap(), wire);
     }
 
     #[cfg(feature = "bundled-art")]

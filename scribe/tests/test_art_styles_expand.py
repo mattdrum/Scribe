@@ -8,7 +8,7 @@ import pytest
 
 from scribe import art_styles, format as F, keyed_slots, slots, tplref
 from scribe.art_template import render_template
-from scribe.render import Interpreter, render_png
+from scribe.render import Interpreter, render_png, surface_to_pil
 
 LIBRARY = art_styles.LIBRARY
 CATALOG = json.loads((LIBRARY / "catalog-v1.json").read_bytes())
@@ -144,7 +144,7 @@ def test_lite_draws_starter(tmp_path, monkeypatch, style, template, alias):
 
 
 @pytest.mark.parametrize("style", [72, 73])
-@pytest.mark.parametrize("companions", [{}, {"name": "Sam"}, {"qth": "Salem"}, {"name": "Sam", "qth": "Salem"}])
+@pytest.mark.parametrize("companions", [{}, {"name": "DEMO STATION"}, {"qth": "Salem"}, {"name": "DEMO STATION", "qth": "Salem"}])
 def test_lite_preserves_unplaced_slots_in_received_order(tmp_path, monkeypatch, style, companions):
     monkeypatch.setattr(art_styles, "LIBRARY", tmp_path)
     drawn = []
@@ -161,13 +161,72 @@ def test_lite_preserves_unplaced_slots_in_received_order(tmp_path, monkeypatch, 
     info = {}
     render_png(F.Doc([tplref.chunk(tplref.decode(raw))]), scale=0.5, info=info)
     expected = ["14.250"]
-    if "name" not in companions and not (style == 73 and "qth" in companions):
-        expected.append("FN31pr")
-        if "qth" in companions:
-            expected.append("Salem")
+    if style == 72 and "name" not in companions and "qth" in companions:
+        expected.append("Salem")
     assert [row["value"] for row in info["extra_fields"]] == expected
-    for value in ["14.250", "FN31pr", "K2XYZ", "SSB", *companions.values()]:
+    for value in ["14.250", "20m", "FN31pr", "K2XYZ", "SSB", *companions.values()]:
         assert any(value in line for line in drawn) == (value not in expected)
+
+
+def test_field_day_portrait_lite_forward(tmp_path, monkeypatch):
+    monkeypatch.setattr(art_styles, "LIBRARY", tmp_path)
+    # The complete 48-byte Field Day CQ reference, including its original CRCs.
+    wire = bytes.fromhex("89534352420d0a1a01000148059803800500875a781843580228490406054b32"
+                         "58595a10c999ed0220012ca4d9089962")
+    received = F.decode(wire)
+    info = {}
+    # Compare text and positions with the same template hand-filled, allowing
+    # the receiver to paint its separate default-style notice.
+    drawn = []
+    original = Interpreter.text
+
+    def capture(self, st, x, y, s, *args, **kwargs):
+        if s in {"K2XYZ", "20m", "SSB", "FN31pr"}:
+            drawn.append((x, y, s))
+        return original(self, st, x, y, s, *args, **kwargs)
+
+    monkeypatch.setattr(Interpreter, "text", capture)
+    render_png(received, info=info)
+    actual = drawn.copy()
+    drawn.clear()
+    pack = tplref.get_pack()
+    t, f = pack.expand(tplref.TplRef(6))
+    f.values = ["K2XYZ", "", "", "", "", "", "73 and best wishes", "", "", "20m", "SSB", "FN31pr"]
+    render_png(F.Doc([received[0], t, f]))
+    assert len(actual) == 4
+    assert actual == drawn
+    assert info["extra_fields"] == [dict(id=11, label="Frequency MHz", value="14.250")]
+    assert F.encode(received, file=True) == wire
+
+
+@pytest.mark.parametrize("radio,band", [
+    ({"freq": "14.250"}, "20m"), ({"freq": "14.250", "band": "40m"}, "40 m"),
+    ({"freq": "14.350"}, "20m"), ({"freq": "14.3501"}, ""), ({}, ""),
+])
+def test_lite_qso_fields(radio, band):
+    ref = tplref.TplRef(40, lib_version=2, style=73, slots=dict(date="2026-12-29", utc="0000", **radio))
+    raw = tplref.encode(ref)
+    received = tplref.decode(raw)
+    placed = set()
+    _, fields = tplref.get_pack().expand(received, placed=placed)
+    assert fields.values[7:10] == ["2026-12-29", "0000", band]
+    assert [r["value"] for r in tplref.extra_fields(received, placed)] == (
+        [radio["freq"]] if "freq" in radio else [])
+    assert tplref.encode(received) == raw
+
+
+@pytest.mark.parametrize("template,version,style", [(27, 1, 4), (6, None, None)])
+def test_ordinary_minimal_portrait_display(template, version, style):
+    ref = tplref.TplRef(template, lib_version=version, style=style,
+                        slots=dict(call="K2XYZ", grid="FN31PR", freq="14.250", mode="SSB"))
+    info = {}
+    pack = tplref.get_pack()
+    t, f = pack.expand(tplref.TplRef(6))
+    f.values = ["K2XYZ", "", "", "", "", "", "73 and best wishes", "", "", "", "SSB", ""]
+    actual = render_png(F.Doc([tplref.chunk(ref)]), info=info)
+    expected = render_png(F.Doc([t, f]))
+    assert bytes(actual.get_data()) == bytes(expected.get_data())
+    assert [row["id"] for row in info["extra_fields"]] == [11]
 
 
 @pytest.mark.parametrize("damage", ["asset", "digest", "map", "demo_text"])
@@ -235,19 +294,63 @@ def test_fallback_to_readable_alias():
     assert [r["id"] for r in tplref.extra_fields(ref, placed)] == [97]
 
 
+@pytest.mark.parametrize("card_page", [0, 1])
 @pytest.mark.parametrize("hidden", [False, True])
-def test_reference_on_second_page(hidden):
+def test_reference_paints_only_its_page_and_layer(card_page, hidden):
     ref = tplref.TplRef(40, style=72, lib_version=2, slots={"call": "K2XYZ"})
-    art = expected_art(ref, Path("field-day-ops/cq-L.sbrd"))
-    layer_ops = [("LAYER", c.pass_, 1, "hidden") for c in art if c.type == "D"] if hidden else []
-    prefix = [F.Chunk("H", w=art[0].w, h=art[0].h, ops=layer_ops), F.Chunk("G", page=1, title="Art")]
-    pages = []
+    header, *art = expected_art(ref, Path("field-day-ops/cq-L.sbrd"))
+    canvas = F.Chunk("H", w=header.w, h=header.h, bg=2,
+                     ops=[("COLOR", 240, 255, 0, 0), ("LAYER", 0, int(hidden), "Art")])
+    marker = F.Chunk("D", pass_=1, ops=[("FILL", 241), ("STROKE", 0), ("RECT", (20, 20), 50, 50)])
+    prefix = [canvas, marker, F.Chunk("G", page=card_page, title="Art")]
+    # Express the embedded paper explicitly as a pass-0 rectangle. Header
+    # resources and symbols remain usable after switching away from the card.
+    resources = F.Chunk("H", w=header.w, h=header.h, ops=header.ops)
+    paper = F.Chunk("D", ops=[("FILL", header.bg), ("STROKE", 0), ("RECT", (0, 0), header.w, header.h)])
+    suffix = [F.Chunk("G", page=1 - card_page),
+              F.Chunk("D", pass_=1, ops=[("FILL", 17), ("STROKE", 0), ("RECT", (80, 20), 50, 50),
+                                         ("USE", 1, (170, 50), 16)])]
+
+    def picture(chunks, page):
+        wire = F.encode(F.Doc(chunks), file=True)
+        received = F.decode(wire)
+        image = surface_to_pil(render_png(received, page=page))
+        assert F.encode(received, file=True) == wire
+        return image
+
     for page in (0, 1):
-        def pixels(chunks):
-            return bytes(render_png(F.Doc(prefix + chunks), page=page, scale=0.5).get_data())
-        pages.append(pixels([tplref.chunk(ref)]))
-        assert pages[-1] == pixels(list(art))
-    assert (pages[0] == pages[1]) == hidden
+        actual = picture(prefix + [tplref.chunk(ref)] + suffix, page)
+        explicit = picture(prefix + [resources, paper, *art] + suffix, page)
+        assert actual.tobytes() == explicit.tobytes()
+        if page != card_page:
+            assert actual.getpixel((100, 40)) == (29, 127, 210)
+        if page == 0 and (card_page == 1 or hidden):
+            assert actual.getpixel((40, 40)) == (255, 0, 0)
+        if page == card_page and not hidden:
+            assert actual.tobytes() != picture(prefix, page).tobytes()
+
+
+@pytest.mark.parametrize("t", [0.0, 0.75, 1.5])
+def test_bundled_animation_tracks_follow_document_order(t):
+    ref = tplref.TplRef(40, style=72, lib_version=2, switches=[(13, 1)])
+    art = expected_art(ref, Path("field-day-ops/cq-L-animated.sbrd"))
+    canvas = F.Chunk("H", w=art[0].w, h=art[0].h)
+    outer = F.Chunk("A", ops=[("TRACK", 311, 0, 0, [(0, 90), (400, 90)])])
+
+    def frame(chunks):
+        wire = F.encode(F.Doc([canvas, *chunks]), file=True)
+        received = F.decode(wire)
+        info = {}
+        pixels = bytes(render_png(received, scale=0.5, t=t, info=info).get_data())
+        assert not info["notices"]
+        assert F.encode(received, file=True) == wire
+        return pixels
+
+    outer_first = frame([outer, *art])
+    outer_last = frame([*art, outer])
+    assert outer_first != outer_last
+    assert frame([outer, tplref.chunk(ref)]) == outer_first
+    assert frame([tplref.chunk(ref), outer]) == outer_last
 
 
 def test_receive_limit():
@@ -262,3 +365,24 @@ if __name__ == "__main__":
         edits = []
         expected_art(tplref.decode(bytes.fromhex(raw)), path, edits)
         print(json.dumps([raw, str(path), edits]))
+
+
+def test_art_switch_defaults_are_omitted_only_on_fresh_cards():
+    ref = tplref.TplRef(40, style=72, lib_version=2)
+    omitted = tplref.encode(ref)
+    assert omitted.hex() == "5802284800"
+    for switches in ([(13, 0)], [(14, 0)], [(13, 0), (14, 0)]):
+        ref.switches = switches
+        assert tplref.encode(ref) == omitted
+    ref.lib_version = 1
+    assert tplref.encode(ref).hex() == "78012848020d000e0000"
+    ref.lib_version = 2
+    ref.switches = [(13, 1), (6, 0), (14, 1)]
+    assert tplref.encode(ref).hex() == "78022848030d0106000e0100"
+    ref.switches = [(13, 0), (14, 1)]
+    assert tplref.encode(ref).hex() == "78022848010e0100"
+
+    raw = bytes.fromhex("78022848020d000e0000")
+    received = tplref.decode(raw)
+    assert tplref.encode_new(received) == omitted
+    assert tplref.encode(received) == raw

@@ -62,6 +62,8 @@ class TplRef:
 def encode_new(ref: TplRef) -> bytes:
     """Encode authoring inputs afresh, including for the encoder budget checks."""
     fields = compact_slots.read_fields(SL.encode_slots(ref.slots))
+    if ref.switches and art_styles.fallback_alias(ref) is not None:
+        ref = replace(ref, switches=[(k, v) for k, v in ref.switches if k not in (13, 14) or v != 0])
     return _write(ref, compact_slots.smallest(fields))
 
 
@@ -423,14 +425,21 @@ class Pack:
 
     def expand(self, ref: TplRef, resolved=None, *, placed=None):
         """-> (T chunk, F chunk) ready for the renderer. KeyError if the pack lacks the template or theme."""
-        alias, theme, _, _ = resolved or self.resolve(ref)
+        layout = resolved or self.resolve(ref)
+        alias, theme, _, _ = layout
         tm = self.templates[alias]
         t0 = self.compiled[(alias, theme)]
         ops = _apply_overrides(t0.ops, ref.overrides)
         ops = outline.apply_type_style(ops, dict(ref.switches).get(4, 0))
         t = F.Chunk("T", ops=ops, tid=t0.tid, w=t0.w, h=t0.h, bg=t0.bg)
         flat = SL.flat(ref.slots)
-        values = [SL.expand_field(f, flat, placed=placed) for f in tm["fields"]]
+        # Callers can explicitly resolve a v2 reference with a v1 library.
+        if alias == art_styles.fallback_alias(ref) and (resolved is None or layout == self.resolve(ref)):
+            if placed is None:
+                placed = set()
+            values = art_styles.fallback_fields(ref, tm, flat, placed)
+        else:
+            values = [SL.expand_field(f, flat, placed=placed) for f in tm["fields"]]
         return t, F.Chunk("F", tid=t.tid, tcrc=F.template_crc(t), values=values)
 
 

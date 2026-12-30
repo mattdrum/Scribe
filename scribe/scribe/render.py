@@ -536,11 +536,18 @@ class Interpreter:
         self.budget.fuel.stx_remaining = min(self.budget.fuel.stx_remaining,
                                              getattr(doc, "receive_stx_left", F.MAX_STX_OUTPUT))
         page = 0
+        references = {}
+        msg = getattr(doc, "msg", None) if self._grammar == 2 else None
         self.unsupported = getattr(doc, "unsupported", 0)
-        for c in doc:
+        for index, c in enumerate(doc):
             self.budget.fuel.charge(1)
             if c.type == "A":
                 self._collect_animation(c)
+            elif c.type == "x" and getattr(c, "ext_id", None) == 67:
+                with self._object_boundary("chunk"):
+                    reference = self._prepare_tplref(c, msg)
+                    if reference is not None:
+                        references[index] = reference
             elif c.type == "r":
                 for op in c.ops:
                     self.budget.fuel.charge(1)
@@ -558,7 +565,7 @@ class Interpreter:
             # Grammar 2 folds the canvas into the stream header (doc.canvas) instead of an H chunk.
             self.begin(F.Chunk("H", ops=list(canvas.get("ops") or ()), w=canvas.get("w", 0),
                                h=canvas.get("h", 0), bg=canvas.get("bg", 0)))
-        for c in doc:
+        for index, c in enumerate(doc):
             self.budget.fuel.charge(1)
             if c.type == "H" and not self.w:
                 # The initial canvas is a document resource, not a drawing
@@ -571,8 +578,8 @@ class Interpreter:
                 if c.type == "G":
                     page = c.page
                     continue
-                if c.type == "x" and getattr(c, "ext_id", None) == 67:
-                    self.draw_tplref(c, page, getattr(doc, "msg", None) if self._grammar == 2 else None)
+                if index in references:
+                    self._draw_tplref(*references.pop(index), page)
                     continue
                 if not F.is_critical(c.type) or c.type in ("A",):
                     continue
@@ -696,9 +703,8 @@ class Interpreter:
                     self.text(st, x, yy, ln, size=size)
                     yy += size * 1.45
 
-    def draw_tplref(self, c, page, msg=None):
-        """Template-by-reference chunk (x, ext 67, SPEC 31). With the starter pack: the pack's compiled T chunk, palette
-        overrides applied, drawn with the field strings the slots give. Without it: a plain list of the slot values."""
+    def _prepare_tplref(self, c, msg):
+        """Collect bundled animation at the reference's position and keep its display copy for painting."""
         from . import tplref as TR
         ref = self._decode_extension(TR.from_chunk, c,
                                      "Template reference damaged or from a newer format: skipped. Upgrade recommended.")
@@ -706,6 +712,15 @@ class Interpreter:
             return
         bound = TR.bind_header_calls(ref, msg)
         art = TR.art_styles.expand(bound, self.budget.fuel)
+        if art is not None:
+            drawing, _ = art
+            for chunk in drawing:
+                if chunk.type == "A":
+                    self._collect_animation(chunk)
+        return ref, bound, art
+
+    def _draw_tplref(self, ref, bound, art, page):
+        from . import tplref as TR
         if art is not None:
             drawing, placed = art
             self.extra_fields.extend(TR.extra_fields(ref, placed, fuel=self.budget.fuel))
@@ -775,6 +790,9 @@ class Interpreter:
                     _, oid, channel, paints = op
                     self.pmorphs.setdefault(oid, {})[channel] = paints
 
+    def _pass_visible(self, page, pass_):
+        return page == self.page and (self.show_hidden or not self.layer_flags.get(pass_, 0) & 1)
+
     def _draw_chunk(self, c, page):
         if c.type == "H":
             self.begin(c)
@@ -782,7 +800,7 @@ class Interpreter:
             for op in c.ops:
                 if op[0] == "SYMDEF":
                     self.symbols[op[1]] = op[2]
-        elif c.type == "D" and page == self.page and (self.show_hidden or not self.layer_flags.get(c.pass_, 0) & 1):
+        elif c.type == "D" and self._pass_visible(page, c.pass_):
             st0 = self.fresh_state()
             if getattr(c, "inherit_ctx", False):      # SPEC 28.5: an annotation inherits the parent's map view
                 st0.update(getattr(self, "_ctx", {}))
@@ -790,17 +808,16 @@ class Interpreter:
             self._ctx = {**getattr(self, "_ctx", {}), **{k: st0[k] for k in ("map", "mapopt") if st0.get(k) is not None}}
 
     def _draw_art(self, drawing, page):
-        # A bundled view uses ordinary H, S, D and optional A chunks. Run the
-        # same two rendering passes while retaining the outer document context.
-        for chunk in drawing:
-            if chunk.type == "A":
-                self._collect_animation(chunk)
         for chunk in drawing:
             self.budget.fuel.charge(1)
             self.budget.texture_ops.clear()
             self.budget.pfx_ops.clear()
             with self._object_boundary("chunk"):
-                self._draw_chunk(chunk, page)
+                if chunk.type == "H":
+                    # The embedded paper belongs to the card's base pass.
+                    self.begin(chunk, visible=self._pass_visible(page, 0))
+                else:
+                    self._draw_chunk(chunk, page)
 
     def draw_form_chunks(self, doc):
         """Form records (x chunk, ext 68, SPEC 32.6): the receiver draws the form from its forms dictionary. The
@@ -951,12 +968,15 @@ class Interpreter:
         self._banner_h = bar_h
         return not fuel.exhausted
 
-    def begin(self, c):
-        self.be.begin(c.w, c.h)
-        self.w, self.h = c.w, c.h
+    def begin(self, c, *, visible=True):
+        if visible or not self.w:
+            self.be.begin(c.w, c.h)
+            self.w, self.h = c.w, c.h
         for entry in c.ops:
             with self._object_boundary("canvas record"):
                 self._canvas_record(entry)
+        if not visible:
+            return
         bg = self.paint(c.bg, IDENT, 255)
         self.bg_rgba = bg[1] if bg and bg[0] == "solid" else None
         if bg:

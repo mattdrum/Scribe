@@ -3633,20 +3633,15 @@ pub fn render_with_recipe_library(
             it.note_once(&format!("chunk 'X' ext {}", nu(&c["ext_id"])));
             continue;
         }
-        if t == "D" && cur_page != u64::from(page) {
+        let pass_visible = |pass| cur_page == u64::from(page)
+            && it.layer_flags.get(&pass).copied().unwrap_or(0) & 1 == 0;
+        if t == "D" && !pass_visible(nu(&c["pass"])) {
             continue;
         }
-        if t == "D" {
-            let pass = nu(&c["pass"]);
-            if it.layer_flags.get(&pass).copied().unwrap_or(0) & 1 != 0 {
-                continue;
-            }
-        }
-        if t == "H" || t == "F" || t == "T" && false {
-            // header canvas from H, or from F's template
-        }
         if t == "H" {
-            it.begin_canvas(nf(&c["w"]), nf(&c["h"]), nu(&c["bg"]), c["ops"].as_array().unwrap_or(&vec![]));
+            let visible = c["art_canvas"] != true || pass_visible(0);
+            it.begin_canvas(nf(&c["w"]), nf(&c["h"]), visible.then(|| nu(&c["bg"])),
+                            c["ops"].as_array().map(Vec::as_slice).unwrap_or_default());
         } else if t == "S" {
             it.exec(c["ops"].as_array().unwrap_or(&vec![]));
         } else if t == "T" {
@@ -3666,7 +3661,7 @@ pub fn render_with_recipe_library(
             it.fields = Some(c["values"].as_array().map(|v| v.iter().map(|s| Arc::from(s.as_str().unwrap_or(""))).collect()).unwrap_or_default());
             let field = |name| tmpl.get(name).unwrap_or(&Value::Null);
             let ops = field("ops").as_array().map(Vec::as_slice).unwrap_or_default();
-            it.begin_canvas(nf(field("w")), nf(field("h")), nu(field("bg")), ops);
+            it.begin_canvas(nf(field("w")), nf(field("h")), Some(nu(field("bg"))), ops);
             it.exec(ops);
             // The template owns these values, even when an object rolled back
             // or work was refused. No subsequent chunk can read them.
@@ -3782,13 +3777,15 @@ pub fn render_with_recipe_library(
 }
 
 impl Interp {
-    fn begin_canvas(&mut self, w: f64, h: f64, bg: u64, ops: &[Value]) {
+    fn begin_canvas(&mut self, w: f64, h: f64, bg: Option<u64>, ops: &[Value]) {
         if !self.spend(1) { return; }
         let checkpoint = self.begin_object();
         let previous_failure = std::mem::replace(&mut self.object_failed, false);
         let old_dimensions = (self.w, self.h, self.bg);
-        self.w = w;
-        self.h = h;
+        if bg.is_some() || self.w == 0.0 {
+            self.w = w;
+            self.h = h;
+        }
         self.st.pfx = Arc::clone(&self.canvas_pfx);
         for op in ops {
             if !self.spend(1) { break; }
@@ -3807,26 +3804,28 @@ impl Interp {
                 self.palette(op);
             }
         }
-        // Paint 0 is "none", so the paper stays the default white; a missing slot reads as white too.
-        self.bg = {
-            let slot = bg.checked_sub(1);
-            match slot.and_then(|slot| self.slots.get(&slot)) {
-                Some(Slot::C(r, g, b, _)) => (*r, *g, *b),
-                Some(_) => { let (r, g, b, _) = self.color_of(bg); (r, g, b) }
-                None => (255, 255, 255),
-            }
-        };
         self.canvas_pfx = Arc::clone(&self.st.pfx);
         self.st = St::fresh();
         self.st.pfx = Arc::clone(&self.canvas_pfx);
-        // Probe the slot map without materializing a second gradient. shape()
-        // charges and resolves the background paint only when it is emitted.
-        if !fuel::denied() && bg.checked_sub(1).is_some_and(|slot| self.slots.contains_key(&slot)) {
-            let saved = self.st.fill;
-            self.st.fill = bg;
-            self.st.stroke = 0;
-            self.shape(rrect_segs(0.0, 0.0, w, h, 0.0), true, false, false, false);
-            self.st.fill = saved;
+        if let Some(bg) = bg {
+            // Paint 0 is "none", so the paper stays the default white; a missing slot reads as white too.
+            self.bg = {
+                let slot = bg.checked_sub(1);
+                match slot.and_then(|slot| self.slots.get(&slot)) {
+                    Some(Slot::C(r, g, b, _)) => (*r, *g, *b),
+                    Some(_) => { let (r, g, b, _) = self.color_of(bg); (r, g, b) }
+                    None => (255, 255, 255),
+                }
+            };
+            // Probe the slot map without materializing a second gradient. shape()
+            // charges and resolves the background paint only when it is emitted.
+            if !fuel::denied() && bg.checked_sub(1).is_some_and(|slot| self.slots.contains_key(&slot)) {
+                let saved = self.st.fill;
+                self.st.fill = bg;
+                self.st.stroke = 0;
+                self.shape(rrect_segs(0.0, 0.0, w, h, 0.0), true, false, false, false);
+                self.st.fill = saved;
+            }
         }
         let commit = !fuel::denied() && !self.object_failed;
         self.object_failed = previous_failure;
@@ -3942,7 +3941,7 @@ mod numeric_render_tests {
         let _fuel = fuel::Scope::enter();
         let mut i = Interp::new(0.0);
         assert!(fuel::charge(fuel::LIMIT.saturating_sub(2)));
-        i.begin_canvas(30.0, 20.0, 101, &[json!(["LINGRAD", 100, 0, 0, 10, 10, [[0, 1], [255, 2]]])]);
+        i.begin_canvas(30.0, 20.0, Some(101), &[json!(["LINGRAD", 100, 0, 0, 10, 10, [[0, 1], [255, 2]]])]);
         assert_eq!(fuel::remaining(), 0);
         assert!(!i.slots.contains_key(&100));
         assert!(i.cmds.is_empty());

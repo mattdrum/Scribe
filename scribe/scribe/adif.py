@@ -27,19 +27,11 @@ from . import records as RC
 from .builder import Builder
 from .maps import MapBuilder
 from .textlayout import advance
+from .bandplan import BANDS, band_for_mhz
 
 GRID_RE = re.compile(r"[A-R]{2}(?:[0-9]{2}(?:[A-X]{2}(?:[0-9]{2})?)?)?", re.ASCII | re.I)
 FIELD_RE = re.compile(r"<([^:>]+)(?::(\d+)(?::[^>]*)?)?>", re.ASCII)
 
-# ADIF band names -> (low MHz, high MHz) from the ADIF band enumeration (HF/VHF/UHF subset + LF/MF).
-BANDS = [
-    ("2190m", 0.1357, 0.1378), ("630m", 0.472, 0.479), ("560m", 0.501, 0.504), ("160m", 1.8, 2.0),
-    ("80m", 3.5, 4.0), ("60m", 5.06, 5.45), ("40m", 7.0, 7.3), ("30m", 10.1, 10.15),
-    ("20m", 14.0, 14.35), ("17m", 18.068, 18.168), ("15m", 21.0, 21.45), ("12m", 24.89, 24.99),
-    ("10m", 28.0, 29.7), ("8m", 40.0, 45.0), ("6m", 50.0, 54.0), ("4m", 70.0, 71.0),
-    ("2m", 144.0, 148.0), ("1.25m", 222.0, 225.0), ("70cm", 420.0, 450.0), ("33cm", 902.0, 928.0),
-    ("23cm", 1240.0, 1300.0),
-]
 BAND_ORDER = {name: i for i, (name, _lo, _hi) in enumerate(BANDS)}
 # Palette sampled from the Ham2K share map (the W4DPZ POTA QSO report conversion).
 PALETTE = ["#5888d8", "#67a140", "#b6c848", "#e7eb5f", "#e08a3c", "#c8553d", "#8e6bbf", "#3aa6a0",
@@ -134,12 +126,7 @@ def band_of(fields) -> str:
     if b:
         return b
     hz = _freq_hz(fields.get("FREQ"))
-    if hz:
-        mhz = hz / 1e6
-        for name, lo, hi in BANDS:
-            if lo <= mhz <= hi:
-                return name
-    return "?"
+    return (band_for_mhz(hz / 1e6) if hz else None) or "?"
 
 
 def mode_of(fields) -> str:

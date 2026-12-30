@@ -506,7 +506,7 @@ mod tests {
         it.begin_canvas(
             16.0,
             16.0,
-            0,
+            Some(0),
             &[
                 json!(["COLOR", 27, 50, 100, 150]),
                 json!(["TEXTURE",16,1,{"scale":2}]),
@@ -539,7 +539,7 @@ mod tests {
         it.begin_canvas(
             16.0,
             16.0,
-            0,
+            Some(0),
             &[
                 json!(["TEXTURE", 16, 103, {}]),
                 json!([

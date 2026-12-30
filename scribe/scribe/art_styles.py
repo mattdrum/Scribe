@@ -6,6 +6,7 @@ from pathlib import Path
 
 from . import format as F, slots
 from .art_template import FIELD, SLOT_NAMES, render_template
+from .bandplan import band_for_mhz
 from .resources import RESOURCE_ROOT
 
 LIBRARY = RESOURCE_ROOT / "spec/library/art-styles"
@@ -15,6 +16,28 @@ def fallback_alias(ref):
     if (ref.pack_id == 1 and ref.lib_version == 2 and ref.style is not None
             and 32 <= ref.style <= 111 and ref.template in (27, 40, 46, 51, 215)):
         return (1 if ref.template == 27 else 5) + ref.style % 2
+
+
+def fallback_fields(ref, template, flat, placed):
+    """Fill the resolved starter's display copy and record what it actually shows."""
+    declared = template["slots"]
+    if ("band" in declared and "freq" in flat and "band" not in flat
+            and slots.KEYED_NAMES["band"]["id"] not in ref.unknown_slots):
+        band = band_for_mhz(float(flat["freq"]))
+        if band is not None:
+            flat["band"] = band
+
+    fields = template["fields"]
+    values = [slots.expand_field(fmt, flat, placed=placed) for fmt in fields]
+    # A missing name or QTH can blank a whole grid line. Prefer the footer
+    # when available, and retain any line that already displays the grid.
+    if "grid" in declared and "grid" in flat and "grid" not in placed:
+        for i in reversed(range(len(fields))):
+            if not values[i] and "{grid}" in fields[i]:
+                values[i] = flat["grid"]
+                placed.add("grid")
+                break
+    return values
 
 
 def _read(path, limit):

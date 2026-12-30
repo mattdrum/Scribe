@@ -540,25 +540,7 @@ class Interpreter:
         for c in doc:
             self.budget.fuel.charge(1)
             if c.type == "A":
-                for op in c.ops:
-                    self.budget.fuel.charge(1)
-                    with self._object_boundary("animation record"):
-                        if op[0] == "TIMELINE":
-                            if _timeline_ms(op[1]) is not None:
-                                self.timeline = op[1:]
-                            else:
-                                note = "an animation timeline has out-of-range duration; it is not used"
-                                if note not in self.incomplete:
-                                    self.incomplete.append(note)
-                        elif op[0] == "TRACK":
-                            _, oid, prop, ease, keys = op
-                            self.tracks.setdefault(oid, {})[prop] = (ease, keys)
-                        elif op[0] == "MORPH":
-                            _, oid, kind, targets = op
-                            self.morphs[oid] = (kind, targets)
-                        elif op[0] == "PMORPH":
-                            _, oid, channel, paints = op
-                            self.pmorphs.setdefault(oid, {})[channel] = paints
+                self._collect_animation(c)
             elif c.type == "r":
                 for op in c.ops:
                     self.budget.fuel.charge(1)
@@ -737,19 +719,26 @@ class Interpreter:
         if ref is None:
             return
         bound = TR.bind_header_calls(ref, msg)
+        art = TR.art_styles.expand(bound, self.budget.fuel)
+        if art is not None:
+            drawing, placed = art
+            self.extra_fields.extend(TR.extra_fields(ref, placed, fuel=self.budget.fuel))
+            self._draw_art(drawing)
+            return
         pack = TR.get_pack(ref.pack_id)
         resolved = pack.resolve(bound) if pack else None
         alias = resolved[0] if resolved else None
         places = pack.templates.get(alias, {}).get("slots", ()) if pack else ()
-        rows = TR.extra_fields(ref, places, fuel=self.budget.fuel)
-        self.extra_fields.extend(rows)
+        placed = set() if TR.art_styles.fallback_alias(bound) is not None else None
         if resolved and resolved[3]:
             self.warnings.append(resolved[3])
         try:
             if alias is None:
                 raise KeyError(ref.template)
-            t, f = pack.expand(bound, resolved)
+            t, f = pack.expand(bound, resolved, placed=placed)
         except KeyError:
+            rows = TR.extra_fields(ref, () if placed is not None else places, fuel=self.budget.fuel)
+            self.extra_fields.extend(rows)
             title, lines, notice = TR.fallback_lines(ref, pack)
             if resolved:
                 title = resolved[2]
@@ -775,8 +764,48 @@ class Interpreter:
                 self.text(st, 14, yy, ln, size=size)
                 yy += size * 1.7
             return
+        self.extra_fields.extend(TR.extra_fields(ref, placed if placed is not None else places, fuel=self.budget.fuel))
         self.begin(t)
         self.exec_ops(t.ops, self.fresh_state(), fields=f.values)
+
+    def _collect_animation(self, c):
+        for op in c.ops:
+            self.budget.fuel.charge(1)
+            with self._object_boundary("animation record"):
+                if op[0] == "TIMELINE":
+                    if _timeline_ms(op[1]) is not None:
+                        self.timeline = op[1:]
+                    else:
+                        note = "an animation timeline has out-of-range duration; it is not used"
+                        if note not in self.incomplete:
+                            self.incomplete.append(note)
+                elif op[0] == "TRACK":
+                    _, oid, prop, ease, keys = op
+                    self.tracks.setdefault(oid, {})[prop] = (ease, keys)
+                elif op[0] == "MORPH":
+                    _, oid, kind, targets = op
+                    self.morphs[oid] = (kind, targets)
+                elif op[0] == "PMORPH":
+                    _, oid, channel, paints = op
+                    self.pmorphs.setdefault(oid, {})[channel] = paints
+
+    def _draw_art(self, drawing):
+        # A bundled view uses ordinary H, S, D and optional A chunks. Run the
+        # same two rendering passes while retaining the outer document context.
+        for chunk in drawing:
+            if chunk.type == "A":
+                self._collect_animation(chunk)
+        for chunk in drawing:
+            self.budget.fuel.charge(1)
+            if chunk.type == "H":
+                self.begin(chunk)
+            elif chunk.type == "S":
+                for op in chunk.ops:
+                    if op[0] == "SYMDEF":
+                        self.symbols[op[1]] = op[2]
+            elif chunk.type == "D":
+                self.exec_ops(chunk.ops, self.fresh_state())
+
     def draw_form_chunks(self, doc):
         """Form records (x chunk, ext 68, SPEC 32.6): the receiver draws the form from its forms dictionary. The
         filled values are always exposed as self.form_records (forms.Record) and self.form_lines."""

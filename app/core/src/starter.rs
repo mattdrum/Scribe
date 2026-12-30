@@ -13,6 +13,9 @@ use std::collections::HashMap;
 use std::io::Read;
 use std::sync::OnceLock;
 
+#[cfg(feature = "bundled-art")]
+mod art;
+
 const ROLES: [&str; 12] = [
     "bg", "paper", "ink", "muted", "accent", "accent2", "head", "headink", "line", "panel", "hilite", "shade",
 ];
@@ -558,8 +561,13 @@ fn read_ref_header(r: &mut R) -> Result<(u8, TplRef), ReadError> {
 }
 
 fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
+    decode_ref_for_display(data, false)
+}
+
+fn decode_ref_for_display(data: &[u8], art_display: bool) -> Result<TplRef, ReadError> {
     let mut r = R::new(data);
     let (flags, mut reference) = read_ref_header(&mut r)?;
+    let art_display = art_display && art_fallback(&reference).is_some();
     let TplRef { received, slots, .. } = &mut reference;
     if flags & 8 != 0 {
         let expanded = crate::short_slots::decode_list(&mut r)?;
@@ -588,6 +596,16 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
                 } else {
                     wire_display(&field.value)
                 };
+                // Use the starter's plain-data display for registered art fields
+                // whose specialized slot codec is unavailable on this receiver.
+                if art_display {
+                    if let Some(name) = def.filter(|slot| matches!((slot.get("type").and_then(Value::as_str), field.value),
+                        (Some("latlon" | "potaref" | "sotaref"), WireValue::Bytes(_)) |
+                        (Some("serial" | "power" | "bool" | "percent"), WireValue::Unsigned(_))))
+                        .and_then(|slot| slot.get("name").and_then(Value::as_str)) {
+                        slots.insert(name.into(), SlotVal::Text(display.clone()));
+                    }
+                }
                 received.push((id, display, false));
             }
         }
@@ -847,7 +865,8 @@ fn flat_slots(slots: &HashMap<String, SlotVal>) -> HashMap<String, String> {
     out
 }
 
-fn expand_one(fmt: &str, flat: &HashMap<String, String>) -> Result<(String, bool), String> {
+fn expand_one<'a>(fmt: &str, flat: &'a HashMap<String, String>, mut used: Option<&mut Vec<&'a str>>)
+    -> Result<(String, bool), String> {
     // Charge scans and every substituted copy before growing the output.
     expansion_charge(fmt.len())?;
     let mut miss = false;
@@ -873,9 +892,10 @@ fn expand_one(fmt: &str, flat: &HashMap<String, String>) -> Result<(String, bool
                         None => (body, None),
                     };
                     if name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.') {
-                        if let Some(v) = flat.get(name) {
+                        if let Some((key, v)) = flat.get_key_value(name) {
                             expansion_charge(v.len())?;
                             out.push_str(v);
+                            if let Some(used) = used.as_deref_mut() { used.push(key); }
                         } else if let Some(d) = default {
                             expansion_charge(d.len())?;
                             out.push_str(d);
@@ -899,6 +919,11 @@ fn expansion_charge(units: usize) -> Result<(), String> {
 }
 
 fn expand_field(fmt: &str, flat: &HashMap<String, String>) -> Result<String, String> {
+    expand_field_with_placements(fmt, flat, None)
+}
+
+fn expand_field_with_placements<'a>(fmt: &str, flat: &'a HashMap<String, String>, mut placed: Option<&mut Vec<&'a str>>)
+    -> Result<String, String> {
     expansion_charge(fmt.len())?;
     let mut out = String::new();
     let b = fmt.as_bytes();
@@ -907,8 +932,13 @@ fn expand_field(fmt: &str, flat: &HashMap<String, String>) -> Result<String, Str
         if b.get(i..).is_some_and(|tail| tail.starts_with(b"{?")) {
             let start = i.saturating_add(2);
             if let Some((inner, _)) = fmt.get(start..).and_then(|rest| rest.split_once("?}")) {
-                let (s, miss) = expand_one(inner, flat)?;
-                if !miss { expansion_charge(s.len())?; out.push_str(&s); }
+                let (s, miss) = expand_one(inner, flat, None)?;
+                if !miss {
+                    // Track substitutions on the final pass, after optional groups are resolved.
+                    let group = if placed.is_some() { inner } else { &s };
+                    expansion_charge(group.len())?;
+                    out.push_str(group);
+                }
                 i = start.saturating_add(inner.len()).saturating_add(2);
                 continue;
             }
@@ -916,7 +946,11 @@ fn expand_field(fmt: &str, flat: &HashMap<String, String>) -> Result<String, Str
         out.push(char::from(byte));
         i = i.saturating_add(1);
     }
-    let (s, miss) = expand_one(&out, flat)?;
+    let before = placed.as_ref().map_or(0, |p| p.len());
+    let (s, miss) = expand_one(&out, flat, placed.as_deref_mut())?;
+    if miss || s.is_empty() {
+        if let Some(placed) = placed { placed.truncate(before); }
+    }
     Ok(if miss { String::new() } else { s })
 }
 
@@ -941,13 +975,13 @@ fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
     t
 }
 
-fn extra_fields(r: &TplRef, template: Option<&Template>) -> Result<Vec<Value>, String> {
+fn extra_fields(r: &TplRef, placed: impl Fn(&str) -> bool) -> Result<Vec<Value>, String> {
     let mut extras = Vec::new();
     for (id, value, known) in &r.received {
         expansion_charge(1)?;
         let slot = registry_slots().iter().find(|slot| slot["id"].as_u64() == Some(*id));
         let name = slot.and_then(|s| s["name"].as_str());
-        if *known && template.is_some_and(|t| t.places.iter().any(|s| Some(s.as_str()) == name)) {
+        if *known && name.is_some_and(&placed) {
             continue;
         }
         let label = u8::try_from(*id).ok().and_then(slot_of).map(|s| s.label)
@@ -972,7 +1006,24 @@ fn hint(r: &TplRef, key: u64) -> Option<u64> {
     (!reader.more()).then_some(n)
 }
 
+fn art_fallback(r: &TplRef) -> Option<u64> {
+    match (r.pack_id, r.lib_version, r.style, r.template) {
+        (1, Some(2), Some(id @ 32..=111), 27) => Some(if id & 1 == 0 { 1 } else { 2 }),
+        (1, Some(2), Some(id @ 32..=111), 40 | 46 | 51 | 215) => Some(if id & 1 == 0 { 5 } else { 6 }),
+        _ => None,
+    }
+}
+
 fn resolve(r: &TplRef, pk: &Pack) -> (Option<u64>, u64, &'static str, Option<String>) {
+    if let Some(alias) = art_fallback(r) {
+        let default = pk.templates.get(&alias).map_or(2, |t| t.default_theme);
+        let theme = r.theme.filter(|t| pk.compiled.contains_key(&(alias, *t))).unwrap_or(default);
+        return (Some(alias), theme, "Extra fields", Some("Shown with the default style.".into()));
+    }
+    resolve_v1(r, pk)
+}
+
+fn resolve_v1(r: &TplRef, pk: &Pack) -> (Option<u64>, u64, &'static str, Option<String>) {
     let schemas = layouts()["schemas"].as_object().expect("schema defaults");
     let known = |id: u64| pk.templates.contains_key(&id) || schemas.contains_key(&id.to_string());
     let fallback = !known(r.template);
@@ -1044,6 +1095,11 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) -> Vec<Value> 
 }
 
 pub fn expand_with_message(chunks: &mut Vec<Value>, notices: &mut Vec<String>, msg: &Value) -> Vec<Value> {
+    expand_received(chunks, notices, msg, cfg!(feature = "bundled-art"))
+}
+
+fn expand_received(chunks: &mut Vec<Value>, notices: &mut Vec<String>, msg: &Value,
+                   bundled_art: bool) -> Vec<Value> {
     let mut extras = Vec::new();
     let _request = crate::fuel::Scope::enter();
     let calls = header_calls(msg);
@@ -1066,7 +1122,7 @@ pub fn expand_with_message(chunks: &mut Vec<Value>, notices: &mut Vec<String>, m
                 continue;
             }
         };
-        let mut r = match decode_ref(&raw) {
+        let mut r = match decode_ref_for_display(&raw, bundled_art) {
             Ok(r) => r,
             Err(e) => {
                 notices.push(format!("A template reference could not be read ({e})."));
@@ -1080,6 +1136,18 @@ pub fn expand_with_message(chunks: &mut Vec<Value>, notices: &mut Vec<String>, m
                 r.slots.insert(name.into(), SlotVal::Text(value.into()));
             }
         }
+        #[cfg(feature = "bundled-art")]
+        if art_fallback(&r).is_some() && bundled_art {
+            match art::expand(&r) {
+                Ok(Some((drawing, rows))) => {
+                    out.extend(drawing);
+                    extras.extend(rows);
+                    continue;
+                }
+                Ok(None) => {}
+                Err(err) => { notices.push(err); break; }
+            }
+        }
         let pk = (r.pack_id == 1).then(pack).transpose();
         let (alias, theme, title, notice) = match pk {
             Ok(Some(pk)) => resolve(&r, pk),
@@ -1087,13 +1155,12 @@ pub fn expand_with_message(chunks: &mut Vec<Value>, notices: &mut Vec<String>, m
         };
         let pk = pk.ok().flatten();
         let tm = alias.and_then(|id| pk?.templates.get(&id));
-        let rows = match extra_fields(&r, tm) {
-            Ok(rows) => rows,
-            Err(err) => { notices.push(err); break; }
-        };
         if let Some(notice) = notice { notices.push(notice); }
         let compiled = alias.and_then(|id| pk?.compiled.get(&(id, theme)));
         let (Some(tm), Some(compiled)) = (tm, compiled) else {
+            let rows = match extra_fields(&r, |name| art_fallback(&r).is_none() && tm.is_some_and(|t| t.places.iter().any(|s| s == name))) {
+                Ok(rows) => rows, Err(err) => { notices.push(err); break; }
+            };
             let (d, note) = match fallback_chunk(&r, title, &rows) {
                 Ok(pair) => pair, Err(err) => { notices.push(err); break; }
             };
@@ -1114,9 +1181,17 @@ pub fn expand_with_message(chunks: &mut Vec<Value>, notices: &mut Vec<String>, m
         }
         let mut t = apply_overrides(compiled, &r.overrides);
         let flat = flat_slots(&r.slots);
-        let values = match tm.fields.iter().map(|f| expand_field(f, &flat).map(Value::String)).collect::<Result<Vec<_>, _>>() {
+        let mut placed = art_fallback(&r).map(|_| Vec::new());
+        let values = match tm.fields.iter().map(|f| expand_field_with_placements(f, &flat, placed.as_mut())
+            .map(Value::String)).collect::<Result<Vec<_>, _>>() {
             Ok(values) => values,
             Err(err) => { notices.push(err); break; }
+        };
+        let rows = match extra_fields(&r, |name| match &placed {
+            Some(names) => names.contains(&name),
+            None => tm.places.iter().any(|s| s == name),
+        }) {
+            Ok(rows) => rows, Err(err) => { notices.push(err); break; }
         };
         let tid = t.get("tid").cloned().unwrap_or(Value::Null);
         let payload = match encode_t_payload(&t) {
@@ -1829,26 +1904,137 @@ mod receiver_tests {
             }
 
             let expected = &case["v1_fallback"];
-            let (alias, theme, _, _) = resolve(&r, pack().unwrap());
+            let (alias, theme, _, notice) = resolve_v1(&r, pack().unwrap());
             assert_eq!(json!(alias), expected["alias"], "{name}");
             assert_eq!(json!(theme), expected["theme"], "{name}");
-            let mut chunks = vec![json!({"type":"x", "ext_id":67, "data":{"$hex":case["tplref_hex"]}})];
+            assert!(notice.unwrap().contains(expected["notice_substring"].as_str().unwrap()));
+
+        }
+    }
+
+    #[cfg(feature = "bundled-art")]
+    #[test]
+    fn art_text_matches_python_and_geometry_matches_the_selected_asset() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let output = std::process::Command::new(std::env::var_os("SCRIBE_PYTHON").unwrap_or_else(|| "python3".into()))
+            .current_dir(&root).env("PYTHONPATH", "scribe").arg("scribe/tests/test_art_styles_expand.py")
+            .output().expect("run art reference receiver");
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        let mut count = 0;
+        for line in String::from_utf8(output.stdout).unwrap().lines() {
+            let _scope = crate::fuel::Scope::enter();
+            let (raw, path, texts): (String, String, Vec<Value>) = serde_json::from_str(line).unwrap();
+            let extension = json!({"type":"x","ext_id":67,"data":{"$hex":raw}});
+            let mut chunks = vec![extension.clone()];
             let mut notices = Vec::new();
-            let rows = expand(&mut chunks, &mut notices);
-            let notice = expected["notice_substring"].as_str().unwrap();
-            assert!(notices.iter().any(|n| n.contains(notice)), "{name}: {notices:?}");
-            if alias.is_some() {
-                assert_eq!(chunks[0]["type"], "T", "{name}");
-                assert_eq!(chunks[1]["type"], "F", "{name}");
-            } else {
-                assert_eq!(chunks[0]["type"], "D", "{name}");
-                let ops = chunks[0]["ops"].as_array().unwrap();
-                assert_eq!(rows.len(), expected_slots.len(), "{name}");
-                for row in rows {
-                    let line = format!("{}: {}", row["label"].as_str().unwrap(), row["value"].as_str().unwrap());
-                    assert!(ops.iter().any(|op| op[0] == "TEXT" && op[2] == line), "{name}: {line}");
+            expand(&mut chunks, &mut notices);
+            assert!(notices.is_empty(), "{path}: {notices:?}");
+            let bytes = std::fs::read(root.join("spec/library/art-styles").join(&path)).unwrap();
+            let mut drawing = decode::decode(&bytes, Policy::Reject).unwrap().value;
+            let mut positioned = texts.into_iter();
+            for op in drawing["chunks"].as_array_mut().unwrap().iter_mut()
+                .flat_map(|c| c["ops"].as_array_mut().unwrap()).filter(|op| op[0] == "TEXT") {
+                let text = positioned.next().unwrap();
+                assert_eq!(op[1], text[1], "{path}");
+                *op = text;
+            }
+            assert!(positioned.next().is_none());
+            assert_eq!(chunks.as_slice(), drawing["chunks"].as_array().unwrap(), "{path}");
+            if count < 10 {
+                let bare = json!({"version":1,"libset":1,"caps":0,"chunks":[extension]});
+                let reference = crate::render_doc(&crate::encode_doc(&bare).unwrap(), 0.75, 0);
+                let filled = crate::render_doc(&crate::encode_doc(&drawing).unwrap(), 0.75, 0);
+                assert_eq!(reference.notices, filled.notices, "{path}");
+                assert_eq!(reference.timeline, filled.timeline, "{path}");
+                assert_eq!(reference.svg, filled.svg, "{path}");
+            }
+            count += 1;
+        }
+        assert_eq!(count, 10 + 2 * 439);
+    }
+
+    #[test]
+    fn art_lite_uses_the_oriented_starter_and_preserves_the_wire_reference() {
+        let cases: Vec<Value> = serde_json::from_str(include_str!(
+            "../../../spec/library/art-style-vectors.json")).unwrap();
+        for case in cases {
+            let _scope = crate::fuel::Scope::enter();
+            let raw = case["tplref_hex"].as_str().unwrap();
+            let reference = decode_ref(&decode_hex(raw).unwrap()).unwrap();
+            let style = reference.style.unwrap();
+            let alias = (if reference.template == 27 { 1 } else { 5 }) + style % 2;
+            let x = json!({"type":"x","ext_id":67,"data":{"$hex":raw}});
+            let mut chunks = vec![x.clone()];
+            let mut notices = Vec::new();
+            expand_received(&mut chunks, &mut notices, &Value::Null, false);
+            assert_eq!(notices, ["Shown with the default style."]);
+            let pk = pack().unwrap();
+            let expected = &pk.compiled[&(alias, pk.templates[&alias].default_theme)];
+            assert_eq!(chunks[0]["ops"], expected["ops"]);
+            assert_eq!(chunks[0]["tid"], expected["tid"]);
+            assert_eq!(chunks[1]["type"], "F");
+
+            let doc = json!({"version":1, "libset":1,"caps":0,"chunks":[x]});
+            let wire = crate::encode_doc(&doc).unwrap();
+            let picture = crate::render_doc(&wire, 0.75, 0);
+            assert!(picture.width > 0 && picture.height > 0);
+            #[cfg(feature = "bundled-art")]
+            {
+                assert_eq!(!picture.timeline.is_null(), reference.switches.contains(&(13, 1)));
+            }
+            let received = decode::decode(&wire, Policy::Reject).unwrap();
+            assert_eq!(received.value["chunks"][0]["data"]["$hex"], raw);
+            assert_eq!(crate::encode_doc(&received.value).unwrap(), wire);
+        }
+    }
+
+    #[test]
+    fn art_lite_preserves_unplaced_slots_in_received_order() {
+        for style in [72, 73] {
+            for (name, qth) in [(false, false), (true, false), (false, true), (true, true)] {
+                let _scope = crate::fuel::Scope::enter();
+                let mut fields = vec![("freq", "14.250"), ("grid", "FN31PR"), ("call", "K2XYZ"), ("mode", "SSB")];
+                if name { fields.push(("name", "Sam")); }
+                if qth { fields.push(("qth", "Salem")); }
+                let mut block = W::new();
+                block.u(fields.len() as u64);
+                for (key, value) in fields {
+                    let slot = registry_slots().iter().find(|s| s["name"] == key).unwrap();
+                    write_keyed_slot(&mut block, slot, &json!(value)).unwrap();
+                }
+                let mut raw = vec![0x58, 2, 40, style];
+                raw.extend(block.b);
+                let mut chunks = vec![json!({"type":"x", "ext_id":67, "data":{"$hex":hex(&raw)}})];
+                let mut notices = Vec::new();
+                let rows = expand_received(&mut chunks, &mut notices, &Value::Null, false);
+                assert_eq!(notices, ["Shown with the default style."]);
+                let mut expected = vec!["14.250"];
+                if !(name || style == 73 && qth) {
+                    expected.push("FN31pr");
+                    if qth { expected.push("Salem"); }
+                }
+                assert_eq!(rows.iter().map(|row| row["value"].as_str().unwrap()).collect::<Vec<_>>(), expected);
+                let drawn = chunks[1]["values"].as_array().unwrap();
+                for (value, present) in [("14.250", true), ("FN31pr", true), ("K2XYZ", true), ("SSB", true),
+                                         ("Sam", name), ("Salem", qth)] {
+                    assert_eq!(drawn.iter().any(|s| s.as_str().unwrap().contains(value)), present && !expected.contains(&value));
                 }
             }
+        }
+    }
+
+    #[cfg(feature = "bundled-art")]
+    #[test]
+    fn art_switches_degrade_by_animation_then_palette() {
+        for (style, requested, selected) in [(32, vec![(13, 1), (14, 1)], vec![]),
+            (96, vec![(14, 1)], vec![]), (72, vec![(13, 1), (14, 1), (999, 1)], vec![(13, 1)])] {
+            let expand_view = |switches| {
+                let _scope = crate::fuel::Scope::enter();
+                let spec = json!({"style":style, "lib_version":2, "switches":switches, "slots":{}});
+                let raw = encode_ref(&spec, 40, None).unwrap();
+                art::expand(&decode_ref(&raw).unwrap()).unwrap().unwrap().0
+            };
+            assert_eq!(expand_view(requested), expand_view(selected));
         }
     }
 

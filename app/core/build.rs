@@ -2,11 +2,38 @@
 use serde_json::Value;
 use std::{env, fs, path::PathBuf};
 
+fn compile_art(out: &std::path::Path) {
+    use std::process::Command;
+    let launchers: [(&str, &[&str]); 3] = [("python3", &[]), ("python", &[]), ("py", &["-3"])];
+    let override_path = env::var_os("SCRIBE_PYTHON");
+    let (program, args) = match override_path.as_deref() {
+        Some(program) => (program, &[][..]),
+        None => {
+            let (program, args) = launchers.into_iter().find(|(program, args)| {
+                Command::new(program).args(*args)
+                    .args(["-c", "import sys; sys.exit(sys.version_info[0] != 3)"]).output()
+                    .is_ok_and(|output| output.status.success())
+            }).expect("bundled art requires Python 3; set SCRIBE_PYTHON or install python3, python, or py -3");
+            (program.as_ref(), args)
+        }
+    };
+    let status = Command::new(program).args(args).args(["-B", "build_art.py"]).arg(out)
+        .status().expect("launch bundled art compiler");
+    assert!(status.success(), "art metadata compiler failed");
+}
+
 fn main() {
     use flate2::{write::DeflateEncoder, Compression};
     use sha2::{Digest, Sha256};
     use std::io::Write;
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    if env::var_os("CARGO_FEATURE_BUNDLED_ART").is_some() {
+        println!("cargo:rerun-if-changed=../../spec/library/art-styles");
+        println!("cargo:rerun-if-changed=../../scribe/scribe/art_template.py");
+        println!("cargo:rerun-if-changed=build_art.py");
+        println!("cargo:rerun-if-env-changed=SCRIBE_PYTHON");
+        compile_art(&out);
+    }
     let library = "../../spec/v02/lineart-library-17.json";
     println!("cargo:rerun-if-changed={library}");
     let bytes = fs::read(library).unwrap();

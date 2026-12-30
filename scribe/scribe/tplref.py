@@ -28,7 +28,7 @@ import brotli
 from . import starter_bundle as bundle
 
 from . import format as F
-from . import outline
+from . import art_styles, outline
 from . import slots as SL
 from . import compact_slots, keyed_slots as wire
 from . import themes as TH
@@ -350,7 +350,13 @@ class Pack:
     def has(self, template, theme) -> bool:
         return (template, theme) in self.compiled
 
-    def resolve(self, ref):
+    def resolve(self, ref, *, library_version=2):
+        alias = art_styles.fallback_alias(ref) if library_version == 2 else None
+        if alias is not None:
+            default = self.templates[alias]["default_theme"]
+            theme = ref.theme if self.has(alias, ref.theme) else default
+            return alias, theme, self.templates[alias]["label"], "Shown with the default style."
+
         def hint(key):
             for k, blob in reversed(ref.header_ext):
                 if key == k:
@@ -403,7 +409,7 @@ class Pack:
             notice = f"Sent with {library}; shown with a default layout. Update the template library to see it as designed."
         return alias, theme, row.get("name", "Extra fields"), notice
 
-    def expand(self, ref: TplRef, resolved=None):
+    def expand(self, ref: TplRef, resolved=None, *, placed=None):
         """-> (T chunk, F chunk) ready for the renderer. KeyError if the pack lacks the template or theme."""
         alias, theme, _, _ = resolved or self.resolve(ref)
         tm = self.templates[alias]
@@ -412,7 +418,7 @@ class Pack:
         ops = outline.apply_type_style(ops, dict(ref.switches).get(4, 0))
         t = F.Chunk("T", ops=ops, tid=t0.tid, w=t0.w, h=t0.h, bg=t0.bg)
         flat = SL.flat(ref.slots)
-        values = [SL.expand_field(f, flat) for f in tm["fields"]]
+        values = [SL.expand_field(f, flat, placed=placed) for f in tm["fields"]]
         return t, F.Chunk("F", tid=t.tid, tcrc=F.template_crc(t), values=values)
 
 

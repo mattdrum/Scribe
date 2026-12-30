@@ -1,0 +1,562 @@
+{
+  "slug": "sstv-reticle",
+  "empty_rule": "omit",
+  "views": {
+    "closing-L": [
+      {
+        "chunk_index": 1,
+        "op_index": 200,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 204,
+        "demo_text": "RST 599 / 599",
+        "template": "RST {rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 207,
+        "demo_text": "20M SCRIBE",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 211,
+        "demo_text": "26 DEC 2026 · 14:30 UTC",
+        "template": "{date} · {utc} UTC",
+        "slots": [
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 216,
+        "demo_text": "TNX QSO · 73",
+        "template": "{message} · {greeting}",
+        "slots": [
+          "message",
+          "greeting"
+        ]
+      }
+    ],
+    "closing-P": [
+      {
+        "chunk_index": 1,
+        "op_index": 200,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 204,
+        "demo_text": "RST 599 / 599",
+        "template": "RST {rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 207,
+        "demo_text": "20M SCRIBE",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 210,
+        "demo_text": "14:30 UTC",
+        "template": "{utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 215,
+        "demo_text": "TNX QSO · 73",
+        "template": "{message} · {greeting}",
+        "slots": [
+          "message",
+          "greeting"
+        ]
+      }
+    ],
+    "cq-L-animated": [
+      {
+        "chunk_index": 1,
+        "op_index": 200,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 204,
+        "demo_text": "FN31PR · DEMO STATION",
+        "template": "{grid} · {name}",
+        "slots": [
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 207,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 210,
+        "demo_text": "20M SCRIBE",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 215,
+        "demo_text": "CQ SCRIBE · QSY 14.230",
+        "template": "CQ {mode} · QSY {freq}",
+        "slots": [
+          "mode",
+          "freq"
+        ]
+      }
+    ],
+    "cq-L": [
+      {
+        "chunk_index": 1,
+        "op_index": 200,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 204,
+        "demo_text": "FN31PR · DEMO STATION",
+        "template": "{grid} · {name}",
+        "slots": [
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 207,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 210,
+        "demo_text": "20M SCRIBE",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 215,
+        "demo_text": "CQ SCRIBE · QSY 14.230",
+        "template": "CQ {mode} · QSY {freq}",
+        "slots": [
+          "mode",
+          "freq"
+        ]
+      }
+    ],
+    "cq-P": [
+      {
+        "chunk_index": 1,
+        "op_index": 200,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 204,
+        "demo_text": "FN31PR · DEMO STATION",
+        "template": "{grid} · {name}",
+        "slots": [
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 207,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 210,
+        "demo_text": "20M SCRIBE",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 215,
+        "demo_text": "CQ SCRIBE · QSY 14.230",
+        "template": "CQ {mode} · QSY {freq}",
+        "slots": [
+          "mode",
+          "freq"
+        ]
+      }
+    ],
+    "exchange-L": [
+      {
+        "chunk_index": 1,
+        "op_index": 200,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 204,
+        "demo_text": "RST 599 · #001",
+        "template": "RST {rst_s} · #{serial_s}",
+        "slots": [
+          "rst_s",
+          "serial_s"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 207,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 210,
+        "demo_text": "20M SCRIBE",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 215,
+        "demo_text": "UR RST 599 · PSE K",
+        "template": "UR RST {rst_s} · PSE K",
+        "slots": [
+          "rst_s"
+        ]
+      }
+    ],
+    "exchange-P": [
+      {
+        "chunk_index": 1,
+        "op_index": 200,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 204,
+        "demo_text": "RST 599 · #001",
+        "template": "RST {rst_s} · #{serial_s}",
+        "slots": [
+          "rst_s",
+          "serial_s"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 207,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 210,
+        "demo_text": "20M SCRIBE",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 215,
+        "demo_text": "UR RST 599 · PSE K",
+        "template": "UR RST {rst_s} · PSE K",
+        "slots": [
+          "rst_s"
+        ]
+      }
+    ],
+    "qsl-L": [
+      {
+        "chunk_index": 1,
+        "op_index": 200,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 204,
+        "demo_text": "FN31PR · DEMO STATION",
+        "template": "{grid} · {name}",
+        "slots": [
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 207,
+        "demo_text": "14.230 MHz · SCRIBE",
+        "template": "{freq} MHz · {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 211,
+        "demo_text": "26 DEC 2026 · 14:30 UTC",
+        "template": "{date} · {utc} UTC",
+        "slots": [
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 221,
+        "demo_text": "RST 599 / 599",
+        "template": "RST {rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      }
+    ],
+    "qsl-P": [
+      {
+        "chunk_index": 1,
+        "op_index": 200,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 204,
+        "demo_text": "FN31PR · DEMO STATION",
+        "template": "{grid} · {name}",
+        "slots": [
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 207,
+        "demo_text": "14.230 MHz · SCRIBE",
+        "template": "{freq} MHz · {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 211,
+        "demo_text": "26 DEC 2026",
+        "template": "{date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 221,
+        "demo_text": "RST 599 / 599",
+        "template": "RST {rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      }
+    ],
+    "station-L": [
+      {
+        "chunk_index": 1,
+        "op_index": 200,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 204,
+        "demo_text": "DEMO STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 207,
+        "demo_text": "SCRIBE · 14.230",
+        "template": "{mode} · {freq}",
+        "slots": [
+          "mode",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 211,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 216,
+        "demo_text": "QTH FN31PR · 20M SCRIBE",
+        "template": "QTH {grid} · {band} {mode}",
+        "slots": [
+          "grid",
+          "band",
+          "mode"
+        ]
+      }
+    ],
+    "station-P": [
+      {
+        "chunk_index": 1,
+        "op_index": 200,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 204,
+        "demo_text": "DEMO STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 207,
+        "demo_text": "SCRIBE · 14.230",
+        "template": "{mode} · {freq}",
+        "slots": [
+          "mode",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 210,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 215,
+        "demo_text": "QTH FN31PR · 20M SCRIBE",
+        "template": "QTH {grid} · {band} {mode}",
+        "slots": [
+          "grid",
+          "band",
+          "mode"
+        ]
+      }
+    ]
+  }
+}

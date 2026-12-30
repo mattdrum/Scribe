@@ -1,0 +1,530 @@
+{
+  "slug": "21",
+  "empty_rule": "omit",
+  "views": {
+    "closing-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 527,
+        "demo_text": "BEST REGARDS",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 533,
+        "demo_text": "73",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 568,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 605,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 615,
+        "demo_text": "18:42 UTC",
+        "template": "{utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 624,
+        "demo_text": "DIRECT / LOTW",
+        "template": "{qsl_via}",
+        "slots": [
+          "qsl_via"
+        ]
+      }
+    ],
+    "closing-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 168,
+        "demo_text": "BEST REGARDS",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 174,
+        "demo_text": "73",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 209,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 246,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 256,
+        "demo_text": "18:42 UTC",
+        "template": "{utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 266,
+        "demo_text": "DIRECT / LOTW",
+        "template": "{qsl_via}",
+        "slots": [
+          "qsl_via"
+        ]
+      }
+    ],
+    "cq-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 609,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 645,
+        "demo_text": "14.230 MHz USB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 652,
+        "demo_text": "20m   18:42 UTC",
+        "template": "{band}   {utc} UTC",
+        "slots": [
+          "band",
+          "utc"
+        ]
+      }
+    ],
+    "cq-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 209,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 246,
+        "demo_text": "14.230 MHz USB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 256,
+        "demo_text": "20m   18:42 UTC",
+        "template": "{band}   {utc} UTC",
+        "slots": [
+          "band",
+          "utc"
+        ]
+      }
+    ],
+    "exchange-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 540,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 575,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 610,
+        "demo_text": "14.230 MHz USB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 619,
+        "demo_text": "18:42 UTC",
+        "template": "{utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      }
+    ],
+    "exchange-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 174,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 209,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 245,
+        "demo_text": "14.230 MHz USB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 255,
+        "demo_text": "18:42 UTC",
+        "template": "{utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      }
+    ],
+    "qsl-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 438,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 485,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 499,
+        "demo_text": "23 DEC 2026  18:42 UTC",
+        "template": "{date}  {utc} UTC",
+        "slots": [
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 512,
+        "demo_text": "14.230 MHz  20m",
+        "template": "{freq} MHz  {band}",
+        "slots": [
+          "freq",
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 526,
+        "demo_text": "USB",
+        "template": "{mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 540,
+        "demo_text": "59",
+        "template": "{rst_s}",
+        "slots": [
+          "rst_s"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 554,
+        "demo_text": "57",
+        "template": "{rst_r}",
+        "slots": [
+          "rst_r"
+        ]
+      }
+    ],
+    "qsl-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 336,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 379,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 393,
+        "demo_text": "23 DEC 2026",
+        "template": "{date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 406,
+        "demo_text": "18:42 UTC",
+        "template": "{utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 419,
+        "demo_text": "14.230 MHz  20m",
+        "template": "{freq} MHz  {band}",
+        "slots": [
+          "freq",
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 432,
+        "demo_text": "USB",
+        "template": "{mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 446,
+        "demo_text": "59",
+        "template": "{rst_s}",
+        "slots": [
+          "rst_s"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 460,
+        "demo_text": "57",
+        "template": "{rst_r}",
+        "slots": [
+          "rst_r"
+        ]
+      }
+    ],
+    "station-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 432,
+        "demo_text": "DEMO STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 438,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 471,
+        "demo_text": "DEMO STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 481,
+        "demo_text": "HF TRANSCEIVER",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 496,
+        "demo_text": "40/20m DIPOLE",
+        "template": "{ant}",
+        "slots": [
+          "ant"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 510,
+        "demo_text": "100 W",
+        "template": "{power} W",
+        "slots": [
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 524,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      }
+    ],
+    "station-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 330,
+        "demo_text": "DEMO STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 336,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 369,
+        "demo_text": "DEMO STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 377,
+        "demo_text": "HF TRANSCEIVER",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 388,
+        "demo_text": "40/20m DIPOLE",
+        "template": "{ant}",
+        "slots": [
+          "ant"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 400,
+        "demo_text": "100 W",
+        "template": "{power} W",
+        "slots": [
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 414,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      }
+    ]
+  }
+}

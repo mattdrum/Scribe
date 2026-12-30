@@ -1,0 +1,1010 @@
+{
+  "slug": "thanksgiving-harvest",
+  "empty_rule": "omit",
+  "views": {
+    "closing-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 263,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 266,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 310,
+        "demo_text": "HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 503,
+        "demo_text": "HAPPY THANKSGIVING · TNX QSO · 73",
+        "template": "{greeting} · {message} · {greeting}",
+        "slots": [
+          "greeting",
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 509,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 513,
+        "demo_text": "AUTUMN HARVEST · FN31PR · DEMO STATION",
+        "template": "AUTUMN HARVEST · {grid} · {name}",
+        "slots": [
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 519,
+        "demo_text": "SIGNING 73",
+        "template": "SIGNING {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 526,
+        "demo_text": "HAPPY TG",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 530,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 544,
+        "demo_text": "TNX QSO & HAPPY THANKSGIVING · 73 DE K2XYZ · 26 NOV 2026 · 18:00 UTC",
+        "template": "{message} & {greeting} · {greeting} DE {call} · {date} · {utc} UTC",
+        "slots": [
+          "message",
+          "greeting",
+          "call",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "closing-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 246,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 249,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 293,
+        "demo_text": "HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 485,
+        "demo_text": "HAPPY THANKSGIVING · TNX QSO · 73",
+        "template": "{greeting} · {message} · {greeting}",
+        "slots": [
+          "greeting",
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 491,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 495,
+        "demo_text": "AUTUMN HARVEST · FN31PR · DEMO STATION",
+        "template": "AUTUMN HARVEST · {grid} · {name}",
+        "slots": [
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 501,
+        "demo_text": "SIGNING 73",
+        "template": "SIGNING {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 508,
+        "demo_text": "HAPPY TG",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 512,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 526,
+        "demo_text": "TNX QSO · 73 DE K2XYZ",
+        "template": "{message} · {greeting} DE {call}",
+        "slots": [
+          "message",
+          "greeting",
+          "call"
+        ]
+      }
+    ],
+    "cq-L-animated": [
+      {
+        "chunk_index": 2,
+        "op_index": 292,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 295,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 339,
+        "demo_text": "HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 544,
+        "demo_text": "HAPPY THANKSGIVING · HARVEST CQ",
+        "template": "{greeting} · HARVEST CQ",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 550,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 554,
+        "demo_text": "FN31PR · DEMO STATION · 14.230 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 568,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 572,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 586,
+        "demo_text": "HAPPY THANKSGIVING · 73 · 14.230 MHz · 26 NOV 2026 · 18:00 UTC · FN31PR",
+        "template": "{greeting} · {greeting} · {freq} MHz · {date} · {utc} UTC · {grid}",
+        "slots": [
+          "greeting",
+          "freq",
+          "date",
+          "utc",
+          "grid"
+        ]
+      }
+    ],
+    "cq-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 263,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 266,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 310,
+        "demo_text": "HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 503,
+        "demo_text": "HAPPY THANKSGIVING · HARVEST CQ",
+        "template": "{greeting} · HARVEST CQ",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 509,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 513,
+        "demo_text": "FN31PR · DEMO STATION · 14.230 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 527,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 531,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 545,
+        "demo_text": "HAPPY THANKSGIVING · 73 · 14.230 MHz · 26 NOV 2026 · 18:00 UTC · FN31PR",
+        "template": "{greeting} · {greeting} · {freq} MHz · {date} · {utc} UTC · {grid}",
+        "slots": [
+          "greeting",
+          "freq",
+          "date",
+          "utc",
+          "grid"
+        ]
+      }
+    ],
+    "cq-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 246,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 249,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 293,
+        "demo_text": "HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 485,
+        "demo_text": "HAPPY THANKSGIVING · HARVEST CQ",
+        "template": "{greeting} · HARVEST CQ",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 491,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 495,
+        "demo_text": "FN31PR · DEMO STATION · 14.230 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 509,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 513,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 527,
+        "demo_text": "HAPPY THANKSGIVING · 73 · FN31PR",
+        "template": "{greeting} · {greeting} · {grid}",
+        "slots": [
+          "greeting",
+          "grid"
+        ]
+      }
+    ],
+    "exchange-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 263,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 266,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 310,
+        "demo_text": "HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 503,
+        "demo_text": "HARVEST FIELD EXCHANGE · 20M",
+        "template": "HARVEST FIELD EXCHANGE · {band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 509,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 513,
+        "demo_text": "RST 599 / 599 · FN31PR · DEMO STATION",
+        "template": "RST {rst_s} / {rst_r} · {grid} · {name}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 526,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 530,
+        "demo_text": "20M · USB",
+        "template": "{band} · {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 544,
+        "demo_text": "RST 599 / 599 · DEMO STATION · 14.230 MHz · 26 NOV 2026 · 18:00 UTC",
+        "template": "RST {rst_s} / {rst_r} · {name} · {freq} MHz · {date} · {utc} UTC",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "name",
+          "freq",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "exchange-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 246,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 249,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 293,
+        "demo_text": "HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 485,
+        "demo_text": "HARVEST FIELD EXCHANGE · 20M",
+        "template": "HARVEST FIELD EXCHANGE · {band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 491,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 495,
+        "demo_text": "RST 599 / 599 · FN31PR · DEMO STATION",
+        "template": "RST {rst_s} / {rst_r} · {grid} · {name}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 508,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 512,
+        "demo_text": "20M · USB",
+        "template": "{band} · {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 526,
+        "demo_text": "RST 599 / 599 · DEMO STATION · HARVEST",
+        "template": "RST {rst_s} / {rst_r} · {name} · HARVEST",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "name"
+        ]
+      }
+    ],
+    "qsl-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 263,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 266,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 310,
+        "demo_text": "HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 503,
+        "demo_text": "THANKSGIVING HARVEST QSL · 2026",
+        "template": "THANKSGIVING HARVEST QSL · {year}",
+        "slots": [
+          "year"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 509,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 513,
+        "demo_text": "20M QSO · 26 NOV 2026 · 18:00 UTC",
+        "template": "{band} QSO · {date} · {utc} UTC",
+        "slots": [
+          "band",
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 527,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 531,
+        "demo_text": "PSE QSL / TNX",
+        "template": "{message}",
+        "slots": [
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 545,
+        "demo_text": "QSL: W1AW de K2XYZ · RST 599 / 599 · 14.230 MHz · 26 NOV 2026 · 18:00 UTC",
+        "template": "QSL: {their_call} de {call} · RST {rst_s} / {rst_r} · {freq} MHz · {date} · {utc} UTC",
+        "slots": [
+          "their_call",
+          "call",
+          "rst_s",
+          "rst_r",
+          "freq",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "qsl-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 246,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 249,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 293,
+        "demo_text": "HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 485,
+        "demo_text": "THANKSGIVING HARVEST QSL · 2026",
+        "template": "THANKSGIVING HARVEST QSL · {year}",
+        "slots": [
+          "year"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 491,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 495,
+        "demo_text": "20M QSO · 26 NOV 2026 · 18:00 UTC",
+        "template": "{band} QSO · {date} · {utc} UTC",
+        "slots": [
+          "band",
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 509,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 513,
+        "demo_text": "PSE QSL / TNX",
+        "template": "{message}",
+        "slots": [
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 527,
+        "demo_text": "QSL W1AW de K2XYZ · RST 599 / 599",
+        "template": "QSL {their_call} de {call} · RST {rst_s} / {rst_r}",
+        "slots": [
+          "their_call",
+          "call",
+          "rst_s",
+          "rst_r"
+        ]
+      }
+    ],
+    "station-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 263,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 266,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 310,
+        "demo_text": "HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 509,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 513,
+        "demo_text": "FN31PR · DEMO STATION · HF 100W",
+        "template": "{grid} · {name} · {rig} {power} W",
+        "slots": [
+          "grid",
+          "name",
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 527,
+        "demo_text": "HF · 100W",
+        "template": "{rig} · {power} W",
+        "slots": [
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 531,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 545,
+        "demo_text": "STATION K2XYZ · FN31PR · DEMO STATION · 14.230 MHz · HAPPY THANKSGIVING",
+        "template": "STATION {call} · {grid} · {name} · {freq} MHz · {greeting}",
+        "slots": [
+          "call",
+          "grid",
+          "name",
+          "freq",
+          "greeting"
+        ]
+      }
+    ],
+    "station-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 246,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 249,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 293,
+        "demo_text": "HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 491,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 495,
+        "demo_text": "FN31PR · DEMO STATION · HF 100W",
+        "template": "{grid} · {name} · {rig} {power} W",
+        "slots": [
+          "grid",
+          "name",
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 509,
+        "demo_text": "HF · 100W",
+        "template": "{rig} · {power} W",
+        "slots": [
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 513,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 527,
+        "demo_text": "STATION K2XYZ · FN31PR · DEMO STATION",
+        "template": "STATION {call} · {grid} · {name}",
+        "slots": [
+          "call",
+          "grid",
+          "name"
+        ]
+      }
+    ]
+  }
+}

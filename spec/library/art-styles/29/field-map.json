@@ -1,0 +1,776 @@
+{
+  "slug": "29",
+  "empty_rule": "omit",
+  "views": {
+    "closing-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 637,
+        "demo_text": "73",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 641,
+        "demo_text": "TNX QSO · W1AW",
+        "template": "{message} · {their_call}",
+        "slots": [
+          "message",
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 663,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 667,
+        "demo_text": "14.230 MHz · USB · 18:42 UTC",
+        "template": "{freq} MHz · {mode} · {utc} UTC",
+        "slots": [
+          "freq",
+          "mode",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 672,
+        "demo_text": "QSL VIA BUREAU / LOTW",
+        "template": "QSL VIA {qsl_via}",
+        "slots": [
+          "qsl_via"
+        ]
+      }
+    ],
+    "closing-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 643,
+        "demo_text": "73",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 647,
+        "demo_text": "TNX QSO · W1AW",
+        "template": "{message} · {their_call}",
+        "slots": [
+          "message",
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 667,
+        "demo_text": "DE K2XYZ  ·  73",
+        "template": "DE {call}  ·  {greeting}",
+        "slots": [
+          "call",
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 676,
+        "demo_text": "TO W1AW  ·  20M USB",
+        "template": "TO {their_call}  ·  {band} {mode}",
+        "slots": [
+          "their_call",
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 680,
+        "demo_text": "14.230 MHz  ·  18:42 UTC",
+        "template": "{freq} MHz  ·  {utc} UTC",
+        "slots": [
+          "freq",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 684,
+        "demo_text": "QSL VIA BUREAU / LOTW",
+        "template": "QSL VIA {qsl_via}",
+        "slots": [
+          "qsl_via"
+        ]
+      }
+    ],
+    "cq-L-animated": [
+      {
+        "chunk_index": 2,
+        "op_index": 72,
+        "demo_text": "AD ASTRA · ORBITAL NET",
+        "template": "{tagline}",
+        "slots": [
+          "tagline"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 78,
+        "demo_text": "20M · USB",
+        "template": "{band} · {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 266,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 270,
+        "demo_text": "14.230 MHz · USB",
+        "template": "{freq} MHz · {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 274,
+        "demo_text": "20M · FN31PR · 18:42 UTC",
+        "template": "{band} · {grid} · {utc} UTC",
+        "slots": [
+          "band",
+          "grid",
+          "utc"
+        ]
+      }
+    ],
+    "cq-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 643,
+        "demo_text": "20M · USB",
+        "template": "{band} · {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 665,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 669,
+        "demo_text": "14.230 MHz · USB",
+        "template": "{freq} MHz · {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 673,
+        "demo_text": "20M · FN31PR · 18:42 UTC",
+        "template": "{band} · {grid} · {utc} UTC",
+        "slots": [
+          "band",
+          "grid",
+          "utc"
+        ]
+      }
+    ],
+    "cq-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 643,
+        "demo_text": "20M · USB",
+        "template": "{band} · {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 663,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 672,
+        "demo_text": "14.230 MHz · USB",
+        "template": "{freq} MHz · {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 676,
+        "demo_text": "BAND 20M  ·  GRID FN31PR",
+        "template": "BAND {band}  ·  GRID {grid}",
+        "slots": [
+          "band",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 677,
+        "demo_text": "23 DEC 2026  ·  18:42 UTC",
+        "template": "{date}  ·  {utc} UTC",
+        "slots": [
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "exchange-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 654,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 670,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 696,
+        "demo_text": "TO W1AW   DE K2XYZ",
+        "template": "TO {their_call}   DE {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 700,
+        "demo_text": "14.230 MHz · USB",
+        "template": "{freq} MHz · {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 704,
+        "demo_text": "18:42 UTC · STANDING BY",
+        "template": "{utc} UTC · STANDING BY",
+        "slots": [
+          "utc"
+        ]
+      }
+    ],
+    "exchange-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 658,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 674,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 699,
+        "demo_text": "TO W1AW  ·  DE K2XYZ",
+        "template": "TO {their_call}  ·  DE {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 708,
+        "demo_text": "14.230 MHz · USB",
+        "template": "{freq} MHz · {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 714,
+        "demo_text": "23 DEC 2026  ·  18:42 UTC",
+        "template": "{date}  ·  {utc} UTC",
+        "slots": [
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "qsl-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 565,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 594,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 601,
+        "demo_text": "23 DEC 2026",
+        "template": "{date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 607,
+        "demo_text": "18:42 UTC",
+        "template": "{utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 613,
+        "demo_text": "20M · 14.230 MHz",
+        "template": "{band} · {freq} MHz",
+        "slots": [
+          "band",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 620,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 627,
+        "demo_text": "USB",
+        "template": "{mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 633,
+        "demo_text": "59 / 57",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 638,
+        "demo_text": "FN31PR · BUREAU / LOTW",
+        "template": "{grid} · {qsl_via}",
+        "slots": [
+          "grid",
+          "qsl_via"
+        ]
+      }
+    ],
+    "qsl-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 649,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 672,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 680,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 691,
+        "demo_text": "23 DEC 2026",
+        "template": "{date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 697,
+        "demo_text": "18:42 UTC",
+        "template": "{utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 707,
+        "demo_text": "20M · 14.230 MHz",
+        "template": "{band} · {freq} MHz",
+        "slots": [
+          "band",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 713,
+        "demo_text": "USB",
+        "template": "{mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 723,
+        "demo_text": "59 / 57",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 728,
+        "demo_text": "FN31PR · BUREAU / LOTW",
+        "template": "{grid} · {qsl_via}",
+        "slots": [
+          "grid",
+          "qsl_via"
+        ]
+      }
+    ],
+    "station-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 397,
+        "demo_text": "K",
+        "template": "{call[0]}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 402,
+        "demo_text": "2",
+        "template": "{call[1]}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 407,
+        "demo_text": "X",
+        "template": "{call[2]}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 412,
+        "demo_text": "Y",
+        "template": "{call[3]}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 417,
+        "demo_text": "Z",
+        "template": "{call[4]}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 555,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 559,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 584,
+        "demo_text": "145.920",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 609,
+        "demo_text": "SAT RIG · LEO",
+        "template": "{rig} · LEO",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 617,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 624,
+        "demo_text": "QTH: DEMO STATION  ·  GRID: FN31PR",
+        "template": "QTH: {qth}  ·  GRID: {grid}",
+        "slots": [
+          "qth",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 627,
+        "demo_text": "RIG: IC-9700 · 50W · CROSS-YAGI",
+        "template": "RIG: {rig} · {power} W · {ant}",
+        "slots": [
+          "rig",
+          "power",
+          "ant"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 629,
+        "demo_text": "QSL: BUREAU / LOTW",
+        "template": "QSL: {qsl_via}",
+        "slots": [
+          "qsl_via"
+        ]
+      }
+    ],
+    "station-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 479,
+        "demo_text": "K",
+        "template": "{call[0]}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 484,
+        "demo_text": "2",
+        "template": "{call[1]}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 489,
+        "demo_text": "X",
+        "template": "{call[2]}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 494,
+        "demo_text": "Y",
+        "template": "{call[3]}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 499,
+        "demo_text": "Z",
+        "template": "{call[4]}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 639,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 643,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 663,
+        "demo_text": "DEMO STATION  ·  FN31PR",
+        "template": "{name}  ·  {grid}",
+        "slots": [
+          "name",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 689,
+        "demo_text": "145.920",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 714,
+        "demo_text": "SAT RIG · LEO",
+        "template": "{rig} · LEO",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 722,
+        "demo_text": "RIG: IC-9700 · 50W · CROSS-YAGI",
+        "template": "RIG: {rig} · {power} W · {ant}",
+        "slots": [
+          "rig",
+          "power",
+          "ant"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 726,
+        "demo_text": "QSL: BUREAU / LOTW",
+        "template": "QSL: {qsl_via}",
+        "slots": [
+          "qsl_via"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 728,
+        "demo_text": "MOTTO: AD ASTRA · ORBITAL NET",
+        "template": "MOTTO: {tagline}",
+        "slots": [
+          "tagline"
+        ]
+      }
+    ]
+  }
+}

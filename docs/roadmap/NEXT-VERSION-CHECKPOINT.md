@@ -182,3 +182,7 @@ Still deferred:
 - #274: adding a map add-on to a map inside a PUSH group uses absolute indices instead of PUSH-relative ids (Codex 4933244090, web/app.js:7044).
 - #275: enclosing transforms are applied more than once across nested PUSH paths (Codex 4933244100, app/web/editor-model.mjs:1265).
 - #276: inherited map options are not kept across maps that have no MOPT (Codex 4933244114, web/map-addons.mjs:266).
+
+## Art Studio
+
+- Vary the rigs on the holiday and newer Art Studio cards (e.g. handheld on Easter, boatanchor on Christmas, SDR on New Year's).

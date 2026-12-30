@@ -1,0 +1,301 @@
+[
+  {
+    "name": "Ridge Runner",
+    "style_slug": "01",
+    "view": "cq-L",
+    "spec": {
+      "template": 40,
+      "lib_version": 2,
+      "style": 32,
+      "switches": [],
+      "slots": {
+        "call": "K2XYZ",
+        "grid": "FN31PR",
+        "freq": "14.250",
+        "mode": "SSB"
+      }
+    },
+    "tplref_hex": "580228200406054b3258595a10c999ed0220012ca4d908",
+    "tplref_bytes": 23,
+    "sbrd_bytes": 48,
+    "full_art_path": "01/cards/cq-L.sbrd",
+    "full_art_bytes": 2815,
+    "v1_fallback": {
+      "alias": null,
+      "theme": 2,
+      "notice_substring": "Shown with the default style."
+    }
+  },
+  {
+    "name": "Field Day Ops portrait",
+    "style_slug": "field-day-ops",
+    "view": "cq-P",
+    "spec": {
+      "template": 40,
+      "lib_version": 2,
+      "style": 73,
+      "switches": [],
+      "slots": {
+        "call": "K2XYZ",
+        "grid": "FN31PR",
+        "freq": "14.250",
+        "mode": "SSB"
+      }
+    },
+    "tplref_hex": "580228490406054b3258595a10c999ed0220012ca4d908",
+    "tplref_bytes": 23,
+    "sbrd_bytes": 48,
+    "full_art_path": "custom-field-day-ops/cards/cq-P.sbrd",
+    "full_art_bytes": 4442,
+    "v1_fallback": {
+      "alias": null,
+      "theme": 2,
+      "notice_substring": "Shown with the default style."
+    }
+  },
+  {
+    "name": "Field Day Ops animated",
+    "style_slug": "field-day-ops",
+    "view": "cq-L",
+    "spec": {
+      "template": 40,
+      "lib_version": 2,
+      "style": 72,
+      "switches": [
+        [
+          13,
+          1
+        ]
+      ],
+      "slots": {
+        "call": "K2XYZ",
+        "grid": "FN31PR",
+        "freq": "14.250",
+        "mode": "SSB"
+      }
+    },
+    "tplref_hex": "78022848010d010406054b3258595a10c999ed0220012ca4d908",
+    "tplref_bytes": 26,
+    "sbrd_bytes": 51,
+    "full_art_path": "custom-field-day-ops/cards/cq-L-animated.sbrd",
+    "full_art_bytes": 4803,
+    "v1_fallback": {
+      "alias": null,
+      "theme": 2,
+      "notice_substring": "Shown with the default style."
+    }
+  },
+  {
+    "name": "July Fourth twilight animated",
+    "style_slug": "july-fourth",
+    "view": "cq-L",
+    "spec": {
+      "template": 40,
+      "lib_version": 2,
+      "style": 96,
+      "switches": [
+        [
+          13,
+          1
+        ],
+        [
+          14,
+          1
+        ]
+      ],
+      "slots": {
+        "call": "K2XYZ",
+        "grid": "FN31PR",
+        "freq": "14.250",
+        "mode": "SSB"
+      }
+    },
+    "tplref_hex": "78022860020d010e010406054b3258595a10c999ed0220012ca4d908",
+    "tplref_bytes": 28,
+    "sbrd_bytes": 53,
+    "full_art_path": "custom-july-fourth/cards/cq-L-twilight-animated.sbrd",
+    "full_art_bytes": 5798,
+    "v1_fallback": {
+      "alias": null,
+      "theme": 2,
+      "notice_substring": "Shown with the default style."
+    }
+  },
+  {
+    "name": "Green PCB animated",
+    "style_slug": "green-pcb",
+    "view": "cq-L",
+    "spec": {
+      "template": 40,
+      "lib_version": 2,
+      "style": 110,
+      "switches": [
+        [
+          13,
+          1
+        ]
+      ],
+      "slots": {
+        "call": "K2XYZ",
+        "grid": "FN31PR",
+        "freq": "14.250",
+        "mode": "SSB"
+      }
+    },
+    "tplref_hex": "7802286e010d010406054b3258595a10c999ed0220012ca4d908",
+    "tplref_bytes": 26,
+    "sbrd_bytes": 51,
+    "full_art_path": "custom-green-pcb/cards/cq-L-animated.sbrd",
+    "full_art_bytes": 2969,
+    "v1_fallback": {
+      "alias": null,
+      "theme": 2,
+      "notice_substring": "Shown with the default style."
+    }
+  },
+  {
+    "name": "POTA Activation",
+    "style_slug": "pota-activation",
+    "view": "exchange-L",
+    "spec": {
+      "template": 46,
+      "lib_version": 2,
+      "style": 64,
+      "switches": [],
+      "slots": {
+        "call": "K2XYZ",
+        "their_call": "W1AW",
+        "rst_s": "59",
+        "park_ref": "US-0000"
+      }
+    },
+    "tplref_hex": "58022e4044010a4b3258595a09a3080c0768db100f0d66ab6f7f7979",
+    "tplref_bytes": 28,
+    "sbrd_bytes": 53,
+    "full_art_path": "custom-pota-activation/cards/exchange-L.sbrd",
+    "full_art_bytes": 3768,
+    "v1_fallback": {
+      "alias": null,
+      "theme": 2,
+      "notice_substring": "Sent with template library v2; shown with a default layout. Update the template library to see it as designed."
+    }
+  },
+  {
+    "name": "SOTA Summit",
+    "style_slug": "sota-summit",
+    "view": "closing-P",
+    "spec": {
+      "template": 51,
+      "lib_version": 2,
+      "style": 67,
+      "switches": [],
+      "slots": {
+        "call": "K2XYZ",
+        "their_call": "W1AW",
+        "summit_ref": "W0X/XX-000",
+        "message": "TNX QSO 73"
+      }
+    },
+    "tplref_hex": "5802334344010a4b3258595a0c0768db1010145730582f58582d3030301713617164a0896b765f20",
+    "tplref_bytes": 40,
+    "sbrd_bytes": 65,
+    "full_art_path": "custom-sota-summit/cards/closing-P.sbrd",
+    "full_art_bytes": 4624,
+    "v1_fallback": {
+      "alias": null,
+      "theme": 2,
+      "notice_substring": "Sent with template library v2; shown with a default layout. Update the template library to see it as designed."
+    }
+  },
+  {
+    "name": "SSTV Test Card",
+    "style_slug": "sstv-testcard",
+    "view": "qsl-L",
+    "spec": {
+      "template": 27,
+      "lib_version": 2,
+      "style": 80,
+      "switches": [],
+      "slots": {
+        "call": "K2XYZ",
+        "their_call": "W1AW",
+        "grid": "FN31PR",
+        "date": "2026-12-29",
+        "utc": "1432",
+        "freq": "14.250",
+        "band": "20 m",
+        "mode": "SSB",
+        "rst_s": "59",
+        "rst_r": "57"
+      }
+    },
+    "tplref_hex": "58021b500206054b3258595a0217f81fc999ed02fa13e8060701a308a108a4d9080768db10",
+    "tplref_bytes": 37,
+    "sbrd_bytes": 62,
+    "full_art_path": "custom-sstv-testcard/cards/qsl-L.sbrd",
+    "full_art_bytes": 535,
+    "v1_fallback": {
+      "alias": 1,
+      "theme": 1,
+      "notice_substring": "Shown with the default style."
+    }
+  },
+  {
+    "name": "Urban Rooftop",
+    "style_slug": "urban-rooftop",
+    "view": "qsl-P",
+    "spec": {
+      "template": 27,
+      "lib_version": 2,
+      "style": 107,
+      "switches": [],
+      "slots": {
+        "call": "K2XYZ",
+        "their_call": "W1AW",
+        "date": "2026-12-29",
+        "utc": "1432",
+        "mode": "CW",
+        "rst_s": "599"
+      }
+    },
+    "tplref_hex": "58021b6b0206054b3258595a020db013fa13e80602d7040768db10",
+    "tplref_bytes": 27,
+    "sbrd_bytes": 52,
+    "full_art_path": "custom-urban-rooftop/cards/qsl-P.sbrd",
+    "full_art_bytes": 4262,
+    "v1_fallback": {
+      "alias": 1,
+      "theme": 1,
+      "notice_substring": "Shown with the default style."
+    }
+  },
+  {
+    "name": "Boatanchor Shack",
+    "style_slug": "boatanchor-shack",
+    "view": "station-L",
+    "spec": {
+      "template": 215,
+      "lib_version": 2,
+      "style": 68,
+      "switches": [],
+      "slots": {
+        "call": "K2XYZ",
+        "name": "DEMO STATION",
+        "grid": "FN31PR",
+        "rig_text": "Tube transceiver",
+        "ant_text": "Dipole",
+        "power_w": 50
+      }
+    },
+    "tplref_hex": "5802d7014446010a4b3258595a020d3f7023ac7d4204c999ed0213322011665ddfad361092f8210940fb3873",
+    "tplref_bytes": 44,
+    "sbrd_bytes": 69,
+    "full_art_path": "custom-boatanchor-shack/cards/station-L.sbrd",
+    "full_art_bytes": 3479,
+    "v1_fallback": {
+      "alias": null,
+      "theme": 2,
+      "notice_substring": "Shown with the default style."
+    }
+  }
+]

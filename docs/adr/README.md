@@ -20,6 +20,7 @@ consequences. Once merged, a record is never edited to change the decision; a la
 | [0012](0012-acknowledgements-outside-cards.md) | Credits and licences live in the app, not in cards or transmissions | accepted (Python renderer follow-up) | §15.10 |
 | [0013](0013-template-registry-v1.md) | Template, style and theme registry v1 | Accepted | §31, §32.6, §30, §3.1.1 (proposed §31.10–§31.16) |
 | [0052](0052-malformed-card-fields.md) | Field-local errors, prefix recovery and verification of a partially readable card | Decided by Matthew | §§19, 31 |
+| [0055](0055-bundled-art-styles-by-reference.md) | Bundled Art Studio style library by reference | Proposed | §31 (extends ADR 0013) |
 
 ## Typography under review
 

@@ -150,7 +150,7 @@ pub fn expand(hex: &str) -> Result<Vec<Value>, String> {
 pub fn spice(hex: &str) -> Option<String> {
     let _scope = crate::fuel::Scope::enter();
     let raw = hex_decode(hex).ok()?;
-    expand_mode(&mut R::new(&raw), false, true, 1).ok()?.spice
+    expand_mode(&mut R::new(&raw), false, true, 1, 0).ok()?.spice
 }
 
 #[deny(clippy::arithmetic_side_effects)]
@@ -160,13 +160,13 @@ pub fn net_wires(hex: &str) -> Result<Vec<Vec<(i64, i64)>>, String> {
 
 #[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn read(hex: &str) -> Result<Schematic, String> {
-    read_with_ink(hex, 1)
+    read_with_ink(hex, 1, 0)
 }
 
-pub(crate) fn read_with_ink(hex: &str, ink: u64) -> Result<Schematic, String> {
+pub(crate) fn read_with_ink(hex: &str, ink: u64, font: usize) -> Result<Schematic, String> {
     let _scope = crate::fuel::Scope::enter();
     let raw = hex_decode(hex).map_err(|e| e.to_string())?;
-    expand_mode(&mut R::new(&raw), true, false, ink).map_err(|e| e.0)
+    expand_mode(&mut R::new(&raw), true, false, ink, font).map_err(|e| e.0)
 }
 
 /// Validate the received body without autorouting. Keep the original bytes in
@@ -174,18 +174,18 @@ pub(crate) fn read_with_ink(hex: &str, ink: u64) -> Result<Schematic, String> {
 #[deny(clippy::arithmetic_side_effects)]
 pub(crate) fn validate(raw: &[u8], table_work: &mut usize) -> Result<(), ReadError> {
     let _scope = crate::fuel::Scope::enter();
-    expand_with_budget(&mut R::new(raw), false, false, 1, table_work, Conversion::ValidateAlpha).map(|_| ())
+    expand_with_budget(&mut R::new(raw), false, false, 1, 0, table_work, Conversion::ValidateAlpha).map(|_| ())
 }
 
 pub(crate) fn decode_v2(raw: &[u8], table_work: &mut usize) -> Result<Vec<u8>, ReadError> {
     let mut alpha = crate::encode::W::new();
-    expand_with_budget(&mut R::new(raw), false, false, 1, table_work, Conversion::Unpack(&mut alpha))?;
+    expand_with_budget(&mut R::new(raw), false, false, 1, 0, table_work, Conversion::Unpack(&mut alpha))?;
     Ok(alpha.b)
 }
 
 pub(crate) fn encode_v2(raw: &[u8], out: &mut crate::encode::W) -> Result<(), ReadError> {
     let mut table_work = crate::decode::MAX_TABLE_WORK;
-    expand_with_budget(&mut R::new(raw), false, false, 1, &mut table_work, Conversion::Pack(out)).map(|_| ())
+    expand_with_budget(&mut R::new(raw), false, false, 1, 0, &mut table_work, Conversion::Pack(out)).map(|_| ())
 }
 
 #[deny(clippy::arithmetic_side_effects)]
@@ -201,7 +201,7 @@ fn grid_add(value: i64, delta: i64) -> Result<i64, ReadError> {
 
 #[deny(clippy::arithmetic_side_effects)]
 fn expand_r(r: &mut R) -> Result<Schematic, ReadError> {
-    expand_mode(r, true, false, 1)
+    expand_mode(r, true, false, 1, 0)
 }
 
 fn local_definition(bytes: &[u8], table_work: &mut usize) -> Result<(u64, LibSym), ReadError> {
@@ -243,13 +243,13 @@ fn local_definition(bytes: &[u8], table_work: &mut usize) -> Result<(u64, LibSym
 }
 
 #[deny(clippy::arithmetic_side_effects)]
-fn expand_mode(r: &mut R, autoroute: bool, export_spice: bool, ink: u64) -> Result<Schematic, ReadError> {
+fn expand_mode(r: &mut R, autoroute: bool, export_spice: bool, ink: u64, font: usize) -> Result<Schematic, ReadError> {
     let mut table_work = crate::decode::MAX_TABLE_WORK;
-    expand_with_budget(r, autoroute, export_spice, ink, &mut table_work, Conversion::Logical)
+    expand_with_budget(r, autoroute, export_spice, ink, font, &mut table_work, Conversion::Logical)
 }
 
 #[deny(clippy::arithmetic_side_effects)]
-fn expand_with_budget(r: &mut R, autoroute: bool, export_spice: bool, ink: u64, table_work: &mut usize, mut conversion: Conversion) -> Result<Schematic, ReadError> {
+fn expand_with_budget(r: &mut R, autoroute: bool, export_spice: bool, ink: u64, font: usize, table_work: &mut usize, mut conversion: Conversion) -> Result<Schematic, ReadError> {
     let ox = r.s()?;
     let oy = r.s()?;
     let step = r.u()?;
@@ -554,7 +554,7 @@ fn expand_with_budget(r: &mut R, autoroute: bool, export_spice: bool, ink: u64, 
         for (x,y,text,align) in labels::anchors(reference,value,&p.label_side,p.rot,p.mirror,p.flip,
             &p.kind,&p.klass,&p.pins,bounds,[cx,cy],step,label_size) {
             spend(text.len().saturating_add(1))?;
-            let width = crate::hershey::advance_width(0, text, crate::hershey::CAP) * label_size / crate::hershey::CAP;
+            let width = crate::outline::label_width(font, text, label_size, false);
             let x=x.round_ties_even(); let y=y.round_ties_even();
             let left = x - match align & 3 {1=>width/2.0,2=>width,_=>0.0};
             let bottom = if align & 4 != 0 {y+label_size/2.0} else {y};

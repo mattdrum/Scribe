@@ -230,7 +230,7 @@ fn paint(it: &mut Interp, scales: &[Scale]) {
                     // Same card/page units as map_context city labels (about 6–7 px).
                     let size = 6.5;
                     if !it.spend(pl.name.len()) { return; }
-                    let width = crate::hershey::advance_width(0, &pl.name, size);
+                    let width = crate::outline::label_width(it.st.font, &pl.name, size, false);
                     let rect = (p.0 + 3., p.1 - size, width + 4., size + 4.);
                     if it.labels.len() >= 18 || rect.0 < mv.x || rect.1 < mv.y ||
                         rect.0 + rect.2 > mv.x + mv.w || rect.1 + rect.3 > mv.y + mv.h ||
@@ -254,7 +254,7 @@ fn paint(it: &mut Interp, scales: &[Scale]) {
                     if it.local_maps {
                         let size = it.st.tsize;
                         if !it.spend(pl.name.len()) { return; }
-                        let width = crate::hershey::advance_width(it.st.font, &pl.name, size);
+                        let width = crate::outline::label_width(it.st.font, &pl.name, size, false);
                         it.remember_reference_text(start, (x-2., y-size-2., width+4., size+5.));
                         it.reference_cities.push((pl.name.clone(), p));
                     }

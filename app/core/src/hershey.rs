@@ -68,6 +68,25 @@ pub(crate) fn synthesized(ch: char) -> bool {
     matches!(ch, '·' | '×')
 }
 
+pub(crate) fn drafted(ch: char) -> bool {
+    matches!(ch, '°' | '±' | '⌀' | 'Ω' | 'λ')
+}
+
+/// Borrow consecutive stroke-font or drafting-symbol runs without staging the text.
+pub(crate) fn draft_runs(mut text: &str) -> impl Iterator<Item = (bool, &str)> {
+    std::iter::from_fn(move || {
+        let special = drafted(text.chars().next()?);
+        let end = text.find(|ch| drafted(ch) != special).unwrap_or(text.len());
+        let (run, rest) = text.split_at(end);
+        text = rest;
+        Some((special, run))
+    })
+}
+
+pub(crate) fn draft_advance(ch: char, size: f64, map_label: bool) -> f64 {
+    size * if map_label && ch == '°' { 0.5 } else { 0.7 }
+}
+
 fn synthesized_width(ch: char) -> f64 {
     if ch == '·' { 10.0 } else { 16.0 }
 }

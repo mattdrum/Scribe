@@ -8,11 +8,13 @@ use crate::fuel;
 mod texture_paint;
 mod paintfx;
 mod line_style;
+#[cfg(test)]
+mod outline_tests;
 use line_style::{LineState, Outline, Selected};
 use crate::lstyle::{geom as linegeom, kinds_a, kinds_b, markers};
 use paintfx::Pfx;
 use texture_paint::{Bounds, TextureBudget};
-use crate::hershey;
+use crate::{hershey, outline};
 use crate::r3d::Scene;
 use serde_json::{json, Value};
 use std::borrow::Cow;
@@ -28,12 +30,17 @@ pub(crate) type ClipStack = Option<Arc<Clip>>;
 pub(crate) struct Clip {
     parent: ClipStack,
     bounds: Bounds,
-    segs: Vec<Seg>,
-    evenodd: bool,
+    geometry: ClipGeometry,
     depth: usize,
 }
 
+enum ClipGeometry {
+    Path(Vec<Seg>, bool),
+    ReceiverText { text: String, matrix: Mat, origin: Pt, em: f64, anchor: &'static str },
+}
+
 const MAX_CLIP_DEPTH: usize = 128;
+const DEFAULT_CANVAS: (f64, f64) = (640., 96.);
 type ObjectResult = Result<(), Cow<'static, str>>;
 const BAD_GEOMETRY: &str = "an object has invalid drawing geometry; it is not drawn";
 const BAD_SVG_ELEMENT: &str = "an invalid SVG element was omitted; other elements were exported";
@@ -800,7 +807,7 @@ impl Interp {
         let defined = |refer: u64| refer.checked_sub(1).is_some_and(|slot| self.slots.contains_key(&slot));
         if !(do_fill && defined(self.st.fill) || do_stroke && defined(self.st.stroke)) { return; }
         let dsegs = tf_segs(m, &segs);
-        let width = self.st.width / 2.0 * mscale(m);
+        let width = if do_stroke { self.st.width / 2.0 * mscale(m) } else { 0. };
         if !finite_path(&dsegs) || !width.is_finite() {
             self.fail_object(BAD_GEOMETRY);
             return;
@@ -887,8 +894,7 @@ impl Interp {
         self.st.clips = Some(Arc::new(Clip {
             bounds: Bounds::path(&segs, 0.0).clipped(self.st.clips.as_deref()),
             parent: self.st.clips.clone(),
-            segs,
-            evenodd,
+            geometry: ClipGeometry::Path(segs, evenodd),
             depth,
         }));
     }
@@ -996,7 +1002,9 @@ impl Interp {
     fn draw_text(&mut self, x: f64, y: f64, s: &str, talign: Option<u8>, width_mul: f64, map_label: bool) {
         let style = self.st.selected.take();
         let marker_row = self.st.marker_row.take();
+        let markers = std::mem::take(&mut self.st.markers);
         self.text_at_inner(x, y, s, talign, width_mul, map_label);
+        self.st.markers = markers;
         self.st.selected = style;
         self.st.marker_row = marker_row;
     }
@@ -1008,51 +1016,96 @@ impl Interp {
         if !self.spend(s.len().saturating_mul(8)) { return; }
         let first = self.cmds.len();
         let ta = talign.unwrap_or(self.st.talign);
-        let drafted = |ch: char| matches!(ch, '°' | '±' | '⌀' | 'Ω' | 'λ');
+        let fid = self.st.font;
+        if let Some(face) = self.text_face() {
+            if !face.charge_work(s, |units| self.spend(units)) { return; }
+            let (segs, missing) = face.layout_run(s, x, y, self.st.tsize, ta);
+            self.fill_text(segs);
+            self.st.font = 0;
+            for &(ch, Pt(gx, gy)) in missing.iter().filter(|(ch, _)| hershey::has_char(0, *ch)) {
+                if fuel::denied() || self.over_budget() { break; }
+                self.text_plain(gx, gy, ch.encode_utf8(&mut [0; 4]), 0, 1.);
+            }
+            for (ch, Pt(gx, gy)) in missing.into_iter().filter(|(ch, _)| !hershey::has_char(0, *ch)) {
+                if fuel::denied() || self.over_budget() { break; }
+                self.receiver_text(gx, gy, ch.encode_utf8(&mut [0; 4]), 0);
+            }
+        } else {
+            self.st.font = outline::hershey_fallback_id(fid);
+            if fid >= 20 && s.chars().any(|ch| !hershey::drafted(ch) && !hershey::has_char(self.st.font, ch)) {
+                self.receiver_text(x, y, s, ta);
+            } else {
+                self.stroke_text(x, y, s, ta, width_mul, map_label);
+            }
+        }
+        self.st.font = fid;
+        self.title_template_text(first, s);
+    }
+
+    pub(crate) fn text_face(&mut self) -> Option<&'static outline::OutlineFace> {
+        let face = outline::resolve(self.st.font);
+        if self.st.font >= 20 && face.is_none() {
+            let note = if cfg!(feature = "bundled-outline-fonts") {
+                "Drawn with the built-in stroke font (the requested outline face is not bundled)."
+            } else {
+                "Drawn with the built-in stroke font (Lite receivers use Hershey only)."
+            };
+            self.notice_once(note.into());
+        }
+        face
+    }
+
+    // Use the receiver's font only for code points outside the pinned tables.
+    // A text clip lets the existing path pipeline apply every paint, page-space
+    // clip, template title and display-list ordering to the native glyphs.
+    fn receiver_text(&mut self, x: f64, y: f64, text: &str, ta: u8) {
+        let size = self.st.tsize;
+        let em = size / 0.72;
+        let y = y + match (ta >> 2) & 3 { 1 => size / 2., 2 => size, _ => 0. };
+        let matrix = self.st.m;
+        let Some(inverse) = invert(matrix).filter(|m| m.iter().all(|v| v.is_finite())) else {
+            self.fail_object(BAD_GEOMETRY); return;
+        };
+        if !x.is_finite() || !y.is_finite() || !em.is_finite() || em <= 0. {
+            self.fail_object(BAD_GEOMETRY); return;
+        }
+        if !self.spend(text.len().saturating_mul(6).saturating_add(8)) { return; }
+        // XML cannot represent NUL (Cairo also strips it) or other XML controls.
+        let text: String = text.chars().filter(|&ch| xml_char(ch)).collect();
+        if text.is_empty() { return; }
+        let anchor = match ta & 3 { 1 => "middle", 2 => "end", _ => "start" };
+        let (w, h) = if self.w == 0. { DEFAULT_CANVAS } else { (self.w, self.h) };
+        let page = rrect_segs(0., 0., w, h, 0.);
+        let parent = self.st.clips.clone();
+        self.st.clips = Some(Arc::new(Clip {
+            depth: parent.as_ref().map_or(1, |c| c.depth.saturating_add(1)),
+            bounds: Bounds::path(&page, 0.).clipped(parent.as_deref()),
+            parent: parent.clone(),
+            geometry: ClipGeometry::ReceiverText { text, matrix, origin: Pt(x,y), em, anchor },
+        }));
+        self.fill_text(tf_segs(inverse, &page));
+        self.st.clips = parent;
+    }
+
+    fn fill_text(&mut self, segs: Vec<Seg>) {
+        if segs.is_empty() { return; }
+        let fill = std::mem::replace(&mut self.st.fill, self.st.tcolor);
+        let stroke = std::mem::replace(&mut self.st.stroke, 0);
+        self.shape(segs, true, false, false, false);
+        self.st.fill = fill;
+        self.st.stroke = stroke;
+    }
+
+    fn stroke_text(&mut self, x: f64, y: f64, s: &str, ta: u8, width_mul: f64, map_label: bool) {
+        let drafted = hershey::drafted;
         if s.chars().any(|ch| !drafted(ch) && !hershey::has_char(self.st.font, ch)) {
             self.note_once("a character is outside the Hershey set (drawn with the stroke font where possible)");
         }
         if s.chars().any(drafted) {
             self.mixed_text(x, y, s, ta, width_mul, map_label);
-            self.title_template_text(first, s);
-            return;
+        } else {
+            self.text_plain(x, y, s, ta, width_mul);
         }
-        let fid = self.st.font;
-        if !hershey::admit_strokes(fid, s, |units| self.spend(units)) { return; }
-        let (lines, _) = hershey::place(fid, s, x, y, self.st.tsize, ta);
-        let mut segs = Vec::new();
-        for ln in lines {
-            let Some((&(x0, y0), rest)) = ln.split_first() else { continue };
-            segs.push(Seg::M(Pt(x0, y0)));
-            if rest.is_empty() {
-                segs.push(Seg::L(Pt(x0, y0)));
-            } else {
-                for &(x, y) in rest {
-                    segs.push(Seg::L(Pt(x, y)));
-                }
-            }
-        }
-        let saved_fill = self.st.fill;
-        let saved_stroke = self.st.stroke;
-        let saved_cap = self.st.capjoin;
-        let saved_dash = self.st.dash.clone();
-        let saved_w = self.st.width;
-        self.st.fill = 0;
-        self.st.stroke = self.st.tcolor;
-        self.st.capjoin = 5;
-        self.st.dash = Arc::from([]);
-        self.st.width = (self.st.width * width_mul).max(1.0);
-        // text width uses max(width/2, 0.5) * mul in the reference AFTER dividing by 2 in shape.
-        // shape does width/2, so to get max(orig/2, 0.5)*mul we set width so that width/2 = max(orig/2, 0.5)*mul
-        let target = (saved_w / 2.0).max(0.5) * width_mul;
-        self.st.width = target * 2.0;
-        self.shape(segs, false, true, false, true);
-        self.title_template_text(first, s);
-        self.st.fill = saved_fill;
-        self.st.stroke = saved_stroke;
-        self.st.capjoin = saved_cap;
-        self.st.dash = saved_dash;
-        self.st.width = saved_w;
     }
 
     /// Map label. The anchor is the object; `px, py` is where the label sits when collision
@@ -1069,7 +1122,7 @@ impl Interp {
         }
         if !self.spend(text.len().saturating_mul(8)) { return; }
         let size = self.st.tsize.max(6.0);
-        let tw = hershey::advance_width(self.st.font, text, size).max(8.0);
+        let tw = outline::label_width(self.st.font, text, self.st.tsize, true).max(8.0);
         let th = size;
         let gap = th * 0.8;
         let frame = self.st.map.clone();
@@ -1138,7 +1191,7 @@ impl Interp {
     fn sender_map_text(&mut self, x: f64, y: f64, text: &str) {
         if !self.reference_text.is_empty() && self.reference_work(self.reference_text.len()) && self.spend(text.len()) {
             let size = self.st.tsize;
-            let width = hershey::advance_width(self.st.font, text, size);
+            let width = outline::label_width(self.st.font, text, size, true);
             let bounds = self.text_bounds((x-2., y-size-2., width+4., size+5.));
             for (r, cmds) in &self.reference_text {
                 if r[0] < bounds[2] && r[2] > bounds[0] && r[1] < bounds[3] && r[3] > bounds[1] {
@@ -1214,27 +1267,16 @@ impl Interp {
     /// Hershey runs plus the drafting glyphs the dimension samples use (° ± ⌀ Ω λ).
     fn mixed_text(&mut self, x: f64, y: f64, s: &str, ta: u8, width_mul: f64, map_label: bool) {
         let size = self.st.tsize;
-        let drafted = |ch: char| matches!(ch, '°' | '±' | '⌀' | 'Ω' | 'λ');
-        let mut parts: Vec<(bool, String)> = Vec::new();
-        for ch in s.chars() {
-            let d = drafted(ch);
-            if parts.last().map(|(sp, _)| *sp == d).unwrap_or(false) {
-                parts.last_mut().unwrap().1.push(ch);
-            } else {
-                parts.push((d, ch.to_string()));
-            }
-        }
-        let advance = |ch| if map_label && ch == '°' { size * 0.5 } else { size * 0.7 };
-        let measured: Vec<_> = parts.iter().map(|(drafted, run)| {
-            if *drafted { run.chars().map(advance).sum::<f64>() }
-            else { hershey::advance_width(self.st.font, run, size) }
-        }).collect();
-        let total: f64 = measured.iter().sum();
+        let advance = |ch| hershey::draft_advance(ch, size, map_label);
+        let total = outline::label_width(self.st.font, s, size, map_label);
         let ha = ta & 3;
         let mut x = x - if ha == 1 { total / 2.0 } else if ha == 2 { total } else { 0.0 };
-        for ((d, t), width) in parts.iter().zip(measured) {
-            if *d {
+        let y = y + match (ta >> 2) & 3 { 1 => size / 2., 2 => size, _ => 0. };
+        for (drafted, t) in hershey::draft_runs(s) {
+            if fuel::denied() || self.over_budget() { break; }
+            if drafted {
                 for ch in t.chars() {
+                    if fuel::denied() || self.over_budget() { return; }
                     if map_label && ch == '°' {
                         let r = size * 0.15;
                         let stroke = self.st.stroke;
@@ -1248,6 +1290,7 @@ impl Interp {
                     let saved_s = self.st.stroke;
                     self.st.fill = 0;
                     self.st.stroke = self.st.tcolor;
+                    let saved_w = self.st.width;
                     self.st.width = (size / 8.0).max(0.8);
                     let r = size * 0.22;
                     if ch == '°' || ch == 'Ω' || ch == '⌀' {
@@ -1264,16 +1307,17 @@ impl Interp {
                     }
                     self.st.fill = saved_f;
                     self.st.stroke = saved_s;
+                    self.st.width = saved_w;
                     x += advance(ch);
                 }
             } else {
                 self.text_plain(x, y, t, 0, width_mul);
-                x += width;
+                x += hershey::advance_width(self.st.font, t, size);
             }
         }
     }
 
-    // Template lettering is stroke geometry. Keep its value on the painted paths
+    // Template lettering is path geometry. Keep its value on the painted paths
     // so a receiver can associate a tap with the corresponding entry field.
     fn title_template_text(&mut self, first: usize, text: &str) {
         if !self.field_titles || self.fields.is_none() || !text.chars().all(xml_char) { return; }
@@ -1807,7 +1851,7 @@ impl Interp {
                     };
                     let use_theme = selected == 0 || (selected == 1 && !custom_slot_zero);
                     let ink = if use_theme { u64::MAX } else { selected };
-                    match crate::schem::read_with_ink(hex, ink) {
+                    match crate::schem::read_with_ink(hex, ink, self.st.font) {
                         Ok(scene) => {
                             if !self.st.hidden {
                                 let remaining = MAX_CMDS.saturating_sub(self.components.len());
@@ -2061,14 +2105,16 @@ impl Interp {
 
     fn text_on_path(&mut self, segs: &[Seg], align: u8, offset: f64, s: &str) {
         let style = self.st.selected.take();
+        let markers = std::mem::take(&mut self.st.markers);
+        let marker_row = self.st.marker_row.take();
         self.text_on_path_inner(segs, align, offset, s);
+        self.st.marker_row = marker_row;
+        self.st.markers = markers;
         self.st.selected = style;
     }
 
     fn text_on_path_inner(&mut self, segs: &[Seg], align: u8, offset: f64, s: &str) {
-        if s.is_empty() {
-            return;
-        }
+        if self.st.hidden || s.is_empty() || self.over_budget() { return; }
         if !self.spend(segs.len().saturating_mul(24)) { return; }
         let lines = flatten(segs, 24);
         let point_count = lines.iter().fold(0usize, |n, line| n.saturating_add(line.len()));
@@ -2079,13 +2125,23 @@ impl Interp {
         let [.., before_last, last] = pts.as_slice() else { return };
         let mut cum = vec![0.0];
         for (p, q) in pts.iter().zip(pts.iter().skip(1)) {
-            cum.push(cum.last().unwrap() + ((q.0 - p.0).powi(2) + (q.1 - p.1).powi(2)).sqrt());
+            let distance = cum.last().copied().unwrap_or_default() + (q.0 - p.0).hypot(q.1 - p.1);
+            if !distance.is_finite() { self.fail_object(BAD_GEOMETRY); return; }
+            cum.push(distance);
         }
         let ltot = *cum.last().unwrap();
-        let k = self.st.tsize / hershey::CAP;
-        let widths: Vec<f64> = s.chars().map(|ch| hershey::advance_width(self.st.font, &ch.to_string(), self.st.tsize)).collect();
+        let size = self.st.tsize;
+        let k = size / hershey::CAP;
+        let face = self.text_face();
+        let fid = if face.is_some() { 0 } else { outline::hershey_fallback_id(self.st.font) };
+        if face.is_some_and(|face| !face.charge_work(s, |units| self.spend(units))) { return; }
+        let widths: Vec<f64> = s.chars().map(|ch| match face {
+            Some(face) => face.char_width(ch, size),
+            None => hershey::advance_width(fid, ch.encode_utf8(&mut [0; 4]), size),
+        }).collect();
         let wt: f64 = widths.iter().sum();
         let s0 = offset + if align == 0 { 0.0 } else if align == 1 { (ltot - wt) / 2.0 } else { ltot - wt };
+        if !wt.is_finite() || !s0.is_finite() { self.fail_object(BAD_GEOMETRY); return; }
         let at = |d: f64| -> (Pt, f64) {
             if d < 0.0 || d > ltot {
                 let (p, q, base, e) = if d < 0.0 {
@@ -2100,7 +2156,7 @@ impl Interp {
                 .zip(cum.iter().zip(cum.iter().skip(1)))
             {
                 if *end >= d {
-                    let seg = (end - start).max(1e-9);
+                    let seg = if end == start { 1. } else { end - start };
                     let u = (d - start) / seg;
                     let ang = (q.1 - p.1).atan2(q.0 - p.0);
                     return (Pt(p.0 + (q.0 - p.0) * u, p.1 + (q.1 - p.1) * u), ang);
@@ -2109,11 +2165,16 @@ impl Interp {
             (*last, 0.0)
         };
         let mut out = Vec::new();
+        let mut filled = Vec::new();
         let mut pos = s0;
         for (ch, wch) in s.chars().zip(widths.iter()) {
             let ((cx, cy), ang) = { let (p, a) = at(pos + wch / 2.0); ((p.0, p.1), a) };
+            pos += wch;
+            if let Some((face, id)) = face.and_then(|face| face.glyph(ch).map(|id| (face, id))) {
+                face.glyph_at(id, Pt(cx, cy), size, ang, &mut filled);
+                continue;
+            }
             let (ca, sa) = (ang.cos(), ang.sin());
-            let fid = self.st.font;
             if !self.spend(hershey::glyph_work(fid, ch).saturating_mul(4)) { return; }
             let (_, strokes) = hershey::text_layout(fid, &ch.to_string());
             for stroke in strokes {
@@ -2127,12 +2188,13 @@ impl Interp {
                 }
                 let Some((&first, rest)) = seg.split_first() else { continue };
                 out.push(Seg::M(first));
+                if rest.is_empty() { out.push(Seg::L(first)); }
                 for p in rest {
                     out.push(Seg::L(*p));
                 }
             }
-            pos += wch;
         }
+        self.fill_text(filled);
         let saved_cap = self.st.capjoin;
         let saved_dash = self.st.dash.clone();
         let saved_fill = self.st.fill;
@@ -2977,8 +3039,17 @@ fn clip_def(clip: &Clip, ids: &mut HashMap<*const Clip, usize>, defs: &mut Strin
         format!(" clip-path=\"url(#c{id})\"")
     });
     let id = ids.len();
-    let rule = if clip.evenodd { "evenodd" } else { "nonzero" };
-    defs.push_str(&format!("<clipPath id=\"c{id}\"{extra}><path d=\"{}\" clip-rule=\"{rule}\"/></clipPath>", path_d(&clip.segs)));
+    let shape = match &clip.geometry {
+        ClipGeometry::Path(segs, evenodd) => {
+            let rule = if *evenodd { "evenodd" } else { "nonzero" };
+            format!(r#"<path d="{}" clip-rule="{rule}"/>"#, path_d(segs))
+        }
+        ClipGeometry::ReceiverText { text, matrix, origin: Pt(x,y), em, anchor } => {
+            let matrix = matrix.map(|v| v.to_string()).join(" ");
+            format!(r#"<text transform="matrix({matrix})" x="{x}" y="{y}" font-family="Noto Sans CJK JP, sans-serif" font-size="{em}" text-anchor="{anchor}" xml:space="preserve">{}</text>"#, xml_escape(text))
+        }
+    };
+    defs.push_str(&format!(r#"<clipPath id="c{id}"{extra}>{shape}</clipPath>"#));
     ids.insert(key, id);
     id
 }
@@ -3671,8 +3742,7 @@ pub fn render_with_recipe_library(
         }
     }
     if it.w == 0.0 {
-        it.w = 640.0;
-        it.h = 96.0;
+        (it.w, it.h) = DEFAULT_CANVAS;
     }
     for c in boxed_forms {
         if !fuel::charge(1) { break; }
@@ -4331,10 +4401,10 @@ impl Interp {
 
 // ------------------------------------------------------------------ LBOX label boxes
 impl Interp {
-    fn lbox_payload(a: &[Value]) -> Option<Vec<u8>> {
+    fn lbox_payload(&mut self, a: &[Value]) -> Option<Vec<u8>> {
         let v = a.get(2)?;
         let s = v.get("$hex").and_then(Value::as_str).or_else(|| v.as_str())?;
-        Some(hex_of(s))
+        self.spend(s.len()).then(|| hex_of(s))
     }
 
     fn lbox_is(op: &Value) -> bool {
@@ -4366,7 +4436,7 @@ impl Interp {
             return;
         }
         let a = op.as_array().unwrap();
-        let Some(bytes) = Self::lbox_payload(a) else { return };
+        let Some(bytes) = self.lbox_payload(a) else { return };
         let Some(b) = crate::lbox::decode(&bytes) else { return };
         self.lbox_group = None;
         if b.once.is_some() {
@@ -4385,6 +4455,7 @@ impl Interp {
         let mut left = b.once.unwrap_or(0);
         let mut j = i.saturating_add(1);
         while j < ops.len() && left > 0 {
+            if !self.spend(1) { return; }
             let Some(op) = ops.get(j) else { break };
             j = j.saturating_add(1);
             let Some(a) = op.as_array() else { break };
@@ -4396,14 +4467,10 @@ impl Interp {
                 left = left.saturating_sub(1);
                 members.push(j.saturating_sub(1));
                 let p = npt(a.get(1).unwrap_or(&Value::Null));
-                let text: String = if name == "TEXT" {
-                    a.get(2).unwrap_or(&Value::Null).as_str().unwrap_or("").to_string()
-                } else {
-                    match self.field_text(nu(a.get(2).unwrap_or(&Value::Null))) {
-                        Some(t) if self.fields.is_some() => t.to_string(),
-                        _ => String::new(),
-                    }
-                };
+                let field = (name == "FIELD").then(|| self.field_text(nu(a.get(2).unwrap_or(&Value::Null)))).flatten();
+                let text = if name == "TEXT" { a.get(2).and_then(Value::as_str).unwrap_or("") }
+                    else { field.as_deref().unwrap_or("") };
+                if !self.spend(text.len()) { return; }
                 if text.is_empty() {
                     continue;
                 }
@@ -4416,7 +4483,7 @@ impl Interp {
                 if let Some(inv) = invert(base) {
                     q = apply(inv, q);
                 }
-                let w = hershey::advance_width(cur.font, &text, cur.tsize);
+                let w = outline::label_width(cur.font, text, cur.tsize, false);
                 let e = crate::lbox::text_extent(q.0, q.1, w, cur.tsize, cur.talign);
                 runs.push((e.0, e.1, e.2, e.3, cur.tsize, cur.talign));
                 continue;
@@ -4427,6 +4494,8 @@ impl Interp {
                 continue;
             }
             if Self::lbox_state_op(name) {
+                // Charge the extra state retained by lookahead equally on native and wasm.
+                if name == "PUSH" && !self.spend(512) { return; }
                 lbox_apply_state(&mut cur, &mut stack, name, a);
                 continue;
             }
@@ -4454,7 +4523,8 @@ impl Interp {
     fn lbox_text(&mut self, x: f64, y: f64, s: &str, b: Option<crate::lbox::LBox>, grouped: bool) {
         if let Some(b) = b {
             if !s.is_empty() && !self.st.hidden && !grouped {
-                let w = hershey::advance_width(self.st.font, s, self.st.tsize);
+                if !self.spend(s.len()) { return; }
+                let w = outline::label_width(self.st.font, s, self.st.tsize, false);
                 let e = crate::lbox::text_extent(x, y, w, self.st.tsize, self.st.talign);
                 self.lbox_draw_box(&b, &[(e.0, e.1, e.2, e.3, self.st.tsize, self.st.talign)], (x, y), None);
             }
@@ -4597,7 +4667,7 @@ impl Interp {
         }
         if !self.spend(text.len().saturating_mul(8)) { return true; }
         let size = size.max(6.0);
-        let tw = hershey::advance_width(self.st.font, text, size);
+        let tw = outline::label_width(self.st.font, text, size, false);
         let probe = crate::lbox::layout(&[(0.0, 0.0, tw, size, size, 0)], &b, 1.0);
         let (m_l, m_t) = (-probe.box_.0, -probe.box_.1);
         let (bw, bh) = (probe.box_.2 - probe.box_.0, probe.box_.3 - probe.box_.1);

@@ -38,7 +38,7 @@ try {
   await click("Art styles");
   await expect(picker.locator("[data-art]")).toHaveCount(40);
   await click("Field Day");
-  const animated = picker.getByLabel("Animated CQ");
+  const animated = picker.getByLabel("Animate");
   await expect(animated).not.toBeChecked();
   await animated.check();
   const image = picker.locator(".picker-preview image");

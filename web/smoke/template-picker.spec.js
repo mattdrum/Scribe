@@ -189,3 +189,19 @@ test("reply looks restrict the picker, validate the choice, and skip a single ch
     only: 1, template: 2, error: "Reply template is not valid for this card.", fallback: [1,2,3,4,5,6,9,10,11,12,13,14,15,16,17,18,25,26],
   });
 });
+
+test("reselecting the animated Field Day tile, stage and orientation keeps animation", async ({ page }) => {
+  const picker = await open(page);
+  await picker.getByRole("button", { name: "Art styles" }).click();
+  const tile = picker.getByRole("button", { name: "Field Day", exact: true });
+  await tile.click();
+  const toggle = picker.getByLabel("Animate");
+  await toggle.check();
+  for (const button of [tile, picker.locator('[data-stage="CQ"]'), picker.locator('[data-portrait="false"]')]) {
+    await button.click();
+    await expect(toggle).toBeChecked();
+  }
+  await picker.getByRole("button", { name: "Use this" }).click();
+  await page.locator("#change-look").click();
+  await expect(toggle).toBeChecked();
+});

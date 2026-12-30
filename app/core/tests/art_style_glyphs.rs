@@ -33,7 +33,9 @@ fn bundled_art_views_draw_without_missing_glyph_notices() {
                     "lib_version": 2, "slots": slots});
                 if view["animated"].as_bool() == Some(true) { spec["switches"] = json!([[13, 1]]); }
                 if view["art_variant"].as_u64().unwrap_or(0) != 0 {
-                    spec["switches"] = json!([[14, view["art_variant"]]]);
+                    let mut switches = spec.get("switches").and_then(|v| v.as_array()).cloned().unwrap_or_default();
+                    switches.push(json!([14, view["art_variant"]]));
+                    spec["switches"] = switches.into();
                 }
                 let bytes = scribe_core::starter::card(&spec).unwrap_or_else(|e| panic!("{path}: {e}"));
                 let drawn = scribe_core::render_doc(&bytes, 0.0, 0);

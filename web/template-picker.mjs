@@ -34,7 +34,7 @@ export function createTemplatePicker(api, host = document.body) {
       <div class="art-options" hidden>
         <h3>Stage</h3><div role="group" aria-label="Stage"></div>
         <h3>Orientation</h3><div role="group" aria-label="Orientation"></div>
-        <label title="Play and send this animation (+3 bytes)"><input type="checkbox"> Animated CQ</label>
+        <label title="Play and send this animation (+3 bytes)"><input type="checkbox"> Animate</label>
       </div>
       <div class="row"><button type="button" class="primary">Use this</button>
         <button type="button">Cancel</button></div></section>`;
@@ -54,7 +54,7 @@ export function createTemplatePicker(api, host = document.body) {
 
   // An SVG image keeps the renderer's gradient and clip IDs local to each card.
   function artwork(design, color) {
-    const key = design.id + "/" + (design.ref ? "art" + design.ref.style : color);
+    const key = design.id + "/" + (design.ref ? JSON.stringify(design.ref) : color);
     if (!cache.has(key)) {
       if (cache.size >= 80) cache.delete(cache.keys().next().value);
       cache.set(key, "data:image/svg+xml;charset=utf-8," + encodeURIComponent(exampleSvg(api, design, color)));
@@ -133,9 +133,10 @@ export function createTemplatePicker(api, host = document.body) {
     artOptions.hidden = !isArt;
   }
 
-  function showArt(style, stage, portrait, animate = false) {
+  function showArt(design) {
     clearInterval(timer);
-    layout = artLayout(style, stage, portrait, animate);
+    layout = design;
+    const { artStyle: style, stage, portrait } = layout;
     theme = undefined;
     mark(grid, "data-art", style.index);
     mark(artOptions, "data-stage", stage);
@@ -167,7 +168,9 @@ export function createTemplatePicker(api, host = document.body) {
     for (const style of artStyles) {
       if (!(style.short + " " + style.name).toLowerCase().includes(query)) continue;
       const design = artLayout(style, layout.stage, layout.portrait);
-      const button = choice(design, undefined, style.short, () => showArt(style, layout.stage, layout.portrait));
+      const button = choice(design, undefined, style.short, () => {
+        if (style !== layout.artStyle) showArt(artLayout(style, layout.stage, layout.portrait, layout.animated));
+      });
       if (style.short !== style.name) button.title = style.name;
       button.dataset.art = style.index;
       tiles.append(button);
@@ -179,23 +182,31 @@ export function createTemplatePicker(api, host = document.body) {
   function openArt(design) {
     setGroup(true);
     grid.parentElement.scrollTop = 0;
-    showArt(design.artStyle, design.stage, design.portrait, design.animated);
+    showArt(design);
+    listArt();
+  }
+  function selectView(stage, portrait) {
+    if (stage === layout.stage && portrait === layout.portrait) return;
+    showArt(artLayout(layout.artStyle, stage, portrait, layout.animated));
     listArt();
   }
   for (const stage of Object.keys(stages)) {
     const button = document.createElement("button");
     button.textContent = button.dataset.stage = stage;
-    button.onclick = () => { showArt(layout.artStyle, stage, layout.portrait); listArt(); };
+    button.onclick = () => selectView(stage, layout.portrait);
     artOptions.querySelector('[aria-label="Stage"]').append(button);
   }
   for (const portrait of [false, true]) {
     const button = document.createElement("button");
     button.textContent = portrait ? "Portrait" : "Landscape";
     button.dataset.portrait = portrait;
-    button.onclick = () => { showArt(layout.artStyle, layout.stage, portrait); listArt(); };
+    button.onclick = () => selectView(layout.stage, portrait);
     artOptions.querySelector('[aria-label="Orientation"]').append(button);
   }
-  animation.onchange = () => showArt(layout.artStyle, layout.stage, layout.portrait, animation.checked);
+  animation.onchange = () => {
+    const switches = [...(layout.ref.switches ?? []), [13, Number(animation.checked)]];
+    showArt(restoreArt(artStyles, { ...layout.ref, switches }));
+  };
   art.onclick = () => {
     if (!layout.ref) openArt(artLayout(artStyles[0], "CQ", false));
   };

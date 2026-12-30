@@ -103,7 +103,7 @@ pub fn has_char(fid: usize, ch: char) -> bool {
 /// Count the retained shape data without materializing stroke vectors.
 pub(crate) fn glyph_work(fid: usize, ch: char) -> usize {
     if ch == '°' { return 10; } // The synthesized stroke has nine points.
-    if synthesized(ch) { return if ch == '·' { 9 } else { 4 }; }
+    if synthesized(ch) { return if ch == '·' { 10 } else { 6 }; } // strokes plus points
     font(fid).glyphs.get(ch as usize).and_then(Option::as_ref)
         .map_or(0, |g| g.draw_work)
 }

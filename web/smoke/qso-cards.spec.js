@@ -19,25 +19,82 @@ async function openReplyChoices(page) {
   return dialog;
 }
 
-async function openStarterWithRecord(page, record, capability) {
-  const bytes = await page.evaluate(async ({ record, capability }) => {
+async function openCard(page, spec, records = [], caps = 0) {
+  const bytes = await page.evaluate(async ({ spec, records, caps }) => {
     const api = await (await import("/core.js")).loadCore();
-    const card = api.starter_card(JSON.stringify({
-      template: 2, by_ref: true, slots: { call: "W1AW", their_call: "K2XYZ" },
-    }));
+    const card = api.starter_card(JSON.stringify(spec));
     const doc = JSON.parse(api.decode_json(card));
-    doc.caps |= 32 | capability;
-    doc.chunks.push(record);
+    doc.caps |= caps;
+    doc.chunks.push(...records);
     return [...api.encode(JSON.stringify(doc))];
-  }, { record, capability });
+  }, { spec, records, caps });
   const buffer = Buffer.from(bytes);
   await page.locator("#file").setInputFiles({
     name: "contact.sbrd", mimeType: "application/octet-stream", buffer,
   });
   await expect(page.locator("#name")).toHaveText("contact.sbrd");
-  await expect(page.getByLabel("Your callsign", { exact: true })).toHaveValue("W1AW");
+  await expect(page.getByLabel("Your callsign", { exact: true })).toHaveValue(spec.slots.call);
   return buffer;
 }
+
+function openStarterWithRecord(page, record, capability) {
+  return openCard(page, { template: 2, by_ref: true, slots: { call: "W1AW", their_call: "K2XYZ" } },
+    [record], 32 | capability);
+}
+
+async function savedReference(page) {
+  return page.evaluate(async bytes => {
+    const api = await (await import("/core.js")).loadCore();
+    const doc = JSON.parse(api.decode_json(Uint8Array.from(bytes)));
+    const ref = doc.chunks.find(c => c.ext_id === 67);
+    return { chunks: doc.chunks, spec: JSON.parse(api.starter_read(ref.data.$hex)) };
+  }, [...await save(page)]);
+}
+
+test("toggling animation keeps received switches, extra slots, headers and artwork", async ({page}) => {
+  await page.goto("/");
+  const slots = {call: "K2XYZ", message: "Line one\nLine two"};
+  const header_ext = [[34, "0012"]], switches = [[14, 0], [6, 1]];
+  const drawing = {type: "D", cmode: 0, pass: 0, ops: [["MOVE", [20, 20]], ["LINE", [80, 80]]]};
+  const original = await openCard(page, {template: 40, style: 72, lib_version: 2, slots,
+    header_ext, switches, received_switches: switches}, [drawing]);
+  for (const animated of [true, false]) {
+    await page.locator("#change-look").click();
+    const picker = page.getByRole("dialog", { name: "Choose a card look" });
+    await picker.getByLabel("Animate", {exact: true}).setChecked(animated);
+    await picker.getByRole("button", {name: "Use this"}).click();
+    const {chunks, spec} = await savedReference(page);
+    expect(chunks).toHaveLength(2);
+    expect(chunks[1]).toMatchObject(drawing);
+    expect(spec).toMatchObject({slots, header_ext, switches: animated ? [...switches, [13, 1]] : switches});
+  }
+  expect(await save(page)).toEqual(original);
+});
+
+test("editing battery preserves a received multiline message", async ({page}) => {
+  await page.goto("/");
+  const slots = {call: "K2XYZ", message: "Line one\nLine two", battery: "85"};
+  await openCard(page, {template: 51, style: 72, lib_version: 2, slots});
+  await page.locator('[data-slot="battery"]').fill("86");
+  expect((await savedReference(page)).spec.slots).toEqual({...slots, battery: "86"});
+});
+
+test("art power carries only whole watts into a starter card", async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem("scribe.station.v1", JSON.stringify({call: "K2XYZ"})));
+  await page.goto("/");
+  for (const [power, expected] of [["5.5", ""], ["5", "5"]]) {
+    await openCard(page, {template: 215, style: 68, lib_version: 2, slots: {call: "K2XYZ"}});
+    await page.locator('[data-slot="power"]').fill(power);
+    await page.locator("#change-look").click();
+    await page.getByRole("button", {name: "Starter cards"}).click();
+    await pickLook(page, {template: 2, change: true});
+    await expect(page.locator('[data-slot="power_w"]')).toHaveValue(expected);
+    await expect(page.locator("#radio-send")).toBeEnabled();
+    const {spec} = await savedReference(page);
+    expect(spec.template).toBe(2);
+    expect(spec.slots.power_w ?? "").toBe(expected);
+  }
+});
 
 test("first-run station setup saves a profile or can be skipped", async ({ browser, baseURL }) => {
   for (const action of ["Save station", "Skip"]) {
@@ -336,4 +393,36 @@ test("dismissing the signature warning keeps a signed card's layout when changin
   expect(await svg.innerHTML()).toBe(displayed);
   expect(await save(page)).toEqual(original);
   await expect(page.getByLabel("Your callsign", { exact: true })).toHaveValue("W1AW");
+});
+
+test("reopening an art reference displays aliases, preserves its bytes and carries shared fields", async ({page}) => {
+  const vectors = JSON.parse(readFileSync(new URL("../../spec/library/art-style-vectors.json", import.meta.url)));
+  const cases = [
+    ["POTA Activation", {park: "US-0000"}],
+    ["SOTA Summit", {summit: "W0X/XX-000"}],
+    ["Boatanchor Shack", {rig: "Tube transceiver", power: "50"}],
+    // Ridge Runner's station views also expose the Boatanchor vector's antenna.
+    ["Boatanchor Shack", {antenna: "Dipole"}, {style: 32}],
+  ];
+  for (const [name, fields, overrides] of cases) {
+    await page.goto("/");
+    const spec = {...vectors.find(v => v.name === name).spec, ...overrides};
+    const bytes = await page.evaluate(async spec => {
+      const api = await (await import("/core.js")).loadCore();
+      return [...api.starter_card(JSON.stringify(spec))];
+    }, spec);
+    const buffer = Buffer.from(bytes);
+    await page.locator("#file").setInputFiles({name: "art.sbrd", mimeType: "application/octet-stream", buffer});
+    const checkFields = async () => {
+      for (const [key, value] of Object.entries(fields))
+        await expect(page.locator(`#qso-form [data-slot="${key}"]`)).toHaveValue(value);
+    };
+    await checkFields();
+    expect(await save(page)).toEqual(buffer);
+    await page.locator("#change-look").click();
+    const picker = page.getByRole("dialog", { name: "Choose a card look" });
+    await picker.locator(`[data-portrait="${spec.style % 2 === 0}"]`).click();
+    await picker.getByRole("button", { name: "Use this" }).click();
+    await checkFields();
+  }
 });

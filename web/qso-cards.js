@@ -1,5 +1,5 @@
 import artStyles from "./art-catalog.mjs";
-import { restoreArt } from "./art-styles.mjs";
+import { artSlotNames, restoreArt } from "./art-styles.mjs";
 import { dateField } from "./date-field.mjs";
 import { airtime, LIB2, declareSymbolLibrary, objectOps } from "./model.js";
 import { emptyRequired, requiredFields } from "./send-check.mjs";
@@ -165,13 +165,24 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
     if (declined) throw Object.assign(Error("Edit canceled."), { declined: true });
     return target.encode();
   }
-  function update(approved = false) {
+  function slotKey(name, slots) {
+    return layout.ref ? (artSlotNames(name).find(key => Object.hasOwn(slots, key)) ?? name) : name;
+  }
+  function update(name, approved = false) {
     const previous = structuredClone(spec.slots);
     try {
-      for (const [name, input] of fields) {
-        if (input.validity.badInput) throw Error("Complete the " + input.labels[0].textContent + " field.");
-        if (input.value.trim()) spec.slots[name] = input.value.trim();
-        else delete spec.slots[name];
+      const input = fields.get(name);
+      if (input?.validity.badInput) throw Error("Complete the " + input.labels[0].textContent + " field.");
+      if (input && input.value !== String(spec.slots[slotKey(name, spec.slots)] ?? "")) {
+        const value = input.value.trim();
+        if (layout.ref) {
+          for (const key of artSlotNames(name)) delete spec.slots[key];
+        }
+        // Named SOTA associations have a legacy text slot. The typed slot takes an index.
+        const key = layout.ref && name === "summit" && /^(?=[A-Z0-9]*[A-Z])[A-Z0-9]+\/[A-Z]{2}-\d{3}$/.test(value)
+          ? "summit_ref" : name;
+        if (value) spec.slots[key] = value;
+        else delete spec.slots[key];
       }
       const compact = make(false, { apply: true, approved: approved === true });
       costs();
@@ -182,7 +193,7 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
     } catch (error) {
       if (error.declined) {
         spec.slots = previous;
-        for (const [name, input] of fields) input.value = previous[name] ?? "";
+        for (const [name, input] of fields) input.value = previous[slotKey(name, previous)] ?? "";
         message.textContent = "";
         valid(true);
         return false;
@@ -230,12 +241,12 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
       if (s.type === "qsos") { contacts(); continue; }
       const input = field(titles[name] || s.label, document.createElement(name === "qrp" ? "select" : "input"));
       if (name === "qrp") input.append(new Option("", ""), new Option("Yes", "1"), new Option("No", "0"));
-      input.value = spec.slots[name] ?? "";
+      input.value = spec.slots[slotKey(name, spec.slots)] ?? "";
       input.placeholder = (layout.ref ? artDemo : demo)[name] || "";
       input.dataset.slot = name;
       if (s.type === "date") dateField(input);
       fields.set(name, input);
-      input.oninput = update;
+      input.oninput = () => update(name);
     }
     unlockButton.hidden = !!layout.ref;
     if (!layout.ref) customization();
@@ -245,7 +256,7 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
     if (restored) costs();
     if (!restored) {
       document.getElementById("filename").value = layout.label;
-      update(Boolean(previousSession?.signed));
+      update(undefined, Boolean(previousSession?.signed));
     }
   }
   function customization() {
@@ -278,8 +289,25 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
     get label() { return layout?.label; },
     current() { return spec && { template: layout.id, ...layout.ref, theme: spec.theme ?? layout.default_theme }; },
     start(design, theme, change = false) {
-      if (change && layout.ref && layout.id === design.id && layout.ref.style === design.ref?.style
-          && layout.animated === design.animated) return;
+      if (change && layout.ref && layout.id === design.id && layout.ref.style === design.ref?.style) {
+        const before = new Map(layout.ref.switches), after = new Map(design.ref.switches);
+        const changed = [13, 14].filter(key => before.get(key) !== after.get(key));
+        if (!changed.length) return;
+        const doc = session.model;
+        const ref = doc.chunks.find(c => c.type === "x" && c.ext_id === 67);
+        const received = JSON.parse(api.starter_read(ref.data.$hex));
+        const switches = (received.switches ?? []).filter(([key]) => !changed.includes(key));
+        for (const key of changed) if (after.has(key)) switches.push([key, after.get(key)]);
+        // Keep every other received switch verbatim, including explicit defaults.
+        received.switches = received.received_switches = switches;
+        const card = api.starter_card(JSON.stringify(received));
+        ref.data = JSON.parse(api.decode_json(card)).chunks.find(c => c.ext_id === 67).data;
+        if (session.update(doc)) {
+          this.restore(session.model);
+          display(session.encode(), session);
+        }
+        return;
+      }
       if (change && spec && !layout.ref && !design.ref && layout.id === design.id) {
         if (theme !== (spec.theme ?? layout.default_theme)) {
           if (kept) kept.palette = undefined;
@@ -292,7 +320,15 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
       // Changing the layout of a signed card removes its signature: ask first.
       if (change && spec && (session ?? currentSession?.())?.signed && globalThis.confirm(signatureWarning) !== true) return;
       const carriedSlots = change && spec ? Object.fromEntries(
-        design.slots.filter(name => name in spec.slots).map(name => [name, spec.slots[name]])
+        design.slots.flatMap(name => {
+          const names = design.ref || layout.ref ? artSlotNames(name) : [name];
+          const key = names.find(key => Object.hasOwn(spec.slots, key));
+          if (!design.ref && name === "power_w" && key === "power") {
+            const whole = /^(\d+)(?:\.0*)?$/.exec(spec.slots[key]);
+            return whole ? [[name, whole[1]]] : [];
+          }
+          return key ? [[design.ref ? key : name, spec.slots[key]]] : [];
+        })
       ) : null;
       choose(design, { theme, carriedSlots, previousSession: change ? session : undefined, meta: change ? session?.meta : undefined, carriedRecords: change && (kept?.before.length || kept?.after.length || kept?.msg) ? { ...kept, palette: undefined } : undefined });
     },

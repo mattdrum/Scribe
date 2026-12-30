@@ -13,6 +13,16 @@ export const shortNames = {
 
 export const stages = { CQ: 40, Exchange: 46, Closing: 51, QSL: 27, Station: 215 };
 
+// The receiver prefers the registry slot to its legacy text alias.
+const slotAliases = [
+  ["park", "park_ref"], ["summit", "summit_ref"], ["rig", "rig_text"],
+  ["antenna", "ant_text"], ["power", "power_w"],
+];
+
+export function artSlotNames(name) {
+  return slotAliases.find(group => group.includes(name)) ?? [name];
+}
+
 export function pickerStyle(style, fieldMap) {
   const views = {};
   for (const view of style.views) {
@@ -42,5 +52,8 @@ export function restoreArt(styles, spec) {
   const style = styles.find(s => s.index === Math.floor((spec.style - 32) / 2));
   const stage = Object.keys(stages).find(name => stages[name] === spec.template);
   if (!style || !stage) return;
-  return artLayout(style, stage, !!(spec.style % 2), spec.switches?.some(([k,v]) => k === 13 && v === 1));
+  const switches = new Map(spec.switches ?? []);
+  const layout = artLayout(style, stage, !!(spec.style % 2), switches.get(13) === 1);
+  if (switches.get(14) === 1) (layout.ref.switches ??= []).push([14, 1]);
+  return layout;
 }

@@ -3965,15 +3965,15 @@
       "has_animation": true,
       "field_map": {
         "path": "sstv-station-info/field-map.json",
-        "bytes": 19451,
-        "sha256": "4fdf5a48636183d2456d32c0eef82b602ee7668dd36b1584ecabca8a57b6c3a8"
+        "bytes": 19154,
+        "sha256": "7eb8c78023d0c9a7a953ce99659103b422bfeb09f963b78add42292e7ebdf9dc"
       },
       "views": [
         {
           "name": "closing-L",
           "path": "sstv-station-info/closing-L.sbrd",
-          "bytes": 1256,
-          "sha256": "778f180e2607cd44acb57a56a83396447a114fddc66be3829710b6d034fc8867",
+          "bytes": 1257,
+          "sha256": "ba76966221fdd0e17789c70ed1022d3cc4346c14dc34e8361f151cfc01af968d",
           "template_id": 51,
           "style_id": 90,
           "orientation": "landscape",
@@ -3983,8 +3983,8 @@
         {
           "name": "closing-P",
           "path": "sstv-station-info/closing-P.sbrd",
-          "bytes": 1249,
-          "sha256": "c556b19899d7f3ef82cd14d16f31233e340f046f1ee2f68ef20872dc3299711b",
+          "bytes": 1250,
+          "sha256": "632d9e1c7c8a45dde7af948c547a9b42ace7191e424aa7574302efda96536a10",
           "template_id": 51,
           "style_id": 91,
           "orientation": "portrait",
@@ -3994,8 +3994,8 @@
         {
           "name": "cq-L-animated",
           "path": "sstv-station-info/cq-L-animated.sbrd",
-          "bytes": 1397,
-          "sha256": "8138db301fb21a23b84691d78fb50a9d72c332c071106d3d668b82f09429fe9e",
+          "bytes": 1398,
+          "sha256": "a83d8d58e2b5dfb5dfdea81c22bcd1049bad678035adf8a51ce440fb480b8647",
           "template_id": 40,
           "style_id": 90,
           "orientation": "landscape",
@@ -4005,8 +4005,8 @@
         {
           "name": "cq-L",
           "path": "sstv-station-info/cq-L.sbrd",
-          "bytes": 1225,
-          "sha256": "400f2c1b5512b1f012cdc7a50017dbbf6db6f431b40c35f753567a300dc04d76",
+          "bytes": 1226,
+          "sha256": "ccbb01f1320856834121a6cb5dae27c7294ff12777e66f82d5bfb169203fe440",
           "template_id": 40,
           "style_id": 90,
           "orientation": "landscape",
@@ -4016,8 +4016,8 @@
         {
           "name": "cq-P",
           "path": "sstv-station-info/cq-P.sbrd",
-          "bytes": 1217,
-          "sha256": "fa7242e665e0142b33e602efa433abae6acffeff413e4f9e88c9b50c57d17efe",
+          "bytes": 1218,
+          "sha256": "15f79652742d8c91c2f7a70d28f0198aba9d2c8e9a01e03419de2ebe96b70d94",
           "template_id": 40,
           "style_id": 91,
           "orientation": "portrait",
@@ -4027,8 +4027,8 @@
         {
           "name": "exchange-L",
           "path": "sstv-station-info/exchange-L.sbrd",
-          "bytes": 1262,
-          "sha256": "c97a6afb5de2c9b58028ebcf0f9776245c4f323865f05634af22bb3178691f48",
+          "bytes": 1263,
+          "sha256": "c33308fa941e4dbed0da293fee4ba987d8477dd500ae7fea85f07752d525e845",
           "template_id": 46,
           "style_id": 90,
           "orientation": "landscape",
@@ -4038,8 +4038,8 @@
         {
           "name": "exchange-P",
           "path": "sstv-station-info/exchange-P.sbrd",
-          "bytes": 1255,
-          "sha256": "a344769f74101f7b3f8b8cbc73d93b7c1adf5aaedfe4625985e7116adbcbbaf5",
+          "bytes": 1256,
+          "sha256": "71d0811b911ba5acae11811c0662e0212b0b39c86f62cbd9c05b91eb11d9c20c",
           "template_id": 46,
           "style_id": 91,
           "orientation": "portrait",
@@ -4049,8 +4049,8 @@
         {
           "name": "qsl-L",
           "path": "sstv-station-info/qsl-L.sbrd",
-          "bytes": 1285,
-          "sha256": "a15efacd1912387a486ec8e40a8b534c798b467a2e0883e021ed7ad4697c6080",
+          "bytes": 1286,
+          "sha256": "6c63283fc8b976f854857590ec7ae11bb7bbcdf0bfe836607c7626e333cf6bcd",
           "template_id": 27,
           "style_id": 90,
           "orientation": "landscape",
@@ -4060,8 +4060,8 @@
         {
           "name": "qsl-P",
           "path": "sstv-station-info/qsl-P.sbrd",
-          "bytes": 1276,
-          "sha256": "f14f761d6ff69eb74dfe87fb27783006b28fd469ceb28bf7f2fb23cebc6d0945",
+          "bytes": 1277,
+          "sha256": "f235cb2e890cc0d8dfc0ec74ca0a2230a5d6534c1185a2b2022f32d25295a67d",
           "template_id": 27,
           "style_id": 91,
           "orientation": "portrait",
@@ -4071,8 +4071,8 @@
         {
           "name": "station-L",
           "path": "sstv-station-info/station-L.sbrd",
-          "bytes": 1230,
-          "sha256": "ea73d19df4b06ed76cc5a3b64984d787ceb0bead7a886ae2afca4c91e738dafc",
+          "bytes": 1231,
+          "sha256": "82c76c9b45baf5a1f218c6694bb1f276cf42ad5ef1b1a8ae477315857f16e291",
           "template_id": 215,
           "style_id": 90,
           "orientation": "landscape",
@@ -4082,8 +4082,8 @@
         {
           "name": "station-P",
           "path": "sstv-station-info/station-P.sbrd",
-          "bytes": 1222,
-          "sha256": "f901544d16e969a53b13eb2cc0b9983aef97c5942995850c60c9acb4e65dbb4e",
+          "bytes": 1223,
+          "sha256": "d6963d8d8e0ef55c3b7a5423496c3f546b631ed9ad53cc9b9298a3cf997e1921",
           "template_id": 215,
           "style_id": 91,
           "orientation": "portrait",

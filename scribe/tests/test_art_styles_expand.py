@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 import pytest
+from PIL import ImageChops
 
 from scribe import art_styles, format as F, keyed_slots, slots, tplref
 from scribe.art_template import render_template
@@ -75,6 +76,39 @@ def test_every_view():
             assert "N0CALL/P" in text, path
         count += 1
     assert count == 2 * 439
+
+
+@pytest.mark.parametrize("view", next(s["views"] for s in CATALOG["styles"]
+                                     if s["slug"] == "sstv-station-info"),
+                         ids=lambda view: view["name"])
+def test_sstv_station_info_panel(view):
+    path = Path(view["path"])
+    field_map = json.loads((LIBRARY / path.parent / "field-map.json").read_bytes())
+    ant_field = next(f for f in field_map["views"][path.stem] if "ant" in f["slots"])
+    bundled = F.decode((LIBRARY / path).read_bytes())
+    ant_position = bundled[ant_field["chunk_index"]].ops[ant_field["op_index"]][1]
+    switches = [(13, 1)] if view["animated"] else []
+    time = 3.85 if view["animated"] else 0  # After the SSTV scan reveals the panel.
+    values = dict(call="K2XYZ", their_call="W1AW", freq="14.250", band="20 m",
+                  grid="FN31pr", name="DEMO STATION")
+
+    for antenna in ("", "Dipole"):
+        ref = tplref.TplRef(view["template_id"], style=view["style_id"], lib_version=2,
+                            switches=switches, slots=dict(values, ant_text=antenna))
+        ref = tplref.decode(tplref.encode_new(ref))
+        doc, _ = art_styles.expand(ref, F.ReceiveFuel())
+        texts = text_ops(doc)
+        assert [op[-1] for op in texts if op[1] == ant_position] == (
+            [antenna] if antenna else [])
+        assert any(op[-1] == "20 m" for op in texts)
+        qth = next(op for op in texts if op[-1] == "FN31pr · DEMO STATION")
+        picture = surface_to_pil(render_png(doc, t=time)).convert("RGB")
+        # Isolate the rendered QTH ink to measure its clearance from the panel edge.
+        next(chunk.ops for chunk in doc if qth in chunk.ops).remove(qth)
+        without_qth = surface_to_pil(render_png(doc, t=time)).convert("RGB")
+        bounds = ImageChops.difference(picture, without_qth).getbbox()
+        panel_right = 622 if view["orientation"] == "landscape" else 392
+        assert bounds is not None and panel_right - bounds[2] >= 15
 
 
 @pytest.mark.parametrize("case", VECTORS, ids=lambda c: c["name"])

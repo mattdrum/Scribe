@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from scribe.art_template import FIELD, render_template
-from scribe.format import decode
+from scribe.format import decode, encode
 
 
 SOURCE = Path("/workspace/scribe-art-studio/SCRIBE_Art_Studio/returns")
@@ -129,6 +129,23 @@ def describe(path, data):
     return dict(path=path, bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
 
 
+def adjust_sstv_station_info(data, side):
+    """Fit the full QTH fixture and keep the band in its own panel."""
+    doc = decode(data)
+    for chunk in doc:
+        for i, op in enumerate(chunk.ops):
+            if op[0] != "TEXT":
+                continue
+            if op[-1] == "3-EL YAGI · 15M":
+                chunk.ops[i] = (*op[:-1], "3-EL YAGI")
+            if op[-1] == "FN31PR · DEMO":
+                if chunk.ops[i - 3][0] != "TSIZE":
+                    raise ValueError("Unexpected SSTV Station Info QTH text state")
+                chunk.ops[i - 3] = ("TSIZE", 14 if side == "L" else 15)
+                chunk.ops[i] = (*op[:-1], "FN31PR · DEMO STATION")
+    return encode(doc, file=False)
+
+
 def generate(source):
     files = {}
     styles = []
@@ -154,9 +171,12 @@ def generate(source):
         for asset in assets:
             view = asset.stem
             path = f"{slug}/{asset.name}"
-            data = files[path] = asset.read_bytes()
-            maps[view] = field_entries(data, slug, view, substitute)
             stage, side, *switches = view.split("-")
+            data = asset.read_bytes()
+            if slug == "sstv-station-info":
+                data = adjust_sstv_station_info(data, side)
+            files[path] = data
+            maps[view] = field_entries(data, slug, view, substitute)
             views.append(dict(name=view, **describe(path, data), template_id=TEMPLATES[stage],
                               style_id=landscape + (side == "P"),
                               orientation="landscape" if side == "L" else "portrait",

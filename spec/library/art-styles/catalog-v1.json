@@ -17,6 +17,13 @@
         "bytes": 13051,
         "sha256": "461225be75ab207ddfac8dba4d745ef5e9ff7eea3497f59fcccc0bbe6553662b"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "alpine",
+          "label": "Alpine"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -143,6 +150,13 @@
         "bytes": 17773,
         "sha256": "69c3d48da2f962be100a03e459302e169540ba89cbca3f59b0f4262dbb8246f2"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "firefly",
+          "label": "Firefly"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -280,6 +294,13 @@
         "bytes": 12895,
         "sha256": "de75c790ab2bc58c379b4e6556e26d50344bde975c348d9278265f075c3e35cf"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "spring",
+          "label": "Spring"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -417,6 +438,13 @@
         "bytes": 13469,
         "sha256": "6a763dd864fd5d771a46637329fd77a5ca79410beff19b935d5098a109583606"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "nautical",
+          "label": "Nautical"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -554,6 +582,13 @@
         "bytes": 17437,
         "sha256": "be0ce20568f962dcec3ba9d25472539e9e1d5bbba708fc2cc17aec0ff9654bb9"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "blue-hour",
+          "label": "Blue Hour"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -691,6 +726,13 @@
         "bytes": 13249,
         "sha256": "ee3c8249ec1ebbf6d398ac68af41df1102ae1d01874fb5e1053e3bcb76568c27"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "amber-crt",
+          "label": "Amber CRT"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -828,6 +870,13 @@
         "bytes": 10673,
         "sha256": "ca239c12e30f2089b55ffd05a237791bf7d56478a3f77473b60a9b8d70487ef6"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "dark",
+          "label": "Dark"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -965,6 +1014,13 @@
         "bytes": 10445,
         "sha256": "616c5cfc226d3dd4ced52989f23618b635cf19ebca216cf1a71b8882c861002a"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "radio-mint",
+          "label": "Radio Mint"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -1091,6 +1147,13 @@
         "bytes": 16088,
         "sha256": "1229afb45d3d0a9ab6bcafcf39be00c041be47505c23bae47a2ff59b9440ae59"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "sat-space",
+          "label": "Sat Space"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -1228,6 +1291,13 @@
         "bytes": 17266,
         "sha256": "0f02359577099e3a496bc2a12680baf9ed648b97c23daa7d661c3291c901d44c"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "radio-mint",
+          "label": "Radio Mint"
+        }
+      ],
       "views": [
         {
           "name": "closing-L-animated",
@@ -1376,6 +1446,13 @@
         "bytes": 14782,
         "sha256": "85256670f012a397c63a1e4cd30a9faf623f1a48ebf3b7089ec5a83cf2df12e7"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "radio-mint",
+          "label": "Radio Mint"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -1513,6 +1590,13 @@
         "bytes": 11842,
         "sha256": "c43917a5bc6f207d1ef855e56e7bb6bd3ee12c97f30a8056f85f5eaa3f2afede"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "radio-mint",
+          "label": "Radio Mint"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -1639,6 +1723,13 @@
         "bytes": 18274,
         "sha256": "08230e447d3cb5b0894a8dd13f12165e27a432e5663b6599fa02275bf443b9cc"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "radio-mint",
+          "label": "Radio Mint"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -1773,9 +1864,21 @@
       "has_animation": true,
       "field_map": {
         "path": "vintage-pickup/field-map.json",
-        "bytes": 14972,
-        "sha256": "a5c7b2c758ce52a09dcbe5cd8ceecc09a358c2207cba47f8c43a14e46cd84ea8"
+        "bytes": 29916,
+        "sha256": "e4b8b1a65b0566805ddfb1aeb2e25b91313ba3a5c44320538b276dc6d53a4b92"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "blue-ridge-noon",
+          "label": "Blue Ridge Noon"
+        },
+        {
+          "variant": 1,
+          "id": "backroad-dusk",
+          "label": "Backroad Dusk"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -1897,6 +2000,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "vintage-pickup/cq-L-alt.sbrd",
+          "bytes": 4583,
+          "sha256": "612e40549ad48b15a325b7678c51df8011d9e4e41b21c8a75a04b98dd27c140c",
+          "template_id": 40,
+          "style_id": 58,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "vintage-pickup/cq-P-alt.sbrd",
+          "bytes": 4338,
+          "sha256": "21335a5d59a2f2ca9f80ce25b7db17bd0790581ec5cb4f41c2774432fe9a483a",
+          "template_id": 40,
+          "style_id": 59,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "vintage-pickup/exchange-L-alt.sbrd",
+          "bytes": 4575,
+          "sha256": "66c4bfa3c617286423a3a819d236052aaa64570671f502956bc3fa11b3c96523",
+          "template_id": 46,
+          "style_id": 58,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "vintage-pickup/exchange-P-alt.sbrd",
+          "bytes": 4344,
+          "sha256": "9e0f9c29ca5ac6cec8138e7705e2b7aabdf7e3fb5876018e344b331174003bf8",
+          "template_id": 46,
+          "style_id": 59,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "vintage-pickup/closing-L-alt.sbrd",
+          "bytes": 4580,
+          "sha256": "0c6b40398bcc7c01673aa0b35ca665e5fc0aa31cd993836419cd789762c4058a",
+          "template_id": 51,
+          "style_id": 58,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "vintage-pickup/closing-P-alt.sbrd",
+          "bytes": 4335,
+          "sha256": "061c5c1d8497adae9942cb392a30c64adf705d093688f6b646ad4244d8f2fa72",
+          "template_id": 51,
+          "style_id": 59,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "vintage-pickup/qsl-L-alt.sbrd",
+          "bytes": 4598,
+          "sha256": "63e641fc3a803f8b5bd7d0590f8c7ff37f56167dc79c4e99da85fb891e085558",
+          "template_id": 27,
+          "style_id": 58,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "vintage-pickup/qsl-P-alt.sbrd",
+          "bytes": 4356,
+          "sha256": "2447d1929aa3a020d1494fb93cde171ad1b7fe1256f336a00cb52aeecbd6897b",
+          "template_id": 27,
+          "style_id": 59,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "vintage-pickup/station-L-alt.sbrd",
+          "bytes": 4585,
+          "sha256": "400d74bd26791c8e6b24d522bc052633f52abb4735809c7eb7ab0a132dd9e333",
+          "template_id": 215,
+          "style_id": 58,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "vintage-pickup/station-P-alt.sbrd",
+          "bytes": 4351,
+          "sha256": "92a11b74acfc082b48e0c4e49537b9443a494ca2fe8d619b9f467a4f5bf01f95",
+          "template_id": 215,
+          "style_id": 59,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "vintage-pickup/cq-L-alt-animated.sbrd",
+          "bytes": 5223,
+          "sha256": "f187a6f72ea954e458951fa9e899eaa2ad13b372c2ff74f21040c6e9afa498d1",
+          "template_id": 40,
+          "style_id": 58,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -1910,9 +2134,21 @@
       "has_animation": true,
       "field_map": {
         "path": "classic-cruiser/field-map.json",
-        "bytes": 14961,
-        "sha256": "252c26c5dd5369ced56b138298ad9b9f66258987494bf2f721604d98112c6f5e"
+        "bytes": 29893,
+        "sha256": "ce2d81c234761d74e1e141669c926a2413118b9f0463685ded88aeb5f5f2a255"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "route66-desert-noon",
+          "label": "Route 66 Noon"
+        },
+        {
+          "variant": 1,
+          "id": "highway-dusk",
+          "label": "Highway Dusk"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -2034,6 +2270,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "classic-cruiser/cq-L-alt.sbrd",
+          "bytes": 4754,
+          "sha256": "0463452a597bd11960405f51e2f1dd3ad52684cc6fd35a2165eab9490944bb02",
+          "template_id": 40,
+          "style_id": 60,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "classic-cruiser/cq-P-alt.sbrd",
+          "bytes": 4516,
+          "sha256": "328421f4ad47da65bca2f1671cef2e2c8d9269d273317295391b5a3e29459611",
+          "template_id": 40,
+          "style_id": 61,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "classic-cruiser/exchange-L-alt.sbrd",
+          "bytes": 4748,
+          "sha256": "006d09397e8fae450015a8e78c2d52a2d8a732deceff1d93e1c8fe8372b74f9e",
+          "template_id": 46,
+          "style_id": 60,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "classic-cruiser/exchange-P-alt.sbrd",
+          "bytes": 4520,
+          "sha256": "d8eaf98b2e2acaf3cec393e22ee6a0af8c291e767f508f4794ee44b7c57ee4db",
+          "template_id": 46,
+          "style_id": 61,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "classic-cruiser/closing-L-alt.sbrd",
+          "bytes": 4750,
+          "sha256": "bb577d82ab493a1127d91446c8ea60410c647675f32870f8d658db9be97a570e",
+          "template_id": 51,
+          "style_id": 60,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "classic-cruiser/closing-P-alt.sbrd",
+          "bytes": 4512,
+          "sha256": "de128983c3fe5f7e59ed4d7e12469d5707d06c11aab07afc24e58c2731c14728",
+          "template_id": 51,
+          "style_id": 61,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "classic-cruiser/qsl-L-alt.sbrd",
+          "bytes": 4772,
+          "sha256": "d9054bc21f738a1fa7d999c7b865546a79ccd4998dfddee5c5c08089c596523a",
+          "template_id": 27,
+          "style_id": 60,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "classic-cruiser/qsl-P-alt.sbrd",
+          "bytes": 4533,
+          "sha256": "c56f19999b516bdba04d5d29611e5dfeb42cea75fe03f7ddd78d3a5962c6dbcf",
+          "template_id": 27,
+          "style_id": 61,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "classic-cruiser/station-L-alt.sbrd",
+          "bytes": 4755,
+          "sha256": "432238659d7392eb5ee4d34d94ababd344d5aaad67e29bc435d448d035db2bb9",
+          "template_id": 215,
+          "style_id": 60,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "classic-cruiser/station-P-alt.sbrd",
+          "bytes": 4525,
+          "sha256": "5a65b87c33da5715dccbfffe80793b4544d970772d164bcd7dac5880d872188a",
+          "template_id": 215,
+          "style_id": 61,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "classic-cruiser/cq-L-alt-animated.sbrd",
+          "bytes": 5024,
+          "sha256": "d561328941bde2a78cf573bd3bf058dc5fda4a88f60b6b865b7512729f274525",
+          "template_id": 40,
+          "style_id": 60,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -2047,9 +2404,21 @@
       "has_animation": true,
       "field_map": {
         "path": "island-dxpedition/field-map.json",
-        "bytes": 16830,
-        "sha256": "2e102e274b4c3925bf2eea0ccb4e65719cbe5e11571ce64cfcd8f30879bfeb4d"
+        "bytes": 33629,
+        "sha256": "3d5880d8c8822f7a47afd3480ac017134f3e585d6188146b28fcc8e7ff172f70"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "tropical-noon",
+          "label": "Tropical Noon"
+        },
+        {
+          "variant": 1,
+          "id": "coral-sunset",
+          "label": "Coral Sunset"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -2171,6 +2540,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "island-dxpedition/cq-L-alt.sbrd",
+          "bytes": 4168,
+          "sha256": "6079c6c59be0a6ea3e849f7ab1970d6e8c801302544b2a944fc80ec09b890952",
+          "template_id": 40,
+          "style_id": 62,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "island-dxpedition/cq-P-alt.sbrd",
+          "bytes": 4122,
+          "sha256": "a3bd25e2d78d3d3eb36be237664e7e1044fe495c8e82486ae7cff8571f207c33",
+          "template_id": 40,
+          "style_id": 63,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "island-dxpedition/exchange-L-alt.sbrd",
+          "bytes": 4164,
+          "sha256": "3c0a90e0d46549ed0b80c47733c4b2792f97a2b6749fd8516c56dd5902b6e238",
+          "template_id": 46,
+          "style_id": 62,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "island-dxpedition/exchange-P-alt.sbrd",
+          "bytes": 4126,
+          "sha256": "e6f3e32f384d6f69e7be8bd1dcaf2c96ef6716c20cc09d14375f3ad8ae43074d",
+          "template_id": 46,
+          "style_id": 63,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "island-dxpedition/closing-L-alt.sbrd",
+          "bytes": 4168,
+          "sha256": "005c85381acf517f9bcd56d90d3fe0d9c9891a3ebfa8795571d0ddd723218ee8",
+          "template_id": 51,
+          "style_id": 62,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "island-dxpedition/closing-P-alt.sbrd",
+          "bytes": 4130,
+          "sha256": "bcc3045caa38b8c4f97d9187233330eec6a354a2d152013915d8bbca515f49d1",
+          "template_id": 51,
+          "style_id": 63,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "island-dxpedition/qsl-L-alt.sbrd",
+          "bytes": 4185,
+          "sha256": "70a6d4c13ccb3a003e493eb50acb62efcee5c4cea69af899f4f1947e76438e68",
+          "template_id": 27,
+          "style_id": 62,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "island-dxpedition/qsl-P-alt.sbrd",
+          "bytes": 4146,
+          "sha256": "c943814ea6df06ad4ca193c8da85741170e28c3f6fd3d24edab35273dc3efa92",
+          "template_id": 27,
+          "style_id": 63,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "island-dxpedition/station-L-alt.sbrd",
+          "bytes": 4178,
+          "sha256": "dd9b61e27f865e11f71b6a079ca50827930161312ec68f639b107062b4163764",
+          "template_id": 215,
+          "style_id": 62,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "island-dxpedition/station-P-alt.sbrd",
+          "bytes": 4145,
+          "sha256": "b97d11e8d7177f0f6a54a3438a1bd901d4f369c6902bec34ef4661ef2b0b5680",
+          "template_id": 215,
+          "style_id": 63,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "island-dxpedition/cq-L-alt-animated.sbrd",
+          "bytes": 4484,
+          "sha256": "56a80938906fcd844e2d225d3e494f7d1b67b007ca46b100756c828413a09094",
+          "template_id": 40,
+          "style_id": 62,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -2184,9 +2674,21 @@
       "has_animation": true,
       "field_map": {
         "path": "pota-activation/field-map.json",
-        "bytes": 19585,
-        "sha256": "58713e91ea10363dddda752618ce4f8d586cd23a71d6b660dbfba84efbef8c8e"
+        "bytes": 39141,
+        "sha256": "669eb7c1f0d1c5c9f2b5c1e2f54b89d41616b128cceceb3e5bf9dc4867cd1b19"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "summer-park-noon",
+          "label": "Summer Park Noon"
+        },
+        {
+          "variant": 1,
+          "id": "golden-ridge",
+          "label": "Golden Ridge"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -2308,6 +2810,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "pota-activation/cq-L-alt.sbrd",
+          "bytes": 3789,
+          "sha256": "754fd9ed06e200bc025aef669b3b5aa2142a1fda1dcc5a20b2026e4871e6e4e6",
+          "template_id": 40,
+          "style_id": 64,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "pota-activation/cq-P-alt.sbrd",
+          "bytes": 3879,
+          "sha256": "33cefc3928d336aad858380b3b4768a524b9c95445b7d2c3da1d0df7dd7d89e7",
+          "template_id": 40,
+          "style_id": 65,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "pota-activation/exchange-L-alt.sbrd",
+          "bytes": 3774,
+          "sha256": "7de6dede19c3f4c6fd48858afcb90a09ee84b2325743e6f1183c129f0f5e600a",
+          "template_id": 46,
+          "style_id": 64,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "pota-activation/exchange-P-alt.sbrd",
+          "bytes": 3871,
+          "sha256": "6af121ea0cdd0710c6c369e22408005e58f0750cd0779024d705668504fdf83d",
+          "template_id": 46,
+          "style_id": 65,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "pota-activation/closing-L-alt.sbrd",
+          "bytes": 3794,
+          "sha256": "c14ca9cd45c897716f64b27aa34c781d19c982e0ad096d6aa049c7341acb6520",
+          "template_id": 51,
+          "style_id": 64,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "pota-activation/closing-P-alt.sbrd",
+          "bytes": 3882,
+          "sha256": "effa96ee67b7444471e72ff4489289be7645ab6aaf74b6f92c07371168ffd8ca",
+          "template_id": 51,
+          "style_id": 65,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "pota-activation/qsl-L-alt.sbrd",
+          "bytes": 3793,
+          "sha256": "9fd9f8c995fb5b594767a9cf67d65af243631a2a96130ecf6b9ec2b3b9e54571",
+          "template_id": 27,
+          "style_id": 64,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "pota-activation/qsl-P-alt.sbrd",
+          "bytes": 3892,
+          "sha256": "1015a833d35699540ef0b4dfd08b776be843c03d348f97cd19b138d103478071",
+          "template_id": 27,
+          "style_id": 65,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "pota-activation/station-L-alt.sbrd",
+          "bytes": 3776,
+          "sha256": "4294cad155cd38e2290feb4e9a8084a709c66c52a6391e57bc81811fc439796f",
+          "template_id": 215,
+          "style_id": 64,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "pota-activation/station-P-alt.sbrd",
+          "bytes": 3883,
+          "sha256": "0d12bf847fe2c4a507bfbd875c07e9d07adc42ef773ce20ac2991189cb095b38",
+          "template_id": 215,
+          "style_id": 65,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "pota-activation/cq-L-alt-animated.sbrd",
+          "bytes": 4153,
+          "sha256": "141913fa892046df85d6969be3ef4b4c3928fa1614fbfb3e67d75241519de5b5",
+          "template_id": 40,
+          "style_id": 64,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -2321,9 +2944,21 @@
       "has_animation": true,
       "field_map": {
         "path": "sota-summit/field-map.json",
-        "bytes": 19791,
-        "sha256": "c3540ba78e2d33d2aab17461066515fcb26cedf8c8c64e1a19c4b0e1ef3047ab"
+        "bytes": 39557,
+        "sha256": "be53eed2ceccddce9adf64433c6e54fe07025315b7ca8b84448ac3473a33fd57"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "alpine-noon",
+          "label": "Alpine Noon"
+        },
+        {
+          "variant": 1,
+          "id": "alpine-sunrise",
+          "label": "Alpine Sunrise"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -2445,6 +3080,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "sota-summit/cq-L-alt.sbrd",
+          "bytes": 4793,
+          "sha256": "2ce856abecbd5f35c10c17bea21bc6690259b19afa1b80ca2a4876b18f208510",
+          "template_id": 40,
+          "style_id": 66,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "sota-summit/cq-P-alt.sbrd",
+          "bytes": 4644,
+          "sha256": "0136d9ee7aacea54ee6e567b8ce3ad1bb1138466e53e90d4d2caa2eb9bffe75e",
+          "template_id": 40,
+          "style_id": 67,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "sota-summit/exchange-L-alt.sbrd",
+          "bytes": 4777,
+          "sha256": "54315e1c9d253c35d2ba758c39c26c31baea3dbed7880c1c145aab4997b15143",
+          "template_id": 46,
+          "style_id": 66,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "sota-summit/exchange-P-alt.sbrd",
+          "bytes": 4625,
+          "sha256": "7fbcd4b7c8fa7b48a65f62801e88e5f45a02ae80501367262d766c51f80d37e0",
+          "template_id": 46,
+          "style_id": 67,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "sota-summit/closing-L-alt.sbrd",
+          "bytes": 4800,
+          "sha256": "0226d88195987120e28e9807ce8369a01b6eb1de626f8604a72186723104d88d",
+          "template_id": 51,
+          "style_id": 66,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "sota-summit/closing-P-alt.sbrd",
+          "bytes": 4639,
+          "sha256": "c74d94d9aaebf1206afb57dcda65ec0d798f522c0b8ccc450cee7b71e95e9bfe",
+          "template_id": 51,
+          "style_id": 67,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "sota-summit/qsl-L-alt.sbrd",
+          "bytes": 4798,
+          "sha256": "8284069648183965467401d2e958cd705334edc265e6cd7fe618e1465638e523",
+          "template_id": 27,
+          "style_id": 66,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "sota-summit/qsl-P-alt.sbrd",
+          "bytes": 4658,
+          "sha256": "a9edaaf2510fc41ea3120593169b4cd0d3f76f46a213d39c663ae2f032a272fe",
+          "template_id": 27,
+          "style_id": 67,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "sota-summit/station-L-alt.sbrd",
+          "bytes": 4775,
+          "sha256": "eed744b46ca2c1ec3f875a32fa0eb136e7fb18c917c39c0fdbaa60fd143564d0",
+          "template_id": 215,
+          "style_id": 66,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "sota-summit/station-P-alt.sbrd",
+          "bytes": 4643,
+          "sha256": "582483410e4a1dd33d28e8c4eefe2806e1424e0bcc61d692a98715023a327a7a",
+          "template_id": 215,
+          "style_id": 67,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "sota-summit/cq-L-alt-animated.sbrd",
+          "bytes": 5089,
+          "sha256": "6e4d14a9a758e841340c1f56a42aad45e9a401a4d50a27959b9953b43cc6dd4c",
+          "template_id": 40,
+          "style_id": 66,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -2458,9 +3214,21 @@
       "has_animation": true,
       "field_map": {
         "path": "boatanchor-shack/field-map.json",
-        "bytes": 18630,
-        "sha256": "94ef04dbca6f059935966fba81c8aae4e2093f1b8f422af8a12a915e63460b63"
+        "bytes": 37230,
+        "sha256": "6fb0bc164d5ccb5e044e161e8392d861675890ed574f61954e2c4226da3dbf86"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "sunday-afternoon",
+          "label": "Sunday Afternoon"
+        },
+        {
+          "variant": 1,
+          "id": "amber-filament",
+          "label": "Amber Filament"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -2582,6 +3350,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "boatanchor-shack/cq-L-alt.sbrd",
+          "bytes": 3542,
+          "sha256": "1bb2688b52ae39f59a077c04d817f1f19b5a9e3ceca8ff80be8c038e55c68940",
+          "template_id": 40,
+          "style_id": 68,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "boatanchor-shack/cq-P-alt.sbrd",
+          "bytes": 3437,
+          "sha256": "cd09d82f9ec7fdbe3c43241044d7cd1375d84e185169c577f52f9e95a97e665b",
+          "template_id": 40,
+          "style_id": 69,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "boatanchor-shack/exchange-L-alt.sbrd",
+          "bytes": 3540,
+          "sha256": "3484db712cbcf225f374960b193eed66d1a6952d5499c9ee7b27100e43f94fdf",
+          "template_id": 46,
+          "style_id": 68,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "boatanchor-shack/exchange-P-alt.sbrd",
+          "bytes": 3427,
+          "sha256": "8fabbcabf5200832c54922068cf687c86bbcaa270078043ed7aa86f4d754aa69",
+          "template_id": 46,
+          "style_id": 69,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "boatanchor-shack/closing-L-alt.sbrd",
+          "bytes": 3540,
+          "sha256": "2355c8c7cfe6959d0a636d77243b1fbce7af7df205a977c62b37b72b58c9d292",
+          "template_id": 51,
+          "style_id": 68,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "boatanchor-shack/closing-P-alt.sbrd",
+          "bytes": 3427,
+          "sha256": "5c028a95dbb19f55e779878198049cc79e521b4a8d40b6e59cacad40cf7ff9eb",
+          "template_id": 51,
+          "style_id": 69,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "boatanchor-shack/qsl-L-alt.sbrd",
+          "bytes": 3563,
+          "sha256": "791e47775dc576fb74d63272aee212ffa0cc240a31ecbddce8731af1551bf4d4",
+          "template_id": 27,
+          "style_id": 68,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "boatanchor-shack/qsl-P-alt.sbrd",
+          "bytes": 3452,
+          "sha256": "1136378602820945ee532fe337931e83d8addf77ded74833440b057dbaab987b",
+          "template_id": 27,
+          "style_id": 69,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "boatanchor-shack/station-L-alt.sbrd",
+          "bytes": 3538,
+          "sha256": "5e0449b2f0a0ad1375695ca218ad84bc6ec879507764e8bdf7d395b8ef1847f1",
+          "template_id": 215,
+          "style_id": 68,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "boatanchor-shack/station-P-alt.sbrd",
+          "bytes": 3454,
+          "sha256": "cfda4fb3fb2e5012aec6fdff5a9e52f28ef7074457ef26717c9525c1032c079d",
+          "template_id": 215,
+          "style_id": 69,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "boatanchor-shack/cq-L-alt-animated.sbrd",
+          "bytes": 4111,
+          "sha256": "f63a6ab61ef2f19a9a8180f63e8eb26ad956ee1a12dc854b02538f0c07d07ba2",
+          "template_id": 40,
+          "style_id": 68,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -2595,9 +3484,21 @@
       "has_animation": true,
       "field_map": {
         "path": "yagi-sunset/field-map.json",
-        "bytes": 18134,
-        "sha256": "ab10238625419d7499f1ed076f10a2356e5d94f5824c2ca6482d16331bf1c475"
+        "bytes": 36243,
+        "sha256": "35ceafab219ab7d68a96af27660fd2aa45118b2054fd0f0efd5ff8042276696e"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "clear-sky-noon",
+          "label": "Clear Sky Noon"
+        },
+        {
+          "variant": 1,
+          "id": "grayline-sunset",
+          "label": "Grayline Sunset"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -2719,6 +3620,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "yagi-sunset/cq-L-alt.sbrd",
+          "bytes": 4112,
+          "sha256": "776d97a95bbbfbe0ad843b46a0b10c31560d7572f96f824d78207ec9617b8feb",
+          "template_id": 40,
+          "style_id": 70,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "yagi-sunset/cq-P-alt.sbrd",
+          "bytes": 4342,
+          "sha256": "56c0937c4a63cd30152d6561474a9447e27beb94e2f7783db6694a976fd27fac",
+          "template_id": 40,
+          "style_id": 71,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "yagi-sunset/exchange-L-alt.sbrd",
+          "bytes": 4121,
+          "sha256": "aa6e34f82cd0fcb41a91fcff93dc60ca21c09955ab49d8a3bebaca844d283bfc",
+          "template_id": 46,
+          "style_id": 70,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "yagi-sunset/exchange-P-alt.sbrd",
+          "bytes": 4351,
+          "sha256": "d62ea4f6778f876b40d3096c06046089c8fab12d4dce571fb6fa135f4a71dcdd",
+          "template_id": 46,
+          "style_id": 71,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "yagi-sunset/closing-L-alt.sbrd",
+          "bytes": 4113,
+          "sha256": "0d03cb6ce1a31f6a5c9e52d7f0892bbeaea479599d1818bfa4954d2f67e08c9b",
+          "template_id": 51,
+          "style_id": 70,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "yagi-sunset/closing-P-alt.sbrd",
+          "bytes": 4341,
+          "sha256": "a0d50b3baf791d84386f2c816ced60c1bb7c474756b02a9f8ee8f62e6b21759a",
+          "template_id": 51,
+          "style_id": 71,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "yagi-sunset/qsl-L-alt.sbrd",
+          "bytes": 4141,
+          "sha256": "1576081dc402ff8b8fb936a10ca6bad6a1d913f51d0981339c6afad46723fd7c",
+          "template_id": 27,
+          "style_id": 70,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "yagi-sunset/qsl-P-alt.sbrd",
+          "bytes": 4370,
+          "sha256": "c94514fda1833a5d3e015fd53e6561d14068188924f92b74f48a5d19babc4554",
+          "template_id": 27,
+          "style_id": 71,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "yagi-sunset/station-L-alt.sbrd",
+          "bytes": 4131,
+          "sha256": "57fa618438c97b3329a3b16fd385c72c099c5c0169dfec7ba31ed704563265ff",
+          "template_id": 215,
+          "style_id": 70,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "yagi-sunset/station-P-alt.sbrd",
+          "bytes": 4375,
+          "sha256": "7075ed723ac9bed3cce79ae53b5d55a77a7fd3aff99eb36359ebb64f22d006d7",
+          "template_id": 215,
+          "style_id": 71,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "yagi-sunset/cq-L-alt-animated.sbrd",
+          "bytes": 4367,
+          "sha256": "3c76d986d8a70d0c82d1a917955301930e668d97e291334e73eb1db36b8e9883",
+          "template_id": 40,
+          "style_id": 70,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -2732,9 +3754,21 @@
       "has_animation": true,
       "field_map": {
         "path": "field-day-ops/field-map.json",
-        "bytes": 20820,
-        "sha256": "9138b8ce4b847af62fd19e6213f6b0648d3fc84ca5ab8141e0f083679b9f72d4"
+        "bytes": 41666,
+        "sha256": "0c9eafd39485fa90132b36e7bcacfaf2869e3023b691d4bfc8484a7152cd7c9e"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "june-field-noon",
+          "label": "June Field Noon"
+        },
+        {
+          "variant": 1,
+          "id": "summer-field-day",
+          "label": "Field Day Night"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -2856,6 +3890,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "field-day-ops/cq-L-alt.sbrd",
+          "bytes": 4882,
+          "sha256": "81c22808cbc3964de5c0771c6ead44b2afe74dc86f26e589b174839038b2e3e0",
+          "template_id": 40,
+          "style_id": 72,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "field-day-ops/cq-P-alt.sbrd",
+          "bytes": 4847,
+          "sha256": "8e5ace37dec35c205b951de5db283d2cbd62416d5ac372a1c8285bd4cfdbb8c7",
+          "template_id": 40,
+          "style_id": 73,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "field-day-ops/exchange-L-alt.sbrd",
+          "bytes": 4891,
+          "sha256": "d7bae7e5e84ab587e21f3728990e02c3bccb61c6dff0f0ed7e601813cdea2a0f",
+          "template_id": 46,
+          "style_id": 72,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "field-day-ops/exchange-P-alt.sbrd",
+          "bytes": 4850,
+          "sha256": "f85aa65a449e30c778be294f6543f06f3abe2a507983ce9de443daaba289a47a",
+          "template_id": 46,
+          "style_id": 73,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "field-day-ops/closing-L-alt.sbrd",
+          "bytes": 4877,
+          "sha256": "1a22dc7776d5358b21edbea8b7d38bbf61f72df0e5a8a8f97f8bd28b47caa3b8",
+          "template_id": 51,
+          "style_id": 72,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "field-day-ops/closing-P-alt.sbrd",
+          "bytes": 4848,
+          "sha256": "bbb90ac942c1ae44fc080bca9773d5217dd499879c85f46d566ec21830ed0a4f",
+          "template_id": 51,
+          "style_id": 73,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "field-day-ops/qsl-L-alt.sbrd",
+          "bytes": 4903,
+          "sha256": "4798a1d2a9b9196a4a4f7ba7d34ff707f92f520f5012e24a426f578d44ca3ca5",
+          "template_id": 27,
+          "style_id": 72,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "field-day-ops/qsl-P-alt.sbrd",
+          "bytes": 4875,
+          "sha256": "ca174ff952c18a0a3f88b5a4786370c6d2d5775cf2ea7da20a2af57ec7a46d47",
+          "template_id": 27,
+          "style_id": 73,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "field-day-ops/station-L-alt.sbrd",
+          "bytes": 4895,
+          "sha256": "534e55a0443343a017644c9454cf1121d869e7360c2cee89d52fa3d27e7b572a",
+          "template_id": 215,
+          "style_id": 72,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "field-day-ops/station-P-alt.sbrd",
+          "bytes": 4886,
+          "sha256": "99ceba2346a40d186e43e44313949651b867e7f12ffba8fe4390e31d5bb303bc",
+          "template_id": 215,
+          "style_id": 73,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "field-day-ops/cq-L-alt-animated.sbrd",
+          "bytes": 5162,
+          "sha256": "ef8c5204c4946d1ea508aa959a147af11acd2e7a0ec4ae3e2a05bb31ea732278",
+          "template_id": 40,
+          "style_id": 72,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -2869,9 +4024,21 @@
       "has_animation": true,
       "field_map": {
         "path": "eme-moonbounce/field-map.json",
-        "bytes": 16236,
-        "sha256": "03dc104ff5d9d2f0a8a10883f70946eff19d596eff07e25d4baed6fb6b6a170c"
+        "bytes": 32444,
+        "sha256": "6d4057477c04a0e4b72a2579f2fe5327e97c22e7cde5afc97b9d383abd2eaf5e"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "lunar-indigo",
+          "label": "Lunar Indigo"
+        },
+        {
+          "variant": 1,
+          "id": "deep-space-emerald",
+          "label": "Deep Space Emerald"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -2993,6 +4160,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "eme-moonbounce/cq-L-alt.sbrd",
+          "bytes": 2089,
+          "sha256": "d45afd23549311bcc22c49828c5116ad8aaf210b45dd8d7587f995bfd68db0ea",
+          "template_id": 40,
+          "style_id": 74,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "eme-moonbounce/cq-P-alt.sbrd",
+          "bytes": 2024,
+          "sha256": "a9e7012e3efaea94dd0eaf92336e48599d0506d3bd5adcba997e008d21091bd2",
+          "template_id": 40,
+          "style_id": 75,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "eme-moonbounce/exchange-L-alt.sbrd",
+          "bytes": 2090,
+          "sha256": "4ab01eb3021b9752c867bbcb042a2dda08e4155ce87e9673b8f2e79378fe0b4e",
+          "template_id": 46,
+          "style_id": 74,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "eme-moonbounce/exchange-P-alt.sbrd",
+          "bytes": 2025,
+          "sha256": "392c76528662974f04a9286089faf515f9c8376ac315ae46388883aae50a6919",
+          "template_id": 46,
+          "style_id": 75,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "eme-moonbounce/closing-L-alt.sbrd",
+          "bytes": 2082,
+          "sha256": "2a3839f30a6f8291a11d063d9428fba8e9d0ef63d36c60bc645c97b38254b3a4",
+          "template_id": 51,
+          "style_id": 74,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "eme-moonbounce/closing-P-alt.sbrd",
+          "bytes": 2017,
+          "sha256": "c79443706e478e4b1facfc17f00da2bab996dacecc03b6f72bb33f1d7a94652c",
+          "template_id": 51,
+          "style_id": 75,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "eme-moonbounce/qsl-L-alt.sbrd",
+          "bytes": 2212,
+          "sha256": "463fd7d899f81f0dd958165d9145caa35254e2f5d314a5661452e877ef11d315",
+          "template_id": 27,
+          "style_id": 74,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "eme-moonbounce/qsl-P-alt.sbrd",
+          "bytes": 2178,
+          "sha256": "65c34a6dedadaf17d6171c0d8cfc6369aebcf98226ed5313428f45a45c87f431",
+          "template_id": 27,
+          "style_id": 75,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "eme-moonbounce/station-L-alt.sbrd",
+          "bytes": 2088,
+          "sha256": "ad198283d19686a9fc64132ae9c5a40f435113013ce2ab9f27314a06ec7d8c79",
+          "template_id": 215,
+          "style_id": 74,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "eme-moonbounce/station-P-alt.sbrd",
+          "bytes": 2023,
+          "sha256": "b3ba6bf8854ab12b98d4dce21dfc9d337126ee4f41268c21acfc17c9858bc993",
+          "template_id": 215,
+          "style_id": 75,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "eme-moonbounce/cq-L-alt-animated.sbrd",
+          "bytes": 2481,
+          "sha256": "59f65244874e1be001fac9d15adec7efbf0fec795d81e6c148b54a732f69fe63",
+          "template_id": 40,
+          "style_id": 74,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -3006,9 +4294,21 @@
       "has_animation": true,
       "field_map": {
         "path": "maritime-mobile/field-map.json",
-        "bytes": 13554,
-        "sha256": "52629dbeab9b49e685c5b43c36818b8aaed0c469a68277135d539b5f366a030c"
+        "bytes": 27079,
+        "sha256": "4e85cce8035f3237d9acb7b1d49f4ae599ab9003944de786e74a40ea07f2c493"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "atlantic-dusk",
+          "label": "Atlantic Dusk"
+        },
+        {
+          "variant": 1,
+          "id": "tradewind-cobalt",
+          "label": "Tradewind Cobalt"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -3130,6 +4430,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "maritime-mobile/cq-L-alt.sbrd",
+          "bytes": 2021,
+          "sha256": "d651d7fad9f7beceb208e13e18e11c5df2b3c6b242e026b597cb53df50766e6d",
+          "template_id": 40,
+          "style_id": 76,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "maritime-mobile/cq-P-alt.sbrd",
+          "bytes": 1919,
+          "sha256": "73a8fe80b728be9e347ff8df301eca2b82f2fbe96b834d290382ffdf323abf56",
+          "template_id": 40,
+          "style_id": 77,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "maritime-mobile/exchange-L-alt.sbrd",
+          "bytes": 2025,
+          "sha256": "4c5ab7aa3024d384b58bad667fb8ac5724f6ad20334e0c148cb94fe68ca163a1",
+          "template_id": 46,
+          "style_id": 76,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "maritime-mobile/exchange-P-alt.sbrd",
+          "bytes": 1923,
+          "sha256": "929767b2415c4c04aab6e3be22d50b28e89a232f49b4cda1e9ae5905f93da5d9",
+          "template_id": 46,
+          "style_id": 77,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "maritime-mobile/closing-L-alt.sbrd",
+          "bytes": 2000,
+          "sha256": "6bf4adefe09b18735e1288568a42ff94d4cde6dde1e9991460aa1e6ddc900607",
+          "template_id": 51,
+          "style_id": 76,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "maritime-mobile/closing-P-alt.sbrd",
+          "bytes": 1898,
+          "sha256": "7b08cb7ef2bb4b5392ff34b9f9119227d47c580f4bb1f1e8d190e893fd38f47b",
+          "template_id": 51,
+          "style_id": 77,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "maritime-mobile/qsl-L-alt.sbrd",
+          "bytes": 2135,
+          "sha256": "d4e79fffbb1884a1c24d87ec47ae5f12df5d97cd5172870f642bc443f3e2b5e6",
+          "template_id": 27,
+          "style_id": 76,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "maritime-mobile/qsl-P-alt.sbrd",
+          "bytes": 2055,
+          "sha256": "bcf3c69c17866b52a0865e3534a517322b10537788e7400a7068e5a82a9de977",
+          "template_id": 27,
+          "style_id": 77,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "maritime-mobile/station-L-alt.sbrd",
+          "bytes": 2031,
+          "sha256": "41cca8dfde8c9bb55c3f4367764bd7833a6ac761d2a59b38910dacca9e55c5fc",
+          "template_id": 215,
+          "style_id": 76,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "maritime-mobile/station-P-alt.sbrd",
+          "bytes": 1929,
+          "sha256": "6c0f426ba90c7dbb354e41fca48cea8e4948dbfbee92962a343faf1c2f8d608b",
+          "template_id": 215,
+          "style_id": 77,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "maritime-mobile/cq-L-alt-animated.sbrd",
+          "bytes": 2430,
+          "sha256": "4dcd5e4fece253c6699646b198011e9f83bb7f1c28e2fe271148157fa7b3ac3c",
+          "template_id": 40,
+          "style_id": 76,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -3143,9 +4564,21 @@
       "has_animation": true,
       "field_map": {
         "path": "veteran-radio/field-map.json",
-        "bytes": 14430,
-        "sha256": "975a48d1697b0b96fa5f3647ec13ce6797aa9a225779b639ff07f258e9c7303e"
+        "bytes": 28833,
+        "sha256": "91609bcc5874fc12f722536160dab2d01a166b20218ff85bb6b8ea2447897ebd"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "memorial-daylight",
+          "label": "Memorial Daylight"
+        },
+        {
+          "variant": 1,
+          "id": "golden-retreat",
+          "label": "Golden Retreat"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -3267,6 +4700,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "veteran-radio/cq-L-alt.sbrd",
+          "bytes": 1789,
+          "sha256": "c03e7182969fd2f0849a64b6b1c4da18002bade8d402de1927a65348612e7ec9",
+          "template_id": 40,
+          "style_id": 78,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "veteran-radio/cq-P-alt.sbrd",
+          "bytes": 1759,
+          "sha256": "43022ae61de3252b1dc3bffd7ff9347827a300d404674dec4d554619ce3ac162",
+          "template_id": 40,
+          "style_id": 79,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "veteran-radio/exchange-L-alt.sbrd",
+          "bytes": 1780,
+          "sha256": "6cc9add830ff46dc466216059ce5579a6bff7c2fb7ec8edc77f845f39ee54e08",
+          "template_id": 46,
+          "style_id": 78,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "veteran-radio/exchange-P-alt.sbrd",
+          "bytes": 1750,
+          "sha256": "8b52d3518b4daf9f82193b535c3eebd7303feface881442dd72ee1cadd9efc63",
+          "template_id": 46,
+          "style_id": 79,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "veteran-radio/closing-L-alt.sbrd",
+          "bytes": 1749,
+          "sha256": "048dd423a450138418be917d56f5c4d4ab6db4410567540557efb35b6893b5b6",
+          "template_id": 51,
+          "style_id": 78,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "veteran-radio/closing-P-alt.sbrd",
+          "bytes": 1719,
+          "sha256": "e4397edb10635219714cdbda2506b5f67b41cfbeac09f06c1e7f738229c7e10a",
+          "template_id": 51,
+          "style_id": 79,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "veteran-radio/qsl-L-alt.sbrd",
+          "bytes": 1872,
+          "sha256": "c5b6944dec4dc94f87b4f974fb821d9fcf5f2176f481606304527763bd5ec04b",
+          "template_id": 27,
+          "style_id": 78,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "veteran-radio/qsl-P-alt.sbrd",
+          "bytes": 1857,
+          "sha256": "08d98abf97147bb1ff8cb799a9396fba4d35a5bcca92aae65b108fe641cf99c8",
+          "template_id": 27,
+          "style_id": 79,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "veteran-radio/station-L-alt.sbrd",
+          "bytes": 1788,
+          "sha256": "ef4c757c19a22fd12facd36b33210635c8d609a3e33e881afe58f41f142dcde0",
+          "template_id": 215,
+          "style_id": 78,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "veteran-radio/station-P-alt.sbrd",
+          "bytes": 1758,
+          "sha256": "283c4cd6b7dfec0a47d4024fd46251a594667a9e589559a8986f96851fc89392",
+          "template_id": 215,
+          "style_id": 79,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "veteran-radio/cq-L-alt-animated.sbrd",
+          "bytes": 2474,
+          "sha256": "3190d722fe3b990438ba4491496fa6cda3fa30e6f7fade8c3d0f91ff53fe7483",
+          "template_id": 40,
+          "style_id": 78,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -3283,6 +4837,13 @@
         "bytes": 13870,
         "sha256": "c23bba28cc704f22fc228539928b52d57b226e563a6e8e9af100dc929cc207f2"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "pm5544-daylight",
+          "label": "PM5544 Daylight"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -3420,6 +4981,13 @@
         "bytes": 11825,
         "sha256": "b340765b17ba6d3344254e1d5b22b1fd71a937c19015020bae7a63a8dd58c76c"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "smpte-studio",
+          "label": "SMPTE Studio"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -3554,9 +5122,21 @@
       "has_animation": true,
       "field_map": {
         "path": "sstv-world-dx/field-map.json",
-        "bytes": 48601,
-        "sha256": "390d068232d4d5f1060db8dc8cb10d94def98259ea7212717b9d89ff5430e946"
+        "bytes": 97175,
+        "sha256": "6836934cb1d42a6d14aedde40d59ca335a4e7adf5973a24f9eb3264dc47c36eb"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "daylight-sstv-atlas",
+          "label": "Daylight Atlas"
+        },
+        {
+          "variant": 1,
+          "id": "broadcast-chart-gold",
+          "label": "Broadcast Gold"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -3678,6 +5258,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "sstv-world-dx/cq-L-alt.sbrd",
+          "bytes": 2097,
+          "sha256": "78f1fb19cc7064f7975a8230b7e5b4868e49c1eb9380d8e8a4da2e806ba5392d",
+          "template_id": 40,
+          "style_id": 84,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "sstv-world-dx/cq-P-alt.sbrd",
+          "bytes": 1973,
+          "sha256": "009845b199e348a3b9c7f18c12b903077055bed1961aca544452926dfc2977cf",
+          "template_id": 40,
+          "style_id": 85,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "sstv-world-dx/exchange-L-alt.sbrd",
+          "bytes": 2049,
+          "sha256": "efc150fe3d078027faf773f2e26f5a380e8367b297a4d428d4d1bdc1cc623122",
+          "template_id": 46,
+          "style_id": 84,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "sstv-world-dx/exchange-P-alt.sbrd",
+          "bytes": 1925,
+          "sha256": "4034648b01ff21d00ab9bb0cfe255f96b68422ecd8cea4e76985583987186fcd",
+          "template_id": 46,
+          "style_id": 85,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "sstv-world-dx/closing-L-alt.sbrd",
+          "bytes": 2002,
+          "sha256": "aca67b698f75f865b25e193c326833935ed54a3b721a4173b83a88b3c451d70f",
+          "template_id": 51,
+          "style_id": 84,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "sstv-world-dx/closing-P-alt.sbrd",
+          "bytes": 1860,
+          "sha256": "9f0a015653bca3d25cddabb8b9dcb993b0d94229f71aa00066b96708339f156e",
+          "template_id": 51,
+          "style_id": 85,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "sstv-world-dx/qsl-L-alt.sbrd",
+          "bytes": 2084,
+          "sha256": "b8c5a9c34129a1d94c7788eb26a3abdfdb964bc436a3f4c0f25b96c28502b502",
+          "template_id": 27,
+          "style_id": 84,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "sstv-world-dx/qsl-P-alt.sbrd",
+          "bytes": 1939,
+          "sha256": "f5970c403576e382da2e73afb2b5c37205ba73ceab2825e80b14a7a769d5dac7",
+          "template_id": 27,
+          "style_id": 85,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "sstv-world-dx/station-L-alt.sbrd",
+          "bytes": 2014,
+          "sha256": "6d3f63d2dc30dd0a3af8d53324e241daf5a66e7f116c892d0bbf4ebf34baf20b",
+          "template_id": 215,
+          "style_id": 84,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "sstv-world-dx/station-P-alt.sbrd",
+          "bytes": 1888,
+          "sha256": "1749440b662dc675e899812cc5e92f11a1dc0bee373071ed230c18f1af4fd83e",
+          "template_id": 215,
+          "style_id": 85,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "sstv-world-dx/cq-L-alt-animated.sbrd",
+          "bytes": 2275,
+          "sha256": "2e15b9078240c74cb31e6a68620e0b5ecf080146c53636844f9bde82b7f88d8f",
+          "template_id": 40,
+          "style_id": 84,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -3691,9 +5392,21 @@
       "has_animation": true,
       "field_map": {
         "path": "sstv-iss-ariss/field-map.json",
-        "bytes": 44528,
-        "sha256": "fd802aa38e7db46205f51245a945bdaf7d5adb788eede8a5070d1776433e42b5"
+        "bytes": 89028,
+        "sha256": "77a73eae468de167730ee2ac54cdb131eac2832a13eeb81a50572637295046ed"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "orbital-daylight",
+          "label": "Orbital Daylight"
+        },
+        {
+          "variant": 1,
+          "id": "sunrise-limb",
+          "label": "Sunrise Limb"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -3815,6 +5528,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "sstv-iss-ariss/cq-L-alt.sbrd",
+          "bytes": 2021,
+          "sha256": "f9ec6cc11c4b694dc06f4b3eb5c7d4ff00c5b50b923ea2b5d78a20211005b9cc",
+          "template_id": 40,
+          "style_id": 86,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "sstv-iss-ariss/cq-P-alt.sbrd",
+          "bytes": 1954,
+          "sha256": "d01bbfbff592603ea064c382b344184a92504e93e71cba362885a01fa75a7d4b",
+          "template_id": 40,
+          "style_id": 87,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "sstv-iss-ariss/exchange-L-alt.sbrd",
+          "bytes": 1991,
+          "sha256": "d178d306342995f6a6887ad14426df930207aa969247a560c66fd82f8459547e",
+          "template_id": 46,
+          "style_id": 86,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "sstv-iss-ariss/exchange-P-alt.sbrd",
+          "bytes": 1924,
+          "sha256": "2bea93b80101a5c285c96afb10efa11bdda96ae5a3e38cf1b55da19c23663a90",
+          "template_id": 46,
+          "style_id": 87,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "sstv-iss-ariss/closing-L-alt.sbrd",
+          "bytes": 1944,
+          "sha256": "9d2866f8d1502236d3274d73ca8a02a6fad73725f652b5b048e4bd2d4e2e024d",
+          "template_id": 51,
+          "style_id": 86,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "sstv-iss-ariss/closing-P-alt.sbrd",
+          "bytes": 1861,
+          "sha256": "3f03b6f442715872ec1bc848ed5188626e2e3dfe143587b4107d6b32e042c47b",
+          "template_id": 51,
+          "style_id": 87,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "sstv-iss-ariss/qsl-L-alt.sbrd",
+          "bytes": 2035,
+          "sha256": "8820b2a7f624e32dc330fba4ef62118a955c3bd0bd73ab3e4358e151cb904124",
+          "template_id": 27,
+          "style_id": 86,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "sstv-iss-ariss/qsl-P-alt.sbrd",
+          "bytes": 1949,
+          "sha256": "f88f2a082805e163d2896cc01224a30113ee6951385ae873086dc6b1ce5b535b",
+          "template_id": 27,
+          "style_id": 87,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "sstv-iss-ariss/station-L-alt.sbrd",
+          "bytes": 1953,
+          "sha256": "8e869db191e1497689235295afd587f927dab2e72e3514db8b47134923a7b747",
+          "template_id": 215,
+          "style_id": 86,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "sstv-iss-ariss/station-P-alt.sbrd",
+          "bytes": 1886,
+          "sha256": "3ab6b1b5da48e37c0cac3b86a7b8c2d2f1d6583a3e9f87e902d1defdf46d38f4",
+          "template_id": 215,
+          "style_id": 87,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "sstv-iss-ariss/cq-L-alt-animated.sbrd",
+          "bytes": 2198,
+          "sha256": "5ec2c97f7f8fdf3fff5363a4f4884b8202645d8bec7604df47560c26021802b5",
+          "template_id": 40,
+          "style_id": 86,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -3831,6 +5665,13 @@
         "bytes": 11722,
         "sha256": "7d515711cc0aab93a9f25276d0a6372f5b28fe50fb4416bff5b54ed83703e342"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "studio-daylight-silver",
+          "label": "Studio Daylight Silver"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -3968,6 +5809,13 @@
         "bytes": 19154,
         "sha256": "7eb8c78023d0c9a7a953ce99659103b422bfeb09f963b78add42292e7ebdf9dc"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "shack-daylight-steel",
+          "label": "Shack Daylight Steel"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -4102,9 +5950,21 @@
       "has_animation": true,
       "field_map": {
         "path": "christmas-shack/field-map.json",
-        "bytes": 22952,
-        "sha256": "2df4835f40e663b57e93596e84b15f64267d67a594d6c7a8cb9c58a35f58a266"
+        "bytes": 45875,
+        "sha256": "7c8d00fa42f913828794ae036b7a266c1fcf3c2632e6d00a7855616135c3345c"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "hearthside-classic",
+          "label": "Hearthside Classic"
+        },
+        {
+          "variant": 1,
+          "id": "winter-daylight-cabin",
+          "label": "Winter Daylight"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -4226,6 +6086,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "christmas-shack/cq-L-alt.sbrd",
+          "bytes": 6038,
+          "sha256": "2c331af1cc02ed65b95b17b9bfc4254f97fd01e877e827afdf444fce86b7ff8a",
+          "template_id": 40,
+          "style_id": 92,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "christmas-shack/cq-P-alt.sbrd",
+          "bytes": 5874,
+          "sha256": "8975f966d1a384177cfdd72e8d443a46d073ea9f25bc43a952a43ed3eb56f8a2",
+          "template_id": 40,
+          "style_id": 93,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "christmas-shack/exchange-L-alt.sbrd",
+          "bytes": 6070,
+          "sha256": "c659658f4d27bb8603bb9c558decfec7565db6f34234f6767de36d0417144704",
+          "template_id": 46,
+          "style_id": 92,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "christmas-shack/exchange-P-alt.sbrd",
+          "bytes": 5892,
+          "sha256": "28eb4da4446f6e4618adc7abc25da45dd25eed33269fc2ad0a860bb263f87acb",
+          "template_id": 46,
+          "style_id": 93,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "christmas-shack/closing-L-alt.sbrd",
+          "bytes": 6039,
+          "sha256": "b0679222d7d1b866d11be3115fc1903cfa8d016695f3ab5eb4888ec2c66986d3",
+          "template_id": 51,
+          "style_id": 92,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "christmas-shack/closing-P-alt.sbrd",
+          "bytes": 5876,
+          "sha256": "0fd41e8d7669ce0cc29e61f45ca3e7b23258ad4fdc0b580398f7b16ca9163fe8",
+          "template_id": 51,
+          "style_id": 93,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "christmas-shack/qsl-L-alt.sbrd",
+          "bytes": 6042,
+          "sha256": "8d31542837f9e309bae49f3ff8a41eec33f93136c9f0f353a31a5f8475333c5d",
+          "template_id": 27,
+          "style_id": 92,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "christmas-shack/qsl-P-alt.sbrd",
+          "bytes": 5870,
+          "sha256": "08b01727662d0bfb21a6b17d82500015effd57b7fa14d8281df68c783a72fa87",
+          "template_id": 27,
+          "style_id": 93,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "christmas-shack/station-L-alt.sbrd",
+          "bytes": 6032,
+          "sha256": "f91efe2bd5baabdffe0718f7b3bcf91fefb0a2e065b98d57a1ae32a491b7586a",
+          "template_id": 215,
+          "style_id": 92,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "christmas-shack/station-P-alt.sbrd",
+          "bytes": 5863,
+          "sha256": "2aa19db8226f6a5dfeaec831f1512c989db925613774ef164581840f0562e295",
+          "template_id": 215,
+          "style_id": 93,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "christmas-shack/cq-L-alt-animated.sbrd",
+          "bytes": 6622,
+          "sha256": "a82b8b44cdabd90c0afae35da4e7c3ad50aea7f30887ddc2b7850a78958bec52",
+          "template_id": 40,
+          "style_id": 92,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -4239,9 +6220,21 @@
       "has_animation": true,
       "field_map": {
         "path": "new-years-dx/field-map.json",
-        "bytes": 22645,
-        "sha256": "cc4004e8591c688b0a6afc907da4e1f617eb0f989278c925a93f0720c3d5acee"
+        "bytes": 45264,
+        "sha256": "de6013f73c5acb8f6d42e2e6aff3011e60d2e0ac1a56549fb12a369169792174"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "midnight-gala",
+          "label": "Midnight Gala"
+        },
+        {
+          "variant": 1,
+          "id": "new-years-daylight",
+          "label": "New Year's Daylight"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -4363,6 +6356,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "new-years-dx/cq-L-alt.sbrd",
+          "bytes": 5920,
+          "sha256": "f6a4a3f9fea0ad22c7e6c0e8ab6f3a4a869ae9d5cfbb92837a40ea3dea997bb1",
+          "template_id": 40,
+          "style_id": 94,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "new-years-dx/cq-P-alt.sbrd",
+          "bytes": 5639,
+          "sha256": "35555a6c2d2d01ac0cd93263f885239e71a0a6321654729ab7812995bda8299b",
+          "template_id": 40,
+          "style_id": 95,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "new-years-dx/exchange-L-alt.sbrd",
+          "bytes": 5923,
+          "sha256": "008a168ee7c678a222e3a241c8a3d7c4d89f4f00fc912616bfa9370b103485c4",
+          "template_id": 46,
+          "style_id": 94,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "new-years-dx/exchange-P-alt.sbrd",
+          "bytes": 5654,
+          "sha256": "0c5a0a370b1269d8b3249763284250f55d28e881f3af129aba6bd3c654da0139",
+          "template_id": 46,
+          "style_id": 95,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "new-years-dx/closing-L-alt.sbrd",
+          "bytes": 5919,
+          "sha256": "d14cf658c6148ea4a3ce9d9901cb5f5f38a2cd8fff5c312ff4d8d7fbbf7a106f",
+          "template_id": 51,
+          "style_id": 94,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "new-years-dx/closing-P-alt.sbrd",
+          "bytes": 5647,
+          "sha256": "f4a0ce9766678068673ce588c358a113d43e466e808f9ad9c542bd0b6f6f9595",
+          "template_id": 51,
+          "style_id": 95,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "new-years-dx/qsl-L-alt.sbrd",
+          "bytes": 5924,
+          "sha256": "1821e09109ac4aa6d3a9b2e2438b8de36ec49183230ede421ccf509f9c38b075",
+          "template_id": 27,
+          "style_id": 94,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "new-years-dx/qsl-P-alt.sbrd",
+          "bytes": 5642,
+          "sha256": "91a806db76254c94c274dbb98aa6900ee1446c8f2434627ce459da96dbe0e6cd",
+          "template_id": 27,
+          "style_id": 95,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "new-years-dx/station-L-alt.sbrd",
+          "bytes": 5921,
+          "sha256": "bfbe0eb2363d120e708f2070b4c5b3f9ef3a4fbdc172a45ab7eaff05b7934d96",
+          "template_id": 215,
+          "style_id": 94,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "new-years-dx/station-P-alt.sbrd",
+          "bytes": 5650,
+          "sha256": "09f679051a64796e328d48014c6593150033493cd2603123177af495c0da1894",
+          "template_id": 215,
+          "style_id": 95,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "new-years-dx/cq-L-alt-animated.sbrd",
+          "bytes": 6487,
+          "sha256": "30f16c805a02c3ad5a1ad619a02e588260e01f71c61c5b9067c95045f9b56bd5",
+          "template_id": 40,
+          "style_id": 94,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -4376,9 +6490,21 @@
       "has_animation": true,
       "field_map": {
         "path": "july-fourth/field-map.json",
-        "bytes": 24495,
-        "sha256": "3ffc94ee59ada7b33dd849a811d77390462813e11ebc480f09e7aec78635721b"
+        "bytes": 44856,
+        "sha256": "861a001f5699cc5fa58d997f61751f3900c6abda2ba7a094600f46ec5538c207"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "july-sunlit-picnic",
+          "label": "Sunlit Picnic"
+        },
+        {
+          "variant": 1,
+          "id": "fireworks-twilight",
+          "label": "Fireworks Twilight"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -4511,6 +6637,116 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "july-fourth/cq-L-alt.sbrd",
+          "bytes": 4516,
+          "sha256": "5cfd66aa2b0b8c967217a3eb09dbcb89909e3c67b08d88cbd94c203f70dc3abe",
+          "template_id": 40,
+          "style_id": 96,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "july-fourth/cq-P-alt.sbrd",
+          "bytes": 4420,
+          "sha256": "f6f81a17ce33c282b7512d02f6076b749517f6068ccc9ce1fb71556bd9bcfdf9",
+          "template_id": 40,
+          "style_id": 97,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "july-fourth/exchange-L-alt.sbrd",
+          "bytes": 4510,
+          "sha256": "68021ad6b6aeecfbc01f511d925dd0896ae401d9d441888ef59644c0cbc3d03e",
+          "template_id": 46,
+          "style_id": 96,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "july-fourth/exchange-P-alt.sbrd",
+          "bytes": 4426,
+          "sha256": "b4bbbf4bb4627600f547129a50d546729949823ae5d5b2462f3ba82cce83ad76",
+          "template_id": 46,
+          "style_id": 97,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "july-fourth/closing-L-alt.sbrd",
+          "bytes": 4512,
+          "sha256": "61d96006a9a4b606b64155aba4195f89bf06c273de048cfead2162a23e27719e",
+          "template_id": 51,
+          "style_id": 96,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "july-fourth/closing-P-alt.sbrd",
+          "bytes": 4423,
+          "sha256": "980464b055d5644ff6da9a2a58cec2b0248260c75f443f3cce4c158ab19fee05",
+          "template_id": 51,
+          "style_id": 97,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "july-fourth/qsl-L-alt.sbrd",
+          "bytes": 4511,
+          "sha256": "8500a08ec34eae1fa0df691b6891dd17cb766c285120497173ebe921af803ef6",
+          "template_id": 27,
+          "style_id": 96,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "july-fourth/qsl-P-alt.sbrd",
+          "bytes": 4414,
+          "sha256": "d47384155998ee57d316a0397b0091aae0d620b9a8104dd9256ef71f91540f05",
+          "template_id": 27,
+          "style_id": 97,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "july-fourth/station-L-alt.sbrd",
+          "bytes": 4508,
+          "sha256": "dcae1ef4bb981483acb4bca8c89af1284c0918c492b92770b8f9306d48519b08",
+          "template_id": 215,
+          "style_id": 96,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "july-fourth/station-P-alt.sbrd",
+          "bytes": 4419,
+          "sha256": "72bce09a81594ef6828cba2c9d6b5396529a7745199b04eeeff5683014fec579",
+          "template_id": 215,
+          "style_id": 97,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
         }
       ]
     },
@@ -4524,9 +6760,21 @@
       "has_animation": true,
       "field_map": {
         "path": "thanksgiving-harvest/field-map.json",
-        "bytes": 22336,
-        "sha256": "b7d204eb0f3a17b21621accc05045142743c33c6dbfcd182e7c6f655254a3697"
+        "bytes": 44638,
+        "sha256": "9bba4beb3f8c70db983575e719dbfd41cd1e456c6c15145efd00471e3fb41f92"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "autumn-sunlit-porch",
+          "label": "Sunlit Porch"
+        },
+        {
+          "variant": 1,
+          "id": "candlelit-harvest-eve",
+          "label": "Candlelit Eve"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -4648,6 +6896,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "thanksgiving-harvest/cq-L-alt.sbrd",
+          "bytes": 4007,
+          "sha256": "a1af2fb799495f7c108e6b8d77a21d14244b55e9de0c1cbbde2b0589544c1e02",
+          "template_id": 40,
+          "style_id": 98,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "thanksgiving-harvest/cq-P-alt.sbrd",
+          "bytes": 3886,
+          "sha256": "34d34aa61a652082513f596b92b36218fdbc040c081a166ff2ad2dc98822b0c5",
+          "template_id": 40,
+          "style_id": 99,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "thanksgiving-harvest/exchange-L-alt.sbrd",
+          "bytes": 4003,
+          "sha256": "1af06fcbba3818cdeb1a3b65908f95ca854974962546be16222024bf28f5d257",
+          "template_id": 46,
+          "style_id": 98,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "thanksgiving-harvest/exchange-P-alt.sbrd",
+          "bytes": 3893,
+          "sha256": "7896bbd97b07b61248167269fd6b95111d26e114dbb665477ef47b9e3051f2fb",
+          "template_id": 46,
+          "style_id": 99,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "thanksgiving-harvest/closing-L-alt.sbrd",
+          "bytes": 4005,
+          "sha256": "e6fd28daf9a0ac689f89e546350ffae09c76fd2ee950ebaf412b5ade3ff80b1f",
+          "template_id": 51,
+          "style_id": 98,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "thanksgiving-harvest/closing-P-alt.sbrd",
+          "bytes": 3877,
+          "sha256": "7fb542cf07e75b113a2499df44a4658f35e752c0ac5c93b760a6b276bdd2218a",
+          "template_id": 51,
+          "style_id": 99,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "thanksgiving-harvest/qsl-L-alt.sbrd",
+          "bytes": 4013,
+          "sha256": "4693423e816e5830118d33aaeb7486e9c18f04f85f55e0b6c6403132dadaaccf",
+          "template_id": 27,
+          "style_id": 98,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "thanksgiving-harvest/qsl-P-alt.sbrd",
+          "bytes": 3891,
+          "sha256": "56a23ba5b251b072e4cd9ebafaa803e3aab1664d89d6b7a69c81f027f34c29cc",
+          "template_id": 27,
+          "style_id": 99,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "thanksgiving-harvest/station-L-alt.sbrd",
+          "bytes": 4004,
+          "sha256": "41157d1350e8af18a4b0839b43bce20ff4a7a92844e597e338456a6660018303",
+          "template_id": 215,
+          "style_id": 98,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "thanksgiving-harvest/station-P-alt.sbrd",
+          "bytes": 3889,
+          "sha256": "d2f4e1cb13333d82a9523a2738eb7b3bc11d1b1ac5333f9ef53c2b9ecca6fafb",
+          "template_id": 215,
+          "style_id": 99,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "thanksgiving-harvest/cq-L-alt-animated.sbrd",
+          "bytes": 4792,
+          "sha256": "b4d3c946a84b12738ea7db28cb1fcb58f3ab7e4bf0814fa7d9993f6b4f804358",
+          "template_id": 40,
+          "style_id": 98,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -4661,9 +7030,21 @@
       "has_animation": true,
       "field_map": {
         "path": "halloween-cw/field-map.json",
-        "bytes": 23637,
-        "sha256": "25ed4d736ba86ff842dff5084bfe840569c2099f12b03e0dfae3070761e6545c"
+        "bytes": 47248,
+        "sha256": "55c314005bff7781fb0e1aea4db4a0c326d9fa0a210a20d1be3edaca7bc129af"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "midnight-harvest-moon",
+          "label": "Harvest Moon"
+        },
+        {
+          "variant": 1,
+          "id": "october-pumpkin-daylight",
+          "label": "October Daylight"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -4785,6 +7166,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "halloween-cw/cq-L-alt.sbrd",
+          "bytes": 4348,
+          "sha256": "af05e0a58498483bc1a9e8662a478307c1aeecdee798396a43da4b64200ffb4e",
+          "template_id": 40,
+          "style_id": 100,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "halloween-cw/cq-P-alt.sbrd",
+          "bytes": 4264,
+          "sha256": "84bd84e6e59e37f70fca7d1833524e711ac89a1471a96ad3a8cd3c99f6fe45a0",
+          "template_id": 40,
+          "style_id": 101,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "halloween-cw/exchange-L-alt.sbrd",
+          "bytes": 4346,
+          "sha256": "2ad997b4a416cc89118c4badaccd6fc1a4e90eb5b585c54f7e7d3ae59bb4713a",
+          "template_id": 46,
+          "style_id": 100,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "halloween-cw/exchange-P-alt.sbrd",
+          "bytes": 4276,
+          "sha256": "4a4383c0a0800cf594512d57bf6cf6ba766d3d399d4fa809b845e0592a31043f",
+          "template_id": 46,
+          "style_id": 101,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "halloween-cw/closing-L-alt.sbrd",
+          "bytes": 4346,
+          "sha256": "b0ef085a8e7493b792307bbfaaadd3dc3557a70c7cdd0f7929f2897e11d623ad",
+          "template_id": 51,
+          "style_id": 100,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "halloween-cw/closing-P-alt.sbrd",
+          "bytes": 4257,
+          "sha256": "3f311b1263d66a971b70caf67738bc167f3332fb498f4ca2e8bc017759de7d25",
+          "template_id": 51,
+          "style_id": 101,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "halloween-cw/qsl-L-alt.sbrd",
+          "bytes": 4361,
+          "sha256": "3836da50963be708a218475d10e9fd50fa678df2613aba988d6193d484713ace",
+          "template_id": 27,
+          "style_id": 100,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "halloween-cw/qsl-P-alt.sbrd",
+          "bytes": 4278,
+          "sha256": "fc5a9055a1b9bcb7d897aea4c8bf2e9f286f45f7ad8a01c14d285304fce36583",
+          "template_id": 27,
+          "style_id": 101,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "halloween-cw/station-L-alt.sbrd",
+          "bytes": 4354,
+          "sha256": "cd7d311bb9ec6a820063939b77fd60200e3f3e23605af30d1e22b569f4402326",
+          "template_id": 215,
+          "style_id": 100,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "halloween-cw/station-P-alt.sbrd",
+          "bytes": 4281,
+          "sha256": "573bda81352c33b0b6e6154cf600034edc91e754ba176219cf98adbb46e6aa48",
+          "template_id": 215,
+          "style_id": 101,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "halloween-cw/cq-L-alt-animated.sbrd",
+          "bytes": 5360,
+          "sha256": "81dc650c43a958f2e918574eecea009013dcfb3bf0a2a2bf48e6215bdab30df3",
+          "template_id": 40,
+          "style_id": 100,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -4798,9 +7300,21 @@
       "has_animation": true,
       "field_map": {
         "path": "easter-spring/field-map.json",
-        "bytes": 22271,
-        "sha256": "7c1f62e3f6dae57c3076cf5b99afb33e1860620e1969de59fb3f7b7384c52b55"
+        "bytes": 44515,
+        "sha256": "7b89d0c5beb1b05c8f5de0ad6696405db6a3d09e075725b9a875e3fd32db67dc"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "easter-morning-meadow",
+          "label": "Easter Meadow"
+        },
+        {
+          "variant": 1,
+          "id": "spring-showers",
+          "label": "Spring Showers"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -4922,6 +7436,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "easter-spring/cq-L-alt.sbrd",
+          "bytes": 4411,
+          "sha256": "e22353cfc0cb7a373a488fc28b0fc47dc41dfc580efaf17e2ba34fb260bce650",
+          "template_id": 40,
+          "style_id": 102,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "easter-spring/cq-P-alt.sbrd",
+          "bytes": 4156,
+          "sha256": "ebd19114841492951f7efc1eb4198527d6b1167f5a66d40e8c9666d9b6710d43",
+          "template_id": 40,
+          "style_id": 103,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "easter-spring/exchange-L-alt.sbrd",
+          "bytes": 4420,
+          "sha256": "274e9df8e34d31bdb023df45efdcd5a64a0b5a9655b6a63246201a98d27f23c6",
+          "template_id": 46,
+          "style_id": 102,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "easter-spring/exchange-P-alt.sbrd",
+          "bytes": 4173,
+          "sha256": "2862ebb543a9be48a2fc358e201f03fe04e4324c8d1f4746ae546d54524482c7",
+          "template_id": 46,
+          "style_id": 103,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "easter-spring/closing-L-alt.sbrd",
+          "bytes": 4416,
+          "sha256": "52b27827eb5a819f9d5223d641111aab8366ae22adc7498cec5c77b2c04306cb",
+          "template_id": 51,
+          "style_id": 102,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "easter-spring/closing-P-alt.sbrd",
+          "bytes": 4158,
+          "sha256": "2acd0ffabf8bec8f73ba5ff85cbdb52c205749f13e48f2a75da64f84714c3487",
+          "template_id": 51,
+          "style_id": 103,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "easter-spring/qsl-L-alt.sbrd",
+          "bytes": 4431,
+          "sha256": "ba2fd8958dc11d464d632b843efb728e596c18f83217944da19fae8a4730d5d1",
+          "template_id": 27,
+          "style_id": 102,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "easter-spring/qsl-P-alt.sbrd",
+          "bytes": 4173,
+          "sha256": "7bed3a6767d806cda2e28dbca9ba28b13fdc0b68878572fa777f2f161f79e20a",
+          "template_id": 27,
+          "style_id": 103,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "easter-spring/station-L-alt.sbrd",
+          "bytes": 4418,
+          "sha256": "538983adb829a5c2f28d0f93ad37b52771f463ad886ad13b35fbd1222cb035af",
+          "template_id": 215,
+          "style_id": 102,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "easter-spring/station-P-alt.sbrd",
+          "bytes": 4175,
+          "sha256": "ac8d2c8fd79cd176c99b98be477bc0875eaed0ff55758bbcda11765416a5c11c",
+          "template_id": 215,
+          "style_id": 103,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "easter-spring/cq-L-alt-animated.sbrd",
+          "bytes": 5518,
+          "sha256": "200116fd4b34a732055dd80143ebecbc7a2662c8cd66f15e5f8ecb4295eaf16e",
+          "template_id": 40,
+          "style_id": 102,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -4935,9 +7570,21 @@
       "has_animation": true,
       "field_map": {
         "path": "memorial-day/field-map.json",
-        "bytes": 22251,
-        "sha256": "c9f4595bea23e8e9786b8f48f1eb625967f4354a6adfc4f9e3db88cc6ce43d03"
+        "bytes": 44476,
+        "sha256": "05e3ff1ff7f60a659d5ddf99d7b8aa9c857d8a882abe60623098b3dc2cedd363"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "may-morning-honor",
+          "label": "May Morning"
+        },
+        {
+          "variant": 1,
+          "id": "overcast-remembrance",
+          "label": "Overcast Remembrance"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -5059,6 +7706,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "memorial-day/cq-L-alt.sbrd",
+          "bytes": 4381,
+          "sha256": "1852531bf5ac3cd609af1d2f9042bface91d4e95c95aec78b57d78575dda0efe",
+          "template_id": 40,
+          "style_id": 104,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "memorial-day/cq-P-alt.sbrd",
+          "bytes": 4343,
+          "sha256": "88a1dee449c9cd39098c00fa1b1be81b34665cccc39377283f2ae654a19d6503",
+          "template_id": 40,
+          "style_id": 105,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "memorial-day/exchange-L-alt.sbrd",
+          "bytes": 4389,
+          "sha256": "c8de826efa4ab9a37b0dc4ad2e9b885f28d88c3633353b6d4c3af5f89a830c54",
+          "template_id": 46,
+          "style_id": 104,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "memorial-day/exchange-P-alt.sbrd",
+          "bytes": 4365,
+          "sha256": "22499cbf1d867d609f56ce7236dce30557e203020c099216567735585a302dfd",
+          "template_id": 46,
+          "style_id": 105,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "memorial-day/closing-L-alt.sbrd",
+          "bytes": 4387,
+          "sha256": "29198ef6a786696d4e8fe3e1a03afb804c8d4bcb96565d3c9165a58b9b7a38b4",
+          "template_id": 51,
+          "style_id": 104,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "memorial-day/closing-P-alt.sbrd",
+          "bytes": 4341,
+          "sha256": "50409e257b6c8866f6dd795f3d9edd336660d0e0ff4340f86a3403b3b9f2768a",
+          "template_id": 51,
+          "style_id": 105,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "memorial-day/qsl-L-alt.sbrd",
+          "bytes": 4402,
+          "sha256": "c46faa8955d97e6ef157f664d56f93baebad1a7d939bff0365159aed3a103fc5",
+          "template_id": 27,
+          "style_id": 104,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "memorial-day/qsl-P-alt.sbrd",
+          "bytes": 4361,
+          "sha256": "f491832b73933850ffacbb07280ec8ea779b7c566f8401981005797f00ac3bca",
+          "template_id": 27,
+          "style_id": 105,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "memorial-day/station-L-alt.sbrd",
+          "bytes": 4390,
+          "sha256": "b1026b5e8bafef42623f992a64e29e79db4a583aeab7e8b4c0991832702cc612",
+          "template_id": 215,
+          "style_id": 104,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "memorial-day/station-P-alt.sbrd",
+          "bytes": 4368,
+          "sha256": "761588c7ea6433083e93958024870e1fa841cd4fc444c91c0e19528df42765aa",
+          "template_id": 215,
+          "style_id": 105,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "memorial-day/cq-L-alt-animated.sbrd",
+          "bytes": 5528,
+          "sha256": "cc4c2dc4ee09e464beee8f131a5d314527c397c3b8cbce74d1db88ff55ecd814",
+          "template_id": 40,
+          "style_id": 104,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -5072,9 +7840,21 @@
       "has_animation": true,
       "field_map": {
         "path": "urban-rooftop/field-map.json",
-        "bytes": 21616,
-        "sha256": "770a1b23d228de3fd852f89177176f6f26008c9d0f96f84775c00a89acadc743"
+        "bytes": 43205,
+        "sha256": "1811228da09f7c4b082e4a141530e3f496c574aebe3126a556c792c6f9261249"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "city-noon-rooftop",
+          "label": "City Noon"
+        },
+        {
+          "variant": 1,
+          "id": "city-lights-night",
+          "label": "City Lights Night"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -5196,6 +7976,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "urban-rooftop/cq-L-alt.sbrd",
+          "bytes": 4599,
+          "sha256": "6db7e4b8b8c9c3daba391f8be24ccd85ea836ee9f2bbcb37cb797b47190f0f0d",
+          "template_id": 40,
+          "style_id": 106,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "urban-rooftop/cq-P-alt.sbrd",
+          "bytes": 4341,
+          "sha256": "69386be8e624ed85bcea707f067d4ad8632ae091c1b79edb1615b58fdeb8203d",
+          "template_id": 40,
+          "style_id": 107,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "urban-rooftop/exchange-L-alt.sbrd",
+          "bytes": 4607,
+          "sha256": "c24fca3625a3c38903a09bb47ff6a8386fa690d68b3068309ae1c70dcecaccd5",
+          "template_id": 46,
+          "style_id": 106,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "urban-rooftop/exchange-P-alt.sbrd",
+          "bytes": 4364,
+          "sha256": "0c12839ee293dade93d15987714b0ac8a6d16a66bd5e6549d901701f88d38da1",
+          "template_id": 46,
+          "style_id": 107,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "urban-rooftop/closing-L-alt.sbrd",
+          "bytes": 4602,
+          "sha256": "bd35707a3514aceaa9218f86ec12f3e7799bb24f02f2a7d3d338e3f6b915bd9a",
+          "template_id": 51,
+          "style_id": 106,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "urban-rooftop/closing-P-alt.sbrd",
+          "bytes": 4348,
+          "sha256": "2f7fcfb07864fc9ebfed49d4e4f956f53a1ebffbc198abfd1ce8e1be8e41507b",
+          "template_id": 51,
+          "style_id": 107,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "urban-rooftop/qsl-L-alt.sbrd",
+          "bytes": 4618,
+          "sha256": "ec27bebb80d39709f542a3cce738a69bdcbbafacf181a99f97be7637f40d577f",
+          "template_id": 27,
+          "style_id": 106,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "urban-rooftop/qsl-P-alt.sbrd",
+          "bytes": 4363,
+          "sha256": "f435c02625b32403768bf5977ed16d8bb37adf9f3d91896eae6dd36e87b0d915",
+          "template_id": 27,
+          "style_id": 107,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "urban-rooftop/station-L-alt.sbrd",
+          "bytes": 4608,
+          "sha256": "585e75caf945e45a730985dd599f7e55354ea625ed335f067b9fa18d277d81c7",
+          "template_id": 215,
+          "style_id": 106,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "urban-rooftop/station-P-alt.sbrd",
+          "bytes": 4364,
+          "sha256": "08f815437d2ee999a4a92bd75ee3811f6594e2d67a1137c643cfc1e1b703247c",
+          "template_id": 215,
+          "style_id": 107,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "urban-rooftop/cq-L-alt-animated.sbrd",
+          "bytes": 4978,
+          "sha256": "e16f91fc6f4ec73ac3448aea1d4d7e8024bfad2dfade97ba0a457127a156945b",
+          "template_id": 40,
+          "style_id": 106,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -5209,9 +8110,21 @@
       "has_animation": true,
       "field_map": {
         "path": "highway-mobile/field-map.json",
-        "bytes": 21655,
-        "sha256": "69b24d023fb39367ba4003f415a1bc9542e7498cb65b92946c25e2bdf1082bfe"
+        "bytes": 43282,
+        "sha256": "2eb35c50a391f00cc71efd2ed5d03773d9783ab922ce540f7dafd3f8ebf32087"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "sunny-interstate-noon",
+          "label": "Interstate Noon"
+        },
+        {
+          "variant": 1,
+          "id": "night-drive",
+          "label": "Night Drive"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -5333,6 +8246,127 @@
           "orientation": "portrait",
           "animated": false,
           "art_variant": 0
+        },
+        {
+          "name": "cq-L-alt",
+          "path": "highway-mobile/cq-L-alt.sbrd",
+          "bytes": 4200,
+          "sha256": "87779b556068900a385159f7b9f8bda37f5102bc48e561a8c79fbe8af262987c",
+          "template_id": 40,
+          "style_id": 108,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-P-alt",
+          "path": "highway-mobile/cq-P-alt.sbrd",
+          "bytes": 4110,
+          "sha256": "1ba8843153ed25dbea5ff5df7cf87be6c9d11ff8c9bafe25b803c4598c4367e6",
+          "template_id": 40,
+          "style_id": 109,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-L-alt",
+          "path": "highway-mobile/exchange-L-alt.sbrd",
+          "bytes": 4206,
+          "sha256": "29374cb763d64090e89e03c9c19f436ff7850a519b40b508d0e3a28f371a589f",
+          "template_id": 46,
+          "style_id": 108,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "exchange-P-alt",
+          "path": "highway-mobile/exchange-P-alt.sbrd",
+          "bytes": 4126,
+          "sha256": "5f7bf09104e270290b7cec528f16ea1e2bbfee2e52a065d9c6081ab22456f040",
+          "template_id": 46,
+          "style_id": 109,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-L-alt",
+          "path": "highway-mobile/closing-L-alt.sbrd",
+          "bytes": 4210,
+          "sha256": "f476f7fea9c7979bb4a30afdf438cd2025d856b155b977db05341b752e11aabd",
+          "template_id": 51,
+          "style_id": 108,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "closing-P-alt",
+          "path": "highway-mobile/closing-P-alt.sbrd",
+          "bytes": 4120,
+          "sha256": "df9a020729f2d901c5d20faf8cbd1247c39f7b322ae93baf08c0fa800084ff55",
+          "template_id": 51,
+          "style_id": 109,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-L-alt",
+          "path": "highway-mobile/qsl-L-alt.sbrd",
+          "bytes": 4227,
+          "sha256": "cc9902e7a4a7b4149f417947588187f3dac0fd434fc55c835afa4acd6bef1982",
+          "template_id": 27,
+          "style_id": 108,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "qsl-P-alt",
+          "path": "highway-mobile/qsl-P-alt.sbrd",
+          "bytes": 4138,
+          "sha256": "3003656f6d68df1e8e6cd367749723ae2444fd34ae4f00c9503daaacb65958e3",
+          "template_id": 27,
+          "style_id": 109,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-L-alt",
+          "path": "highway-mobile/station-L-alt.sbrd",
+          "bytes": 4215,
+          "sha256": "600faac88fe37adf283cebf09b4de978b8e08c5357a9428e1f3805a7befb91d4",
+          "template_id": 215,
+          "style_id": 108,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "station-P-alt",
+          "path": "highway-mobile/station-P-alt.sbrd",
+          "bytes": 4139,
+          "sha256": "584bcdeb0d860763df84459d65d6c182f7ed9f5ea7b1f6d583ffd5c0c430dccd",
+          "template_id": 215,
+          "style_id": 109,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L-alt-animated",
+          "path": "highway-mobile/cq-L-alt-animated.sbrd",
+          "bytes": 5667,
+          "sha256": "a906f97efcd66703852efd52a865e508ba0106ee2b0c1ecb67d3a763038dff57",
+          "template_id": 40,
+          "style_id": 108,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
         }
       ]
     },
@@ -5349,6 +8383,13 @@
         "bytes": 12335,
         "sha256": "80a9275adc0528fab01d9b67bb7bad4517c2738a9bc0b7b57ea143bbbd38aa21"
       },
+      "palettes": [
+        {
+          "variant": 0,
+          "id": "green-pcb",
+          "label": "Green PCB"
+        }
+      ],
       "views": [
         {
           "name": "closing-L",
@@ -5474,5 +8515,5 @@
       ]
     }
   ],
-  "asset_count": 439
+  "asset_count": 680
 }

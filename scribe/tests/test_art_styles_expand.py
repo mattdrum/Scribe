@@ -64,6 +64,29 @@ def expected_art(ref, path, edits=None):
     return doc
 
 
+@pytest.mark.parametrize("extra,expected_range", [
+    ({}, (26, 28)),
+    (dict(their_call="W1AW", name="DEMO STATION", band="20 m"), (39, 41)),
+])
+def test_filled_alternate_tplref_size(extra, expected_range):
+    values = dict(call="K2XYZ", grid="FN31PR", freq="14.250", mode="SSB", **extra)
+    sizes = []
+    for style in CATALOG["styles"]:
+        for view in style["views"]:
+            if view["art_variant"] != 1:
+                continue
+            switches = [(13, 1)] if view["animated"] else []
+            ref = tplref.TplRef(view["template_id"], style=view["style_id"], lib_version=2,
+                                switches=switches, slots=values)
+            default = tplref.encode_new(ref)
+            ref.switches = [*switches, (14, 1)]
+            wire = tplref.encode_new(ref)
+            assert len(wire) - len(default) == (2 if switches else 3)
+            assert tplref.encode(tplref.decode(wire)) == wire
+            sizes.append(len(wire))
+    assert (min(sizes), max(sizes)) == expected_range
+
+
 def test_every_view():
     count = 0
     for raw, path in list(input_cases())[len(VECTORS):]:
@@ -75,7 +98,7 @@ def test_every_view():
         if ref.slots:
             assert "N0CALL/P" in text, path
         count += 1
-    assert count == 2 * 439
+    assert count == 2 * 680
 
 
 @pytest.mark.parametrize("view", next(s["views"] for s in CATALOG["styles"]
@@ -129,9 +152,9 @@ def test_render_and_forward(case):
 
 @pytest.mark.parametrize("style,switches,path", [
     (32, [(13, 1), (14, 1)], "01/cq-L.sbrd"),
-    (96, [(14, 1)], "july-fourth/cq-L.sbrd"),
+    (96, [(14, 1)], "july-fourth/cq-L-alt.sbrd"),
     (96, [(13, 1), (14, 1), (400, 1)], "july-fourth/cq-L-twilight-animated.sbrd"),
-    (72, [(13, 1), (14, 1)], "field-day-ops/cq-L-animated.sbrd"),
+    (72, [(13, 1), (14, 1)], "field-day-ops/cq-L-alt-animated.sbrd"),
 ])
 def test_variant_resolution(style, switches, path):
     ref = tplref.TplRef(40, style=style, lib_version=2, switches=switches)
@@ -141,7 +164,7 @@ def test_variant_resolution(style, switches, path):
 
 def test_missing_variant_files_try_remaining_catalog_entries(tmp_path, monkeypatch):
     slug = Path("july-fourth")
-    files = [slug / (name + ".sbrd") for name in ("cq-L-twilight-animated", "cq-L-animated", "cq-L")]
+    files = [slug / (name + ".sbrd") for name in ("cq-L-twilight-animated", "cq-L-animated", "cq-L-alt", "cq-L")]
     (tmp_path / slug).mkdir()
     for path in [Path("catalog-v1.json"), slug / "field-map.json", *files]:
         (tmp_path / path).write_bytes((LIBRARY / path).read_bytes())
@@ -476,7 +499,7 @@ def test_art_switch_defaults_are_omitted_only_on_fresh_cards():
 @pytest.mark.parametrize("key", [13, 14])
 @pytest.mark.parametrize("first,last", [(0, 1), (1, 0), (1, 1)])
 def test_repeated_art_switches(key, first, last):
-    # Keep animation on while varying the palette so the alternate view is available.
+    # Exercise repeated palette switches alongside the animation switch.
     prefix = [(13, 1)] if key == 14 else []
     ref = tplref.TplRef(40, style=96, lib_version=2, switches=prefix + [(key, first), (key, last)])
     encoded = tplref.decode(tplref.encode_new(ref))

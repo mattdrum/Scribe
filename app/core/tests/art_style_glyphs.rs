@@ -43,7 +43,7 @@ fn bundled_art_views_draw_without_missing_glyph_notices() {
             }
         }
     }
-    assert_eq!((statik, animated), (400, 39));
+    assert_eq!((statik, animated), (620, 60));
     assert!(bad.is_empty(), "missing-glyph notices: {bad:#?}");
 }
 

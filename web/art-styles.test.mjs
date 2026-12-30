@@ -11,6 +11,7 @@ test("each catalog view maps to the assigned orientation, stage and animation sw
   assert.equal(styles.length, 40);
   for (const style of styles) {
     const entry = catalog.styles[style.index];
+    assert.deepEqual(style.palettes, entry.palettes);
     for (const stage of Object.keys(stages)) for (const portrait of [false, true]) {
       for (const animate of [false, true]) {
         const layout = artLayout(style, stage, portrait, animate);

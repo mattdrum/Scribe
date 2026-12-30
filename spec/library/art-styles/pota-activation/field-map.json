@@ -886,6 +886,891 @@
           "park"
         ]
       }
+    ],
+    "cq-L-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 559,
+        "demo_text": "14.230",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 611,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 700,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 704,
+        "demo_text": "FN31PR · DEMO STATION · 14.230 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 711,
+        "demo_text": "PARK US-0000",
+        "template": "PARK {park}",
+        "slots": [
+          "park"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 719,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 723,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 736,
+        "demo_text": "PARKS ON THE AIR · 73 · 14.230 MHz · 12 JUN 2026 · 17:00 UTC · FN31PR · US-0000",
+        "template": "PARKS ON THE AIR · {greeting} · {freq} MHz · {date} · {utc} UTC · {grid} · {park}",
+        "slots": [
+          "greeting",
+          "freq",
+          "date",
+          "utc",
+          "grid",
+          "park"
+        ]
+      }
+    ],
+    "cq-P-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 601,
+        "demo_text": "14.230",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 653,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 741,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 745,
+        "demo_text": "FN31PR · DEMO STATION · 14.230 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 751,
+        "demo_text": "PARK US-0000",
+        "template": "PARK {park}",
+        "slots": [
+          "park"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 759,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 763,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 777,
+        "demo_text": "POTA · 73 · FN31PR · US-0000",
+        "template": "POTA · {greeting} · {grid} · {park}",
+        "slots": [
+          "greeting",
+          "grid",
+          "park"
+        ]
+      }
+    ],
+    "exchange-L-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 559,
+        "demo_text": "14.230",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 611,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 696,
+        "demo_text": "POTA EXCHANGE · 20M",
+        "template": "POTA EXCHANGE · {band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 700,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 704,
+        "demo_text": "RST 599 / 599 · PARK US-0000 · FN31PR",
+        "template": "RST {rst_s} / {rst_r} · PARK {park} · {grid}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "park",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 719,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 723,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 737,
+        "demo_text": "RST 599 / 599 · PARK US-0000 · 14.230 MHz · 12 JUN 2026 · 17:00 UTC",
+        "template": "RST {rst_s} / {rst_r} · PARK {park} · {freq} MHz · {date} · {utc} UTC",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "park",
+          "freq",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "exchange-P-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 601,
+        "demo_text": "14.230",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 653,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 737,
+        "demo_text": "POTA EXCHANGE · 20M",
+        "template": "POTA EXCHANGE · {band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 741,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 745,
+        "demo_text": "RST 599 / 599 · PARK US-0000 · FN31PR",
+        "template": "RST {rst_s} / {rst_r} · PARK {park} · {grid}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "park",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 760,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 764,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 778,
+        "demo_text": "RST 599 / 599 · US-0000",
+        "template": "RST {rst_s} / {rst_r} · {park}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "park"
+        ]
+      }
+    ],
+    "closing-L-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 559,
+        "demo_text": "14.230",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 611,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 696,
+        "demo_text": "PARKS ON THE AIR · TNX QSO · 73",
+        "template": "PARKS ON THE AIR · {message} · {greeting}",
+        "slots": [
+          "message",
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 700,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 704,
+        "demo_text": "PARK US-0000 · FN31PR · DEMO STATION",
+        "template": "PARK {park} · {grid} · {name}",
+        "slots": [
+          "park",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 711,
+        "demo_text": "SIGNING 73",
+        "template": "SIGNING {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 719,
+        "demo_text": "TNX QSO",
+        "template": "{message}",
+        "slots": [
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 723,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 737,
+        "demo_text": "TNX QSO · 73 DE K2XYZ · PARK US-0000 · 14.230 MHz · 12 JUN 2026 · 17:00 UTC",
+        "template": "{message} · {greeting} DE {call} · PARK {park} · {freq} MHz · {date} · {utc} UTC",
+        "slots": [
+          "message",
+          "greeting",
+          "call",
+          "park",
+          "freq",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "closing-P-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 601,
+        "demo_text": "14.230",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 653,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 738,
+        "demo_text": "PARKS ON THE AIR · TNX QSO · 73",
+        "template": "PARKS ON THE AIR · {message} · {greeting}",
+        "slots": [
+          "message",
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 742,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 746,
+        "demo_text": "PARK US-0000 · FN31PR · DEMO STATION",
+        "template": "PARK {park} · {grid} · {name}",
+        "slots": [
+          "park",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 753,
+        "demo_text": "SIGNING 73",
+        "template": "SIGNING {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 761,
+        "demo_text": "TNX QSO",
+        "template": "{message}",
+        "slots": [
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 765,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 779,
+        "demo_text": "TNX QSO · 73 DE K2XYZ",
+        "template": "{message} · {greeting} DE {call}",
+        "slots": [
+          "message",
+          "greeting",
+          "call"
+        ]
+      }
+    ],
+    "qsl-L-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 559,
+        "demo_text": "14.230",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 611,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 700,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 704,
+        "demo_text": "20M USB QSO · 12 JUN 2026 · 17:00 UTC",
+        "template": "{band} {mode} QSO · {date} · {utc} UTC",
+        "slots": [
+          "band",
+          "mode",
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 719,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 723,
+        "demo_text": "PARK US-0000",
+        "template": "PARK {park}",
+        "slots": [
+          "park"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 737,
+        "demo_text": "QSL: W1AW de K2XYZ · RST 599 / 599 · PARK US-0000 · 12 JUN 2026 · 17:00 UTC",
+        "template": "QSL: {their_call} de {call} · RST {rst_s} / {rst_r} · PARK {park} · {date} · {utc} UTC",
+        "slots": [
+          "their_call",
+          "call",
+          "rst_s",
+          "rst_r",
+          "park",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "qsl-P-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 601,
+        "demo_text": "14.230",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 653,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 741,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 745,
+        "demo_text": "20M USB QSO · 12 JUN 2026 · 17:00 UTC",
+        "template": "{band} {mode} QSO · {date} · {utc} UTC",
+        "slots": [
+          "band",
+          "mode",
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 760,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 764,
+        "demo_text": "PARK US-0000",
+        "template": "PARK {park}",
+        "slots": [
+          "park"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 778,
+        "demo_text": "QSL W1AW de K2XYZ · RST 599 / 599",
+        "template": "QSL {their_call} de {call} · RST {rst_s} / {rst_r}",
+        "slots": [
+          "their_call",
+          "call",
+          "rst_s",
+          "rst_r"
+        ]
+      }
+    ],
+    "station-L-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 559,
+        "demo_text": "14.230",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 611,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 700,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 704,
+        "demo_text": "FN31PR · DEMO STATION · HF 100W",
+        "template": "{grid} · {name} · {rig} {power} W",
+        "slots": [
+          "grid",
+          "name",
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 719,
+        "demo_text": "HF · 100W",
+        "template": "{rig} · {power} W",
+        "slots": [
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 723,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 737,
+        "demo_text": "STATION K2XYZ · FN31PR · DEMO STATION · 14.230 MHz · PARK US-0000",
+        "template": "STATION {call} · {grid} · {name} · {freq} MHz · PARK {park}",
+        "slots": [
+          "call",
+          "grid",
+          "name",
+          "freq",
+          "park"
+        ]
+      }
+    ],
+    "station-P-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 601,
+        "demo_text": "14.230",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 653,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 741,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 745,
+        "demo_text": "FN31PR · DEMO STATION · HF 100W",
+        "template": "{grid} · {name} · {rig} {power} W",
+        "slots": [
+          "grid",
+          "name",
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 759,
+        "demo_text": "HF · 100W",
+        "template": "{rig} · {power} W",
+        "slots": [
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 763,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 777,
+        "demo_text": "STATION K2XYZ · FN31PR · US-0000",
+        "template": "STATION {call} · {grid} · {park}",
+        "slots": [
+          "call",
+          "grid",
+          "park"
+        ]
+      }
+    ],
+    "cq-L-alt-animated": [
+      {
+        "chunk_index": 2,
+        "op_index": 582,
+        "demo_text": "14.230",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 634,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 738,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 742,
+        "demo_text": "FN31PR · DEMO STATION · 14.230 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 749,
+        "demo_text": "PARK US-0000",
+        "template": "PARK {park}",
+        "slots": [
+          "park"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 757,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 761,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 774,
+        "demo_text": "PARKS ON THE AIR · 73 · 14.230 MHz · 12 JUN 2026 · 17:00 UTC · FN31PR · US-0000",
+        "template": "PARKS ON THE AIR · {greeting} · {freq} MHz · {date} · {utc} UTC · {grid} · {park}",
+        "slots": [
+          "greeting",
+          "freq",
+          "date",
+          "utc",
+          "grid",
+          "park"
+        ]
+      }
     ]
   }
 }

@@ -35,9 +35,14 @@ try {
   await page.locator("#new-card").click();
   const picker = page.locator(".template-picker");
   const click = name => picker.getByRole("button", {name, exact: true}).click();
-  await click("Art styles");
+  await click("CQ");
   await expect(picker.locator("[data-art]")).toHaveCount(40);
   await click("Field Day");
+  const colors = picker.getByRole("group", {name: "Color Theme"});
+  await expect(colors.getByRole("button")).toHaveText(["June Field Noon", "Field Day Night"]);
+  await click("Field Day Night");
+  await expect(colors.locator('[data-art-variant="1"]')).toHaveAttribute("aria-pressed", "true");
+  await click("June Field Noon");
   const animated = picker.getByLabel("Animate");
   await expect(animated).not.toBeChecked();
   await animated.check();
@@ -50,8 +55,9 @@ try {
   await tile.evaluate(el => el.scrollIntoView({block: "center"}));
   await expect(tile.locator("image")).toHaveAttribute("href", /^data:image/);
   await page.screenshot({path: join(output, "picker-field-day-portrait.png")});
-  await picker.locator("[data-art]").first().evaluate(el => { for (let n = el; n; n = n.parentElement) n.scrollTop = 0; });
-  await page.waitForTimeout(1500); await page.screenshot({path: join(output, "picker-art-styles.png")});
+  await picker.locator("[data-art]").first().scrollIntoViewIfNeeded();
+  await expect(picker.locator("[data-art] image").first()).toHaveAttribute("href", /^data:image/);
+  await page.screenshot({path: join(output, "picker-art-styles.png")});
   await click("Use this");
   const field = name => page.locator('#qso-form [data-slot="' + name + '"]');
   const slots = {call: "K2XYZ", grid: "FN31PR", freq: "14.250", mode: "SSB"};

@@ -145,9 +145,9 @@ test("Change card offers valid designs and sends the typed fields and parent ref
   await page.locator("#change-look").click();
   const picker = page.getByRole("dialog", { name: "Choose a card look" });
   await expect(picker.locator("[data-family]")).toHaveCount(1);
-  await expect(picker.locator("[data-family]")).toHaveAttribute("data-family", "classic");
+  await expect(picker.locator("[data-family]")).toHaveAttribute("data-family", "QSL");
   const ids = await picker.locator("[data-template-id]").evaluateAll(nodes => nodes.map(n => Number(n.dataset.templateId)));
-  expect(ids).toEqual([1, 2, 3, 4]);
+  expect(ids.sort()).toEqual([1, 2, 3, 4]);
   await picker.locator('[data-template-id="1"]').click();
   await picker.getByRole("button", { name: "Use this" }).click();
   await expect(page.locator("body")).toHaveClass(/\breply-mode\b/);

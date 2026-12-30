@@ -3,18 +3,55 @@ import { artLayout, restoreArt, stages } from "./art-styles.mjs";
 import { exampleCard, exampleSvg, families, familyOf } from "./qso-cards.js";
 
 const groups = [
-  ["QSL and contest", ["classic", "minimal", "contest"]],
+  ["QSO stages", Object.keys(stages)],
   ["Activations", ["pota", "sota"]],
-  ["DX and satellite", ["dx", "sat"]],
+  ["Contest and DX", ["contest", "dx", "sat"]],
   ["Greetings and reports", ["holiday", "swl", "ft8", "eyeball"]],
 ];
+const specialtyArt = {
+  pota: ["pota-activation"], sota: ["sota-summit"], contest: ["field-day-ops"],
+  dx: ["island-dxpedition", "new-years-dx", "sstv-world-dx"], sat: ["29", "sstv-iss-ariss"],
+  holiday: ["christmas-shack", "new-years-dx", "july-fourth", "thanksgiving-harvest", "halloween-cw", "easter-spring", "memorial-day"],
+};
+const stageOf = key => Object.hasOwn(stages, key) ? key : key === "holiday" ? "QSL" : "CQ";
+const templateOf = family => ["classic", "minimal"].includes(family) ? "QSL" : family;
+const paperStyle = design => design.key.replace(/-[lp]\b/, "");
+const labelOf = key => families[key] ?? key;
 const starKey = "scribe.starred-families.v1";
 
-export function starredFamilies() {
+function storedStars() {
   try {
     const keys = JSON.parse(localStorage.getItem(starKey));
     return Array.isArray(keys) ? keys : [];
   } catch { return []; }
+}
+
+export function starredFamilies() {
+  return storedStars().flatMap(k => k === "QSL" ? ["classic", "minimal"] : [k]);
+}
+
+function catalog(templates, allowedIds) {
+  const result = new Map();
+  for (const key of groups.flatMap(([, keys]) => keys)) {
+    const entries = [];
+    const papers = new Map();
+    for (const t of templates) {
+      if (templateOf(familyOf(t)) !== key || (allowedIds && !allowedIds.includes(t.id))) continue;
+      const id = paperStyle(t);
+      if (!papers.has(id)) papers.set(id, []);
+      papers.get(id).push(t);
+    }
+    for (const [id, views] of papers) {
+      const name = views[0].label.replace(/ \((landscape|portrait)\)$/i, "");
+      entries.push({ id, name, title: name, views, first: views[0] });
+    }
+    if (!allowedIds) for (const art of artStyles) {
+      if (!Object.hasOwn(stages, key) && !specialtyArt[key]?.includes(art.slug)) continue;
+      entries.push({ art, name: art.short, title: art.name, first: artLayout(art, stageOf(key), false) });
+    }
+    if (entries.length) result.set(key, entries);
+  }
+  return result;
 }
 
 export function createTemplatePicker(api, host = document.body) {
@@ -25,33 +62,24 @@ export function createTemplatePicker(api, host = document.body) {
   dialog.setAttribute("aria-modal", "true");
   dialog.setAttribute("aria-label", "Choose a card look");
   dialog.innerHTML = `
-    <section><label>Find a template<input type="search" autofocus></label>
-      <div class="picker-groups"><button>Starter cards</button> <button>Art styles</button></div>
+    <section><h2>Template</h2><label>Find a template<input type="search" autofocus></label>
       <div class="picker-families"></div></section>
     <section><svg class="picker-preview" role="img" aria-label="Card preview"><image width="100%" height="100%"/></svg>
-      <div class="starter-options"><h3>Style</h3><div class="picker-strip" role="group" aria-label="Style"></div>
-      <h3>Theme</h3><div class="picker-strip" role="group" aria-label="Theme"></div></div>
-      <div class="art-options" hidden>
-        <h3>Stage</h3><div role="group" aria-label="Stage"></div>
-        <h3>Orientation</h3><div role="group" aria-label="Orientation"></div>
-        <label title="Play and send this animation (+3 bytes)"><input type="checkbox"> Animate</label>
-      </div>
+      <h3>Style</h3><div class="picker-strip" role="group" aria-label="Style"></div>
+      <h3>Orientation</h3><div role="group" aria-label="Orientation"></div>
+      <h3>Color Theme</h3><div class="picker-strip" role="group" aria-label="Color Theme"></div>
+      <label title="Play and send this animation (+3 bytes)"><input type="checkbox"> Animate</label>
       <div class="row"><button type="button" class="primary">Use this</button>
         <button type="button">Cancel</button></div></section>`;
-  host.append(dialog);
   const search = dialog.querySelector("input");
   const grid = dialog.querySelector(".picker-families");
   const preview = dialog.querySelector(".picker-preview");
-  const [styles, colors] = dialog.querySelectorAll(".picker-strip");
+  const [styles, orientation, colors] = dialog.querySelectorAll('[role="group"]');
   const [use, cancel] = dialog.querySelectorAll(".row button");
-  const groupsBar = dialog.querySelector(".picker-groups");
-  const [starter, art] = groupsBar.children;
-  const artOptions = dialog.querySelector(".art-options");
-  const animation = artOptions.querySelector("input");
+  const animation = dialog.querySelector('[type="checkbox"]');
   let timer;
   const cache = new Map();
-  let allowed, layout, theme, options, starred;
-
+  let available, key, entry, layout, theme, options, starKeys;
   // An SVG image keeps the renderer's gradient and clip IDs local to each card.
   function artwork(design, color) {
     const key = design.id + "/" + (design.ref ? JSON.stringify(design.ref) : color);
@@ -94,60 +122,13 @@ export function createTemplatePicker(api, host = document.body) {
     }
   }
 
-  function showTheme(color) {
-    theme = color;
-    preview.firstElementChild.setAttribute("href", artwork(layout, theme));
-    mark(colors, "data-theme-id", theme);
-  }
-
-  function showStyle(design, color) {
-    layout = design;
-    clear(colors);
-    for (const t of themes) {
-      const button = choice(layout, t.id, t.label, () => showTheme(t.id));
-      button.dataset.themeId = t.id;
-      colors.append(button);
-    }
-    colors.scrollLeft = 0;
-    mark(styles, "data-template-id", layout.id);
-    showTheme(color);
-  }
-
-  function showFamily(design, color) {
-    const key = familyOf(design);
-    clear(styles);
-    for (const t of allowed.filter(t => familyOf(t) === key)) {
-      const button = choice(t, t.default_theme, t.label, () => showStyle(t, theme));
-      button.dataset.templateId = t.id;
-      styles.append(button);
-    }
-    mark(grid, "data-family", key);
-    showStyle(design, color);
-  }
-
-  function setGroup(isArt) {
+  function updatePreview() {
     clearInterval(timer);
-    starter.setAttribute("aria-pressed", String(!isArt));
-    art.setAttribute("aria-pressed", String(isArt));
-    dialog.querySelector(".starter-options").hidden = isArt;
-    artOptions.hidden = !isArt;
-  }
-
-  function showArt(design) {
-    clearInterval(timer);
-    layout = design;
-    const { artStyle: style, stage, portrait } = layout;
-    theme = undefined;
-    mark(grid, "data-art", style.index);
-    mark(artOptions, "data-stage", stage);
-    mark(artOptions, "data-portrait", portrait);
-    animation.parentElement.hidden = !layout.canAnimate;
-    animation.checked = layout.animated;
+    animation.parentElement.hidden = !layout?.canAnimate;
+    animation.checked = !!layout?.animated;
     const image = preview.firstElementChild;
-    if (!layout.animated) {
-      image.setAttribute("href", artwork(layout));
-      return;
-    }
+    if (!layout) return image.removeAttribute("href");
+    if (!layout.animated) return image.setAttribute("href", artwork(layout, theme));
     const bytes = exampleCard(api, layout);
     const start = performance.now();
     let duration = Infinity;
@@ -160,92 +141,144 @@ export function createTemplatePicker(api, host = document.body) {
     timer = setInterval(frame, 100);
   }
 
-  function listArt() {
-    const query = search.value.trim().toLowerCase();
-    clear(grid);
-    const tiles = document.createElement("div");
-    tiles.className = "picker-tiles";
-    for (const style of artStyles) {
-      if (!(style.short + " " + style.name).toLowerCase().includes(query)) continue;
-      const design = artLayout(style, layout.stage, layout.portrait);
-      const button = choice(design, undefined, style.short, () => {
-        if (style !== layout.artStyle) showArt(artLayout(style, layout.stage, layout.portrait, layout.animated));
-      });
-      if (style.short !== style.name) button.title = style.name;
-      button.dataset.art = style.index;
-      tiles.append(button);
-    }
-    grid.append(tiles);
-    mark(grid, "data-art", layout.artStyle.index);
+  function showGroup(container, visible) {
+    container.hidden = container.previousElementSibling.hidden = !visible;
   }
 
-  function openArt(design) {
-    setGroup(true);
-    grid.parentElement.scrollTop = 0;
-    showArt(design);
-    listArt();
+  function setArt(portrait, variant) {
+    layout = artLayout(entry.art, stageOf(key), portrait, animation.checked, variant);
+    updatePreview();
   }
-  function selectView(stage, portrait) {
-    if (stage === layout.stage && portrait === layout.portrait) return;
-    showArt(artLayout(layout.artStyle, stage, portrait, layout.animated));
-    listArt();
+
+  function showColors() {
+    clear(colors);
+    const palettes = entry.art ? entry.art.palettes : themes;
+    showGroup(colors, palettes?.length > 1);
+    if (colors.hidden) return;
+    for (const p of palettes) {
+      const design = entry.art ? artLayout(entry.art, layout.stage, layout.portrait, false, p.variant) : layout;
+      const button = choice(design, p.id, p.label, () => {
+        if (entry.art) {
+          setArt(layout.portrait, p.variant);
+          mark(colors, "data-art-variant", layout.artVariant);
+        } else {
+          theme = p.id;
+          mark(colors, "data-theme-id", theme);
+          updatePreview();
+        }
+      });
+      if (entry.art) button.dataset.artVariant = p.variant;
+      else button.dataset.themeId = p.id;
+      colors.append(button);
+    }
+    if (entry.art) mark(colors, "data-art-variant", layout.artVariant);
+    else mark(colors, "data-theme-id", theme);
   }
-  for (const stage of Object.keys(stages)) {
-    const button = document.createElement("button");
-    button.textContent = button.dataset.stage = stage;
-    button.onclick = () => selectView(stage, layout.portrait);
-    artOptions.querySelector('[aria-label="Stage"]').append(button);
+
+  function selectStyle(next, design, color) {
+    entry = next;
+    layout = design;
+    theme = entry.art ? undefined : color ?? design.default_theme;
+    mark(styles, "data-paper", entry.id);
+    mark(styles, "data-art", entry.art?.index);
+    orientation.replaceChildren();
+    showGroup(orientation, !!entry.art || entry.views.length > 1);
+    if (!orientation.hidden) for (const portrait of [false, true]) {
+      const label = portrait ? "Portrait" : "Landscape";
+      const view = entry.views?.find(t => t.orientation === label.toLowerCase());
+      const button = document.createElement("button");
+      button.textContent = label;
+      button.dataset.portrait = portrait;
+      if (view) button.dataset.templateId = view.id;
+      button.onclick = () => {
+        if (entry.art) setArt(portrait, layout.artVariant);
+        else { layout = view; updatePreview(); }
+        mark(orientation, "data-portrait", portrait);
+        showColors();
+      };
+      orientation.append(button);
+    }
+    mark(orientation, "data-portrait", layout.portrait ?? (layout.orientation === "portrait"));
+    showColors();
+    updatePreview();
   }
-  for (const portrait of [false, true]) {
-    const button = document.createElement("button");
-    button.textContent = portrait ? "Portrait" : "Landscape";
-    button.dataset.portrait = portrait;
-    button.onclick = () => selectView(layout.stage, portrait);
-    artOptions.querySelector('[aria-label="Orientation"]').append(button);
+
+  function centerSelectedStyle() {
+    const tile = styles.querySelector('[aria-pressed="true"]');
+    if (tile) styles.scrollLeft += tile.getBoundingClientRect().left - styles.getBoundingClientRect().left
+      - (styles.clientWidth - tile.offsetWidth) / 2;
   }
-  animation.onchange = () => {
-    const switches = [...(layout.ref.switches ?? []), [13, Number(animation.checked)]];
-    showArt(restoreArt(artStyles, { ...layout.ref, switches }));
-  };
-  art.onclick = () => {
-    if (!layout.ref) openArt(artLayout(artStyles[0], "CQ", false));
-  };
-  starter.onclick = () => {
-    if (!layout.ref) return;
-    setGroup(false);
-    grid.parentElement.scrollTop = 0;
-    showFamily(allowed[0], allowed[0].default_theme);
-    listFamilies();
-  };
+
+  function chooseTemplate(nextKey, selected, design, color) {
+    key = nextKey;
+    const entries = available.get(key);
+    selected ??= entries[0];
+    clear(styles);
+    for (const item of entries) {
+      const t = item.first;
+      const button = choice(t, t.default_theme, item.name, () => {
+        if (entry === item) return;
+        const portrait = layout.portrait ?? (layout.orientation === "portrait");
+        const view = item.art ? artLayout(item.art, stageOf(key), portrait, animation.checked)
+          : item.views.find(v => v.orientation === (portrait ? "portrait" : "landscape")) ?? t;
+        selectStyle(item, view, theme);
+      });
+      button.title = item.title;
+      if (item.art) button.dataset.art = item.art.index;
+      else {
+        button.dataset.paper = item.id;
+        if (item.views.length === 1) button.dataset.templateId = t.id;
+      }
+      styles.append(button);
+    }
+    mark(grid, "data-family", key);
+    selectStyle(selected, design ?? selected.first, color);
+    centerSelectedStyle();
+  }
+
+  animation.onchange = () => setArt(layout.portrait, layout.artVariant);
 
   function listFamilies() {
+    const starred = new Set(starKeys.map(templateOf));
     const query = search.value.trim().toLowerCase();
     clear(grid);
     for (const [title, keys] of [["Starred", [...starred]], ...groups]) {
       const tiles = document.createElement("div");
       tiles.className = "picker-tiles";
-      for (const key of keys) {
-        if (title !== "Starred" && starred.has(key)) continue;
-        const designs = allowed.filter(t => familyOf(t) === key);
-        if (!designs.some(t => [families[key], t.key, t.label, t.orientation].join(" ").toLowerCase().includes(query))) continue;
-        const first = designs[0];
-        const tile = document.createElement("div");
-        const button = choice(first, first.default_theme, families[key], () => {
-          if (familyOf(layout) !== key) showFamily(first, first.default_theme);
+      for (const k of keys) {
+        if (title !== "Starred" && starred.has(k)) continue;
+        const entries = available.get(k);
+        if (!entries) continue;
+        const label = labelOf(k);
+        const matchesTemplate = (k + " " + label).toLowerCase().includes(query);
+        const match = matchesTemplate ? entries[0] : entries.find(item => {
+          const labels = item.views?.map(view => view.label) ?? [];
+          return [item.name, item.title, item.art?.slug, ...labels].join(" ").toLowerCase().includes(query);
         });
-        button.dataset.family = key;
+        if (!match) continue;
+        const tile = document.createElement("div");
+        const first = match.first;
+        const button = choice(first, first.default_theme, label, () => {
+          const next = matchesTemplate && entry?.art
+            ? entries.find(item => item.art === entry.art) ?? match : match;
+          if (key === k && (matchesTemplate || entry === next)) return;
+          const design = next.art && next.art === entry?.art
+            ? artLayout(next.art, stageOf(k), layout.portrait, layout.animated, layout.artVariant) : next.first;
+          chooseTemplate(k, next, design);
+        });
+        button.dataset.family = k;
         const star = document.createElement("button");
         star.type = "button";
         star.className = "picker-star";
-        star.textContent = starred.has(key) ? "★" : "☆";
-        star.setAttribute("aria-label", "Star " + families[key]);
-        star.setAttribute("aria-pressed", String(starred.has(key)));
+        star.textContent = starred.has(k) ? "★" : "☆";
+        star.setAttribute("aria-label", "Star " + label);
+        star.setAttribute("aria-pressed", String(starred.has(k)));
         star.onclick = () => {
-          if (starred.has(key)) starred.delete(key);
-          else starred.add(key);
-          try { localStorage.setItem(starKey, JSON.stringify([...starred])); } catch { /* Storage may be disabled. */ }
+          if (starred.has(k)) starKeys = starKeys.filter(stored => templateOf(stored) !== k);
+          else starKeys.push(k);
+          try { localStorage.setItem(starKey, JSON.stringify(starKeys)); } catch { /* Storage may be disabled. */ }
           listFamilies();
-          grid.querySelector(`[data-family="${key}"] + button`).focus();
+          grid.querySelector(`[data-family="${k}"] + button`).focus();
         };
         tile.append(button, star);
         tiles.append(tile);
@@ -256,9 +289,8 @@ export function createTemplatePicker(api, host = document.body) {
         grid.append(heading, tiles);
       }
     }
-    if (layout) mark(grid, "data-family", familyOf(layout));
+    mark(grid, "data-family", key);
   }
-
   function finish(used) {
     if (!dialog.open) return;
     try {
@@ -267,11 +299,12 @@ export function createTemplatePicker(api, host = document.body) {
     } finally {
       clearInterval(timer);
       dialog.close();
+      dialog.remove();
       observer.disconnect();
       options = null;
     }
   }
-  search.oninput = () => layout?.ref ? listArt() : listFamilies();
+  search.oninput = listFamilies;
   dialog.onkeydown = event => event.stopPropagation();
   dialog.oncancel = event => { event.preventDefault(); finish(false); };
   cancel.onclick = () => finish(false);
@@ -282,30 +315,31 @@ export function createTemplatePicker(api, host = document.body) {
       if (dialog.open) finish(false);
       options = config;
       const { allowedIds, current } = options;
-      allowed = allowedIds ? templates.filter(t => allowedIds.includes(t.id)) : templates;
-      layout = allowed.find(t => t.id === current?.template) ?? allowed[0];
-      starred = new Set(starredFamilies());
+      available = catalog(templates, allowedIds);
+      starKeys = storedStars();
       search.value = "";
-      groupsBar.hidden = !!allowedIds;
       const restored = !allowedIds && restoreArt(artStyles, current);
-      setGroup(false);
-      use.disabled = !layout;
-      if (restored) {
-        openArt(restored);
-      } else if (layout) {
-        listFamilies();
-        const selected = layout.id === current?.template && themes.some(t => t.id === current.theme);
-        showFamily(layout, selected ? current.theme : layout.default_theme);
+      const paper = templates.find(t => t.id === current?.template && (!allowedIds || allowedIds.includes(t.id)));
+      key = restored ? restored.stage : paper ? templateOf(familyOf(paper)) : available.keys().next().value;
+      listFamilies();
+      use.disabled = !key;
+      if (key) {
+        const selected = available.get(key).find(item => restored ? item.art === restored.artStyle : item.views?.includes(paper));
+        const color = paper && themes.some(t => t.id === current.theme) ? current.theme : undefined;
+        chooseTemplate(key, selected, restored || paper, color);
       } else {
-        clear(grid);
+        layout = undefined;
         clear(styles);
         clear(colors);
-        preview.firstElementChild.removeAttribute("href");
+        showGroup(colors, false);
+        showGroup(orientation, false);
+        updatePreview();
       }
+      host.append(dialog);
       dialog.showModal();
-      dialog.scrollTop = 0;
+      dialog.scrollTop = grid.parentElement.scrollTop = 0;
       search.focus();
-      if (restored) grid.querySelector('[data-art][aria-pressed="true"]')?.scrollIntoView({block: "nearest"});
+      centerSelectedStyle();
     },
     close() { finish(false); },
     get isOpen() { return dialog.open; },

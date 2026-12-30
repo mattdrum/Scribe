@@ -86,7 +86,6 @@ test("art power carries only whole watts into a starter card", async ({page}) =>
     await openCard(page, {template: 215, style: 68, lib_version: 2, slots: {call: "K2XYZ"}});
     await page.locator('[data-slot="power"]').fill(power);
     await page.locator("#change-look").click();
-    await page.getByRole("button", {name: "Starter cards"}).click();
     await pickLook(page, {template: 2, change: true});
     await expect(page.locator('[data-slot="power_w"]')).toHaveValue(expected);
     await expect(page.locator("#radio-send")).toBeEnabled();
@@ -301,12 +300,11 @@ test("every listed QSO layout can be themed, saved and reopened", async ({page})
   test.setTimeout(180000);
   await page.locator("#new-card").click();
   const tiles = page.locator("[data-family]");
-  await expect(tiles).toHaveCount(11);
-  const options = [];
-  for (const tile of await tiles.all()) {
-    await tile.click();
-    options.push(...await page.locator("[data-template-id]").evaluateAll(items => items.map(b => b.dataset.templateId)));
-  }
+  await expect(tiles).toHaveCount(14);
+  const options = await page.evaluate(async () => {
+    const api = await (await import("/core.js")).loadCore();
+    return JSON.parse(api.starter_palette()).templates.map(t => t.id);
+  });
   expect(options).toHaveLength(26);
   for (const id of options) {
     await pickLook(page, { template: id, theme: 13 });
@@ -354,7 +352,7 @@ test("search the library and save user-entered multi-contact rows", async ({page
   await page.goto("/");
   await page.locator("#qso-library > summary").click();
   await page.locator("#new-card").click();
-  await expect(page.locator("[data-family]")).toHaveCount(11);
+  await expect(page.locator("[data-family]")).toHaveCount(14);
   const multi = await page.evaluate(async () => {
     const api = await (await import("/core.js")).loadCore();
     return JSON.parse(api.starter_palette()).templates.find(t => t.slots.includes("qsos"));

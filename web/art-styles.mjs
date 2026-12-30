@@ -30,10 +30,10 @@ export function pickerStyle(style, fieldMap) {
     const keys = fieldMap.views[view.name].flatMap(entry => entry.slots);
     views[view.name] = [...new Set(keys.map(key => key === "ant" ? "antenna" : key))];
   }
-  return { name: style.name, short: shortNames[style.slug] ?? style.name, index: style.index, palettes: style.palettes, views };
+  return { slug: style.slug, name: style.name, short: shortNames[style.slug] ?? style.name, index: style.index, palettes: style.palettes, views };
 }
 
-export function artLayout(style, stage, portrait, animate = false) {
+export function artLayout(style, stage, portrait, animate = false, variant = 0) {
   const view = stage.toLowerCase() + (portrait ? "-P" : "-L");
   const animation = view + "-animated";
   const canAnimate = !!style.views[animation];
@@ -41,8 +41,10 @@ export function artLayout(style, stage, portrait, animate = false) {
   const id = stages[stage];
   const ref = { template: id, style: 32 + 2 * style.index + Number(portrait), lib_version: 2 };
   if (animated) ref.switches = [[13, 1]];
+  const artVariant = variant === 1 && style.palettes?.some(p => p.variant === 1) ? 1 : 0;
+  if (artVariant) (ref.switches ??= []).push([14, 1]);
   return {
-    id, ref, stage, portrait, animated, canAnimate, family: "art",
+    id, ref, artVariant, stage, portrait, animated, canAnimate, family: "art",
     artStyle: style, label: style.short ?? style.name, slots: style.views[animated ? animation : view],
   };
 }
@@ -53,7 +55,5 @@ export function restoreArt(styles, spec) {
   const stage = Object.keys(stages).find(name => stages[name] === spec.template);
   if (!style || !stage) return;
   const switches = new Map(spec.switches ?? []);
-  const layout = artLayout(style, stage, !!(spec.style % 2), switches.get(13) === 1);
-  if (switches.get(14) === 1) (layout.ref.switches ??= []).push([14, 1]);
-  return layout;
+  return artLayout(style, stage, !!(spec.style % 2), switches.get(13) === 1, switches.get(14));
 }

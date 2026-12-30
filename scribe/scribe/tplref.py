@@ -28,7 +28,7 @@ import brotli
 from . import starter_bundle as bundle
 
 from . import format as F
-from . import outline
+from . import art_styles, outline
 from . import slots as SL
 from . import compact_slots, keyed_slots as wire
 from . import themes as TH
@@ -62,6 +62,10 @@ class TplRef:
 def encode_new(ref: TplRef) -> bytes:
     """Encode authoring inputs afresh, including for the encoder budget checks."""
     fields = compact_slots.read_fields(SL.encode_slots(ref.slots))
+    if ref.switches and art_styles.fallback_alias(ref) is not None:
+        last = {key: i for i, (key, _) in enumerate(ref.switches) if key in (13, 14)}
+        ref = replace(ref, switches=[(key, value) for i, (key, value) in enumerate(ref.switches)
+                                     if key not in last or (i == last[key] and value != 0)])
     return _write(ref, compact_slots.smallest(fields))
 
 
@@ -311,19 +315,30 @@ def extra_fields(ref, places=(), *, fuel=None):
         for sid in ref.unknown_slots:
             rows.append(dict(id=sid, label=f"slot #{sid}", value="unknown legacy slot"))
         return rows
-    for f in ref.received_fields:
+    art = art_styles.fallback_alias(ref) is not None
+    # Last decodable occurrence wins in the display copy. Keep earlier inputs
+    # and undecodable fields in their original receive order.
+    suppressed = set()
+    for f in reversed(ref.received_fields):
         if fuel is not None:
             raw = f.value.payload if isinstance(f.value, wire.TypedValue) else f.value
             fuel.charge(64 + (8 * len(raw) if isinstance(raw, bytes) else 0))
         values, _ = SL.decode_fields([f])
         definition = SL.KEYED_SLOTS.get(f.slot_id, {})
         name = definition.get("name")
-        if values and name in places:
+        if art and not values:
+            text = art_styles.keyed_display(f, definition)
+            if text is not None:
+                values[name] = text
+        if values and name in places and (not art or name not in suppressed):
+            suppressed.add(name)
             continue
         label = SL.SLOTS[f.slot_id][2] if f.slot_id in SL.SLOTS else name or f"slot #{f.slot_id}"
         if not values:
             if definition.get("type") == "image" and isinstance(f.value, bytes):
                 value = "Unsupported image reference"
+            elif art and definition.get("type") in ("latlon", "potaref", "sotaref", "power") and isinstance(f.value, bytes):
+                value = f.value.hex()
             else:
                 value = _field_display(f)
         elif name == "qsos":
@@ -331,6 +346,7 @@ def extra_fields(ref, places=(), *, fuel=None):
         else:
             value = SL.display(name, values[name])
         rows.append(dict(id=f.slot_id, label=label, value=value))
+    rows.reverse()
     return rows
 
 
@@ -350,7 +366,13 @@ class Pack:
     def has(self, template, theme) -> bool:
         return (template, theme) in self.compiled
 
-    def resolve(self, ref):
+    def resolve(self, ref, *, library_version=2):
+        alias = art_styles.fallback_alias(ref) if library_version == 2 else None
+        if alias is not None:
+            default = self.templates[alias]["default_theme"]
+            theme = ref.theme if self.has(alias, ref.theme) else default
+            return alias, theme, self.templates[alias]["label"], "Shown with the default style."
+
         def hint(key):
             for k, blob in reversed(ref.header_ext):
                 if key == k:
@@ -403,16 +425,23 @@ class Pack:
             notice = f"Sent with {library}; shown with a default layout. Update the template library to see it as designed."
         return alias, theme, row.get("name", "Extra fields"), notice
 
-    def expand(self, ref: TplRef, resolved=None):
+    def expand(self, ref: TplRef, resolved=None, *, placed=None):
         """-> (T chunk, F chunk) ready for the renderer. KeyError if the pack lacks the template or theme."""
-        alias, theme, _, _ = resolved or self.resolve(ref)
+        layout = resolved or self.resolve(ref)
+        alias, theme, _, _ = layout
         tm = self.templates[alias]
         t0 = self.compiled[(alias, theme)]
         ops = _apply_overrides(t0.ops, ref.overrides)
         ops = outline.apply_type_style(ops, dict(ref.switches).get(4, 0))
         t = F.Chunk("T", ops=ops, tid=t0.tid, w=t0.w, h=t0.h, bg=t0.bg)
         flat = SL.flat(ref.slots)
-        values = [SL.expand_field(f, flat) for f in tm["fields"]]
+        # Callers can explicitly resolve a v2 reference with a v1 library.
+        if alias == art_styles.fallback_alias(ref) and (resolved is None or layout == self.resolve(ref)):
+            if placed is None:
+                placed = set()
+            values = art_styles.fallback_fields(ref, tm, flat, placed)
+        else:
+            values = [SL.expand_field(f, flat, placed=placed) for f in tm["fields"]]
         return t, F.Chunk("F", tid=t.tid, tcrc=F.template_crc(t), values=values)
 
 

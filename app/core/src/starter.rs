@@ -13,6 +13,12 @@ use std::collections::HashMap;
 use std::io::Read;
 use std::sync::OnceLock;
 
+#[cfg(feature = "bundled-art")]
+mod art;
+#[cfg(test)]
+#[path = "../build_support/python.rs"]
+mod python;
+
 const ROLES: [&str; 12] = [
     "bg", "paper", "ink", "muted", "accent", "accent2", "head", "headink", "line", "panel", "hilite", "shade",
 ];
@@ -469,6 +475,28 @@ impl SlotVal {
     }
 }
 
+fn art_keyed_value(typ: &str, value: WireValue) -> Option<SlotVal> {
+    let text = match (typ, value) {
+        ("power", WireValue::Unsigned(n)) => {
+            let watts = n / 10;
+            if n % 10 == 0 { watts.to_string() } else { format!("{watts}.{}", n % 10) }
+        }
+        ("serial", WireValue::Unsigned(n)) => n.to_string(),
+        ("bool", WireValue::Unsigned(n @ 0..=1)) |
+        ("percent", WireValue::Unsigned(n @ 0..=100)) => n.to_string(),
+        ("latlon", WireValue::Bytes(bytes)) => {
+            let mut r = R::new(bytes);
+            let (lat, lon) = (r.s().ok()?, r.s().ok()?);
+            if r.more() || lat.unsigned_abs() > 9_000_000 || lon.unsigned_abs() > 18_000_000 {
+                return None;
+            }
+            format!("{}, {}", crate::forms::coordinate_e5(lat), crate::forms::coordinate_e5(lon))
+        }
+        _ => return None,
+    };
+    Some(SlotVal::Text(text))
+}
+
 fn wire_display(value: &WireValue) -> String {
     let blob = |b: &[u8]| std::str::from_utf8(b).ok()
         .map(str::to_owned).unwrap_or_else(|| hex(b));
@@ -558,8 +586,13 @@ fn read_ref_header(r: &mut R) -> Result<(u8, TplRef), ReadError> {
 }
 
 fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
+    decode_ref_for_display(data, false)
+}
+
+fn decode_ref_for_display(data: &[u8], art_display: bool) -> Result<TplRef, ReadError> {
     let mut r = R::new(data);
     let (flags, mut reference) = read_ref_header(&mut r)?;
+    let art_display = art_display && art_fallback(&reference).is_some();
     let TplRef { received, slots, .. } = &mut reference;
     if flags & 8 != 0 {
         let expanded = crate::short_slots::decode_list(&mut r)?;
@@ -574,7 +607,9 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
             let known = match def {
                 Some(slot) => match decode_keyed_value(slot, field.value) {
                     Err(e) if e.0 == "invalid UTF-8 slot" => None,
-                    result => result?,
+                    result => result?.or_else(|| {
+                        if art_display { art_keyed_value(slot["type"].as_str()?, field.value) } else { None }
+                    }),
                 },
                 None => None,
             };
@@ -585,6 +620,10 @@ fn decode_ref(data: &[u8]) -> Result<TplRef, ReadError> {
                 let display = if def.is_some_and(|slot| slot["type"] == "image")
                     && matches!(field.value, WireValue::Bytes(_)) {
                     "Unsupported image reference".to_owned()
+                } else if let WireValue::Bytes(bytes) = field.value {
+                    if art_display && matches!(def.and_then(|s| s["type"].as_str()), Some("latlon" | "power" | "potaref" | "sotaref")) {
+                        hex(bytes)
+                    } else { wire_display(&field.value) }
                 } else {
                     wire_display(&field.value)
                 };
@@ -847,7 +886,8 @@ fn flat_slots(slots: &HashMap<String, SlotVal>) -> HashMap<String, String> {
     out
 }
 
-fn expand_one(fmt: &str, flat: &HashMap<String, String>) -> Result<(String, bool), String> {
+fn expand_one<'a>(fmt: &str, flat: &'a HashMap<String, String>, mut used: Option<&mut Vec<&'a str>>)
+    -> Result<(String, bool), String> {
     // Charge scans and every substituted copy before growing the output.
     expansion_charge(fmt.len())?;
     let mut miss = false;
@@ -873,9 +913,10 @@ fn expand_one(fmt: &str, flat: &HashMap<String, String>) -> Result<(String, bool
                         None => (body, None),
                     };
                     if name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.') {
-                        if let Some(v) = flat.get(name) {
+                        if let Some((key, v)) = flat.get_key_value(name) {
                             expansion_charge(v.len())?;
                             out.push_str(v);
+                            if let Some(used) = used.as_deref_mut() { used.push(key); }
                         } else if let Some(d) = default {
                             expansion_charge(d.len())?;
                             out.push_str(d);
@@ -899,6 +940,11 @@ fn expansion_charge(units: usize) -> Result<(), String> {
 }
 
 fn expand_field(fmt: &str, flat: &HashMap<String, String>) -> Result<String, String> {
+    expand_field_with_placements(fmt, flat, None)
+}
+
+fn expand_field_with_placements<'a>(fmt: &str, flat: &'a HashMap<String, String>, mut placed: Option<&mut Vec<&'a str>>)
+    -> Result<String, String> {
     expansion_charge(fmt.len())?;
     let mut out = String::new();
     let b = fmt.as_bytes();
@@ -907,8 +953,13 @@ fn expand_field(fmt: &str, flat: &HashMap<String, String>) -> Result<String, Str
         if b.get(i..).is_some_and(|tail| tail.starts_with(b"{?")) {
             let start = i.saturating_add(2);
             if let Some((inner, _)) = fmt.get(start..).and_then(|rest| rest.split_once("?}")) {
-                let (s, miss) = expand_one(inner, flat)?;
-                if !miss { expansion_charge(s.len())?; out.push_str(&s); }
+                let (s, miss) = expand_one(inner, flat, None)?;
+                if !miss {
+                    // Track substitutions on the final pass, after optional groups are resolved.
+                    let group = if placed.is_some() { inner } else { &s };
+                    expansion_charge(group.len())?;
+                    out.push_str(group);
+                }
                 i = start.saturating_add(inner.len()).saturating_add(2);
                 continue;
             }
@@ -916,7 +967,11 @@ fn expand_field(fmt: &str, flat: &HashMap<String, String>) -> Result<String, Str
         out.push(char::from(byte));
         i = i.saturating_add(1);
     }
-    let (s, miss) = expand_one(&out, flat)?;
+    let before = placed.as_ref().map_or(0, |p| p.len());
+    let (s, miss) = expand_one(&out, flat, placed.as_deref_mut())?;
+    if miss || s.is_empty() {
+        if let Some(placed) = placed { placed.truncate(before); }
+    }
     Ok(if miss { String::new() } else { s })
 }
 
@@ -941,13 +996,15 @@ fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
     t
 }
 
-fn extra_fields(r: &TplRef, template: Option<&Template>) -> Result<Vec<Value>, String> {
+fn extra_fields(r: &TplRef, placed: impl Fn(&str) -> bool) -> Result<Vec<Value>, String> {
     let mut extras = Vec::new();
-    for (id, value, known) in &r.received {
+    let art = art_fallback(r).is_some();
+    let mut suppressed = std::collections::HashSet::new();
+    for (id, value, known) in r.received.iter().rev() {
         expansion_charge(1)?;
         let slot = registry_slots().iter().find(|slot| slot["id"].as_u64() == Some(*id));
         let name = slot.and_then(|s| s["name"].as_str());
-        if *known && template.is_some_and(|t| t.places.iter().any(|s| Some(s.as_str()) == name)) {
+        if *known && name.is_some_and(&placed) && (!art || suppressed.insert(*id)) {
             continue;
         }
         let label = u8::try_from(*id).ok().and_then(slot_of).map(|s| s.label)
@@ -955,6 +1012,7 @@ fn extra_fields(r: &TplRef, template: Option<&Template>) -> Result<Vec<Value>, S
         expansion_charge(label.len().saturating_add(value.len()).saturating_add(16))?;
         extras.push(json!({"id": id, "label": label, "value": value}));
     }
+    extras.reverse();
     Ok(extras)
 }
 
@@ -972,7 +1030,35 @@ fn hint(r: &TplRef, key: u64) -> Option<u64> {
     (!reader.more()).then_some(n)
 }
 
+fn art_fallback(r: &TplRef) -> Option<u64> {
+    art_alias(r.pack_id, r.lib_version, r.style, r.template)
+}
+
+fn band_for_mhz(mhz: f64) -> Option<&'static str> {
+    static BANDS_MHZ: OnceLock<Vec<(&str, f64, f64)>> = OnceLock::new();
+    let bands = BANDS_MHZ.get_or_init(|| serde_json::from_str(include_str!(
+        "../../../spec/equipment/adif-bands.json")).expect("bundled ADIF band plan"));
+    bands.iter().find(|(_, low, high)| (*low..=*high).contains(&mhz)).map(|row| row.0)
+}
+
+fn art_alias(pack_id: u64, version: Option<u64>, style: Option<u64>, template: u64) -> Option<u64> {
+    match (pack_id, version, style, template) {
+        (1, Some(2), Some(id @ 32..=111), 27) => Some(if id & 1 == 0 { 1 } else { 2 }),
+        (1, Some(2), Some(id @ 32..=111), 40 | 46 | 51 | 215) => Some(if id & 1 == 0 { 5 } else { 6 }),
+        _ => None,
+    }
+}
+
 fn resolve(r: &TplRef, pk: &Pack) -> (Option<u64>, u64, &'static str, Option<String>) {
+    if let Some(alias) = art_fallback(r) {
+        let default = pk.templates.get(&alias).map_or(2, |t| t.default_theme);
+        let theme = r.theme.filter(|t| pk.compiled.contains_key(&(alias, *t))).unwrap_or(default);
+        return (Some(alias), theme, "Extra fields", Some("Shown with the default style.".into()));
+    }
+    resolve_v1(r, pk)
+}
+
+fn resolve_v1(r: &TplRef, pk: &Pack) -> (Option<u64>, u64, &'static str, Option<String>) {
     let schemas = layouts()["schemas"].as_object().expect("schema defaults");
     let known = |id: u64| pk.templates.contains_key(&id) || schemas.contains_key(&id.to_string());
     let fallback = !known(r.template);
@@ -1044,6 +1130,11 @@ pub fn expand(chunks: &mut Vec<Value>, notices: &mut Vec<String>) -> Vec<Value> 
 }
 
 pub fn expand_with_message(chunks: &mut Vec<Value>, notices: &mut Vec<String>, msg: &Value) -> Vec<Value> {
+    expand_received(chunks, notices, msg, cfg!(feature = "bundled-art"))
+}
+
+fn expand_received(chunks: &mut Vec<Value>, notices: &mut Vec<String>, msg: &Value,
+                   _bundled_art: bool) -> Vec<Value> {
     let mut extras = Vec::new();
     let _request = crate::fuel::Scope::enter();
     let calls = header_calls(msg);
@@ -1066,7 +1157,7 @@ pub fn expand_with_message(chunks: &mut Vec<Value>, notices: &mut Vec<String>, m
                 continue;
             }
         };
-        let mut r = match decode_ref(&raw) {
+        let mut r = match decode_ref_for_display(&raw, true) {
             Ok(r) => r,
             Err(e) => {
                 notices.push(format!("A template reference could not be read ({e})."));
@@ -1080,6 +1171,23 @@ pub fn expand_with_message(chunks: &mut Vec<Value>, notices: &mut Vec<String>, m
                 r.slots.insert(name.into(), SlotVal::Text(value.into()));
             }
         }
+        #[cfg(feature = "bundled-art")]
+        if art_fallback(&r).is_some() && _bundled_art {
+            match art::expand(&r) {
+                Ok(Some((mut drawing, rows))) => {
+                    // Only the display copy carries this marker. Ordinary H chunks
+                    // establish shared document paper, including on later pages.
+                    if let Some(header) = drawing.first_mut().filter(|c| c["type"] == "H") {
+                        header["art_canvas"] = Value::Bool(true);
+                    }
+                    out.extend(drawing);
+                    extras.extend(rows);
+                    continue;
+                }
+                Ok(None) => {}
+                Err(err) => { notices.push(err); break; }
+            }
+        }
         let pk = (r.pack_id == 1).then(pack).transpose();
         let (alias, theme, title, notice) = match pk {
             Ok(Some(pk)) => resolve(&r, pk),
@@ -1087,13 +1195,12 @@ pub fn expand_with_message(chunks: &mut Vec<Value>, notices: &mut Vec<String>, m
         };
         let pk = pk.ok().flatten();
         let tm = alias.and_then(|id| pk?.templates.get(&id));
-        let rows = match extra_fields(&r, tm) {
-            Ok(rows) => rows,
-            Err(err) => { notices.push(err); break; }
-        };
         if let Some(notice) = notice { notices.push(notice); }
         let compiled = alias.and_then(|id| pk?.compiled.get(&(id, theme)));
         let (Some(tm), Some(compiled)) = (tm, compiled) else {
+            let rows = match extra_fields(&r, |name| art_fallback(&r).is_none() && tm.is_some_and(|t| t.places.iter().any(|s| s == name))) {
+                Ok(rows) => rows, Err(err) => { notices.push(err); break; }
+            };
             let (d, note) = match fallback_chunk(&r, title, &rows) {
                 Ok(pair) => pair, Err(err) => { notices.push(err); break; }
             };
@@ -1113,10 +1220,34 @@ pub fn expand_with_message(chunks: &mut Vec<Value>, notices: &mut Vec<String>, m
             break;
         }
         let mut t = apply_overrides(compiled, &r.overrides);
-        let flat = flat_slots(&r.slots);
-        let values = match tm.fields.iter().map(|f| expand_field(f, &flat).map(Value::String)).collect::<Result<Vec<_>, _>>() {
+        let mut flat = flat_slots(&r.slots);
+        let mut placed = art_fallback(&r).map(|_| Vec::new());
+        if placed.is_some() && tm.places.iter().any(|s| s == "band") && !r.received.iter().any(|f| f.0 == 7) {
+            if let Some(band) = flat.get("freq").and_then(|s| s.parse().ok()).and_then(band_for_mhz) {
+                flat.insert("band".into(), band.into());
+            }
+        }
+        let mut values = match tm.fields.iter().map(|f| expand_field_with_placements(f, &flat, placed.as_mut()))
+            .collect::<Result<Vec<_>, _>>() {
             Ok(values) => values,
             Err(err) => { notices.push(err); break; }
+        };
+        if let (Some(names), Some(grid)) = (&mut placed, flat.get("grid")) {
+            // Without a name or QTH the grid line may be blank. Prefer the
+            // footer if present, unless another line already shows the grid.
+            if !names.contains(&"grid") && tm.places.iter().any(|s| s == "grid") {
+                if let Some((_, line)) = tm.fields.iter().zip(&mut values).rev()
+                    .find(|(fmt, line)| line.is_empty() && fmt.contains("{grid}")) {
+                    line.clone_from(grid);
+                    names.push("grid");
+                }
+            }
+        }
+        let rows = match extra_fields(&r, |name| match &placed {
+            Some(names) => names.contains(&name),
+            None => tm.places.iter().any(|s| s == name),
+        }) {
+            Ok(rows) => rows, Err(err) => { notices.push(err); break; }
         };
         let tid = t.get("tid").cloned().unwrap_or(Value::Null);
         let payload = match encode_t_payload(&t) {
@@ -1142,7 +1273,11 @@ pub fn expand_with_message(chunks: &mut Vec<Value>, notices: &mut Vec<String>, m
         }
         extras.extend(rows);
         out.push(t);
-        out.push(json!({"type": "F", "tid": tid, "tcrc": tcrc, "values": values, "ops": [], "cmode": 0}));
+        let mut form = json!({"type": "F", "tid": tid, "tcrc": tcrc, "values": values, "ops": [], "cmode": 0});
+        if let Some(fields) = form.as_object_mut().filter(|_| placed.is_some()) {
+            fields.insert("art_canvas".into(), Value::Bool(true));
+        }
+        out.push(form);
     }
     *chunks = out;
     extras
@@ -1225,7 +1360,15 @@ pub fn read_card(payload: &str) -> Result<Value, String> {
     let object = spec.as_object_mut().ok_or("invalid card specification")?;
     if let Some(style) = r.style { object.insert("style".into(), json!(style)); }
     if let Some(version) = r.lib_version { object.insert("lib_version".into(), json!(version)); }
-    if !r.switches.is_empty() { object.insert("switches".into(), json!(r.switches)); }
+    if !r.switches.is_empty() {
+        let switches = json!(r.switches);
+        // Keep an unchanged received switch list verbatim, including explicit defaults.
+        if art_alias(r.pack_id, r.lib_version, r.style, r.template).is_some() {
+            charge_value_copy(&switches)?;
+            object.insert("received_switches".into(), switches.clone());
+        }
+        object.insert("switches".into(), switches);
+    }
     if !r.header_ext.is_empty() { object.insert("header_ext".into(), json!(r.header_ext)); }
     if encode_ref(&spec, r.template, r.theme)? != raw {
         return Err("reference contains fields this form cannot preserve".into());
@@ -1241,9 +1384,16 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
     let theme = spec.get("theme").and_then(|v| v.as_u64());
     let by_ref = spec["by_ref"].as_bool().unwrap_or(true);
     let pk = pack()?;
-    let tm = pk.templates.get(&template).ok_or("unknown template")?;
+    // By-reference art cards carry the starter fallback's canvas and the original art template ID.
+    let layout = if by_ref {
+        art_alias(1, spec["lib_version"].as_u64(), spec["style"].as_u64(), template).unwrap_or(template)
+    } else { template };
+    let tm = pk.templates.get(&layout).ok_or("unknown template")?;
     let theme_id = theme.unwrap_or(tm.default_theme);
-    let compiled = pk.compiled.get(&(template, theme_id)).ok_or("unknown theme")?;
+    let theme_id = if layout != template && !pk.compiled.contains_key(&(layout, theme_id)) {
+        tm.default_theme
+    } else { theme_id };
+    let compiled = pk.compiled.get(&(layout, theme_id)).ok_or("unknown theme")?;
     let w = compiled["w"].as_u64().unwrap_or(640);
     let h = compiled["h"].as_u64().unwrap_or(408);
     let bg = compiled["bg"].as_u64().unwrap_or(0xffffff);
@@ -1322,8 +1472,16 @@ fn encode_ref(spec: &Value, template: u64, theme: Option<u64>) -> Result<Vec<u8>
     let mut w = Vec::new();
     let style = spec.get("style").map(|v| v.as_u64().ok_or("invalid style")).transpose()?;
     let version = spec.get("lib_version").map(|v| v.as_u64().filter(|&n| n != 0).ok_or("invalid library version")).transpose()?;
-    let switches: Vec<(u64, u64)> = spec.get("switches").map(|v| serde_json::from_value(v.clone()))
+    let mut switches: Vec<(u64, u64)> = spec.get("switches").map(|v| serde_json::from_value(v.clone()))
         .transpose().map_err(|_| "invalid switches")?.unwrap_or_default();
+    if art_alias(1, version, style, template).is_some() && spec.get("received_switches") != spec.get("switches") {
+        let last_anim = switches.iter().rposition(|&(key, _)| key == 13);
+        let last_palette = switches.iter().rposition(|&(key, _)| key == 14);
+        switches = switches.into_iter().enumerate().filter_map(|(i, entry @ (key, value))| {
+            let last = match key { 13 => last_anim, 14 => last_palette, _ => return Some(entry) };
+            (Some(i) == last && value != 0).then_some(entry)
+        }).collect();
+    }
     let extensions: Vec<(u64, String)> = spec.get("header_ext").map(|v| serde_json::from_value(v.clone()))
         .transpose().map_err(|_| "invalid header extensions")?.unwrap_or_default();
     let flags = 8 | u8::from(theme.is_some()) | (u8::from(!overrides.is_empty()) << 1)
@@ -1829,26 +1987,426 @@ mod receiver_tests {
             }
 
             let expected = &case["v1_fallback"];
-            let (alias, theme, _, _) = resolve(&r, pack().unwrap());
+            let (alias, theme, _, notice) = resolve_v1(&r, pack().unwrap());
             assert_eq!(json!(alias), expected["alias"], "{name}");
             assert_eq!(json!(theme), expected["theme"], "{name}");
-            let mut chunks = vec![json!({"type":"x", "ext_id":67, "data":{"$hex":case["tplref_hex"]}})];
-            let mut notices = Vec::new();
-            let rows = expand(&mut chunks, &mut notices);
-            let notice = expected["notice_substring"].as_str().unwrap();
-            assert!(notices.iter().any(|n| n.contains(notice)), "{name}: {notices:?}");
-            if alias.is_some() {
-                assert_eq!(chunks[0]["type"], "T", "{name}");
-                assert_eq!(chunks[1]["type"], "F", "{name}");
+            assert!(notice.unwrap().contains(expected["notice_substring"].as_str().unwrap()));
+
+        }
+    }
+
+    #[cfg(feature = "bundled-art")]
+    fn keyed_art(prefix: &[u8], fields: &[Field]) -> (Vec<String>, Vec<(u64, String)>) {
+        let mut raw = prefix.to_vec();
+        raw.extend(keyed_slots::encode(fields).unwrap());
+        let mut chunks = vec![json!({"type":"x", "ext_id":67, "data":{"$hex":hex(&raw)}})];
+        let mut notices = Vec::new();
+        let extras = expand(&mut chunks, &mut notices);
+        assert!(notices.is_empty());
+        let text = chunks.iter().flat_map(|c| c["ops"].as_array().unwrap()).filter(|op| op[0] == "TEXT")
+            .map(|op| op[2].as_str().unwrap().to_owned()).collect();
+        let rows = extras.iter().map(|r| (r["id"].as_u64().unwrap(), r["value"].as_str().unwrap().to_owned())).collect();
+        (text, rows)
+    }
+
+    #[cfg(feature = "bundled-art")]
+    #[test]
+    fn keyed_art_power_uses_watts_and_preserves_unplaced_values() {
+        let prefix = [0x58, 2, 0xd7, 1, 32];
+        for (value, label) in [(50, "5 W"), (55, "5.5 W")] {
+            let (text, extras) = keyed_art(&prefix, &[
+                Field { slot_id: 19, value: WireValue::Unsigned(9) },
+                Field { slot_id: 97, value: WireValue::Unsigned(1) },
+                Field { slot_id: 97, value: WireValue::Unsigned(value) },
+                Field { slot_id: 122, value: WireValue::Unsigned(55) },
+                Field { slot_id: 2000, value: WireValue::Bytes(b"opaque") },
+            ]);
+            assert!(text.iter().any(|t| t == label));
+            assert_eq!(extras, [(19, "9".into()), (97, "0.1".into()), (122, "5.5".into()), (2000, "opaque".into())]);
+        }
+        let (text, extras) = keyed_art(&prefix, &[
+            Field { slot_id: 97, value: WireValue::Bytes(&[0]) },
+            Field { slot_id: 19, value: WireValue::Unsigned(5) },
+        ]);
+        assert!(text.iter().any(|t| t == "5 W"));
+        assert_eq!(extras, [(97, "00".into())]);
+    }
+
+    #[cfg(feature = "bundled-art")]
+    #[test]
+    fn maritime_position_draws_only_complete_coordinates() {
+        for (payload, label) in [
+            (&[0, 0][..], Some("0.00000, 0.00000 · /MM")), (&[1, 4], Some("-0.00001, 0.00002 · /MM")),
+            (&[0], None), (&[0, 0, 0], None), (&[255; 10], None),
+        ] {
+            let (text, extras) = keyed_art(&[0x58, 2, 51, 76], &[Field { slot_id: 50, value: WireValue::Bytes(payload) }]);
+            assert!(text.iter().all(|t| !t.contains('\0') && !t.is_empty()));
+            if let Some(label) = label {
+                assert!(text.iter().any(|t| t == label));
+                assert!(extras.is_empty());
             } else {
-                assert_eq!(chunks[0]["type"], "D", "{name}");
-                let ops = chunks[0]["ops"].as_array().unwrap();
-                assert_eq!(rows.len(), expected_slots.len(), "{name}");
-                for row in rows {
-                    let line = format!("{}: {}", row["label"].as_str().unwrap(), row["value"].as_str().unwrap());
-                    assert!(ops.iter().any(|op| op[0] == "TEXT" && op[2] == line), "{name}: {line}");
+                assert!(!text.iter().any(|t| t.contains("/MM")));
+                assert_eq!(extras, [(50, hex(payload))]);
+            }
+        }
+    }
+
+    #[cfg(feature = "bundled-art")]
+    #[test]
+    fn art_paper_is_local_to_its_page_and_layer() {
+        let payload = "5802284800"; // Field Day Ops CQ, empty slots.
+        let reference = json!({"type":"x", "ext_id":67, "data":{"$hex":payload}});
+        let mut explicit = {
+            let _scope = crate::fuel::Scope::enter();
+            art::expand(&decode_ref(&decode_hex(payload).unwrap()).unwrap()).unwrap().unwrap().0
+        };
+        // In the explicit stream the H supplies shared resources and the
+        // full-canvas rectangle draws on pass 0 alongside the card.
+        let header = &mut explicit[0];
+        let paint = header["bg"].take();
+        header["bg"] = json!(0);
+        let paper = json!({"type":"D", "pass":0, "ops":[
+            ["FILL",paint], ["STROKE",0], ["RECT",[0,0],header["w"],header["h"]]
+        ]});
+        explicit.insert(1, paper);
+
+        for card_page in [0, 1] {
+            for hidden in [0, 1] {
+                let render = |card: &[Value], page| {
+                    let mut chunks = vec![
+                        json!({"type":"H","w":640,"h":400,"bg":2,
+                               "ops":[["COLOR",240,255,0,0],["LAYER",0,hidden,"Art"]]}),
+                        json!({"type":"D","pass":1,"ops":[["FILL",241],["STROKE",0],["RECT",[20,20],50,50]]}),
+                        json!({"type":"G","page":card_page,"title":"Art"}),
+                    ];
+                    chunks.extend_from_slice(card);
+                    chunks.push(json!({"type":"G","page":1-card_page,"title":""}));
+                    chunks.push(json!({"type":"D","pass":1,"ops":[
+                        ["FILL",17],["STROKE",0],["RECT",[80,20],50,50],["USE",1,[170,50],16]
+                    ]}));
+                    let bytes = crate::encode_doc(&json!({"version":1,"libset":1,"chunks":chunks})).unwrap();
+                    let view = crate::render_doc(&bytes, 0.0, page);
+                    assert!(view.notices.is_empty(), "{:?}", view.notices);
+                    view.svg
+                };
+                for page in [0, 1] {
+                    let svg = render(std::slice::from_ref(&reference), page);
+                    assert!(svg == render(&explicit, page), "card page {card_page}, view {page}, hidden {hidden}");
+                    if page == 0 && card_page == 1 {
+                        let out = python::command().args(["-c", r#"
+import io, sys
+from cairosvg import svg2png
+from PIL import Image
+image = Image.open(io.BytesIO(svg2png(bytestring=sys.argv[1].encode()))).convert("RGB")
+assert image.getpixel((40, 40)) == (255, 0, 0)
+assert image.getpixel((100, 40)) == (29, 127, 210)
+"#, &svg]).output().unwrap();
+                        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+                    }
                 }
             }
+        }
+    }
+
+    #[cfg(feature = "bundled-art")]
+    #[test]
+    fn bundled_animation_tracks_follow_document_order() {
+        let payload = "78022848010d0100"; // Animated Field Day Ops CQ, empty slots.
+        let reference = json!({"type":"x", "ext_id":67, "data":{"$hex":payload}});
+        let art = {
+            let _scope = crate::fuel::Scope::enter();
+            art::expand(&decode_ref(&decode_hex(payload).unwrap()).unwrap()).unwrap().unwrap().0
+        };
+        let canvas = json!({"type":"H", "w":art[0]["w"], "h":art[0]["h"], "bg":0, "ops":[]});
+        let outer = json!({"type":"A", "ops":[["TRACK",311,0,0,[[0,90],[400,90]]]]});
+        let encode = |card: &[Value], outer_first: bool| {
+            let mut chunks = vec![canvas.clone()];
+            chunks.extend_from_slice(card);
+            chunks.insert(if outer_first { 1 } else { chunks.len() }, outer.clone());
+            crate::encode_doc(&json!({"version":1, "libset":1, "chunks":chunks})).unwrap()
+        };
+        let reference = std::slice::from_ref(&reference);
+        let pairs = [true, false].map(|first| (encode(reference, first), encode(&art, first)));
+        for t in [0.0, 0.75, 1.5] {
+            let frames = pairs.each_ref().map(|(reference, explicit)| {
+                let actual = crate::render_doc(reference, t, 0);
+                let expected = crate::render_doc(explicit, t, 0);
+                assert!(actual.notices.is_empty() && expected.notices.is_empty());
+                assert!(actual.svg == expected.svg, "reference differs from explicit art at {t}s");
+                actual.svg
+            });
+            assert!(frames[0] != frames[1], "track order should change the frame at {t}s");
+        }
+    }
+
+    #[cfg(feature = "bundled-art")]
+    #[test]
+    fn art_text_matches_python_and_geometry_matches_the_selected_asset() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let output = python::command()
+            .current_dir(&root).env("PYTHONPATH", "scribe").arg("scribe/tests/test_art_styles_expand.py")
+            .output().expect("run art reference receiver");
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        let mut count = 0;
+        for line in String::from_utf8(output.stdout).unwrap().lines() {
+            let _scope = crate::fuel::Scope::enter();
+            let (raw, path, edits): (String, String, Vec<(usize, usize, Option<Value>)>) = serde_json::from_str(line).unwrap();
+            let extension = json!({"type":"x","ext_id":67,"data":{"$hex":raw}});
+            let mut chunks = vec![extension.clone()];
+            let mut notices = Vec::new();
+            expand(&mut chunks, &mut notices);
+            assert!(notices.is_empty(), "{path}: {notices:?}");
+            let bytes = std::fs::read(root.join("spec/library/art-styles").join(&path)).unwrap();
+            let mut drawing = decode::decode(&bytes, Policy::Reject).unwrap().value;
+            // The oracle emits edits in descending order of original op index.
+            for (ci, oi, replacement) in edits {
+                let ops = drawing["chunks"][ci]["ops"].as_array_mut().unwrap();
+                assert_eq!(ops[oi][0], "TEXT", "{path}");
+                if let Some(op) = replacement {
+                    assert_eq!(ops[oi][1], op[1], "{path}");
+                    ops[oi] = op;
+                } else {
+                    ops.remove(oi);
+                }
+            }
+            assert_eq!(chunks[0].as_object_mut().unwrap().remove("art_canvas"), Some(json!(true)));
+            assert_eq!(chunks.as_slice(), drawing["chunks"].as_array().unwrap(), "{path}");
+            if count < 10 {
+                let bare = json!({"version":1,"libset":1,"caps":0,"chunks":[extension]});
+                let reference = crate::render_doc(&crate::encode_doc(&bare).unwrap(), 0.75, 0);
+                let filled = crate::render_doc(&crate::encode_doc(&drawing).unwrap(), 0.75, 0);
+                assert_eq!(reference.notices, filled.notices, "{path}");
+                assert_eq!(reference.timeline, filled.timeline, "{path}");
+                assert_eq!(reference.svg, filled.svg, "{path}");
+            }
+            count += 1;
+        }
+        assert_eq!(count, 10 + 2 * 439);
+    }
+
+    #[test]
+    fn art_lite_uses_the_oriented_starter_and_preserves_the_wire_reference() {
+        let cases: Vec<Value> = serde_json::from_str(include_str!(
+            "../../../spec/library/art-style-vectors.json")).unwrap();
+        for case in cases {
+            let _scope = crate::fuel::Scope::enter();
+            let raw = case["tplref_hex"].as_str().unwrap();
+            let reference = decode_ref(&decode_hex(raw).unwrap()).unwrap();
+            let style = reference.style.unwrap();
+            let alias = (if reference.template == 27 { 1 } else { 5 }) + style % 2;
+            let x = json!({"type":"x","ext_id":67,"data":{"$hex":raw}});
+            let mut chunks = vec![x.clone()];
+            let mut notices = Vec::new();
+            expand_received(&mut chunks, &mut notices, &Value::Null, false);
+            assert_eq!(notices, ["Shown with the default style."]);
+            let pk = pack().unwrap();
+            let expected = &pk.compiled[&(alias, pk.templates[&alias].default_theme)];
+            assert_eq!(chunks[0]["ops"], expected["ops"]);
+            assert_eq!(chunks[0]["tid"], expected["tid"]);
+            assert_eq!(chunks[1]["type"], "F");
+
+            let doc = json!({"version":1, "libset":1,"caps":0,"chunks":[x]});
+            let wire = crate::encode_doc(&doc).unwrap();
+            let picture = crate::render_doc(&wire, 0.75, 0);
+            assert!(picture.width > 0 && picture.height > 0);
+            #[cfg(feature = "bundled-art")]
+            {
+                assert_eq!(!picture.timeline.is_null(), reference.switches.contains(&(13, 1)));
+            }
+            let received = decode::decode(&wire, Policy::Reject).unwrap();
+            assert_eq!(received.value["chunks"][0]["data"]["$hex"], raw);
+            assert_eq!(crate::encode_doc(&received.value).unwrap(), wire);
+        }
+    }
+
+    #[test]
+    fn art_lite_preserves_unplaced_slots_in_received_order() {
+        for style in [72, 73] {
+            for (name, qth) in [(false, false), (true, false), (false, true), (true, true)] {
+                let _scope = crate::fuel::Scope::enter();
+                let mut fields = vec![("freq", "14.250"), ("grid", "FN31PR"), ("call", "K2XYZ"), ("mode", "SSB")];
+                if name { fields.push(("name", "DEMO STATION")); }
+                if qth { fields.push(("qth", "Salem")); }
+                let mut block = W::new();
+                block.u(fields.len() as u64);
+                for (key, value) in fields {
+                    let slot = registry_slots().iter().find(|s| s["name"] == key).unwrap();
+                    write_keyed_slot(&mut block, slot, &json!(value)).unwrap();
+                }
+                let mut raw = vec![0x58, 2, 40, style];
+                raw.extend(block.b);
+                let mut chunks = vec![json!({"type":"x", "ext_id":67, "data":{"$hex":hex(&raw)}})];
+                let mut notices = Vec::new();
+                let rows = expand_received(&mut chunks, &mut notices, &Value::Null, false);
+                assert_eq!(notices, ["Shown with the default style."]);
+                let mut expected = vec!["14.250"];
+                if style == 72 && !name && qth { expected.push("Salem"); }
+                assert_eq!(rows.iter().map(|row| row["value"].as_str().unwrap()).collect::<Vec<_>>(), expected);
+                let drawn = chunks[1]["values"].as_array().unwrap();
+                for (value, present) in [("14.250", true), ("20m", true), ("FN31pr", true), ("K2XYZ", true), ("SSB", true),
+                                         ("DEMO STATION", name), ("Salem", qth)] {
+                    assert_eq!(drawn.iter().any(|s| s.as_str().unwrap().contains(value)), present && !expected.contains(&value));
+                }
+            }
+        }
+    }
+
+    #[cfg(not(feature = "bundled-art"))]
+    #[test]
+    fn lite_fallback_paints_only_its_page_and_layer() {
+        for (card_page, hidden) in [(1, 0), (0, 1), (0, 0)] {
+            let doc = json!({"version":1, "libset":1, "chunks":[
+                {"type":"H","w":640,"h":400,"bg":2,"ops":[["COLOR",240,255,0,0],["LAYER",0,hidden,"Art"]]},
+                {"type":"D","pass":1,"ops":[["FILL",241],["STROKE",0],["RECT",[20,20],50,50]]},
+                {"type":"G","page":card_page,"title":"Art"},
+                {"type":"x","ext_id":67,"data":{"$hex":"5802284800"}}
+            ]});
+            let wire = crate::encode_doc(&doc).unwrap();
+            let view = crate::render_doc(&wire, 0.0, 0);
+            assert_eq!(view.notices, ["Shown with the default style."]);
+            if card_page == 1 || hidden == 1 {
+                assert_eq!((view.width, view.height), (640, 400));
+                let out = python::command().args(["-c", r#"
+import io, sys
+from cairosvg import svg2png
+from PIL import Image
+image = Image.open(io.BytesIO(svg2png(bytestring=sys.argv[1].encode()))).convert("RGB")
+assert image.getpixel((40, 40)) == (255, 0, 0)
+"#, &view.svg]).output().unwrap();
+                assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+            } else {
+                assert_eq!((view.width, view.height), (640, 408));
+            }
+        }
+    }
+
+    #[test]
+    fn field_day_portrait_lite_forward() {
+        let wire = decode_hex(concat!("89534352420d0a1a01000148059803800500875a781843580228490406054b32",
+                                      "58595a10c999ed0220012ca4d9089962")).unwrap();
+        let received = decode::decode(&wire, Policy::Reject).unwrap().value;
+        let mut drawing = received["chunks"].as_array().unwrap().clone();
+        let mut notices = Vec::new();
+        let rows = expand_received(&mut drawing, &mut notices, &Value::Null, false);
+        assert_eq!(notices, ["Shown with the default style."]);
+        assert_eq!(drawing[2]["values"], json!(["K2XYZ", "", "", "", "", "", "73 and best wishes",
+                                                 "", "", "20m", "SSB", "FN31pr"]));
+        assert_eq!(rows, [json!({"id":11, "label":"Frequency MHz", "value":"14.250"})]);
+        assert_eq!(crate::encode_doc(&received).unwrap(), wire);
+    }
+
+    #[test]
+    fn lite_qso_fields() {
+        for (freq, band, expected) in [(Some("14.250"), None, "20m"), (Some("14.250"), Some("40m"), "40 m"),
+            (Some("14.350"), None, "20m"), (Some("14.3501"), None, ""), (None, None, "")] {
+            let _scope = crate::fuel::Scope::enter();
+            let mut spec = json!({"style":73, "lib_version":2, "slots":{"date":"2026-12-29", "utc":"0000"}});
+            if let Some(f) = freq { spec["slots"]["freq"] = json!(f); }
+            if let Some(b) = band { spec["slots"]["band"] = json!(b); }
+            let raw = encode_ref(&spec, 40, None).unwrap();
+            let mut chunks = vec![json!({"type":"x","ext_id":67,"data":{"$hex":hex(&raw)}})];
+            let rows = expand_received(&mut chunks, &mut Vec::new(), &Value::Null, false);
+            let values = chunks[1]["values"].as_array().unwrap();
+            assert_eq!(&values[7..10], [json!("2026-12-29"), json!("0000"), json!(expected)]);
+            assert_eq!(rows.iter().map(|r| r["value"].as_str().unwrap()).collect::<Vec<_>>(),
+                       freq.into_iter().collect::<Vec<_>>());
+        }
+    }
+
+    #[test]
+    fn ordinary_minimal_portrait_display() {
+        for (template, mut spec) in [(27, json!({"lib_version":1,"style":4})), (6, json!({}))] {
+            let _scope = crate::fuel::Scope::enter();
+            spec["slots"] = json!({"call":"K2XYZ","freq":"14.250","grid":"FN31PR","mode":"SSB"});
+            let raw = encode_ref(&spec, template, None).unwrap();
+            let mut chunks = vec![json!({"type":"x","ext_id":67,"data":{"$hex":hex(&raw)}})];
+            let rows = expand_received(&mut chunks, &mut Vec::new(), &Value::Null, false);
+            assert_eq!(chunks[1]["values"], json!(["K2XYZ", "", "", "", "", "", "73 and best wishes",
+                                                   "", "", "", "SSB", ""]));
+            assert_eq!(rows, [json!({"id":11, "label":"Frequency MHz", "value":"14.250"})]);
+        }
+    }
+
+    #[test]
+    fn art_switch_defaults_are_omitted_only_on_fresh_cards() {
+        let _scope = crate::fuel::Scope::enter();
+        let mut spec = json!({"style":72, "lib_version":2, "slots":{}});
+        let omitted = encode_ref(&spec, 40, None).unwrap();
+        assert_eq!(hex(&omitted), "5802284800");
+        for switches in [json!([[13,0]]), json!([[14,0]]), json!([[13,0],[14,0]])] {
+            spec["switches"] = switches;
+            assert_eq!(encode_ref(&spec, 40, None).unwrap(), omitted);
+        }
+        spec["lib_version"] = json!(1);
+        assert_eq!(hex(&encode_ref(&spec, 40, None).unwrap()), "78012848020d000e0000");
+        spec["lib_version"] = json!(2);
+        spec["switches"] = json!([[13,1],[6,0],[14,1]]);
+        assert_eq!(hex(&encode_ref(&spec, 40, None).unwrap()), "78022848030d0106000e0100");
+        spec["switches"] = json!([[13,0],[14,1]]);
+        assert_eq!(hex(&encode_ref(&spec, 40, None).unwrap()), "78022848010e0100");
+
+        let raw = "78022848020d000e0000";
+        let x = json!({"type":"x","ext_id":67,"data":{"$hex":raw}});
+        let doc = json!({"version":1,"libset":1,"caps":0,"chunks":[x]});
+        let wire = crate::encode_doc(&doc).unwrap();
+        let received = decode::decode(&wire, Policy::Reject).unwrap();
+        assert_eq!(received.value["chunks"][0]["data"]["$hex"], raw);
+        assert_eq!(crate::encode_doc(&received.value).unwrap(), wire);
+    }
+
+    #[test]
+    fn repeated_art_switches_use_the_last_value_on_fresh_cards() {
+        let _scope = crate::fuel::Scope::enter();
+        for key in [13, 14] {
+            for (first, last) in [(0, 1), (1, 0), (1, 1)] {
+                let mut switches = Vec::new();
+                if key == 14 { switches.push((13, 1)); }
+                let mut expected = switches.clone();
+                if last != 0 { expected.push((key, last)); }
+                switches.extend([(key, first), (key, last)]);
+                let spec = json!({"style":96, "lib_version":2, "switches":switches});
+                let fresh = encode_ref(&spec, 40, None).unwrap();
+                assert_eq!(decode_ref(&fresh).unwrap().switches, expected);
+
+                let mut raw = vec![0x78, 2, 40, 96, switches.len() as u8];
+                for (key, value) in switches { raw.extend([key as u8, value as u8]); }
+                raw.push(0);
+                let form = read_card(&hex(&raw)).unwrap();
+                assert_eq!(encode_ref(&form, 40, None).unwrap(), raw);
+            }
+        }
+    }
+
+    #[test]
+    fn explicit_default_art_switches_round_trip_through_the_editor() {
+        let raw = "78022848020d000e0000";
+        let mut form = read_card(raw).unwrap();
+        assert_eq!(form["switches"], json!([[13,0],[14,0]]));
+        let payload = |form: &Value| {
+            let wire = card(form).unwrap();
+            let doc = decode::decode(&wire, Policy::Reject).unwrap();
+            doc.value["chunks"].as_array().unwrap().iter().find(|c| c["type"] == "x")
+                .unwrap()["data"]["$hex"].as_str().unwrap().to_owned()
+        };
+        assert_eq!(payload(&form), raw);
+        form["switches"] = json!([[13,1],[14,0]]);
+        assert_eq!(payload(&form), "78022848010d0100");
+        // A redundant explicit pack ID would still be lost by the form.
+        assert!(read_card("7c01022848020d000e0000").is_err());
+    }
+
+    #[cfg(feature = "bundled-art")]
+    #[test]
+    fn art_switches_degrade_by_animation_then_palette() {
+        for (style, requested, selected) in [(32, vec![(13, 1), (14, 1)], vec![]),
+            (96, vec![(14, 1)], vec![]), (72, vec![(13, 1), (14, 1), (999, 1)], vec![(13, 1)])] {
+            let expand_view = |switches| {
+                let _scope = crate::fuel::Scope::enter();
+                let spec = json!({"style":style, "lib_version":2, "switches":switches, "slots":{}});
+                let raw = encode_ref(&spec, 40, None).unwrap();
+                art::expand(&decode_ref(&raw).unwrap()).unwrap().unwrap().0
+            };
+            assert_eq!(expand_view(requested), expand_view(selected));
         }
     }
 

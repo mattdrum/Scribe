@@ -29,7 +29,8 @@ sha2 = "=0.10.8"
 serde_json = "1"
 
 [features]
-default = ["bundled-basemap"]
+default = ["bundled-basemap", "bundled-art"]
+bundled-art = []
 # The Natural Earth pack is about 3.8 MB. Both interactive apps keep it inside the binary.
 bundled-basemap = []
 

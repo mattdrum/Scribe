@@ -2,11 +2,28 @@
 use serde_json::Value;
 use std::{env, fs, path::PathBuf};
 
+#[path = "build_support/python.rs"]
+mod python;
+
+fn compile_art(out: &std::path::Path) {
+    let status = python::command().args(["-B", "build_art.py"]).arg(out)
+        .status().expect("launch bundled art compiler");
+    assert!(status.success(), "art metadata compiler failed");
+}
+
 fn main() {
     use flate2::{write::DeflateEncoder, Compression};
     use sha2::{Digest, Sha256};
     use std::io::Write;
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    if env::var_os("CARGO_FEATURE_BUNDLED_ART").is_some() {
+        println!("cargo:rerun-if-changed=../../spec/library/art-styles");
+        println!("cargo:rerun-if-changed=../../scribe/scribe/art_template.py");
+        println!("cargo:rerun-if-changed=build_art.py");
+        println!("cargo:rerun-if-changed=build_support/python.rs");
+        println!("cargo:rerun-if-env-changed=SCRIBE_PYTHON");
+        compile_art(&out);
+    }
     let library = "../../spec/v02/lineart-library-17.json";
     println!("cargo:rerun-if-changed={library}");
     let bytes = fs::read(library).unwrap();

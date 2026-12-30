@@ -540,25 +540,34 @@ _OPT = re.compile(r"\{\?(.*?)\?\}")
 _FLD = re.compile(r"\{([a-z0-9_.]+)(?:\|([^{}]*))?\}")
 
 
-def expand_field(fmt: str, flat_slots: dict) -> str:
+def expand_field(fmt: str, flat_slots: dict, *, placed=None) -> str:
     """Field-format evaluation (SPEC 31.4): ``{slot}``; ``{slot|default}`` (the default when the slot was not sent);
     ``{? optional {slot} text ?}`` (dropped when it names an absent slot). A field naming an absent slot, with no default,
     is the empty string."""
-    def one(f):
+    used = set() if placed is not None else None
+
+    def one(f, optional=False):
         miss = False
 
         def rep(m):
             nonlocal miss
             n, d = m.group(1), m.group(2)
             if n in flat_slots:
+                if used is not None:
+                    if optional:
+                        return m[0]  # Substitute on the final pass if the group survives.
+                    used.add(n)
                 return flat_slots[n]
             if d is not None:
-                return d
+                return m[0] if optional and used is not None else d
             miss = True
             return ""
         out = _FLD.sub(rep, f)
         return "" if miss else out
-    return one(_OPT.sub(lambda m: one(m.group(1)), fmt))
+    value = one(_OPT.sub(lambda m: one(m.group(1), optional=True), fmt))
+    if value and used is not None:
+        placed.update(used)
+    return value
 
 
 def grid_latlon(g: str):

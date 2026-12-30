@@ -43,7 +43,7 @@ def test_art_style_vector(case):
 
     expected = case["v1_fallback"]
     pack = tplref.get_pack()
-    alias, theme, _, notice = pack.resolve(decoded)
+    alias, theme, _, notice = pack.resolve(decoded, library_version=1)
     assert (alias, theme) == (expected["alias"], expected["theme"])
     assert expected["notice_substring"] in notice
     if alias is None:
@@ -54,7 +54,7 @@ def test_art_style_vector(case):
             for key, value in expected_slots.items()
         }
     else:
-        template, fields = pack.expand(decoded)
+        template, fields = pack.expand(decoded, (alias, theme, None, notice))
         assert (template.type, fields.type) == ("T", "F")
     assert tplref.encode(decoded) == payload
     assert F.encode(received, file=True) == file_bytes

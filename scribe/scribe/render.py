@@ -536,29 +536,18 @@ class Interpreter:
         self.budget.fuel.stx_remaining = min(self.budget.fuel.stx_remaining,
                                              getattr(doc, "receive_stx_left", F.MAX_STX_OUTPUT))
         page = 0
+        references = {}
+        msg = getattr(doc, "msg", None) if self._grammar == 2 else None
         self.unsupported = getattr(doc, "unsupported", 0)
-        for c in doc:
+        for index, c in enumerate(doc):
             self.budget.fuel.charge(1)
             if c.type == "A":
-                for op in c.ops:
-                    self.budget.fuel.charge(1)
-                    with self._object_boundary("animation record"):
-                        if op[0] == "TIMELINE":
-                            if _timeline_ms(op[1]) is not None:
-                                self.timeline = op[1:]
-                            else:
-                                note = "an animation timeline has out-of-range duration; it is not used"
-                                if note not in self.incomplete:
-                                    self.incomplete.append(note)
-                        elif op[0] == "TRACK":
-                            _, oid, prop, ease, keys = op
-                            self.tracks.setdefault(oid, {})[prop] = (ease, keys)
-                        elif op[0] == "MORPH":
-                            _, oid, kind, targets = op
-                            self.morphs[oid] = (kind, targets)
-                        elif op[0] == "PMORPH":
-                            _, oid, channel, paints = op
-                            self.pmorphs.setdefault(oid, {})[channel] = paints
+                self._collect_animation(c)
+            elif c.type == "x" and getattr(c, "ext_id", None) == 67:
+                with self._object_boundary("chunk"):
+                    reference = self._prepare_tplref(c, msg)
+                    if reference is not None:
+                        references[index] = reference
             elif c.type == "r":
                 for op in c.ops:
                     self.budget.fuel.charge(1)
@@ -576,7 +565,7 @@ class Interpreter:
             # Grammar 2 folds the canvas into the stream header (doc.canvas) instead of an H chunk.
             self.begin(F.Chunk("H", ops=list(canvas.get("ops") or ()), w=canvas.get("w", 0),
                                h=canvas.get("h", 0), bg=canvas.get("bg", 0)))
-        for c in doc:
+        for index, c in enumerate(doc):
             self.budget.fuel.charge(1)
             if c.type == "H" and not self.w:
                 # The initial canvas is a document resource, not a drawing
@@ -589,34 +578,20 @@ class Interpreter:
                 if c.type == "G":
                     page = c.page
                     continue
-                if c.type == "x" and getattr(c, "ext_id", None) == 67:
-                    self.draw_tplref(c, getattr(doc, "msg", None) if self._grammar == 2 else None)
+                if index in references:
+                    self._draw_tplref(*references.pop(index), page)
                     continue
                 if not F.is_critical(c.type) or c.type in ("A",):
                     continue
                 if c.type not in F.CHUNK_TYPES or c.type == "X":
                     self.incomplete.append(f"chunk {c.type!r}" + (f" ext {c.ext_id}" if c.type == "X" else ""))
                     continue
-                if c.type == "D" and page != self.page:
-                    continue
-                if c.type == "D" and self.layer_flags.get(c.pass_, 0) & 1 and not self.show_hidden:
-                    continue
-                if c.type == "H":
-                    self.begin(c)
-                elif c.type == "S":
-                    for op in c.ops:
-                        if op[0] == "SYMDEF":
-                            self.symbols[op[1]] = op[2]
+                if c.type in ("H", "S", "D"):
+                    self._draw_chunk(c, page)
                 elif c.type == "T":
                     self.templates[c.tid] = c
                     if c.received_tcrc is not None:
                         self._received_templates[c.tid, c.received_tcrc] = c
-                elif c.type == "D":
-                    st0 = self.fresh_state()
-                    if getattr(c, "inherit_ctx", False):      # SPEC 28.5: an annotation inherits the parent's map view
-                        st0.update(getattr(self, "_ctx", {}))
-                    self.exec_ops(c.ops, st0)
-                    self._ctx = {**getattr(self, "_ctx", {}), **{k: st0[k] for k in ("map", "mapopt") if st0.get(k) is not None}}
                 elif c.type == "F":
                     t = self._received_templates.get((c.tid, c.tcrc))
                     if t is None:
@@ -728,33 +703,51 @@ class Interpreter:
                     self.text(st, x, yy, ln, size=size)
                     yy += size * 1.45
 
-    def draw_tplref(self, c, msg=None):
-        """Template-by-reference chunk (x, ext 67, SPEC 31). With the starter pack: the pack's compiled T chunk, palette
-        overrides applied, drawn with the field strings the slots give. Without it: a plain list of the slot values."""
+    def _prepare_tplref(self, c, msg):
+        """Collect bundled animation at the reference's position and keep its display copy for painting."""
         from . import tplref as TR
         ref = self._decode_extension(TR.from_chunk, c,
                                      "Template reference damaged or from a newer format: skipped. Upgrade recommended.")
         if ref is None:
             return
         bound = TR.bind_header_calls(ref, msg)
+        art = TR.art_styles.expand(bound, self.budget.fuel)
+        if art is not None:
+            drawing, _ = art
+            for chunk in drawing:
+                if chunk.type == "A":
+                    self._collect_animation(chunk)
+        return ref, bound, art
+
+    def _draw_tplref(self, ref, bound, art, page):
+        from . import tplref as TR
+        if art is not None:
+            drawing, placed = art
+            self.extra_fields.extend(TR.extra_fields(ref, placed, fuel=self.budget.fuel))
+            self._draw_art(drawing, page)
+            return
         pack = TR.get_pack(ref.pack_id)
         resolved = pack.resolve(bound) if pack else None
         alias = resolved[0] if resolved else None
         places = pack.templates.get(alias, {}).get("slots", ()) if pack else ()
-        rows = TR.extra_fields(ref, places, fuel=self.budget.fuel)
-        self.extra_fields.extend(rows)
+        placed = set() if TR.art_styles.fallback_alias(bound) is not None else None
+        visible = placed is None or self._pass_visible(page, 0)
         if resolved and resolved[3]:
             self.warnings.append(resolved[3])
         try:
             if alias is None:
                 raise KeyError(ref.template)
-            t, f = pack.expand(bound, resolved)
+            t, f = pack.expand(bound, resolved, placed=placed)
         except KeyError:
+            rows = TR.extra_fields(ref, () if placed is not None else places, fuel=self.budget.fuel)
+            self.extra_fields.extend(rows)
             title, lines, notice = TR.fallback_lines(ref, pack)
             if resolved:
                 title = resolved[2]
             else:
                 self.warnings.append(notice)
+            if not visible:
+                return
             if rows:
                 lines = [f"{row['label']}: {row['value']}" for row in rows]
             if not self.w:
@@ -775,8 +768,61 @@ class Interpreter:
                 self.text(st, 14, yy, ln, size=size)
                 yy += size * 1.7
             return
-        self.begin(t)
-        self.exec_ops(t.ops, self.fresh_state(), fields=f.values)
+        self.extra_fields.extend(TR.extra_fields(ref, placed if placed is not None else places, fuel=self.budget.fuel))
+        self.begin(t, visible=visible)
+        if visible:
+            self.exec_ops(t.ops, self.fresh_state(), fields=f.values)
+
+    def _collect_animation(self, c):
+        for op in c.ops:
+            self.budget.fuel.charge(1)
+            with self._object_boundary("animation record"):
+                if op[0] == "TIMELINE":
+                    if _timeline_ms(op[1]) is not None:
+                        self.timeline = op[1:]
+                    else:
+                        note = "an animation timeline has out-of-range duration; it is not used"
+                        if note not in self.incomplete:
+                            self.incomplete.append(note)
+                elif op[0] == "TRACK":
+                    _, oid, prop, ease, keys = op
+                    self.tracks.setdefault(oid, {})[prop] = (ease, keys)
+                elif op[0] == "MORPH":
+                    _, oid, kind, targets = op
+                    self.morphs[oid] = (kind, targets)
+                elif op[0] == "PMORPH":
+                    _, oid, channel, paints = op
+                    self.pmorphs.setdefault(oid, {})[channel] = paints
+
+    def _pass_visible(self, page, pass_):
+        return page == self.page and (self.show_hidden or not self.layer_flags.get(pass_, 0) & 1)
+
+    def _draw_chunk(self, c, page):
+        if c.type == "H":
+            self.begin(c)
+        elif c.type == "S":
+            for op in c.ops:
+                if op[0] == "SYMDEF":
+                    self.symbols[op[1]] = op[2]
+        elif c.type == "D" and self._pass_visible(page, c.pass_):
+            st0 = self.fresh_state()
+            if getattr(c, "inherit_ctx", False):      # SPEC 28.5: an annotation inherits the parent's map view
+                st0.update(getattr(self, "_ctx", {}))
+            self.exec_ops(c.ops, st0)
+            self._ctx = {**getattr(self, "_ctx", {}), **{k: st0[k] for k in ("map", "mapopt") if st0.get(k) is not None}}
+
+    def _draw_art(self, drawing, page):
+        for chunk in drawing:
+            self.budget.fuel.charge(1)
+            self.budget.texture_ops.clear()
+            self.budget.pfx_ops.clear()
+            with self._object_boundary("chunk"):
+                if chunk.type == "H":
+                    # The embedded paper belongs to the card's base pass.
+                    self.begin(chunk, visible=self._pass_visible(page, 0))
+                else:
+                    self._draw_chunk(chunk, page)
+
     def draw_form_chunks(self, doc):
         """Form records (x chunk, ext 68, SPEC 32.6): the receiver draws the form from its forms dictionary. The
         filled values are always exposed as self.form_records (forms.Record) and self.form_lines."""
@@ -926,12 +972,15 @@ class Interpreter:
         self._banner_h = bar_h
         return not fuel.exhausted
 
-    def begin(self, c):
-        self.be.begin(c.w, c.h)
-        self.w, self.h = c.w, c.h
+    def begin(self, c, *, visible=True):
+        if visible or not self.w:
+            self.be.begin(c.w, c.h)
+            self.w, self.h = c.w, c.h
         for entry in c.ops:
             with self._object_boundary("canvas record"):
                 self._canvas_record(entry)
+        if not visible:
+            return
         bg = self.paint(c.bg, IDENT, 255)
         self.bg_rgba = bg[1] if bg and bg[0] == "solid" else None
         if bg:

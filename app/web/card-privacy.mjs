@@ -116,7 +116,13 @@ export function fillDesign(doc, profile, codec) {
     if (!spec) continue;
     const slots = fillDesignSlots(spec.slots, profile);
     if (Object.keys(slots).length === Object.keys(spec.slots).length) continue;
-    const filled = codec.decode(codec.cardOf({ ...spec, slots, by_ref: true }));
-    chunk.data = filled.chunks.find(c => c.type === "x" && c.ext_id === 67).data;
+    const referenceData = form => codec.decode(codec.cardOf(form)).chunks.find(c => c.type === "x" && c.ext_id === 67).data;
+    if (spec.received_switches) {
+      // JavaScript may round a switch that passed the core's lossless read check.
+      try {
+        if (referenceData(spec).$hex !== chunk.data.$hex) continue;
+      } catch { continue; }
+    }
+    chunk.data = referenceData({ ...spec, slots, by_ref: true });
   }
 }

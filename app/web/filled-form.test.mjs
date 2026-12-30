@@ -24,6 +24,8 @@ const codec = {
   decode: bytes => json(core.scribe_doc, bytes),
   encode: doc => invoke(core.scribe_encode, doc),
   encodeForAir: doc => invoke(core.scribe_encode_for_air, doc),
+  readStarter: hex => json(core.scribe_starter_read, Buffer.from(hex)),
+  cardOf: spec => invoke(core.scribe_card, spec),
   formInfo: bytes => json(core.scribe_form_info, bytes),
 };
 function response(include = true, subject = "Road closed") {
@@ -32,6 +34,32 @@ function response(include = true, subject = "Road closed") {
     include ? record => invoke(core.scribe_encode_custom_form, record, true) : null);
   return new DocumentSession(codec, codec.encode(doc));
 }
+
+function sessionWithReference(payload) {
+  const doc = codec.decode(codec.cardOf({ template: 40, style: 96, lib_version: 2, slots: {} }));
+  doc.chunks.find(c => c.ext_id === 67).data.$hex = payload;
+  return new DocumentSession(codec, codec.encode(doc));
+}
+
+const referenceHex = bytes => codec.decode(bytes).chunks.find(c => c.ext_id === 67).data.$hex;
+
+for (const payload of ["78022860020d0040818080808080801000", "78022860020d0040ffffffffffffffffff0100"]) {
+  test(`profile fill forwards the exact received switch in ${payload}`, () => {
+    const session = sessionWithReference(payload);
+    const air = session.airBytes("K2XYZ", { call: "K2XYZ", grid: "FN31PR" });
+    assert.ok(air);
+    assert.equal(referenceHex(air), payload);
+  });
+}
+
+test("profile fill preserves editable explicit default switches", () => {
+  const payload = "78022848020d000e0000";
+  const session = sessionWithReference(payload);
+  assert.equal(referenceHex(session.airBytes()), payload);
+  const filled = codec.readStarter(referenceHex(session.airBytes("", { grid: "FN31PR" })));
+  assert.equal(filled.slots.grid.toUpperCase(), "FN31PR");
+  assert.deepEqual(filled.switches, [[13, 0], [14, 0]]);
+});
 
 test("new response drawings use the default paper paint reference", () => {
   assert.equal(response().model.canvas.bg, 0);

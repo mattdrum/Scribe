@@ -219,7 +219,7 @@ fn clock(minutes: u64, zone: u64) -> Result<String> {
     Ok(format!("{:02}{:02}{z}", minutes / 60, minutes % 60))
 }
 
-fn number(n: i64) -> String {
+pub(crate) fn coordinate_e5(n: i64) -> String {
     let u = n.unsigned_abs();
     format!("{}{}.{:05}", if n < 0 { "-" } else { "" }, u / 100_000, u % 100_000)
 }
@@ -261,7 +261,7 @@ fn value(r: &mut R<'_>, typ: &str, forms: &'static Value) -> Result<String> {
                 Ok(format!("{code}  ({name}, {qual})"))
             } else { Ok(format!("{code}  ({name})")) }
         }
-        "latlon" => Ok(format!("{}, {}", number(r.s().map_err(|_| ())?), number(r.s().map_err(|_| ())?))),
+        "latlon" => Ok(format!("{}, {}", coordinate_e5(r.s().map_err(|_| ())?), coordinate_e5(r.s().map_err(|_| ())?))),
         s if s.starts_with("enum:") => {
             let v = enum_value(s.strip_prefix("enum:").ok_or(())?, n, forms)?;
             charge(v.len())?;

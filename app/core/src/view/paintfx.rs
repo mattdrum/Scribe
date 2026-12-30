@@ -464,7 +464,7 @@ mod tests {
             let doc = decode(&wire, Policy::Reject).unwrap().value;
             assert_eq!(encode_doc(&doc).unwrap(), wire);
             let mut it = Interp::new(0.0);
-            it.begin_canvas(16.0, 16.0, 0, doc["canvas"]["ops"].as_array().unwrap());
+            it.begin_canvas(16.0, 16.0, Some(0), doc["canvas"]["ops"].as_array().unwrap());
             it.exec(doc["chunks"][0]["ops"].as_array().unwrap());
             assert!(it.incomplete.is_empty());
             let Some(Paint::Texture {
@@ -493,7 +493,7 @@ mod tests {
         let mut ops: Vec<Value> = (0..65).map(|i| json!(["PFX", 16, 2, i])).collect();
         let stops: Vec<Value> = (0..17).map(|i| json!([i, 1])).collect();
         ops.push(json!(["CONIC", 16, 0, 0, 0, stops]));
-        it.begin_canvas(16.0, 16.0, 0, &ops);
+        it.begin_canvas(16.0, 16.0, Some(0), &ops);
         assert_eq!(it.st.pfx[&16].angle, 63);
         assert!(matches!(it.slots.get(&16),Some(Slot::Conic {stops,..}) if stops.len()==16));
         assert_eq!(it.incomplete.len(), 2);

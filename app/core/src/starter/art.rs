@@ -38,6 +38,10 @@ fn render(plan: &Plan, slots: &HashMap<String, String>, placed: &mut HashSet<Str
             expansion_charge(raw.len())?;
             // Python str.strip() additionally treats U+001C..U+001F as whitespace.
             value = raw.trim_matches(whitespace);
+            if name == "qrp" {
+                placed.insert(name.clone());
+                value = if value == "1" { "QRP" } else { "" };
+            }
             if let Some(index) = index {
                 value = value.char_indices().nth(*index)
                     .and_then(|(at, ch)| value.get(at..at.checked_add(ch.len_utf8())?)).unwrap_or("");

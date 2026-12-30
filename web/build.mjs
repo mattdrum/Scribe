@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { pickerStyle } from "./art-styles.mjs";
 import { stampDist } from "./stamp-assets.mjs";
 
 const web = fileURLToPath(new URL(".", import.meta.url));
@@ -39,7 +40,8 @@ run("cargo", [
   "--manifest-path", manifest, "--lib", "--", "-Clink-arg=--max-memory=536870912",
 ]);
 
-const wasmIn = join(web, "scribe-wasm", "target", "wasm32-unknown-unknown", "release", "scribe_preview.wasm");
+const target = process.env.CARGO_TARGET_DIR || join(web, "scribe-wasm", "target");
+const wasmIn = join(target, "wasm32-unknown-unknown", "release", "scribe_preview.wasm");
 run("wasm-bindgen", ["--target", "web", "--out-dir", join(dist, "pkg"), wasmIn]);
 
 const bg = join(dist, "pkg", "scribe_preview_bg.wasm");
@@ -71,6 +73,13 @@ cpSync(join(web, "startup"), join(dist, "startup"), {recursive:true});
 mkdirSync(join(dist, "media"));
 copyFileSync(join(web, "media/scribe-social-wide.png"), join(dist, "media/scribe-social-wide.png"));
 copyFileSync(join(web, "media/scribe-quill-lockup.png"), join(dist, "media/scribe-quill-lockup.png"));
+
+const artRoot = join(root, "spec/library/art-styles");
+const artCatalog = JSON.parse(readFileSync(join(artRoot, "catalog-v1.json")));
+const styles = artCatalog.styles.map(style => pickerStyle(style,
+  JSON.parse(readFileSync(join(artRoot, style.field_map.path)))));
+writeFileSync(join(dist, "art-catalog.mjs"), "export default " + JSON.stringify(styles) + ";\n");
+copyFileSync(join(web, "art-styles.mjs"), join(dist, "art-styles.mjs"));
 
 for (const name of ["index.html", "viewer.html", "editor.html", "licenses.html", "manifest.webmanifest", "favicon.ico", "icon.svg", "apple-touch-icon.png", "basemap.json", "site.css", "app.js", "history-threads.mjs", "audio-picker.mjs", "tune-catalog.mjs", "qso-cards.js", "message-header.mjs", "template-picker.mjs", "send-check.mjs", "reply-builder.mjs", "schematic-inspector.js", "circuit-editor.js", "op-inserter.js", "document-colors.js", "picker-catalog.json", "picker-store.mjs", "line-styles.mjs", "texture-fills.mjs", "style-pickers.mjs", "animation.js", "core.js", "file-preview.mjs", "file-preview-worker.mjs", "editor-session.mjs", "outline-fonts.js", "map-tools.mjs", "map-addons.mjs", "chart-data.mjs", "bar-shapes.mjs", "bar-style.mjs", "bar-dialog.mjs", "table-tools.mjs", "map-places.json", "library-catalog.json", "snap-geometry.mjs", "snap-targets.mjs", "snap-engine.mjs", "editor-snap.mjs", "coord-units.mjs", "snap-ui.mjs"]) {
   copyFileSync(join(web, name), join(dist, name));
@@ -149,8 +158,8 @@ writeFileSync(join(dist, "size.json"), JSON.stringify(size));
 console.log(`WASM_BYTES=${size.raw} WASM_GZIP=${size.gzip}`);
 
 if (parity) {
-  const bin = join(web, "scribe-wasm", "target", "release", "dump_rgba");
-  const scratch = join(web, "scribe-wasm", "target", "parity");
+  const bin = join(target, "release", "dump_rgba");
+  const scratch = join(target, "parity");
   mkdirSync(scratch, { recursive: true });
   for (const id of ["qsl", "diagram", "ics213", "qrp"]) {
     const sbrd = join(dist, "samples", `${id}.sbrd`);

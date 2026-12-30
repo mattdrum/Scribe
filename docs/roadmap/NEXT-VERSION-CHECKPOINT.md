@@ -186,3 +186,8 @@ Still deferred:
 ## Art Studio
 
 - Vary the rigs on the holiday and newer Art Studio cards (e.g. handheld on Easter, boatanchor on Christmas, SDR on New Year's).
+
+## Art Studio picker (Dec 30, 2026)
+
+- Browser preview lettering: the browser renderer draws Hershey strokes for the outline fonts (ids 20 and up) used by the Art Studio cards, so header callsigns and text appear in the thin stroke font instead of the approved lettering. Fixing it needs the Rust/WASM outline-font port listed above.
+- Two #316 render nits were rechecked on current main and no longer reproduce: the fallback notice "Shown with the default style." sits above the callsign without overlapping it, and the Field Day radio frequency has a clear gap from the S-meter.

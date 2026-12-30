@@ -327,7 +327,7 @@ def extra_fields(ref, places=(), *, fuel=None):
         definition = SL.KEYED_SLOTS.get(f.slot_id, {})
         name = definition.get("name")
         if art and not values:
-            text = art_styles.keyed_display(f, definition)
+            text = art_styles.keyed_display(f, definition, fuel)
             if text is not None:
                 values[name] = text
         if values and name in places and (not art or name not in suppressed):

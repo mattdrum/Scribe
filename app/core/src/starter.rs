@@ -492,6 +492,30 @@ fn art_keyed_value(typ: &str, value: WireValue) -> Option<SlotVal> {
             }
             format!("{}, {}", crate::forms::coordinate_e5(lat), crate::forms::coordinate_e5(lon))
         }
+        ("potaref", WireValue::Bytes(bytes)) => {
+            let mut r = R::new(bytes);
+            let prefix = match r.u().ok()? {
+                0 => {
+                    let literal = crate::compact_slots::tagged_bytes(&mut r).ok()?;
+                    let prefix = std::str::from_utf8(&literal).ok()?;
+                    if !valid_park_prefix(prefix) { return None; }
+                    prefix.to_owned()
+                }
+                index => format!("#{index}"),
+            };
+            let packed = r.u().ok()?;
+            let width = if packed & 1 == 0 { 4 } else { 5 };
+            let number = packed >> 1;
+            if r.more() || number >= 10u64.pow(width) { return None; }
+            format!("{prefix}-{number:0width$}", width = width as usize)
+        }
+        ("sotaref", WireValue::Bytes(bytes)) => {
+            let mut r = R::new(bytes);
+            let (association, region, number) = (r.u().ok()?, r.u().ok()?, r.u().ok()?);
+            if r.more() || region >= 26 * 26 || number > 999 { return None; }
+            let letter = |n| b'A'.checked_add(u8::try_from(n).ok()?).map(char::from);
+            format!("{association}/{}{}-{number:03}", letter(region / 26)?, letter(region % 26)?)
+        }
         _ => return None,
     };
     Some(SlotVal::Text(text))
@@ -1332,7 +1356,7 @@ pub fn received_call(payload: &str) -> Option<String> {
 pub fn read_card(payload: &str) -> Result<Value, String> {
     let _request = crate::fuel::Scope::enter();
     let raw = decode_received_hex(payload)?;
-    let r = decode_ref(&raw).map_err(|e| e.to_string())?;
+    let r = decode_ref_for_display(&raw, true).map_err(|e| e.to_string())?;
     if r.pack_id != 1 {
         return Err("unknown template pack".into());
     }
@@ -1536,6 +1560,57 @@ fn keyed_slot_block(spec: &Value) -> Result<Vec<u8>, String> {
     Ok(block.b)
 }
 
+// ADR 0013 uses integer association/program indices. The registry publishes no
+// name table. POTA also defines a tagged literal prefix when the index is zero.
+fn valid_park_prefix(prefix: &str) -> bool {
+    !prefix.is_empty() && prefix.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
+}
+
+fn write_station_ref(typ: &str, text: &str) -> Option<Vec<u8>> {
+    let (prefix, digits) = text.rsplit_once('-')?;
+    if !digits.bytes().all(|b| b.is_ascii_digit()) { return None; }
+    let number = digits.parse::<u64>().ok()?;
+    let mut body = W::new();
+    if typ == "potaref" {
+        if !(4..=5).contains(&digits.len()) { return None; }
+        if let Some(index) = prefix.strip_prefix('#') {
+            body.u(index.parse::<u64>().ok().filter(|&n| n != 0)?);
+        } else {
+            if !valid_park_prefix(prefix) { return None; }
+            body.u(0);
+            body.tstr(prefix);
+        }
+        body.u(number << 1 | u64::from(digits.len() == 5));
+    } else {
+        let (association, region) = prefix.split_once('/')?;
+        let [a, b] = *region.as_bytes() else { return None };
+        if digits.len() != 3 || !a.is_ascii_uppercase() || !b.is_ascii_uppercase() { return None; }
+        body.u(association.parse().ok()?);
+        let first = u64::from(a.checked_sub(b'A')?);
+        body.u(first.checked_mul(26)?.checked_add(u64::from(b.checked_sub(b'A')?))?);
+        body.u(number);
+    }
+    Some(body.b)
+}
+
+fn scaled_decimal(s: &str, places: u32) -> Option<u64> {
+    let (whole, fraction) = s.split_once('.').unwrap_or((s, ""));
+    let fraction = fraction.trim_end_matches('0');
+    if !whole.bytes().chain(fraction.bytes()).all(|b| b.is_ascii_digit()) { return None; }
+    let padding = places.checked_sub(u32::try_from(fraction.len()).ok()?)?;
+    let whole = whole.parse::<u64>().ok()?.checked_mul(10u64.pow(places))?;
+    let part = if fraction.is_empty() { 0 } else { fraction.parse::<u64>().ok()? };
+    whole.checked_add(part.checked_mul(10u64.pow(padding))?)
+}
+
+fn coordinate(s: &str, limit: u64) -> Option<i64> {
+    let s = s.trim();
+    let magnitude = scaled_decimal(s.strip_prefix(['-', '+']).unwrap_or(s), 5)?;
+    if magnitude > limit { return None; }
+    let n = i64::try_from(magnitude).ok()?;
+    Some(if s.starts_with('-') { n.checked_neg()? } else { n })
+}
+
 fn write_keyed_slot(w: &mut W, slot: &Value, value: &Value) -> Result<(), String> {
     let typ = slot["type"].as_str().unwrap();
     let data;
@@ -1548,6 +1623,19 @@ fn write_keyed_slot(w: &mut W, slot: &Value, value: &Value) -> Result<(), String
             let s = value.as_str().ok_or("expected string")?;
             if typ == "call" && !valid_call(s) { return Err("invalid callsign".into()); }
             WireValue::Bytes(s.as_bytes())
+        }
+        "potaref" | "sotaref" => {
+            data = value.as_str().and_then(|s| write_station_ref(typ, s.trim()))
+                .ok_or_else(|| format!("invalid {typ} value"))?;
+            WireValue::Bytes(&data)
+        }
+        "latlon" => {
+            let (lat, lon) = value.as_str().and_then(|s| s.split_once(',')).ok_or("invalid latlon value")?;
+            let mut body = W::new();
+            body.s(coordinate(lat, 9_000_000).ok_or("invalid latlon value")?);
+            body.s(coordinate(lon, 18_000_000).ok_or("invalid latlon value")?);
+            data = body.b;
+            WireValue::Bytes(&data)
         }
         "image" => {
             let (label, arg) = value.as_str().and_then(|s| s.split_once(' ')).ok_or("expected image reference")?;
@@ -1616,7 +1704,11 @@ fn encode_slot(w: &mut Vec<u8>, typ: &str, value: &Value) -> Result<(), String> 
             push_rawstr(w, value.as_str().unwrap_or(s));
             return Ok(());
         }
-        "uint" => s.parse::<u64>().map_err(|_| bad())?,
+        "uint" | "serial" => s.parse::<u64>().map_err(|_| bad())?,
+        "power" => scaled_decimal(s, 1).ok_or_else(bad)?,
+        "bool" => match s { "0" | "false" => 0, "1" | "true" => 1, _ => return Err(bad()) },
+        "percent" => s.strip_suffix('%').unwrap_or(s).trim_end().parse::<u64>()
+            .ok().filter(|&n| n <= 100).ok_or_else(bad)?,
         "snr" => {
             let n = i64::from(s.parse::<i32>().map_err(|_| bad())?);
             crate::encode::zz(n)
@@ -2030,6 +2122,20 @@ mod receiver_tests {
         ]);
         assert!(text.iter().any(|t| t == "5 W"));
         assert_eq!(extras, [(97, "00".into())]);
+    }
+
+    #[cfg(feature = "bundled-art")]
+    #[test]
+    fn sota_station_displays_qrp_as_an_optional_label() {
+        for (value, expected) in [(1, "QRP · CW"), (0, "CW")] {
+            let (text, extras) = keyed_art(&[0x58, 2, 0xd7, 1, 66], &[
+                Field { slot_id: 8, value: WireValue::Unsigned(2) },
+                Field { slot_id: 101, value: WireValue::Unsigned(value) },
+            ]);
+            assert!(text.iter().any(|line| line == expected));
+            assert!(text.iter().all(|line| !line.contains("0 · CW") && !line.contains("1 · CW")));
+            assert!(extras.is_empty());
+        }
     }
 
     #[cfg(feature = "bundled-art")]

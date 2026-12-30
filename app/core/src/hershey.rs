@@ -62,7 +62,39 @@ pub fn font(id: usize) -> &'static Font {
     f.get(id).or_else(|| f.first()).unwrap_or(&EMPTY)
 }
 
+/// Characters the stroke renderer draws itself because the Hershey data has no glyph:
+/// the middle dot and multiplication sign used as separators in the bundled art.
+pub(crate) fn synthesized(ch: char) -> bool {
+    matches!(ch, '·' | '×')
+}
+
+fn synthesized_width(ch: char) -> f64 {
+    if ch == '·' { 10.0 } else { 16.0 }
+}
+
+/// Strokes for a synthesized character, offset by `xoff` Hershey units.
+fn synthesized_strokes(ch: char, xoff: f64) -> Vec<Vec<(f64, f64)>> {
+    if ch == '·' {
+        // A small ring at mid x-height reads as a dot once stroked.
+        let (cx, cy, r) = (xoff + 5.0, -7.0, 1.6);
+        let n = 8;
+        let ring = (0..=n)
+            .map(|i| {
+                let a = std::f64::consts::TAU * i as f64 / n as f64;
+                (cx + r * a.cos(), cy + r * a.sin())
+            })
+            .collect();
+        vec![ring]
+    } else {
+        vec![
+            vec![(xoff + 3.0, -12.0), (xoff + 13.0, -2.0)],
+            vec![(xoff + 3.0, -2.0), (xoff + 13.0, -12.0)],
+        ]
+    }
+}
+
 pub fn has_char(fid: usize, ch: char) -> bool {
+    if synthesized(ch) { return true; }
     let f = font(fid);
     let c = ch as usize;
     f.glyphs.get(c).and_then(|g| g.as_ref()).is_some()
@@ -71,6 +103,7 @@ pub fn has_char(fid: usize, ch: char) -> bool {
 /// Count the retained shape data without materializing stroke vectors.
 pub(crate) fn glyph_work(fid: usize, ch: char) -> usize {
     if ch == '°' { return 10; } // The synthesized stroke has nine points.
+    if synthesized(ch) { return if ch == '·' { 10 } else { 6 }; } // strokes plus points
     font(fid).glyphs.get(ch as usize).and_then(Option::as_ref)
         .map_or(0, |g| g.draw_work)
 }
@@ -79,7 +112,7 @@ pub(crate) fn glyph_work(fid: usize, ch: char) -> usize {
 pub(crate) fn advance_width(fid: usize, s: &str, size: f64) -> f64 {
     let f = font(fid);
     let width = s.chars().fold(0.0, |width, ch| {
-        width + if ch == '°' { 12.0 } else {
+        width + if ch == '°' { 12.0 } else if synthesized(ch) { synthesized_width(ch) } else {
             f.glyphs.get(ch as usize).and_then(Option::as_ref)
                 .map_or(0.0, |g| f64::from(g.width))
         }
@@ -129,6 +162,13 @@ pub fn text_layout(fid: usize, s: &str) -> (f64, Vec<Vec<(f64, f64)>>) {
     let mut xoff = 0.0;
     for ch in s.chars() {
         let g = f.glyphs.get(ch as usize).and_then(|g| g.as_ref());
+        if synthesized(ch) {
+            let w = synthesized_width(ch);
+            strokes.extend(synthesized_strokes(ch, xoff));
+            xoff += w;
+            width += w;
+            continue;
+        }
         if ch == '°' {
             let mut st = Vec::new();
             let (cx, cy, r) = (xoff + 6.0, -14.0, 4.0);

@@ -1,3 +1,5 @@
+import artStyles from "./art-catalog.mjs";
+import { artSlotNames, restoreArt } from "./art-styles.mjs";
 import { dateField } from "./date-field.mjs";
 import { airtime, LIB2, declareSymbolLibrary, objectOps } from "./model.js";
 import { emptyRequired, requiredFields } from "./send-check.mjs";
@@ -22,15 +24,27 @@ export function bindHeaderCalls(spec, msg) {
   return spec;
 }
 
-export function exampleSvg(api, layout, theme = layout.default_theme) {
-  const slots = Object.fromEntries(layout.slots.filter(key => key in demo).map(key => [key, demo[key]]));
-  return api.svg(api.starter_card(JSON.stringify({template: layout.id, theme, slots, by_ref: true})));
+const artDemo = { ...demo, call: "K2XYZ", their_call: "W1AW", name: "DEMO STATION",
+  grid: "FN31PR", their_grid: "FN31PR", freq: "14.250" };
+const artLabels = {
+  antenna: "Antenna", rig: "Radio", park: "Park", summit: "Summit", category: "Category",
+  power: "Power (W)", battery: "Battery (%)", latlon: "Coordinates", serial_s: "Serial sent",
+  snr_s: "SNR sent", snr_r: "SNR received", qrp: "QRP",
+};
+
+export function exampleCard(api, layout, theme = layout.default_theme) {
+  const values = layout.ref ? artDemo : demo;
+  const slots = Object.fromEntries(layout.slots.filter(key => key in values).map(key => [key, values[key]]));
+  return api.starter_card(JSON.stringify({template: layout.id, theme, ...layout.ref, slots, by_ref: true}));
+}
+
+export function exampleSvg(api, layout, theme) {
+  return api.svg(exampleCard(api, layout, theme));
 }
 
 const contactFields = ["Callsign", "UTC", "Band", "Mode", "Sent", "Received"];
 
-// These layouts already ship in starter pack 1. A card carries its reference,
-// field values, and any ordinary drawing chunks the operator adds above it.
+// Art uses the same slot editor as starter cards, with a reference-only preview and save.
 export function qsoCards(api, { display, unlock, changeLook, layoutControls, openSession, currentSession, availability, profile, designProfile, headerBytes }) {
   const palette = JSON.parse(api.starter_palette());
   const layouts = palette.templates;
@@ -46,12 +60,13 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
   let cost, setAccent, expandedSession;
 
   function updateCost() {
-    if (!spec || !expandedSession) return;
+    if (!spec || !session) return;
     const describe = bytes => bytes ? bytes.length + " bytes · " + airtime(bytes.length).seconds.toFixed(2) + " s" : "—";
-    cost.textContent = "By reference " + describe(headerBytes(session, designProfile())) + " / Expanded " + describe(headerBytes(expandedSession));
+    cost.textContent = "By reference " + describe(headerBytes(session, designProfile()))
+      + (expandedSession ? " / Expanded " + describe(headerBytes(expandedSession)) : "");
   }
   function costs() {
-    expandedSession = openSession(make(true));
+    if (!layout.ref) expandedSession = openSession(make(true));
     updateCost();
   }
   function contacts() {
@@ -107,7 +122,8 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
       document.title = designerTitle;
       layoutControls();
     }
-    pending = null;
+    unlockButton.hidden = false;
+    placeButton = removeButton = pending = null;
     spec = session = expandedSession = null;
     document.getElementById("choose-look").hidden = false;
     form.replaceChildren();
@@ -117,7 +133,7 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
   function make(expanded, { apply = false, design = false, approved = false } = {}) {
     // A blank DATE or UTC cell shows the current UTC date and time.
     const slots = design ? designSlots(spec.slots) : { ...spec.slots };
-    if (!design) {
+    if (!design && !layout.ref) {
       const now = new Date().toISOString();
       if (layout.slots.includes("date") && !slots.date) slots.date = now.slice(0, 10);
       if (layout.slots.includes("utc") && !slots.utc) slots.utc = now.slice(11, 16).replace(":", "");
@@ -149,13 +165,24 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
     if (declined) throw Object.assign(Error("Edit canceled."), { declined: true });
     return target.encode();
   }
-  function update(approved = false) {
+  function slotKey(name, slots) {
+    return layout.ref ? (artSlotNames(name).find(key => Object.hasOwn(slots, key)) ?? name) : name;
+  }
+  function update(name, approved = false) {
     const previous = structuredClone(spec.slots);
     try {
-      for (const [name, input] of fields) {
-        if (input.validity.badInput) throw Error("Complete the " + input.labels[0].textContent + " field.");
-        if (input.value.trim()) spec.slots[name] = input.value.trim();
-        else delete spec.slots[name];
+      const input = fields.get(name);
+      if (input?.validity.badInput) throw Error("Complete the " + input.labels[0].textContent + " field.");
+      if (input && input.value !== String(spec.slots[slotKey(name, spec.slots)] ?? "")) {
+        const value = input.value.trim();
+        if (layout.ref) {
+          for (const key of artSlotNames(name)) delete spec.slots[key];
+        }
+        // Named SOTA associations have a legacy text slot. The typed slot takes an index.
+        const key = layout.ref && name === "summit" && /^(?=[A-Z0-9]*[A-Z])[A-Z0-9]+\/[A-Z]{2}-\d{3}$/.test(value)
+          ? "summit_ref" : name;
+        if (value) spec.slots[key] = value;
+        else delete spec.slots[key];
       }
       const compact = make(false, { apply: true, approved: approved === true });
       costs();
@@ -166,7 +193,7 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
     } catch (error) {
       if (error.declined) {
         spec.slots = previous;
-        for (const [name, input] of fields) input.value = previous[name] ?? "";
+        for (const [name, input] of fields) input.value = previous[slotKey(name, previous)] ?? "";
         message.textContent = "";
         valid(true);
         return false;
@@ -189,7 +216,7 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
     document.body.classList.add("qso-mode");
     document.title = "SCRIBE · Fill";
     layoutControls();
-    spec = restored || { template: layout.id, slots: carriedSlots || {}, overrides: {} };
+    spec = restored || { template: layout.id, ...layout.ref, slots: carriedSlots || {}, overrides: {} };
     if (!restored) {
       setTheme(theme);
       const station = profile?.();
@@ -207,18 +234,32 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
     const titles = { call: "Your callsign", their_call: "Contact callsign", rst_s: "Signal report sent", rst_r: "Signal report received" };
     const names = [...new Set([...Object.keys(titles), ...layout.slots])].filter(n => layout.slots.includes(n));
     for (const name of names) {
-      const s = palette.slots.find(s => s.name === name);
+      const s = palette.slots.find(s => s.name === name)
+        ?? (layout.ref && artLabels[name] && { label: artLabels[name] });
       // Some recipes also name companion records such as equipment, outside the typed slots.
       if (!s) continue;
       if (s.type === "qsos") { contacts(); continue; }
-      const input = field(titles[name] || s.label, document.createElement("input"));
-      input.value = spec.slots[name] ?? "";
-      input.placeholder = demo[name] || "";
+      const input = field(titles[name] || s.label, document.createElement(name === "qrp" ? "select" : "input"));
+      if (name === "qrp") input.append(new Option("", ""), new Option("Yes", "1"), new Option("No", "0"));
+      input.value = spec.slots[slotKey(name, spec.slots)] ?? "";
+      input.placeholder = (layout.ref ? artDemo : demo)[name] || "";
       input.dataset.slot = name;
       if (s.type === "date") dateField(input);
       fields.set(name, input);
-      input.oninput = update;
+      input.oninput = () => update(name);
     }
+    unlockButton.hidden = !!layout.ref;
+    if (!layout.ref) customization();
+    message = document.createElement("p");
+    message.setAttribute("role", "status");
+    form.append(message);
+    if (restored) costs();
+    if (!restored) {
+      document.getElementById("filename").value = layout.label;
+      update(undefined, Boolean(previousSession?.signed));
+    }
+  }
+  function customization() {
     const accent = field("Custom accent color", document.createElement("input"));
     accent.type = "color";
     setAccent = () => { accent.value = spec.overrides.accent || palette.themes.find(t => t.id === (spec.theme ?? layout.default_theme)).accent; };
@@ -237,15 +278,7 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
       document.getElementById("view").scrollIntoView({block: "center"});
     });
     removeButton = button("Remove last addition", () => { additions.pop(); pending = null; update(); });
-    message = document.createElement("p");
-    message.setAttribute("role", "status");
-    form.append(message);
     removeButton.disabled = !additions.length;
-    if (restored) costs();
-    if (!restored) {
-      document.getElementById("filename").value = layout.label;
-      update(Boolean(previousSession?.signed));
-    }
   }
   function setTheme(theme) {
     if (theme == null || theme === layout.default_theme) delete spec.theme;
@@ -254,9 +287,28 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
   return {
     close, updateCost,
     get label() { return layout?.label; },
-    current() { return spec && { template: layout.id, theme: spec.theme ?? layout.default_theme }; },
+    current() { return spec && { template: layout.id, ...layout.ref, theme: spec.theme ?? layout.default_theme }; },
     start(design, theme, change = false) {
-      if (change && spec && layout.id === design.id) {
+      if (change && layout.ref && layout.id === design.id && layout.ref.style === design.ref?.style) {
+        const before = new Map(layout.ref.switches), after = new Map(design.ref.switches);
+        const changed = [13, 14].filter(key => before.get(key) !== after.get(key));
+        if (!changed.length) return;
+        const doc = session.model;
+        const ref = doc.chunks.find(c => c.type === "x" && c.ext_id === 67);
+        const received = JSON.parse(api.starter_read(ref.data.$hex));
+        const switches = (received.switches ?? []).filter(([key]) => !changed.includes(key));
+        for (const key of changed) if (after.has(key)) switches.push([key, after.get(key)]);
+        // Keep every other received switch verbatim, including explicit defaults.
+        received.switches = received.received_switches = switches;
+        const card = api.starter_card(JSON.stringify(received));
+        ref.data = JSON.parse(api.decode_json(card)).chunks.find(c => c.ext_id === 67).data;
+        if (session.update(doc)) {
+          this.restore(session.model);
+          display(session.encode(), session);
+        }
+        return;
+      }
+      if (change && spec && !layout.ref && !design.ref && layout.id === design.id) {
         if (theme !== (spec.theme ?? layout.default_theme)) {
           if (kept) kept.palette = undefined;
           setTheme(theme);
@@ -268,7 +320,15 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
       // Changing the layout of a signed card removes its signature: ask first.
       if (change && spec && (session ?? currentSession?.())?.signed && globalThis.confirm(signatureWarning) !== true) return;
       const carriedSlots = change && spec ? Object.fromEntries(
-        design.slots.filter(name => name in spec.slots).map(name => [name, spec.slots[name]])
+        design.slots.flatMap(name => {
+          const names = design.ref || layout.ref ? artSlotNames(name) : [name];
+          const key = names.find(key => Object.hasOwn(spec.slots, key));
+          if (!design.ref && name === "power_w" && key === "power") {
+            const whole = /^(\d+)(?:\.0*)?$/.exec(spec.slots[key]);
+            return whole ? [[name, whole[1]]] : [];
+          }
+          return key ? [[design.ref ? key : name, spec.slots[key]]] : [];
+        })
       ) : null;
       choose(design, { theme, carriedSlots, previousSession: change ? session : undefined, meta: change ? session?.meta : undefined, carriedRecords: change && (kept?.before.length || kept?.after.length || kept?.msg) ? { ...kept, palette: undefined } : undefined });
     },
@@ -303,10 +363,10 @@ export function qsoCards(api, { display, unlock, changeLook, layoutControls, ope
           doc.chunks.slice(at + 1).some(c => c.type !== "D" && c.type !== "p" && !records(c))) return;
       try {
         const restored = JSON.parse(api.starter_read(ref.data.$hex));
-        const layout = layouts.find(t => t.id === restored.template);
+        const layout = restoreArt(artStyles, restored) ?? layouts.find(t => t.id === restored.template);
         if (!layout) return;
         const made = JSON.parse(api.decode_json(api.starter_card(JSON.stringify(restored))));
-        const [generated, encodedRef] = [made.canvas, made.chunks.find(c => c.type === "x" && c.ext_id === 67)];
+        const [generated, encodedRef] = [made.canvas ?? made.chunks[0], made.chunks.find(c => c.type === "x" && c.ext_id === 67)];
         // Keep the received card in the receiver when JS numbers cannot preserve a header varint.
         if (encodedRef.data.$hex !== ref.data.$hex) return;
         if (!head || ["w", "h", "bg"].every(key => head[key] === generated[key])) {

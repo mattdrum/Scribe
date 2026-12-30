@@ -7,6 +7,7 @@ from pathlib import Path
 from . import format as F, slots
 from .art_template import FIELD, SLOT_NAMES, render_template
 from .bandplan import band_for_mhz
+from .compact_slots import _tagged_bytes
 from .resources import RESOURCE_ROOT
 
 LIBRARY = RESOURCE_ROOT / "spec/library/art-styles"
@@ -74,7 +75,7 @@ def _verified(directory, record, limit, fuel):
     return data
 
 
-def keyed_display(field, definition):
+def keyed_display(field, definition, fuel=None):
     """Additional registry types understood by the art display copy."""
     typ, value = definition.get("type"), field.value
     if field.wire_class == 0:
@@ -83,10 +84,27 @@ def keyed_display(field, definition):
             return f"{watts}.{tenth}" if tenth else str(watts)
         if typ == "serial" or (typ == "bool" and value <= 1) or (typ == "percent" and value <= 100):
             return str(value)
-    if typ == "latlon" and field.wire_class == 2:
-        reader = F.R(value)
+    if field.wire_class == 2 and typ in ("latlon", "potaref", "sotaref"):
+        reader = F.R(value, fuel=fuel)
         try:
+            if typ == "potaref":
+                index = reader.u()
+                prefix = f"#{index}" if index else _tagged_bytes(reader).decode("ascii")
+                if not index and not (prefix.isalnum() and prefix == prefix.upper()):
+                    return None
+                packed = reader.u()
+                number, wide = divmod(packed, 2)
+                width = 4 + wide
+                return f"{prefix}-{number:0{width}}" if not reader.more() and number < 10**width else None
+            if typ == "sotaref":
+                association, region, number = reader.u(), reader.u(), reader.u()
+                if reader.more() or region >= 26**2 or number > 999:
+                    return None
+                a, b = divmod(region, 26)
+                return f"{association}/{chr(65 + a)}{chr(65 + b)}-{number:03}"
             lat, lon = reader.s(), reader.s()
+        except F.ReceiveWorkLimit:
+            raise
         except ValueError:
             return None
         if not reader.more() and abs(lat) <= 9000000 and abs(lon) <= 18000000:
@@ -99,7 +117,7 @@ def _display_slots(ref, fuel):
     for field in ref.received_fields:
         fuel.charge(32)
         definition = slots.KEYED_SLOTS.get(field.slot_id, {})
-        value = keyed_display(field, definition)
+        value = keyed_display(field, definition, fuel)
         if value is not None:
             values[definition["name"]] = value
     return values
@@ -157,7 +175,11 @@ def expand(ref, fuel):
                     value = supplied[key]
                     # Account for scans and copies before formatting received strings.
                     fuel.charge(32 + (16 * len(value) if isinstance(value, str) else 0))
-                    values[name] = slots.display(key, value)
+                    if name == "qrp":
+                        values[name] = "QRP" if value == "1" else ""
+                        placed.add(key)
+                    else:
+                        values[name] = slots.display(key, value)
                     keys[name] = key
             used = set()
             text = render_template(template, values, used=used)

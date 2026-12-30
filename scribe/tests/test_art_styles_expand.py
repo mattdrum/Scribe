@@ -286,6 +286,39 @@ def test_maritime_position(payload, label):
     assert tplref.encode(ref) == raw
 
 
+@pytest.mark.parametrize("template,style,slot,payload,label", [
+    (46, 64, 62, b"\x00\x04US\x00", "PARK US-0000"),
+    (46, 64, 62, b"\x01\x01", "PARK #1-00000"),
+    (51, 66, 70, b"\x00\xed\x04\x00", "SUMMIT 0/XX-000"),
+    (46, 64, 62, b"\x00\x04US", None),
+    (51, 66, 70, b"\x00\xed\x04\x00\x00", None),
+])
+def test_typed_art_references(template, style, slot, payload, label):
+    raw = bytes([0x58, 2, template, style]) + keyed_slots.encode([keyed_slots.Field(slot, 2, payload)])
+    ref = tplref.decode(raw)
+    drawing, placed = art_styles.expand(ref, F.ReceiveFuel())
+    extras = tplref.extra_fields(ref, placed)
+    if label:
+        assert label in [op[-1] for op in text_ops(drawing)]
+        assert extras == []
+    else:
+        assert [(r["id"], r["value"]) for r in extras] == [(slot, payload.hex())]
+    assert tplref.encode(ref) == raw
+
+
+@pytest.mark.parametrize("value,label", [(1, "QRP · CW"), (0, "CW")])
+def test_sota_station_qrp(value, label):
+    fields = [keyed_slots.Field(8, 0, 2), keyed_slots.Field(101, 0, value)]
+    raw = bytes([0x58, 2, 0xd7, 1, 66]) + keyed_slots.encode(fields)
+    ref = tplref.decode(raw)
+    drawing, placed = art_styles.expand(ref, F.ReceiveFuel())
+    lines = [op[-1] for op in text_ops(drawing)]
+    assert label in lines
+    assert all("1 · CW" not in line and "0 · CW" not in line for line in lines)
+    assert tplref.extra_fields(ref, placed) == []
+    assert tplref.encode(ref) == raw
+
+
 def test_fallback_to_readable_alias():
     fields = [keyed_slots.Field(97, 2, b"\0"), keyed_slots.Field(19, 0, 5)]
     ref = tplref.decode(bytes([0x58, 2, 0xd7, 1, 32]) + keyed_slots.encode(fields))

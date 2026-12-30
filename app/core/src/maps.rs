@@ -215,6 +215,7 @@ pub fn map_op(it: &mut Interp, name: &str, a: &[Value]) {
             if !label.is_empty() {
                 let sz = it.st.tsize.clamp(6.0, 12.0);
                 if !(name == "MTEXT" && it.map_label_lb(p.0, p.1, label, sz, None)) {
+                    if !it.spend(label.len()) { return; }
                     place_lines(it, &mv, p, &[label.to_owned()], DEFAULT_ORDER, 12.0, 5.0);
                 }
             }
@@ -711,9 +712,7 @@ fn decl_at(it: &Interp, la: f64, lo: f64) -> f64 {
 
 /// Python mapdraw text_width: degree signs take size * 0.5.
 fn py_text_width(s: &str, size: f64) -> f64 {
-    let parts: Vec<&str> = s.split('\u{b0}').collect();
-    let w: f64 = parts.iter().map(|p| if p.is_empty() { 0.0 } else { crate::hershey::advance_width(0, p, size) }).sum();
-    w + size * 0.5 * parts.len().saturating_sub(1) as f64
+    crate::outline::label_width(0, s, size, true)
 }
 
 fn py_overlap(a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)) -> f64 {
@@ -727,7 +726,11 @@ type LabelRect = (f64, f64, f64, f64);
 /// Return the text bounds and whether collision avoidance displaced the label,
 /// or None when the renderer work budget ran out (the label is then not drawn).
 fn py_place(it: &mut Interp, mv: &crate::view::Mv, ax: f64, ay: f64, lines: &[String], size: f64, prefer: &[&str], off: f64, skip_blocked: bool) -> Option<(LabelRect, bool)> {
-    let wd = lines.iter().map(|l| py_text_width(l, size)).fold(0.0, f64::max);
+    let mut wd = 0.0_f64;
+    for line in lines {
+        if !it.spend(line.len().saturating_add(1)) { return None; }
+        wd = wd.max(py_text_width(line, size));
+    }
     let hd = lines.len() as f64 * size * 1.25;
     let pos = |c: &str| -> (f64, f64) {
         match c {
@@ -866,7 +869,7 @@ fn draw_arrow_sized(it: &mut Interp, p: Pt, q: Pt, size: f64) {
 fn py_label_lines_at(it: &mut Interp, x: f64, y: f64, s: &str) {
     let saved = it.st.tsize;
     it.st.tsize = 7.0;
-    it.map_label_fixed(x - py_text_width(s, 7.0) / 2.0, y + 7.0 * 0.35, s);
+    it.map_label_fixed(x - crate::outline::advance_width(it.st.font, s, 7.0) / 2.0, y + 7.0 * 0.35, s);
     it.st.tsize = saved;
 }
 

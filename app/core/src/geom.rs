@@ -38,16 +38,20 @@ pub fn mscale(m: Mat) -> f64 {
     (m[0] * m[3] - m[1] * m[2]).abs().sqrt()
 }
 
-pub fn tf_segs(m: Mat, segs: &[Seg]) -> Vec<Seg> {
-    segs.iter()
-        .map(|s| match *s {
+impl Seg {
+    pub(crate) fn transformed(&self, m: Mat) -> Seg {
+        match *self {
             Seg::M(p) => Seg::M(apply(m, p)),
             Seg::L(p) => Seg::L(apply(m, p)),
             Seg::C(a, b, c) => Seg::C(apply(m, a), apply(m, b), apply(m, c)),
             Seg::Q(a, b) => Seg::Q(apply(m, a), apply(m, b)),
             Seg::Z => Seg::Z,
-        })
-        .collect()
+        }
+    }
+}
+
+pub fn tf_segs(m: Mat, segs: &[Seg]) -> Vec<Seg> {
+    segs.iter().map(|seg| seg.transformed(m)).collect()
 }
 
 pub fn ellipse_segs(cx: f64, cy: f64, rx: f64, ry: f64) -> Vec<Seg> {

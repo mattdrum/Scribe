@@ -67,8 +67,8 @@ fn label_size_ok(it: &mut Interp, s: &str) -> bool {
     true
 }
 
-fn is_special(ch: char) -> bool {
-    matches!(ch, '°' | '±' | '⌀' | 'Ω' | 'λ')
+fn label_width(font: usize, text: &str, size: f64) -> f64 {
+    crate::outline::label_width(font, text, size, false)
 }
 
 fn p3(p: (i64, i64, i64)) -> (f64, f64, f64) {
@@ -145,11 +145,17 @@ fn text(it: &mut Interp, s: &str, x: f64, y: f64, size: f64, align: u8) {
     if s.is_empty() || !label_size_ok(it, s) || !it.spend(s.len()) {
         return;
     }
-    let fid = it.st.font;
+    if it.text_face().is_some() {
+        let saved = std::mem::replace(&mut it.st.tsize, size);
+        it.text_at(x, y, s, Some(align | 4), 1.);
+        it.st.tsize = saved;
+        return;
+    }
+    let fid = crate::outline::hershey_fallback_id(it.st.font);
     // Compute work without constructing glyph or stroke vectors. Allocation
     // can proceed only after all of this label's geometry has been admitted.
     let work = s.chars().fold(0usize, |n, ch| {
-        let geometry = if is_special(ch) { 16 } else { hershey::glyph_work(fid, ch) };
+        let geometry = if hershey::drafted(ch) { 16 } else { hershey::glyph_work(fid, ch) };
         n.saturating_add(geometry.saturating_mul(4).saturating_add(1))
     });
     if !it.spend(work) { return; }
@@ -157,22 +163,12 @@ fn text(it: &mut Interp, s: &str, x: f64, y: f64, size: f64, align: u8) {
     let saved_c = it.st.tcolor;
     it.st.tsize = size;
     // tcolor is already the text paint. text_at notices missing Hershey glyphs, so specials are drawn here.
-    let mut runs: Vec<(bool, String)> = Vec::new();
-    for ch in s.chars() {
-        let special = is_special(ch);
-        if runs.last().map(|(sp, _)| *sp == special).unwrap_or(false) {
-            runs.last_mut().unwrap().1.push(ch);
-        } else {
-            runs.push((special, ch.to_string()));
-        }
-    }
-    let mut width = 0.0;
-    for (special, run) in &runs {
-        width += if *special { run.chars().count() as f64 * size * 0.7 } else { hershey::advance_width(fid, run, size) };
-    }
+    let width = label_width(fid, s, size);
+    let y = y + size / 2.;
     let mut x = x - if align == 1 { width / 2.0 } else if align == 2 { width } else { 0.0 };
-    for (special, run) in &runs {
-        if *special {
+    for (special, run) in hershey::draft_runs(s) {
+        if crate::fuel::denied() || it.over_budget() { break; }
+        if special {
             for ch in run.chars() {
                 mark(it, ch, x, y, size);
                 x += size * 0.7;
@@ -267,7 +263,11 @@ fn linear(it: &mut Interp, setup: &Setup, a: (f64, f64, f64), b: (f64, f64, f64)
     let (mx, my) = ((a2s.0 + b2s.0) / 2.0, (a2s.1 + b2s.1) / 2.0);
     let up = (ang.sin(), -ang.cos());
     let g = ts * 0.75 + 0.8;
-    text(it, label, mx + up.0 * g, my + up.1 * g, ts, 1);
+    let saved = it.st.m;
+    let (sin, cos) = ang.sin_cos();
+    it.st.m = crate::geom::mul(saved, [cos, sin, -sin, cos, mx + up.0 * g, my + up.1 * g]);
+    text(it, label, 0., 0., ts, 1);
+    it.st.m = saved;
 }
 
 /// An axis code outside 0..=2 (damaged stream) reads as the x axis rather than panicking.
@@ -389,7 +389,9 @@ fn angular(it: &mut Interp, setup: &Setup, v: (i64, i64, i64), p1: (i64, i64, i6
     let nrm = (dx * dx + dy * dy).sqrt().max(1e-9);
     let label = label(it, theta.to_degrees(), *setup, opts, "ang", "");
     let ts = setup.text_size();
-    text(it, &label, mid.0 + dx / nrm * ts, mid.1 + dy / nrm * ts, ts, 1);
+    if !it.spend(label.len()) { return; }
+    let offset = ts * 0.9 + label_width(it.st.font, &label, ts) * 0.5 * (dx / nrm).abs();
+    text(it, &label, mid.0 + dx / nrm * offset, mid.1 + dy / nrm * ts * 0.9, ts, 1);
 }
 
 fn note(it: &mut Interp, setup: &Setup, anchor: (i64, i64, i64), dx: i64, dy: i64, text_s: &str, flags: u8) {
@@ -427,13 +429,13 @@ fn param(it: &mut Interp, setup: &Setup, title: Option<&str>, x: u64, y: u64, ri
         crate::dims::ParamKey::Custom(s) => (s.clone(), match v { crate::dims::ParamVal::Text(t) => t.clone(), crate::dims::ParamVal::Num(n) => n.to_string() }),
         crate::dims::ParamKey::Id(id) => dims::param_text(*id, v),
     }).collect();
-    let lw = rows.iter().map(|(a, _)| hershey::advance_width(0, a, ts)).fold(0.0, f64::max);
-    let vw = rows.iter().map(|(_, b)| hershey::advance_width(0, b, ts)).fold(0.0, f64::max);
+    let lw = rows.iter().map(|(a, _)| label_width(it.st.font, a, ts)).fold(0.0, f64::max);
+    let vw = rows.iter().map(|(_, b)| label_width(it.st.font, b, ts)).fold(0.0, f64::max);
     let pad = ts * 0.5;
     let rh = ts * 1.6;
     let mut w = lw + vw + pad * 3.0;
     if let Some(title) = title {
-        w = w.max(hershey::advance_width(0, title, ts) + pad * 2.0);
+        w = w.max(label_width(it.st.font, title, ts) + pad * 2.0);
     }
     let h = rh * (rows.len() as f64 + if title.is_some() { 1.0 } else { 0.0 }) + pad * 0.4;
     let x = x as f64;

@@ -49,7 +49,7 @@ Source: [#166](https://github.com/mattdrum/Scribe/pull/166), [CHECKPOINT](https:
 
 Source: draft [#161](https://github.com/mattdrum/Scribe/pull/161), [CHECKPOINT](https://github.com/mattdrum/Scribe/blob/docs/adr-outline-fonts/CHECKPOINT.md), [ADR §14](https://github.com/mattdrum/Scribe/blob/docs/adr-outline-fonts/docs/adr/proposed-outline-fonts.md)
 
-- Rust/WASM/web outline rendering port (§14 item 8, "follow-up, not now"): Rust and web still draw Hershey for outline ids.
+- Rust and WASM now render filled outlines for all 18 font IDs used by the 40 Art Studio styles. The full app bundles 17 pinned TTF files across nine catalog families. IDs 188 and 189 share VT323 Regular. Bundling faces from the remaining 39 of 48 families is deferred. Lite builds and unbundled IDs use the catalog’s Hershey fallback.
 - Library 11 hash (§14 item 10): covers only the original 5 families, not all 48.
 - `tools/build_outline_font_packs.py`: still writes the old `packs` catalog layout; a rebuild must be followed by `tools/update_outline_catalog.py`.
 
@@ -189,5 +189,5 @@ Still deferred:
 
 ## Art Studio picker (Dec 30, 2026)
 
-- Browser preview lettering: the browser renderer draws Hershey strokes for the outline fonts (ids 20 and up) used by the Art Studio cards, so header callsigns and text appear in the thin stroke font instead of the approved lettering. Fixing it needs the Rust/WASM outline-font port listed above.
+- The browser preview now draws card lettering, including callsigns in Roboto Slab Bold (font 105), with the same filled glyph paths as the native renderer.
 - Two #316 render nits were rechecked on current main and no longer reproduce: the fallback notice "Shown with the default style." sits above the callsign without overlapping it, and the Field Day radio frequency has a clear gap from the S-meter.

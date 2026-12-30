@@ -4,6 +4,8 @@ use std::{env, fs, path::PathBuf};
 
 #[path = "build_support/python.rs"]
 mod python;
+#[path = "build_support/outline.rs"]
+mod outline;
 
 fn compile_art(out: &std::path::Path) {
     let status = python::command().args(["-B", "build_art.py"]).arg(out)
@@ -16,6 +18,8 @@ fn main() {
     use sha2::{Digest, Sha256};
     use std::io::Write;
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    println!("cargo:rerun-if-changed=build_support/outline.rs");
+    outline::generate(&out);
     if env::var_os("CARGO_FEATURE_BUNDLED_ART").is_some() {
         println!("cargo:rerun-if-changed=../../spec/library/art-styles");
         println!("cargo:rerun-if-changed=../../scribe/scribe/art_template.py");

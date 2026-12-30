@@ -20,6 +20,7 @@ mod v02_tables_ext;
 pub use hdr02::skip_stream_header;
 pub use forms::{editor_info as form_editor_info, encode_custom_form};
 pub mod hershey;
+mod outline;
 pub mod keyed_slots;
 mod compact_slots;
 mod short_slots;

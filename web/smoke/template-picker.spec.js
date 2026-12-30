@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { pickLook } from "./picker-helper.mjs";
 import { pickTool } from "./tool-helper.mjs";
@@ -14,12 +15,12 @@ test("New card shows one illustrated tile per family in a full-screen picker", a
   const picker = await open(page);
   await expect(picker).toHaveAttribute("aria-modal", "true");
   expect(await picker.boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize() });
-  await expect(picker.getByRole("heading", { level: 3 }).filter({hasNotText: /^(Style|Theme)$/})).toHaveText([
-    "QSL and contest", "Activations", "DX and satellite", "Greetings and reports",
+  await expect(picker.locator(".picker-families h3")).toHaveText([
+    "QSO stages", "Activations", "Contest and DX", "Greetings and reports",
   ]);
   await expect(picker.getByLabel("Find a template")).toBeFocused();
   const tiles = picker.locator("[data-family]");
-  await expect(tiles).toHaveCount(11);
+  await expect(tiles).toHaveCount(14);
   for (const tile of await tiles.all()) {
     await tile.scrollIntoViewIfNeeded();
     await expect(tile.locator("svg image")).toHaveAttribute("href", /^data:image\/svg\+xml;charset=utf-8,%3Csvg/);
@@ -32,8 +33,11 @@ test("New card shows one illustrated tile per family in a full-screen picker", a
 test("search finds POTA", async ({ page }) => {
   const picker = await open(page);
   await picker.getByLabel("Find a template").fill("pota");
-  await expect(picker.locator("[data-family]")).toHaveCount(1);
-  await expect(picker.locator("[data-family]")).toHaveAttribute("data-family", "pota");
+  await expect(picker.locator('[data-family="pota"]')).toBeVisible();
+  await picker.getByLabel("Find a template").fill("field day");
+  await expect(picker.locator("[data-family]")).toHaveCount(6);
+  await picker.locator('[data-family="contest"]').click();
+  await expect(picker.getByRole("button", {name: "Field Day", exact: true})).toHaveAttribute("aria-pressed", "true");
 });
 
 test("starred families appear first and survive reload", async ({ page }) => {
@@ -44,7 +48,7 @@ test("starred families appear first and survive reload", async ({ page }) => {
     await expect(picker.locator("h3").first()).toHaveText("Starred");
     await expect(picker.locator("h3 + div").first().locator("[data-family]")).toHaveAttribute("data-family", "pota");
     await expect(star).toHaveAttribute("aria-pressed", "true");
-    await expect(picker.locator("[data-family]")).toHaveCount(11);
+    await expect(picker.locator("[data-family]")).toHaveCount(14);
   }
   await checkStarred();
   await page.reload();
@@ -57,6 +61,8 @@ test("choosing a style and theme updates the live preview", async ({ page }) => 
   const picker = await open(page);
   const preview = picker.getByRole("img", { name: "Card preview" });
   const before = await preview.innerHTML();
+  await picker.locator('[data-family="QSL"]').click();
+  await picker.getByRole("button", {name: "Classic QSL", exact: true}).click();
   const portrait = picker.locator('[data-template-id="2"]');
   await portrait.click();
   await expect(portrait).toHaveAttribute("aria-pressed", "true");
@@ -67,6 +73,9 @@ test("choosing a style and theme updates the live preview", async ({ page }) => 
   await theme.click();
   await expect(theme).toHaveAttribute("aria-pressed", "true");
   expect(await preview.innerHTML()).not.toBe(afterStyle);
+  await picker.getByRole("button", {name: "Use this"}).click();
+  await page.getByLabel("Your callsign", {exact: true}).fill("K4TST");
+  await expect(page.locator("#picture svg.recv")).toBeVisible();
 });
 
 test("Use this opens the fields and Change look carries the callsign", async ({ page }) => {
@@ -192,16 +201,114 @@ test("reply looks restrict the picker, validate the choice, and skip a single ch
 
 test("reselecting the animated Field Day tile, stage and orientation keeps animation", async ({ page }) => {
   const picker = await open(page);
-  await picker.getByRole("button", { name: "Art styles" }).click();
+  await picker.getByRole("button", { name: "CQ", exact: true }).click();
   const tile = picker.getByRole("button", { name: "Field Day", exact: true });
   await tile.click();
   const toggle = picker.getByLabel("Animate");
   await toggle.check();
-  for (const button of [tile, picker.locator('[data-stage="CQ"]'), picker.locator('[data-portrait="false"]')]) {
+  for (const button of [tile, picker.locator('[data-family="CQ"]'), picker.locator('[data-portrait="false"]')]) {
     await button.click();
     await expect(toggle).toBeChecked();
   }
   await picker.getByRole("button", { name: "Use this" }).click();
   await page.locator("#change-look").click();
   await expect(toggle).toBeChecked();
+});
+
+test("Field Day Night survives Change look and travels in the transmitted reference", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("scribe.station.v1", JSON.stringify({call: "K2XYZ", send: "file"})));
+  const picker = await open(page);
+  await picker.locator('[data-family="CQ"]').click();
+  await picker.getByRole("button", {name: "Field Day", exact: true}).click();
+  const colors = picker.getByRole("group", {name: "Color Theme"});
+  await expect(colors.getByRole("button")).toHaveText(["June Field Noon", "Field Day Night"]);
+  const preview = picker.locator(".picker-preview image");
+  const noon = await preview.getAttribute("href");
+  const night = colors.locator('[data-art-variant="1"]');
+  await night.click();
+  const href = await preview.getAttribute("href");
+  expect(href).not.toBe(noon);
+  await expect(night.locator("image")).toHaveAttribute("href", href);
+  await picker.getByRole("button", {name: "Use this"}).click();
+  await page.locator("#change-look").click();
+  await expect(night).toHaveAttribute("aria-pressed", "true");
+  await expect(preview).toHaveAttribute("href", href);
+  await picker.getByRole("button", {name: "Use this"}).click();
+  const download = page.waitForEvent("download");
+  await page.locator("#send-card").click();
+  const path = await (await download).path();
+  const bytes = await readFile(path);
+  const ref = await page.evaluate(async data => {
+    const api = await (await import("/core.js")).loadCore();
+    const doc = JSON.parse(api.decode_json(Uint8Array.from(data)));
+    return JSON.parse(api.starter_read(doc.chunks.find(c => c.ext_id === 67).data.$hex));
+  }, [...bytes]);
+  expect(ref).toMatchObject({template: 40, style: 72, switches: [[14, 1]]});
+  await page.locator("#file").setInputFiles({name: "night.sbrd", mimeType: "application/octet-stream", buffer: bytes});
+  await expect(page.locator("#name")).toHaveText("night.sbrd");
+  await page.locator("#change-look").click();
+  await expect(night).toHaveAttribute("aria-pressed", "true");
+});
+
+test("single-look Green PCB hides Color Theme", async ({ page }) => {
+  const picker = await open(page);
+  await picker.getByRole("button", {name: "Green PCB", exact: true}).click();
+  await expect(picker.locator('h3').filter({hasText: /^Color Theme$/})).toBeHidden();
+  await expect(picker.locator('[aria-label="Color Theme"]')).toBeHidden();
+});
+
+test("restricted QSL picker offers only allowed starter styles and orientations", async ({page}) => {
+  await page.goto("/");
+  await page.evaluate(async () => {
+    const api = await (await import("/core.js")).loadCore();
+    const { createTemplatePicker } = await import("/template-picker.mjs");
+    createTemplatePicker(api).open({allowedIds: [2, 3, 4], onUse() {}});
+  });
+  const picker = dialog(page);
+  await expect(picker.locator("[data-family]")).toHaveText(["QSL"]);
+  await expect(picker.locator("[data-art]")).toHaveCount(0);
+  await expect(picker.locator("[data-template-id]")).toHaveCount(3);
+  await expect(picker.locator('[data-template-id="1"]')).toHaveCount(0);
+  await expect(picker.getByRole("group", {name: "Orientation"})).toBeHidden();
+});
+
+test("each stage and specialty offers its paper and Art Studio styles together", async ({page}) => {
+  const picker = await open(page);
+  const styles = picker.getByRole("group", {name: "Style", exact: true});
+  const specialties = {
+    pota: ["POTA Activation"], sota: ["SOTA Summit"], contest: ["Field Day"],
+    dx: ["Island DXpedition", "SSTV World DX", "New Year's DX"],
+    sat: ["Orbital Patch", "SSTV ISS"],
+    holiday: ["Christmas Shack", "New Year's DX", "4th of July", "Thanksgiving", "Halloween", "Easter", "Memorial Day"],
+    swl: [], ft8: [], eyeball: [],
+  };
+  for (const stage of ["CQ", "Exchange", "Closing", "QSL", "Station"]) {
+    await picker.locator(`[data-family="${stage}"]`).click();
+    await expect(styles.locator("[data-art]")).toHaveCount(40);
+    await expect(styles.locator("[data-paper]")).toHaveCount(stage === "QSL" ? 4 : 0);
+  }
+  for (const [key, names] of Object.entries(specialties)) {
+    await picker.locator(`[data-family="${key}"]`).click();
+    await expect(styles.locator("[data-paper]").first()).toBeVisible();
+    expect((await styles.locator("[data-art]").allTextContents()).sort()).toEqual(names.sort());
+  }
+});
+
+test("Exchange preserves the selected Field Day Night portrait", async ({ page }) => {
+  const picker = await open(page);
+  await picker.locator('[data-family="CQ"]').click();
+  const choices = ["Field Day", "Field Day Night", "Portrait"].map(name =>
+    picker.getByRole("button", { name, exact: true }));
+  for (const choice of choices) await choice.click();
+  await picker.locator('[data-family="Exchange"]').click();
+  for (const choice of choices) await expect(choice).toHaveAttribute("aria-pressed", "true");
+});
+
+test("starring POTA preserves a legacy minimal-only QSL preference", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("scribe.starred-families.v1", '["minimal"]'));
+  const picker = await open(page);
+  await expect(picker.getByRole("button", { name: "Star QSL", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await picker.getByRole("button", { name: "Star Parks on the Air" }).click();
+  const families = await page.evaluate(async () => (await import("/template-picker.mjs")).starredFamilies());
+  expect(families).toEqual(["minimal", "pota"]);
 });

@@ -29,6 +29,31 @@ test("each catalog view maps to the assigned orientation, stage and animation sw
   }
 });
 
+test("only the 22 authored alternate palettes set switch 14 and restore their variant", () => {
+  const twoPalette = styles.filter(style => style.palettes.length > 1);
+  assert.equal(twoPalette.length, 22);
+  for (const style of styles) {
+    const variant = Number(twoPalette.includes(style));
+    const layout = artLayout(style, "CQ", false, true, 1);
+    assert.equal(layout.artVariant, variant);
+    assert.equal(new Map(layout.ref.switches).get(14), variant || undefined);
+    assert.deepEqual(restoreArt(styles, layout.ref), layout);
+  }
+});
+
+test("every alternate view has the same slots as its default view", () => {
+  for (const style of catalog.styles) {
+    const fields = read(style.field_map.path).views;
+    const slots = name => new Set(fields[name].flatMap(field => field.slots));
+    for (const view of style.views.filter(v => v.art_variant === 1)) {
+      const base = style.views.find(v => v.art_variant === 0 && v.template_id === view.template_id
+        && v.style_id === view.style_id && v.animated === view.animated);
+      assert.ok(base, style.slug + "/" + view.name);
+      assert.deepEqual(slots(view.name), slots(base.name), style.slug + "/" + view.name);
+    }
+  }
+});
+
 test("Field Day Ops portrait CQ uses the mapped fields and stays static", () => {
   const layout = artLayout(styles[20], "CQ", true, true);
   assert.equal(layout.label, "Field Day");
@@ -73,6 +98,7 @@ test("restore uses the last animation and palette switches", () => {
   ]) {
     const layout = restoreArt(styles, {...base, switches});
     assert.deepEqual(layout.ref.switches, expected);
+    assert.equal(layout.artVariant, new Map(expected).get(14) ?? 0);
     assert.equal(layout.animated, expected?.[0][0] === 13);
   }
 });

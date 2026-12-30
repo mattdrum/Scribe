@@ -165,9 +165,10 @@ export function createTemplatePicker(api, host = document.body) {
     const tiles = document.createElement("div");
     tiles.className = "picker-tiles";
     for (const style of artStyles) {
-      if (!style.name.toLowerCase().includes(query)) continue;
+      if (!(style.short + " " + style.name).toLowerCase().includes(query)) continue;
       const design = artLayout(style, layout.stage, layout.portrait);
-      const button = choice(design, undefined, style.name, () => showArt(style, layout.stage, layout.portrait));
+      const button = choice(design, undefined, style.short, () => showArt(style, layout.stage, layout.portrait));
+      if (style.short !== style.name) button.title = style.name;
       button.dataset.art = style.index;
       tiles.append(button);
     }

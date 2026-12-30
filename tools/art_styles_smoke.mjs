@@ -37,7 +37,7 @@ try {
   const click = name => picker.getByRole("button", {name, exact: true}).click();
   await click("Art styles");
   await expect(picker.locator("[data-art]")).toHaveCount(40);
-  await click("Field Day 2A");
+  await click("Field Day");
   const animated = picker.getByLabel("Animated CQ");
   await expect(animated).not.toBeChecked();
   await animated.check();

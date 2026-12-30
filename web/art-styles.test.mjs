@@ -30,7 +30,7 @@ test("each catalog view maps to the assigned orientation, stage and animation sw
 
 test("Field Day Ops portrait CQ uses the mapped fields and stays static", () => {
   const layout = artLayout(styles[20], "CQ", true, true);
-  assert.equal(layout.label, "Field Day 2A");
+  assert.equal(layout.label, "Field Day");
   assert.deepEqual(layout.ref, {template: 40, style: 73, lib_version: 2});
   assert.deepEqual(layout.slots, ["freq", "battery", "category", "call", "grid", "name", "band", "mode", "greeting"]);
   assert.equal(restoreArt(styles, {template: 40, style: 73}), undefined);
@@ -61,3 +61,12 @@ test("Field Day Ops sends only the reference and adds three bytes for animation"
       assert.equal(preview(0) !== preview(0.5), animated);
     }
   });
+
+test("picker labels are short and keep the full name for the tooltip", () => {
+  const bySlug = Object.fromEntries(catalog.styles.map((s, i) => [s.slug, styles[i]]));
+  assert.equal(bySlug["vintage-pickup"].short, "Vintage Pickup");
+  assert.equal(bySlug["classic-cruiser"].short, "Classic Cruiser");
+  assert.equal(bySlug["boatanchor-shack"].short, "Boatanchor Shack");
+  assert.equal(bySlug["field-day-ops"].name, "Field Day 2A");
+  for (const style of styles) assert.ok(style.short.length <= 18, style.short);
+});

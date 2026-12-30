@@ -37,7 +37,7 @@ def write_capture(path, first, samples, *, rate=RATE):
             wav.setparams((2, 2, rate, 0, "NONE", "not compressed"))
             wav.writeframes(pcm.tobytes())
         meta = {**FORMAT, "rate_hz": rate, "blocks": blocks}
-        (stage / "index.json").write_text(json.dumps(meta, indent=2) + "\n")
+        (stage / "index.json").write_text(json.dumps(meta, indent=2) + "\n", newline="\n")
         stage.rename(path)
 
 

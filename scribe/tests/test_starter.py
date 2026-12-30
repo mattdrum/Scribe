@@ -223,6 +223,16 @@ def test_missing_slots_draw_nothing_rather_than_placeholders():
 
 
 # ------------------------------------------------------------------ by reference
+def test_bundled_minimal_reference_matches_full_card():
+    base = OUT / "templates" / "minimal-l"
+    info = {}
+    ref = decode((base / "minimal-l.ref.sbrd").read_bytes())
+    full = decode((base / "minimal-l.sbrd").read_bytes())
+    rendered = surface_to_pil(render_png(ref, info=info))
+    assert not info["incomplete"], info["notices"]
+    assert ImageChops.difference(rendered, surface_to_pil(render_png(full))).getbbox() is None
+
+
 @pytest.mark.parametrize("key", list(T.TEMPLATES))
 def test_by_reference_renders_identically_to_filled(pack, key):
     ex = T.example(key)

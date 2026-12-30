@@ -5,7 +5,6 @@ decompression bomb, and a small fixed-seed mutation pass.
 """
 import io
 import random
-import resource
 import sys
 import time
 from pathlib import Path
@@ -47,11 +46,14 @@ def test_zstd_bomb_is_refused_without_expanding_it():
     frame = zstd.ZstdCompressor(level=3).compress(bytes(64 << 20))      # 64 MiB of zeros, about 2 KB
     assert len(frame) < 4096
     data = stream(chunk("D", bytes([1]) + frame, compressed=True))
-    before = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    if sys.platform != "win32":
+        import resource
+        before = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     t0 = time.time()
     doc = decode(data, policy="best-effort")
     assert time.time() - t0 < 2
-    assert resource.getrusage(resource.RUSAGE_SELF).ru_maxrss - before < 200_000      # KB: never held 64 MiB
+    if sys.platform != "win32":  # Windows has no resource module.
+        assert resource.getrusage(resource.RUSAGE_SELF).ru_maxrss - before < 200_000
     assert doc.undecodable and "expands past" in doc.undecodable[0][1]
 
 

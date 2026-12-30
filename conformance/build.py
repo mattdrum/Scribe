@@ -395,7 +395,7 @@ def main():
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_bytes(data)
     if a.check:
-        on_disk = {str(p.relative_to(HERE)) for d in ("valid", "invalid", "truncated") for p in (HERE / d).glob("*") if p.is_file()}
+        on_disk = {p.relative_to(HERE).as_posix() for d in ("valid", "invalid", "truncated") for p in (HERE / d).glob("*") if p.is_file()}
         bad += sorted(on_disk - set(files))
         if bad:
             print("conformance vectors out of date:", *bad[:10], sep="\n  ")

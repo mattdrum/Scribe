@@ -16,6 +16,24 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  windows-templates:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -c scribe/constraints-alpha.txt -r scribe/requirements.txt
+      - name: Verify checked-out reference files and render the bundled template
+        run: >-
+          python -m pytest -q
+          scribe/tests/test_starter.py::test_bundled_minimal_reference_matches_full_card
+          scribe/tests/test_conformance.py::test_baseline_digests
+          scribe/tests/test_equip.py::test_committed_dictionary_files_are_current
+          scribe/tests/test_readme_template_examples.py
+
   pytest:
     # ubuntu-latest is moving to 26.04, which does not currently ship libcairo2-dev.
     runs-on: ubuntu-24.04

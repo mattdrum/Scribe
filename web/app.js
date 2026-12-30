@@ -135,9 +135,12 @@ const state = {
   page: 0,
   chunkPages: [],
   dirty: false,
+  savedBytes: null,
+  savedMeta: null,
   pending: null,
   hidden: new Set(),
   locked: new Set(),
+  layerOpen: new Set(),
   selected: [],
   inspected: null,
   placement: null,
@@ -245,6 +248,7 @@ function historyEntry(doc = state.doc) {
     fill: defaults.fill, fillPfx: defaults.fillPfx,
     doc:state.hidden.size?clone(doc):null,names:{...doc.names},selected:[...state.selected],
     hidden:new Set(state.hidden),nudges:new Map(state.nudges),inspected:state.inspected,
+    locked:new Set(state.locked),layerOpen:new Set(state.layerOpen),
   };
 }
 function restoreEntry(entry){
@@ -256,6 +260,8 @@ function restoreEntry(entry){
     defaults.fillPfx = entry.fillPfx;
   }
   state.hidden=new Set(entry?.hidden);
+  state.locked=new Set(entry?.locked);
+  state.layerOpen=new Set(entry?.layerOpen);
   state.nudges=new Map(entry?.nudges);
   state.selected=[...(entry?.selected??[])];
   state.inspected=entry?.inspected??null;
@@ -266,12 +272,23 @@ function snapshot(doc=state.doc) {
   state.pending=historyEntry(doc);
   state.session.remember(state.pending);
   state.dirty=true;
-  state.unsaved=true;
+}
+// Undo and redo can move in either direction across the last successful save.
+function markSaved(bytes = state.bytes) {
+  state.savedBytes = bytes;
+  state.savedMeta = JSON.stringify(state.session.meta);
+}
+function hasUnsavedChanges() {
+  if (!state.doc) return false;
+  const { bytes, savedBytes } = state;
+  return !fieldsValid || !savedBytes || JSON.stringify(state.session.meta) !== state.savedMeta ||
+    bytes.length !== savedBytes.length || (bytes !== savedBytes && !bytes.every((b, i) => b === savedBytes[i]));
 }
 // Replacing the card (New, Open, a sample) asks first when edits have not been saved.
 function confirmReplace() {
-  if (!state.unsaved || !state.doc) return Promise.resolve(true);
+  if (!hasUnsavedChanges()) return Promise.resolve(true);
   const dlg = $("replace-dialog");
+  $("replace-save").disabled = !fieldsValid;
   return new Promise(resolve => {
     const done = value => { dlg.close(); resolve(value); };
     $("replace-save").onclick = async () => done(await saveLocalFile());
@@ -950,6 +967,7 @@ function inspectDetail(id, placement = null) {
 }
 
 function selectOnly(id) {
+  if (id && isLocked(id)) return;
   state.inspected = null;
   state.selected = id ? [id] : [];
   renderTree();
@@ -962,6 +980,7 @@ function selectOnly(id) {
 }
 
 function toggleSelect(id) {
+  if (isLocked(id)) return;
   state.inspected = null;
   const i = state.selected.indexOf(id);
   if (i >= 0) state.selected.splice(i, 1);
@@ -2062,15 +2081,20 @@ function layerNodes() {
   return out.reverse();
 }
 function isLocked(id) {
-  for (const locked of state.locked) if (id === locked || id.startsWith(`${locked}.`)) return true;
+  // A group operation would also modify any locked child.
+  for (const locked of state.locked) {
+    if (id === locked || id.startsWith(locked + ".") || locked.startsWith(id + ".")) return true;
+  }
   return false;
+}
+function selectable(id) {
+  return onPage(id) && !state.hidden.has(id) && !isLocked(id);
 }
 function renderLayers() {
   const host = $("layers");
   if (!host) return;
   if (host.querySelector(".layer-rename") && !state.renameDone) return;
   state.renameDone = false;
-  state.layerOpen ||= new Set();
   const rows = [];
   const add = (node, depth) => {
     const kids = node.kind === "group" ? layerKids(node) : [];
@@ -2113,8 +2137,8 @@ function renderLayers() {
     lock.onclick = ev => {
       ev.stopPropagation();
       locked ? state.locked.delete(node.id) : state.locked.add(node.id);
-      if (!locked && state.selected.includes(node.id)) state.selected = state.selected.filter(id => id !== node.id);
-      renderLayers(); drawOverlay(); renderProps(); syncPopover();
+      if (!locked) state.selected = state.selected.filter(id => !isLocked(id));
+      renderLayers(); drawOverlay(); renderProps(); updateCommands(); syncPopover();
     };
     const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     icon.setAttribute("viewBox", "0 0 24 24"); icon.setAttribute("class", "layer-icon"); icon.setAttribute("aria-hidden", "true");
@@ -2137,7 +2161,7 @@ function renderLayers() {
       if (locked) return;
       if (ev.shiftKey || ev.ctrlKey || ev.metaKey) toggleSelect(node.id); else selectOnly(node.id);
     };
-    row.oncontextmenu = ev => { ev.preventDefault(); if (!locked && !state.selected.includes(node.id)) selectOnly(node.id); layerMenu(ev); };
+    row.oncontextmenu = ev => { ev.preventDefault(); if (isLocked(node.id)) return; if (!state.selected.includes(node.id)) selectOnly(node.id); layerMenu(ev); };
     row.ondragstart = ev => { ev.dataTransfer.setData("text/plain", node.id); ev.dataTransfer.effectAllowed = "move"; };
     row.ondragover = ev => {
       ev.preventDefault();
@@ -2236,6 +2260,7 @@ function layerHeader(layer, index) {
 }
 // Above in the list means in front, which is later in the drawing.
 function reorderLayer(from, to, above) {
+  if (isLocked(from)) return;
   const a = resolve(state.doc, from), b = resolve(state.doc, to);
   if (!a || !b || a.ci !== b.ci || a.list !== a.chunk.ops || b.list !== b.chunk.ops) { setStatus("Layers can move within one drawing."); return; }
   snapshot();
@@ -2316,7 +2341,7 @@ function openTextEditor(id) {
   const slice = hit.list.slice(a, b);
   const held = labelHolder(slice);
   const draws = drawingOpsOf(slice);
-  if (!held || held[0][0] !== "TEXT" || !draws.length || !draws.every(op => op[0] === "TEXT")) return false;
+  if (isLocked(id) || !held || draws.length !== 1 || draws[0][0] !== "TEXT") return false;
   closeTextEditor(true);
   const box = boxes(state.doc).get(id);
   if (!box) return false;
@@ -2800,7 +2825,7 @@ function onDown(ev) {
   }
   if (state.tool === "fill") {
     const [hx, hy] = point(ev, false);
-    const id = hitStack(state.doc, hx, hy, state.hidden, HIT_PX / overlayScale()).filter(onPage)[0];
+    const id = hitStack(state.doc, hx, hy, state.hidden, HIT_PX / overlayScale()).find(selectable);
     if (!id) { setStatus("Tap a shape to fill it."); return; }
     applyPaint([id], "FILL", state.fill);
     return;
@@ -3091,7 +3116,7 @@ function onUp(ev) {
         if (state.multiPick && d_tap) toggleSelect(d_tap);
         return;
       }
-      let found = hitsIn(state.doc, x, y, w, h).filter(onPage).filter(id => !isLocked(id)).filter(id => !isBackdrop(id));
+      let found = hitsIn(state.doc, x, y, w, h).filter(selectable).filter(id => !isBackdrop(id));
       if (state.draft.full) {
         const all = boxes(state.doc);
         found = found.filter(id => { const bx = all.get(id); return bx && bx.x >= x && bx.y >= y && bx.x + bx.w <= x + w && bx.y + bx.h <= y + h; });
@@ -3101,7 +3126,7 @@ function onUp(ev) {
       renderTree(); renderProps(); syncFromSelection(); markTool(); drawOverlay(); syncPopover();
       return;
     }
-    state.selected = tiny ? (state.draft.backdrop ? [state.draft.backdrop] : []) : hitsIn(state.doc, x, y, Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])).filter(onPage).filter(id => !isLocked(id)).filter(id => !isBackdrop(id));
+    state.selected = tiny ? (state.draft.backdrop ? [state.draft.backdrop] : []) : hitsIn(state.doc, x, y, Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])).filter(selectable).filter(id => !isBackdrop(id));
     if (tiny) $("popover").hidden = true;
     state.draft = null;
     renderTree();
@@ -3144,7 +3169,7 @@ function placeClipRect(a, b) {
   const x = Math.round(Math.min(a[0], b[0])), y = Math.round(Math.min(a[1], b[1]));
   const w = Math.max(1, Math.round(Math.abs(b[0] - a[0]))), h = Math.max(1, Math.round(Math.abs(b[1] - a[1])));
   const clip = ["CLIPRECT", [x, y], w, h];
-  const topLevel = id => /^c\d+\.o\d+$/.test(id) && onPage(id);
+  const topLevel = id => /^c\d+\.o\d+$/.test(id) && selectable(id);
   let ids = state.selected.filter(topLevel);
   if (!ids.length) {
     const r = { x, y, w, h };
@@ -3155,10 +3180,14 @@ function placeClipRect(a, b) {
   }
   if (!ids.length) { setStatus("Nothing to clip."); return; }
   snapshot();
-  const gid = groupIds(state.doc, ids);
-  const g = gid && resolve(state.doc, gid);
-  if (!g || g.op[0] !== "PUSH") { setStatus("Nothing to clip."); return; }
-  g.list.splice(g.index + 1, 0, clip);
+  const gid = editAndRemap(() => {
+    const id = groupIds(state.doc, ids);
+    if (!id) return null;
+    const g = resolve(state.doc, id);
+    g.list.splice(g.index + 1, 0, clip);
+    return id;
+  });
+  if (!gid) { setStatus("Nothing to clip."); return; }
   state.selected = [gid];
   refresh("Edited.");
 }
@@ -4041,9 +4070,9 @@ function createTreeRow(kind) {
   line.ondrop = ev => {
     ev.preventDefault();
     const from = ev.dataTransfer.getData("text/plain");
-    if (detail || !from || from === line.dataset.id) return;
+    if (detail || !from || from === line.dataset.id || isLocked(from)) return;
     snapshot();
-    moveBefore(from, line.dataset.id);
+    editAndRemap(() => moveBefore(from, line.dataset.id));
     refresh("Edited.");
   };
   let eye;
@@ -4076,6 +4105,7 @@ function moveBefore(from, to) {
   let dest = b.index;
   if (dest > a.index) dest -= block.length;
   a.list.splice(dest, 0, ...block);
+  return true;
 }
 
 // Each row describes consecutive operands in the wire command. Coordinates and
@@ -5657,7 +5687,7 @@ function doPaste() {
 }
 function doSelectAll() {
   if (!state.doc || !state.editing) return;
-  state.selected = hitsIn(state.doc, -1e6, -1e6, 2e6, 2e6).filter(onPage);
+  state.selected = hitsIn(state.doc, -1e6, -1e6, 2e6, 2e6).filter(selectable);
   state.inspected = null;
   renderTree();
   renderProps();
@@ -5674,15 +5704,17 @@ function restoreHistory(action){
   state.session.remember(historyEntry());
   if(!state.session[action]())return;
   restoreEntry(state.session.context);
+  if (cardForm?.active) cardForm.restore(state.doc);
   refresh(action==="undo"?"Undone.":"Redone.");
 }
 const undo=()=>restoreHistory("undo");
 const redo=()=>restoreHistory("redo");
 
 function doDelete() {
-  if (!state.selected.length) return;
+  const ids = state.selected.filter(id => !isLocked(id));
+  if (!ids.length) return;
   snapshot();
-  removeIds(state.doc, state.selected);
+  editAndRemap(() => { removeIds(state.doc, ids); return true; });
   state.selected = [];
   $("popover").hidden = true;
   refresh("Edited.");
@@ -5698,7 +5730,7 @@ function doDuplicate() {
 function doGroup() {
   if ($("group").disabled) return;
   snapshot();
-  const id = groupIds(state.doc, state.selected);
+  const id = editAndRemap(() => groupIds(state.doc, state.selected));
   state.selected = id ? [id] : [];
   refresh("Edited.");
 }
@@ -5709,14 +5741,17 @@ function doUngroup() {
     return;
   }
   snapshot();
-  ungroup(state.doc, state.selected[0]);
+  editAndRemap(() => {
+    ungroup(state.doc, state.selected[0]);
+    return true;
+  });
   state.selected = [];
   refresh("Edited.");
 }
 
 // Reconnect editor state to surviving operations when tree paths change.
 function editAndRemap(edit, replacements) {
-  const oldIds = new Set([...state.hidden, ...state.locked, ...state.nudges.keys(), ...state.selected, ...Object.keys(state.doc.names || {})]);
+  const oldIds = new Set([...state.hidden, ...state.locked, ...state.layerOpen, ...state.nudges.keys(), ...state.selected, ...Object.keys(state.doc.names || {})]);
   const oldOps = new Map([...oldIds].map(id => [id, resolve(state.doc, id)?.op]));
   const result = edit();
   if (!result || !oldIds.size) return result;
@@ -5730,6 +5765,7 @@ function editAndRemap(edit, replacements) {
   state.selected = state.selected.map(path).filter(Boolean);
   state.hidden = new Set([...state.hidden].map(path).filter(Boolean));
   state.locked = new Set([...state.locked].map(path).filter(Boolean));
+  state.layerOpen = new Set([...state.layerOpen].map(path).filter(Boolean));
   const remap = entries => entries.filter(([id]) => path(id)).map(([id, value]) => [path(id), value]);
   state.nudges = new Map(remap([...state.nudges]));
   if (state.doc.names) state.doc.names = Object.fromEntries(remap(Object.entries(state.doc.names)));
@@ -5828,7 +5864,7 @@ async function saveLocalFile({ copy = false } = {}) {
       return false;
     }
     if (state.session !== session || state.bytes !== snapshot) return false;
-    state.unsaved = false;
+    markSaved();
     if (paired) setStatus(native || directory ? "Card and metadata saved." : "Card and metadata downloads requested.");
     else if (copy) setStatus(session.changed ? "Saved the edited copy. The received file is unchanged." : "Saved the original bytes.");
     return true;
@@ -5924,7 +5960,6 @@ async function enterDesigner(proposed) {
     cardForm.close();
     if (scrub) messageHeader.reset();
     restoreEntry();
-    state.unsaved ||= scrub && session.changed;
     refresh();
   }
   setEditMode(true);
@@ -5967,6 +6002,12 @@ function setEditMode(editing) {
   markTool();
   drawOverlay();
   animation?.mark();
+}
+function resetLayers() {
+  state.hidden.clear();
+  state.locked.clear();
+  state.layerOpen.clear();
+  state.lastLayerClick = null;
 }
 function clearView() {
   cancelFile();
@@ -6182,7 +6223,6 @@ export async function openBytes(bytes, name, options) {
 
 function displayBytes(bytes, name, {autoplay = true, report, transportSender, receivedViaTransport = transportSender != null, meta, reply = null, draft = false, onReceipt, bundle = false, sharedBy = ""} = {}, initial) {
   checkInputSize(bytes.byteLength);
-  state.unsaved = draft;
   cardForm.close();
   setReplyMode(reply);
   setEditMode(false);
@@ -6193,9 +6233,10 @@ function displayBytes(bytes, name, {autoplay = true, report, transportSender, re
   state.session=openSession(bytes, meta, initial?.doc);
   admitted = initial?.admitted ?? state.api.edit_admitted(bytes);
   state.bytes = state.session.original();
+  markSaved(draft ? null : state.bytes);
   state.displayBytes = state.bytes;
   state.dirty = false;
-  state.hidden = new Set();
+  resetLayers();
   state.selected = [];
   state.pending=null;
   state.doc = state.session.model;
@@ -6208,7 +6249,6 @@ function displayBytes(bytes, name, {autoplay = true, report, transportSender, re
     if (!$("send-review").hidden) $("review-back").click();
     if ($("qr-dialog").open) $("qr-dialog").close();
     name = "empty card";
-    state.unsaved = false;
     setReplyMode(null);
   } else {
     state.doc.names = state.doc.names || {};
@@ -6251,7 +6291,6 @@ function displayBytes(bytes, name, {autoplay = true, report, transportSender, re
 
 async function newDrawing() {
   if (!await confirmReplace()) return;
-  state.unsaved = false;
   if (state.anim) { state.anim.open = false; state.anim.record = false; stopAnim(); }
   $("popover").hidden = true;
   cardForm.close();
@@ -6263,6 +6302,7 @@ async function newDrawing() {
   // Open the authored bytes so the session and the editor start with the same canvas model.
   resetCardTexture();
   state.session = openSession(state.api.encode(JSON.stringify(newDrawingDoc())));
+  markSaved(state.session.original());
   state.doc = state.session.model;
   state.doc.names = {};
   setReceived(null);
@@ -6273,7 +6313,7 @@ async function newDrawing() {
   $("save-original").disabled = true;
   state.originalContent = null;
   state.dirty = true;
-  state.hidden = new Set();
+  resetLayers();
   state.selected = [];
   state.pending=null;
   $("name").textContent = "new drawing";
@@ -6868,12 +6908,8 @@ async function main() {
       async onUse({ layout, theme }) {
         if (!change) {
           if (!await confirmReplace()) return;
-          state.unsaved = false;
           setReplyMode(null);
           messageHeader.reset();
-        } else if (state.reply) {
-          const current = cardForm.current();
-          if (layout.id !== current.template || theme !== current.theme) state.unsaved = true;
         }
         cardForm.start(layout, theme, change);
         queueMicrotask(focusCardFields);
@@ -6908,13 +6944,16 @@ async function main() {
         typing.focus({ preventScroll: true });
         try { typing.setSelectionRange(from, to); } catch { /* not a text field */ }
       }
-      if (state.session !== session) {
+      const fresh = state.session !== session;
+      if (fresh) {
         setReceived(null);
         state.receipt = null;
-      } else if (state.received && session.changed) state.unsaved = true;
-      state.pending=null;state.selected=[];state.hidden.clear();
+        resetLayers();
+      }
+      state.pending=null;state.selected=[];
       state.bytes = state.displayBytes = bytes;
       state.session=session;state.doc=state.session.model;
+      if (fresh) markSaved();
       admitted = true;
       state.dirty = session.changed;
       $("save-original").disabled=!state.received;
@@ -6925,9 +6964,6 @@ async function main() {
       updateCommands();
       setStatus("");
     },
-  });
-  $("qso-form").addEventListener("input", () => {
-    if (state.received || state.reply) state.unsaved = true;
   });
   $("picture").addEventListener("click", event => {
     if (state.reply && cardForm.active) cardForm.focusField(event.target);
@@ -6970,7 +7006,10 @@ async function main() {
     canSend: () => admitted && fieldsValid,
     review: details => review({...details, sourceName: $("name").textContent}),
     getBytes: outgoingBytes,
-    validate: bytes => JSON.parse(state.api.decode_json(bytes)), onReceipt, open: openReceipt, stopPlayback: player.pause,
+    validate: bytes => JSON.parse(state.api.decode_json(bytes)), onReceipt, stopPlayback: player.pause,
+    async open(bytes, name, options) {
+      if (await confirmReplace()) await openReceipt(bytes, name, options);
+    },
   });
   function sendCard(method) {
     if (!admitted || !fieldsValid) return;
@@ -7257,12 +7296,13 @@ async function main() {
     const group = state.selected[0];
     if (resolve(state.doc, group)?.op[0] !== "PUSH") return;
     const [x, y] = point(ev, false), pad = HIT_PX / overlayScale();
-    const inside = [...boxes(state.doc)].filter(([id, b]) => id.startsWith(group + ".b") &&
+    const inside = [...boxes(state.doc)].filter(([id, b]) => id.startsWith(group + ".b") && selectable(id) &&
       !resolve(state.doc, id)?.op[0].startsWith("P_") &&
       x >= b.x - pad && y >= b.y - pad && x <= b.x + b.w + pad && y <= b.y + b.h + pad).map(([id]) => id);
     const pick = inside.filter(id => id.split(".").length === group.split(".").length + 1).at(-1) ?? inside.at(-1);
     if (!pick) { setStatus("This group has no separate parts here. Use Ungroup to split it."); return; }
     selectOnly(pick);
+    if (openTextEditor(pick)) return;
     setStatus("Inside the group. Double-click again to go deeper; Escape clears the selection.");
   });
   view.addEventListener("pointermove", onMove);
@@ -7311,7 +7351,7 @@ if ("serviceWorker" in navigator) {
   let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!hadController || reloaded) return;
-    if (state.dirty) { setStatus("New version ready. Save, then reload."); return; }
+    if (hasUnsavedChanges() || state.pending || state.drag) { setStatus("New version ready. Save, then reload."); return; }
     reloaded = true;
     location.reload();
   });

@@ -1,0 +1,930 @@
+{
+  "slug": "field-day-ops",
+  "empty_rule": "omit",
+  "views": {
+    "closing-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 597,
+        "demo_text": "7.215",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 710,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 913,
+        "demo_text": "FIELD DAY · TNX QSO · 73",
+        "template": "FIELD DAY · {message} · {greeting}",
+        "slots": [
+          "message",
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 917,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 921,
+        "demo_text": "2A BATTERY · FN31PR · DEMO STATION",
+        "template": "{category} {battery} · {grid} · {name}",
+        "slots": [
+          "category",
+          "battery",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 928,
+        "demo_text": "SIGNING 73",
+        "template": "SIGNING {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 936,
+        "demo_text": "TNX QSO",
+        "template": "{message}",
+        "slots": [
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 940,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 954,
+        "demo_text": "TNX QSO · 73 DE K2XYZ · 7.215 MHz LSB · 27 JUN 2026 · 18:00 UTC",
+        "template": "{message} · {greeting} DE {call} · {freq} MHz {mode} · {date} · {utc} UTC",
+        "slots": [
+          "message",
+          "greeting",
+          "call",
+          "freq",
+          "mode",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "closing-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 618,
+        "demo_text": "7.215",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 731,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 909,
+        "demo_text": "FIELD DAY · TNX QSO · 73",
+        "template": "FIELD DAY · {message} · {greeting}",
+        "slots": [
+          "message",
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 913,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 917,
+        "demo_text": "2A BATTERY · FN31PR · DEMO STATION",
+        "template": "{category} {battery} · {grid} · {name}",
+        "slots": [
+          "category",
+          "battery",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 923,
+        "demo_text": "SIGNING 73",
+        "template": "SIGNING {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 931,
+        "demo_text": "TNX QSO",
+        "template": "{message}",
+        "slots": [
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 935,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 949,
+        "demo_text": "TNX QSO · 73 DE K2XYZ",
+        "template": "{message} · {greeting} DE {call}",
+        "slots": [
+          "message",
+          "greeting",
+          "call"
+        ]
+      }
+    ],
+    "cq-L-animated": [
+      {
+        "chunk_index": 2,
+        "op_index": 616,
+        "demo_text": "7.215",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 729,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 938,
+        "demo_text": "FIELD DAY · CLASS 2A",
+        "template": "FIELD DAY · CLASS {category}",
+        "slots": [
+          "category"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 942,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 946,
+        "demo_text": "FN31PR · DEMO STATION · 7.215 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 961,
+        "demo_text": "40M LSB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 965,
+        "demo_text": "2A BATT",
+        "template": "{category} {battery}",
+        "slots": [
+          "category",
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 981,
+        "demo_text": "FIELD DAY · 73 · 7.215 MHz LSB · 27 JUN 2026 · 18:00 UTC · FN31PR · CLASS 2A",
+        "template": "FIELD DAY · {greeting} · {freq} MHz {mode} · {date} · {utc} UTC · {grid} · CLASS {category}",
+        "slots": [
+          "greeting",
+          "freq",
+          "mode",
+          "date",
+          "utc",
+          "grid",
+          "category"
+        ]
+      }
+    ],
+    "cq-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 597,
+        "demo_text": "7.215",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 710,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 913,
+        "demo_text": "FIELD DAY · CLASS 2A",
+        "template": "FIELD DAY · CLASS {category}",
+        "slots": [
+          "category"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 917,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 921,
+        "demo_text": "FN31PR · DEMO STATION · 7.215 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 936,
+        "demo_text": "40M LSB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 940,
+        "demo_text": "2A BATT",
+        "template": "{category} {battery}",
+        "slots": [
+          "category",
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 954,
+        "demo_text": "FIELD DAY · 73 · 7.215 MHz LSB · 27 JUN 2026 · 18:00 UTC · FN31PR · CLASS 2A",
+        "template": "FIELD DAY · {greeting} · {freq} MHz {mode} · {date} · {utc} UTC · {grid} · CLASS {category}",
+        "slots": [
+          "greeting",
+          "freq",
+          "mode",
+          "date",
+          "utc",
+          "grid",
+          "category"
+        ]
+      }
+    ],
+    "cq-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 618,
+        "demo_text": "7.215",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 731,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 909,
+        "demo_text": "FIELD DAY · CLASS 2A",
+        "template": "FIELD DAY · CLASS {category}",
+        "slots": [
+          "category"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 913,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 917,
+        "demo_text": "FN31PR · DEMO STATION · 7.215 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 931,
+        "demo_text": "40M LSB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 935,
+        "demo_text": "2A BATT",
+        "template": "{category} {battery}",
+        "slots": [
+          "category",
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 949,
+        "demo_text": "FIELD DAY · 73 · FN31PR · 2A",
+        "template": "FIELD DAY · {greeting} · {grid} · {category}",
+        "slots": [
+          "greeting",
+          "grid",
+          "category"
+        ]
+      }
+    ],
+    "exchange-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 597,
+        "demo_text": "7.215",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 710,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 913,
+        "demo_text": "FIELD DAY EXCHANGE · 40M",
+        "template": "FIELD DAY EXCHANGE · {band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 917,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 921,
+        "demo_text": "2A FN31 · RST 59 / 59 · DEMO STATION",
+        "template": "{category} {grid} · RST {rst_s} / {rst_r} · {name}",
+        "slots": [
+          "category",
+          "grid",
+          "rst_s",
+          "rst_r",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 936,
+        "demo_text": "2A FN31",
+        "template": "{category} {grid}",
+        "slots": [
+          "category",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 940,
+        "demo_text": "40M LSB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 953,
+        "demo_text": "2A FN31 · RST 59 / 59 · DEMO STATION · 7.215 MHz LSB · 27 JUN 2026 · 18:00 UTC",
+        "template": "{category} {grid} · RST {rst_s} / {rst_r} · {name} · {freq} MHz {mode} · {date} · {utc} UTC",
+        "slots": [
+          "category",
+          "grid",
+          "rst_s",
+          "rst_r",
+          "name",
+          "freq",
+          "mode",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "exchange-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 618,
+        "demo_text": "7.215",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 731,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 909,
+        "demo_text": "FIELD DAY EXCHANGE · 40M",
+        "template": "FIELD DAY EXCHANGE · {band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 913,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 917,
+        "demo_text": "2A FN31 · RST 59 / 59 · DEMO STATION",
+        "template": "{category} {grid} · RST {rst_s} / {rst_r} · {name}",
+        "slots": [
+          "category",
+          "grid",
+          "rst_s",
+          "rst_r",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 932,
+        "demo_text": "2A FN31",
+        "template": "{category} {grid}",
+        "slots": [
+          "category",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 936,
+        "demo_text": "40M LSB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 950,
+        "demo_text": "2A FN31 · RST 59 / 59",
+        "template": "{category} {grid} · RST {rst_s} / {rst_r}",
+        "slots": [
+          "category",
+          "grid",
+          "rst_s",
+          "rst_r"
+        ]
+      }
+    ],
+    "qsl-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 597,
+        "demo_text": "7.215",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 710,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 913,
+        "demo_text": "FIELD DAY QSL · CLASS 2A",
+        "template": "FIELD DAY QSL · CLASS {category}",
+        "slots": [
+          "category"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 917,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 921,
+        "demo_text": "40M LSB QSO · 27 JUN 2026 · 18:00 UTC",
+        "template": "{band} {mode} QSO · {date} · {utc} UTC",
+        "slots": [
+          "band",
+          "mode",
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 936,
+        "demo_text": "59 / 59",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 940,
+        "demo_text": "2A BATTERY · 100 W",
+        "template": "{category} {battery} · {power} W",
+        "slots": [
+          "category",
+          "battery",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 954,
+        "demo_text": "QSL: W1AW de K2XYZ · RST 59 / 59 · 7.215 MHz LSB · 27 JUN 2026 · 18:00 UTC",
+        "template": "QSL: {their_call} de {call} · RST {rst_s} / {rst_r} · {freq} MHz {mode} · {date} · {utc} UTC",
+        "slots": [
+          "their_call",
+          "call",
+          "rst_s",
+          "rst_r",
+          "freq",
+          "mode",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "qsl-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 618,
+        "demo_text": "7.215",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 731,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 909,
+        "demo_text": "FIELD DAY QSL · CLASS 2A",
+        "template": "FIELD DAY QSL · CLASS {category}",
+        "slots": [
+          "category"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 913,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 917,
+        "demo_text": "40M LSB QSO · 27 JUN 2026 · 18:00 UTC",
+        "template": "{band} {mode} QSO · {date} · {utc} UTC",
+        "slots": [
+          "band",
+          "mode",
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 932,
+        "demo_text": "59 / 59",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 936,
+        "demo_text": "2A BATTERY · 100 W",
+        "template": "{category} {battery} · {power} W",
+        "slots": [
+          "category",
+          "battery",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 950,
+        "demo_text": "QSL W1AW de K2XYZ · RST 59 / 59",
+        "template": "QSL {their_call} de {call} · RST {rst_s} / {rst_r}",
+        "slots": [
+          "their_call",
+          "call",
+          "rst_s",
+          "rst_r"
+        ]
+      }
+    ],
+    "station-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 597,
+        "demo_text": "7.215",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 710,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 917,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 921,
+        "demo_text": "FN31PR · DEMO STATION · 2A BATTERY 100W",
+        "template": "{grid} · {name} · {category} {battery} {power} W",
+        "slots": [
+          "grid",
+          "name",
+          "category",
+          "battery",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 936,
+        "demo_text": "HF · 100W",
+        "template": "{rig} · {power} W",
+        "slots": [
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 940,
+        "demo_text": "CLASS 2A",
+        "template": "CLASS {category}",
+        "slots": [
+          "category"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 954,
+        "demo_text": "STATION K2XYZ · FN31PR · DEMO STATION · 7.215 MHz LSB · CLASS 2A",
+        "template": "STATION {call} · {grid} · {name} · {freq} MHz {mode} · CLASS {category}",
+        "slots": [
+          "call",
+          "grid",
+          "name",
+          "freq",
+          "mode",
+          "category"
+        ]
+      }
+    ],
+    "station-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 618,
+        "demo_text": "7.215",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 731,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 914,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 918,
+        "demo_text": "FN31PR · DEMO STATION · 2A BATTERY 100W",
+        "template": "{grid} · {name} · {category} {battery} {power} W",
+        "slots": [
+          "grid",
+          "name",
+          "category",
+          "battery",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 933,
+        "demo_text": "HF · 100W",
+        "template": "{rig} · {power} W",
+        "slots": [
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 937,
+        "demo_text": "CLASS 2A",
+        "template": "CLASS {category}",
+        "slots": [
+          "category"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 951,
+        "demo_text": "STATION K2XYZ · FN31PR · DEMO STATION",
+        "template": "STATION {call} · {grid} · {name}",
+        "slots": [
+          "call",
+          "grid",
+          "name"
+        ]
+      }
+    ]
+  }
+}

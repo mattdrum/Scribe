@@ -1,0 +1,895 @@
+{
+  "slug": "sota-summit",
+  "empty_rule": "omit",
+  "views": {
+    "closing-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 573,
+        "demo_text": "14.062",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 654,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 706,
+        "demo_text": "SUMMITS ON THE AIR · TNX QSO · 73",
+        "template": "SUMMITS ON THE AIR · {message} · {greeting}",
+        "slots": [
+          "message",
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 710,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 714,
+        "demo_text": "SUMMIT W0X/XX-000 · FN31PR · DEMO STATION",
+        "template": "SUMMIT {summit} · {grid} · {name}",
+        "slots": [
+          "summit",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 722,
+        "demo_text": "SIGNING 73",
+        "template": "SIGNING {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 730,
+        "demo_text": "TNX QSO",
+        "template": "{message}",
+        "slots": [
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 734,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 747,
+        "demo_text": "TNX QSO · 73 DE K2XYZ · SUMMIT W0X/XX-000 · 14.062 MHz CW · 12 JUN 2026 · 17:00 UTC",
+        "template": "{message} · {greeting} DE {call} · SUMMIT {summit} · {freq} MHz {mode} · {date} · {utc} UTC",
+        "slots": [
+          "message",
+          "greeting",
+          "call",
+          "summit",
+          "freq",
+          "mode",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "closing-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 572,
+        "demo_text": "14.062",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 653,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 705,
+        "demo_text": "SUMMITS ON THE AIR · TNX QSO · 73",
+        "template": "SUMMITS ON THE AIR · {message} · {greeting}",
+        "slots": [
+          "message",
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 709,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 713,
+        "demo_text": "W0X/XX-000 · FN31PR · DEMO STATION",
+        "template": "{summit} · {grid} · {name}",
+        "slots": [
+          "summit",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 721,
+        "demo_text": "SIGNING 73",
+        "template": "SIGNING {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 729,
+        "demo_text": "TNX QSO",
+        "template": "{message}",
+        "slots": [
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 733,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 747,
+        "demo_text": "TNX QSO · 73 DE K2XYZ",
+        "template": "{message} · {greeting} DE {call}",
+        "slots": [
+          "message",
+          "greeting",
+          "call"
+        ]
+      }
+    ],
+    "cq-L-animated": [
+      {
+        "chunk_index": 2,
+        "op_index": 592,
+        "demo_text": "14.062",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 673,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 739,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 743,
+        "demo_text": "FN31PR · DEMO STATION · 14.062 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 751,
+        "demo_text": "W0X/XX-000",
+        "template": "{summit}",
+        "slots": [
+          "summit"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 759,
+        "demo_text": "20M CW",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 763,
+        "demo_text": "10 PTS",
+        "template": "{sota_pts}",
+        "slots": [
+          "sota_pts"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 777,
+        "demo_text": "SUMMITS ON THE AIR · 73 · 14.062 MHz CW · 12 JUN 2026 · 17:00 UTC · FN31PR · W0X/XX-000",
+        "template": "SUMMITS ON THE AIR · {greeting} · {freq} MHz {mode} · {date} · {utc} UTC · {grid} · {summit}",
+        "slots": [
+          "greeting",
+          "freq",
+          "mode",
+          "date",
+          "utc",
+          "grid",
+          "summit"
+        ]
+      }
+    ],
+    "cq-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 573,
+        "demo_text": "14.062",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 654,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 710,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 714,
+        "demo_text": "FN31PR · DEMO STATION · 14.062 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 722,
+        "demo_text": "W0X/XX-000",
+        "template": "{summit}",
+        "slots": [
+          "summit"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 730,
+        "demo_text": "20M CW",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 734,
+        "demo_text": "10 PTS",
+        "template": "{sota_pts}",
+        "slots": [
+          "sota_pts"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 748,
+        "demo_text": "SUMMITS ON THE AIR · 73 · 14.062 MHz CW · 12 JUN 2026 · 17:00 UTC · FN31PR · W0X/XX-000",
+        "template": "SUMMITS ON THE AIR · {greeting} · {freq} MHz {mode} · {date} · {utc} UTC · {grid} · {summit}",
+        "slots": [
+          "greeting",
+          "freq",
+          "mode",
+          "date",
+          "utc",
+          "grid",
+          "summit"
+        ]
+      }
+    ],
+    "cq-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 572,
+        "demo_text": "14.062",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 653,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 709,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 713,
+        "demo_text": "FN31PR · DEMO STATION · 14.062 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 721,
+        "demo_text": "W0X/XX-000",
+        "template": "{summit}",
+        "slots": [
+          "summit"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 729,
+        "demo_text": "20M CW",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 733,
+        "demo_text": "10 PTS",
+        "template": "{sota_pts}",
+        "slots": [
+          "sota_pts"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 747,
+        "demo_text": "SOTA · 73 · FN31PR · W0X/XX-000",
+        "template": "SOTA · {greeting} · {grid} · {summit}",
+        "slots": [
+          "greeting",
+          "grid",
+          "summit"
+        ]
+      }
+    ],
+    "exchange-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 573,
+        "demo_text": "14.062",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 654,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 706,
+        "demo_text": "SOTA EXCHANGE · 20M",
+        "template": "SOTA EXCHANGE · {band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 710,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 714,
+        "demo_text": "RST 599 / 579 · SUMMIT W0X/XX-000 · FN31PR",
+        "template": "RST {rst_s} / {rst_r} · SUMMIT {summit} · {grid}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "summit",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 730,
+        "demo_text": "599 / 579",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 734,
+        "demo_text": "20M CW",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 747,
+        "demo_text": "RST 599 / 579 · SUMMIT W0X/XX-000 · 14.062 MHz CW · 12 JUN 2026 · 17:00 UTC",
+        "template": "RST {rst_s} / {rst_r} · SUMMIT {summit} · {freq} MHz {mode} · {date} · {utc} UTC",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "summit",
+          "freq",
+          "mode",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "exchange-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 572,
+        "demo_text": "14.062",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 653,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 704,
+        "demo_text": "SOTA EXCHANGE · 20M",
+        "template": "SOTA EXCHANGE · {band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 708,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 712,
+        "demo_text": "RST 599 / 579 · SUMMIT W0X/XX-000",
+        "template": "RST {rst_s} / {rst_r} · SUMMIT {summit}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "summit"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 728,
+        "demo_text": "599 / 579",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 732,
+        "demo_text": "20M CW",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 746,
+        "demo_text": "RST 599 / 579 · W0X/XX-000",
+        "template": "RST {rst_s} / {rst_r} · {summit}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "summit"
+        ]
+      }
+    ],
+    "qsl-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 573,
+        "demo_text": "14.062",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 654,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 710,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 714,
+        "demo_text": "20M CW QSO · 12 JUN 2026 · 17:00 UTC",
+        "template": "{band} {mode} QSO · {date} · {utc} UTC",
+        "slots": [
+          "band",
+          "mode",
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 730,
+        "demo_text": "599 / 579",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 734,
+        "demo_text": "SUMMIT W0X/XX-000",
+        "template": "SUMMIT {summit}",
+        "slots": [
+          "summit"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 748,
+        "demo_text": "QSL: W1AW de K2XYZ · RST 599 / 579 · SUMMIT W0X/XX-000 · 12 JUN 2026 · 17:00 UTC",
+        "template": "QSL: {their_call} de {call} · RST {rst_s} / {rst_r} · SUMMIT {summit} · {date} · {utc} UTC",
+        "slots": [
+          "their_call",
+          "call",
+          "rst_s",
+          "rst_r",
+          "summit",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "qsl-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 572,
+        "demo_text": "14.062",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 653,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 709,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 713,
+        "demo_text": "20M CW QSO · 12 JUN 2026 · 17:00 UTC",
+        "template": "{band} {mode} QSO · {date} · {utc} UTC",
+        "slots": [
+          "band",
+          "mode",
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 729,
+        "demo_text": "599 / 579",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 733,
+        "demo_text": "SUMMIT W0X/XX-000",
+        "template": "SUMMIT {summit}",
+        "slots": [
+          "summit"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 747,
+        "demo_text": "QSL W1AW de K2XYZ · RST 599 / 579",
+        "template": "QSL {their_call} de {call} · RST {rst_s} / {rst_r}",
+        "slots": [
+          "their_call",
+          "call",
+          "rst_s",
+          "rst_r"
+        ]
+      }
+    ],
+    "station-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 573,
+        "demo_text": "14.062",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 654,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 710,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 714,
+        "demo_text": "FN31PR · DEMO STATION · QRP CW",
+        "template": "{grid} · {name} · {qrp} {mode}",
+        "slots": [
+          "grid",
+          "name",
+          "qrp",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 730,
+        "demo_text": "QRP · CW",
+        "template": "{qrp} · {mode}",
+        "slots": [
+          "qrp",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 734,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 748,
+        "demo_text": "STATION K2XYZ · FN31PR · DEMO STATION · 14.062 MHz CW · SUMMIT W0X/XX-000",
+        "template": "STATION {call} · {grid} · {name} · {freq} MHz {mode} · SUMMIT {summit}",
+        "slots": [
+          "call",
+          "grid",
+          "name",
+          "freq",
+          "mode",
+          "summit"
+        ]
+      }
+    ],
+    "station-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 572,
+        "demo_text": "14.062",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 653,
+        "demo_text": "LiFePO4",
+        "template": "{battery}",
+        "slots": [
+          "battery"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 709,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 713,
+        "demo_text": "FN31PR · DEMO STATION · QRP CW",
+        "template": "{grid} · {name} · {qrp} {mode}",
+        "slots": [
+          "grid",
+          "name",
+          "qrp",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 728,
+        "demo_text": "QRP · CW",
+        "template": "{qrp} · {mode}",
+        "slots": [
+          "qrp",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 732,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 746,
+        "demo_text": "STATION K2XYZ · FN31PR · W0X/XX-000",
+        "template": "STATION {call} · {grid} · {summit}",
+        "slots": [
+          "call",
+          "grid",
+          "summit"
+        ]
+      }
+    ]
+  }
+}

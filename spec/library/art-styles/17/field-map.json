@@ -1,0 +1,648 @@
+{
+  "slug": "17",
+  "empty_rule": "omit",
+  "views": {
+    "closing-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 399,
+        "demo_text": "73",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 403,
+        "demo_text": "BEST REGARDS",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 408,
+        "demo_text": "TNX W1AW",
+        "template": "TNX {their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 443,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 448,
+        "demo_text": "14.230 MHz · USB · 18:42 UTC",
+        "template": "{freq} MHz · {mode} · {utc} UTC",
+        "slots": [
+          "freq",
+          "mode",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 456,
+        "demo_text": "QSL VIA: DIRECT / LOTW",
+        "template": "QSL VIA: {qsl_via}",
+        "slots": [
+          "qsl_via"
+        ]
+      }
+    ],
+    "closing-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 420,
+        "demo_text": "73",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 424,
+        "demo_text": "BEST REGARDS",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 429,
+        "demo_text": "TNX W1AW",
+        "template": "TNX {their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 441,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 446,
+        "demo_text": "14.230 MHz · USB · 18:42 UTC",
+        "template": "{freq} MHz · {mode} · {utc} UTC",
+        "slots": [
+          "freq",
+          "mode",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 456,
+        "demo_text": "QSL VIA: DIRECT / LOTW",
+        "template": "QSL VIA: {qsl_via}",
+        "slots": [
+          "qsl_via"
+        ]
+      }
+    ],
+    "cq-L-animated": [
+      {
+        "chunk_index": 2,
+        "op_index": 400,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 429,
+        "demo_text": "14.230 MHz  ·  USB",
+        "template": "{freq} MHz  ·  {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 434,
+        "demo_text": "20m  ·  18:42 UTC",
+        "template": "{band}  ·  {utc} UTC",
+        "slots": [
+          "band",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 437,
+        "demo_text": "VALVE BENCH STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      }
+    ],
+    "cq-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 429,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 439,
+        "demo_text": "14.230 MHz  ·  USB",
+        "template": "{freq} MHz  ·  {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 444,
+        "demo_text": "20m  ·  18:42 UTC",
+        "template": "{band}  ·  {utc} UTC",
+        "slots": [
+          "band",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 447,
+        "demo_text": "VALVE BENCH STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      }
+    ],
+    "cq-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 429,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 436,
+        "demo_text": "14.230 MHz  ·  USB",
+        "template": "{freq} MHz  ·  {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 441,
+        "demo_text": "20m  ·  18:42 UTC",
+        "template": "{band}  ·  {utc} UTC",
+        "slots": [
+          "band",
+          "utc"
+        ]
+      }
+    ],
+    "exchange-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 418,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 435,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 459,
+        "demo_text": "14.230 MHz  ·  USB",
+        "template": "{freq} MHz  ·  {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 464,
+        "demo_text": "YOUR REPORT: 59",
+        "template": "YOUR REPORT: {rst_s}",
+        "slots": [
+          "rst_s"
+        ]
+      }
+    ],
+    "exchange-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 419,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 436,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 443,
+        "demo_text": "SENT 59 · 14.230 MHz USB",
+        "template": "SENT {rst_s} · {freq} MHz {mode}",
+        "slots": [
+          "rst_s",
+          "freq",
+          "mode"
+        ]
+      }
+    ],
+    "qsl-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 408,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 438,
+        "demo_text": "CONFIRMING QSO WITH  W1AW",
+        "template": "CONFIRMING QSO WITH  {their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 442,
+        "demo_text": "VALVE BENCH STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 487,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 491,
+        "demo_text": "23 DEC 2026",
+        "template": "{date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 494,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 497,
+        "demo_text": "USB",
+        "template": "{mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 499,
+        "demo_text": "59",
+        "template": "{rst_s}",
+        "slots": [
+          "rst_s"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 501,
+        "demo_text": "57",
+        "template": "{rst_r}",
+        "slots": [
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 506,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 507,
+        "demo_text": "18:42 UTC",
+        "template": "{utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 508,
+        "demo_text": "20m",
+        "template": "{band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 519,
+        "demo_text": "LOC: FN31PR · DEMO BENCH",
+        "template": "LOC: {grid} · {qth}",
+        "slots": [
+          "grid",
+          "qth"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 521,
+        "demo_text": "QSL: DIRECT / LOTW",
+        "template": "QSL: {qsl_via}",
+        "slots": [
+          "qsl_via"
+        ]
+      }
+    ],
+    "qsl-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 402,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 406,
+        "demo_text": "QSL CONFIRMATION · TO W1AW",
+        "template": "QSL CONFIRMATION · TO {their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 432,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 442,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 456,
+        "demo_text": "23 DEC 2026",
+        "template": "{date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 466,
+        "demo_text": "18:42 UTC",
+        "template": "{utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 480,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 490,
+        "demo_text": "20m USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 504,
+        "demo_text": "59",
+        "template": "{rst_s}",
+        "slots": [
+          "rst_s"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 514,
+        "demo_text": "57",
+        "template": "{rst_r}",
+        "slots": [
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 522,
+        "demo_text": "QSL: DIRECT / LOTW",
+        "template": "QSL: {qsl_via}",
+        "slots": [
+          "qsl_via"
+        ]
+      }
+    ],
+    "station-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 402,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 406,
+        "demo_text": "VALVE BENCH STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 455,
+        "demo_text": "HF TUBE TRANSCEIVER",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 463,
+        "demo_text": "40/20m DIPOLE",
+        "template": "{ant}",
+        "slots": [
+          "ant"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 471,
+        "demo_text": "100 W",
+        "template": "{power} W",
+        "slots": [
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 490,
+        "demo_text": "FN31PR · DEMO BENCH",
+        "template": "{grid} · {qth}",
+        "slots": [
+          "grid",
+          "qth"
+        ]
+      }
+    ],
+    "station-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 402,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 406,
+        "demo_text": "VALVE BENCH STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 455,
+        "demo_text": "HF TUBE TRANSCEIVER",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 463,
+        "demo_text": "40/20m DIPOLE",
+        "template": "{ant}",
+        "slots": [
+          "ant"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 471,
+        "demo_text": "100 W",
+        "template": "{power} W",
+        "slots": [
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 491,
+        "demo_text": "FN31PR · DEMO BENCH",
+        "template": "{grid} · {qth}",
+        "slots": [
+          "grid",
+          "qth"
+        ]
+      }
+    ]
+  }
+}

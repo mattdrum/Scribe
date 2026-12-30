@@ -1,0 +1,1070 @@
+{
+  "slug": "halloween-cw",
+  "empty_rule": "omit",
+  "views": {
+    "closing-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 323,
+        "demo_text": "7.031 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 326,
+        "demo_text": "40M CW · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 373,
+        "demo_text": "CW",
+        "template": "{mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 589,
+        "demo_text": "HAPPY HALLOWEEN · TNX QSO · 73",
+        "template": "{greeting} · {message} · {greeting}",
+        "slots": [
+          "greeting",
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 596,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 600,
+        "demo_text": "SPOOKY CW · FN31PR · DEMO STATION",
+        "template": "SPOOKY {mode} · {grid} · {name}",
+        "slots": [
+          "mode",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 606,
+        "demo_text": "SIGNING 73",
+        "template": "SIGNING {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 613,
+        "demo_text": "HAPPY HW",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 617,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 631,
+        "demo_text": "TNX QSO & HAPPY HALLOWEEN · 73 DE K2XYZ · 31 OCT 2026 · 02:00 UTC",
+        "template": "{message} & {greeting} · {greeting} DE {call} · {date} · {utc} UTC",
+        "slots": [
+          "message",
+          "greeting",
+          "call",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "closing-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 322,
+        "demo_text": "7.031 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 325,
+        "demo_text": "40M CW · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 372,
+        "demo_text": "CW",
+        "template": "{mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 587,
+        "demo_text": "HAPPY HALLOWEEN · TNX QSO · 73",
+        "template": "{greeting} · {message} · {greeting}",
+        "slots": [
+          "greeting",
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 594,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 598,
+        "demo_text": "SPOOKY CW · FN31PR · DEMO STATION",
+        "template": "SPOOKY {mode} · {grid} · {name}",
+        "slots": [
+          "mode",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 603,
+        "demo_text": "SIGNING 73",
+        "template": "SIGNING {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 610,
+        "demo_text": "HAPPY HW",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 614,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 628,
+        "demo_text": "TNX QSO · 73 DE K2XYZ",
+        "template": "{message} · {greeting} DE {call}",
+        "slots": [
+          "message",
+          "greeting",
+          "call"
+        ]
+      }
+    ],
+    "cq-L-animated": [
+      {
+        "chunk_index": 2,
+        "op_index": 357,
+        "demo_text": "7.031 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 360,
+        "demo_text": "40M CW · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 413,
+        "demo_text": "CW",
+        "template": "{mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 641,
+        "demo_text": "HAPPY HALLOWEEN · SPOOKY CW",
+        "template": "{greeting} · SPOOKY {mode}",
+        "slots": [
+          "greeting",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 648,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 652,
+        "demo_text": "FN31PR · DEMO STATION · 7.031 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 658,
+        "demo_text": "CQ SPOOKY CW",
+        "template": "CQ SPOOKY {mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 665,
+        "demo_text": "40M CW",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 669,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 683,
+        "demo_text": "HAPPY HALLOWEEN · 73 · 7.031 MHz · 31 OCT 2026 · 02:00 UTC · FN31PR",
+        "template": "{greeting} · {greeting} · {freq} MHz · {date} · {utc} UTC · {grid}",
+        "slots": [
+          "greeting",
+          "freq",
+          "date",
+          "utc",
+          "grid"
+        ]
+      }
+    ],
+    "cq-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 323,
+        "demo_text": "7.031 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 326,
+        "demo_text": "40M CW · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 373,
+        "demo_text": "CW",
+        "template": "{mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 589,
+        "demo_text": "HAPPY HALLOWEEN · SPOOKY CW",
+        "template": "{greeting} · SPOOKY {mode}",
+        "slots": [
+          "greeting",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 596,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 600,
+        "demo_text": "FN31PR · DEMO STATION · 7.031 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 606,
+        "demo_text": "CQ SPOOKY CW",
+        "template": "CQ SPOOKY {mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 613,
+        "demo_text": "40M CW",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 617,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 631,
+        "demo_text": "HAPPY HALLOWEEN · 73 · 7.031 MHz · 31 OCT 2026 · 02:00 UTC · FN31PR",
+        "template": "{greeting} · {greeting} · {freq} MHz · {date} · {utc} UTC · {grid}",
+        "slots": [
+          "greeting",
+          "freq",
+          "date",
+          "utc",
+          "grid"
+        ]
+      }
+    ],
+    "cq-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 322,
+        "demo_text": "7.031 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 325,
+        "demo_text": "40M CW · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 372,
+        "demo_text": "CW",
+        "template": "{mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 587,
+        "demo_text": "HAPPY HALLOWEEN · SPOOKY CW",
+        "template": "{greeting} · SPOOKY {mode}",
+        "slots": [
+          "greeting",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 594,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 598,
+        "demo_text": "FN31PR · DEMO STATION · 7.031 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 603,
+        "demo_text": "CQ SPOOKY CW",
+        "template": "CQ SPOOKY {mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 610,
+        "demo_text": "40M CW",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 614,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 628,
+        "demo_text": "HAPPY HALLOWEEN · 73 · FN31PR",
+        "template": "{greeting} · {greeting} · {grid}",
+        "slots": [
+          "greeting",
+          "grid"
+        ]
+      }
+    ],
+    "exchange-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 323,
+        "demo_text": "7.031 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 326,
+        "demo_text": "40M CW · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 373,
+        "demo_text": "CW",
+        "template": "{mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 589,
+        "demo_text": "SPOOKY CW EXCHANGE · 40M",
+        "template": "SPOOKY {mode} EXCHANGE · {band}",
+        "slots": [
+          "mode",
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 596,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 600,
+        "demo_text": "RST 599 / 599 · FN31PR · DEMO STATION",
+        "template": "RST {rst_s} / {rst_r} · {grid} · {name}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 612,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 616,
+        "demo_text": "40M · CW",
+        "template": "{band} · {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 630,
+        "demo_text": "RST 599 / 599 · DEMO STATION · 7.031 MHz · 31 OCT 2026 · 02:00 UTC",
+        "template": "RST {rst_s} / {rst_r} · {name} · {freq} MHz · {date} · {utc} UTC",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "name",
+          "freq",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "exchange-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 322,
+        "demo_text": "7.031 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 325,
+        "demo_text": "40M CW · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 372,
+        "demo_text": "CW",
+        "template": "{mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 587,
+        "demo_text": "SPOOKY CW EXCHANGE · 40M",
+        "template": "SPOOKY {mode} EXCHANGE · {band}",
+        "slots": [
+          "mode",
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 594,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 598,
+        "demo_text": "RST 599 / 599 · FN31PR · DEMO STATION",
+        "template": "RST {rst_s} / {rst_r} · {grid} · {name}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 611,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 615,
+        "demo_text": "40M · CW",
+        "template": "{band} · {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 629,
+        "demo_text": "RST 599 / 599 · DEMO STATION · 40M CW",
+        "template": "RST {rst_s} / {rst_r} · {name} · {band} {mode}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "name",
+          "band",
+          "mode"
+        ]
+      }
+    ],
+    "qsl-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 323,
+        "demo_text": "7.031 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 326,
+        "demo_text": "40M CW · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 373,
+        "demo_text": "CW",
+        "template": "{mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 589,
+        "demo_text": "HALLOWEEN SPOOKY CW QSL · 2026",
+        "template": "HALLOWEEN SPOOKY {mode} QSL · {year}",
+        "slots": [
+          "mode",
+          "year"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 596,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 600,
+        "demo_text": "40M CW QSO · 31 OCT 2026 · 02:00 UTC",
+        "template": "{band} {mode} QSO · {date} · {utc} UTC",
+        "slots": [
+          "band",
+          "mode",
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 612,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 616,
+        "demo_text": "PSE QSL / TNX",
+        "template": "{message}",
+        "slots": [
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 630,
+        "demo_text": "QSL: W1AW de K2XYZ · RST 599 / 599 · 7.031 MHz · 31 OCT 2026 · 02:00 UTC",
+        "template": "QSL: {their_call} de {call} · RST {rst_s} / {rst_r} · {freq} MHz · {date} · {utc} UTC",
+        "slots": [
+          "their_call",
+          "call",
+          "rst_s",
+          "rst_r",
+          "freq",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "qsl-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 322,
+        "demo_text": "7.031 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 325,
+        "demo_text": "40M CW · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 372,
+        "demo_text": "CW",
+        "template": "{mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 587,
+        "demo_text": "HALLOWEEN SPOOKY CW QSL · 2026",
+        "template": "HALLOWEEN SPOOKY {mode} QSL · {year}",
+        "slots": [
+          "mode",
+          "year"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 594,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 598,
+        "demo_text": "40M CW QSO · 31 OCT 2026 · 02:00 UTC",
+        "template": "{band} {mode} QSO · {date} · {utc} UTC",
+        "slots": [
+          "band",
+          "mode",
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 610,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 614,
+        "demo_text": "PSE QSL / TNX",
+        "template": "{message}",
+        "slots": [
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 628,
+        "demo_text": "QSL W1AW de K2XYZ · RST 599 / 599",
+        "template": "QSL {their_call} de {call} · RST {rst_s} / {rst_r}",
+        "slots": [
+          "their_call",
+          "call",
+          "rst_s",
+          "rst_r"
+        ]
+      }
+    ],
+    "station-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 323,
+        "demo_text": "7.031 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 326,
+        "demo_text": "40M CW · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 373,
+        "demo_text": "CW",
+        "template": "{mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 589,
+        "demo_text": "AMATEUR RADIO STATION · SPOOKY CW",
+        "template": "AMATEUR RADIO STATION · SPOOKY {mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 596,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 600,
+        "demo_text": "FN31PR · DEMO STATION · HF CW 100W",
+        "template": "{grid} · {name} · {rig} {mode} {power} W",
+        "slots": [
+          "grid",
+          "name",
+          "rig",
+          "mode",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 613,
+        "demo_text": "CW · 100W",
+        "template": "{mode} · {power} W",
+        "slots": [
+          "mode",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 617,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 631,
+        "demo_text": "STATION K2XYZ · FN31PR · DEMO STATION · 7.031 MHz · HAPPY HALLOWEEN",
+        "template": "STATION {call} · {grid} · {name} · {freq} MHz · {greeting}",
+        "slots": [
+          "call",
+          "grid",
+          "name",
+          "freq",
+          "greeting"
+        ]
+      }
+    ],
+    "station-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 322,
+        "demo_text": "7.031 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 325,
+        "demo_text": "40M CW · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 372,
+        "demo_text": "CW",
+        "template": "{mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 588,
+        "demo_text": "AMATEUR RADIO STATION · SPOOKY CW",
+        "template": "AMATEUR RADIO STATION · SPOOKY {mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 595,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 599,
+        "demo_text": "FN31PR · DEMO STATION · HF CW 100W",
+        "template": "{grid} · {name} · {rig} {mode} {power} W",
+        "slots": [
+          "grid",
+          "name",
+          "rig",
+          "mode",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 611,
+        "demo_text": "CW · 100W",
+        "template": "{mode} · {power} W",
+        "slots": [
+          "mode",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 615,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 629,
+        "demo_text": "STATION K2XYZ · FN31PR · DEMO STATION",
+        "template": "STATION {call} · {grid} · {name}",
+        "slots": [
+          "call",
+          "grid",
+          "name"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,852 @@
+{
+  "slug": "14",
+  "empty_rule": "omit",
+  "views": {
+    "closing-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 129,
+        "demo_text": "73",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 133,
+        "demo_text": "THANK YOU W1AW",
+        "template": "THANK YOU {their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 138,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 142,
+        "demo_text": "DEMO STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 167,
+        "demo_text": "14.230 MHz USB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 170,
+        "demo_text": "·  18:42 UTC",
+        "template": "·  {utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 172,
+        "demo_text": "·  23 December 2026",
+        "template": "·  {date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 175,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 179,
+        "demo_text": "VIA K2XYZ",
+        "template": "VIA {call}",
+        "slots": [
+          "call"
+        ]
+      }
+    ],
+    "closing-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 131,
+        "demo_text": "73",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 135,
+        "demo_text": "THANK YOU W1AW",
+        "template": "THANK YOU {their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 140,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 157,
+        "demo_text": "23 December 2026",
+        "template": "{date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 161,
+        "demo_text": "14.230 MHz USB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 170,
+        "demo_text": "18:42 UTC  ·  20m  ·  FN31PR",
+        "template": "{utc} UTC  ·  {band}  ·  {grid}",
+        "slots": [
+          "utc",
+          "band",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 173,
+        "demo_text": "VIA K2XYZ",
+        "template": "VIA {call}",
+        "slots": [
+          "call"
+        ]
+      }
+    ],
+    "cq-L-animated": [
+      {
+        "chunk_index": 2,
+        "op_index": 385,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 389,
+        "demo_text": "DEMO STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 417,
+        "demo_text": "14.230 MHz USB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 420,
+        "demo_text": "·  18:42 UTC",
+        "template": "·  {utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 422,
+        "demo_text": "·  23 December 2026",
+        "template": "·  {date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 425,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 429,
+        "demo_text": "20m · EXPRESS",
+        "template": "{band} · EXPRESS",
+        "slots": [
+          "band"
+        ]
+      }
+    ],
+    "cq-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 364,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 368,
+        "demo_text": "DEMO STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 396,
+        "demo_text": "14.230 MHz USB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 399,
+        "demo_text": "·  18:42 UTC",
+        "template": "·  {utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 401,
+        "demo_text": "·  23 December 2026",
+        "template": "·  {date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 404,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 408,
+        "demo_text": "20m · EXPRESS",
+        "template": "{band} · EXPRESS",
+        "slots": [
+          "band"
+        ]
+      }
+    ],
+    "cq-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 197,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 201,
+        "demo_text": "DEMO STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 220,
+        "demo_text": "23 December 2026",
+        "template": "{date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 224,
+        "demo_text": "14.230 MHz USB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 233,
+        "demo_text": "18:42 UTC  ·  20m  ·  FN31PR",
+        "template": "{utc} UTC  ·  {band}  ·  {grid}",
+        "slots": [
+          "utc",
+          "band",
+          "grid"
+        ]
+      }
+    ],
+    "exchange-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 378,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 392,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 396,
+        "demo_text": "DEMO STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 420,
+        "demo_text": "14.230 MHz USB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 423,
+        "demo_text": "·  18:42 UTC",
+        "template": "·  {utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 425,
+        "demo_text": "·  23 December 2026",
+        "template": "·  {date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 428,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 432,
+        "demo_text": "20m · IN QSO",
+        "template": "{band} · IN QSO",
+        "slots": [
+          "band"
+        ]
+      }
+    ],
+    "exchange-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 206,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 220,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 224,
+        "demo_text": "DEMO STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 239,
+        "demo_text": "23 December 2026",
+        "template": "{date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 243,
+        "demo_text": "14.230 MHz USB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 252,
+        "demo_text": "18:42 UTC  ·  20m  ·  FN31PR",
+        "template": "{utc} UTC  ·  {band}  ·  {grid}",
+        "slots": [
+          "utc",
+          "band",
+          "grid"
+        ]
+      }
+    ],
+    "qsl-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 357,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 361,
+        "demo_text": "DEMO STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 391,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 398,
+        "demo_text": "23 December 2026",
+        "template": "{date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 408,
+        "demo_text": "14.230 MHz USB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 416,
+        "demo_text": "18:42 UTC",
+        "template": "{utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 424,
+        "demo_text": "20m",
+        "template": "{band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 434,
+        "demo_text": "59",
+        "template": "{rst_s}",
+        "slots": [
+          "rst_s"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 442,
+        "demo_text": "57",
+        "template": "{rst_r}",
+        "slots": [
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 450,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 458,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 465,
+        "demo_text": "VIA K2XYZ",
+        "template": "VIA {call}",
+        "slots": [
+          "call"
+        ]
+      }
+    ],
+    "qsl-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 190,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 210,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 234,
+        "demo_text": "18:42 UTC",
+        "template": "{utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 242,
+        "demo_text": "20m",
+        "template": "{band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 252,
+        "demo_text": "59",
+        "template": "{rst_s}",
+        "slots": [
+          "rst_s"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 260,
+        "demo_text": "57",
+        "template": "{rst_r}",
+        "slots": [
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 268,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 273,
+        "demo_text": "STATION: K2XYZ   ·   ROUTE: VIA K2XYZ",
+        "template": "STATION: {call}   ·   ROUTE: VIA {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 289,
+        "demo_text": "23 December 2026",
+        "template": "{date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 293,
+        "demo_text": "14.230 MHz USB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 302,
+        "demo_text": "18:42 UTC  ·  20m  ·  FN31PR",
+        "template": "{utc} UTC  ·  {band}  ·  {grid}",
+        "slots": [
+          "utc",
+          "band",
+          "grid"
+        ]
+      }
+    ],
+    "station-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 380,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 384,
+        "demo_text": "DEMO STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 390,
+        "demo_text": "GRID   FN31PR",
+        "template": "GRID   {grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 394,
+        "demo_text": "QRG    14.230 MHz USB",
+        "template": "QRG    {freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 418,
+        "demo_text": "14.230 MHz USB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 421,
+        "demo_text": "·  18:42 UTC",
+        "template": "·  {utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 423,
+        "demo_text": "·  23 December 2026",
+        "template": "·  {date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 426,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 430,
+        "demo_text": "20m · STATION",
+        "template": "{band} · STATION",
+        "slots": [
+          "band"
+        ]
+      }
+    ],
+    "station-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 213,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 217,
+        "demo_text": "DEMO STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 223,
+        "demo_text": "LOCATOR   FN31PR",
+        "template": "LOCATOR   {grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 227,
+        "demo_text": "PRIMARY   14.230 MHz USB",
+        "template": "PRIMARY   {freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 242,
+        "demo_text": "23 December 2026",
+        "template": "{date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 246,
+        "demo_text": "14.230 MHz USB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 255,
+        "demo_text": "18:42 UTC  ·  20m  ·  FN31PR",
+        "template": "{utc} UTC  ·  {band}  ·  {grid}",
+        "slots": [
+          "utc",
+          "band",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 258,
+        "demo_text": "HOME PLATFORM  ·  FN31PR",
+        "template": "HOME PLATFORM  ·  {grid}",
+        "slots": [
+          "grid"
+        ]
+      }
+    ]
+  }
+}

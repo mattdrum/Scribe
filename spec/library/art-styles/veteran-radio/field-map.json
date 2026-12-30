@@ -1,0 +1,643 @@
+{
+  "slug": "veteran-radio",
+  "empty_rule": "omit",
+  "views": {
+    "closing-L": [
+      {
+        "chunk_index": 1,
+        "op_index": 274,
+        "demo_text": "73",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 277,
+        "demo_text": "TU W1AW DE K2XYZ",
+        "template": "TU {their_call} DE {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 280,
+        "demo_text": "VOTA",
+        "template": "{event}",
+        "slots": [
+          "event"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 287,
+        "demo_text": "7.255 MHz LSB · 14:00 UTC · 11 November 2026 · FN31PR · VOTA",
+        "template": "{freq} MHz {mode} · {utc} UTC · {date} · {grid} · {event}",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "date",
+          "grid",
+          "event"
+        ]
+      }
+    ],
+    "closing-P": [
+      {
+        "chunk_index": 1,
+        "op_index": 274,
+        "demo_text": "73",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 277,
+        "demo_text": "TU W1AW DE K2XYZ",
+        "template": "TU {their_call} DE {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 280,
+        "demo_text": "VOTA",
+        "template": "{event}",
+        "slots": [
+          "event"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 288,
+        "demo_text": "7.255 MHz LSB · 14:00 UTC · FN31PR · VOTA",
+        "template": "{freq} MHz {mode} · {utc} UTC · {grid} · {event}",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "grid",
+          "event"
+        ]
+      }
+    ],
+    "cq-L-animated": [
+      {
+        "chunk_index": 1,
+        "op_index": 306,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 309,
+        "demo_text": "DEMO STATION · FN31PR · 7.255 MHz LSB",
+        "template": "{name} · {grid} · {freq} MHz {mode}",
+        "slots": [
+          "name",
+          "grid",
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 316,
+        "demo_text": "7.255 MHz LSB · 14:00 UTC · 11 November 2026 · FN31PR · VOTA",
+        "template": "{freq} MHz {mode} · {utc} UTC · {date} · {grid} · {event}",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "date",
+          "grid",
+          "event"
+        ]
+      }
+    ],
+    "cq-L": [
+      {
+        "chunk_index": 1,
+        "op_index": 277,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 280,
+        "demo_text": "DEMO STATION · FN31PR · 7.255 MHz LSB",
+        "template": "{name} · {grid} · {freq} MHz {mode}",
+        "slots": [
+          "name",
+          "grid",
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 287,
+        "demo_text": "7.255 MHz LSB · 14:00 UTC · 11 November 2026 · FN31PR · VOTA",
+        "template": "{freq} MHz {mode} · {utc} UTC · {date} · {grid} · {event}",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "date",
+          "grid",
+          "event"
+        ]
+      }
+    ],
+    "cq-P": [
+      {
+        "chunk_index": 1,
+        "op_index": 277,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 280,
+        "demo_text": "DEMO STATION · FN31PR · 7.255 MHz LSB",
+        "template": "{name} · {grid} · {freq} MHz {mode}",
+        "slots": [
+          "name",
+          "grid",
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 288,
+        "demo_text": "7.255 MHz LSB · 14:00 UTC · FN31PR · VOTA",
+        "template": "{freq} MHz {mode} · {utc} UTC · {grid} · {event}",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "grid",
+          "event"
+        ]
+      }
+    ],
+    "exchange-L": [
+      {
+        "chunk_index": 1,
+        "op_index": 264,
+        "demo_text": "VETERANS ON THE AIR · 40M EXCHANGE",
+        "template": "VETERANS ON THE AIR · {band} EXCHANGE",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 274,
+        "demo_text": "59",
+        "template": "{rst_s}",
+        "slots": [
+          "rst_s"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 277,
+        "demo_text": "W1AW DE K2XYZ",
+        "template": "{their_call} DE {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 280,
+        "demo_text": "DEMO STATION · FN31PR · VOTA",
+        "template": "{name} · {grid} · {event}",
+        "slots": [
+          "name",
+          "grid",
+          "event"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 287,
+        "demo_text": "7.255 MHz LSB · 14:00 UTC · 11 November 2026 · FN31PR · VOTA",
+        "template": "{freq} MHz {mode} · {utc} UTC · {date} · {grid} · {event}",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "date",
+          "grid",
+          "event"
+        ]
+      }
+    ],
+    "exchange-P": [
+      {
+        "chunk_index": 1,
+        "op_index": 264,
+        "demo_text": "VETERANS ON THE AIR · 40M EXCHANGE",
+        "template": "VETERANS ON THE AIR · {band} EXCHANGE",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 274,
+        "demo_text": "59",
+        "template": "{rst_s}",
+        "slots": [
+          "rst_s"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 277,
+        "demo_text": "W1AW DE K2XYZ",
+        "template": "{their_call} DE {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 280,
+        "demo_text": "DEMO STATION · FN31PR · VOTA",
+        "template": "{name} · {grid} · {event}",
+        "slots": [
+          "name",
+          "grid",
+          "event"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 288,
+        "demo_text": "7.255 MHz LSB · 14:00 UTC · FN31PR · VOTA",
+        "template": "{freq} MHz {mode} · {utc} UTC · {grid} · {event}",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "grid",
+          "event"
+        ]
+      }
+    ],
+    "qsl-L": [
+      {
+        "chunk_index": 1,
+        "op_index": 216,
+        "demo_text": "VETERANS ON THE AIR · VOTA · OFFICIAL QSL",
+        "template": "VETERANS ON THE AIR · {event} · OFFICIAL QSL",
+        "slots": [
+          "event"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 220,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 229,
+        "demo_text": "7.255 MHz LSB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 233,
+        "demo_text": "DEMO STATION · GRID FN31PR",
+        "template": "{name} · GRID {grid}",
+        "slots": [
+          "name",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 241,
+        "demo_text": "CONFIRMING VOTA QSO WITH",
+        "template": "CONFIRMING {event} QSO WITH",
+        "slots": [
+          "event"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 245,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 258,
+        "demo_text": "11 November 2026",
+        "template": "{date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 264,
+        "demo_text": "14:00 UTC",
+        "template": "{utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 270,
+        "demo_text": "7.255 MHz LSB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 278,
+        "demo_text": "59 / 57",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 284,
+        "demo_text": "DEMO STATION · FN31PR",
+        "template": "{name} · {grid}",
+        "slots": [
+          "name",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 290,
+        "demo_text": "FIELD SET · WHIP",
+        "template": "{rig} · {ant}",
+        "slots": [
+          "rig",
+          "ant"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 300,
+        "demo_text": "7.255 MHz LSB · 14:00 UTC · 11 November 2026 · FN31PR · VOTA",
+        "template": "{freq} MHz {mode} · {utc} UTC · {date} · {grid} · {event}",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "date",
+          "grid",
+          "event"
+        ]
+      }
+    ],
+    "qsl-P": [
+      {
+        "chunk_index": 1,
+        "op_index": 228,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 232,
+        "demo_text": "7.255 MHz LSB · GRID FN31PR",
+        "template": "{freq} MHz {mode} · GRID {grid}",
+        "slots": [
+          "freq",
+          "mode",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 239,
+        "demo_text": "CONFIRMING TWO-WAY VOTA QSO WITH",
+        "template": "CONFIRMING TWO-WAY {event} QSO WITH",
+        "slots": [
+          "event"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 243,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 253,
+        "demo_text": "11 November 2026",
+        "template": "{date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 264,
+        "demo_text": "14:00 UTC",
+        "template": "{utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 274,
+        "demo_text": "7.255 MHz LSB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 284,
+        "demo_text": "59 / 57",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 294,
+        "demo_text": "DEMO STATION · GRID FN31PR",
+        "template": "{name} · GRID {grid}",
+        "slots": [
+          "name",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 304,
+        "demo_text": "VOTA",
+        "template": "{event}",
+        "slots": [
+          "event"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 315,
+        "demo_text": "7.255 MHz LSB · 14:00 UTC · FN31PR · VOTA",
+        "template": "{freq} MHz {mode} · {utc} UTC · {grid} · {event}",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "grid",
+          "event"
+        ]
+      }
+    ],
+    "station-L": [
+      {
+        "chunk_index": 1,
+        "op_index": 274,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 277,
+        "demo_text": "DEMO STATION · GRID FN31PR",
+        "template": "{name} · GRID {grid}",
+        "slots": [
+          "name",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 280,
+        "demo_text": "7.255 MHz LSB · VOTA",
+        "template": "{freq} MHz {mode} · {event}",
+        "slots": [
+          "freq",
+          "mode",
+          "event"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 287,
+        "demo_text": "7.255 MHz LSB · 14:00 UTC · 11 November 2026 · FN31PR · VOTA",
+        "template": "{freq} MHz {mode} · {utc} UTC · {date} · {grid} · {event}",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "date",
+          "grid",
+          "event"
+        ]
+      }
+    ],
+    "station-P": [
+      {
+        "chunk_index": 1,
+        "op_index": 274,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 277,
+        "demo_text": "DEMO STATION · GRID FN31PR",
+        "template": "{name} · GRID {grid}",
+        "slots": [
+          "name",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 280,
+        "demo_text": "7.255 MHz LSB · VOTA",
+        "template": "{freq} MHz {mode} · {event}",
+        "slots": [
+          "freq",
+          "mode",
+          "event"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 288,
+        "demo_text": "7.255 MHz LSB · 14:00 UTC · FN31PR · VOTA",
+        "template": "{freq} MHz {mode} · {utc} UTC · {grid} · {event}",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "grid",
+          "event"
+        ]
+      }
+    ]
+  }
+}

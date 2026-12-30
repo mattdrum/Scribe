@@ -1,0 +1,623 @@
+{
+  "slug": "06",
+  "empty_rule": "omit",
+  "views": {
+    "closing-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 241,
+        "demo_text": "73",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 245,
+        "demo_text": "Best regards & 73",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 249,
+        "demo_text": "W1AW  de  K2XYZ",
+        "template": "{their_call}  de  {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 253,
+        "demo_text": "14.230 MHz · USB · 18:42 UTC",
+        "template": "{freq} MHz · {mode} · {utc} UTC",
+        "slots": [
+          "freq",
+          "mode",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 263,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      }
+    ],
+    "closing-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 241,
+        "demo_text": "73",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 245,
+        "demo_text": "Best regards & 73",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 249,
+        "demo_text": "W1AW  de  K2XYZ",
+        "template": "{their_call}  de  {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 253,
+        "demo_text": "14.230 MHz · USB · 18:42 UTC",
+        "template": "{freq} MHz · {mode} · {utc} UTC",
+        "slots": [
+          "freq",
+          "mode",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 263,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      }
+    ],
+    "cq-L-animated": [
+      {
+        "chunk_index": 2,
+        "op_index": 266,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 274,
+        "demo_text": "14.230 MHz · USB",
+        "template": "{freq} MHz · {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 278,
+        "demo_text": "GRID FN31PR   ·   20M",
+        "template": "GRID {grid}   ·   {band}",
+        "slots": [
+          "grid",
+          "band"
+        ]
+      }
+    ],
+    "cq-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 266,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 274,
+        "demo_text": "14.230 MHz · USB",
+        "template": "{freq} MHz · {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 278,
+        "demo_text": "GRID FN31PR   ·   20M",
+        "template": "GRID {grid}   ·   {band}",
+        "slots": [
+          "grid",
+          "band"
+        ]
+      }
+    ],
+    "cq-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 255,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 263,
+        "demo_text": "14.230 MHz · USB",
+        "template": "{freq} MHz · {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 267,
+        "demo_text": "GRID FN31PR   ·   20M",
+        "template": "GRID {grid}   ·   {band}",
+        "slots": [
+          "grid",
+          "band"
+        ]
+      }
+    ],
+    "exchange-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 176,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 191,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 199,
+        "demo_text": "14.230 MHz · USB · 18:42 UTC",
+        "template": "{freq} MHz · {mode} · {utc} UTC",
+        "slots": [
+          "freq",
+          "mode",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 203,
+        "demo_text": "REPORT SENT: 59   ·   GRID FN31PR",
+        "template": "REPORT SENT: {rst_s}   ·   GRID {grid}",
+        "slots": [
+          "rst_s",
+          "grid"
+        ]
+      }
+    ],
+    "exchange-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 174,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 189,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 197,
+        "demo_text": "14.230 MHz · USB · 18:42 UTC",
+        "template": "{freq} MHz · {mode} · {utc} UTC",
+        "slots": [
+          "freq",
+          "mode",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 201,
+        "demo_text": "REPORT SENT: 59   ·   GRID FN31PR",
+        "template": "REPORT SENT: {rst_s}   ·   GRID {grid}",
+        "slots": [
+          "rst_s",
+          "grid"
+        ]
+      }
+    ],
+    "qsl-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 227,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 248,
+        "demo_text": "GRID FN31PR",
+        "template": "GRID {grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 264,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 266,
+        "demo_text": "23 December 2026",
+        "template": "{date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 284,
+        "demo_text": "18:42 UTC",
+        "template": "{utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 285,
+        "demo_text": "20M",
+        "template": "{band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 300,
+        "demo_text": "14.230 MHz USB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 301,
+        "demo_text": "59",
+        "template": "{rst_s}",
+        "slots": [
+          "rst_s"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 319,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 320,
+        "demo_text": "57",
+        "template": "{rst_r}",
+        "slots": [
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 324,
+        "demo_text": "QSL ROUTE: VIA K2XYZ",
+        "template": "QSL ROUTE: VIA {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 329,
+        "demo_text": "73 & TNX QSO",
+        "template": "{greeting} & {message}",
+        "slots": [
+          "greeting",
+          "message"
+        ]
+      }
+    ],
+    "qsl-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 218,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 239,
+        "demo_text": "GRID FN31PR",
+        "template": "GRID {grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 255,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 256,
+        "demo_text": "20M",
+        "template": "{band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 274,
+        "demo_text": "23 December 2026",
+        "template": "{date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 276,
+        "demo_text": "18:42 UTC",
+        "template": "{utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 291,
+        "demo_text": "14.230 MHz USB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 292,
+        "demo_text": "59",
+        "template": "{rst_s}",
+        "slots": [
+          "rst_s"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 310,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 311,
+        "demo_text": "57",
+        "template": "{rst_r}",
+        "slots": [
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 315,
+        "demo_text": "QSL: VIA K2XYZ",
+        "template": "QSL: VIA {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 320,
+        "demo_text": "73 & TNX QSO",
+        "template": "{greeting} & {message}",
+        "slots": [
+          "greeting",
+          "message"
+        ]
+      }
+    ],
+    "station-L": [
+      {
+        "chunk_index": 2,
+        "op_index": 240,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 245,
+        "demo_text": "DEMO STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 262,
+        "demo_text": "100W · DIPOLE",
+        "template": "{power} W · {ant}",
+        "slots": [
+          "power",
+          "ant"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 266,
+        "demo_text": "PRIMARY BAND: 20M · USB",
+        "template": "PRIMARY BAND: {band} · {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 267,
+        "demo_text": "FREQ: 14.230 MHz",
+        "template": "FREQ: {freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 275,
+        "demo_text": "FN31PR · RIDGE FIELD",
+        "template": "{grid} · {qth}",
+        "slots": [
+          "grid",
+          "qth"
+        ]
+      }
+    ],
+    "station-P": [
+      {
+        "chunk_index": 2,
+        "op_index": 236,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 241,
+        "demo_text": "DEMO STATION",
+        "template": "{name}",
+        "slots": [
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 258,
+        "demo_text": "100W · DIPOLE",
+        "template": "{power} W · {ant}",
+        "slots": [
+          "power",
+          "ant"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 262,
+        "demo_text": "PRIMARY BAND: 20M · USB",
+        "template": "PRIMARY BAND: {band} · {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 263,
+        "demo_text": "FREQ: 14.230 MHz",
+        "template": "FREQ: {freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 271,
+        "demo_text": "FN31PR · RIDGE FIELD",
+        "template": "{grid} · {qth}",
+        "slots": [
+          "grid",
+          "qth"
+        ]
+      }
+    ]
+  }
+}

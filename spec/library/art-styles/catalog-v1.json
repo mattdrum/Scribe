@@ -1,0 +1,5478 @@
+{
+  "format": "scribe-art-style-library",
+  "version": 1,
+  "lib_version": 2,
+  "style_count": 40,
+  "styles": [
+    {
+      "index": 0,
+      "slug": "01",
+      "name": "Ridge Runner",
+      "category": "Backcountry",
+      "landscape_style_id": 32,
+      "portrait_style_id": 33,
+      "has_animation": false,
+      "field_map": {
+        "path": "01/field-map.json",
+        "bytes": 13051,
+        "sha256": "461225be75ab207ddfac8dba4d745ef5e9ff7eea3497f59fcccc0bbe6553662b"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "01/closing-L.sbrd",
+          "bytes": 2313,
+          "sha256": "201a6329cf4a9184a3f1972165812ab84ee85036d579e77b2ae2cc6cf2cf736a",
+          "template_id": 51,
+          "style_id": 32,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "01/closing-P.sbrd",
+          "bytes": 2381,
+          "sha256": "eddf1521a85989ec77e4cb08895ca1c5833643e27659ded655eb936789db3e7a",
+          "template_id": 51,
+          "style_id": 33,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "01/cq-L.sbrd",
+          "bytes": 2815,
+          "sha256": "ce9e7c3fa6b84c8175079cc0cd708d4486f7b85f757abc551480bf126f47756a",
+          "template_id": 40,
+          "style_id": 32,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "01/cq-P.sbrd",
+          "bytes": 2804,
+          "sha256": "f505c9d27fe81d7a5c19784c5b2b66f93a108ac18bba2e1a3a4b86f0b3afae99",
+          "template_id": 40,
+          "style_id": 33,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "01/exchange-L.sbrd",
+          "bytes": 2229,
+          "sha256": "a6bc538f15cde807258f46bc7ad46c888ce2a0daa756946a45093a2566026dd1",
+          "template_id": 46,
+          "style_id": 32,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "01/exchange-P.sbrd",
+          "bytes": 2204,
+          "sha256": "a01c3873fa050ec3fe43356df2067e77d34927bb24e3b220355d86f8117a3ea4",
+          "template_id": 46,
+          "style_id": 33,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "01/qsl-L.sbrd",
+          "bytes": 2448,
+          "sha256": "177770744e6cb2596386868543423d87ad1a00f436b336ded46b09c8b0036c22",
+          "template_id": 27,
+          "style_id": 32,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "01/qsl-P.sbrd",
+          "bytes": 2459,
+          "sha256": "8d6e068c46f8f4bd6898ec31cbf9a528af9151c24b095477aa62122a50f3669a",
+          "template_id": 27,
+          "style_id": 33,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "01/station-L.sbrd",
+          "bytes": 2372,
+          "sha256": "d0034696b167b2f85ecd575bab5b5de0b6f034f51a72d2b600a2ca235ce5dbaf",
+          "template_id": 215,
+          "style_id": 32,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "01/station-P.sbrd",
+          "bytes": 2362,
+          "sha256": "0d88156038d3b75e9cf8a3551cec1d78c0af12e9867becd47f37ba4e63180011",
+          "template_id": 215,
+          "style_id": 33,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "slug": "02",
+      "name": "Firefly Hollow",
+      "category": "Backcountry",
+      "landscape_style_id": 34,
+      "portrait_style_id": 35,
+      "has_animation": true,
+      "field_map": {
+        "path": "02/field-map.json",
+        "bytes": 17773,
+        "sha256": "69c3d48da2f962be100a03e459302e169540ba89cbca3f59b0f4262dbb8246f2"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "02/closing-L.sbrd",
+          "bytes": 1910,
+          "sha256": "1a6686a46b96b7da60a7022ac1708124967853aa930905864031db48133aa213",
+          "template_id": 51,
+          "style_id": 34,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "02/closing-P.sbrd",
+          "bytes": 1778,
+          "sha256": "80d158560932a9c9f1eff3588506e6e1496f8f5e50fd2efa8b81177b70528af1",
+          "template_id": 51,
+          "style_id": 35,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "02/cq-L-animated.sbrd",
+          "bytes": 2398,
+          "sha256": "f36b3b0bdb36d6212688b877c48341af63f75facd5cfbcb4b0b6400308f1cb88",
+          "template_id": 40,
+          "style_id": 34,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "02/cq-L.sbrd",
+          "bytes": 1932,
+          "sha256": "33de40e2f7f8219a6a9903bec91594321eee6005772b422ddbda75b2c203909e",
+          "template_id": 40,
+          "style_id": 34,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "02/cq-P.sbrd",
+          "bytes": 1807,
+          "sha256": "79dee60585444759e3bfa9ece93fbaf33651017dad91846ad244888ec710a6d8",
+          "template_id": 40,
+          "style_id": 35,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "02/exchange-L.sbrd",
+          "bytes": 2020,
+          "sha256": "5054aa514bf420b87195479923e2dfea61c9bd08089ad09068b524d03f4a7b40",
+          "template_id": 46,
+          "style_id": 34,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "02/exchange-P.sbrd",
+          "bytes": 1908,
+          "sha256": "c5f8c47dcbe96694f4aa9a395cdd99e4723f7ecb5779e5a0d726220e6f7486cc",
+          "template_id": 46,
+          "style_id": 35,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "02/qsl-L.sbrd",
+          "bytes": 2286,
+          "sha256": "2cf713e9fff690bc01f2426ae3ec6c1400ee65c6b4d69885fd65c089bd35bc32",
+          "template_id": 27,
+          "style_id": 34,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "02/qsl-P.sbrd",
+          "bytes": 2090,
+          "sha256": "df3cc44f552b9e1f10aeb0fe76ba52d2f2e448872c8b1d396009108aee09f745",
+          "template_id": 27,
+          "style_id": 35,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "02/station-L.sbrd",
+          "bytes": 2089,
+          "sha256": "4645ee96be5c9b03ef72d61095822911a1a08c215edaac244992bc145e0941d2",
+          "template_id": 215,
+          "style_id": 34,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "02/station-P.sbrd",
+          "bytes": 1898,
+          "sha256": "4eefc986a92d0a228452ba261bc9352f46ae5d79f26e931439a65a3cbfd81fd8",
+          "template_id": 215,
+          "style_id": 35,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "slug": "06",
+      "name": "Field Press",
+      "category": "Backcountry",
+      "landscape_style_id": 36,
+      "portrait_style_id": 37,
+      "has_animation": true,
+      "field_map": {
+        "path": "06/field-map.json",
+        "bytes": 12895,
+        "sha256": "de75c790ab2bc58c379b4e6556e26d50344bde975c348d9278265f075c3e35cf"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "06/closing-L.sbrd",
+          "bytes": 2043,
+          "sha256": "22ca6c5a3288a2f274173d16850ff843f26468d35b85ea2537191045fb225e45",
+          "template_id": 51,
+          "style_id": 36,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "06/closing-P.sbrd",
+          "bytes": 2063,
+          "sha256": "56e1174460f071db3ad682a3174b9ae26a646d86fa00087e6faea59e89f170bd",
+          "template_id": 51,
+          "style_id": 37,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "06/cq-L-animated.sbrd",
+          "bytes": 2404,
+          "sha256": "f7d1eea2745c2e12c252412c841c5cd558e7e8082482ad0fccb601300d2466dc",
+          "template_id": 40,
+          "style_id": 36,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "06/cq-L.sbrd",
+          "bytes": 2064,
+          "sha256": "00aeb377a2db9f55325252f43b5a20f3598f5a3da74568fc51815db216684b2b",
+          "template_id": 40,
+          "style_id": 36,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "06/cq-P.sbrd",
+          "bytes": 2013,
+          "sha256": "75edcfeefb18fb613a9743ce147ae406bae540ba0d23692d3006f48b2586d134",
+          "template_id": 40,
+          "style_id": 37,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "06/exchange-L.sbrd",
+          "bytes": 1730,
+          "sha256": "9bb250f6be252ba077bf26aad1217f429aed04d773e9b14023c698e2969edb14",
+          "template_id": 46,
+          "style_id": 36,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "06/exchange-P.sbrd",
+          "bytes": 1725,
+          "sha256": "a01a6a8eb364763a4f853f5585689a21c3d68fb671dbe033c1f7f46cd063f619",
+          "template_id": 46,
+          "style_id": 37,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "06/qsl-L.sbrd",
+          "bytes": 2288,
+          "sha256": "4dba71d58a7e5dc6bc40b0a02ebdbaf38470408eaf5473cca007524ebcf4b59b",
+          "template_id": 27,
+          "style_id": 36,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "06/qsl-P.sbrd",
+          "bytes": 2232,
+          "sha256": "01f9d1f03173ed742654f20e0c9dccc4c09b52a142eec244098a7bc702f43f3e",
+          "template_id": 27,
+          "style_id": 37,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "06/station-L.sbrd",
+          "bytes": 2060,
+          "sha256": "fa0f8b6f4e593fc4a7350079662d13ea2dd65d2d20520f2ea30cd0574068bd10",
+          "template_id": 215,
+          "style_id": 36,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "06/station-P.sbrd",
+          "bytes": 2031,
+          "sha256": "f20b5e34ba5c7ef2bf02ff734647c7a5d5f541fb0fc122a529a441fa9457ba4e",
+          "template_id": 215,
+          "style_id": 37,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "slug": "09",
+      "name": "Cape Lantern",
+      "category": "Coast & travel",
+      "landscape_style_id": 38,
+      "portrait_style_id": 39,
+      "has_animation": true,
+      "field_map": {
+        "path": "09/field-map.json",
+        "bytes": 13469,
+        "sha256": "6a763dd864fd5d771a46637329fd77a5ca79410beff19b935d5098a109583606"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "09/closing-L.sbrd",
+          "bytes": 1922,
+          "sha256": "cd5eec62cc5403f9170864eb001d58a44087b39a6c6dc1f1cfaa6c87b3a61978",
+          "template_id": 51,
+          "style_id": 38,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "09/closing-P.sbrd",
+          "bytes": 1740,
+          "sha256": "9e70a3d8b36259bacf5b682d0d7ac828844900b3be64c499139107f94e061325",
+          "template_id": 51,
+          "style_id": 39,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "09/cq-L-animated.sbrd",
+          "bytes": 2128,
+          "sha256": "2f084c7ee6b22d77d6b7e096744521bfb36d569ccaf6f87708eb424a58dded7a",
+          "template_id": 40,
+          "style_id": 38,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "09/cq-L.sbrd",
+          "bytes": 1823,
+          "sha256": "b05cba1750e6ffdb028b9624fd1fa8469175523d74a18fd7804471cc26fce367",
+          "template_id": 40,
+          "style_id": 38,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "09/cq-P.sbrd",
+          "bytes": 1640,
+          "sha256": "63c9528eacf164319dea7b9490352f59087755cb97cad62f7d60bf605d04c0c6",
+          "template_id": 40,
+          "style_id": 39,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "09/exchange-L.sbrd",
+          "bytes": 1978,
+          "sha256": "e758c285432b151e0bae4bf274f1de1b0400725a43ad5b66187a3485f79d5cc0",
+          "template_id": 46,
+          "style_id": 38,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "09/exchange-P.sbrd",
+          "bytes": 1796,
+          "sha256": "3bc76d70a6bf7346039ab7d41cc46fa9b9cd9fbcdbf10ea9925008f1f794d17f",
+          "template_id": 46,
+          "style_id": 39,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "09/qsl-L.sbrd",
+          "bytes": 2065,
+          "sha256": "8e9b56129effcf0809dd7ec22f3499dbe15c76d19c38890f60b027b884a9d1fb",
+          "template_id": 27,
+          "style_id": 38,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "09/qsl-P.sbrd",
+          "bytes": 1905,
+          "sha256": "c65e6bb4eff619d6411991f4e6b90090ea4dc8bc874ba2ea4d36fa90e097350a",
+          "template_id": 27,
+          "style_id": 39,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "09/station-L.sbrd",
+          "bytes": 2081,
+          "sha256": "a7361e5a3591bc39a2a10cb4b3640fcae1b2043ce897b37ae723535d5a833d8e",
+          "template_id": 215,
+          "style_id": 38,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "09/station-P.sbrd",
+          "bytes": 1890,
+          "sha256": "585cb11f1f568a8e336fed61beec8d3bee29a5cc358a1e8debaaa561bb87e0f6",
+          "template_id": 215,
+          "style_id": 39,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "slug": "14",
+      "name": "Midnight Limited",
+      "category": "Coast & travel",
+      "landscape_style_id": 40,
+      "portrait_style_id": 41,
+      "has_animation": true,
+      "field_map": {
+        "path": "14/field-map.json",
+        "bytes": 17437,
+        "sha256": "be0ce20568f962dcec3ba9d25472539e9e1d5bbba708fc2cc17aec0ff9654bb9"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "14/closing-L.sbrd",
+          "bytes": 1112,
+          "sha256": "a55756153a442caa9dd80f5baba1c3dc09eeef121116f47f29b054cc2468d125",
+          "template_id": 51,
+          "style_id": 40,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "14/closing-P.sbrd",
+          "bytes": 1087,
+          "sha256": "ca06912e6651386c8a0197420009e8108b686d3d043b39a6ad71ed57328200a7",
+          "template_id": 51,
+          "style_id": 41,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "14/cq-L-animated.sbrd",
+          "bytes": 2499,
+          "sha256": "81298924e072504ac5b933cf8f147afa02ee627a798dc127ac828e89b3d7bc80",
+          "template_id": 40,
+          "style_id": 40,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "14/cq-L.sbrd",
+          "bytes": 2145,
+          "sha256": "1ecdb1a117f27c3920e743917764051b04c83911b48e9771a0d45c4f080fad9f",
+          "template_id": 40,
+          "style_id": 40,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "14/cq-P.sbrd",
+          "bytes": 1514,
+          "sha256": "1424c8f695a13aff96f22dbdc9d6054070b1c6f77daed7b7a87cd2a1e3b1a78f",
+          "template_id": 40,
+          "style_id": 41,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "14/exchange-L.sbrd",
+          "bytes": 2256,
+          "sha256": "a9f0ced69ef2d908aa31430efb34eebed5cebfaa5fcf92419d22b5f0dd1fcfb6",
+          "template_id": 46,
+          "style_id": 40,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "14/exchange-P.sbrd",
+          "bytes": 1637,
+          "sha256": "2a1a8c1843f995ca06bea84de52ccf592598099ccd35d0f3b7f7a0e619eca13c",
+          "template_id": 46,
+          "style_id": 41,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "14/qsl-L.sbrd",
+          "bytes": 2471,
+          "sha256": "e5cdfc0ffbfd87ac1d487e36dda25c52b928d55406b90a3aa297a60737d59640",
+          "template_id": 27,
+          "style_id": 40,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "14/qsl-P.sbrd",
+          "bytes": 1828,
+          "sha256": "74f82eb57611eace9c0b14686869b6721f7bd56afb2d8ef4f024a1f253a4dad2",
+          "template_id": 27,
+          "style_id": 41,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "14/station-L.sbrd",
+          "bytes": 2266,
+          "sha256": "df1a0699368238595c0c85e9412858ae9d574e337f0fe7ba6e7abf68eaa5b3dc",
+          "template_id": 215,
+          "style_id": 40,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "14/station-P.sbrd",
+          "bytes": 1659,
+          "sha256": "c3c02b3eaa646fd5755dcc627454859623705cc5a8780c916f6f2b0cfac4bebf",
+          "template_id": 215,
+          "style_id": 41,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "slug": "17",
+      "name": "Filament Glow",
+      "category": "Radio bench",
+      "landscape_style_id": 42,
+      "portrait_style_id": 43,
+      "has_animation": true,
+      "field_map": {
+        "path": "17/field-map.json",
+        "bytes": 13249,
+        "sha256": "ee3c8249ec1ebbf6d398ac68af41df1102ae1d01874fb5e1053e3bcb76568c27"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "17/closing-L.sbrd",
+          "bytes": 2301,
+          "sha256": "3a5d6a0b7cade3caa16885dedd1bad7816d71405f143088fa2025538cdcd936d",
+          "template_id": 51,
+          "style_id": 42,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "17/closing-P.sbrd",
+          "bytes": 2292,
+          "sha256": "687d36304df411edc29d48a31bd6ad86c35054d848dedc2ac0aa25519e8d51b6",
+          "template_id": 51,
+          "style_id": 43,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "17/cq-L-animated.sbrd",
+          "bytes": 2714,
+          "sha256": "1a57015202756e07b107fd5d00d2de026ed8f2ece4e5c70d833665eb32bad755",
+          "template_id": 40,
+          "style_id": 42,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "17/cq-L.sbrd",
+          "bytes": 2263,
+          "sha256": "9fbfbdeb3c03d74493d9a52ed4f8a4292cd9b1dc2d9ceaf1c9010d924317064e",
+          "template_id": 40,
+          "style_id": 42,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "17/cq-P.sbrd",
+          "bytes": 2233,
+          "sha256": "8ed056baee9231b6426dfd06fceff2e5734527896193b5c866c6f708e82e2e92",
+          "template_id": 40,
+          "style_id": 43,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "17/exchange-L.sbrd",
+          "bytes": 2312,
+          "sha256": "c3a5aa30e6906978853398b908dc54599d061bd83841586317bf71abfe0454ad",
+          "template_id": 46,
+          "style_id": 42,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "17/exchange-P.sbrd",
+          "bytes": 2239,
+          "sha256": "92d65a81f3a3b879eb0349a1b09ff92b746243194b67a57f806c3c4e99cfb622",
+          "template_id": 46,
+          "style_id": 43,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "17/qsl-L.sbrd",
+          "bytes": 2583,
+          "sha256": "661fab0a552f01c09e1273f9ffce123b4e1cc20ed4fa1c123699570c02be032d",
+          "template_id": 27,
+          "style_id": 42,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "17/qsl-P.sbrd",
+          "bytes": 2512,
+          "sha256": "4df64d06709b31d2522c1f8fe892feb0bddb0eeab9e350637b20c3374b74956d",
+          "template_id": 27,
+          "style_id": 43,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "17/station-L.sbrd",
+          "bytes": 2413,
+          "sha256": "3650ea2c2885e8f9ad33520dc1683a259e58fdb512c1b493d3493ade162b72c2",
+          "template_id": 215,
+          "style_id": 42,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "17/station-P.sbrd",
+          "bytes": 2387,
+          "sha256": "cd969cf7a16665cd990c5b68229f4f367b4c4ff5bf51aa94fdd3e3f310e9a8c3",
+          "template_id": 215,
+          "style_id": 43,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "slug": "20",
+      "name": "Scope Trace",
+      "category": "Radio bench",
+      "landscape_style_id": 44,
+      "portrait_style_id": 45,
+      "has_animation": true,
+      "field_map": {
+        "path": "20/field-map.json",
+        "bytes": 10673,
+        "sha256": "ca239c12e30f2089b55ffd05a237791bf7d56478a3f77473b60a9b8d70487ef6"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "20/closing-L.sbrd",
+          "bytes": 2189,
+          "sha256": "99278815f3fb5ca4229163e6911e78698cd375295cd56420866abdb1ba652349",
+          "template_id": 51,
+          "style_id": 44,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "20/closing-P.sbrd",
+          "bytes": 1959,
+          "sha256": "cb96e5d3d1ff479d8ff732d49ea318adb6fc6a7b88e53ce0dec5a5ecca9fee89",
+          "template_id": 51,
+          "style_id": 45,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "20/cq-L-animated.sbrd",
+          "bytes": 2351,
+          "sha256": "7db8c5cda85c9bd90a4666e3e41c4f94c5cd501e218e5ab7af8ba888f8c33aca",
+          "template_id": 40,
+          "style_id": 44,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "20/cq-L.sbrd",
+          "bytes": 2103,
+          "sha256": "cdd01c2f19c6af0071cb1a3461378859d429802f0fc20294ba41aa357d707046",
+          "template_id": 40,
+          "style_id": 44,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "20/cq-P.sbrd",
+          "bytes": 1941,
+          "sha256": "8904b6df398bb103704c9a32f0fbf24cde160304206956cc442ad54498583fb3",
+          "template_id": 40,
+          "style_id": 45,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "20/exchange-L.sbrd",
+          "bytes": 2184,
+          "sha256": "611dae2cf86118b2f7f8548b42746b22debe078edd5fec13ee2b970d30ab5425",
+          "template_id": 46,
+          "style_id": 44,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "20/exchange-P.sbrd",
+          "bytes": 1979,
+          "sha256": "b1f7a02571f085592ecb27fb2c5763733531f274f0b3cba55f8351dfe59d8c41",
+          "template_id": 46,
+          "style_id": 45,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "20/qsl-L.sbrd",
+          "bytes": 1822,
+          "sha256": "2387437f09d53716e5889d7db635b050fc82993678946a66f53d355db9441b38",
+          "template_id": 27,
+          "style_id": 44,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "20/qsl-P.sbrd",
+          "bytes": 2159,
+          "sha256": "e7f518a00d772cf138d183fb968d7558998fa27293f3b67b513c4ea077a4e467",
+          "template_id": 27,
+          "style_id": 45,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "20/station-L.sbrd",
+          "bytes": 2273,
+          "sha256": "1da9c07edd8504a9d0cfce3aa4c287a32c6d2636a7039f9be3efa80f2f0cfbd1",
+          "template_id": 215,
+          "style_id": 44,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "20/station-P.sbrd",
+          "bytes": 2020,
+          "sha256": "cdedad3a8e0e54401e60bf5e266cff758785f99567eff1994586bbd4f780a521",
+          "template_id": 215,
+          "style_id": 45,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "slug": "21",
+      "name": "Breadboard Club",
+      "category": "Radio bench",
+      "landscape_style_id": 46,
+      "portrait_style_id": 47,
+      "has_animation": false,
+      "field_map": {
+        "path": "21/field-map.json",
+        "bytes": 10445,
+        "sha256": "616c5cfc226d3dd4ced52989f23618b635cf19ebca216cf1a71b8882c861002a"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "21/closing-L.sbrd",
+          "bytes": 2733,
+          "sha256": "14d20117e5b40ce4b1c8c1b536607df53071341196dab87c7a3341924e02fc3b",
+          "template_id": 51,
+          "style_id": 46,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "21/closing-P.sbrd",
+          "bytes": 2546,
+          "sha256": "34b884805c82cf2db733eff9cf14da5454acd55032672d74b0e9a4ddb4c6f46d",
+          "template_id": 51,
+          "style_id": 47,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "21/cq-L.sbrd",
+          "bytes": 2825,
+          "sha256": "b9fa58a676450498d2dc9e1c761e3a314b83be79e0a50eee5b317640a10f9fdf",
+          "template_id": 40,
+          "style_id": 46,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "21/cq-P.sbrd",
+          "bytes": 2442,
+          "sha256": "23f275c008e2538b06f7551498d1687483864845d6dece4f8b09e846f354564b",
+          "template_id": 40,
+          "style_id": 47,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "21/exchange-L.sbrd",
+          "bytes": 2704,
+          "sha256": "5d3ff04317d08fad811086d8ad56f6bdc833943f7b2bc0468b752564775dd878",
+          "template_id": 46,
+          "style_id": 46,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "21/exchange-P.sbrd",
+          "bytes": 2443,
+          "sha256": "f0f7fc93bc352157201e50117e9f332ac171009f40c1b5340ed6214bc32883f5",
+          "template_id": 46,
+          "style_id": 47,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "21/qsl-L.sbrd",
+          "bytes": 2312,
+          "sha256": "85b42a06a1d94ed1242f080097595533f2301f5381bf4d75c926a158c143fed0",
+          "template_id": 27,
+          "style_id": 46,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "21/qsl-P.sbrd",
+          "bytes": 2016,
+          "sha256": "b36b74824ccce2846abf4cc1aba93d93a6dbf2f482315df4c587f53079ff3b92",
+          "template_id": 27,
+          "style_id": 47,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "21/station-L.sbrd",
+          "bytes": 2207,
+          "sha256": "240e873167540bd6442080cc9173db52d5e8a087bb70b081920c5405f88c5ec4",
+          "template_id": 215,
+          "style_id": 46,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "21/station-P.sbrd",
+          "bytes": 1875,
+          "sha256": "7bfeb5e9d6a9387025d5a25812560cdf7b0bf277e12447096f8788471527a876",
+          "template_id": 215,
+          "style_id": 47,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "slug": "29",
+      "name": "Orbital Patch",
+      "category": "Night sky",
+      "landscape_style_id": 48,
+      "portrait_style_id": 49,
+      "has_animation": true,
+      "field_map": {
+        "path": "29/field-map.json",
+        "bytes": 16088,
+        "sha256": "1229afb45d3d0a9ab6bcafcf39be00c041be47505c23bae47a2ff59b9440ae59"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "29/closing-L.sbrd",
+          "bytes": 4128,
+          "sha256": "8d96d580f40541a66bed09a509700b738774803f412dda0343d12edeb8cbcf14",
+          "template_id": 51,
+          "style_id": 48,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "29/closing-P.sbrd",
+          "bytes": 4388,
+          "sha256": "ffcc6bdfff6c1e682351bf10aee3ac877949e60b98e95a1a72719369683fe192",
+          "template_id": 51,
+          "style_id": 49,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "29/cq-L-animated.sbrd",
+          "bytes": 2900,
+          "sha256": "3a0d1311a5ecba7618f024b2d339ef8ba48e43515b4e51bec3da1eea72aa703f",
+          "template_id": 40,
+          "style_id": 48,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "29/cq-L.sbrd",
+          "bytes": 4008,
+          "sha256": "e6e58dbfe3138da8e8d56bd1bfbf610824a774b657b3b0727f2c5ea3905e2fe1",
+          "template_id": 40,
+          "style_id": 48,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "29/cq-P.sbrd",
+          "bytes": 4136,
+          "sha256": "9ee25beff99d5ecfb99bf9c96f8d37bf75c03204b584b9daeacf3d6ca5eac65a",
+          "template_id": 40,
+          "style_id": 49,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "29/exchange-L.sbrd",
+          "bytes": 4289,
+          "sha256": "6de0642ebb16a6396089f4b8bc4a3550b7439dc7ab1c1ed28f0fe23a27398028",
+          "template_id": 46,
+          "style_id": 48,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "29/exchange-P.sbrd",
+          "bytes": 4572,
+          "sha256": "e2c52fda03f44b590a887f9926a1913ae0e0d61f660abb9abefc8dd881a6e49f",
+          "template_id": 46,
+          "style_id": 49,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "29/qsl-L.sbrd",
+          "bytes": 4117,
+          "sha256": "b0decc576bed39ceffead490c7edc64f69b18a634cbd16a1e93f3046ec6bd6b9",
+          "template_id": 27,
+          "style_id": 48,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "29/qsl-P.sbrd",
+          "bytes": 4441,
+          "sha256": "671ca18ffea14a97ba588518e38353c008fea6da8a1a4843346714de51ad785f",
+          "template_id": 27,
+          "style_id": 49,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "29/station-L.sbrd",
+          "bytes": 4044,
+          "sha256": "85bf8ad007172b8282c5d1a0c8af8b0065431bcb395785f2f42f392be08153dd",
+          "template_id": 215,
+          "style_id": 48,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "29/station-P.sbrd",
+          "bytes": 4454,
+          "sha256": "d234c54005b3f291ff04c4b8d904762347b0a129461bb3b281755cb0ed6ef547",
+          "template_id": 215,
+          "style_id": 49,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "slug": "computer-terminal",
+      "name": "Computer Terminal",
+      "category": "Radio bench (custom)",
+      "landscape_style_id": 50,
+      "portrait_style_id": 51,
+      "has_animation": true,
+      "field_map": {
+        "path": "computer-terminal/field-map.json",
+        "bytes": 17266,
+        "sha256": "0f02359577099e3a496bc2a12680baf9ed648b97c23daa7d661c3291c901d44c"
+      },
+      "views": [
+        {
+          "name": "closing-L-animated",
+          "path": "computer-terminal/closing-L-animated.sbrd",
+          "bytes": 977,
+          "sha256": "195a76fa5310a4a9e64c98534bc7a659de2b0618ef46f2af77ea1199e0e697c1",
+          "template_id": 51,
+          "style_id": 50,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-L",
+          "path": "computer-terminal/closing-L.sbrd",
+          "bytes": 646,
+          "sha256": "e47b06d317fb080579b57c295b6e031c3573055a94c88b5f0cb4f07d1ca0c35b",
+          "template_id": 51,
+          "style_id": 50,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "computer-terminal/closing-P.sbrd",
+          "bytes": 641,
+          "sha256": "df206b5b9335175809ae4bcf5423473705556954e47307c2abac099793801bba",
+          "template_id": 51,
+          "style_id": 51,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "computer-terminal/cq-L-animated.sbrd",
+          "bytes": 1041,
+          "sha256": "6b1dc16c76350af72f824a887dc239e4b2cac6a37bb5de2f0fad320a09466352",
+          "template_id": 40,
+          "style_id": 50,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "computer-terminal/cq-L.sbrd",
+          "bytes": 723,
+          "sha256": "b7d83d67712fcf8adb7d9768b584be62db67202798bb526bc8ac19d8899edeef",
+          "template_id": 40,
+          "style_id": 50,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "computer-terminal/cq-P.sbrd",
+          "bytes": 703,
+          "sha256": "3e8ffa8210b45cbc2c8dc544100dd828456be82c5b14fb833a2f465bfaa070e5",
+          "template_id": 40,
+          "style_id": 51,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "computer-terminal/exchange-L.sbrd",
+          "bytes": 689,
+          "sha256": "5a89ef8ffee67acc252135ce9914da2e56dbf02254fe1dae58bba125e8fae4d4",
+          "template_id": 46,
+          "style_id": 50,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "computer-terminal/exchange-P.sbrd",
+          "bytes": 689,
+          "sha256": "b666704a2a7ef0744ecff4f979db59f9d5df99ee112d19993a848f14ac61565d",
+          "template_id": 46,
+          "style_id": 51,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "computer-terminal/qsl-L.sbrd",
+          "bytes": 881,
+          "sha256": "b60e6df1a9b347a932eb56406877c16835216c4a99047ea8094a2a142e41c956",
+          "template_id": 27,
+          "style_id": 50,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "computer-terminal/qsl-P.sbrd",
+          "bytes": 813,
+          "sha256": "ad21ac68d1ad3841fe70c799a2ce73f23805c6cf3fd2853639c6be14d3d7ab3e",
+          "template_id": 27,
+          "style_id": 51,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "computer-terminal/station-L.sbrd",
+          "bytes": 725,
+          "sha256": "1ec95aba1f7930b7c89b69934b3bea66c27d396f37644aa58476515cb68d3e5f",
+          "template_id": 215,
+          "style_id": 50,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "computer-terminal/station-P.sbrd",
+          "bytes": 652,
+          "sha256": "f437746ffdbd85ea3094e26bda26fc8a13722c79505f9b2d2bac70a747f13274",
+          "template_id": 215,
+          "style_id": 51,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "slug": "classic-pc",
+      "name": "Classic PC",
+      "category": "Radio bench (custom)",
+      "landscape_style_id": 52,
+      "portrait_style_id": 53,
+      "has_animation": true,
+      "field_map": {
+        "path": "classic-pc/field-map.json",
+        "bytes": 14782,
+        "sha256": "85256670f012a397c63a1e4cd30a9faf623f1a48ebf3b7089ec5a83cf2df12e7"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "classic-pc/closing-L.sbrd",
+          "bytes": 955,
+          "sha256": "f32a5372abdca22180ef6f83543dcf48de8c8f32f88e0014bf1e4a762141deb7",
+          "template_id": 51,
+          "style_id": 52,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "classic-pc/closing-P.sbrd",
+          "bytes": 931,
+          "sha256": "a7b02f2e4dae279fbf7d0f7df48ad06d3a694c7937fa436ff9d1204ea28dd631",
+          "template_id": 51,
+          "style_id": 53,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "classic-pc/cq-L-animated.sbrd",
+          "bytes": 1198,
+          "sha256": "523d732fe335aa59df809499cf8b71c0b6ea21f4961a0e705bbc73eeedd6a60a",
+          "template_id": 40,
+          "style_id": 52,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "classic-pc/cq-L.sbrd",
+          "bytes": 1005,
+          "sha256": "f21d2cfa81a1e7831ca218ab1644fe170bfb7e309d842cd6a081472b2ca05397",
+          "template_id": 40,
+          "style_id": 52,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "classic-pc/cq-P.sbrd",
+          "bytes": 951,
+          "sha256": "65ec0a5a3940c97d47ca2e949522cca37af506e00e27605bee29bbc0adfc66a3",
+          "template_id": 40,
+          "style_id": 53,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "classic-pc/exchange-L.sbrd",
+          "bytes": 1000,
+          "sha256": "6aedeb4833d1812124e9948eddfdf3f73c15faa6b220c68f00ad089e4d1890f6",
+          "template_id": 46,
+          "style_id": 52,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "classic-pc/exchange-P.sbrd",
+          "bytes": 976,
+          "sha256": "466f5eeb616a301f1690618f294119d50a85f95d2b920270094dbbf3465c3ce2",
+          "template_id": 46,
+          "style_id": 53,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "classic-pc/qsl-L.sbrd",
+          "bytes": 1224,
+          "sha256": "9314ac07cf0fddd448db6976d3932bdb9bee7a72bdce66b96d6258b57fb89f08",
+          "template_id": 27,
+          "style_id": 52,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "classic-pc/qsl-P.sbrd",
+          "bytes": 1145,
+          "sha256": "96a12721a783b09cec6155406aca0bfb563a99b38d46154b7df58d56f2cd578e",
+          "template_id": 27,
+          "style_id": 53,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "classic-pc/station-L.sbrd",
+          "bytes": 1042,
+          "sha256": "2d8871a6c94ff6c19f08c0b99064af1fded52597c1632bf0197d27f482afb5d2",
+          "template_id": 215,
+          "style_id": 52,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "classic-pc/station-P.sbrd",
+          "bytes": 1002,
+          "sha256": "82015137ab3bc7d9fa0db318d17d657c87949392f549951f1c99a58d928c6c39",
+          "template_id": 215,
+          "style_id": 53,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "slug": "dot-matrix",
+      "name": "Dot Matrix Printer",
+      "category": "Radio bench (custom)",
+      "landscape_style_id": 54,
+      "portrait_style_id": 55,
+      "has_animation": false,
+      "field_map": {
+        "path": "dot-matrix/field-map.json",
+        "bytes": 11842,
+        "sha256": "c43917a5bc6f207d1ef855e56e7bb6bd3ee12c97f30a8056f85f5eaa3f2afede"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "dot-matrix/closing-L.sbrd",
+          "bytes": 797,
+          "sha256": "f946f09b11d8b2ac69a96c787f8d9e6bf34627f004ad90aa272488857bb2f968",
+          "template_id": 51,
+          "style_id": 54,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "dot-matrix/closing-P.sbrd",
+          "bytes": 829,
+          "sha256": "de558c9ebfa6b4e95bd89eb36df1d0908e18d1f0864ad9ff7677e51014b37b3d",
+          "template_id": 51,
+          "style_id": 55,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "dot-matrix/cq-L.sbrd",
+          "bytes": 829,
+          "sha256": "eed24db3dd4edf34abdbb3ccff15b965bdea4f4ff7330a914547f9a28080994d",
+          "template_id": 40,
+          "style_id": 54,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "dot-matrix/cq-P.sbrd",
+          "bytes": 847,
+          "sha256": "1a2a259f42dbdccb6df147d20a050cde7d295c9efab39a92f4cee6fc9850f159",
+          "template_id": 40,
+          "style_id": 55,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "dot-matrix/exchange-L.sbrd",
+          "bytes": 789,
+          "sha256": "5175a446150bb5be4cc7ed4e867c2615e294f7a776fae38cbc9c209721e3b9d0",
+          "template_id": 46,
+          "style_id": 54,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "dot-matrix/exchange-P.sbrd",
+          "bytes": 813,
+          "sha256": "e8d1ebbfbf9d3160cda8cbfa89955d29d76b0d6feac202e1edfd6dee5db91eea",
+          "template_id": 46,
+          "style_id": 55,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "dot-matrix/qsl-L.sbrd",
+          "bytes": 938,
+          "sha256": "77a4d525ab4c935f50dc8e4d4b19c55dcbf50843271d3a95f4751b11551072bb",
+          "template_id": 27,
+          "style_id": 54,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "dot-matrix/qsl-P.sbrd",
+          "bytes": 935,
+          "sha256": "8efb061cdaa078d7865badc91796be2cc0ec7b36488d67e838f62abf0eb8a599",
+          "template_id": 27,
+          "style_id": 55,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "dot-matrix/station-L.sbrd",
+          "bytes": 853,
+          "sha256": "e8d885e70ae134d0e4a08d340b7e6bd9ec2c4dd2ee49356156a15547ceaa9bec",
+          "template_id": 215,
+          "style_id": 54,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "dot-matrix/station-P.sbrd",
+          "bytes": 875,
+          "sha256": "ae30f05263f3bdf78dff59b2adcdb8ca8a27898b5a548ed1dacc014683060af3",
+          "template_id": 215,
+          "style_id": 55,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "slug": "modern-sdr",
+      "name": "Modern Radio / SDR",
+      "category": "Radio bench (custom)",
+      "landscape_style_id": 56,
+      "portrait_style_id": 57,
+      "has_animation": true,
+      "field_map": {
+        "path": "modern-sdr/field-map.json",
+        "bytes": 18274,
+        "sha256": "08230e447d3cb5b0894a8dd13f12165e27a432e5663b6599fa02275bf443b9cc"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "modern-sdr/closing-L.sbrd",
+          "bytes": 1972,
+          "sha256": "14569170aaf2a2ed8d1e50040f76d14ade15b107424975c59a1f54636000c37a",
+          "template_id": 51,
+          "style_id": 56,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "modern-sdr/closing-P.sbrd",
+          "bytes": 2004,
+          "sha256": "af1a60ef5c540fc68ce23b30cee9d7cc36ed401798b71c09dfdedcc41ff72ce4",
+          "template_id": 51,
+          "style_id": 57,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "modern-sdr/cq-L-animated.sbrd",
+          "bytes": 2621,
+          "sha256": "a95f78c1ddfad6e3ebd8fb9011efcc7251610a3978113c4e2b3df8f23e8a156f",
+          "template_id": 40,
+          "style_id": 56,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "modern-sdr/cq-L.sbrd",
+          "bytes": 2025,
+          "sha256": "0eb3ea64a5cb917c08109f69f62016133317f417323f675011457535864de4bd",
+          "template_id": 40,
+          "style_id": 56,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "modern-sdr/cq-P.sbrd",
+          "bytes": 2023,
+          "sha256": "9b9889979061b318f83929e51bdeb6fb1800a5930caf33f4a90e0ba62d92dfe7",
+          "template_id": 40,
+          "style_id": 57,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "modern-sdr/exchange-L.sbrd",
+          "bytes": 2092,
+          "sha256": "0a7abdb01f7e827e13e2e40a2dd9810028fed2800ef57b608ee27dce076e5920",
+          "template_id": 46,
+          "style_id": 56,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "modern-sdr/exchange-P.sbrd",
+          "bytes": 2089,
+          "sha256": "592022aa13b5530fa8150541db8114522ea4d02af8df9e2910a3a5a604cb8999",
+          "template_id": 46,
+          "style_id": 57,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "modern-sdr/qsl-L.sbrd",
+          "bytes": 2187,
+          "sha256": "48409ae0c244ca221d3c3081c1de977f71f096a4813c5dc0006f55537a76e8b4",
+          "template_id": 27,
+          "style_id": 56,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "modern-sdr/qsl-P.sbrd",
+          "bytes": 2187,
+          "sha256": "730bbc8284e92f9b5a66cbca52b40c82c790894f8dac0ff177a644701f4c4352",
+          "template_id": 27,
+          "style_id": 57,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "modern-sdr/station-L.sbrd",
+          "bytes": 2060,
+          "sha256": "0c193203b8e01aa2e4ea490f0a852065732e6317eb5b2042ea6e51f4d07249d3",
+          "template_id": 215,
+          "style_id": 56,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "modern-sdr/station-P.sbrd",
+          "bytes": 2049,
+          "sha256": "00278c228f796c9eed6844fdffcd7589e7b800a5c15f8107a3bdd6a5d740420c",
+          "template_id": 215,
+          "style_id": 57,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "slug": "vintage-pickup",
+      "name": "Vintage Pickup — Mountain Backroad Mobile",
+      "category": "Custom",
+      "landscape_style_id": 58,
+      "portrait_style_id": 59,
+      "has_animation": true,
+      "field_map": {
+        "path": "vintage-pickup/field-map.json",
+        "bytes": 14972,
+        "sha256": "a5c7b2c758ce52a09dcbe5cd8ceecc09a358c2207cba47f8c43a14e46cd84ea8"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "vintage-pickup/closing-L.sbrd",
+          "bytes": 4440,
+          "sha256": "f642f1246ca40f98f5d687c613ef1cae161b58270c43a332cf6da934edac7c7d",
+          "template_id": 51,
+          "style_id": 58,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "vintage-pickup/closing-P.sbrd",
+          "bytes": 4200,
+          "sha256": "635173f0e72695a436b9184db6f5403761c0a497c65a349570bd762a5381c85d",
+          "template_id": 51,
+          "style_id": 59,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "vintage-pickup/cq-L-animated.sbrd",
+          "bytes": 5083,
+          "sha256": "893a1bde6f55c525b764478e41fe897fcc255047efde2b98ecf0385ff8d42f8c",
+          "template_id": 40,
+          "style_id": 58,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "vintage-pickup/cq-L.sbrd",
+          "bytes": 4443,
+          "sha256": "1dc7246f5730e1462f68ba4ec16b5f30e7c3382978ad92b213cdafa44a968d24",
+          "template_id": 40,
+          "style_id": 58,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "vintage-pickup/cq-P.sbrd",
+          "bytes": 4203,
+          "sha256": "4c5448c5f95a9d0e330ad220d4464d0008a776ddae83f84ac693152fa2a3aa89",
+          "template_id": 40,
+          "style_id": 59,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "vintage-pickup/exchange-L.sbrd",
+          "bytes": 4435,
+          "sha256": "2bbf1ae70317fc738bf65201f055a255402b6cb6c368165e50b3992abf552eac",
+          "template_id": 46,
+          "style_id": 58,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "vintage-pickup/exchange-P.sbrd",
+          "bytes": 4209,
+          "sha256": "01042c09d4239019c069310b7f382750b9f5d55de21dc3ff7a6f3e75c1f348cf",
+          "template_id": 46,
+          "style_id": 59,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "vintage-pickup/qsl-L.sbrd",
+          "bytes": 4458,
+          "sha256": "eef8f36c729aeb32fc5ac7ea9cfcd06bc42cd40294c28ba9de4bfb9cc0e6b5a0",
+          "template_id": 27,
+          "style_id": 58,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "vintage-pickup/qsl-P.sbrd",
+          "bytes": 4221,
+          "sha256": "be93b2e2798df47e3ce9bd3189ed3c26d932202a83a312f77632150c3542721f",
+          "template_id": 27,
+          "style_id": 59,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "vintage-pickup/station-L.sbrd",
+          "bytes": 4445,
+          "sha256": "7c8fe7076b19a1600b3887ae43b6fd2d65349664cc9edb0b5a7dbdb6d2f43b43",
+          "template_id": 215,
+          "style_id": 58,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "vintage-pickup/station-P.sbrd",
+          "bytes": 4216,
+          "sha256": "601493eaeb9f5b5eb5bcf5197fae965586c5d0dcac4ceeff4e1c55f4f8378586",
+          "template_id": 215,
+          "style_id": 59,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "slug": "classic-cruiser",
+      "name": "Classic Cruiser — Route 66 Desert Mobile",
+      "category": "Custom",
+      "landscape_style_id": 60,
+      "portrait_style_id": 61,
+      "has_animation": true,
+      "field_map": {
+        "path": "classic-cruiser/field-map.json",
+        "bytes": 14961,
+        "sha256": "252c26c5dd5369ced56b138298ad9b9f66258987494bf2f721604d98112c6f5e"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "classic-cruiser/closing-L.sbrd",
+          "bytes": 4603,
+          "sha256": "7c626c489d53ae44bdac428610f2cf63f639948c795d64c081542134996d8c45",
+          "template_id": 51,
+          "style_id": 60,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "classic-cruiser/closing-P.sbrd",
+          "bytes": 4367,
+          "sha256": "142e1c933ad2b004db93d42476e43e65c18279c3ff96f51bb573a434364dfdae",
+          "template_id": 51,
+          "style_id": 61,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "classic-cruiser/cq-L-animated.sbrd",
+          "bytes": 4877,
+          "sha256": "4950c2de5bbef9a38af585c302f8970eaa53cc4a5886d7f5d2c21ec7abf0299b",
+          "template_id": 40,
+          "style_id": 60,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "classic-cruiser/cq-L.sbrd",
+          "bytes": 4607,
+          "sha256": "c5da2a8653d9851b503f274fcd6e0043e3ec289cb418ebddd042c44decb75c1e",
+          "template_id": 40,
+          "style_id": 60,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "classic-cruiser/cq-P.sbrd",
+          "bytes": 4371,
+          "sha256": "a1bc04f5ebb6899814d8caeca92d6cab23f4904711db732f7df2994f987f6380",
+          "template_id": 40,
+          "style_id": 61,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "classic-cruiser/exchange-L.sbrd",
+          "bytes": 4601,
+          "sha256": "e716884c22a15ac1c83de85572473aca569dffdbc118214fb14c3e466b76e92d",
+          "template_id": 46,
+          "style_id": 60,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "classic-cruiser/exchange-P.sbrd",
+          "bytes": 4375,
+          "sha256": "178efea252064e856d8633b97194f072da44a220cf8fa6138d2f20ec8067e603",
+          "template_id": 46,
+          "style_id": 61,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "classic-cruiser/qsl-L.sbrd",
+          "bytes": 4625,
+          "sha256": "3c2cda576442107ec29de1e815360b067fa69df679f9ebe8d8d9887e5986d4a1",
+          "template_id": 27,
+          "style_id": 60,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "classic-cruiser/qsl-P.sbrd",
+          "bytes": 4388,
+          "sha256": "7f71ecd266491bc1cfc0db3634c1b8f235f150f331241537f49e0c9c209126d9",
+          "template_id": 27,
+          "style_id": 61,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "classic-cruiser/station-L.sbrd",
+          "bytes": 4608,
+          "sha256": "c7c097b85d7f1ed4975dcd4714ed04a4c840e5b7a726dd13c598cbe0c5171078",
+          "template_id": 215,
+          "style_id": 60,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "classic-cruiser/station-P.sbrd",
+          "bytes": 4380,
+          "sha256": "38be138f77fc1c939c6bec26cd2362a2893875e936a488263e0a4f3fae14715b",
+          "template_id": 215,
+          "style_id": 61,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "slug": "island-dxpedition",
+      "name": "Island DXpedition (IOTA)",
+      "category": "Custom",
+      "landscape_style_id": 62,
+      "portrait_style_id": 63,
+      "has_animation": true,
+      "field_map": {
+        "path": "island-dxpedition/field-map.json",
+        "bytes": 16830,
+        "sha256": "2e102e274b4c3925bf2eea0ccb4e65719cbe5e11571ce64cfcd8f30879bfeb4d"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "island-dxpedition/closing-L.sbrd",
+          "bytes": 4146,
+          "sha256": "dc5cd834c809b08fcb50d5df1a1434757e6beee6f409a918c2fec82f0f6ad26d",
+          "template_id": 51,
+          "style_id": 62,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "island-dxpedition/closing-P.sbrd",
+          "bytes": 4107,
+          "sha256": "7789c1863437f99a20d7dd1f4a9d3b94ddf6bf3f54498e38a630adc440140f95",
+          "template_id": 51,
+          "style_id": 63,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "island-dxpedition/cq-L-animated.sbrd",
+          "bytes": 4461,
+          "sha256": "e3219885a895b0ac97f2e52818d4909b62d3ec444e1d86676e3e3a8c6c6d6d50",
+          "template_id": 40,
+          "style_id": 62,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "island-dxpedition/cq-L.sbrd",
+          "bytes": 4146,
+          "sha256": "e7bb722d2f1e133cb6d2f72564cee7b0b980ea8a0d80471a55508bc9deb4fcbf",
+          "template_id": 40,
+          "style_id": 62,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "island-dxpedition/cq-P.sbrd",
+          "bytes": 4099,
+          "sha256": "76a443d168428fd4347e02f1bd4b5173530ac406543afa505842b1fe0a2724b6",
+          "template_id": 40,
+          "style_id": 63,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "island-dxpedition/exchange-L.sbrd",
+          "bytes": 4142,
+          "sha256": "90f63dcccbb3bf0337d63e0f0cc5cac524a88f868ae858d9b6bdc14c7d33d449",
+          "template_id": 46,
+          "style_id": 62,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "island-dxpedition/exchange-P.sbrd",
+          "bytes": 4103,
+          "sha256": "75dda5204407e3fdc5016f6b594e7eda07fc11b1df6d4591ce91f805ef620129",
+          "template_id": 46,
+          "style_id": 63,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "island-dxpedition/qsl-L.sbrd",
+          "bytes": 4163,
+          "sha256": "6ca10904b6207f334644556b302b91ace820929dbbaa74cc7603d00051bfea27",
+          "template_id": 27,
+          "style_id": 62,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "island-dxpedition/qsl-P.sbrd",
+          "bytes": 4123,
+          "sha256": "86953e8e33690636607cad09c7afe88145c325723d741aaaa0408c5c9ffb95cc",
+          "template_id": 27,
+          "style_id": 63,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "island-dxpedition/station-L.sbrd",
+          "bytes": 4156,
+          "sha256": "1d174cf8b43fb6d70597c25ba39ab0dca140a6f1cc2f6eba9af2b3681ac176c8",
+          "template_id": 215,
+          "style_id": 62,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "island-dxpedition/station-P.sbrd",
+          "bytes": 4122,
+          "sha256": "560d2fedbed27667594f9b70c2ad4e5b6584021e0cf85eb91c9cfb92ed139d9d",
+          "template_id": 215,
+          "style_id": 63,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "slug": "pota-activation",
+      "name": "POTA Park Activation",
+      "category": "ham-radio-pota",
+      "landscape_style_id": 64,
+      "portrait_style_id": 65,
+      "has_animation": true,
+      "field_map": {
+        "path": "pota-activation/field-map.json",
+        "bytes": 19585,
+        "sha256": "58713e91ea10363dddda752618ce4f8d586cd23a71d6b660dbfba84efbef8c8e"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "pota-activation/closing-L.sbrd",
+          "bytes": 3788,
+          "sha256": "70bfd87991a2408366341b4a46d56b67baaccd1034bcbf5cb8ce70452455495a",
+          "template_id": 51,
+          "style_id": 64,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "pota-activation/closing-P.sbrd",
+          "bytes": 3874,
+          "sha256": "6c4a96adc7bc4e6daf94d1b4778c79589baadc2ba991af6a3ce881e7c1f82d54",
+          "template_id": 51,
+          "style_id": 65,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "pota-activation/cq-L-animated.sbrd",
+          "bytes": 4146,
+          "sha256": "91789e1fa48630180dfdff92227171f7853f4840414c6865241b5a30a5e3c778",
+          "template_id": 40,
+          "style_id": 64,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "pota-activation/cq-L.sbrd",
+          "bytes": 3783,
+          "sha256": "a050a020509d33d77f67456ae281e281fff17c40c0bb08a82957bc93bb5b2f0a",
+          "template_id": 40,
+          "style_id": 64,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "pota-activation/cq-P.sbrd",
+          "bytes": 3871,
+          "sha256": "b6a72bbebf6e90b3032370d24f0f886b047822a530561c1c95659a8901131458",
+          "template_id": 40,
+          "style_id": 65,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "pota-activation/exchange-L.sbrd",
+          "bytes": 3768,
+          "sha256": "231e762acb5e01e1fd5eec4b81f59f8400f3eb5c40871648d9a2494b7b69c3bd",
+          "template_id": 46,
+          "style_id": 64,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "pota-activation/exchange-P.sbrd",
+          "bytes": 3863,
+          "sha256": "9541553b1debbd92d3f2b5f7f3678119f198a4c7b58611f62119684e1c40b7fe",
+          "template_id": 46,
+          "style_id": 65,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "pota-activation/qsl-L.sbrd",
+          "bytes": 3787,
+          "sha256": "9918846f39db6446e396c45d48c4bf6fea75d7f0b2a98d810a128a3e1769c4b9",
+          "template_id": 27,
+          "style_id": 64,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "pota-activation/qsl-P.sbrd",
+          "bytes": 3884,
+          "sha256": "27915203a61466ee83521a8739983dd7d66dca306e850c99c4e73fd7f6a3c11f",
+          "template_id": 27,
+          "style_id": 65,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "pota-activation/station-L.sbrd",
+          "bytes": 3770,
+          "sha256": "946acda5be6d0e2edc44300da40112baeff8032e0a21458db77abde8e18297e1",
+          "template_id": 215,
+          "style_id": 64,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "pota-activation/station-P.sbrd",
+          "bytes": 3875,
+          "sha256": "bc65c492d89cf3df5fb3986cf322429f018908b5098fa5ac9b7956723eb81369",
+          "template_id": 215,
+          "style_id": 65,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "slug": "sota-summit",
+      "name": "SOTA Summit Activation",
+      "category": "ham-radio-sota",
+      "landscape_style_id": 66,
+      "portrait_style_id": 67,
+      "has_animation": true,
+      "field_map": {
+        "path": "sota-summit/field-map.json",
+        "bytes": 19791,
+        "sha256": "c3540ba78e2d33d2aab17461066515fcb26cedf8c8c64e1a19c4b0e1ef3047ab"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "sota-summit/closing-L.sbrd",
+          "bytes": 4786,
+          "sha256": "dd5d3d515f4277c6b523fce65d5240c0343b8f212271450553d7b2ccec55b70f",
+          "template_id": 51,
+          "style_id": 66,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "sota-summit/closing-P.sbrd",
+          "bytes": 4624,
+          "sha256": "1a3cd7bb9db563ded8bb01879a9e4b603f9d6b2d3588100099aa1924b1ded2f1",
+          "template_id": 51,
+          "style_id": 67,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "sota-summit/cq-L-animated.sbrd",
+          "bytes": 5075,
+          "sha256": "bea2b3cf58def90bcbbc39491e972726c962fa59fd6a2dd1eb5367c0d564bce9",
+          "template_id": 40,
+          "style_id": 66,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "sota-summit/cq-L.sbrd",
+          "bytes": 4779,
+          "sha256": "7c9946a3b03f172071f52bf891e3754bf3fdade0722bca04aec657093ba34115",
+          "template_id": 40,
+          "style_id": 66,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "sota-summit/cq-P.sbrd",
+          "bytes": 4629,
+          "sha256": "436ae011b2112876380730adcd30db9e03471e34108d8f86a46c94a7d95f7de9",
+          "template_id": 40,
+          "style_id": 67,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "sota-summit/exchange-L.sbrd",
+          "bytes": 4763,
+          "sha256": "f0c3a8d9e1c12c2529e148a6f7460d10fc29cbcefeadfbfe39aad4d6620de287",
+          "template_id": 46,
+          "style_id": 66,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "sota-summit/exchange-P.sbrd",
+          "bytes": 4610,
+          "sha256": "919e4c7fcca2740b6e9030f78e70124a47cadf91a3496556ec4fb82f7061b67c",
+          "template_id": 46,
+          "style_id": 67,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "sota-summit/qsl-L.sbrd",
+          "bytes": 4784,
+          "sha256": "587541c5f4efb6ddc93cd895149dc8e27d2579ec9eba6ac08b027035e5c7027e",
+          "template_id": 27,
+          "style_id": 66,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "sota-summit/qsl-P.sbrd",
+          "bytes": 4643,
+          "sha256": "83ed04c56ea9327a15ef0e877b78db8aacf5ad11f72c5681a871fbbbf7dd18e1",
+          "template_id": 27,
+          "style_id": 67,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "sota-summit/station-L.sbrd",
+          "bytes": 4761,
+          "sha256": "12c07c601985ae113798c7637cd454b4050431d7817625d577526af3b0888399",
+          "template_id": 215,
+          "style_id": 66,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "sota-summit/station-P.sbrd",
+          "bytes": 4628,
+          "sha256": "067b76f1d5a1f516e27223870e541712190f84a63cc60301e32a3a465174fe54",
+          "template_id": 215,
+          "style_id": 67,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "slug": "boatanchor-shack",
+      "name": "Classic Boatanchor / Tube Shack",
+      "category": "ham-radio-boatanchor",
+      "landscape_style_id": 68,
+      "portrait_style_id": 69,
+      "has_animation": true,
+      "field_map": {
+        "path": "boatanchor-shack/field-map.json",
+        "bytes": 18630,
+        "sha256": "94ef04dbca6f059935966fba81c8aae4e2093f1b8f422af8a12a915e63460b63"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "boatanchor-shack/closing-L.sbrd",
+          "bytes": 3481,
+          "sha256": "226b10b27ef00e7a9dfd570a64314808417a0a20ad0413ed22ac64a431817509",
+          "template_id": 51,
+          "style_id": 68,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "boatanchor-shack/closing-P.sbrd",
+          "bytes": 3368,
+          "sha256": "026d809c20ea2fd0e3a986ce3a3587d6cb4ecbcb8fddbf38959ede4abb4d08f0",
+          "template_id": 51,
+          "style_id": 69,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "boatanchor-shack/cq-L-animated.sbrd",
+          "bytes": 4052,
+          "sha256": "a88dddd5fd8ee6c056ccd0ffbf8061bd6e8b64ea0cdd69e40b280dacb60d6256",
+          "template_id": 40,
+          "style_id": 68,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "boatanchor-shack/cq-L.sbrd",
+          "bytes": 3483,
+          "sha256": "9019694d7a79fdcfc3968b7b3521950e367ce9adcee9d3b42c1fa84d1e2ffb96",
+          "template_id": 40,
+          "style_id": 68,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "boatanchor-shack/cq-P.sbrd",
+          "bytes": 3378,
+          "sha256": "55b6331f6ba7d28375bbaed7e71e492004c89ca40335b8ab76f111a40c0e4eb0",
+          "template_id": 40,
+          "style_id": 69,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "boatanchor-shack/exchange-L.sbrd",
+          "bytes": 3481,
+          "sha256": "fd0f0d7390d428eeb7932779d8145f5f95ddbe3022b981a8adc945c47bc9a227",
+          "template_id": 46,
+          "style_id": 68,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "boatanchor-shack/exchange-P.sbrd",
+          "bytes": 3368,
+          "sha256": "dced3d478f7a7f800cf2fe93266f65c422037503f91b416a42f0702909278d46",
+          "template_id": 46,
+          "style_id": 69,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "boatanchor-shack/qsl-L.sbrd",
+          "bytes": 3504,
+          "sha256": "ba4bbd2829d6f5131c046f32367303f2bc8977642c1021fee9e8d5ca0cf4c627",
+          "template_id": 27,
+          "style_id": 68,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "boatanchor-shack/qsl-P.sbrd",
+          "bytes": 3393,
+          "sha256": "b8bec8d1d71b9c484cdf47617007a82d18c45a1ce8fe6fc485333b391ed03e13",
+          "template_id": 27,
+          "style_id": 69,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "boatanchor-shack/station-L.sbrd",
+          "bytes": 3479,
+          "sha256": "5661fd02b65ce586826410a4c917e8f2fd08fcf896521764ed9d03dc2b26a39c",
+          "template_id": 215,
+          "style_id": 68,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "boatanchor-shack/station-P.sbrd",
+          "bytes": 3395,
+          "sha256": "741db2691a59e2985f67a2a0da3a02a0c201c81800de6ede7d8f00909a176e69",
+          "template_id": 215,
+          "style_id": 69,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "slug": "yagi-sunset",
+      "name": "Yagi Tower",
+      "category": "ham-radio-yagi-grayline",
+      "landscape_style_id": 70,
+      "portrait_style_id": 71,
+      "has_animation": true,
+      "field_map": {
+        "path": "yagi-sunset/field-map.json",
+        "bytes": 18134,
+        "sha256": "ab10238625419d7499f1ed076f10a2356e5d94f5824c2ca6482d16331bf1c475"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "yagi-sunset/closing-L.sbrd",
+          "bytes": 4114,
+          "sha256": "eac2185f705f53e6834c605cfe533827b593bebfd1883b8def0881a74c378817",
+          "template_id": 51,
+          "style_id": 70,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "yagi-sunset/closing-P.sbrd",
+          "bytes": 4339,
+          "sha256": "0143001c73ceca7f37e8c2b977af4dfa120bec1f28af8fdb83ccc5feb04e7331",
+          "template_id": 51,
+          "style_id": 71,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "yagi-sunset/cq-L-animated.sbrd",
+          "bytes": 4368,
+          "sha256": "f4c2fe7daa651781f86a74a30f110ed94bee630a783ea9f18aed3b7ad9cbbaa7",
+          "template_id": 40,
+          "style_id": 70,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "yagi-sunset/cq-L.sbrd",
+          "bytes": 4113,
+          "sha256": "1b36aa0c156c8e3f109e35a0eca70956f129f0035a838693e8e5b0a12b923a16",
+          "template_id": 40,
+          "style_id": 70,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "yagi-sunset/cq-P.sbrd",
+          "bytes": 4340,
+          "sha256": "0f0cef48cd863535d72c0b6b43d8b7908238b62f0c9403fe450f539632f266a7",
+          "template_id": 40,
+          "style_id": 71,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "yagi-sunset/exchange-L.sbrd",
+          "bytes": 4122,
+          "sha256": "0e7cd20efcaa8a5ba50d8444438df0ec33aa639571b97a30766051646bc8b5c4",
+          "template_id": 46,
+          "style_id": 70,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "yagi-sunset/exchange-P.sbrd",
+          "bytes": 4349,
+          "sha256": "efc4fc6ee3d9593213e28a8f52432edf5f4f271364eb3c47c57c4b6034094435",
+          "template_id": 46,
+          "style_id": 71,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "yagi-sunset/qsl-L.sbrd",
+          "bytes": 4142,
+          "sha256": "fa739e9c03344ddb26926a89954d11b2ea68f14e42678986ebe00a0b09fa7b87",
+          "template_id": 27,
+          "style_id": 70,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "yagi-sunset/qsl-P.sbrd",
+          "bytes": 4368,
+          "sha256": "41c5aacdab5d56778ac748301e44fc6afa816175c9e5d8b64820eb7bc01dd752",
+          "template_id": 27,
+          "style_id": 71,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "yagi-sunset/station-L.sbrd",
+          "bytes": 4132,
+          "sha256": "ca1855c19de3af9c215cc8d6b633874ac1b3d08609fb30034aea13a55535a010",
+          "template_id": 215,
+          "style_id": 70,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "yagi-sunset/station-P.sbrd",
+          "bytes": 4373,
+          "sha256": "06b12ce8864aa6f23fd77284adbdff7efbf50d5a7e81ea6286f7e2e58a334e24",
+          "template_id": 215,
+          "style_id": 71,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 20,
+      "slug": "field-day-ops",
+      "name": "Field Day 2A",
+      "category": "ham-radio-field-day-emcomm",
+      "landscape_style_id": 72,
+      "portrait_style_id": 73,
+      "has_animation": true,
+      "field_map": {
+        "path": "field-day-ops/field-map.json",
+        "bytes": 20820,
+        "sha256": "9138b8ce4b847af62fd19e6213f6b0648d3fc84ca5ab8141e0f083679b9f72d4"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "field-day-ops/closing-L.sbrd",
+          "bytes": 4518,
+          "sha256": "5c7ee962c0f2218960197bb2b4b26c9076d1c04a97ab1abaa36a2558560c3175",
+          "template_id": 51,
+          "style_id": 72,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "field-day-ops/closing-P.sbrd",
+          "bytes": 4443,
+          "sha256": "a13ec0729d79f01a700425c5ae5d260672993f6497b10be1486704d05a8ccbd5",
+          "template_id": 51,
+          "style_id": 73,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "field-day-ops/cq-L-animated.sbrd",
+          "bytes": 4803,
+          "sha256": "8acac3bec2d51cb6f9b25ee06c1f1c9a7cfac44e3e43fddf5d66fba05bd2d97a",
+          "template_id": 40,
+          "style_id": 72,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "field-day-ops/cq-L.sbrd",
+          "bytes": 4523,
+          "sha256": "f0ff802fc577509b75c63db5c8f155845d882eb5376e8e7145040e8c9735d8c1",
+          "template_id": 40,
+          "style_id": 72,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "field-day-ops/cq-P.sbrd",
+          "bytes": 4442,
+          "sha256": "b2573073d7ef231c9f2bc0ea53ac904ff4c595ea288bce7004143c2f2821571d",
+          "template_id": 40,
+          "style_id": 73,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "field-day-ops/exchange-L.sbrd",
+          "bytes": 4532,
+          "sha256": "d6b542ffeee72a2be1a9dbbb1a989f19425678baa5166d236a240815a95b9f4c",
+          "template_id": 46,
+          "style_id": 72,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "field-day-ops/exchange-P.sbrd",
+          "bytes": 4445,
+          "sha256": "563b36392562c83f06ddce64699813033e34c5ef46353534c764960297260302",
+          "template_id": 46,
+          "style_id": 73,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "field-day-ops/qsl-L.sbrd",
+          "bytes": 4544,
+          "sha256": "6fc887cc5c017164e84d38b454c76b2fbb3c32aa0a48355b75cab4ec0ed245d0",
+          "template_id": 27,
+          "style_id": 72,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "field-day-ops/qsl-P.sbrd",
+          "bytes": 4470,
+          "sha256": "c4b08f64483af5eb6ebbb22aa4bc6fa6ac16daf10ba56a54f3465bc1f02328f5",
+          "template_id": 27,
+          "style_id": 73,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "field-day-ops/station-L.sbrd",
+          "bytes": 4536,
+          "sha256": "fc79cb3af2cf5c55ed93a0475d7e8ad6800cdb63f199829f3a324df05ad73eb7",
+          "template_id": 215,
+          "style_id": 72,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "field-day-ops/station-P.sbrd",
+          "bytes": 4481,
+          "sha256": "b6091d628f04afcfc0f8b2854318790a103f44c253fd92177fd26ec0abc52ddd",
+          "template_id": 215,
+          "style_id": 73,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 21,
+      "slug": "eme-moonbounce",
+      "name": "EME Moonbounce",
+      "category": "ham-radio-eme-vhf-uhf",
+      "landscape_style_id": 74,
+      "portrait_style_id": 75,
+      "has_animation": true,
+      "field_map": {
+        "path": "eme-moonbounce/field-map.json",
+        "bytes": 16236,
+        "sha256": "03dc104ff5d9d2f0a8a10883f70946eff19d596eff07e25d4baed6fb6b6a170c"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "eme-moonbounce/closing-L.sbrd",
+          "bytes": 2082,
+          "sha256": "c923d65a865ef8d1ed0f4232f54edf08d9b290ae631e38366a1364de187c236b",
+          "template_id": 51,
+          "style_id": 74,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "eme-moonbounce/closing-P.sbrd",
+          "bytes": 2017,
+          "sha256": "9b13f36c5eaee395bfe4a64bf1e858ba06c957c642d98dc6114afe302a5b95ba",
+          "template_id": 51,
+          "style_id": 75,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "eme-moonbounce/cq-L-animated.sbrd",
+          "bytes": 2481,
+          "sha256": "7d7cef97175b125bef34956ae4c59bbf46d6814272f8449b8662aaef50e4c898",
+          "template_id": 40,
+          "style_id": 74,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "eme-moonbounce/cq-L.sbrd",
+          "bytes": 2089,
+          "sha256": "fa0410e9bddd74ea5579159b221953e7f755f1ad7d8643e3035a9713a5dac6b1",
+          "template_id": 40,
+          "style_id": 74,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "eme-moonbounce/cq-P.sbrd",
+          "bytes": 2024,
+          "sha256": "062ef005666c84887075e1fc510c9e19a1295a1e3bf26a8e6aa57166f943a93e",
+          "template_id": 40,
+          "style_id": 75,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "eme-moonbounce/exchange-L.sbrd",
+          "bytes": 2090,
+          "sha256": "e9ffef3bf7400ea144c32bca25b43f7edf2d34d4aba2e0fc8e17f955b3530737",
+          "template_id": 46,
+          "style_id": 74,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "eme-moonbounce/exchange-P.sbrd",
+          "bytes": 2025,
+          "sha256": "70043c25df2d38b3bb980b3fec55b5ee9f7093f0159cb85a672fbe15ee4f13a2",
+          "template_id": 46,
+          "style_id": 75,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "eme-moonbounce/qsl-L.sbrd",
+          "bytes": 2212,
+          "sha256": "13169792b0b599eede1a0cb20afba8d92e2d5837bceb34d1a41a649dd3b7df60",
+          "template_id": 27,
+          "style_id": 74,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "eme-moonbounce/qsl-P.sbrd",
+          "bytes": 2178,
+          "sha256": "071013be0ba30d8dac46ebc96958be51ef81d647d5f3f11358f430af6d48aaf6",
+          "template_id": 27,
+          "style_id": 75,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "eme-moonbounce/station-L.sbrd",
+          "bytes": 2088,
+          "sha256": "b6c93a8141f0ec6b048749412ad7ee47c9f5772e31fe1ffb795747541cad2015",
+          "template_id": 215,
+          "style_id": 74,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "eme-moonbounce/station-P.sbrd",
+          "bytes": 2023,
+          "sha256": "ebe27295a45652702dbea6686e84c92de59548237ed96a22dfb9541b908c013e",
+          "template_id": 215,
+          "style_id": 75,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 22,
+      "slug": "maritime-mobile",
+      "name": "Maritime Mobile",
+      "category": "ham-radio-maritime-mobile-hf",
+      "landscape_style_id": 76,
+      "portrait_style_id": 77,
+      "has_animation": true,
+      "field_map": {
+        "path": "maritime-mobile/field-map.json",
+        "bytes": 13554,
+        "sha256": "52629dbeab9b49e685c5b43c36818b8aaed0c469a68277135d539b5f366a030c"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "maritime-mobile/closing-L.sbrd",
+          "bytes": 2010,
+          "sha256": "6db772df31d2069c6dc054895185bec85c8b74b37b30cf531e422a98553b8ce6",
+          "template_id": 51,
+          "style_id": 76,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "maritime-mobile/closing-P.sbrd",
+          "bytes": 1908,
+          "sha256": "ec8b7c7c0a5e8e314de20b5443e4e70d8e2cd4704caeba610b9c9b209e4c09aa",
+          "template_id": 51,
+          "style_id": 77,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "maritime-mobile/cq-L-animated.sbrd",
+          "bytes": 2440,
+          "sha256": "19088402430c9937b10fb446f98fbf4866ab04509d930dad03ce2ed16033f25a",
+          "template_id": 40,
+          "style_id": 76,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "maritime-mobile/cq-L.sbrd",
+          "bytes": 2031,
+          "sha256": "e7967c7190b676245e9e874c234aa2b5916b3b8852af9f700c1837815cddd004",
+          "template_id": 40,
+          "style_id": 76,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "maritime-mobile/cq-P.sbrd",
+          "bytes": 1929,
+          "sha256": "7e1d5516a18bb2856513a0043808d660224a7f4253a70963ce598e51c9d3d300",
+          "template_id": 40,
+          "style_id": 77,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "maritime-mobile/exchange-L.sbrd",
+          "bytes": 2035,
+          "sha256": "c2e45ca8923db4b97c0596a07da3f426a4292a5b94a74fc429da760b4d5b096e",
+          "template_id": 46,
+          "style_id": 76,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "maritime-mobile/exchange-P.sbrd",
+          "bytes": 1933,
+          "sha256": "f7cfd9366d95f09d92e872f2ac13ba01640a310db4cb725c94c32b07d80a47f7",
+          "template_id": 46,
+          "style_id": 77,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "maritime-mobile/qsl-L.sbrd",
+          "bytes": 2140,
+          "sha256": "1ec86ea8f84aabc6462be16f483724c06e4d6e8ee9bdce54ea3063bfd9cd1f8d",
+          "template_id": 27,
+          "style_id": 76,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "maritime-mobile/qsl-P.sbrd",
+          "bytes": 2060,
+          "sha256": "17a3e65358fca518730dfe03c898ddd39eef67d1704620da95b9c892f48654db",
+          "template_id": 27,
+          "style_id": 77,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "maritime-mobile/station-L.sbrd",
+          "bytes": 2041,
+          "sha256": "892644e8d20f3bfabc96b0ebf7ced54197968dce3fb8321eef48550479c98594",
+          "template_id": 215,
+          "style_id": 76,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "maritime-mobile/station-P.sbrd",
+          "bytes": 1939,
+          "sha256": "1001109cea5dbda45c6a35da4147ab7172db445a480899e66e9f9f705995b7ab",
+          "template_id": 215,
+          "style_id": 77,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 23,
+      "slug": "veteran-radio",
+      "name": "Veteran Radio — Daytime Veterans Memorial / Parade Ground",
+      "category": "ham-radio-veteran-special-event",
+      "landscape_style_id": 78,
+      "portrait_style_id": 79,
+      "has_animation": true,
+      "field_map": {
+        "path": "veteran-radio/field-map.json",
+        "bytes": 14430,
+        "sha256": "975a48d1697b0b96fa5f3647ec13ce6797aa9a225779b639ff07f258e9c7303e"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "veteran-radio/closing-L.sbrd",
+          "bytes": 1730,
+          "sha256": "aa95bf42915e484cb2d1c90007a8a2924637a798cb53f47c97229e8752e3c2b1",
+          "template_id": 51,
+          "style_id": 78,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "veteran-radio/closing-P.sbrd",
+          "bytes": 1700,
+          "sha256": "d262d8837f29aa2330ae9bca5663a49d55e5152001e253e6c2349374c6ffbf4b",
+          "template_id": 51,
+          "style_id": 79,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "veteran-radio/cq-L-animated.sbrd",
+          "bytes": 2455,
+          "sha256": "b5e130d8ac2bb051498dfb799acf4dfd9118bb7aa41eb0a5487100c94971b3b5",
+          "template_id": 40,
+          "style_id": 78,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "veteran-radio/cq-L.sbrd",
+          "bytes": 1770,
+          "sha256": "473114c214eece2b64211a66abb11ee0c860ef26118602267a54e8ba16301e03",
+          "template_id": 40,
+          "style_id": 78,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "veteran-radio/cq-P.sbrd",
+          "bytes": 1740,
+          "sha256": "e75423d3c3356923437d5d01dab640ff3b9f98743df728ae05d6dd79d6e70796",
+          "template_id": 40,
+          "style_id": 79,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "veteran-radio/exchange-L.sbrd",
+          "bytes": 1761,
+          "sha256": "6b2ec63fc162a49d6e81c580e3d66a2fc4344a0b284d39cfd629aefcf6c3b86d",
+          "template_id": 46,
+          "style_id": 78,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "veteran-radio/exchange-P.sbrd",
+          "bytes": 1731,
+          "sha256": "c0effffd9530fc92f897c0ed778feaef0d56c0682e5676b6837b4571425e9032",
+          "template_id": 46,
+          "style_id": 79,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "veteran-radio/qsl-L.sbrd",
+          "bytes": 1867,
+          "sha256": "7fd20cb91634eac3703b27d8afe971c71cd9099f1e82477689ed2c6b1255952c",
+          "template_id": 27,
+          "style_id": 78,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "veteran-radio/qsl-P.sbrd",
+          "bytes": 1852,
+          "sha256": "7891e8be1b276551890bc43bb6b4667ed44de639e15409c100fe07bd8e3e1ffe",
+          "template_id": 27,
+          "style_id": 79,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "veteran-radio/station-L.sbrd",
+          "bytes": 1769,
+          "sha256": "b7a26587f0a5c91a5fbac73440df261fc08fa08369ff3ce1544ff56c51adad51",
+          "template_id": 215,
+          "style_id": 78,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "veteran-radio/station-P.sbrd",
+          "bytes": 1739,
+          "sha256": "9397218bb0c57d9f621802f2998c1b1c4d5317c42aa7ae4fda3431dfd5ea7188",
+          "template_id": 215,
+          "style_id": 79,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 24,
+      "slug": "sstv-testcard",
+      "name": "Classic Broadcast Test-Card SSTV",
+      "category": "SSTV",
+      "landscape_style_id": 80,
+      "portrait_style_id": 81,
+      "has_animation": true,
+      "field_map": {
+        "path": "sstv-testcard/field-map.json",
+        "bytes": 13870,
+        "sha256": "c23bba28cc704f22fc228539928b52d57b226e563a6e8e9af100dc929cc207f2"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "sstv-testcard/closing-L.sbrd",
+          "bytes": 527,
+          "sha256": "f2f484417b3f37fc70b00d67b48563880214aa651a833f8cb07242f1e33a5254",
+          "template_id": 51,
+          "style_id": 80,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "sstv-testcard/closing-P.sbrd",
+          "bytes": 535,
+          "sha256": "7b2c9d744de28db83333886e9ef6969f5bc96e4391c559a0196d0c4f8c41d495",
+          "template_id": 51,
+          "style_id": 81,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "sstv-testcard/cq-L-animated.sbrd",
+          "bytes": 715,
+          "sha256": "8e6d78c89e5b4a3a9043ac748d02a372256702e0a980b1201968548eb00240ff",
+          "template_id": 40,
+          "style_id": 80,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "sstv-testcard/cq-L.sbrd",
+          "bytes": 538,
+          "sha256": "6728b2381da41b5cdd4eb30fddeba431d4564af19ed960e3b4c4e3b7565c6180",
+          "template_id": 40,
+          "style_id": 80,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "sstv-testcard/cq-P.sbrd",
+          "bytes": 546,
+          "sha256": "c3af6813fe4b0c5794cf0e0c290b40b81a1a901ac1342e16c9d67505fe2ea105",
+          "template_id": 40,
+          "style_id": 81,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "sstv-testcard/exchange-L.sbrd",
+          "bytes": 531,
+          "sha256": "612fccf487a0bec3ec5ad84788496c6cfd4451e16950c43547837eea9fb98072",
+          "template_id": 46,
+          "style_id": 80,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "sstv-testcard/exchange-P.sbrd",
+          "bytes": 539,
+          "sha256": "1dafa0aae0531e1e6821fdd96367c1afd37f430beef5f2b6155ce574765f3856",
+          "template_id": 46,
+          "style_id": 81,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "sstv-testcard/qsl-L.sbrd",
+          "bytes": 535,
+          "sha256": "3694820c096234b6972333c5d62d7975c4baf1c98e177179b5ee05035642d65a",
+          "template_id": 27,
+          "style_id": 80,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "sstv-testcard/qsl-P.sbrd",
+          "bytes": 543,
+          "sha256": "bca1cf1699ba9a7a9a2e4433fef5dcd7ccf4c634aad8ac07ba5868358dfb0265",
+          "template_id": 27,
+          "style_id": 81,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "sstv-testcard/station-L.sbrd",
+          "bytes": 540,
+          "sha256": "683a5a3caf7fce2c3a6cfbb7a18cd0b721f9d6f0aee045980c4cf159c05c84aa",
+          "template_id": 215,
+          "style_id": 80,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "sstv-testcard/station-P.sbrd",
+          "bytes": 548,
+          "sha256": "d18e8214d9ad7eb9d22baee7af77092c8c0df00cec3ec21f86764ede51959192",
+          "template_id": 215,
+          "style_id": 81,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 25,
+      "slug": "sstv-smpte",
+      "name": "Classic SMPTE Color-Bars SCRIBE",
+      "category": "SSTV",
+      "landscape_style_id": 82,
+      "portrait_style_id": 83,
+      "has_animation": true,
+      "field_map": {
+        "path": "sstv-smpte/field-map.json",
+        "bytes": 11825,
+        "sha256": "b340765b17ba6d3344254e1d5b22b1fd71a937c19015020bae7a63a8dd58c76c"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "sstv-smpte/closing-L.sbrd",
+          "bytes": 433,
+          "sha256": "79b818867f7a0bfb19dbf0046fb5171de6d9ee4cf4aca8bb72d1ab94f865ab16",
+          "template_id": 51,
+          "style_id": 82,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "sstv-smpte/closing-P.sbrd",
+          "bytes": 437,
+          "sha256": "bb3bf1614e3264335b562927eb2469bb604c7579e9cf05784ede7114d4a0172e",
+          "template_id": 51,
+          "style_id": 83,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "sstv-smpte/cq-L-animated.sbrd",
+          "bytes": 605,
+          "sha256": "e11eef4faa42420d3564443c108ac937e15db6c6d58fc19e92584a9732ff04b1",
+          "template_id": 40,
+          "style_id": 82,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "sstv-smpte/cq-L.sbrd",
+          "bytes": 428,
+          "sha256": "97c96be919985c838764c678fda4471f0aa6713b47d40c99f490cb0a9b6a2818",
+          "template_id": 40,
+          "style_id": 82,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "sstv-smpte/cq-P.sbrd",
+          "bytes": 430,
+          "sha256": "c8efaa2273b1c248b79d1f2d59e4d97872afeece52db48c848efe07b58aa1c91",
+          "template_id": 40,
+          "style_id": 83,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "sstv-smpte/exchange-L.sbrd",
+          "bytes": 420,
+          "sha256": "e7836610e70fc697ba40f1d5e5c45db0a9399b9300f696f47adb2a510432f56d",
+          "template_id": 46,
+          "style_id": 82,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "sstv-smpte/exchange-P.sbrd",
+          "bytes": 422,
+          "sha256": "65f87ac611ec03d6a46791ceafcc883e8b1208f7ae9a018ef16a49fe26735a4b",
+          "template_id": 46,
+          "style_id": 83,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "sstv-smpte/qsl-L.sbrd",
+          "bytes": 433,
+          "sha256": "79b818867f7a0bfb19dbf0046fb5171de6d9ee4cf4aca8bb72d1ab94f865ab16",
+          "template_id": 27,
+          "style_id": 82,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "sstv-smpte/qsl-P.sbrd",
+          "bytes": 437,
+          "sha256": "bb3bf1614e3264335b562927eb2469bb604c7579e9cf05784ede7114d4a0172e",
+          "template_id": 27,
+          "style_id": 83,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "sstv-smpte/station-L.sbrd",
+          "bytes": 430,
+          "sha256": "b7c9ddc9f36036ebb68423bacdf358487f6318329166d094eef4b89fb6269ccb",
+          "template_id": 215,
+          "style_id": 82,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "sstv-smpte/station-P.sbrd",
+          "bytes": 430,
+          "sha256": "9d5b93f106c0758a7797ce7ef92da765507960aec8886b31d12fddd723d48868",
+          "template_id": 215,
+          "style_id": 83,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 26,
+      "slug": "sstv-world-dx",
+      "name": "World-Map DX Classic SSTV SCRIBE",
+      "category": "SSTV",
+      "landscape_style_id": 84,
+      "portrait_style_id": 85,
+      "has_animation": true,
+      "field_map": {
+        "path": "sstv-world-dx/field-map.json",
+        "bytes": 48601,
+        "sha256": "390d068232d4d5f1060db8dc8cb10d94def98259ea7212717b9d89ff5430e946"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "sstv-world-dx/closing-L.sbrd",
+          "bytes": 1997,
+          "sha256": "850688655fff0896c42cdbbbc0bd44c90bf07cf60b57399b57288d000adec53c",
+          "template_id": 51,
+          "style_id": 84,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "sstv-world-dx/closing-P.sbrd",
+          "bytes": 1855,
+          "sha256": "25e45a62fbf89c36b2b204dadc33cebf2a718e03308fbe228a3d64ee3a1a34d5",
+          "template_id": 51,
+          "style_id": 85,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "sstv-world-dx/cq-L-animated.sbrd",
+          "bytes": 2269,
+          "sha256": "eb02071d599e7d36c6e53e847cb596a10d04fff649c5747768ee46ceb4068164",
+          "template_id": 40,
+          "style_id": 84,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "sstv-world-dx/cq-L.sbrd",
+          "bytes": 2092,
+          "sha256": "d25112a7325206a5e4cbf33c57964ace8551da5b4144b39052473995fccdf347",
+          "template_id": 40,
+          "style_id": 84,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "sstv-world-dx/cq-P.sbrd",
+          "bytes": 1968,
+          "sha256": "049308d9f8d6cf5efeb17bbf3c6964be399be236912353207a63944be99e22e3",
+          "template_id": 40,
+          "style_id": 85,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "sstv-world-dx/exchange-L.sbrd",
+          "bytes": 2044,
+          "sha256": "a9b62a3c0e22c28bf8197ac23e3d953598478055f986e1b1a778c09de80f22c2",
+          "template_id": 46,
+          "style_id": 84,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "sstv-world-dx/exchange-P.sbrd",
+          "bytes": 1920,
+          "sha256": "42a5e7d0cdcd924d3b4d1ed190a9b7c7496376ca0dad19a22a1d3ab7c3350070",
+          "template_id": 46,
+          "style_id": 85,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "sstv-world-dx/qsl-L.sbrd",
+          "bytes": 2079,
+          "sha256": "b89ab86e4aff2332f0de07da141ba3a9a7bd04f27c1e8b1e6853c8fa6190e561",
+          "template_id": 27,
+          "style_id": 84,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "sstv-world-dx/qsl-P.sbrd",
+          "bytes": 1934,
+          "sha256": "5cf4bf2ccbef9840c9f5368a54cdade6631a5fd27f60c86733fc0d302b6b9d1a",
+          "template_id": 27,
+          "style_id": 85,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "sstv-world-dx/station-L.sbrd",
+          "bytes": 2009,
+          "sha256": "8e4acb3b63ca0480a145096f26f4ff05aa886f1d49a7aaa7da507f78f7cd5db2",
+          "template_id": 215,
+          "style_id": 84,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "sstv-world-dx/station-P.sbrd",
+          "bytes": 1883,
+          "sha256": "dde0582d82c594c0e82b7a72307c923faa15b10afc2410ba16aa3c579f6794dc",
+          "template_id": 215,
+          "style_id": 85,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 27,
+      "slug": "sstv-iss-ariss",
+      "name": "ISS / ARISS Space Classic SSTV SCRIBE",
+      "category": "SSTV",
+      "landscape_style_id": 86,
+      "portrait_style_id": 87,
+      "has_animation": true,
+      "field_map": {
+        "path": "sstv-iss-ariss/field-map.json",
+        "bytes": 44528,
+        "sha256": "fd802aa38e7db46205f51245a945bdaf7d5adb788eede8a5070d1776433e42b5"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "sstv-iss-ariss/closing-L.sbrd",
+          "bytes": 1929,
+          "sha256": "2340f0a14bd81f8b66182e6c92bd6a0db9ca9463724dc2380159626e0b705a4a",
+          "template_id": 51,
+          "style_id": 86,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "sstv-iss-ariss/closing-P.sbrd",
+          "bytes": 1846,
+          "sha256": "a60db0d5d5ec238125675a966520d702b44e677e8d698e61b04017431c1a95bf",
+          "template_id": 51,
+          "style_id": 87,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "sstv-iss-ariss/cq-L-animated.sbrd",
+          "bytes": 2183,
+          "sha256": "1bf5b083c1b8d31e9bbc9a0e0d2a3f48ae8469b9c836aa88a7a75a834fabde6a",
+          "template_id": 40,
+          "style_id": 86,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "sstv-iss-ariss/cq-L.sbrd",
+          "bytes": 2006,
+          "sha256": "805a00cfc89dc0af3fc48ae18d363f72fe2d1e01b4b30f556409aad2f6411585",
+          "template_id": 40,
+          "style_id": 86,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "sstv-iss-ariss/cq-P.sbrd",
+          "bytes": 1939,
+          "sha256": "dde54f32c0c78519fc0f36cb33ece72970514414bef06d1973b36b32e2f758e1",
+          "template_id": 40,
+          "style_id": 87,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "sstv-iss-ariss/exchange-L.sbrd",
+          "bytes": 1976,
+          "sha256": "82b9fc4ea48e8a3df947f100cff7ebf3f863a31437031f5671daa2bd281c30ec",
+          "template_id": 46,
+          "style_id": 86,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "sstv-iss-ariss/exchange-P.sbrd",
+          "bytes": 1909,
+          "sha256": "cce1d66f782e4a0c3a96c91268e6cf79343e81e9998aae1c3131960c18cdc5ce",
+          "template_id": 46,
+          "style_id": 87,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "sstv-iss-ariss/qsl-L.sbrd",
+          "bytes": 2020,
+          "sha256": "3cb24b08b2464f6d4a475983b2c2c1388037f93ed63a6d1587b478d7bd5de327",
+          "template_id": 27,
+          "style_id": 86,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "sstv-iss-ariss/qsl-P.sbrd",
+          "bytes": 1934,
+          "sha256": "0793e877a3c9e4102bbe56858144b493b27d887d4347bad2c9ccea9e23ad482b",
+          "template_id": 27,
+          "style_id": 87,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "sstv-iss-ariss/station-L.sbrd",
+          "bytes": 1938,
+          "sha256": "bb0db553a4358c80695fcfda74be73f1e68fde3a45ac11c8dd873caa70a6a8b9",
+          "template_id": 215,
+          "style_id": 86,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "sstv-iss-ariss/station-P.sbrd",
+          "bytes": 1871,
+          "sha256": "cec2b654c63c71eae004cd4ef3258ba53605d9f27e161cc9b40eeb0d90213a63",
+          "template_id": 215,
+          "style_id": 87,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 28,
+      "slug": "sstv-reticle",
+      "name": "Vintage Broadcast Reticle SCRIBE",
+      "category": "SSTV",
+      "landscape_style_id": 88,
+      "portrait_style_id": 89,
+      "has_animation": true,
+      "field_map": {
+        "path": "sstv-reticle/field-map.json",
+        "bytes": 11722,
+        "sha256": "7d515711cc0aab93a9f25276d0a6372f5b28fe50fb4416bff5b54ed83703e342"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "sstv-reticle/closing-L.sbrd",
+          "bytes": 968,
+          "sha256": "3a57dc297a3d5b9843bfafc8edc11027e817c2baf4461ceed875f5cbff649238",
+          "template_id": 51,
+          "style_id": 88,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "sstv-reticle/closing-P.sbrd",
+          "bytes": 952,
+          "sha256": "2ea1d8dcc3a933ed649c7430862978e643dcc766fdac0dcdbc5a98a25e2835b5",
+          "template_id": 51,
+          "style_id": 89,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "sstv-reticle/cq-L-animated.sbrd",
+          "bytes": 1143,
+          "sha256": "a04f8e9bb7a68689b59e92249f0ee2805aafb8e1dbb864639d19496e025822e0",
+          "template_id": 40,
+          "style_id": 88,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "sstv-reticle/cq-L.sbrd",
+          "bytes": 966,
+          "sha256": "2e47a8f1e9c7aa5eafc6fdb932f5dcd11b4f65e0313c6138dc591fe161ba1f90",
+          "template_id": 40,
+          "style_id": 88,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "sstv-reticle/cq-P.sbrd",
+          "bytes": 968,
+          "sha256": "d79c76de0098baf6f8b6697ce25494abeec95a46362607006ac40e001ac6235f",
+          "template_id": 40,
+          "style_id": 89,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "sstv-reticle/exchange-L.sbrd",
+          "bytes": 958,
+          "sha256": "7280aee61d71db6f01ba10f68dabbb3193c566daf4bf79a657baf24eb363e86a",
+          "template_id": 46,
+          "style_id": 88,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "sstv-reticle/exchange-P.sbrd",
+          "bytes": 960,
+          "sha256": "12b84dddb97d70b1f4084a13a992a3b9093884ce5ea1ef86ee55010600a485dc",
+          "template_id": 46,
+          "style_id": 89,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "sstv-reticle/qsl-L.sbrd",
+          "bytes": 1015,
+          "sha256": "7af4079fed841d366e70308185fe59fa5cb9359ff1d4e37811185e57189b3550",
+          "template_id": 27,
+          "style_id": 88,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "sstv-reticle/qsl-P.sbrd",
+          "bytes": 1002,
+          "sha256": "f7e109f9b846adb543a8678f0a8767f37a1aed99c3646639c03ffb799330236c",
+          "template_id": 27,
+          "style_id": 89,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "sstv-reticle/station-L.sbrd",
+          "bytes": 960,
+          "sha256": "10ecaf434e2326af07253f7585d1d616168b4caa5f91079fba68e236d7226b4b",
+          "template_id": 215,
+          "style_id": 88,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "sstv-reticle/station-P.sbrd",
+          "bytes": 959,
+          "sha256": "0f3ea5381a0b7bf05a940b528f715862bb146e645127c213402c062c4bfcfc01",
+          "template_id": 215,
+          "style_id": 89,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 29,
+      "slug": "sstv-station-info",
+      "name": "Station Info Classic SSTV SCRIBE",
+      "category": "SSTV",
+      "landscape_style_id": 90,
+      "portrait_style_id": 91,
+      "has_animation": true,
+      "field_map": {
+        "path": "sstv-station-info/field-map.json",
+        "bytes": 19451,
+        "sha256": "4fdf5a48636183d2456d32c0eef82b602ee7668dd36b1584ecabca8a57b6c3a8"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "sstv-station-info/closing-L.sbrd",
+          "bytes": 1256,
+          "sha256": "778f180e2607cd44acb57a56a83396447a114fddc66be3829710b6d034fc8867",
+          "template_id": 51,
+          "style_id": 90,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "sstv-station-info/closing-P.sbrd",
+          "bytes": 1249,
+          "sha256": "c556b19899d7f3ef82cd14d16f31233e340f046f1ee2f68ef20872dc3299711b",
+          "template_id": 51,
+          "style_id": 91,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "sstv-station-info/cq-L-animated.sbrd",
+          "bytes": 1397,
+          "sha256": "8138db301fb21a23b84691d78fb50a9d72c332c071106d3d668b82f09429fe9e",
+          "template_id": 40,
+          "style_id": 90,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "sstv-station-info/cq-L.sbrd",
+          "bytes": 1225,
+          "sha256": "400f2c1b5512b1f012cdc7a50017dbbf6db6f431b40c35f753567a300dc04d76",
+          "template_id": 40,
+          "style_id": 90,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "sstv-station-info/cq-P.sbrd",
+          "bytes": 1217,
+          "sha256": "fa7242e665e0142b33e602efa433abae6acffeff413e4f9e88c9b50c57d17efe",
+          "template_id": 40,
+          "style_id": 91,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "sstv-station-info/exchange-L.sbrd",
+          "bytes": 1262,
+          "sha256": "c97a6afb5de2c9b58028ebcf0f9776245c4f323865f05634af22bb3178691f48",
+          "template_id": 46,
+          "style_id": 90,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "sstv-station-info/exchange-P.sbrd",
+          "bytes": 1255,
+          "sha256": "a344769f74101f7b3f8b8cbc73d93b7c1adf5aaedfe4625985e7116adbcbbaf5",
+          "template_id": 46,
+          "style_id": 91,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "sstv-station-info/qsl-L.sbrd",
+          "bytes": 1285,
+          "sha256": "a15efacd1912387a486ec8e40a8b534c798b467a2e0883e021ed7ad4697c6080",
+          "template_id": 27,
+          "style_id": 90,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "sstv-station-info/qsl-P.sbrd",
+          "bytes": 1276,
+          "sha256": "f14f761d6ff69eb74dfe87fb27783006b28fd469ceb28bf7f2fb23cebc6d0945",
+          "template_id": 27,
+          "style_id": 91,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "sstv-station-info/station-L.sbrd",
+          "bytes": 1230,
+          "sha256": "ea73d19df4b06ed76cc5a3b64984d787ceb0bead7a886ae2afca4c91e738dafc",
+          "template_id": 215,
+          "style_id": 90,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "sstv-station-info/station-P.sbrd",
+          "bytes": 1222,
+          "sha256": "f901544d16e969a53b13eb2cc0b9983aef97c5942995850c60c9acb4e65dbb4e",
+          "template_id": 215,
+          "style_id": 91,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 30,
+      "slug": "christmas-shack",
+      "name": "Christmas Hearthside Shack",
+      "category": "ham-radio-holiday-christmas",
+      "landscape_style_id": 92,
+      "portrait_style_id": 93,
+      "has_animation": true,
+      "field_map": {
+        "path": "christmas-shack/field-map.json",
+        "bytes": 22952,
+        "sha256": "2df4835f40e663b57e93596e84b15f64267d67a594d6c7a8cb9c58a35f58a266"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "christmas-shack/closing-L.sbrd",
+          "bytes": 5972,
+          "sha256": "97898fef5e1417f41f8cec1a1ec7af1be932b6d2b0f2c67445185613efc0000d",
+          "template_id": 51,
+          "style_id": 92,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "christmas-shack/closing-P.sbrd",
+          "bytes": 5811,
+          "sha256": "45c26cd6a173d989eed5e8ba5da371cd0cff9a21f1aae2e2a1e8bb050b91d024",
+          "template_id": 51,
+          "style_id": 93,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "christmas-shack/cq-L-animated.sbrd",
+          "bytes": 6555,
+          "sha256": "7be2d806799a656c693cbb877a1cfc331cd0e4200ecd2604f6c972dd498c3700",
+          "template_id": 40,
+          "style_id": 92,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "christmas-shack/cq-L.sbrd",
+          "bytes": 5971,
+          "sha256": "8058acc6f26b5cc77d4df870c7b14feca02935b3feb62af0d426390596e39073",
+          "template_id": 40,
+          "style_id": 92,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "christmas-shack/cq-P.sbrd",
+          "bytes": 5809,
+          "sha256": "6c1bd80abed7dd98d698f6838773da188178658ccfb3b225c094e34c17863778",
+          "template_id": 40,
+          "style_id": 93,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "christmas-shack/exchange-L.sbrd",
+          "bytes": 6003,
+          "sha256": "f14c0a7a70587b96ca1aecd751b632f7a7a3a2b7ee4dbb61cf4558aca5cdc932",
+          "template_id": 46,
+          "style_id": 92,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "christmas-shack/exchange-P.sbrd",
+          "bytes": 5827,
+          "sha256": "67b6a2196fd5a86d9976d68a15575e6d4fbe4100d331c500be8fa3714043d736",
+          "template_id": 46,
+          "style_id": 93,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "christmas-shack/qsl-L.sbrd",
+          "bytes": 5975,
+          "sha256": "c85d84a831f68d159fec05b9c56c337463fb318f97ff5178a40ba79432c0d604",
+          "template_id": 27,
+          "style_id": 92,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "christmas-shack/qsl-P.sbrd",
+          "bytes": 5805,
+          "sha256": "b14d8962bd04977fca56fcbcbd22b27700da6b7f26aea200f68cc91850976f89",
+          "template_id": 27,
+          "style_id": 93,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "christmas-shack/station-L.sbrd",
+          "bytes": 5965,
+          "sha256": "5f6c0823fffe246a912e09dd70e7cd5ce5286a77d511ce79c9ed3623c9f6e18c",
+          "template_id": 215,
+          "style_id": 92,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "christmas-shack/station-P.sbrd",
+          "bytes": 5798,
+          "sha256": "4990371ec275da681a10dbf71394ccb2cfefb657d5382fcbd542764c28ea9a6d",
+          "template_id": 215,
+          "style_id": 93,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 31,
+      "slug": "new-years-dx",
+      "name": "New Year's DX",
+      "category": "Custom",
+      "landscape_style_id": 94,
+      "portrait_style_id": 95,
+      "has_animation": true,
+      "field_map": {
+        "path": "new-years-dx/field-map.json",
+        "bytes": 22645,
+        "sha256": "cc4004e8591c688b0a6afc907da4e1f617eb0f989278c925a93f0720c3d5acee"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "new-years-dx/closing-L.sbrd",
+          "bytes": 5952,
+          "sha256": "11e655d051062a9466f70e82d11f0f13a4113fddc8a056ce3944f42d003175af",
+          "template_id": 51,
+          "style_id": 94,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "new-years-dx/closing-P.sbrd",
+          "bytes": 5669,
+          "sha256": "5df0fc3ee341661c315869cf6621816b4abc891e673956af790015f0df2685a8",
+          "template_id": 51,
+          "style_id": 95,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "new-years-dx/cq-L-animated.sbrd",
+          "bytes": 6519,
+          "sha256": "7def2a64fc57336bc09485d528e2c217162c4b4d07e373595fef5a1460f17349",
+          "template_id": 40,
+          "style_id": 94,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "new-years-dx/cq-L.sbrd",
+          "bytes": 5953,
+          "sha256": "b5a02c4b1c95963c2b99c148285df3ed818f2859a3d62e53d8fd1dc56b298a80",
+          "template_id": 40,
+          "style_id": 94,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "new-years-dx/cq-P.sbrd",
+          "bytes": 5661,
+          "sha256": "c0b78f0f88f5879d86e2f16a9109e326643c2a637642ef115d036f75631a7031",
+          "template_id": 40,
+          "style_id": 95,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "new-years-dx/exchange-L.sbrd",
+          "bytes": 5956,
+          "sha256": "b33be427028600bf639c265f86e4a23f31241460f80a43176c357dcc8631fe05",
+          "template_id": 46,
+          "style_id": 94,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "new-years-dx/exchange-P.sbrd",
+          "bytes": 5676,
+          "sha256": "0c37a186c92a7a3c9ccec5274246b443ea62667a8eb5369d6f7fa64081b6152a",
+          "template_id": 46,
+          "style_id": 95,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "new-years-dx/qsl-L.sbrd",
+          "bytes": 5957,
+          "sha256": "98f4abd10a17f2326b2b2b99697294c6f1b01dbbdb50da1df8ff7250425adc73",
+          "template_id": 27,
+          "style_id": 94,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "new-years-dx/qsl-P.sbrd",
+          "bytes": 5664,
+          "sha256": "6753bcdc9c641711f4c3d859f41cb36fd72a8401127a9058fb9f488a28a2da62",
+          "template_id": 27,
+          "style_id": 95,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "new-years-dx/station-L.sbrd",
+          "bytes": 5954,
+          "sha256": "e85e535f77c287cb9fb4b908531c48cfa506b258a21d5595ae75c882bb65cf4f",
+          "template_id": 215,
+          "style_id": 94,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "new-years-dx/station-P.sbrd",
+          "bytes": 5672,
+          "sha256": "c5d8f594afd83722b2bf8157167839bdb7b1dd7efbc3af24e430a7b5ce8e660d",
+          "template_id": 215,
+          "style_id": 95,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 32,
+      "slug": "july-fourth",
+      "name": "4th of July / Independence Day",
+      "category": "Custom",
+      "landscape_style_id": 96,
+      "portrait_style_id": 97,
+      "has_animation": true,
+      "field_map": {
+        "path": "july-fourth/field-map.json",
+        "bytes": 24495,
+        "sha256": "3ffc94ee59ada7b33dd849a811d77390462813e11ebc480f09e7aec78635721b"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "july-fourth/closing-L.sbrd",
+          "bytes": 4114,
+          "sha256": "69d6a12fab2c32c743fe33642438da4923c22c5c0721ea546a796380776b3df8",
+          "template_id": 51,
+          "style_id": 96,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "july-fourth/closing-P.sbrd",
+          "bytes": 4023,
+          "sha256": "5fcd9e70ace6aaf17e9025c4f6b96bc50c860feb9883c2d3c3cb931261ccd060",
+          "template_id": 51,
+          "style_id": 97,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "july-fourth/cq-L-animated.sbrd",
+          "bytes": 5403,
+          "sha256": "333b5f497ba77a69d3994a9a9dcb3d62f2d48f575c4377aaee0f8a3425ce9d24",
+          "template_id": 40,
+          "style_id": 96,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-twilight-animated",
+          "path": "july-fourth/cq-L-twilight-animated.sbrd",
+          "bytes": 5798,
+          "sha256": "e2dd20e83a0b32f0b1681f67911428d856fc0ae2f9c8fc846cc33ae0566a180b",
+          "template_id": 40,
+          "style_id": 96,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 1
+        },
+        {
+          "name": "cq-L",
+          "path": "july-fourth/cq-L.sbrd",
+          "bytes": 4118,
+          "sha256": "78d13477fea9f75a267dd79698a6e5baf6909acb85723b9a039bc066abc0d475",
+          "template_id": 40,
+          "style_id": 96,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "july-fourth/cq-P.sbrd",
+          "bytes": 4020,
+          "sha256": "7ce673189dcd29b708f5138c9abbcac4f192e8072cbab7bc0e2d4f9cfc42f412",
+          "template_id": 40,
+          "style_id": 97,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "july-fourth/exchange-L.sbrd",
+          "bytes": 4112,
+          "sha256": "4a3c61458c82d0b02d135a82b5950593bd05a9960250f788761ed691c61f4501",
+          "template_id": 46,
+          "style_id": 96,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "july-fourth/exchange-P.sbrd",
+          "bytes": 4026,
+          "sha256": "1d435b929e89ad9942f9b435a5b1e6edf7bc497e64beff8c98da4246ad848741",
+          "template_id": 46,
+          "style_id": 97,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "july-fourth/qsl-L.sbrd",
+          "bytes": 4113,
+          "sha256": "ab2b599d07ad26dd2d5a42f611dd3306b6abbeb59ba7016f34331dcb6c45b1a1",
+          "template_id": 27,
+          "style_id": 96,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "july-fourth/qsl-P.sbrd",
+          "bytes": 4014,
+          "sha256": "9dd21bd28753e074bb240a39353f82f8d2ebafe3493fbf808f7ba0d700a14bce",
+          "template_id": 27,
+          "style_id": 97,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "july-fourth/station-L.sbrd",
+          "bytes": 4110,
+          "sha256": "2adf243ce3244a0bb43d194f9b20cdb725c65191bdeb4d30d138d9b20e618ff6",
+          "template_id": 215,
+          "style_id": 96,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "july-fourth/station-P.sbrd",
+          "bytes": 4019,
+          "sha256": "2592bcf0d1ade8bc682ce8a2a1d2d416175311721c607bc2df73531861fd4bd7",
+          "template_id": 215,
+          "style_id": 97,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 33,
+      "slug": "thanksgiving-harvest",
+      "name": "Thanksgiving / Autumn Harvest",
+      "category": "Custom",
+      "landscape_style_id": 98,
+      "portrait_style_id": 99,
+      "has_animation": true,
+      "field_map": {
+        "path": "thanksgiving-harvest/field-map.json",
+        "bytes": 22336,
+        "sha256": "b7d204eb0f3a17b21621accc05045142743c33c6dbfcd182e7c6f655254a3697"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "thanksgiving-harvest/closing-L.sbrd",
+          "bytes": 3976,
+          "sha256": "7f9fae92f69600606ebddda0e771d69bcbc26dd4b0750da6596c5de1cacffdbf",
+          "template_id": 51,
+          "style_id": 98,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "thanksgiving-harvest/closing-P.sbrd",
+          "bytes": 3848,
+          "sha256": "342124c0e0319c08ef42d853ccfdc671f335031577256eeb5d2066e3962286a1",
+          "template_id": 51,
+          "style_id": 99,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "thanksgiving-harvest/cq-L-animated.sbrd",
+          "bytes": 4763,
+          "sha256": "feae92f124703c317de3d51818ce898c7d484eda79498a564e4312ce691a6986",
+          "template_id": 40,
+          "style_id": 98,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "thanksgiving-harvest/cq-L.sbrd",
+          "bytes": 3978,
+          "sha256": "39b4f0a82442c27e14778f3458a54a1a4ec89ae9c79d3694d6c4125610c4ce09",
+          "template_id": 40,
+          "style_id": 98,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "thanksgiving-harvest/cq-P.sbrd",
+          "bytes": 3857,
+          "sha256": "5b657fcb82fa03a43cc9ae19ef936035d27a566e614b99d58e241551b9f057ed",
+          "template_id": 40,
+          "style_id": 99,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "thanksgiving-harvest/exchange-L.sbrd",
+          "bytes": 3974,
+          "sha256": "544cfba9d2918bfdfeb528b8f195d7e2f2a69a6a18190563931795516b243e39",
+          "template_id": 46,
+          "style_id": 98,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "thanksgiving-harvest/exchange-P.sbrd",
+          "bytes": 3864,
+          "sha256": "330db564667745b4e8e8847de28ccf2f6ebf62f413e8c8ccf287b2e9f1f5a4f1",
+          "template_id": 46,
+          "style_id": 99,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "thanksgiving-harvest/qsl-L.sbrd",
+          "bytes": 3984,
+          "sha256": "b0aff402ba7d6c3df9022703fdeeccb8e77f89c82f8918a354387e6b4c179ce7",
+          "template_id": 27,
+          "style_id": 98,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "thanksgiving-harvest/qsl-P.sbrd",
+          "bytes": 3862,
+          "sha256": "e049dfd7fe4b82bde10c415d1ed66212ced5f23875d1020ab95e7b74629689a4",
+          "template_id": 27,
+          "style_id": 99,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "thanksgiving-harvest/station-L.sbrd",
+          "bytes": 3975,
+          "sha256": "b7f8fd69412c6c4e274d261c18bd01fefd56817a19bada48193106c750f1bf7c",
+          "template_id": 215,
+          "style_id": 98,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "thanksgiving-harvest/station-P.sbrd",
+          "bytes": 3860,
+          "sha256": "b18b81dbd7f0c9eabb70854f3f3bb6ad15a348bbb359a85bec85f0debf91bcab",
+          "template_id": 215,
+          "style_id": 99,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 34,
+      "slug": "halloween-cw",
+      "name": "Halloween / Spooky CW Shack",
+      "category": "Custom",
+      "landscape_style_id": 100,
+      "portrait_style_id": 101,
+      "has_animation": true,
+      "field_map": {
+        "path": "halloween-cw/field-map.json",
+        "bytes": 23637,
+        "sha256": "25ed4d736ba86ff842dff5084bfe840569c2099f12b03e0dfae3070761e6545c"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "halloween-cw/closing-L.sbrd",
+          "bytes": 4461,
+          "sha256": "5072e4d33c536c8df09f7d58e79f2b1a5945124dda5dd91b130db47aeaeb077a",
+          "template_id": 51,
+          "style_id": 100,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "halloween-cw/closing-P.sbrd",
+          "bytes": 4368,
+          "sha256": "74143d2d8f3cbaa8ae00edcd5239623e49a3916be88a8a9fcbfe440a34582d7c",
+          "template_id": 51,
+          "style_id": 101,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "halloween-cw/cq-L-animated.sbrd",
+          "bytes": 5475,
+          "sha256": "a2ef04f8f23f02230f9b2a3924c5e30b621ab7ef438c560541580fd4ddc16cf1",
+          "template_id": 40,
+          "style_id": 100,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "halloween-cw/cq-L.sbrd",
+          "bytes": 4463,
+          "sha256": "2962be37dc68011e5faf8a6bf009959298b234a0ac86fb049c9363b27e5ecb40",
+          "template_id": 40,
+          "style_id": 100,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "halloween-cw/cq-P.sbrd",
+          "bytes": 4375,
+          "sha256": "716fed22d901ef3efc21175694d1cf5722387394f0504abde5d81831ff88e0ac",
+          "template_id": 40,
+          "style_id": 101,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "halloween-cw/exchange-L.sbrd",
+          "bytes": 4461,
+          "sha256": "d564dc84fb545b754e8f940d2374161b683a8fb5e294e111f946f7679cf597e2",
+          "template_id": 46,
+          "style_id": 100,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "halloween-cw/exchange-P.sbrd",
+          "bytes": 4387,
+          "sha256": "265324001c217bae8b6cb79e147190acb508dcd3623e261de8ed8da7f5efdb26",
+          "template_id": 46,
+          "style_id": 101,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "halloween-cw/qsl-L.sbrd",
+          "bytes": 4476,
+          "sha256": "42540cefe125c369ce958473e5ab1b4c71d545fdf78fcf6d01b61e8060f5ec7d",
+          "template_id": 27,
+          "style_id": 100,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "halloween-cw/qsl-P.sbrd",
+          "bytes": 4389,
+          "sha256": "fffbc9d2c84b333a9b3f83aeb61bc2f50a19520a8e1332688a2f67d7d774648b",
+          "template_id": 27,
+          "style_id": 101,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "halloween-cw/station-L.sbrd",
+          "bytes": 4469,
+          "sha256": "60fda978aabdec360839d13c84040fb7c5686e4d9bf5971cedaadc63b393089a",
+          "template_id": 215,
+          "style_id": 100,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "halloween-cw/station-P.sbrd",
+          "bytes": 4392,
+          "sha256": "9d66e925e324726e1018fe41799d1b12b0e3a4822906e318f153f8424902423b",
+          "template_id": 215,
+          "style_id": 101,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 35,
+      "slug": "easter-spring",
+      "name": "Easter / Spring",
+      "category": "Custom",
+      "landscape_style_id": 102,
+      "portrait_style_id": 103,
+      "has_animation": true,
+      "field_map": {
+        "path": "easter-spring/field-map.json",
+        "bytes": 22271,
+        "sha256": "7c1f62e3f6dae57c3076cf5b99afb33e1860620e1969de59fb3f7b7384c52b55"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "easter-spring/closing-L.sbrd",
+          "bytes": 4332,
+          "sha256": "5973d411f03fbb50c462ea335bdc621fe75560db1e34ee925503091432e7a553",
+          "template_id": 51,
+          "style_id": 102,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "easter-spring/closing-P.sbrd",
+          "bytes": 4077,
+          "sha256": "8269bc3f3de4ecf9b0cdcf53be5921e65549cab6f9480d6b9b16c6cc6499f5a2",
+          "template_id": 51,
+          "style_id": 103,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "easter-spring/cq-L-animated.sbrd",
+          "bytes": 5431,
+          "sha256": "614862749a44ad441e77169bf856ddab657e8557b413ff9b534bf437f7a1099c",
+          "template_id": 40,
+          "style_id": 102,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "easter-spring/cq-L.sbrd",
+          "bytes": 4327,
+          "sha256": "eafdce07189ddb40201e80486abfce28b01079905e5a9cbf29fdd9373649c832",
+          "template_id": 40,
+          "style_id": 102,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "easter-spring/cq-P.sbrd",
+          "bytes": 4075,
+          "sha256": "21350d8c553d19b5a5f5c4af4a5085a6206b1a93c5c918b41351aaa4245b9446",
+          "template_id": 40,
+          "style_id": 103,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "easter-spring/exchange-L.sbrd",
+          "bytes": 4336,
+          "sha256": "6249e87d1b82ff9a52cb518645d2d5fac16c6254814f58cf78a095349ac4ea23",
+          "template_id": 46,
+          "style_id": 102,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "easter-spring/exchange-P.sbrd",
+          "bytes": 4092,
+          "sha256": "0c00d3d8ce1b7a215b911827eaf684fe3da2e89ac48836f84bb13cd1d0f645c4",
+          "template_id": 46,
+          "style_id": 103,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "easter-spring/qsl-L.sbrd",
+          "bytes": 4347,
+          "sha256": "b5937cf2631d23831e70a1e31ada832ed233739ca6a7c405bc0ee87cef67d4e5",
+          "template_id": 27,
+          "style_id": 102,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "easter-spring/qsl-P.sbrd",
+          "bytes": 4092,
+          "sha256": "934b4cac0d816e3846e4ca6f36250c6035464ed4506706b6c667342774af0b71",
+          "template_id": 27,
+          "style_id": 103,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "easter-spring/station-L.sbrd",
+          "bytes": 4334,
+          "sha256": "50c31b9679eb78a7d9b6821feb706c9d5eb70fc47c1ecb4c4b132183c63a3e5d",
+          "template_id": 215,
+          "style_id": 102,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "easter-spring/station-P.sbrd",
+          "bytes": 4094,
+          "sha256": "599d1e5dc6aa6f1cfa5032d741e7725a09a005da8b58b358cfeb52e7a57be006",
+          "template_id": 215,
+          "style_id": 103,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 36,
+      "slug": "memorial-day",
+      "name": "Memorial Day",
+      "category": "Custom",
+      "landscape_style_id": 104,
+      "portrait_style_id": 105,
+      "has_animation": true,
+      "field_map": {
+        "path": "memorial-day/field-map.json",
+        "bytes": 22251,
+        "sha256": "c9f4595bea23e8e9786b8f48f1eb625967f4354a6adfc4f9e3db88cc6ce43d03"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "memorial-day/closing-L.sbrd",
+          "bytes": 4416,
+          "sha256": "64b86fc3a75b82ccdfe36320ba5aa867cd928d2d8b534371fe32f35b063cd43f",
+          "template_id": 51,
+          "style_id": 104,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "memorial-day/closing-P.sbrd",
+          "bytes": 4370,
+          "sha256": "d2c56cb19432ef50ef412814f0dbe2fdc0b0a15371933c8c993a0cc85e0143ef",
+          "template_id": 51,
+          "style_id": 105,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "memorial-day/cq-L-animated.sbrd",
+          "bytes": 5557,
+          "sha256": "6a4a18281211b1c39492d5b9bc7bcea317a91c0f3b5741d14afc850f68dab154",
+          "template_id": 40,
+          "style_id": 104,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "memorial-day/cq-L.sbrd",
+          "bytes": 4410,
+          "sha256": "f6a94b40c6aa76432379fd83554ae95318b635381a10757206927edb5a01cac2",
+          "template_id": 40,
+          "style_id": 104,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "memorial-day/cq-P.sbrd",
+          "bytes": 4372,
+          "sha256": "b4a8a58ab56ad0182728a17e31afa2d59530b98943ee4eebca9a2a99b81fb727",
+          "template_id": 40,
+          "style_id": 105,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "memorial-day/exchange-L.sbrd",
+          "bytes": 4418,
+          "sha256": "33bede871df66afddaa746a5529c5d0d84d418aae35266bd7a9755d4b005f3eb",
+          "template_id": 46,
+          "style_id": 104,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "memorial-day/exchange-P.sbrd",
+          "bytes": 4394,
+          "sha256": "cd1f7d042d83a2f4683228e6439ee3356b5f6da3c443f8bd6c3aafde26d853a4",
+          "template_id": 46,
+          "style_id": 105,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "memorial-day/qsl-L.sbrd",
+          "bytes": 4431,
+          "sha256": "405368b6296620cfae0903548f888e8df3f27030d8b3f30729be803344b64fc2",
+          "template_id": 27,
+          "style_id": 104,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "memorial-day/qsl-P.sbrd",
+          "bytes": 4390,
+          "sha256": "82f15ba66d168cd346ad7a191835c802578fbbe5f3a651dd28663f3a1f633231",
+          "template_id": 27,
+          "style_id": 105,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "memorial-day/station-L.sbrd",
+          "bytes": 4419,
+          "sha256": "23f8010af726417e0975bf0b93e54c84dd4bbcbe0c49065df6fe6ca1ef9e56e7",
+          "template_id": 215,
+          "style_id": 104,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "memorial-day/station-P.sbrd",
+          "bytes": 4397,
+          "sha256": "89a16dc28b15c63aa5d2cce3e69be3ead20b9ef0b2d0632a7cac82d49c9d7f26",
+          "template_id": 215,
+          "style_id": 105,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 37,
+      "slug": "urban-rooftop",
+      "name": "Urban Rooftop / City Shack",
+      "category": "Custom",
+      "landscape_style_id": 106,
+      "portrait_style_id": 107,
+      "has_animation": true,
+      "field_map": {
+        "path": "urban-rooftop/field-map.json",
+        "bytes": 21616,
+        "sha256": "770a1b23d228de3fd852f89177176f6f26008c9d0f96f84775c00a89acadc743"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "urban-rooftop/closing-L.sbrd",
+          "bytes": 4503,
+          "sha256": "c83945beefe468cf4e16a8bd781c8d4f721fda767029097523aaf6eb65399721",
+          "template_id": 51,
+          "style_id": 106,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "urban-rooftop/closing-P.sbrd",
+          "bytes": 4247,
+          "sha256": "64477b71581e853db7869e925e6961767bdcf2c2787fdbf2f12104db6b210540",
+          "template_id": 51,
+          "style_id": 107,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "urban-rooftop/cq-L-animated.sbrd",
+          "bytes": 4829,
+          "sha256": "0718b69040e8084b675adf17f6ac6bc8c2f065ba1ee36fc30ad4acbc1dc9f4bc",
+          "template_id": 40,
+          "style_id": 106,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "urban-rooftop/cq-L.sbrd",
+          "bytes": 4500,
+          "sha256": "b31792e1513b5f886d6fd6f32e58aa51b24684e29139eda819863f7e68093e9e",
+          "template_id": 40,
+          "style_id": 106,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "urban-rooftop/cq-P.sbrd",
+          "bytes": 4240,
+          "sha256": "b71f4101a2ccfa408f1ab6d90336249123ffd4863326bda65de1ed9973ab783a",
+          "template_id": 40,
+          "style_id": 107,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "urban-rooftop/exchange-L.sbrd",
+          "bytes": 4508,
+          "sha256": "6c3344953e6bed12f7e14e9b50b52f09d59189a30a30be495c27019ca1520b00",
+          "template_id": 46,
+          "style_id": 106,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "urban-rooftop/exchange-P.sbrd",
+          "bytes": 4263,
+          "sha256": "6b002b92916dac8e0898d0582a57c26825219962a3ed16d19c9c4a514b741184",
+          "template_id": 46,
+          "style_id": 107,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "urban-rooftop/qsl-L.sbrd",
+          "bytes": 4519,
+          "sha256": "498595649ba5b2eb6acdf8bd155554ce08daa01ff4fef833fba111a81a69c4b3",
+          "template_id": 27,
+          "style_id": 106,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "urban-rooftop/qsl-P.sbrd",
+          "bytes": 4262,
+          "sha256": "a22053759fa939a75f971906bc0fd3a6e574981cfa7d4ca7c9eb8b8dacf57afd",
+          "template_id": 27,
+          "style_id": 107,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "urban-rooftop/station-L.sbrd",
+          "bytes": 4509,
+          "sha256": "7389da844e3d729bc8be64c0b740c1f011c638be3d4e37a479b3a64059f92b00",
+          "template_id": 215,
+          "style_id": 106,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "urban-rooftop/station-P.sbrd",
+          "bytes": 4263,
+          "sha256": "3ea8602339df3f1f4c4dac7722fc5b05afaa3cd4884e4ad034bbb6d4a12282f3",
+          "template_id": 215,
+          "style_id": 107,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 38,
+      "slug": "highway-mobile",
+      "name": "Highway HF Mobile (/M)",
+      "category": "Custom",
+      "landscape_style_id": 108,
+      "portrait_style_id": 109,
+      "has_animation": true,
+      "field_map": {
+        "path": "highway-mobile/field-map.json",
+        "bytes": 21655,
+        "sha256": "69b24d023fb39367ba4003f415a1bc9542e7498cb65b92946c25e2bdf1082bfe"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "highway-mobile/closing-L.sbrd",
+          "bytes": 4031,
+          "sha256": "edbf67a3adb1a3bb43a200ff57053c59092a842f7856ed93547f142cb298e551",
+          "template_id": 51,
+          "style_id": 108,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "highway-mobile/closing-P.sbrd",
+          "bytes": 3942,
+          "sha256": "ff0cfcffa6de9c720f8391c3982894a82d1f6346125b2076da6997dae3711330",
+          "template_id": 51,
+          "style_id": 109,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "highway-mobile/cq-L-animated.sbrd",
+          "bytes": 5489,
+          "sha256": "8c050993745564487c4ade4404f72fab730b5540d10c7f41a098e1d897cd05d6",
+          "template_id": 40,
+          "style_id": 108,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "highway-mobile/cq-L.sbrd",
+          "bytes": 4021,
+          "sha256": "70e790164ec4aebaf48a5f9fa0a57851ee8ed23e27fe49e24fed8bf2911a53fa",
+          "template_id": 40,
+          "style_id": 108,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "highway-mobile/cq-P.sbrd",
+          "bytes": 3932,
+          "sha256": "9410ad4c0783c1069e173943d1e95cda1f6d60ab216d1f90c47207be7a2dd9a3",
+          "template_id": 40,
+          "style_id": 109,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "highway-mobile/exchange-L.sbrd",
+          "bytes": 4027,
+          "sha256": "0c5209905990816b8b35b25d66810e4607f07094f639ed22133558fb84168800",
+          "template_id": 46,
+          "style_id": 108,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "highway-mobile/exchange-P.sbrd",
+          "bytes": 3948,
+          "sha256": "6cf61f02b78b030e243631944becc9bf9e4cbc0f84b7ea16da632cb685ce28d9",
+          "template_id": 46,
+          "style_id": 109,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "highway-mobile/qsl-L.sbrd",
+          "bytes": 4048,
+          "sha256": "238aa73d2c65835e7e8bcfa013cc06fd6d617fcce131725096ff4b9460b86d16",
+          "template_id": 27,
+          "style_id": 108,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "highway-mobile/qsl-P.sbrd",
+          "bytes": 3960,
+          "sha256": "9c4bda643e7fca1bb6d8c0a0934c10ebc56c5701b9f3bcdac3e40e8d2c40771b",
+          "template_id": 27,
+          "style_id": 109,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "highway-mobile/station-L.sbrd",
+          "bytes": 4036,
+          "sha256": "aea4b68b0ce101a97ab96f6d4f1eeb18c92c651ca67f7c735351d7bda32b33c6",
+          "template_id": 215,
+          "style_id": 108,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "highway-mobile/station-P.sbrd",
+          "bytes": 3961,
+          "sha256": "830d7d01186e7870586ce75ffa80bba11268af446c8ac685adb4d55545ff8b4e",
+          "template_id": 215,
+          "style_id": 109,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    },
+    {
+      "index": 39,
+      "slug": "green-pcb",
+      "name": "Green PCB",
+      "category": "Custom",
+      "landscape_style_id": 110,
+      "portrait_style_id": 111,
+      "has_animation": true,
+      "field_map": {
+        "path": "green-pcb/field-map.json",
+        "bytes": 12335,
+        "sha256": "80a9275adc0528fab01d9b67bb7bad4517c2738a9bc0b7b57ea143bbbd38aa21"
+      },
+      "views": [
+        {
+          "name": "closing-L",
+          "path": "green-pcb/closing-L.sbrd",
+          "bytes": 2542,
+          "sha256": "a844291fc8ee2c74c84d37ac540c5dedec60ea2b294c48c62b7464d9a474a59b",
+          "template_id": 51,
+          "style_id": 110,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "closing-P",
+          "path": "green-pcb/closing-P.sbrd",
+          "bytes": 2012,
+          "sha256": "f09802817914a4c6e0666b2666ec493ae607d6c509c129562ce28f3224aa29e3",
+          "template_id": 51,
+          "style_id": 111,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L-animated",
+          "path": "green-pcb/cq-L-animated.sbrd",
+          "bytes": 2969,
+          "sha256": "eba08f6d487df9b23a17ae2abf1fe685f2904efc3ee51ec7d5732aba910d88c2",
+          "template_id": 40,
+          "style_id": 110,
+          "orientation": "landscape",
+          "animated": true,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-L",
+          "path": "green-pcb/cq-L.sbrd",
+          "bytes": 2549,
+          "sha256": "ce75eb34cb8f5c6f06749b617ace7e10af67b8c3a6b33579b82b507d8fc91275",
+          "template_id": 40,
+          "style_id": 110,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "cq-P",
+          "path": "green-pcb/cq-P.sbrd",
+          "bytes": 2019,
+          "sha256": "bb949308560dea7380c626c6e38103d4f19674159e0d3625e82a483ff73d6701",
+          "template_id": 40,
+          "style_id": 111,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-L",
+          "path": "green-pcb/exchange-L.sbrd",
+          "bytes": 2627,
+          "sha256": "e4ddcd4200ef4c296b12361b1f0f8bd3af63da74b7b64261d0014a36edab50d6",
+          "template_id": 46,
+          "style_id": 110,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "exchange-P",
+          "path": "green-pcb/exchange-P.sbrd",
+          "bytes": 2097,
+          "sha256": "be43e24c682347024d49175890c99ad679345773644805851dd5530060fdcfb2",
+          "template_id": 46,
+          "style_id": 111,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-L",
+          "path": "green-pcb/qsl-L.sbrd",
+          "bytes": 2710,
+          "sha256": "f97045ed020d40e2487ec8e61bca05e4326334725969b4deaa6848e8185ace69",
+          "template_id": 27,
+          "style_id": 110,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "qsl-P",
+          "path": "green-pcb/qsl-P.sbrd",
+          "bytes": 2180,
+          "sha256": "e38f9f5279e3cc0cc261e13b08da9098fca7a19681ad238bdb010ca946d0fc35",
+          "template_id": 27,
+          "style_id": 111,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-L",
+          "path": "green-pcb/station-L.sbrd",
+          "bytes": 2574,
+          "sha256": "65586cc9c91211ddee3a08b1f344bd2609a3d48055dbd13d688ee1d8a2f6e1d8",
+          "template_id": 215,
+          "style_id": 110,
+          "orientation": "landscape",
+          "animated": false,
+          "art_variant": 0
+        },
+        {
+          "name": "station-P",
+          "path": "green-pcb/station-P.sbrd",
+          "bytes": 2044,
+          "sha256": "f14942ad754fc55755718b7e6b2d8864dadbd69ab562c0c14f19677c93737d12",
+          "template_id": 215,
+          "style_id": 111,
+          "orientation": "portrait",
+          "animated": false,
+          "art_variant": 0
+        }
+      ]
+    }
+  ],
+  "asset_count": 439
+}

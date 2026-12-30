@@ -292,6 +292,10 @@ body.app .meta { margin: 0; overflow: auto; max-height: 34%; }
 .template-picker[open] { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
 .template-picker section { min-width: 0; overflow: auto; padding: .25rem; }
 .template-picker label, .picker-thumb { display: block; }
+.template-picker [hidden] { display: none; }
+.template-picker .picker-groups, .art-options label { margin: .75rem 0; }
+.art-options [role="group"] { display: flex; flex-wrap: wrap; gap: .35rem; }
+.art-options input[type="checkbox"] { width: auto; }
 .picker-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr)); gap: .5rem; }
 .picker-tiles > div { position: relative; max-width: 210px; }
 .template-picker button { color: var(--ink); background: var(--control); border: 1px solid var(--line); border-radius: 6px; padding: .4rem; }
@@ -304,6 +308,7 @@ body.app .meta { margin: 0; overflow: auto; max-height: 34%; }
 .picker-strip button { flex: 0 0 8rem; }
 .template-picker .row { position: sticky; bottom: 0; margin-top: 1rem; padding: .5rem 0; background: var(--bg); }
 @media (max-width: 700px) {
+  .template-picker .picker-families:has([data-art]) { max-height: 35vh; overflow: auto; }
   .template-picker[open] { display: block; overflow: auto; }
   .template-picker section { overflow: visible; }
   .template-picker section + section { margin-top: 1.5rem; }

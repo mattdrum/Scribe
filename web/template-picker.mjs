@@ -1,4 +1,6 @@
-import { exampleSvg, families, familyOf } from "./qso-cards.js";
+import artStyles from "./art-catalog.mjs";
+import { artLayout, restoreArt, stages } from "./art-styles.mjs";
+import { exampleCard, exampleSvg, families, familyOf } from "./qso-cards.js";
 
 const groups = [
   ["QSL and contest", ["classic", "minimal", "contest"]],
@@ -24,10 +26,16 @@ export function createTemplatePicker(api, host = document.body) {
   dialog.setAttribute("aria-label", "Choose a card look");
   dialog.innerHTML = `
     <section><label>Find a template<input type="search" autofocus></label>
+      <div class="picker-groups"><button>Starter cards</button> <button>Art styles</button></div>
       <div class="picker-families"></div></section>
     <section><svg class="picker-preview" role="img" aria-label="Card preview"><image width="100%" height="100%"/></svg>
-      <h3>Style</h3><div class="picker-strip" role="group" aria-label="Style"></div>
-      <h3>Theme</h3><div class="picker-strip" role="group" aria-label="Theme"></div>
+      <div class="starter-options"><h3>Style</h3><div class="picker-strip" role="group" aria-label="Style"></div>
+      <h3>Theme</h3><div class="picker-strip" role="group" aria-label="Theme"></div></div>
+      <div class="art-options" hidden>
+        <h3>Stage</h3><div role="group" aria-label="Stage"></div>
+        <h3>Orientation</h3><div role="group" aria-label="Orientation"></div>
+        <label title="Play and send this animation (+3 bytes)"><input type="checkbox"> Animated CQ</label>
+      </div>
       <div class="row"><button type="button" class="primary">Use this</button>
         <button type="button">Cancel</button></div></section>`;
   host.append(dialog);
@@ -36,13 +44,19 @@ export function createTemplatePicker(api, host = document.body) {
   const preview = dialog.querySelector(".picker-preview");
   const [styles, colors] = dialog.querySelectorAll(".picker-strip");
   const [use, cancel] = dialog.querySelectorAll(".row button");
+  const groupsBar = dialog.querySelector(".picker-groups");
+  const [starter, art] = groupsBar.children;
+  const artOptions = dialog.querySelector(".art-options");
+  const animation = artOptions.querySelector("input");
+  let timer;
   const cache = new Map();
   let allowed, layout, theme, options, starred;
 
   // An SVG image keeps the renderer's gradient and clip IDs local to each card.
   function artwork(design, color) {
-    const key = design.id + "/" + color;
+    const key = design.id + "/" + (design.ref ? "art" + design.ref.style : color);
     if (!cache.has(key)) {
+      if (cache.size >= 80) cache.delete(cache.keys().next().value);
       cache.set(key, "data:image/svg+xml;charset=utf-8," + encodeURIComponent(exampleSvg(api, design, color)));
     }
     return cache.get(key);
@@ -111,6 +125,87 @@ export function createTemplatePicker(api, host = document.body) {
     showStyle(design, color);
   }
 
+  function setGroup(isArt) {
+    clearInterval(timer);
+    starter.setAttribute("aria-pressed", String(!isArt));
+    art.setAttribute("aria-pressed", String(isArt));
+    dialog.querySelector(".starter-options").hidden = isArt;
+    artOptions.hidden = !isArt;
+  }
+
+  function showArt(style, stage, portrait, animate = false) {
+    clearInterval(timer);
+    layout = artLayout(style, stage, portrait, animate);
+    theme = undefined;
+    mark(grid, "data-art", style.index);
+    mark(artOptions, "data-stage", stage);
+    mark(artOptions, "data-portrait", portrait);
+    animation.parentElement.hidden = !layout.canAnimate;
+    animation.checked = layout.animated;
+    const image = preview.firstElementChild;
+    if (!layout.animated) {
+      image.setAttribute("href", artwork(layout));
+      return;
+    }
+    const bytes = exampleCard(api, layout);
+    const start = performance.now();
+    let duration = Infinity;
+    function frame() {
+      const view = JSON.parse(api.receiver(bytes, ((performance.now() - start) % duration) / 1000));
+      duration = view.timeline?.duration_ms || Infinity;
+      image.setAttribute("href", "data:image/svg+xml;charset=utf-8," + encodeURIComponent(view.svg));
+    }
+    frame();
+    timer = setInterval(frame, 100);
+  }
+
+  function listArt() {
+    const query = search.value.trim().toLowerCase();
+    clear(grid);
+    const tiles = document.createElement("div");
+    tiles.className = "picker-tiles";
+    for (const style of artStyles) {
+      if (!style.name.toLowerCase().includes(query)) continue;
+      const design = artLayout(style, layout.stage, layout.portrait);
+      const button = choice(design, undefined, style.name, () => showArt(style, layout.stage, layout.portrait));
+      button.dataset.art = style.index;
+      tiles.append(button);
+    }
+    grid.append(tiles);
+    mark(grid, "data-art", layout.artStyle.index);
+  }
+
+  function openArt(design) {
+    setGroup(true);
+    grid.parentElement.scrollTop = 0;
+    showArt(design.artStyle, design.stage, design.portrait, design.animated);
+    listArt();
+  }
+  for (const stage of Object.keys(stages)) {
+    const button = document.createElement("button");
+    button.textContent = button.dataset.stage = stage;
+    button.onclick = () => { showArt(layout.artStyle, stage, layout.portrait); listArt(); };
+    artOptions.querySelector('[aria-label="Stage"]').append(button);
+  }
+  for (const portrait of [false, true]) {
+    const button = document.createElement("button");
+    button.textContent = portrait ? "Portrait" : "Landscape";
+    button.dataset.portrait = portrait;
+    button.onclick = () => { showArt(layout.artStyle, layout.stage, portrait); listArt(); };
+    artOptions.querySelector('[aria-label="Orientation"]').append(button);
+  }
+  animation.onchange = () => showArt(layout.artStyle, layout.stage, layout.portrait, animation.checked);
+  art.onclick = () => {
+    if (!layout.ref) openArt(artLayout(artStyles[0], "CQ", false));
+  };
+  starter.onclick = () => {
+    if (!layout.ref) return;
+    setGroup(false);
+    grid.parentElement.scrollTop = 0;
+    showFamily(allowed[0], allowed[0].default_theme);
+    listFamilies();
+  };
+
   function listFamilies() {
     const query = search.value.trim().toLowerCase();
     clear(grid);
@@ -158,12 +253,13 @@ export function createTemplatePicker(api, host = document.body) {
       if (used) options.onUse({ layout, theme });
       else options.onCancel?.();
     } finally {
+      clearInterval(timer);
       dialog.close();
       observer.disconnect();
       options = null;
     }
   }
-  search.oninput = listFamilies;
+  search.oninput = () => layout?.ref ? listArt() : listFamilies();
   dialog.onkeydown = event => event.stopPropagation();
   dialog.oncancel = event => { event.preventDefault(); finish(false); };
   cancel.onclick = () => finish(false);
@@ -178,12 +274,18 @@ export function createTemplatePicker(api, host = document.body) {
       layout = allowed.find(t => t.id === current?.template) ?? allowed[0];
       starred = new Set(starredFamilies());
       search.value = "";
-      listFamilies();
+      groupsBar.hidden = !!allowedIds;
+      const restored = !allowedIds && restoreArt(artStyles, current);
+      setGroup(false);
       use.disabled = !layout;
-      if (layout) {
+      if (restored) {
+        openArt(restored);
+      } else if (layout) {
+        listFamilies();
         const selected = layout.id === current?.template && themes.some(t => t.id === current.theme);
         showFamily(layout, selected ? current.theme : layout.default_theme);
       } else {
+        clear(grid);
         clear(styles);
         clear(colors);
         preview.firstElementChild.removeAttribute("href");
@@ -191,6 +293,7 @@ export function createTemplatePicker(api, host = document.body) {
       dialog.showModal();
       dialog.scrollTop = 0;
       search.focus();
+      if (restored) grid.querySelector('[data-art][aria-pressed="true"]')?.scrollIntoView({block: "nearest"});
     },
     close() { finish(false); },
     get isOpen() { return dialog.open; },

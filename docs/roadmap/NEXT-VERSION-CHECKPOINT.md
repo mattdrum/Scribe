@@ -186,3 +186,8 @@ Still deferred:
 ## Art Studio
 
 - Vary the rigs on the holiday and newer Art Studio cards (e.g. handheld on Easter, boatanchor on Christmas, SDR on New Year's).
+
+## Art Studio picker (Dec 30, 2026)
+
+- Browser preview banner: many Art Studio cards contain a middle dot, which the browser renderer does not draw, so the preview shows the red "INCOMPLETE: a character is outside the Hershey set" banner over the card. The Python renderer draws the dot.
+- Two #316 render nits were rechecked on current main and no longer reproduce: the fallback notice "Shown with the default style." sits above the callsign without overlapping it, and the Field Day radio frequency has a clear gap from the S-meter.

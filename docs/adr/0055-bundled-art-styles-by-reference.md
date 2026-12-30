@@ -1,6 +1,6 @@
 # 0055. Bundled Art Studio style library by reference
 
-**Status** — Proposed (awaiting Matthew's review)
+**Status** — Accepted
 
 **Spec** — §31, extension to the [template, style and theme registry (ADR 0013)](0013-template-registry-v1.md).
 

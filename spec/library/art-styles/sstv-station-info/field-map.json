@@ -55,11 +55,10 @@
       {
         "chunk_index": 1,
         "op_index": 246,
-        "demo_text": "3-EL YAGI · 15M",
-        "template": "{ant} · {band}",
+        "demo_text": "3-EL YAGI",
+        "template": "{ant}",
         "slots": [
-          "ant",
-          "band"
+          "ant"
         ]
       },
       {
@@ -74,7 +73,7 @@
       {
         "chunk_index": 1,
         "op_index": 276,
-        "demo_text": "FN31PR · DEMO",
+        "demo_text": "FN31PR · DEMO STATION",
         "template": "{grid} · {name}",
         "slots": [
           "grid",
@@ -145,11 +144,10 @@
       {
         "chunk_index": 1,
         "op_index": 246,
-        "demo_text": "3-EL YAGI · 15M",
-        "template": "{ant} · {band}",
+        "demo_text": "3-EL YAGI",
+        "template": "{ant}",
         "slots": [
-          "ant",
-          "band"
+          "ant"
         ]
       },
       {
@@ -164,7 +162,7 @@
       {
         "chunk_index": 1,
         "op_index": 276,
-        "demo_text": "FN31PR · DEMO",
+        "demo_text": "FN31PR · DEMO STATION",
         "template": "{grid} · {name}",
         "slots": [
           "grid",
@@ -224,11 +222,10 @@
       {
         "chunk_index": 1,
         "op_index": 240,
-        "demo_text": "3-EL YAGI · 15M",
-        "template": "{ant} · {band}",
+        "demo_text": "3-EL YAGI",
+        "template": "{ant}",
         "slots": [
-          "ant",
-          "band"
+          "ant"
         ]
       },
       {
@@ -243,7 +240,7 @@
       {
         "chunk_index": 1,
         "op_index": 270,
-        "demo_text": "FN31PR · DEMO",
+        "demo_text": "FN31PR · DEMO STATION",
         "template": "{grid} · {name}",
         "slots": [
           "grid",
@@ -303,11 +300,10 @@
       {
         "chunk_index": 1,
         "op_index": 240,
-        "demo_text": "3-EL YAGI · 15M",
-        "template": "{ant} · {band}",
+        "demo_text": "3-EL YAGI",
+        "template": "{ant}",
         "slots": [
-          "ant",
-          "band"
+          "ant"
         ]
       },
       {
@@ -322,7 +318,7 @@
       {
         "chunk_index": 1,
         "op_index": 270,
-        "demo_text": "FN31PR · DEMO",
+        "demo_text": "FN31PR · DEMO STATION",
         "template": "{grid} · {name}",
         "slots": [
           "grid",
@@ -382,11 +378,10 @@
       {
         "chunk_index": 1,
         "op_index": 240,
-        "demo_text": "3-EL YAGI · 15M",
-        "template": "{ant} · {band}",
+        "demo_text": "3-EL YAGI",
+        "template": "{ant}",
         "slots": [
-          "ant",
-          "band"
+          "ant"
         ]
       },
       {
@@ -401,7 +396,7 @@
       {
         "chunk_index": 1,
         "op_index": 270,
-        "demo_text": "FN31PR · DEMO",
+        "demo_text": "FN31PR · DEMO STATION",
         "template": "{grid} · {name}",
         "slots": [
           "grid",
@@ -472,11 +467,10 @@
       {
         "chunk_index": 1,
         "op_index": 246,
-        "demo_text": "3-EL YAGI · 15M",
-        "template": "{ant} · {band}",
+        "demo_text": "3-EL YAGI",
+        "template": "{ant}",
         "slots": [
-          "ant",
-          "band"
+          "ant"
         ]
       },
       {
@@ -491,7 +485,7 @@
       {
         "chunk_index": 1,
         "op_index": 276,
-        "demo_text": "FN31PR · DEMO",
+        "demo_text": "FN31PR · DEMO STATION",
         "template": "{grid} · {name}",
         "slots": [
           "grid",
@@ -561,11 +555,10 @@
       {
         "chunk_index": 1,
         "op_index": 246,
-        "demo_text": "3-EL YAGI · 15M",
-        "template": "{ant} · {band}",
+        "demo_text": "3-EL YAGI",
+        "template": "{ant}",
         "slots": [
-          "ant",
-          "band"
+          "ant"
         ]
       },
       {
@@ -580,7 +573,7 @@
       {
         "chunk_index": 1,
         "op_index": 276,
-        "demo_text": "FN31PR · DEMO",
+        "demo_text": "FN31PR · DEMO STATION",
         "template": "{grid} · {name}",
         "slots": [
           "grid",
@@ -650,11 +643,10 @@
       {
         "chunk_index": 1,
         "op_index": 246,
-        "demo_text": "3-EL YAGI · 15M",
-        "template": "{ant} · {band}",
+        "demo_text": "3-EL YAGI",
+        "template": "{ant}",
         "slots": [
-          "ant",
-          "band"
+          "ant"
         ]
       },
       {
@@ -669,7 +661,7 @@
       {
         "chunk_index": 1,
         "op_index": 276,
-        "demo_text": "FN31PR · DEMO",
+        "demo_text": "FN31PR · DEMO STATION",
         "template": "{grid} · {name}",
         "slots": [
           "grid",
@@ -740,11 +732,10 @@
       {
         "chunk_index": 1,
         "op_index": 246,
-        "demo_text": "3-EL YAGI · 15M",
-        "template": "{ant} · {band}",
+        "demo_text": "3-EL YAGI",
+        "template": "{ant}",
         "slots": [
-          "ant",
-          "band"
+          "ant"
         ]
       },
       {
@@ -759,7 +750,7 @@
       {
         "chunk_index": 1,
         "op_index": 276,
-        "demo_text": "FN31PR · DEMO",
+        "demo_text": "FN31PR · DEMO STATION",
         "template": "{grid} · {name}",
         "slots": [
           "grid",
@@ -819,11 +810,10 @@
       {
         "chunk_index": 1,
         "op_index": 240,
-        "demo_text": "3-EL YAGI · 15M",
-        "template": "{ant} · {band}",
+        "demo_text": "3-EL YAGI",
+        "template": "{ant}",
         "slots": [
-          "ant",
-          "band"
+          "ant"
         ]
       },
       {
@@ -838,7 +828,7 @@
       {
         "chunk_index": 1,
         "op_index": 270,
-        "demo_text": "FN31PR · DEMO",
+        "demo_text": "FN31PR · DEMO STATION",
         "template": "{grid} · {name}",
         "slots": [
           "grid",
@@ -897,11 +887,10 @@
       {
         "chunk_index": 1,
         "op_index": 240,
-        "demo_text": "3-EL YAGI · 15M",
-        "template": "{ant} · {band}",
+        "demo_text": "3-EL YAGI",
+        "template": "{ant}",
         "slots": [
-          "ant",
-          "band"
+          "ant"
         ]
       },
       {
@@ -916,7 +905,7 @@
       {
         "chunk_index": 1,
         "op_index": 270,
-        "demo_text": "FN31PR · DEMO",
+        "demo_text": "FN31PR · DEMO STATION",
         "template": "{grid} · {name}",
         "slots": [
           "grid",

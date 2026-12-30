@@ -1790,6 +1790,69 @@ mod receiver_tests {
     }
 
     #[test]
+    fn art_style_vectors() {
+        let cases: Vec<Value> = serde_json::from_str(include_str!(
+            "../../../spec/library/art-style-vectors.json"
+        )).unwrap();
+        for case in cases {
+            let _scope = crate::fuel::Scope::enter();
+            let name = case["name"].as_str().unwrap();
+            let spec = &case["spec"];
+            let raw = decode_hex(case["tplref_hex"].as_str().unwrap()).unwrap();
+            let template = spec["template"].as_u64().unwrap();
+            assert_eq!(encode_ref(spec, template, None).unwrap(), raw, "{name}");
+            let r = decode_ref(&raw).unwrap();
+            assert_eq!(r.template, template, "{name}");
+            assert_eq!(r.style, spec["style"].as_u64(), "{name}");
+            assert_eq!(r.lib_version, Some(2), "{name}");
+            assert_eq!(json!(r.switches), spec["switches"], "{name}");
+            let expected_slots = spec["slots"].as_object().unwrap();
+            assert_eq!(r.slots.len(), expected_slots.len(), "{name}");
+            for (key, value) in expected_slots {
+                // Decoded grids lowercase the subsquare, and numeric slots use text.
+                let expected = match (key.as_str(), value) {
+                    ("grid", Value::String(grid)) => {
+                        let mut grid = grid.to_ascii_uppercase();
+                        if let Some(suffix) = grid.get_mut(4..) {
+                            suffix.make_ascii_lowercase();
+                        }
+                        grid
+                    }
+                    (_, Value::Number(number)) => number.to_string(),
+                    _ => value.as_str().unwrap().to_owned(),
+                };
+                let actual = match r.slots.get(key) {
+                    Some(SlotVal::Text(text)) => Some(text.as_str()),
+                    _ => None,
+                };
+                assert_eq!(actual, Some(expected.as_str()), "{name}: slot {key}");
+            }
+
+            let expected = &case["v1_fallback"];
+            let (alias, theme, _, _) = resolve(&r, pack().unwrap());
+            assert_eq!(json!(alias), expected["alias"], "{name}");
+            assert_eq!(json!(theme), expected["theme"], "{name}");
+            let mut chunks = vec![json!({"type":"x", "ext_id":67, "data":{"$hex":case["tplref_hex"]}})];
+            let mut notices = Vec::new();
+            let rows = expand(&mut chunks, &mut notices);
+            let notice = expected["notice_substring"].as_str().unwrap();
+            assert!(notices.iter().any(|n| n.contains(notice)), "{name}: {notices:?}");
+            if alias.is_some() {
+                assert_eq!(chunks[0]["type"], "T", "{name}");
+                assert_eq!(chunks[1]["type"], "F", "{name}");
+            } else {
+                assert_eq!(chunks[0]["type"], "D", "{name}");
+                let ops = chunks[0]["ops"].as_array().unwrap();
+                assert_eq!(rows.len(), expected_slots.len(), "{name}");
+                for row in rows {
+                    let line = format!("{}: {}", row["label"].as_str().unwrap(), row["value"].as_str().unwrap());
+                    assert!(ops.iter().any(|op| op[0] == "TEXT" && op[2] == line), "{name}: {line}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn keyed_headers_in_the_editor_and_receiver() {
         let _request = crate::fuel::Scope::enter();
         let cases: Value = serde_json::from_str(include_str!("../../../spec/library/tplref-header-vectors.json")).unwrap();

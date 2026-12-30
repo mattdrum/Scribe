@@ -35,7 +35,6 @@ fn render(plan: &Plan, slots: &HashMap<String, String>, placed: &mut HashSet<Str
     for (i, (names, index)) in fields.iter().enumerate() {
         let mut value = "";
         if let Some((name, raw)) = names.iter().find_map(|n| slots.get(n).map(|v| (n, v))) {
-            placed.insert(name.clone());
             expansion_charge(raw.len())?;
             // Python str.strip() additionally treats U+001C..U+001F as whitespace.
             value = raw.trim_matches(whitespace);
@@ -43,6 +42,7 @@ fn render(plan: &Plan, slots: &HashMap<String, String>, placed: &mut HashSet<Str
                 value = value.char_indices().nth(*index)
                     .and_then(|(at, ch)| value.get(at..at.checked_add(ch.len_utf8())?)).unwrap_or("");
             }
+            if !value.trim_matches(whitespace).is_empty() { placed.insert(name.clone()); }
         }
         if !value.is_empty() { mask |= 1 << i; }
         values.push(value);
@@ -96,15 +96,28 @@ fn expand_asset(r: &TplRef, asset: &[u8], digest: &str, fields: &[Replacement], 
     charge_slots(&r.slots, 1)?;
     let flat = flat_slots(&r.slots);
     let mut placed = HashSet::new();
+    let mut replacements = Vec::with_capacity(fields.len());
     for (ci, oi, demo, id) in fields {
-        let op = chunks.get_mut(*ci).and_then(|c| c.get_mut("ops"))
-            .and_then(|ops| ops.get_mut(*oi));
+        let op = chunks.get(*ci).and_then(|c| c.get("ops")).and_then(|ops| ops.get(*oi));
         let Some(op) = op else { return Ok(None) };
-        if op.get(0).and_then(Value::as_str) != Some("TEXT") { return Ok(None); }
-        let Some(text) = op.get_mut(2) else { return Ok(None) };
-        if text.as_str() != Some(demo) { return Ok(None); }
+        if op.get(0).and_then(Value::as_str) != Some("TEXT") || op.get(2).and_then(Value::as_str) != Some(demo) {
+            return Ok(None);
+        }
         let Some(plan) = plans.get(*id) else { return Ok(None) };
-        *text = Value::String(render(plan, &flat, &mut placed)?);
+        replacements.push((*ci, *oi, render(plan, &flat, &mut placed)?));
+    }
+    // All indices refer to the original op lists. Compact only after applying every edit.
+    for (ci, oi, text) in replacements {
+        let op = chunks.get_mut(ci).and_then(|c| c.get_mut("ops")).and_then(|ops| ops.get_mut(oi))
+            .expect("verified TEXT position");
+        if text.is_empty() {
+            *op = Value::Null;
+        } else {
+            op[2] = Value::String(text);
+        }
+    }
+    for ops in chunks.iter_mut().filter_map(|c| c.get_mut("ops").and_then(Value::as_array_mut)) {
+        ops.retain(|op| !op.is_null());
     }
     let extras = extra_fields(r, |name| placed.contains(name))?;
     Ok(Some((chunks, extras)))

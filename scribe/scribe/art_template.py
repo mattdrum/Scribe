@@ -14,7 +14,7 @@ DISPLAY_FIELD = re.compile(
 )
 
 
-def render_template(template_str, slots_dict):
+def render_template(template_str, slots_dict, *, used=None):
     """Omit empty optional components, including their labels, units and separators."""
     def value(match):
         slot, index = match.groups()
@@ -33,6 +33,8 @@ def render_template(template_str, slots_dict):
     def with_units(match):
         token = FIELD.search(match[0])
         supplied = value(token)
+        if used is not None and supplied.strip():
+            used.add(token[1])
         return match[0].replace(token[0], supplied) if supplied else ""
 
     groups = []

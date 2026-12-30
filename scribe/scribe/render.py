@@ -572,33 +572,19 @@ class Interpreter:
                     page = c.page
                     continue
                 if c.type == "x" and getattr(c, "ext_id", None) == 67:
-                    self.draw_tplref(c, getattr(doc, "msg", None) if self._grammar == 2 else None)
+                    self.draw_tplref(c, page, getattr(doc, "msg", None) if self._grammar == 2 else None)
                     continue
                 if not F.is_critical(c.type) or c.type in ("A",):
                     continue
                 if c.type not in F.CHUNK_TYPES or c.type == "X":
                     self.incomplete.append(f"chunk {c.type!r}" + (f" ext {c.ext_id}" if c.type == "X" else ""))
                     continue
-                if c.type == "D" and page != self.page:
-                    continue
-                if c.type == "D" and self.layer_flags.get(c.pass_, 0) & 1 and not self.show_hidden:
-                    continue
-                if c.type == "H":
-                    self.begin(c)
-                elif c.type == "S":
-                    for op in c.ops:
-                        if op[0] == "SYMDEF":
-                            self.symbols[op[1]] = op[2]
+                if c.type in ("H", "S", "D"):
+                    self._draw_chunk(c, page)
                 elif c.type == "T":
                     self.templates[c.tid] = c
                     if c.received_tcrc is not None:
                         self._received_templates[c.tid, c.received_tcrc] = c
-                elif c.type == "D":
-                    st0 = self.fresh_state()
-                    if getattr(c, "inherit_ctx", False):      # SPEC 28.5: an annotation inherits the parent's map view
-                        st0.update(getattr(self, "_ctx", {}))
-                    self.exec_ops(c.ops, st0)
-                    self._ctx = {**getattr(self, "_ctx", {}), **{k: st0[k] for k in ("map", "mapopt") if st0.get(k) is not None}}
                 elif c.type == "F":
                     t = self._received_templates.get((c.tid, c.tcrc))
                     if t is None:
@@ -710,7 +696,7 @@ class Interpreter:
                     self.text(st, x, yy, ln, size=size)
                     yy += size * 1.45
 
-    def draw_tplref(self, c, msg=None):
+    def draw_tplref(self, c, page, msg=None):
         """Template-by-reference chunk (x, ext 67, SPEC 31). With the starter pack: the pack's compiled T chunk, palette
         overrides applied, drawn with the field strings the slots give. Without it: a plain list of the slot values."""
         from . import tplref as TR
@@ -723,7 +709,7 @@ class Interpreter:
         if art is not None:
             drawing, placed = art
             self.extra_fields.extend(TR.extra_fields(ref, placed, fuel=self.budget.fuel))
-            self._draw_art(drawing)
+            self._draw_art(drawing, page)
             return
         pack = TR.get_pack(ref.pack_id)
         resolved = pack.resolve(bound) if pack else None
@@ -789,7 +775,21 @@ class Interpreter:
                     _, oid, channel, paints = op
                     self.pmorphs.setdefault(oid, {})[channel] = paints
 
-    def _draw_art(self, drawing):
+    def _draw_chunk(self, c, page):
+        if c.type == "H":
+            self.begin(c)
+        elif c.type == "S":
+            for op in c.ops:
+                if op[0] == "SYMDEF":
+                    self.symbols[op[1]] = op[2]
+        elif c.type == "D" and page == self.page and (self.show_hidden or not self.layer_flags.get(c.pass_, 0) & 1):
+            st0 = self.fresh_state()
+            if getattr(c, "inherit_ctx", False):      # SPEC 28.5: an annotation inherits the parent's map view
+                st0.update(getattr(self, "_ctx", {}))
+            self.exec_ops(c.ops, st0)
+            self._ctx = {**getattr(self, "_ctx", {}), **{k: st0[k] for k in ("map", "mapopt") if st0.get(k) is not None}}
+
+    def _draw_art(self, drawing, page):
         # A bundled view uses ordinary H, S, D and optional A chunks. Run the
         # same two rendering passes while retaining the outer document context.
         for chunk in drawing:
@@ -797,14 +797,10 @@ class Interpreter:
                 self._collect_animation(chunk)
         for chunk in drawing:
             self.budget.fuel.charge(1)
-            if chunk.type == "H":
-                self.begin(chunk)
-            elif chunk.type == "S":
-                for op in chunk.ops:
-                    if op[0] == "SYMDEF":
-                        self.symbols[op[1]] = op[2]
-            elif chunk.type == "D":
-                self.exec_ops(chunk.ops, self.fresh_state())
+            self.budget.texture_ops.clear()
+            self.budget.pfx_ops.clear()
+            with self._object_boundary("chunk"):
+                self._draw_chunk(chunk, page)
 
     def draw_form_chunks(self, doc):
         """Form records (x chunk, ext 68, SPEC 32.6): the receiver draws the form from its forms dictionary. The

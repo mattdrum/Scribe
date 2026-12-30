@@ -51,19 +51,34 @@ def _verified(directory, record, limit, fuel):
     return data
 
 
-def _display_slots(ref, fuel):
-    # Some registry types have only a plain-data display in the starter pack.
-    # Keep that representation for field maps which name those slots.
-    from .tplref import _field_display
+def keyed_display(field, definition):
+    """Additional registry types understood by the art display copy."""
+    typ, value = definition.get("type"), field.value
+    if field.wire_class == 0:
+        if typ == "power":
+            watts, tenth = divmod(value, 10)
+            return f"{watts}.{tenth}" if tenth else str(watts)
+        if typ == "serial" or (typ == "bool" and value <= 1) or (typ == "percent" and value <= 100):
+            return str(value)
+    if typ == "latlon" and field.wire_class == 2:
+        reader = F.R(value)
+        try:
+            lat, lon = reader.s(), reader.s()
+        except ValueError:
+            return None
+        if not reader.more() and abs(lat) <= 9000000 and abs(lon) <= 18000000:
+            return f"{lat / 1e5:.5f}, {lon / 1e5:.5f}"
+    return None
 
+
+def _display_slots(ref, fuel):
     values = dict(ref.slots)
     for field in ref.received_fields:
-        fuel.charge(1)
+        fuel.charge(32)
         definition = slots.KEYED_SLOTS.get(field.slot_id, {})
-        if definition.get("type") in ("latlon", "potaref", "sotaref", "serial", "power", "bool", "percent"):
-            if field.wire_class == slots.TYPES[definition["type"]]["wire_class"]:
-                fuel.charge(32 + (4 * len(field.value) if isinstance(field.value, bytes) else 0))
-                values[definition["name"]] = _field_display(field)
+        value = keyed_display(field, definition)
+        if value is not None:
+            values[definition["name"]] = value
     return values
 
 
@@ -98,6 +113,7 @@ def expand(ref, fuel):
             return None
         supplied = _display_slots(ref, fuel)
         placed = set()
+        replacements = []
         for field in mapping["views"][view["name"]]:
             ci, oi = field["chunk_index"], field["op_index"]
             if ci < 0 or oi < 0:
@@ -106,8 +122,12 @@ def expand(ref, fuel):
             op = ops[oi]
             if op[0] != "TEXT" or op[-1] != field["demo_text"]:
                 return None
-            values = {}
-            for match in FIELD.finditer(field["template"]):
+            replacements.append((ci, oi, field["template"]))
+        omitted = set()
+        for ci, oi, template in replacements:
+            ops = doc[ci].ops
+            values, keys = {}, {}
+            for match in FIELD.finditer(template):
                 name = match[1]
                 key = next((k for k in SLOT_NAMES.get(name, (name,)) if k in supplied), None)
                 if key is not None:
@@ -115,8 +135,16 @@ def expand(ref, fuel):
                     # Account for scans and copies before formatting received strings.
                     fuel.charge(32 + (16 * len(value) if isinstance(value, str) else 0))
                     values[name] = slots.display(key, value)
-                    placed.add(key)
-            ops[oi] = (*op[:-1], render_template(field["template"], values))
+                    keys[name] = key
+            used = set()
+            text = render_template(template, values, used=used)
+            if text:
+                ops[oi] = (*ops[oi][:-1], text)
+                placed.update(keys[name] for name in used)
+            else:
+                omitted.add((ci, oi))
+        for ci in {ci for ci, _ in omitted}:
+            doc[ci].ops = [op for oi, op in enumerate(doc[ci].ops) if (ci, oi) not in omitted]
         return doc, placed
     except F.ReceiveWorkLimit:
         raise

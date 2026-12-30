@@ -40,7 +40,7 @@ def text_ops(doc):
     return [op for chunk in doc for op in chunk.ops if op[0] == "TEXT"]
 
 
-def expected_art(ref, path):
+def expected_art(ref, path, edits=None):
     doc = F.decode((LIBRARY / path).read_bytes())
     field_map = json.loads((LIBRARY / path.parent / "field-map.json").read_bytes())
     values = {k: slots.display(k, v) for k, v in ref.slots.items()}
@@ -48,10 +48,18 @@ def expected_art(ref, path):
                            ("rig", "rig_text"), ("ant", "ant_text")):
         if starter in values:
             values.setdefault(field, values[starter])
-    for f in field_map["views"][path.stem]:
-        ops = doc[f["chunk_index"]].ops
-        i = f["op_index"]
-        ops[i] = (*ops[i][:-1], render_template(f["template"], values))
+    for f in sorted(field_map["views"][path.stem], key=lambda f: (f["chunk_index"], f["op_index"]), reverse=True):
+        ci, i = f["chunk_index"], f["op_index"]
+        ops = doc[ci].ops
+        assert ops[i][0] == "TEXT" and ops[i][-1] == f["demo_text"]
+        text = render_template(f["template"], values)
+        op = (*ops[i][:-1], text) if text else None
+        if edits is not None:
+            edits.append((ci, i, op))
+        if op is None:
+            del ops[i]
+        else:
+            ops[i] = op
     return doc
 
 
@@ -185,17 +193,61 @@ def test_corrupt_view_requires_fallback(tmp_path, monkeypatch, damage):
     assert art_styles.expand(ref, F.ReceiveFuel()) is None
 
 
-def test_keyed_display_values_and_forwarding():
-    from scribe import keyed_slots as wire
-    # Deliberately plain keyed with an unfamiliar field. Keep this spelling
-    # when forwarding even when a writer could encode the known slots smaller.
-    fields = [wire.Field(97, 0, 50), wire.Field(2000, 2, b"opaque")]
-    raw = bytes([0x58, 2, 0xd7, 1, 32]) + wire.encode(fields)
+@pytest.mark.parametrize("value,label", [(50, "5 W"), (55, "5.5 W")])
+def test_keyed_display_values_and_forwarding(value, label):
+    # The preferred power value is placed. Preserve the unused alias, previous
+    # value, other station's power, and unfamiliar field in receive order.
+    fields = [keyed_slots.Field(19, 0, 9), keyed_slots.Field(97, 0, 1),
+              keyed_slots.Field(97, 0, value), keyed_slots.Field(122, 0, 55),
+              keyed_slots.Field(2000, 2, b"opaque")]
+    raw = bytes([0x58, 2, 0xd7, 1, 32]) + keyed_slots.encode(fields)
     ref = tplref.decode(raw)
-    starter = next(row["value"] for row in tplref.extra_fields(ref) if row["id"] == 97)
-    drawing, _ = art_styles.expand(ref, F.ReceiveFuel())
-    assert any(op[-1] == starter + " W" for op in text_ops(drawing))
+    drawing, placed = art_styles.expand(ref, F.ReceiveFuel())
+    assert label in [op[-1] for op in text_ops(drawing)]
+    assert [(r["id"], r["value"]) for r in tplref.extra_fields(ref, placed)] == [
+        (19, "9"), (97, "0.1"), (122, "5.5"), (2000, "opaque")]
     assert tplref.encode(ref) == raw
+
+
+@pytest.mark.parametrize("payload,label", [(b"\0\0", "0.00000, 0.00000"), (b"\x01\x04", "-0.00001, 0.00002"),
+                                          (b"\0", None), (b"\0\0\0", None), (b"\xff" * 10, None)])
+def test_maritime_position(payload, label):
+    raw = bytes([0x58, 2, 51, 76]) + keyed_slots.encode([keyed_slots.Field(50, 2, payload)])
+    ref = tplref.decode(raw)
+    drawing, placed = art_styles.expand(ref, F.ReceiveFuel())
+    lines = [op[-1] for op in text_ops(drawing)]
+    rows = tplref.extra_fields(ref, placed)
+    assert all("\0" not in line and line for line in lines)
+    if label:
+        assert f"{label} · /MM" in lines
+        assert rows == []
+    else:
+        assert not any("/MM" in line for line in lines)
+        assert [(r["id"], r["value"]) for r in rows] == [(50, payload.hex())]
+    assert tplref.encode(ref) == raw
+
+
+def test_fallback_to_readable_alias():
+    fields = [keyed_slots.Field(97, 2, b"\0"), keyed_slots.Field(19, 0, 5)]
+    ref = tplref.decode(bytes([0x58, 2, 0xd7, 1, 32]) + keyed_slots.encode(fields))
+    drawing, placed = art_styles.expand(ref, F.ReceiveFuel())
+    assert "5 W" in [op[-1] for op in text_ops(drawing)]
+    assert [r["id"] for r in tplref.extra_fields(ref, placed)] == [97]
+
+
+@pytest.mark.parametrize("hidden", [False, True])
+def test_reference_on_second_page(hidden):
+    ref = tplref.TplRef(40, style=72, lib_version=2, slots={"call": "K2XYZ"})
+    art = expected_art(ref, Path("field-day-ops/cq-L.sbrd"))
+    layer_ops = [("LAYER", c.pass_, 1, "hidden") for c in art if c.type == "D"] if hidden else []
+    prefix = [F.Chunk("H", w=art[0].w, h=art[0].h, ops=layer_ops), F.Chunk("G", page=1, title="Art")]
+    pages = []
+    for page in (0, 1):
+        def pixels(chunks):
+            return bytes(render_png(F.Doc(prefix + chunks), page=page, scale=0.5).get_data())
+        pages.append(pixels([tplref.chunk(ref)]))
+        assert pages[-1] == pixels(list(art))
+    assert (pages[0] == pages[1]) == hidden
 
 
 def test_receive_limit():
@@ -207,5 +259,6 @@ def test_receive_limit():
 if __name__ == "__main__":
     # cargo test compares every positioned TEXT with this reference receiver.
     for raw, path in input_cases():
-        drawing, _ = art_styles.expand(tplref.decode(bytes.fromhex(raw)), F.ReceiveFuel())
-        print(json.dumps([raw, str(path), text_ops(drawing)]))
+        edits = []
+        expected_art(tplref.decode(bytes.fromhex(raw)), path, edits)
+        print(json.dumps([raw, str(path), edits]))

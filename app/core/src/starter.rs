@@ -15,6 +15,9 @@ use std::sync::OnceLock;
 
 #[cfg(feature = "bundled-art")]
 mod art;
+#[cfg(all(test, feature = "bundled-art"))]
+#[path = "../build_support/python.rs"]
+mod python;
 
 const ROLES: [&str; 12] = [
     "bg", "paper", "ink", "muted", "accent", "accent2", "head", "headink", "line", "panel", "hilite", "shade",
@@ -472,6 +475,28 @@ impl SlotVal {
     }
 }
 
+fn art_keyed_value(typ: &str, value: WireValue) -> Option<SlotVal> {
+    let text = match (typ, value) {
+        ("power", WireValue::Unsigned(n)) => {
+            let watts = n / 10;
+            if n % 10 == 0 { watts.to_string() } else { format!("{watts}.{}", n % 10) }
+        }
+        ("serial", WireValue::Unsigned(n)) => n.to_string(),
+        ("bool", WireValue::Unsigned(n @ 0..=1)) |
+        ("percent", WireValue::Unsigned(n @ 0..=100)) => n.to_string(),
+        ("latlon", WireValue::Bytes(bytes)) => {
+            let mut r = R::new(bytes);
+            let (lat, lon) = (r.s().ok()?, r.s().ok()?);
+            if r.more() || lat.unsigned_abs() > 9_000_000 || lon.unsigned_abs() > 18_000_000 {
+                return None;
+            }
+            format!("{}, {}", crate::forms::coordinate_e5(lat), crate::forms::coordinate_e5(lon))
+        }
+        _ => return None,
+    };
+    Some(SlotVal::Text(text))
+}
+
 fn wire_display(value: &WireValue) -> String {
     let blob = |b: &[u8]| std::str::from_utf8(b).ok()
         .map(str::to_owned).unwrap_or_else(|| hex(b));
@@ -582,7 +607,9 @@ fn decode_ref_for_display(data: &[u8], art_display: bool) -> Result<TplRef, Read
             let known = match def {
                 Some(slot) => match decode_keyed_value(slot, field.value) {
                     Err(e) if e.0 == "invalid UTF-8 slot" => None,
-                    result => result?,
+                    result => result?.or_else(|| {
+                        if art_display { art_keyed_value(slot["type"].as_str()?, field.value) } else { None }
+                    }),
                 },
                 None => None,
             };
@@ -593,19 +620,13 @@ fn decode_ref_for_display(data: &[u8], art_display: bool) -> Result<TplRef, Read
                 let display = if def.is_some_and(|slot| slot["type"] == "image")
                     && matches!(field.value, WireValue::Bytes(_)) {
                     "Unsupported image reference".to_owned()
+                } else if let WireValue::Bytes(bytes) = field.value {
+                    if art_display && matches!(def.and_then(|s| s["type"].as_str()), Some("latlon" | "power" | "potaref" | "sotaref")) {
+                        hex(bytes)
+                    } else { wire_display(&field.value) }
                 } else {
                     wire_display(&field.value)
                 };
-                // Use the starter's plain-data display for registered art fields
-                // whose specialized slot codec is unavailable on this receiver.
-                if art_display {
-                    if let Some(name) = def.filter(|slot| matches!((slot.get("type").and_then(Value::as_str), field.value),
-                        (Some("latlon" | "potaref" | "sotaref"), WireValue::Bytes(_)) |
-                        (Some("serial" | "power" | "bool" | "percent"), WireValue::Unsigned(_))))
-                        .and_then(|slot| slot.get("name").and_then(Value::as_str)) {
-                        slots.insert(name.into(), SlotVal::Text(display.clone()));
-                    }
-                }
                 received.push((id, display, false));
             }
         }
@@ -977,11 +998,13 @@ fn apply_overrides(t: &Value, overrides: &[(usize, u8, u8, u8)]) -> Value {
 
 fn extra_fields(r: &TplRef, placed: impl Fn(&str) -> bool) -> Result<Vec<Value>, String> {
     let mut extras = Vec::new();
-    for (id, value, known) in &r.received {
+    let art = art_fallback(r).is_some();
+    let mut suppressed = std::collections::HashSet::new();
+    for (id, value, known) in r.received.iter().rev() {
         expansion_charge(1)?;
         let slot = registry_slots().iter().find(|slot| slot["id"].as_u64() == Some(*id));
         let name = slot.and_then(|s| s["name"].as_str());
-        if *known && name.is_some_and(&placed) {
+        if *known && name.is_some_and(&placed) && (!art || suppressed.insert(*id)) {
             continue;
         }
         let label = u8::try_from(*id).ok().and_then(slot_of).map(|s| s.label)
@@ -989,6 +1012,7 @@ fn extra_fields(r: &TplRef, placed: impl Fn(&str) -> bool) -> Result<Vec<Value>,
         expansion_charge(label.len().saturating_add(value.len()).saturating_add(16))?;
         extras.push(json!({"id": id, "label": label, "value": value}));
     }
+    extras.reverse();
     Ok(extras)
 }
 
@@ -1099,7 +1123,7 @@ pub fn expand_with_message(chunks: &mut Vec<Value>, notices: &mut Vec<String>, m
 }
 
 fn expand_received(chunks: &mut Vec<Value>, notices: &mut Vec<String>, msg: &Value,
-                   bundled_art: bool) -> Vec<Value> {
+                   _bundled_art: bool) -> Vec<Value> {
     let mut extras = Vec::new();
     let _request = crate::fuel::Scope::enter();
     let calls = header_calls(msg);
@@ -1122,7 +1146,7 @@ fn expand_received(chunks: &mut Vec<Value>, notices: &mut Vec<String>, msg: &Val
                 continue;
             }
         };
-        let mut r = match decode_ref_for_display(&raw, bundled_art) {
+        let mut r = match decode_ref_for_display(&raw, true) {
             Ok(r) => r,
             Err(e) => {
                 notices.push(format!("A template reference could not be read ({e})."));
@@ -1137,7 +1161,7 @@ fn expand_received(chunks: &mut Vec<Value>, notices: &mut Vec<String>, msg: &Val
             }
         }
         #[cfg(feature = "bundled-art")]
-        if art_fallback(&r).is_some() && bundled_art {
+        if art_fallback(&r).is_some() && _bundled_art {
             match art::expand(&r) {
                 Ok(Some((drawing, rows))) => {
                     out.extend(drawing);
@@ -1913,17 +1937,73 @@ mod receiver_tests {
     }
 
     #[cfg(feature = "bundled-art")]
+    fn keyed_art(prefix: &[u8], fields: &[Field]) -> (Vec<String>, Vec<(u64, String)>) {
+        let mut raw = prefix.to_vec();
+        raw.extend(keyed_slots::encode(fields).unwrap());
+        let mut chunks = vec![json!({"type":"x", "ext_id":67, "data":{"$hex":hex(&raw)}})];
+        let mut notices = Vec::new();
+        let extras = expand(&mut chunks, &mut notices);
+        assert!(notices.is_empty());
+        let text = chunks.iter().flat_map(|c| c["ops"].as_array().unwrap()).filter(|op| op[0] == "TEXT")
+            .map(|op| op[2].as_str().unwrap().to_owned()).collect();
+        let rows = extras.iter().map(|r| (r["id"].as_u64().unwrap(), r["value"].as_str().unwrap().to_owned())).collect();
+        (text, rows)
+    }
+
+    #[cfg(feature = "bundled-art")]
+    #[test]
+    fn keyed_art_power_uses_watts_and_preserves_unplaced_values() {
+        let prefix = [0x58, 2, 0xd7, 1, 32];
+        for (value, label) in [(50, "5 W"), (55, "5.5 W")] {
+            let (text, extras) = keyed_art(&prefix, &[
+                Field { slot_id: 19, value: WireValue::Unsigned(9) },
+                Field { slot_id: 97, value: WireValue::Unsigned(1) },
+                Field { slot_id: 97, value: WireValue::Unsigned(value) },
+                Field { slot_id: 122, value: WireValue::Unsigned(55) },
+                Field { slot_id: 2000, value: WireValue::Bytes(b"opaque") },
+            ]);
+            assert!(text.iter().any(|t| t == label));
+            assert_eq!(extras, [(19, "9".into()), (97, "0.1".into()), (122, "5.5".into()), (2000, "opaque".into())]);
+        }
+        let (text, extras) = keyed_art(&prefix, &[
+            Field { slot_id: 97, value: WireValue::Bytes(&[0]) },
+            Field { slot_id: 19, value: WireValue::Unsigned(5) },
+        ]);
+        assert!(text.iter().any(|t| t == "5 W"));
+        assert_eq!(extras, [(97, "00".into())]);
+    }
+
+    #[cfg(feature = "bundled-art")]
+    #[test]
+    fn maritime_position_draws_only_complete_coordinates() {
+        for (payload, label) in [
+            (&[0, 0][..], Some("0.00000, 0.00000 · /MM")), (&[1, 4], Some("-0.00001, 0.00002 · /MM")),
+            (&[0], None), (&[0, 0, 0], None), (&[255; 10], None),
+        ] {
+            let (text, extras) = keyed_art(&[0x58, 2, 51, 76], &[Field { slot_id: 50, value: WireValue::Bytes(payload) }]);
+            assert!(text.iter().all(|t| !t.contains('\0') && !t.is_empty()));
+            if let Some(label) = label {
+                assert!(text.iter().any(|t| t == label));
+                assert!(extras.is_empty());
+            } else {
+                assert!(!text.iter().any(|t| t.contains("/MM")));
+                assert_eq!(extras, [(50, hex(payload))]);
+            }
+        }
+    }
+
+    #[cfg(feature = "bundled-art")]
     #[test]
     fn art_text_matches_python_and_geometry_matches_the_selected_asset() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let output = std::process::Command::new(std::env::var_os("SCRIBE_PYTHON").unwrap_or_else(|| "python3".into()))
+        let output = python::command()
             .current_dir(&root).env("PYTHONPATH", "scribe").arg("scribe/tests/test_art_styles_expand.py")
             .output().expect("run art reference receiver");
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
         let mut count = 0;
         for line in String::from_utf8(output.stdout).unwrap().lines() {
             let _scope = crate::fuel::Scope::enter();
-            let (raw, path, texts): (String, String, Vec<Value>) = serde_json::from_str(line).unwrap();
+            let (raw, path, edits): (String, String, Vec<(usize, usize, Option<Value>)>) = serde_json::from_str(line).unwrap();
             let extension = json!({"type":"x","ext_id":67,"data":{"$hex":raw}});
             let mut chunks = vec![extension.clone()];
             let mut notices = Vec::new();
@@ -1931,14 +2011,17 @@ mod receiver_tests {
             assert!(notices.is_empty(), "{path}: {notices:?}");
             let bytes = std::fs::read(root.join("spec/library/art-styles").join(&path)).unwrap();
             let mut drawing = decode::decode(&bytes, Policy::Reject).unwrap().value;
-            let mut positioned = texts.into_iter();
-            for op in drawing["chunks"].as_array_mut().unwrap().iter_mut()
-                .flat_map(|c| c["ops"].as_array_mut().unwrap()).filter(|op| op[0] == "TEXT") {
-                let text = positioned.next().unwrap();
-                assert_eq!(op[1], text[1], "{path}");
-                *op = text;
+            // The oracle emits edits in descending order of original op index.
+            for (ci, oi, replacement) in edits {
+                let ops = drawing["chunks"][ci]["ops"].as_array_mut().unwrap();
+                assert_eq!(ops[oi][0], "TEXT", "{path}");
+                if let Some(op) = replacement {
+                    assert_eq!(ops[oi][1], op[1], "{path}");
+                    ops[oi] = op;
+                } else {
+                    ops.remove(oi);
+                }
             }
-            assert!(positioned.next().is_none());
             assert_eq!(chunks.as_slice(), drawing["chunks"].as_array().unwrap(), "{path}");
             if count < 10 {
                 let bare = json!({"version":1,"libset":1,"caps":0,"chunks":[extension]});

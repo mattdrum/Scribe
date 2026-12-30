@@ -311,19 +311,30 @@ def extra_fields(ref, places=(), *, fuel=None):
         for sid in ref.unknown_slots:
             rows.append(dict(id=sid, label=f"slot #{sid}", value="unknown legacy slot"))
         return rows
-    for f in ref.received_fields:
+    art = art_styles.fallback_alias(ref) is not None
+    # Last decodable occurrence wins in the display copy. Keep earlier inputs
+    # and undecodable fields in their original receive order.
+    suppressed = set()
+    for f in reversed(ref.received_fields):
         if fuel is not None:
             raw = f.value.payload if isinstance(f.value, wire.TypedValue) else f.value
             fuel.charge(64 + (8 * len(raw) if isinstance(raw, bytes) else 0))
         values, _ = SL.decode_fields([f])
         definition = SL.KEYED_SLOTS.get(f.slot_id, {})
         name = definition.get("name")
-        if values and name in places:
+        if art and not values:
+            text = art_styles.keyed_display(f, definition)
+            if text is not None:
+                values[name] = text
+        if values and name in places and (not art or name not in suppressed):
+            suppressed.add(name)
             continue
         label = SL.SLOTS[f.slot_id][2] if f.slot_id in SL.SLOTS else name or f"slot #{f.slot_id}"
         if not values:
             if definition.get("type") == "image" and isinstance(f.value, bytes):
                 value = "Unsupported image reference"
+            elif art and definition.get("type") in ("latlon", "potaref", "sotaref", "power") and isinstance(f.value, bytes):
+                value = f.value.hex()
             else:
                 value = _field_display(f)
         elif name == "qsos":
@@ -331,6 +342,7 @@ def extra_fields(ref, places=(), *, fuel=None):
         else:
             value = SL.display(name, values[name])
         rows.append(dict(id=f.slot_id, label=label, value=value))
+    rows.reverse()
     return rows
 
 

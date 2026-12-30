@@ -1,16 +1,21 @@
 """Import the approved ADR 0055 drawings and their local TEXT substitution maps."""
 import argparse
 import hashlib
+import importlib
 import json
 import re
+import sys
 from pathlib import Path
 
-from scribe.art_template import FIELD, render_template
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scribe"))
+
+from scribe.art_template import FIELD
 from scribe.format import decode, encode
 
 
 SOURCE = Path("/workspace/scribe-art-studio/SCRIBE_Art_Studio/returns")
-LIBRARY = Path(__file__).resolve().parents[1] / "spec/library/art-styles"
+LIBRARY = ROOT / "spec/library/art-styles"
 STYLES = """
 01 02 06 09 14 17 20 21 29 computer-terminal classic-pc dot-matrix modern-sdr
 vintage-pickup classic-cruiser island-dxpedition pota-activation sota-summit
@@ -19,6 +24,30 @@ sstv-testcard sstv-smpte sstv-world-dx sstv-iss-ariss sstv-reticle sstv-station-
 christmas-shack new-years-dx july-fourth thanksgiving-harvest halloween-cw easter-spring
 memorial-day urban-rooftop highway-mobile green-pcb
 """.split()
+AUTHORED_PALETTES = {
+    "boatanchor-shack": (("sunday-afternoon", "Sunday Afternoon"), ("amber-filament", "Amber Filament")),
+    "christmas-shack": (("hearthside-classic", "Hearthside Classic"), ("winter-daylight-cabin", "Winter Daylight")),
+    "classic-cruiser": (("route66-desert-noon", "Route 66 Noon"), ("highway-dusk", "Highway Dusk")),
+    "easter-spring": (("easter-morning-meadow", "Easter Meadow"), ("spring-showers", "Spring Showers")),
+    "eme-moonbounce": (("lunar-indigo", "Lunar Indigo"), ("deep-space-emerald", "Deep Space Emerald")),
+    "field-day-ops": (("june-field-noon", "June Field Noon"), ("summer-field-day", "Field Day Night")),
+    "halloween-cw": (("midnight-harvest-moon", "Harvest Moon"), ("october-pumpkin-daylight", "October Daylight")),
+    "highway-mobile": (("sunny-interstate-noon", "Interstate Noon"), ("night-drive", "Night Drive")),
+    "island-dxpedition": (("tropical-noon", "Tropical Noon"), ("coral-sunset", "Coral Sunset")),
+    "july-fourth": (("july-sunlit-picnic", "Sunlit Picnic"), ("fireworks-twilight", "Fireworks Twilight")),
+    "maritime-mobile": (("atlantic-dusk", "Atlantic Dusk"), ("tradewind-cobalt", "Tradewind Cobalt")),
+    "memorial-day": (("may-morning-honor", "May Morning"), ("overcast-remembrance", "Overcast Remembrance")),
+    "new-years-dx": (("midnight-gala", "Midnight Gala"), ("new-years-daylight", "New Year's Daylight")),
+    "pota-activation": (("summer-park-noon", "Summer Park Noon"), ("golden-ridge", "Golden Ridge")),
+    "sota-summit": (("alpine-noon", "Alpine Noon"), ("alpine-sunrise", "Alpine Sunrise")),
+    "sstv-iss-ariss": (("orbital-daylight", "Orbital Daylight"), ("sunrise-limb", "Sunrise Limb")),
+    "sstv-world-dx": (("daylight-sstv-atlas", "Daylight Atlas"), ("broadcast-chart-gold", "Broadcast Gold")),
+    "thanksgiving-harvest": (("autumn-sunlit-porch", "Sunlit Porch"), ("candlelit-harvest-eve", "Candlelit Eve")),
+    "urban-rooftop": (("city-noon-rooftop", "City Noon"), ("city-lights-night", "City Lights Night")),
+    "veteran-radio": (("memorial-daylight", "Memorial Daylight"), ("golden-retreat", "Golden Retreat")),
+    "vintage-pickup": (("blue-ridge-noon", "Blue Ridge Noon"), ("backroad-dusk", "Backroad Dusk")),
+    "yagi-sunset": (("clear-sky-noon", "Clear Sky Noon"), ("grayline-sunset", "Grayline Sunset")),
+}
 TEMPLATES = {"cq": 40, "exchange": 46, "closing": 51, "qsl": 27, "station": 215}
 # Whole phrases take precedence over tokens inside them (e.g. a band in an antenna name).
 PHRASES = {
@@ -146,7 +175,47 @@ def adjust_sstv_station_info(data, side):
     return encode(doc, file=False)
 
 
+def style_palettes(slug, master):
+    if slug in AUTHORED_PALETTES:
+        pairs = AUTHORED_PALETTES[slug]
+    else:
+        default = ("green-pcb" if slug == "green-pcb" else
+                   master.get("default_palette") or master["catalog"]["recommended"][0])
+        labels = {"amber-crt": "Amber CRT", "smpte-studio": "SMPTE Studio",
+                  "pm5544-daylight": "PM5544 Daylight", "green-pcb": "Green PCB"}
+        pairs = [(default, labels.get(default, default.replace("-", " ").title()))]
+    return [dict(variant=i, id=key, label=label) for i, (key, label) in enumerate(pairs)]
+
+
+def alternate_assets(directory, slug, theme, paint):
+    # The authored animators import their sibling static generator by name.
+    # Isolate their path edits and suppress bytecode writes in the returns.
+    name = slug.replace("-", "_")
+    animator = "animate_" + name
+    old_path = sys.path.copy()
+    old_flag = sys.dont_write_bytecode
+    previous = {key: sys.modules.pop(key) for key in (name, animator) if key in sys.modules}
+    try:
+        sys.dont_write_bytecode = True
+        sys.path.insert(0, str(directory / "source"))
+        module = importlib.import_module(name)
+        assets = {f"{stage}-{side}-alt": module.build_card_bytes(stage, side, theme, paint=paint)
+                  for stage in TEMPLATES for side in "LP"}
+        if slug != "july-fourth":
+            animation = importlib.import_module(animator)
+            assets["cq-L-alt-animated"] = animation.build_animated_bytes(theme, paint=paint)
+        return assets
+    finally:
+        sys.path[:] = old_path
+        sys.dont_write_bytecode = old_flag
+        for key in (name, animator):
+            sys.modules.pop(key, None)
+        sys.modules.update(previous)
+
+
 def generate(source):
+    themes = json.loads((source.parent / "baseline/catalog.json").read_bytes())["themes"]
+    theme = next(t for t in themes if t["key"] == "blue-hour")
     files = {}
     styles = []
     for k, slug in enumerate(STYLES):
@@ -168,11 +237,13 @@ def generate(source):
         difference = expected.symmetric_difference(p.stem for p in assets)
         if difference:
             raise ValueError(f"{slug}: unexpected or missing views {sorted(difference)}")
-        for asset in assets:
-            view = asset.stem
-            path = f"{slug}/{asset.name}"
+        palettes = style_palettes(slug, master)
+        drawings = {asset.stem: asset.read_bytes() for asset in assets}
+        if len(palettes) == 2:
+            drawings.update(alternate_assets(directory, slug, theme, palettes[1]["id"]))
+        for view, data in drawings.items():
+            path = f"{slug}/{view}.sbrd"
             stage, side, *switches = view.split("-")
-            data = asset.read_bytes()
             if slug == "sstv-station-info":
                 data = adjust_sstv_station_info(data, side)
             files[path] = data
@@ -180,7 +251,7 @@ def generate(source):
             views.append(dict(name=view, **describe(path, data), template_id=TEMPLATES[stage],
                               style_id=landscape + (side == "P"),
                               orientation="landscape" if side == "L" else "portrait",
-                              animated="animated" in switches, art_variant=int("twilight" in switches)))
+                              animated="animated" in switches, art_variant=int("alt" in switches or "twilight" in switches)))
 
         path = f"{slug}/field-map.json"
         files[path] = json_bytes(dict(slug=slug, empty_rule="omit", views=maps))
@@ -190,7 +261,7 @@ def generate(source):
                            category=category or ("SSTV" if slug.startswith("sstv-") else "Custom"),
                            landscape_style_id=landscape, portrait_style_id=landscape + 1,
                            has_animation=any(v["animated"] for v in views),
-                           field_map=describe(path, files[path]), views=views))
+                           field_map=describe(path, files[path]), palettes=palettes, views=views))
     files["catalog-v1.json"] = json_bytes(dict(format="scribe-art-style-library", version=1,
                                                lib_version=2, style_count=len(styles), styles=styles,
                                                asset_count=sum(len(s["views"]) for s in styles)))
@@ -200,7 +271,9 @@ def generate(source):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=SOURCE, help="Art Studio returns directory")
-    parser.add_argument("--check", action="store_true", help="verify without writing files")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--write", action="store_true", help="write generated files (default)")
+    mode.add_argument("--check", action="store_true", help="verify without writing files")
     args = parser.parse_args()
     files = generate(args.source)
     extra = {p.relative_to(LIBRARY).as_posix() for p in LIBRARY.rglob("*") if p.is_file()} - files.keys()

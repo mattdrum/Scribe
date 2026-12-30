@@ -836,6 +836,841 @@
           "grid"
         ]
       }
+    ],
+    "cq-L-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 319,
+        "demo_text": "3.885",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 576,
+        "demo_text": "CLASSIC TUBE SHACK · AM CQ",
+        "template": "CLASSIC TUBE SHACK · {mode} CQ",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 580,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 584,
+        "demo_text": "FN31PR · DEMO STATION · 3.885 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 592,
+        "demo_text": "CQ AM",
+        "template": "CQ {mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 600,
+        "demo_text": "75M AM",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 604,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 618,
+        "demo_text": "CLASSIC TUBE SHACK · 73 · 3.885 MHz AM · 12 JUN 2026 · 17:00 UTC · FN31PR",
+        "template": "CLASSIC TUBE SHACK · {greeting} · {freq} MHz {mode} · {date} · {utc} UTC · {grid}",
+        "slots": [
+          "greeting",
+          "freq",
+          "mode",
+          "date",
+          "utc",
+          "grid"
+        ]
+      }
+    ],
+    "cq-P-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 288,
+        "demo_text": "3.885",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 560,
+        "demo_text": "CLASSIC TUBE SHACK · AM CQ",
+        "template": "CLASSIC TUBE SHACK · {mode} CQ",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 564,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 568,
+        "demo_text": "FN31PR · DEMO STATION · 3.885 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 576,
+        "demo_text": "CQ AM",
+        "template": "CQ {mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 584,
+        "demo_text": "75M AM",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 588,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 602,
+        "demo_text": "TUBE SHACK · 73 · FN31PR",
+        "template": "TUBE SHACK · {greeting} · {grid}",
+        "slots": [
+          "greeting",
+          "grid"
+        ]
+      }
+    ],
+    "exchange-L-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 319,
+        "demo_text": "3.885",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 576,
+        "demo_text": "TUBE SHACK EXCHANGE · 75M",
+        "template": "TUBE SHACK EXCHANGE · {band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 580,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 584,
+        "demo_text": "RST 59 / 58 · FN31PR · DEMO STATION",
+        "template": "RST {rst_s} / {rst_r} · {grid} · {name}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 600,
+        "demo_text": "59 / 58",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 604,
+        "demo_text": "75M AM",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 618,
+        "demo_text": "RST 59 / 58 · DEMO STATION · 3.885 MHz AM · 12 JUN 2026 · 17:00 UTC",
+        "template": "RST {rst_s} / {rst_r} · {name} · {freq} MHz {mode} · {date} · {utc} UTC",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "name",
+          "freq",
+          "mode",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "exchange-P-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 288,
+        "demo_text": "3.885",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 560,
+        "demo_text": "TUBE SHACK EXCHANGE · 75M",
+        "template": "TUBE SHACK EXCHANGE · {band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 564,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 568,
+        "demo_text": "RST 59 / 58 · FN31PR",
+        "template": "RST {rst_s} / {rst_r} · {grid}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 584,
+        "demo_text": "59 / 58",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 588,
+        "demo_text": "75M AM",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 602,
+        "demo_text": "RST 59 / 58 · 3.885 MHz AM",
+        "template": "RST {rst_s} / {rst_r} · {freq} MHz {mode}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "freq",
+          "mode"
+        ]
+      }
+    ],
+    "closing-L-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 319,
+        "demo_text": "3.885",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 576,
+        "demo_text": "CLASSIC TUBE SHACK · TNX QSO · 73",
+        "template": "CLASSIC TUBE SHACK · {message} · {greeting}",
+        "slots": [
+          "message",
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 580,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 584,
+        "demo_text": "75M AM · FN31PR · DEMO STATION",
+        "template": "{band} {mode} · {grid} · {name}",
+        "slots": [
+          "band",
+          "mode",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 592,
+        "demo_text": "SIGNING 73",
+        "template": "SIGNING {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 600,
+        "demo_text": "TNX QSO",
+        "template": "{message}",
+        "slots": [
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 604,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 618,
+        "demo_text": "TNX QSO · 73 DE K2XYZ · 3.885 MHz AM · 12 JUN 2026 · 17:00 UTC",
+        "template": "{message} · {greeting} DE {call} · {freq} MHz {mode} · {date} · {utc} UTC",
+        "slots": [
+          "message",
+          "greeting",
+          "call",
+          "freq",
+          "mode",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "closing-P-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 288,
+        "demo_text": "3.885",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 560,
+        "demo_text": "CLASSIC TUBE SHACK · TNX QSO · 73",
+        "template": "CLASSIC TUBE SHACK · {message} · {greeting}",
+        "slots": [
+          "message",
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 564,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 568,
+        "demo_text": "75M AM · FN31PR",
+        "template": "{band} {mode} · {grid}",
+        "slots": [
+          "band",
+          "mode",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 576,
+        "demo_text": "SIGNING 73",
+        "template": "SIGNING {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 584,
+        "demo_text": "TNX QSO",
+        "template": "{message}",
+        "slots": [
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 588,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 602,
+        "demo_text": "TNX QSO · 73 DE K2XYZ",
+        "template": "{message} · {greeting} DE {call}",
+        "slots": [
+          "message",
+          "greeting",
+          "call"
+        ]
+      }
+    ],
+    "qsl-L-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 319,
+        "demo_text": "3.885",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 576,
+        "demo_text": "CLASSIC TUBE SHACK QSL · AM",
+        "template": "CLASSIC TUBE SHACK QSL · {mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 580,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 584,
+        "demo_text": "75M AM QSO · 12 JUN 2026 · 17:00 UTC",
+        "template": "{band} {mode} QSO · {date} · {utc} UTC",
+        "slots": [
+          "band",
+          "mode",
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 600,
+        "demo_text": "59 / 58",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 604,
+        "demo_text": "TUBE TX · 100 W AM",
+        "template": "{rig} · {power} W {mode}",
+        "slots": [
+          "rig",
+          "power",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 618,
+        "demo_text": "QSL: W1AW de K2XYZ · RST 59 / 58 · 3.885 MHz AM · 12 JUN 2026 · 17:00 UTC",
+        "template": "QSL: {their_call} de {call} · RST {rst_s} / {rst_r} · {freq} MHz {mode} · {date} · {utc} UTC",
+        "slots": [
+          "their_call",
+          "call",
+          "rst_s",
+          "rst_r",
+          "freq",
+          "mode",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "qsl-P-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 288,
+        "demo_text": "3.885",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 560,
+        "demo_text": "CLASSIC TUBE SHACK QSL · AM",
+        "template": "CLASSIC TUBE SHACK QSL · {mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 564,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 568,
+        "demo_text": "75M AM QSO · 12 JUN 2026",
+        "template": "{band} {mode} QSO · {date}",
+        "slots": [
+          "band",
+          "mode",
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 584,
+        "demo_text": "59 / 58",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 588,
+        "demo_text": "TUBE TX · 100 W AM",
+        "template": "{rig} · {power} W {mode}",
+        "slots": [
+          "rig",
+          "power",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 602,
+        "demo_text": "QSL W1AW de K2XYZ · RST 59 / 58",
+        "template": "QSL {their_call} de {call} · RST {rst_s} / {rst_r}",
+        "slots": [
+          "their_call",
+          "call",
+          "rst_s",
+          "rst_r"
+        ]
+      }
+    ],
+    "station-L-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 319,
+        "demo_text": "3.885",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 580,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 584,
+        "demo_text": "FN31PR · DEMO STATION · 3.885 MHz AM",
+        "template": "{grid} · {name} · {freq} MHz {mode}",
+        "slots": [
+          "grid",
+          "name",
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 600,
+        "demo_text": "TUBE · 100W",
+        "template": "{rig} · {power} W",
+        "slots": [
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 604,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 618,
+        "demo_text": "STATION K2XYZ · FN31PR · DEMO STATION · 3.885 MHz AM",
+        "template": "STATION {call} · {grid} · {name} · {freq} MHz {mode}",
+        "slots": [
+          "call",
+          "grid",
+          "name",
+          "freq",
+          "mode"
+        ]
+      }
+    ],
+    "station-P-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 288,
+        "demo_text": "3.885",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 564,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 568,
+        "demo_text": "FN31PR · DEMO STATION · 3.885 MHz AM",
+        "template": "{grid} · {name} · {freq} MHz {mode}",
+        "slots": [
+          "grid",
+          "name",
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 584,
+        "demo_text": "TUBE · 100W",
+        "template": "{rig} · {power} W",
+        "slots": [
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 588,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 602,
+        "demo_text": "STATION K2XYZ · FN31PR",
+        "template": "STATION {call} · {grid}",
+        "slots": [
+          "call",
+          "grid"
+        ]
+      }
+    ],
+    "cq-L-alt-animated": [
+      {
+        "chunk_index": 2,
+        "op_index": 355,
+        "demo_text": "3.885",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 621,
+        "demo_text": "CLASSIC TUBE SHACK · AM CQ",
+        "template": "CLASSIC TUBE SHACK · {mode} CQ",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 625,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 629,
+        "demo_text": "FN31PR · DEMO STATION · 3.885 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 637,
+        "demo_text": "CQ AM",
+        "template": "CQ {mode}",
+        "slots": [
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 645,
+        "demo_text": "75M AM",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 649,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 663,
+        "demo_text": "CLASSIC TUBE SHACK · 73 · 3.885 MHz AM · 12 JUN 2026 · 17:00 UTC · FN31PR",
+        "template": "CLASSIC TUBE SHACK · {greeting} · {freq} MHz {mode} · {date} · {utc} UTC · {grid}",
+        "slots": [
+          "greeting",
+          "freq",
+          "mode",
+          "date",
+          "utc",
+          "grid"
+        ]
+      }
     ]
   }
 }

@@ -810,6 +810,815 @@
           "name"
         ]
       }
+    ],
+    "cq-L-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 656,
+        "demo_text": "14.195",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 801,
+        "demo_text": "YAGI TOWER · 20M DX CQ",
+        "template": "YAGI TOWER · {band} DX CQ",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 805,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 809,
+        "demo_text": "FN31PR · DEMO STATION · 14.195 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 825,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 829,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 843,
+        "demo_text": "YAGI TOWER · 73 · 14.195 MHz USB · 12 JUN 2026 · 17:00 UTC · FN31PR",
+        "template": "YAGI TOWER · {greeting} · {freq} MHz {mode} · {date} · {utc} UTC · {grid}",
+        "slots": [
+          "greeting",
+          "freq",
+          "mode",
+          "date",
+          "utc",
+          "grid"
+        ]
+      }
+    ],
+    "cq-P-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 757,
+        "demo_text": "14.195",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 902,
+        "demo_text": "YAGI TOWER · 20M DX CQ",
+        "template": "YAGI TOWER · {band} DX CQ",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 906,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 910,
+        "demo_text": "FN31PR · DEMO STATION · 14.195 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 926,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 930,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 944,
+        "demo_text": "YAGI TOWER · 73 · FN31PR",
+        "template": "YAGI TOWER · {greeting} · {grid}",
+        "slots": [
+          "greeting",
+          "grid"
+        ]
+      }
+    ],
+    "exchange-L-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 656,
+        "demo_text": "14.195",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 801,
+        "demo_text": "YAGI TOWER EXCHANGE · 20M",
+        "template": "YAGI TOWER EXCHANGE · {band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 805,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 809,
+        "demo_text": "RST 59 / 59 · FN31PR · DEMO STATION",
+        "template": "RST {rst_s} / {rst_r} · {grid} · {name}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 825,
+        "demo_text": "59 / 59",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 829,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 843,
+        "demo_text": "RST 59 / 59 · DEMO STATION · 14.195 MHz USB · 12 JUN 2026 · 17:00 UTC",
+        "template": "RST {rst_s} / {rst_r} · {name} · {freq} MHz {mode} · {date} · {utc} UTC",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "name",
+          "freq",
+          "mode",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "exchange-P-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 757,
+        "demo_text": "14.195",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 902,
+        "demo_text": "YAGI TOWER EXCHANGE · 20M",
+        "template": "YAGI TOWER EXCHANGE · {band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 906,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 910,
+        "demo_text": "RST 59 / 59 · FN31PR · DEMO STATION",
+        "template": "RST {rst_s} / {rst_r} · {grid} · {name}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 926,
+        "demo_text": "59 / 59",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 930,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 944,
+        "demo_text": "RST 59 / 59 · DEMO STATION",
+        "template": "RST {rst_s} / {rst_r} · {name}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "name"
+        ]
+      }
+    ],
+    "closing-L-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 656,
+        "demo_text": "14.195",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 801,
+        "demo_text": "YAGI TOWER · TNX QSO · 73",
+        "template": "YAGI TOWER · {message} · {greeting}",
+        "slots": [
+          "message",
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 805,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 809,
+        "demo_text": "HF BEAM · FN31PR · DEMO STATION",
+        "template": "{ant} · {grid} · {name}",
+        "slots": [
+          "ant",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 817,
+        "demo_text": "SIGNING 73",
+        "template": "SIGNING {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 825,
+        "demo_text": "TNX QSO",
+        "template": "{message}",
+        "slots": [
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 829,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 843,
+        "demo_text": "TNX QSO · 73 DE K2XYZ · 14.195 MHz USB · 12 JUN 2026 · 17:00 UTC",
+        "template": "{message} · {greeting} DE {call} · {freq} MHz {mode} · {date} · {utc} UTC",
+        "slots": [
+          "message",
+          "greeting",
+          "call",
+          "freq",
+          "mode",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "closing-P-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 757,
+        "demo_text": "14.195",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 902,
+        "demo_text": "YAGI TOWER · TNX QSO · 73",
+        "template": "YAGI TOWER · {message} · {greeting}",
+        "slots": [
+          "message",
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 906,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 910,
+        "demo_text": "HF BEAM · FN31PR · DEMO STATION",
+        "template": "{ant} · {grid} · {name}",
+        "slots": [
+          "ant",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 917,
+        "demo_text": "SIGNING 73",
+        "template": "SIGNING {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 925,
+        "demo_text": "TNX QSO",
+        "template": "{message}",
+        "slots": [
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 929,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 943,
+        "demo_text": "TNX QSO · 73 DE K2XYZ",
+        "template": "{message} · {greeting} DE {call}",
+        "slots": [
+          "message",
+          "greeting",
+          "call"
+        ]
+      }
+    ],
+    "qsl-L-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 656,
+        "demo_text": "14.195",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 801,
+        "demo_text": "YAGI TOWER QSL · 20M DX",
+        "template": "YAGI TOWER QSL · {band} DX",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 805,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 809,
+        "demo_text": "20M USB QSO · 12 JUN 2026 · 17:00 UTC",
+        "template": "{band} {mode} QSO · {date} · {utc} UTC",
+        "slots": [
+          "band",
+          "mode",
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 825,
+        "demo_text": "59 / 59",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 829,
+        "demo_text": "HF BEAM · 100 W SSB",
+        "template": "{ant} · {power} W {mode}",
+        "slots": [
+          "ant",
+          "power",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 843,
+        "demo_text": "QSL: W1AW de K2XYZ · RST 59 / 59 · 14.195 MHz USB · 12 JUN 2026 · 17:00 UTC",
+        "template": "QSL: {their_call} de {call} · RST {rst_s} / {rst_r} · {freq} MHz {mode} · {date} · {utc} UTC",
+        "slots": [
+          "their_call",
+          "call",
+          "rst_s",
+          "rst_r",
+          "freq",
+          "mode",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "qsl-P-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 757,
+        "demo_text": "14.195",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 902,
+        "demo_text": "YAGI TOWER QSL · 20M DX",
+        "template": "YAGI TOWER QSL · {band} DX",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 906,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 910,
+        "demo_text": "20M USB QSO · 12 JUN 2026 · 17:00 UTC",
+        "template": "{band} {mode} QSO · {date} · {utc} UTC",
+        "slots": [
+          "band",
+          "mode",
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 926,
+        "demo_text": "59 / 59",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 930,
+        "demo_text": "HF BEAM · 100 W SSB",
+        "template": "{ant} · {power} W {mode}",
+        "slots": [
+          "ant",
+          "power",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 944,
+        "demo_text": "QSL W1AW de K2XYZ · RST 59 / 59",
+        "template": "QSL {their_call} de {call} · RST {rst_s} / {rst_r}",
+        "slots": [
+          "their_call",
+          "call",
+          "rst_s",
+          "rst_r"
+        ]
+      }
+    ],
+    "station-L-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 656,
+        "demo_text": "14.195",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 805,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 809,
+        "demo_text": "FN31PR · DEMO STATION · HF BEAM 100W",
+        "template": "{grid} · {name} · {ant} {power} W",
+        "slots": [
+          "grid",
+          "name",
+          "ant",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 825,
+        "demo_text": "HF · 100W",
+        "template": "{rig} · {power} W",
+        "slots": [
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 829,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 843,
+        "demo_text": "STATION K2XYZ · FN31PR · DEMO STATION · 14.195 MHz USB · YAGI TOWER",
+        "template": "STATION {call} · {grid} · {name} · {freq} MHz {mode} · YAGI TOWER",
+        "slots": [
+          "call",
+          "grid",
+          "name",
+          "freq",
+          "mode"
+        ]
+      }
+    ],
+    "station-P-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 757,
+        "demo_text": "14.195",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 906,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 910,
+        "demo_text": "FN31PR · DEMO STATION · HF BEAM 100W",
+        "template": "{grid} · {name} · {ant} {power} W",
+        "slots": [
+          "grid",
+          "name",
+          "ant",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 926,
+        "demo_text": "HF · 100W",
+        "template": "{rig} · {power} W",
+        "slots": [
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 930,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 944,
+        "demo_text": "STATION K2XYZ · FN31PR · DEMO STATION",
+        "template": "STATION {call} · {grid} · {name}",
+        "slots": [
+          "call",
+          "grid",
+          "name"
+        ]
+      }
+    ],
+    "cq-L-alt-animated": [
+      {
+        "chunk_index": 2,
+        "op_index": 684,
+        "demo_text": "14.195",
+        "template": "{freq}",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 829,
+        "demo_text": "YAGI TOWER · 20M DX CQ",
+        "template": "YAGI TOWER · {band} DX CQ",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 833,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 837,
+        "demo_text": "FN31PR · DEMO STATION · 14.195 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 853,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 857,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 871,
+        "demo_text": "YAGI TOWER · 73 · 14.195 MHz USB · 12 JUN 2026 · 17:00 UTC · FN31PR",
+        "template": "YAGI TOWER · {greeting} · {freq} MHz {mode} · {date} · {utc} UTC · {grid}",
+        "slots": [
+          "greeting",
+          "freq",
+          "mode",
+          "date",
+          "utc",
+          "grid"
+        ]
+      }
     ]
   }
 }

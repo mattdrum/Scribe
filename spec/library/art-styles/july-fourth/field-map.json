@@ -1096,6 +1096,919 @@
           "name"
         ]
       }
+    ],
+    "cq-L-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 352,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 355,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 399,
+        "demo_text": "FIELD HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 556,
+        "demo_text": "HAPPY 4TH OF JULY · INDEPENDENCE DAY",
+        "template": "{greeting} · INDEPENDENCE DAY",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 562,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 566,
+        "demo_text": "FN31PR · DEMO STATION · 14.230 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 580,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 584,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 598,
+        "demo_text": "HAPPY 4TH OF JULY · 73 · 14.230 MHz · 04 JUL 2026 · 18:00 UTC · FN31PR",
+        "template": "{greeting} · {greeting} · {freq} MHz · {date} · {utc} UTC · {grid}",
+        "slots": [
+          "greeting",
+          "freq",
+          "date",
+          "utc",
+          "grid"
+        ]
+      }
+    ],
+    "cq-P-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 349,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 352,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 396,
+        "demo_text": "FIELD HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 553,
+        "demo_text": "HAPPY 4TH OF JULY · INDEPENDENCE DAY",
+        "template": "{greeting} · INDEPENDENCE DAY",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 559,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 563,
+        "demo_text": "FN31PR · DEMO STATION · 14.230 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 577,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 581,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 595,
+        "demo_text": "HAPPY 4TH OF JULY · 73 · FN31PR",
+        "template": "{greeting} · {greeting} · {grid}",
+        "slots": [
+          "greeting",
+          "grid"
+        ]
+      }
+    ],
+    "exchange-L-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 352,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 355,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 399,
+        "demo_text": "FIELD HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 556,
+        "demo_text": "JULY 4TH FIELD EXCHANGE · 20M",
+        "template": "JULY 4TH FIELD EXCHANGE · {band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 562,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 566,
+        "demo_text": "RST 599 / 599 · FN31PR · DEMO STATION",
+        "template": "RST {rst_s} / {rst_r} · {grid} · {name}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 580,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 584,
+        "demo_text": "20M · USB",
+        "template": "{band} · {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 598,
+        "demo_text": "RST 599 / 599 · DEMO STATION · 14.230 MHz · 04 JUL 2026 · 18:00 UTC",
+        "template": "RST {rst_s} / {rst_r} · {name} · {freq} MHz · {date} · {utc} UTC",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "name",
+          "freq",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "exchange-P-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 349,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 352,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 396,
+        "demo_text": "FIELD HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 553,
+        "demo_text": "JULY 4TH FIELD EXCHANGE · 20M",
+        "template": "JULY 4TH FIELD EXCHANGE · {band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 559,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 563,
+        "demo_text": "RST 599 / 599 · FN31PR · DEMO STATION",
+        "template": "RST {rst_s} / {rst_r} · {grid} · {name}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 577,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 581,
+        "demo_text": "20M · USB",
+        "template": "{band} · {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 595,
+        "demo_text": "RST 599 / 599 · DEMO STATION · JULY 4TH",
+        "template": "RST {rst_s} / {rst_r} · {name} · JULY 4TH",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "name"
+        ]
+      }
+    ],
+    "closing-L-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 352,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 355,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 399,
+        "demo_text": "FIELD HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 556,
+        "demo_text": "HAPPY 4TH OF JULY · TNX QSO · 73",
+        "template": "{greeting} · {message} · {greeting}",
+        "slots": [
+          "greeting",
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 562,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 566,
+        "demo_text": "INDEPENDENCE DAY · FN31PR · DEMO STATION",
+        "template": "INDEPENDENCE DAY · {grid} · {name}",
+        "slots": [
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 573,
+        "demo_text": "SIGNING 73",
+        "template": "SIGNING {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 580,
+        "demo_text": "HAPPY 4TH",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 584,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 598,
+        "demo_text": "TNX QSO & HAPPY 4TH OF JULY · 73 DE K2XYZ · 04 JUL 2026 · 18:00 UTC",
+        "template": "{message} & {greeting} · {greeting} DE {call} · {date} · {utc} UTC",
+        "slots": [
+          "message",
+          "greeting",
+          "call",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "closing-P-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 349,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 352,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 396,
+        "demo_text": "FIELD HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 553,
+        "demo_text": "HAPPY 4TH OF JULY · TNX QSO · 73",
+        "template": "{greeting} · {message} · {greeting}",
+        "slots": [
+          "greeting",
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 559,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 563,
+        "demo_text": "INDEPENDENCE DAY · FN31PR · DEMO STATION",
+        "template": "INDEPENDENCE DAY · {grid} · {name}",
+        "slots": [
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 570,
+        "demo_text": "SIGNING 73",
+        "template": "SIGNING {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 577,
+        "demo_text": "HAPPY 4TH",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 581,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 595,
+        "demo_text": "TNX QSO · HAPPY 4TH · 73 DE K2XYZ",
+        "template": "{message} · {greeting} · {greeting} DE {call}",
+        "slots": [
+          "message",
+          "greeting",
+          "call"
+        ]
+      }
+    ],
+    "qsl-L-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 352,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 355,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 399,
+        "demo_text": "FIELD HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 556,
+        "demo_text": "JULY 4TH FIELD QSL · 2026",
+        "template": "JULY 4TH FIELD QSL · {year}",
+        "slots": [
+          "year"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 562,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 566,
+        "demo_text": "20M QSO · 04 JUL 2026 · 18:00 UTC",
+        "template": "{band} QSO · {date} · {utc} UTC",
+        "slots": [
+          "band",
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 580,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 584,
+        "demo_text": "PSE QSL / TNX",
+        "template": "{message}",
+        "slots": [
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 598,
+        "demo_text": "QSL: W1AW de K2XYZ · RST 599 / 599 · 14.230 MHz · 04 JUL 2026 · 18:00 UTC",
+        "template": "QSL: {their_call} de {call} · RST {rst_s} / {rst_r} · {freq} MHz · {date} · {utc} UTC",
+        "slots": [
+          "their_call",
+          "call",
+          "rst_s",
+          "rst_r",
+          "freq",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "qsl-P-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 349,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 352,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 396,
+        "demo_text": "FIELD HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 553,
+        "demo_text": "JULY 4TH FIELD QSL · 2026",
+        "template": "JULY 4TH FIELD QSL · {year}",
+        "slots": [
+          "year"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 559,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 563,
+        "demo_text": "20M QSO · 04 JUL 2026 · 18:00 UTC",
+        "template": "{band} QSO · {date} · {utc} UTC",
+        "slots": [
+          "band",
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 577,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 581,
+        "demo_text": "PSE QSL / TNX",
+        "template": "{message}",
+        "slots": [
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 595,
+        "demo_text": "QSL W1AW de K2XYZ · RST 599 / 599",
+        "template": "QSL {their_call} de {call} · RST {rst_s} / {rst_r}",
+        "slots": [
+          "their_call",
+          "call",
+          "rst_s",
+          "rst_r"
+        ]
+      }
+    ],
+    "station-L-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 352,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 355,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 399,
+        "demo_text": "FIELD HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 562,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 566,
+        "demo_text": "FN31PR · DEMO STATION · HF 100W",
+        "template": "{grid} · {name} · {rig} {power} W",
+        "slots": [
+          "grid",
+          "name",
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 580,
+        "demo_text": "HF · 100W",
+        "template": "{rig} · {power} W",
+        "slots": [
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 584,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 598,
+        "demo_text": "STATION K2XYZ · FN31PR · DEMO STATION · 14.230 MHz · HAPPY 4TH OF JULY",
+        "template": "STATION {call} · {grid} · {name} · {freq} MHz · {greeting}",
+        "slots": [
+          "call",
+          "grid",
+          "name",
+          "freq",
+          "greeting"
+        ]
+      }
+    ],
+    "station-P-alt": [
+      {
+        "chunk_index": 2,
+        "op_index": 349,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 352,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 396,
+        "demo_text": "FIELD HF",
+        "template": "{rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 559,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 563,
+        "demo_text": "FN31PR · DEMO STATION · HF 100W",
+        "template": "{grid} · {name} · {rig} {power} W",
+        "slots": [
+          "grid",
+          "name",
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 577,
+        "demo_text": "HF · 100W",
+        "template": "{rig} · {power} W",
+        "slots": [
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 581,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 2,
+        "op_index": 595,
+        "demo_text": "STATION K2XYZ · FN31PR · DEMO STATION",
+        "template": "STATION {call} · {grid} · {name}",
+        "slots": [
+          "call",
+          "grid",
+          "name"
+        ]
+      }
     ]
   }
 }

@@ -597,6 +597,602 @@
           "latlon"
         ]
       }
+    ],
+    "cq-L-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 213,
+        "demo_text": "DE K2XYZ/MM",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 217,
+        "demo_text": "NORTH ATLANTIC · 14.300 MHz USB",
+        "template": "{qth} · {freq} MHz {mode}",
+        "slots": [
+          "qth",
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 225,
+        "demo_text": "14.300 MHz USB · 21:15 UTC · 23 December 2026 · 35°N 68°W · /MM",
+        "template": "{freq} MHz {mode} · {utc} UTC · {date} · {latlon} · /MM",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "date",
+          "latlon"
+        ]
+      }
+    ],
+    "cq-P-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 211,
+        "demo_text": "DE K2XYZ/MM",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 215,
+        "demo_text": "NORTH ATLANTIC · 14.300 MHz USB",
+        "template": "{qth} · {freq} MHz {mode}",
+        "slots": [
+          "qth",
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 224,
+        "demo_text": "14.300 MHz USB · 21:15 UTC · 35°N 68°W · /MM",
+        "template": "{freq} MHz {mode} · {utc} UTC · {latlon} · /MM",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "latlon"
+        ]
+      }
+    ],
+    "exchange-L-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 202,
+        "demo_text": "MARITIME MOBILE · 20M EXCHANGE",
+        "template": "MARITIME MOBILE · {band} EXCHANGE",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 210,
+        "demo_text": "59",
+        "template": "{rst_s}",
+        "slots": [
+          "rst_s"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 213,
+        "demo_text": "W1AW DE K2XYZ/MM",
+        "template": "{their_call} DE {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 217,
+        "demo_text": "35°N 68°W · 14.300 MHz USB",
+        "template": "{latlon} · {freq} MHz {mode}",
+        "slots": [
+          "latlon",
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 225,
+        "demo_text": "14.300 MHz USB · 21:15 UTC · 23 December 2026 · 35°N 68°W · /MM",
+        "template": "{freq} MHz {mode} · {utc} UTC · {date} · {latlon} · /MM",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "date",
+          "latlon"
+        ]
+      }
+    ],
+    "exchange-P-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 200,
+        "demo_text": "MARITIME MOBILE · 20M EXCHANGE",
+        "template": "MARITIME MOBILE · {band} EXCHANGE",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 208,
+        "demo_text": "59",
+        "template": "{rst_s}",
+        "slots": [
+          "rst_s"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 211,
+        "demo_text": "W1AW DE K2XYZ/MM",
+        "template": "{their_call} DE {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 215,
+        "demo_text": "35°N 68°W · 14.300 MHz USB",
+        "template": "{latlon} · {freq} MHz {mode}",
+        "slots": [
+          "latlon",
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 224,
+        "demo_text": "14.300 MHz USB · 21:15 UTC · 35°N 68°W · /MM",
+        "template": "{freq} MHz {mode} · {utc} UTC · {latlon} · /MM",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "latlon"
+        ]
+      }
+    ],
+    "closing-L-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 210,
+        "demo_text": "73",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 213,
+        "demo_text": "TU W1AW DE K2XYZ/MM",
+        "template": "TU {their_call} DE {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 217,
+        "demo_text": "NORTH ATLANTIC",
+        "template": "{qth}",
+        "slots": [
+          "qth"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 225,
+        "demo_text": "14.300 MHz USB · 21:15 UTC · 23 December 2026 · 35°N 68°W · /MM",
+        "template": "{freq} MHz {mode} · {utc} UTC · {date} · {latlon} · /MM",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "date",
+          "latlon"
+        ]
+      }
+    ],
+    "closing-P-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 208,
+        "demo_text": "73",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 211,
+        "demo_text": "TU W1AW DE K2XYZ/MM",
+        "template": "TU {their_call} DE {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 215,
+        "demo_text": "NORTH ATLANTIC",
+        "template": "{qth}",
+        "slots": [
+          "qth"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 224,
+        "demo_text": "14.300 MHz USB · 21:15 UTC · 35°N 68°W · /MM",
+        "template": "{freq} MHz {mode} · {utc} UTC · {latlon} · /MM",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "latlon"
+        ]
+      }
+    ],
+    "qsl-L-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 194,
+        "demo_text": "K2XYZ/MM",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 203,
+        "demo_text": "14.300 MHz USB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 207,
+        "demo_text": "35°N 68°W · GRID FN31PR",
+        "template": "{latlon} · GRID {grid}",
+        "slots": [
+          "latlon",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 219,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 232,
+        "demo_text": "23 December 2026",
+        "template": "{date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 238,
+        "demo_text": "21:15 UTC",
+        "template": "{utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 244,
+        "demo_text": "14.300 MHz USB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 252,
+        "demo_text": "59 / 57",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 258,
+        "demo_text": "NORTH ATLANTIC · 35°N 68°W",
+        "template": "{qth} · {latlon}",
+        "slots": [
+          "qth",
+          "latlon"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 264,
+        "demo_text": "HF BACKSTAY · 100 W",
+        "template": "{ant} · {power} W",
+        "slots": [
+          "ant",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 274,
+        "demo_text": "14.300 MHz USB · 21:15 UTC · 23 December 2026 · 35°N 68°W · /MM",
+        "template": "{freq} MHz {mode} · {utc} UTC · {date} · {latlon} · /MM",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "date",
+          "latlon"
+        ]
+      }
+    ],
+    "qsl-P-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 194,
+        "demo_text": "K2XYZ/MM",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 198,
+        "demo_text": "14.300 MHz USB · 35°N 68°W",
+        "template": "{freq} MHz {mode} · {latlon}",
+        "slots": [
+          "freq",
+          "mode",
+          "latlon"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 210,
+        "demo_text": "W1AW",
+        "template": "{their_call}",
+        "slots": [
+          "their_call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 220,
+        "demo_text": "23 December 2026",
+        "template": "{date}",
+        "slots": [
+          "date"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 231,
+        "demo_text": "21:15 UTC",
+        "template": "{utc} UTC",
+        "slots": [
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 241,
+        "demo_text": "14.300 MHz USB",
+        "template": "{freq} MHz {mode}",
+        "slots": [
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 251,
+        "demo_text": "59 / 57",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 261,
+        "demo_text": "NORTH ATLANTIC · 35°N 68°W",
+        "template": "{qth} · {latlon}",
+        "slots": [
+          "qth",
+          "latlon"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 271,
+        "demo_text": "GRID FN31PR",
+        "template": "GRID {grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 282,
+        "demo_text": "14.300 MHz USB · 21:15 UTC · 35°N 68°W · /MM",
+        "template": "{freq} MHz {mode} · {utc} UTC · {latlon} · /MM",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "latlon"
+        ]
+      }
+    ],
+    "station-L-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 210,
+        "demo_text": "K2XYZ/MM",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 213,
+        "demo_text": "NORTH ATLANTIC · 35°N 68°W",
+        "template": "{qth} · {latlon}",
+        "slots": [
+          "qth",
+          "latlon"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 217,
+        "demo_text": "14.300 MHz USB · GRID FN31PR",
+        "template": "{freq} MHz {mode} · GRID {grid}",
+        "slots": [
+          "freq",
+          "mode",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 225,
+        "demo_text": "14.300 MHz USB · 21:15 UTC · 23 December 2026 · 35°N 68°W · /MM",
+        "template": "{freq} MHz {mode} · {utc} UTC · {date} · {latlon} · /MM",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "date",
+          "latlon"
+        ]
+      }
+    ],
+    "station-P-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 208,
+        "demo_text": "K2XYZ/MM",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 211,
+        "demo_text": "NORTH ATLANTIC · 35°N 68°W",
+        "template": "{qth} · {latlon}",
+        "slots": [
+          "qth",
+          "latlon"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 215,
+        "demo_text": "14.300 MHz USB · GRID FN31PR",
+        "template": "{freq} MHz {mode} · GRID {grid}",
+        "slots": [
+          "freq",
+          "mode",
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 224,
+        "demo_text": "14.300 MHz USB · 21:15 UTC · 35°N 68°W · /MM",
+        "template": "{freq} MHz {mode} · {utc} UTC · {latlon} · /MM",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "latlon"
+        ]
+      }
+    ],
+    "cq-L-alt-animated": [
+      {
+        "chunk_index": 1,
+        "op_index": 249,
+        "demo_text": "DE K2XYZ/MM",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 253,
+        "demo_text": "NORTH ATLANTIC · 14.300 MHz USB",
+        "template": "{qth} · {freq} MHz {mode}",
+        "slots": [
+          "qth",
+          "freq",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 261,
+        "demo_text": "14.300 MHz USB · 21:15 UTC · 23 December 2026 · 35°N 68°W · /MM",
+        "template": "{freq} MHz {mode} · {utc} UTC · {date} · {latlon} · /MM",
+        "slots": [
+          "freq",
+          "mode",
+          "utc",
+          "date",
+          "latlon"
+        ]
+      }
     ]
   }
 }

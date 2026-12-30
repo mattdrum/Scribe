@@ -1016,6 +1016,1021 @@
           "name"
         ]
       }
+    ],
+    "cq-L-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 885,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 888,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 952,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1059,
+        "demo_text": "MERRY CHRISTMAS · CQ HOLIDAY · 20M",
+        "template": "{greeting} · CQ HOLIDAY · {band}",
+        "slots": [
+          "greeting",
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1065,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1069,
+        "demo_text": "FN31PR · DEMO STATION · 14.230 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1084,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1088,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1098,
+        "demo_text": "MERRY CHRISTMAS · 73 · 14.230 MHz · 25 DEC 2026 · 14:30 UTC · FN31PR",
+        "template": "{greeting} · {greeting} · {freq} MHz · {date} · {utc} UTC · {grid}",
+        "slots": [
+          "greeting",
+          "freq",
+          "date",
+          "utc",
+          "grid"
+        ]
+      }
+    ],
+    "cq-P-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 816,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 819,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 883,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1020,
+        "demo_text": "MERRY CHRISTMAS · CQ HOLIDAY · 20M",
+        "template": "{greeting} · CQ HOLIDAY · {band}",
+        "slots": [
+          "greeting",
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1026,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1030,
+        "demo_text": "FN31PR · DEMO STATION · 14.230 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1045,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1049,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1059,
+        "demo_text": "MERRY CHRISTMAS · 73 · 14.230 MHz · FN31PR",
+        "template": "{greeting} · {greeting} · {freq} MHz · {grid}",
+        "slots": [
+          "greeting",
+          "freq",
+          "grid"
+        ]
+      }
+    ],
+    "exchange-L-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 885,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 888,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 952,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1059,
+        "demo_text": "HOLIDAY EXCHANGE · 20M · 14.230 MHz",
+        "template": "HOLIDAY EXCHANGE · {band} · {freq} MHz",
+        "slots": [
+          "band",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1065,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1069,
+        "demo_text": "RST 599 / 599 · FN31PR · DEMO STATION",
+        "template": "RST {rst_s} / {rst_r} · {grid} · {name}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1084,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1088,
+        "demo_text": "20M · 14.230 MHz",
+        "template": "{band} · {freq} MHz",
+        "slots": [
+          "band",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1098,
+        "demo_text": "RST 599 / 599 · DEMO STATION · 14.230 MHz · 25 DEC 2026 · 14:30 UTC · MERRY CHRISTMAS",
+        "template": "RST {rst_s} / {rst_r} · {name} · {freq} MHz · {date} · {utc} UTC · {greeting}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "name",
+          "freq",
+          "date",
+          "utc",
+          "greeting"
+        ]
+      }
+    ],
+    "exchange-P-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 816,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 819,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 883,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1020,
+        "demo_text": "HOLIDAY EXCHANGE · 20M · 14.230 MHz",
+        "template": "HOLIDAY EXCHANGE · {band} · {freq} MHz",
+        "slots": [
+          "band",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1026,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1030,
+        "demo_text": "RST 599 / 599 · FN31PR · DEMO STATION",
+        "template": "RST {rst_s} / {rst_r} · {grid} · {name}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1045,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1049,
+        "demo_text": "20M · 14.230 MHz",
+        "template": "{band} · {freq} MHz",
+        "slots": [
+          "band",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1059,
+        "demo_text": "RST 599 / 599 · DEMO STATION · MERRY CHRISTMAS",
+        "template": "RST {rst_s} / {rst_r} · {name} · {greeting}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "name",
+          "greeting"
+        ]
+      }
+    ],
+    "closing-L-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 885,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 888,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 952,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1059,
+        "demo_text": "SEASON'S GREETINGS · TNX QSO · 73",
+        "template": "{greeting} · {message} · {greeting}",
+        "slots": [
+          "greeting",
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1065,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1069,
+        "demo_text": "MERRY CHRISTMAS · FN31PR · DEMO STATION",
+        "template": "{greeting} · {grid} · {name}",
+        "slots": [
+          "greeting",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1076,
+        "demo_text": "SIGNING 73",
+        "template": "SIGNING {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1084,
+        "demo_text": "MERRY XMAS",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1088,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1098,
+        "demo_text": "TNX QSO & MERRY CHRISTMAS · 73 DE K2XYZ · 25 DEC 2026 · 14:30 UTC",
+        "template": "{message} & {greeting} · {greeting} DE {call} · {date} · {utc} UTC",
+        "slots": [
+          "message",
+          "greeting",
+          "call",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "closing-P-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 816,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 819,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 883,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1020,
+        "demo_text": "SEASON'S GREETINGS · TNX QSO · 73",
+        "template": "{greeting} · {message} · {greeting}",
+        "slots": [
+          "greeting",
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1026,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1030,
+        "demo_text": "MERRY CHRISTMAS · FN31PR · DEMO STATION",
+        "template": "{greeting} · {grid} · {name}",
+        "slots": [
+          "greeting",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1037,
+        "demo_text": "SIGNING 73",
+        "template": "SIGNING {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1045,
+        "demo_text": "MERRY XMAS",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1049,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1059,
+        "demo_text": "TNX QSO · MERRY CHRISTMAS · 73 DE K2XYZ",
+        "template": "{message} · {greeting} · {greeting} DE {call}",
+        "slots": [
+          "message",
+          "greeting",
+          "call"
+        ]
+      }
+    ],
+    "qsl-L-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 885,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 888,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 952,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1059,
+        "demo_text": "HOLIDAY QSL · MERRY CHRISTMAS",
+        "template": "HOLIDAY QSL · {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1065,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1069,
+        "demo_text": "20M QSO · 25 DEC 2026 · 14:30 UTC",
+        "template": "{band} QSO · {date} · {utc} UTC",
+        "slots": [
+          "band",
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1084,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1088,
+        "demo_text": "PSE QSL / TNX",
+        "template": "{message}",
+        "slots": [
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1098,
+        "demo_text": "QSL: W1AW de K2XYZ · RST 599 / 599 · 14.230 MHz · 25 DEC 2026 · 14:30 UTC",
+        "template": "QSL: {their_call} de {call} · RST {rst_s} / {rst_r} · {freq} MHz · {date} · {utc} UTC",
+        "slots": [
+          "their_call",
+          "call",
+          "rst_s",
+          "rst_r",
+          "freq",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "qsl-P-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 816,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 819,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 883,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1020,
+        "demo_text": "HOLIDAY QSL · MERRY CHRISTMAS",
+        "template": "HOLIDAY QSL · {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1026,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1030,
+        "demo_text": "20M QSO · 25 DEC 2026 · 14:30 UTC",
+        "template": "{band} QSO · {date} · {utc} UTC",
+        "slots": [
+          "band",
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1045,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1049,
+        "demo_text": "PSE QSL / TNX",
+        "template": "{message}",
+        "slots": [
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1059,
+        "demo_text": "QSL W1AW de K2XYZ · RST 599 / 599 · 20M",
+        "template": "QSL {their_call} de {call} · RST {rst_s} / {rst_r} · {band}",
+        "slots": [
+          "their_call",
+          "call",
+          "rst_s",
+          "rst_r",
+          "band"
+        ]
+      }
+    ],
+    "station-L-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 885,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 888,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 952,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1065,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1069,
+        "demo_text": "FN31PR · DEMO STATION · HF 100W",
+        "template": "{grid} · {name} · {rig} {power} W",
+        "slots": [
+          "grid",
+          "name",
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1084,
+        "demo_text": "HF · 100W",
+        "template": "{rig} · {power} W",
+        "slots": [
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1088,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1098,
+        "demo_text": "STATION K2XYZ · FN31PR · DEMO STATION · 14.230 MHz · MERRY CHRISTMAS",
+        "template": "STATION {call} · {grid} · {name} · {freq} MHz · {greeting}",
+        "slots": [
+          "call",
+          "grid",
+          "name",
+          "freq",
+          "greeting"
+        ]
+      }
+    ],
+    "station-P-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 816,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 819,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 883,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1026,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1030,
+        "demo_text": "FN31PR · DEMO STATION · HF 100W",
+        "template": "{grid} · {name} · {rig} {power} W",
+        "slots": [
+          "grid",
+          "name",
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1045,
+        "demo_text": "HF · 100W",
+        "template": "{rig} · {power} W",
+        "slots": [
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1049,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1059,
+        "demo_text": "STATION K2XYZ · FN31PR · DEMO STATION",
+        "template": "STATION {call} · {grid} · {name}",
+        "slots": [
+          "call",
+          "grid",
+          "name"
+        ]
+      }
+    ],
+    "cq-L-alt-animated": [
+      {
+        "chunk_index": 1,
+        "op_index": 930,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 933,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 997,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1104,
+        "demo_text": "MERRY CHRISTMAS · CQ HOLIDAY · 20M",
+        "template": "{greeting} · CQ HOLIDAY · {band}",
+        "slots": [
+          "greeting",
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1110,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1114,
+        "demo_text": "FN31PR · DEMO STATION · 14.230 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1129,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1133,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1143,
+        "demo_text": "MERRY CHRISTMAS · 73 · 14.230 MHz · 25 DEC 2026 · 14:30 UTC · FN31PR",
+        "template": "{greeting} · {greeting} · {freq} MHz · {date} · {utc} UTC · {grid}",
+        "slots": [
+          "greeting",
+          "freq",
+          "date",
+          "utc",
+          "grid"
+        ]
+      }
     ]
   }
 }

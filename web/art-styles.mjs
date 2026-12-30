@@ -30,7 +30,7 @@ export function pickerStyle(style, fieldMap) {
     const keys = fieldMap.views[view.name].flatMap(entry => entry.slots);
     views[view.name] = [...new Set(keys.map(key => key === "ant" ? "antenna" : key))];
   }
-  return { name: style.name, short: shortNames[style.slug] ?? style.name, index: style.index, views };
+  return { name: style.name, short: shortNames[style.slug] ?? style.name, index: style.index, palettes: style.palettes, views };
 }
 
 export function artLayout(style, stage, portrait, animate = false) {

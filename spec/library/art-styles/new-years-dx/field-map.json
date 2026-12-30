@@ -1011,6 +1011,1016 @@
           "name"
         ]
       }
+    ],
+    "cq-L-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 1035,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1038,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1087,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1268,
+        "demo_text": "HAPPY NEW YEAR · CQ DX · 20M",
+        "template": "{greeting} · CQ DX · {band}",
+        "slots": [
+          "greeting",
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1275,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1279,
+        "demo_text": "FN31PR · DEMO STATION · 14.230 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1293,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1297,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1309,
+        "demo_text": "HAPPY NEW YEAR · 73 · 14.230 MHz · 01 JAN 2027 · 00:00 UTC · FN31PR",
+        "template": "{greeting} · {greeting} · {freq} MHz · {date} · {utc} UTC · {grid}",
+        "slots": [
+          "greeting",
+          "freq",
+          "date",
+          "utc",
+          "grid"
+        ]
+      }
+    ],
+    "cq-P-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 929,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 932,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 981,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1217,
+        "demo_text": "HAPPY NEW YEAR · CQ DX · 20M",
+        "template": "{greeting} · CQ DX · {band}",
+        "slots": [
+          "greeting",
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1224,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1228,
+        "demo_text": "FN31PR · DEMO STATION · 14.230 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1242,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1246,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1258,
+        "demo_text": "HAPPY NEW YEAR · 73 · FN31PR",
+        "template": "{greeting} · {greeting} · {grid}",
+        "slots": [
+          "greeting",
+          "grid"
+        ]
+      }
+    ],
+    "exchange-L-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 1035,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1038,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1087,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1268,
+        "demo_text": "NEW YEAR DX EXCHANGE · 20M",
+        "template": "NEW YEAR DX EXCHANGE · {band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1275,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1279,
+        "demo_text": "RST 599 / 599 · FN31PR · DEMO STATION",
+        "template": "RST {rst_s} / {rst_r} · {grid} · {name}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1293,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1297,
+        "demo_text": "20M · USB",
+        "template": "{band} · {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1309,
+        "demo_text": "RST 599 / 599 · DEMO STATION · 14.230 MHz · 01 JAN 2027 · 00:00 UTC",
+        "template": "RST {rst_s} / {rst_r} · {name} · {freq} MHz · {date} · {utc} UTC",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "name",
+          "freq",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "exchange-P-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 929,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 932,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 981,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1217,
+        "demo_text": "NEW YEAR DX EXCHANGE · 20M",
+        "template": "NEW YEAR DX EXCHANGE · {band}",
+        "slots": [
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1224,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1228,
+        "demo_text": "RST 599 / 599 · FN31PR · DEMO STATION",
+        "template": "RST {rst_s} / {rst_r} · {grid} · {name}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1242,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1246,
+        "demo_text": "20M · USB",
+        "template": "{band} · {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1258,
+        "demo_text": "RST 599 / 599 · DEMO STATION · HAPPY NY",
+        "template": "RST {rst_s} / {rst_r} · {name} · {greeting}",
+        "slots": [
+          "rst_s",
+          "rst_r",
+          "name",
+          "greeting"
+        ]
+      }
+    ],
+    "closing-L-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 1035,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1038,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1087,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1268,
+        "demo_text": "HAPPY NEW YEAR · TNX QSO · 73",
+        "template": "{greeting} · {message} · {greeting}",
+        "slots": [
+          "greeting",
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1275,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1279,
+        "demo_text": "HAPPY NEW YEAR · FN31PR · DEMO STATION",
+        "template": "{greeting} · {grid} · {name}",
+        "slots": [
+          "greeting",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1286,
+        "demo_text": "SIGNING 73",
+        "template": "SIGNING {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1293,
+        "demo_text": "HAPPY NY",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1297,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1309,
+        "demo_text": "TNX QSO & HAPPY NEW YEAR · 73 DE K2XYZ · 01 JAN 2027 · 00:00 UTC",
+        "template": "{message} & {greeting} · {greeting} DE {call} · {date} · {utc} UTC",
+        "slots": [
+          "message",
+          "greeting",
+          "call",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "closing-P-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 929,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 932,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 981,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1217,
+        "demo_text": "HAPPY NEW YEAR · TNX QSO · 73",
+        "template": "{greeting} · {message} · {greeting}",
+        "slots": [
+          "greeting",
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1224,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1228,
+        "demo_text": "HAPPY NEW YEAR · FN31PR · DEMO STATION",
+        "template": "{greeting} · {grid} · {name}",
+        "slots": [
+          "greeting",
+          "grid",
+          "name"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1235,
+        "demo_text": "SIGNING 73",
+        "template": "SIGNING {greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1242,
+        "demo_text": "HAPPY NY",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1246,
+        "demo_text": "DE K2XYZ",
+        "template": "DE {call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1258,
+        "demo_text": "TNX QSO · HAPPY NY · 73 DE K2XYZ",
+        "template": "{message} · {greeting} · {greeting} DE {call}",
+        "slots": [
+          "message",
+          "greeting",
+          "call"
+        ]
+      }
+    ],
+    "qsl-L-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 1035,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1038,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1087,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1268,
+        "demo_text": "NEW YEAR DX QSL · 2027",
+        "template": "NEW YEAR DX QSL · {year}",
+        "slots": [
+          "year"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1275,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1279,
+        "demo_text": "20M QSO · 01 JAN 2027 · 00:00 UTC",
+        "template": "{band} QSO · {date} · {utc} UTC",
+        "slots": [
+          "band",
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1293,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1297,
+        "demo_text": "PSE QSL / TNX",
+        "template": "{message}",
+        "slots": [
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1309,
+        "demo_text": "QSL: W1AW de K2XYZ · RST 599 / 599 · 14.230 MHz · 01 JAN 2027 · 00:00 UTC",
+        "template": "QSL: {their_call} de {call} · RST {rst_s} / {rst_r} · {freq} MHz · {date} · {utc} UTC",
+        "slots": [
+          "their_call",
+          "call",
+          "rst_s",
+          "rst_r",
+          "freq",
+          "date",
+          "utc"
+        ]
+      }
+    ],
+    "qsl-P-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 929,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 932,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 981,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1217,
+        "demo_text": "NEW YEAR DX QSL · 2027",
+        "template": "NEW YEAR DX QSL · {year}",
+        "slots": [
+          "year"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1224,
+        "demo_text": "W1AW de K2XYZ",
+        "template": "{their_call} de {call}",
+        "slots": [
+          "their_call",
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1228,
+        "demo_text": "20M QSO · 01 JAN 2027 · 00:00 UTC",
+        "template": "{band} QSO · {date} · {utc} UTC",
+        "slots": [
+          "band",
+          "date",
+          "utc"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1242,
+        "demo_text": "599 / 599",
+        "template": "{rst_s} / {rst_r}",
+        "slots": [
+          "rst_s",
+          "rst_r"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1246,
+        "demo_text": "PSE QSL / TNX",
+        "template": "{message}",
+        "slots": [
+          "message"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1258,
+        "demo_text": "QSL W1AW de K2XYZ · RST 599 / 599",
+        "template": "QSL {their_call} de {call} · RST {rst_s} / {rst_r}",
+        "slots": [
+          "their_call",
+          "call",
+          "rst_s",
+          "rst_r"
+        ]
+      }
+    ],
+    "station-L-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 1035,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1038,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1087,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1275,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1279,
+        "demo_text": "FN31PR · DEMO STATION · HF 100W",
+        "template": "{grid} · {name} · {rig} {power} W",
+        "slots": [
+          "grid",
+          "name",
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1293,
+        "demo_text": "HF · 100W",
+        "template": "{rig} · {power} W",
+        "slots": [
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1297,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1309,
+        "demo_text": "STATION K2XYZ · FN31PR · DEMO STATION · 14.230 MHz · HAPPY NEW YEAR",
+        "template": "STATION {call} · {grid} · {name} · {freq} MHz · {greeting}",
+        "slots": [
+          "call",
+          "grid",
+          "name",
+          "freq",
+          "greeting"
+        ]
+      }
+    ],
+    "station-P-alt": [
+      {
+        "chunk_index": 1,
+        "op_index": 929,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 932,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 981,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1224,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1228,
+        "demo_text": "FN31PR · DEMO STATION · HF 100W",
+        "template": "{grid} · {name} · {rig} {power} W",
+        "slots": [
+          "grid",
+          "name",
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1242,
+        "demo_text": "HF · 100W",
+        "template": "{rig} · {power} W",
+        "slots": [
+          "rig",
+          "power"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1246,
+        "demo_text": "FN31PR",
+        "template": "{grid}",
+        "slots": [
+          "grid"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1258,
+        "demo_text": "STATION K2XYZ · FN31PR · DEMO STATION",
+        "template": "STATION {call} · {grid} · {name}",
+        "slots": [
+          "call",
+          "grid",
+          "name"
+        ]
+      }
+    ],
+    "cq-L-alt-animated": [
+      {
+        "chunk_index": 1,
+        "op_index": 1078,
+        "demo_text": "14.230 MHz",
+        "template": "{freq} MHz",
+        "slots": [
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1081,
+        "demo_text": "20M USB · VFO-A",
+        "template": "{band} {mode} · VFO-A",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1130,
+        "demo_text": "SCRIBE HF",
+        "template": "SCRIBE {rig}",
+        "slots": [
+          "rig"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1320,
+        "demo_text": "HAPPY NEW YEAR · CQ DX · 20M",
+        "template": "{greeting} · CQ DX · {band}",
+        "slots": [
+          "greeting",
+          "band"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1327,
+        "demo_text": "K2XYZ",
+        "template": "{call}",
+        "slots": [
+          "call"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1331,
+        "demo_text": "FN31PR · DEMO STATION · 14.230 MHz",
+        "template": "{grid} · {name} · {freq} MHz",
+        "slots": [
+          "grid",
+          "name",
+          "freq"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1345,
+        "demo_text": "20M USB",
+        "template": "{band} {mode}",
+        "slots": [
+          "band",
+          "mode"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1349,
+        "demo_text": "73 & GL",
+        "template": "{greeting}",
+        "slots": [
+          "greeting"
+        ]
+      },
+      {
+        "chunk_index": 1,
+        "op_index": 1361,
+        "demo_text": "HAPPY NEW YEAR · 73 · 14.230 MHz · 01 JAN 2027 · 00:00 UTC · FN31PR",
+        "template": "{greeting} · {greeting} · {freq} MHz · {date} · {utc} UTC · {grid}",
+        "slots": [
+          "greeting",
+          "freq",
+          "date",
+          "utc",
+          "grid"
+        ]
+      }
     ]
   }
 }

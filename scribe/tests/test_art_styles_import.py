@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from scribe.art_template import render_template
 from scribe.format import decode
-from tools.import_art_styles import render_template
 
 
 LIBRARY = Path(__file__).resolve().parents[2] / "spec/library/art-styles"
@@ -44,10 +44,26 @@ def test_catalog():
     assert CATALOG["style_count"] == 40
     assert [s["slug"] for s in CATALOG["styles"]] == SLUGS
     views = [v for s in CATALOG["styles"] for v in s["views"]]
-    assert len(views) == CATALOG["asset_count"] == 439
-    assert sum(v["animated"] for v in views) == 39
+    assert len(views) == CATALOG["asset_count"] == 680
+    assert sum(v["animated"] for v in views) == 60
     assert len({(v["style_id"], v["template_id"], v["animated"], v["art_variant"])
-                for v in views}) == 439
+                for v in views}) == 680
+    assert (LIBRARY / "catalog-v1.json").stat().st_size < 512 * 1024
+    dual = set("""
+        boatanchor-shack christmas-shack classic-cruiser easter-spring eme-moonbounce
+        field-day-ops halloween-cw highway-mobile island-dxpedition july-fourth maritime-mobile
+        memorial-day new-years-dx pota-activation sota-summit sstv-iss-ariss sstv-world-dx
+        thanksgiving-harvest urban-rooftop veteran-radio vintage-pickup yagi-sunset
+    """.split())
+    for style in CATALOG["styles"]:
+        palettes = style["palettes"]
+        assert [p["variant"] for p in palettes] == ([0, 1] if style["slug"] in dual else [0])
+        assert all(p["id"] and p["label"] for p in palettes)
+        if style["slug"] == "field-day-ops":
+            assert palettes[1] == dict(variant=1, id="summer-field-day", label="Field Day Night")
+    catalog_text = (LIBRARY / "catalog-v1.json").read_text()
+    for dropped in ("midnight-shack", "emcomm-alert", "blue-hour-camp", "alpenglow-dusk", "twilight-aurora"):
+        assert dropped not in catalog_text
     paths = {"catalog-v1.json"} | {s["field_map"]["path"] for s in CATALOG["styles"]}
     paths.update(v["path"] for v in views)
     assert paths == {p.relative_to(LIBRARY).as_posix() for p in LIBRARY.rglob("*") if p.is_file()}
@@ -66,12 +82,14 @@ def test_style(index, slug):
     assert set(field_map["views"]) == {v["name"] for v in views}
     assert style["has_animation"] == (slug not in ("01", "21", "dot-matrix"))
     static = {f"{stage}-{side}" for stage in TEMPLATE_IDS for side in "LP"}
+    if len(style["palettes"]) == 2:
+        static |= {name + "-alt" for name in static}
     assert {v["name"] for v in views if not v["animated"]} == static
     animated = {"cq-L-animated"} if style["has_animation"] else set()
     if slug == "computer-terminal":
         animated.add("closing-L-animated")
-    if slug == "july-fourth":
-        animated.add("cq-L-twilight-animated")
+    if len(style["palettes"]) == 2:
+        animated.add("cq-L-twilight-animated" if slug == "july-fourth" else "cq-L-alt-animated")
     assert {v["name"] for v in views if v["animated"]} == animated
 
     for view in views:
@@ -80,7 +98,7 @@ def test_style(index, slug):
         assert view["template_id"] == TEMPLATE_IDS[stage]
         assert view["style_id"] == landscape + (side == "P")
         assert view["orientation"] == ("portrait" if side == "P" else "landscape")
-        assert view["art_variant"] == int("twilight" in switches)
+        assert view["art_variant"] == int("alt" in switches or "twilight" in switches)
         report = []
         doc = decode(verified_bytes(view, f"{slug}/{name}.sbrd"), report=report)
         assert report and all(status == "ok" for _, status in report)
@@ -141,7 +159,7 @@ def test_partial_fields_across_all_views(values):
             for entry in entries:
                 rendered = render_template(entry["template"], values)
                 assert not dangling.search(rendered), (style["slug"], view, entry["template"], rendered)
-    assert view_count == 439
+    assert view_count == 680
 
 
 @pytest.mark.parametrize("view", ["closing-L", "closing-P"])

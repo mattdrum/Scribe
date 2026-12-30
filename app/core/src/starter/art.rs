@@ -138,7 +138,7 @@ mod tests {
         let lib = library();
         let mut partial = Library { plans: lib.plans.clone(), views: lib.views.clone() };
         let assets = include_bytes!(concat!(env!("OUT_DIR"), "/art.bin"));
-        for (animated, variant) in [(true, 1), (true, 0), (false, 0)] {
+        for (animated, variant) in [(true, 1), (true, 0), (false, 1), (false, 0)] {
             let key = (96, 40, animated, variant);
             let (start, end, digest, fields) = &lib.views[&key];
             let expected = expand_asset(&r, &assets[*start..*end], digest, fields, &lib.plans).unwrap().unwrap();

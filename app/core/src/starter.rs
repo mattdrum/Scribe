@@ -2040,6 +2040,38 @@ mod receiver_tests {
     }
 
     #[test]
+    fn filled_alternate_art_card_wire_sizes() {
+        let catalog: Value = serde_json::from_str(include_str!(
+            "../../../spec/library/art-styles/catalog-v1.json"
+        )).unwrap();
+        let mut sizes = Vec::new();
+        for style in catalog["styles"].as_array().unwrap() {
+            for view in style["views"].as_array().unwrap().iter().filter(|v| v["art_variant"] == 1) {
+                let _scope = crate::fuel::Scope::enter();
+                let animated = view["animated"] == true;
+                let mut switches = Vec::new();
+                if animated { switches.push((13, 1)); }
+                let mut spec = json!({"template":view["template_id"], "lib_version":2,
+                    "style":view["style_id"], "switches":switches,
+                    "slots":{"call":"K2XYZ", "grid":"FN31PR", "freq":"14.250", "mode":"SSB"}});
+                let air_size = |spec: &Value| {
+                    let wire = card(spec).unwrap();
+                    let doc = decode::decode(&wire, Policy::Reject).unwrap();
+                    crate::encode_for_air(&doc.value).unwrap().len()
+                };
+                let default_size = air_size(&spec);
+                switches.push((14, 1));
+                spec["switches"] = json!(switches);
+                let size = air_size(&spec);
+                assert_eq!(size - default_size, if animated { 2 } else { 3 });
+                sizes.push(size);
+            }
+        }
+        assert_eq!(sizes.len(), 242);
+        assert_eq!((sizes.iter().min(), sizes.iter().max()), (Some(&49), Some(&51)));
+    }
+
+    #[test]
     fn art_style_vectors() {
         let cases: Vec<Value> = serde_json::from_str(include_str!(
             "../../../spec/library/art-style-vectors.json"
@@ -2287,7 +2319,7 @@ assert image.getpixel((100, 40)) == (29, 127, 210)
             }
             count += 1;
         }
-        assert_eq!(count, 10 + 2 * 439);
+        assert_eq!(count, 10 + 2 * 680);
     }
 
     #[test]
@@ -2505,7 +2537,8 @@ assert image.getpixel((40, 40)) == (255, 0, 0)
     #[test]
     fn art_switches_degrade_by_animation_then_palette() {
         for (style, requested, selected) in [(32, vec![(13, 1), (14, 1)], vec![]),
-            (96, vec![(14, 1)], vec![]), (72, vec![(13, 1), (14, 1), (999, 1)], vec![(13, 1)])] {
+            (34, vec![(13, 1), (14, 1)], vec![(13, 1)]),
+            (72, vec![(13, 1), (14, 1), (999, 1)], vec![(13, 1), (14, 1)])] {
             let expand_view = |switches| {
                 let _scope = crate::fuel::Scope::enter();
                 let spec = json!({"style":style, "lib_version":2, "switches":switches, "slots":{}});

@@ -9,6 +9,7 @@ from numba import njit
 from scipy.ndimage import median_filter
 from scipy.signal import resample_poly
 
+from . import announce
 from .phy import RATE as FS
 from flutter import COMPACT_WIRE, PRE_LEN, decode, modem
 from framing import BLOCK, GM, hdr_decode, header_symbols, post, pre, rx
@@ -33,7 +34,9 @@ def valid(raw, wire, binding):
             used = COMPACT.size + CRC.size + (last if seq >> 4 == seq & 15 else CHUNK)
             checked(BINDING.pack(*binding) + raw[:used])
             return not any(raw[used:])
-        if wire in HEARTBEATS:
+        if wire in announce.LENGTHS:
+            announce.unpack(raw)
+        elif wire in HEARTBEATS:
             checked(raw)
         else:
             read_ack(raw)
@@ -364,11 +367,11 @@ def decode_acquired(y, start, carrier, wire, binding, policy):
         # Unscheduled discovery has no trusted length. Only a valid header
         # releases a wire length; keep the known-length retries for DATA/ACK.
         word, ok = hdr_decode(y, start, carrier, True)
-        if not ok or word not in (*SUPPORTED, *HEARTBEATS):
+        if not ok or word not in (*SUPPORTED, *HEARTBEATS, *announce.LENGTHS):
             return Result(None, onset, "header", 1)
         wire = word
         raw, status = body(y, start, carrier, wire, binding)
-        if wire in HEARTBEATS:
+        if wire in (*HEARTBEATS, *announce.LENGTHS):
             return Result(raw, onset, "stock" if raw is not None else status, 1)
     else:
         raw, status = attempt(y, start, carrier, wire, binding)

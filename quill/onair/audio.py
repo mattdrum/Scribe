@@ -105,7 +105,7 @@ def cw_id(call, freq):
     return np.concatenate(chunks)
 
 
-def pcm(mode, lane, call, packet=None, *, id_at="end"):
+def pcm(mode, lane, call, packet=None, *, id_at="end", trailer=None):
     if lane not in range(len(CENTERS)):
         raise ValueError("lane must be 0 through 8")
     freq = 1500 + CENTERS[lane]
@@ -113,6 +113,8 @@ def pcm(mode, lane, call, packet=None, *, id_at="end"):
     if id_at not in ("none", "start", "end", "both"):
         raise ValueError("unknown ID placement")
     if mode == "id":
+        if trailer is not None:
+            identifier = np.concatenate((identifier, trailer))
         return np.round(identifier * 32767 * 10 ** (-18 / 20)).astype("<i2")
     if mode == "tone":
         base = tone(freq, 2)

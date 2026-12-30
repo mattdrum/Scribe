@@ -23,22 +23,23 @@ import uuid
 
 import numpy as np
 
-from . import audio, guard, logbook, profiles
+from . import announcement, audio, guard, logbook, profiles
 from quill.modem.lanes import scan, COMPACT_WIRE
 from quill.modem.station import Receiver
 from no_net import ADDRESS, DIRECT, REPLY, Heartbeat, Message, read_call
 from transport import ACK, COMPACT, CRC
 
-COMMANDS = """arm | disarm | quit
+COMMANDS = """settings | testing on|off | arm | disarm | quit
 peer NET SOURCE                     select a locally agreed station binding
 load DEST FIRST_OBJECT TEXT_FILE    prepare a readable directed message
 load-scribe DEST FIRST_OBJECT FILE   prepare a validated binary SCRIBE stream
 save-scribe SOURCE FIRST COUNT FILE  save completed directed SCRIBE as a local file
 auto-ack CALL LANE | auto-ack off    authorize a locally controlled interrogator
-listen LANE data|ack [final]         receive one 26-second grant, final closes an auto reply
+listen LANE data|ack|id [final]         receive one 26-second grant, final closes an auto reply
 send BURST_ID LANE data INDEX [final]   one prepared fragment
 send BURST_ID LANE ack|identity|tone|two-tone [final]
 send BURST_ID LANE id              identify and close the local communication
+send BURST_ID LANE id periodic     send a due standalone ID and continue the exchange
 far BURST_ID ok|miss [OFFSET_HZ]  record a confirmed far-end observation
 object ok|miss BYTES SECONDS SNR  record the far-end complete-object result
 Press Escape while keyed to abort and disarm."""
@@ -201,6 +202,7 @@ class Console:
         self.used = set()
         self.armed = False
         self.auto_peer = None
+        self.id_options = announcement.Settings()
         self.lockout = False
         self.used_s = 0.0
         self.start = time.monotonic()
@@ -245,17 +247,42 @@ class Console:
 
     def listen(self, lane, mode, final=False):
         reply = None
-        wire = {"data": COMPACT_WIRE, "ack": ACK.size + CRC.size}[mode]
+        wire = {"data": COMPACT_WIRE, "ack": ACK.size + CRC.size, "id": None}[mode]
         if mode == "data":
             self.ack = None
         first = round(time.monotonic() * audio.RATE)
-        iq = audio.to_iq(record(self.cfg, 26))
+        iq = audio.to_iq(record(self.cfg, 48 if mode == "id" else 26))
         for received in scan(
-            iq, first, self.binding, scheduled_lanes={lane: wire}, peer=self.rx.carrier
+            iq,
+            first,
+            self.binding,
+            scheduled_lanes={lane: wire} if wire else None,
+            peer=self.rx.carrier if wire else None,
         ):
-            if received.lane != lane or len(received.raw) != wire:
+            if received.lane != lane or (wire and len(received.raw) != wire):
+                continue
+            if mode == "id" and len(received.raw) not in (
+                *announcement.announce.LENGTHS,
+                16,
+                28,
+            ):
                 continue
             event = self.rx.accept(received)
+            if event["kind"] == "announcement":
+                print(
+                    announcement.display(event["text"])
+                    if sys.stdout.isatty()
+                    else event["text"]
+                )
+                self.log(
+                    "rx-announcement",
+                    lane=lane,
+                    mode="id",
+                    burst=f"rx-{received.tick}",
+                    result="decoded",
+                    state=event["text"],
+                    snr_db=received.snr_db,
+                )
             if event["kind"] == "data":
                 self.ack = event["ack"]
                 if self.eligible_reply(event, lane):
@@ -281,7 +308,9 @@ class Console:
         if reply is not None:
             self.send("auto-" + uuid.uuid4().hex, lane, "ack", final=final, reply=reply)
 
-    def send(self, burst, lane, mode, index=None, final=False, *, reply=None):
+    def send(
+        self, burst, lane, mode, index=None, final=False, *, reply=None, periodic=False
+    ):
         if self.lockout or not self.armed or not local_console():
             raise ValueError("TX requires the armed active local console")
         profiles.confirm(self.cfg["rig"], self.cfg, self.args.dial_hz)
@@ -305,13 +334,17 @@ class Console:
             if index is None or not 0 <= index < len(self.frames):
                 raise ValueError("select a loaded fragment")
             packet = self.frames[index][2]
-        final = final or mode == "id"
+        if periodic and (mode != "id" or final or not self.open_exchange):
+            raise ValueError("periodic ID requires an ongoing communication")
+        final = final or (mode == "id" and not periodic)
         common = dict(burst=burst, lane=lane, mode=mode)
         # Confirm before listening so a slow prompt cannot stale the clear-channel check.
         if not automatic and input(f"{mode} on lane {lane}. Type SEND: ") != "SEND":
             return
         now = time.monotonic()
         placement = id_placement(now, self.id_epoch, final, self.cfg["burst_limit_s"])
+        if periodic and placement != "start":
+            raise ValueError("the periodic ID is not yet due")
         samples = audio.pcm(mode, lane, self.cfg["call"], packet, id_at=placement)
         spec = audio.spectrum(samples)
         if (
@@ -345,6 +378,44 @@ class Console:
                 return
             override = reason[9:].strip()
             self.log("busy-override", override=override, **common)
+        if mode == "id" and self.cfg.get("ptt") != "vox":
+            trailer = self.id_options.trailer(self.cfg["call"], lane)
+            if trailer is not None:
+                extra_samples = audio.pcm(
+                    mode,
+                    lane,
+                    self.cfg["call"],
+                    trailer=trailer,
+                )
+                seconds = len(extra_samples) / audio.RATE
+                remaining = min(
+                    self.cfg["burst_limit_s"],
+                    guard.BURST_CAP,
+                    self.cfg["session_limit_s"] - self.used_s,
+                    self.start + self.cfg["wall_limit_s"] - time.monotonic(),
+                )
+                fits = seconds + 0.25 <= remaining
+                if (
+                    fits
+                    and self.id_epoch is not None
+                    and placement not in ("start", "both")
+                ):
+                    fits = time.monotonic() - self.id_epoch + seconds < 600
+                if fits:
+                    edges = audio.spectrum(extra_samples)
+                    fits = (
+                        max(edges.width, edges.obw99) <= 2800
+                        and self.args.segment_low <= self.args.dial_hz + edges.low
+                        and self.args.dial_hz + edges.high <= self.args.segment_high
+                    )
+                if fits:
+                    samples, duration = extra_samples, seconds
+                else:
+                    self.log(
+                        "announcement-skipped",
+                        state="announcement did not fit",
+                        **common,
+                    )
         limit = min(
             self.cfg["burst_limit_s"],
             self.cfg["session_limit_s"] - self.used_s,
@@ -400,6 +471,21 @@ class Console:
             **common,
         )
 
+    def show_settings(self):
+        if not self.id_options.testing:
+            print("Normal station mode. Testing mode is off.")
+            return
+        option = self.id_options
+        call = self.cfg["call"]
+        trailer = announcement.render(call, 4, option.text, option.wpm)
+        total = len(audio.pcm("id", 4, call, trailer=trailer)) / audio.RATE
+        print(
+            f"TESTING MODE · Announce with station ID {'on' if option.enabled else 'off'}"
+            f" · {option.wpm} WPM · adds {len(trailer)/audio.RATE:.3f} s"
+            f" · {call} standalone total {total:.3f} s with announcement"
+        )
+        print('announce on|off [WPM ["SHORT TEXT"]] · testing off')
+
     def save_scribe(self, source, first, count, path):
         from scribe import format as fmt
 
@@ -433,7 +519,32 @@ class Console:
 
     def command(self, words):
         cmd, *a = words
-        if cmd == "arm" and not a:
+        if cmd == "settings" and not a:
+            self.show_settings()
+        elif cmd == "testing" and a in (["on"], ["off"]):
+            self.id_options = announcement.Settings()
+            if (
+                a == ["on"]
+                and local_console()
+                and input("Experimental Testing mode. Type TESTING: ") == "TESTING"
+            ):
+                self.id_options.testing = True
+            self.show_settings()
+        elif cmd == "announce" and self.id_options.testing:
+            if not a or a[0] not in ("on", "off") or len(a) > 3:
+                raise ValueError('announce on|off [WPM ["SHORT TEXT"]]')
+            preferences = self.cfg.get("id_preferences", {})
+            speed = (
+                int(a[1])
+                if len(a) >= 2
+                else preferences.get("wpm", self.id_options.wpm)
+            )
+            text = (
+                a[2] if len(a) == 3 else preferences.get("text", self.id_options.text)
+            )
+            self.id_options.configure(a[0] == "on", text, speed, self.cfg["call"])
+            self.show_settings()
+        elif cmd == "arm" and not a:
             self.disarm()
             if self.lockout or not local_console():
                 raise ValueError(
@@ -506,13 +617,16 @@ class Console:
             self.save_scribe(source, int(first), int(count), Path(file))
         elif cmd == "listen":
             if len(a) not in (2, 3) or (len(a) == 3 and a[1:] != ["data", "final"]):
-                raise ValueError("listen LANE data|ack [final]")
+                raise ValueError("listen LANE data|ack|id [final]")
             lane, mode = a[:2]
             if not 0 <= int(lane) < 9:
                 raise ValueError("invalid lane")
             self.listen(int(lane), mode, final=len(a) == 3)
         elif cmd == "send":
             burst, lane, mode, *index = a
+            if mode == "id" and index == ["periodic"]:
+                self.send(burst, int(lane), mode, periodic=True)
+                return
             final = bool(index and index[-1] == "final")
             if final:
                 index.pop()
@@ -550,6 +664,10 @@ def main():
     drift = sub.add_parser("drift-model")
     drift.add_argument("config", type=Path)
     drift.add_argument("--path", action="store_true")
+    notices = sub.add_parser(
+        "announcements", help="read a local receive CSV as linked HTML"
+    )
+    notices.add_argument("log", type=Path)
     exp = sub.add_parser("export")
     exp.add_argument("logs", type=Path, nargs="+")
     st = sub.add_parser(
@@ -568,6 +686,8 @@ def main():
                 profiles.resolve(json.loads(args.config.read_text())), args.path
             )
         )
+    if args.command == "announcements":
+        return announcement.read_log(args.log, sys.stdout)
     if args.command == "export":
         return logbook.export(args.logs, sys.stdout)
     if args.command != "station":
@@ -598,7 +718,8 @@ def main():
     print("RX · DISARMED\n" + COMMANDS)
     while True:
         try:
-            line = shlex.split(input("ARMED> " if c.armed else "RX> "))
+            banner = "TESTING MODE · " if c.id_options.testing else ""
+            line = shlex.split(input(banner + ("ARMED> " if c.armed else "RX> ")))
             if line == ["quit"]:
                 if c.open_exchange:
                     print(

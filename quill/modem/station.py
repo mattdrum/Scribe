@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import math
 
+from . import announce
 from .capture import WIDE_RATE
 from .hf250 import PeerCarrier
 from .lanes import CENTERS, COMPACT_WIRE
@@ -50,6 +51,9 @@ class Receiver:
         event = dict(lane=reception.lane, tick=reception.tick, end_tick=reception.end_tick, snr_db=reception.snr_db)
         now = reception.end_tick / WIDE_RATE
         try:
+            if len(raw) in announce.LENGTHS:
+                call, text = announce.unpack(raw)
+                return dict(event, kind="announcement", call=call, text=text)
             if len(raw) in (COMPACT_HEART_BYTES, HEART.size + CRC.size):
                 beat = self.station.hear(raw, reception.snr_db, now)
                 return dict(event, kind="heartbeat", call=beat.call, grid=beat.grid,

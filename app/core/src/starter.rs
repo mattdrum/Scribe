@@ -1274,8 +1274,8 @@ fn expand_received(chunks: &mut Vec<Value>, notices: &mut Vec<String>, msg: &Val
         extras.extend(rows);
         out.push(t);
         let mut form = json!({"type": "F", "tid": tid, "tcrc": tcrc, "values": values, "ops": [], "cmode": 0});
-        if placed.is_some() {
-            form["art_canvas"] = Value::Bool(true);
+        if let Some(fields) = form.as_object_mut().filter(|_| placed.is_some()) {
+            fields.insert("art_canvas".into(), Value::Bool(true));
         }
         out.push(form);
     }

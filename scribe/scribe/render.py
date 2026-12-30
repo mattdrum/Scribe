@@ -731,6 +731,7 @@ class Interpreter:
         alias = resolved[0] if resolved else None
         places = pack.templates.get(alias, {}).get("slots", ()) if pack else ()
         placed = set() if TR.art_styles.fallback_alias(bound) is not None else None
+        visible = placed is None or self._pass_visible(page, 0)
         if resolved and resolved[3]:
             self.warnings.append(resolved[3])
         try:
@@ -745,6 +746,8 @@ class Interpreter:
                 title = resolved[2]
             else:
                 self.warnings.append(notice)
+            if not visible:
+                return
             if rows:
                 lines = [f"{row['label']}: {row['value']}" for row in rows]
             if not self.w:
@@ -766,8 +769,9 @@ class Interpreter:
                 yy += size * 1.7
             return
         self.extra_fields.extend(TR.extra_fields(ref, placed if placed is not None else places, fuel=self.budget.fuel))
-        self.begin(t)
-        self.exec_ops(t.ops, self.fresh_state(), fields=f.values)
+        self.begin(t, visible=visible)
+        if visible:
+            self.exec_ops(t.ops, self.fresh_state(), fields=f.values)
 
     def _collect_animation(self, c):
         for op in c.ops:

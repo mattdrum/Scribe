@@ -3638,8 +3638,8 @@ pub fn render_with_recipe_library(
         if t == "D" && !pass_visible(nu(&c["pass"])) {
             continue;
         }
+        let visible = c["art_canvas"] != true || pass_visible(0);
         if t == "H" {
-            let visible = c["art_canvas"] != true || pass_visible(0);
             it.begin_canvas(nf(&c["w"]), nf(&c["h"]), visible.then(|| nu(&c["bg"])),
                             c["ops"].as_array().map(Vec::as_slice).unwrap_or_default());
         } else if t == "S" {
@@ -3657,12 +3657,14 @@ pub fn render_with_recipe_library(
                 form_template_mismatch = true;
                 continue;
             };
-            if !admit_copy(&c["values"], 128) { break; }
-            it.fields = Some(c["values"].as_array().map(|v| v.iter().map(|s| Arc::from(s.as_str().unwrap_or(""))).collect()).unwrap_or_default());
             let field = |name| tmpl.get(name).unwrap_or(&Value::Null);
             let ops = field("ops").as_array().map(Vec::as_slice).unwrap_or_default();
-            it.begin_canvas(nf(field("w")), nf(field("h")), Some(nu(field("bg"))), ops);
-            it.exec(ops);
+            if visible {
+                if !admit_copy(&c["values"], 128) { break; }
+                it.fields = Some(c["values"].as_array().map(|v| v.iter().map(|s| Arc::from(s.as_str().unwrap_or(""))).collect()).unwrap_or_default());
+            }
+            it.begin_canvas(nf(field("w")), nf(field("h")), visible.then(|| nu(field("bg"))), ops);
+            if visible { it.exec(ops); }
             // The template owns these values, even when an object rolled back
             // or work was refused. No subsequent chunk can read them.
             it.fields = None;

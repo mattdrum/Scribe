@@ -63,7 +63,9 @@ def encode_new(ref: TplRef) -> bytes:
     """Encode authoring inputs afresh, including for the encoder budget checks."""
     fields = compact_slots.read_fields(SL.encode_slots(ref.slots))
     if ref.switches and art_styles.fallback_alias(ref) is not None:
-        ref = replace(ref, switches=[(k, v) for k, v in ref.switches if k not in (13, 14) or v != 0])
+        last = {key: i for i, (key, _) in enumerate(ref.switches) if key in (13, 14)}
+        ref = replace(ref, switches=[(key, value) for i, (key, value) in enumerate(ref.switches)
+                                     if key not in last or (i == last[key] and value != 0)])
     return _write(ref, compact_slots.smallest(fields))
 
 

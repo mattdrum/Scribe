@@ -15,7 +15,7 @@ use std::sync::OnceLock;
 
 #[cfg(feature = "bundled-art")]
 mod art;
-#[cfg(all(test, feature = "bundled-art"))]
+#[cfg(test)]
 #[path = "../build_support/python.rs"]
 mod python;
 
@@ -1273,7 +1273,11 @@ fn expand_received(chunks: &mut Vec<Value>, notices: &mut Vec<String>, msg: &Val
         }
         extras.extend(rows);
         out.push(t);
-        out.push(json!({"type": "F", "tid": tid, "tcrc": tcrc, "values": values, "ops": [], "cmode": 0}));
+        let mut form = json!({"type": "F", "tid": tid, "tcrc": tcrc, "values": values, "ops": [], "cmode": 0});
+        if placed.is_some() {
+            form["art_canvas"] = Value::Bool(true);
+        }
+        out.push(form);
     }
     *chunks = out;
     extras
@@ -1356,7 +1360,15 @@ pub fn read_card(payload: &str) -> Result<Value, String> {
     let object = spec.as_object_mut().ok_or("invalid card specification")?;
     if let Some(style) = r.style { object.insert("style".into(), json!(style)); }
     if let Some(version) = r.lib_version { object.insert("lib_version".into(), json!(version)); }
-    if !r.switches.is_empty() { object.insert("switches".into(), json!(r.switches)); }
+    if !r.switches.is_empty() {
+        let switches = json!(r.switches);
+        // Keep an unchanged received switch list verbatim, including explicit defaults.
+        if art_alias(r.pack_id, r.lib_version, r.style, r.template).is_some() {
+            charge_value_copy(&switches)?;
+            object.insert("received_switches".into(), switches.clone());
+        }
+        object.insert("switches".into(), switches);
+    }
     if !r.header_ext.is_empty() { object.insert("header_ext".into(), json!(r.header_ext)); }
     if encode_ref(&spec, r.template, r.theme)? != raw {
         return Err("reference contains fields this form cannot preserve".into());
@@ -1372,9 +1384,16 @@ pub fn card(spec: &Value) -> Result<Vec<u8>, String> {
     let theme = spec.get("theme").and_then(|v| v.as_u64());
     let by_ref = spec["by_ref"].as_bool().unwrap_or(true);
     let pk = pack()?;
-    let tm = pk.templates.get(&template).ok_or("unknown template")?;
+    // By-reference art cards carry the starter fallback's canvas and the original art template ID.
+    let layout = if by_ref {
+        art_alias(1, spec["lib_version"].as_u64(), spec["style"].as_u64(), template).unwrap_or(template)
+    } else { template };
+    let tm = pk.templates.get(&layout).ok_or("unknown template")?;
     let theme_id = theme.unwrap_or(tm.default_theme);
-    let compiled = pk.compiled.get(&(template, theme_id)).ok_or("unknown theme")?;
+    let theme_id = if layout != template && !pk.compiled.contains_key(&(layout, theme_id)) {
+        tm.default_theme
+    } else { theme_id };
+    let compiled = pk.compiled.get(&(layout, theme_id)).ok_or("unknown theme")?;
     let w = compiled["w"].as_u64().unwrap_or(640);
     let h = compiled["h"].as_u64().unwrap_or(408);
     let bg = compiled["bg"].as_u64().unwrap_or(0xffffff);
@@ -1455,8 +1474,13 @@ fn encode_ref(spec: &Value, template: u64, theme: Option<u64>) -> Result<Vec<u8>
     let version = spec.get("lib_version").map(|v| v.as_u64().filter(|&n| n != 0).ok_or("invalid library version")).transpose()?;
     let mut switches: Vec<(u64, u64)> = spec.get("switches").map(|v| serde_json::from_value(v.clone()))
         .transpose().map_err(|_| "invalid switches")?.unwrap_or_default();
-    if art_alias(1, version, style, template).is_some() {
-        switches.retain(|&(key, value)| !matches!((key, value), (13 | 14, 0)));
+    if art_alias(1, version, style, template).is_some() && spec.get("received_switches") != spec.get("switches") {
+        let last_anim = switches.iter().rposition(|&(key, _)| key == 13);
+        let last_palette = switches.iter().rposition(|&(key, _)| key == 14);
+        switches = switches.into_iter().enumerate().filter_map(|(i, entry @ (key, value))| {
+            let last = match key { 13 => last_anim, 14 => last_palette, _ => return Some(entry) };
+            (Some(i) == last && value != 0).then_some(entry)
+        }).collect();
     }
     let extensions: Vec<(u64, String)> = spec.get("header_ext").map(|v| serde_json::from_value(v.clone()))
         .transpose().map_err(|_| "invalid header extensions")?.unwrap_or_default();
@@ -2227,6 +2251,35 @@ assert image.getpixel((100, 40)) == (29, 127, 210)
         }
     }
 
+    #[cfg(not(feature = "bundled-art"))]
+    #[test]
+    fn lite_fallback_paints_only_its_page_and_layer() {
+        for (card_page, hidden) in [(1, 0), (0, 1), (0, 0)] {
+            let doc = json!({"version":1, "libset":1, "chunks":[
+                {"type":"H","w":640,"h":400,"bg":2,"ops":[["COLOR",240,255,0,0],["LAYER",0,hidden,"Art"]]},
+                {"type":"D","pass":1,"ops":[["FILL",241],["STROKE",0],["RECT",[20,20],50,50]]},
+                {"type":"G","page":card_page,"title":"Art"},
+                {"type":"x","ext_id":67,"data":{"$hex":"5802284800"}}
+            ]});
+            let wire = crate::encode_doc(&doc).unwrap();
+            let view = crate::render_doc(&wire, 0.0, 0);
+            assert_eq!(view.notices, ["Shown with the default style."]);
+            if card_page == 1 || hidden == 1 {
+                assert_eq!((view.width, view.height), (640, 400));
+                let out = python::command().args(["-c", r#"
+import io, sys
+from cairosvg import svg2png
+from PIL import Image
+image = Image.open(io.BytesIO(svg2png(bytestring=sys.argv[1].encode()))).convert("RGB")
+assert image.getpixel((40, 40)) == (255, 0, 0)
+"#, &view.svg]).output().unwrap();
+                assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+            } else {
+                assert_eq!((view.width, view.height), (640, 408));
+            }
+        }
+    }
+
     #[test]
     fn field_day_portrait_lite_forward() {
         let wire = decode_hex(concat!("89534352420d0a1a01000148059803800500875a781843580228490406054b32",
@@ -2299,6 +2352,47 @@ assert image.getpixel((100, 40)) == (29, 127, 210)
         let received = decode::decode(&wire, Policy::Reject).unwrap();
         assert_eq!(received.value["chunks"][0]["data"]["$hex"], raw);
         assert_eq!(crate::encode_doc(&received.value).unwrap(), wire);
+    }
+
+    #[test]
+    fn repeated_art_switches_use_the_last_value_on_fresh_cards() {
+        let _scope = crate::fuel::Scope::enter();
+        for key in [13, 14] {
+            for (first, last) in [(0, 1), (1, 0), (1, 1)] {
+                let mut switches = Vec::new();
+                if key == 14 { switches.push((13, 1)); }
+                let mut expected = switches.clone();
+                if last != 0 { expected.push((key, last)); }
+                switches.extend([(key, first), (key, last)]);
+                let spec = json!({"style":96, "lib_version":2, "switches":switches});
+                let fresh = encode_ref(&spec, 40, None).unwrap();
+                assert_eq!(decode_ref(&fresh).unwrap().switches, expected);
+
+                let mut raw = vec![0x78, 2, 40, 96, switches.len() as u8];
+                for (key, value) in switches { raw.extend([key as u8, value as u8]); }
+                raw.push(0);
+                let form = read_card(&hex(&raw)).unwrap();
+                assert_eq!(encode_ref(&form, 40, None).unwrap(), raw);
+            }
+        }
+    }
+
+    #[test]
+    fn explicit_default_art_switches_round_trip_through_the_editor() {
+        let raw = "78022848020d000e0000";
+        let mut form = read_card(raw).unwrap();
+        assert_eq!(form["switches"], json!([[13,0],[14,0]]));
+        let payload = |form: &Value| {
+            let wire = card(form).unwrap();
+            let doc = decode::decode(&wire, Policy::Reject).unwrap();
+            doc.value["chunks"].as_array().unwrap().iter().find(|c| c["type"] == "x")
+                .unwrap()["data"]["$hex"].as_str().unwrap().to_owned()
+        };
+        assert_eq!(payload(&form), raw);
+        form["switches"] = json!([[13,1],[14,0]]);
+        assert_eq!(payload(&form), "78022848010d0100");
+        // A redundant explicit pack ID would still be lost by the form.
+        assert!(read_card("7c01022848020d000e0000").is_err());
     }
 
     #[cfg(feature = "bundled-art")]

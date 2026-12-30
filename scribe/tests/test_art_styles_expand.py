@@ -330,6 +330,24 @@ def test_reference_paints_only_its_page_and_layer(card_page, hidden):
             assert actual.tobytes() != picture(prefix, page).tobytes()
 
 
+@pytest.mark.parametrize("card_page,hidden", [(1, False), (0, True), (0, False)])
+def test_fallback_paints_only_its_page_and_layer(tmp_path, monkeypatch, card_page, hidden):
+    monkeypatch.setattr(art_styles, "LIBRARY", tmp_path)
+    ref = tplref.TplRef(40, style=72, lib_version=2)
+    doc = F.Doc([F.Chunk("H", w=640, h=400, bg=2,
+                         ops=[("COLOR", 240, 255, 0, 0), ("LAYER", 0, int(hidden), "Art")]),
+                 F.Chunk("D", pass_=1, ops=[("FILL", 241), ("STROKE", 0), ("RECT", (20, 20), 50, 50)]),
+                 F.Chunk("G", page=card_page, title="Art"), tplref.chunk(ref)])
+    info = {}
+    image = surface_to_pil(render_png(F.decode(F.encode(doc, file=True)), page=0, info=info))
+    assert "Shown with the default style." in info["warnings"]
+    if card_page == 1 or hidden:
+        assert image.size == (640, 400)
+        assert image.getpixel((40, 40)) == (255, 0, 0)
+    else:
+        assert image.getpixel((40, 40)) != (255, 0, 0)
+
+
 @pytest.mark.parametrize("t", [0.0, 0.75, 1.5])
 def test_bundled_animation_tracks_follow_document_order(t):
     ref = tplref.TplRef(40, style=72, lib_version=2, switches=[(13, 1)])
@@ -386,3 +404,17 @@ def test_art_switch_defaults_are_omitted_only_on_fresh_cards():
     received = tplref.decode(raw)
     assert tplref.encode_new(received) == omitted
     assert tplref.encode(received) == raw
+
+
+@pytest.mark.parametrize("key", [13, 14])
+@pytest.mark.parametrize("first,last", [(0, 1), (1, 0), (1, 1)])
+def test_repeated_art_switches(key, first, last):
+    # Keep animation on while varying the palette so the alternate view is available.
+    prefix = [(13, 1)] if key == 14 else []
+    ref = tplref.TplRef(40, style=96, lib_version=2, switches=prefix + [(key, first), (key, last)])
+    encoded = tplref.decode(tplref.encode_new(ref))
+    assert encoded.switches == prefix + ([(key, last)] if last else [])
+    assert art_styles.expand(encoded, F.ReceiveFuel()) == art_styles.expand(ref, F.ReceiveFuel())
+
+    raw = bytes([0x78, 2, 40, 96, len(ref.switches)]) + b"".join(bytes(pair) for pair in ref.switches) + b"\0"
+    assert tplref.encode(tplref.decode(raw)) == raw

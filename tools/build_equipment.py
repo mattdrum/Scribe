@@ -223,19 +223,23 @@ def main():
     vs = vectors(d)
     vj = json.dumps(vs, indent=2, ensure_ascii=False) + "\n"
     jtxt = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    # Write the same bytes that --check compares, including LF on Windows.
+    files = {
+        "equipment-dict-v1.json": jtxt.encode("utf-8"),
+        "equipment-dict-v1.sbeq": binary,
+        "SOURCES.md": sources_md(data).encode("utf-8"),
+        "vectors.json": vj.encode("utf-8"),
+        "VECTORS.md": vectors_md(vs).encode("utf-8"),
+    }
     if "--check" in sys.argv:
-        for fn, want in (("equipment-dict-v1.json", jtxt.encode("utf-8")), ("equipment-dict-v1.sbeq", binary),
-                         ("SOURCES.md", sources_md(data).encode("utf-8")), ("vectors.json", vj.encode("utf-8")), ("VECTORS.md", vectors_md(vs).encode("utf-8"))):
+        for fn, want in files.items():
             if (EQ / fn).read_bytes() != want:
                 print(f"{fn} is stale: run tools/build_equipment.py")
                 sys.exit(1)
         print("ok:", d.size(), "entries")
         return
-    (EQ / "SOURCES.md").write_text(sources_md(data), encoding="utf-8")
-    (EQ / "vectors.json").write_text(vj, encoding="utf-8")
-    (EQ / "VECTORS.md").write_text(vectors_md(vs), encoding="utf-8")
-    (EQ / "equipment-dict-v1.json").write_text(jtxt, encoding="utf-8")
-    (EQ / "equipment-dict-v1.sbeq").write_bytes(binary)
+    for fn, content in files.items():
+        (EQ / fn).write_bytes(content)
     (EQ / "STATS.md").write_text(stats(data, binary), encoding="utf-8")
     print("wrote", d.size(), "entries;", (EQ / "equipment-dict-v1.json").stat().st_size, "bytes JSON;", len(binary), "bytes sbeq")
 

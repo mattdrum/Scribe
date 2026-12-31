@@ -133,6 +133,8 @@ test("choosing the sample twice in the desktop pane preserves both reviews", asy
 
 test("desktop divider and pane title respond to pointer resizing and docking", async ({page}) => {
   await page.goto(packaged + "?desktop=1");
+  // Coordinate-based mouse events can otherwise start a drag on the splash image.
+  await expect(page.locator("#startup")).toBeHidden();
   const divider = page.getByRole("separator",{name:"Resize send pane"});
   const box = await divider.boundingBox();
   const x = box.x + box.width / 2, y = box.y + 40;

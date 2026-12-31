@@ -4,11 +4,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "conformance"))
+sys.path.insert(0, str(ROOT))
 
 
 def test_vectors_pass():
-    import run
+    from conformance import run
     n, failures = run.run()
     assert n >= 50
     assert not failures, "\n".join(failures)

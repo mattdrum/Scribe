@@ -156,7 +156,7 @@ def test_readme_showcase_hero_and_branding_keep_native_downloads():
     } <= embeds
     links = set(_linked_src(intro))
     for path in embeds:
-        native = str(Path(path).with_suffix(".sbrd"))
+        native = Path(path).with_suffix(".sbrd").as_posix()
         assert native in links, f"missing native source for {path}"
         assert _size(native) > len(FILE_MAGIC), native
     showcase_size = re.search(

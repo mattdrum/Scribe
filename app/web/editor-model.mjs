@@ -1320,14 +1320,15 @@ export function reorder(doc, id, dir) {
 export function filterHidden(doc, hidden) {
   if (!hidden || !hidden.size) return doc;
   const copy = clone(doc);
-  const ids = [...hidden].filter((id) => !id.includes(".b"));
-  const spans = ids.map((id) => {
-    const hit = resolve(copy, id);
-    return hit ? { ci: hit.ci, a: span(hit.list, hit.index)[0], b: span(hit.list, hit.index)[1] } : null;
-  }).filter(Boolean).sort((p, q) => q.a - p.a);
-  for (const item of spans) {
-    copy.chunks[item.ci].ops.splice(item.a, item.b - item.a);
-  }
+  // PUSH groups share their parent's operation list. Remove each hidden
+  // subtree only once, even when both a group and its child are hidden.
+  const ids = [...hidden].filter(id => {
+    for (let i = id.indexOf(".b"); i !== -1; i = id.indexOf(".b", i + 2)) {
+      if (hidden.has(id.slice(0, i))) return false;
+    }
+    return true;
+  });
+  removeIds(copy, ids);
   return copy;
 }
 

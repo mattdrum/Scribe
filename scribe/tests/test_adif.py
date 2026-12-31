@@ -25,6 +25,14 @@ def test_parse_header_and_records():
     assert h == {"ADIF_VER": "3.1.4"} and r == [{"CALL": "W1AW", "GRIDSQUARE": "FN42"}]
 
 
+def test_end_markers_inside_fields_are_data():
+    body = "<CALL:4>W1AW <COMMENT:5><EOH> <EOR><CALL:5>K2XYZ<NAME:6>Renée<COMMENT:5><EOR><EOR>"
+    expected = [{"CALL": "W1AW", "COMMENT": "<EOH>"},
+                {"CALL": "K2XYZ", "NAME": "Renée", "COMMENT": "<EOR>"}]
+    assert adif.parse_adif(body) == ({}, expected)
+    assert adif.parse_adif("<PROGRAMID:5><EOH><eoh>" + body) == ({"PROGRAMID": "<EOH>"}, expected)
+
+
 def test_synthetic_log_rules():
     log = _log()
     assert len(log.contacts) >= 30

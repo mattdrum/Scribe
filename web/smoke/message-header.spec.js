@@ -105,10 +105,58 @@ test("Fill sends the current To chips, typed subject, UTC minute, location and p
   expect(await send(page)).toEqual({from: "K2XYZ"});
 });
 
+test("recipient drafts survive cancel and reverting the recipient clears the warning", async ({page}) => {
+  await openFill(page);
+  const to = page.locator("#header-to");
+  await to.fill("bad value");
+  await page.locator("#reply-card").click();
+  await expect(page.locator("#replace-save")).toBeHidden();
+  await page.locator("#replace-cancel").click();
+  await expect(to).toHaveValue("bad value");
+  await to.fill("W2ABC");
+  await to.press("Enter");
+  await page.locator("#reply-card").click();
+  await expect(page.locator("#replace-message")).toBeVisible();
+  await page.locator("#replace-cancel").click();
+  await page.getByRole("button", {name: "Remove W2ABC"}).click();
+  await page.locator("#reply-card").click();
+  await expect(page.locator("body")).toHaveClass(/reply-mode/);
+});
+
+test("changing a received card into a design asks before clearing the outgoing subject", async ({page}) => {
+  await openFill(page);
+  const subject = page.locator("#header-subject");
+  await subject.fill("Keep this");
+  await page.locator("#customize").click();
+  await page.locator("#replace-cancel").click();
+  await expect(subject).toHaveValue("Keep this");
+  await expect(page.locator("body")).toHaveClass(/qso-mode/);
+});
+
+test("Save card only keeps the card edit and excludes the outgoing draft", async ({page}) => {
+  await openFill(page);
+  await page.getByLabel("Contact callsign").fill("K3XYZ");
+  await page.locator("#header-subject").fill("Outgoing only");
+  await page.locator("#reply-card").click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", {name: "Save card only"}).click();
+  const saved = decode(readFileSync(await (await download).path()));
+  const ref = saved.chunks.find(c => c.ext_id === 67);
+  expect(JSON.parse(core.starter_read(ref.data.$hex)).slots.their_call).toBe("K3XYZ");
+  expect(saved.msg?.subject).not.toBe("Outgoing only");
+  await expect(page.locator("body")).toHaveClass(/reply-mode/);
+});
+
 test("a reply keeps the parent From as its To and starts with an empty Subject", async ({page}) => {
   await openFill(page);
   await page.locator("#header-subject").fill("Only on the parent");
   await page.locator("#reply-card").click();
+  await expect(page.locator("#replace-save")).toBeHidden();
+  await expect(page.locator("#replace-cancel")).toBeFocused();
+  await page.locator("#replace-cancel").click();
+  await expect(page.locator("#header-subject")).toHaveValue("Only on the parent");
+  await page.locator("#reply-card").click();
+  await page.locator("#replace-discard").click();
   await expect(page.locator("body")).toHaveClass(/reply-mode/);
   await expect(page.locator("#header-chips")).toHaveText("W1AW");
   await expect(page.locator("#header-subject")).toHaveValue("");

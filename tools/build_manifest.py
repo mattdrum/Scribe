@@ -35,7 +35,7 @@ def entry(rel):
         e["companions"] = []
         for c in comp:
             cb = (p.parent / c).read_bytes()
-            cr = str((p.parent / c).relative_to(ROOT))
+            cr = (p.parent / c).relative_to(ROOT).as_posix()
             e["companions"].append({"path": cr, "size": len(cb), "sha256": hashlib.sha256(cb).hexdigest(), "url": RAW + cr})
     return e
 
@@ -49,7 +49,7 @@ def build(old=None):
         vers = {v["version"]: v for v in olds.get(name, {}).get("versions", [])}
         base = Path(rel)
         for p in sorted((ROOT / base.parent).glob(base.name.replace("-v1.", "-v*."))):
-            e = entry(str(p.relative_to(ROOT)))
+            e = entry(p.relative_to(ROOT).as_posix())
             if e["version"] in vers and vers[e["version"]] != e:
                 raise SystemExit(f"{name} v{e['version']} changed after it was published ({e['path']}): "
                                  "make a new version file instead")
@@ -84,13 +84,13 @@ def main():
         pub = k.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
         print("public key (hex):", pub.hex())
         return
-    old = json.loads(OUT.read_text()) if OUT.exists() else None
+    old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else None
     m = dump(build(old))
     if "--check" in a:
-        assert OUT.read_text() == m, "spec/dictionaries/manifest.json is stale: run tools/build_manifest.py"
+        assert OUT.read_text(encoding="utf-8") == m, "spec/dictionaries/manifest.json is stale: run tools/build_manifest.py"
         print("manifest ok")
         return
-    OUT.write_text(m)
+    OUT.write_text(m, encoding="utf-8", newline="\n")
     if "--sign" in a:
         from cryptography.hazmat.primitives import serialization
         k = serialization.load_pem_private_key(Path(a[a.index("--sign") + 1]).read_bytes(), None)

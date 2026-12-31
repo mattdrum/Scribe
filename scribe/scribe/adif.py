@@ -30,7 +30,7 @@ from .textlayout import advance
 from .bandplan import BANDS, band_for_mhz
 
 GRID_RE = re.compile(r"[A-R]{2}(?:[0-9]{2}(?:[A-X]{2}(?:[0-9]{2})?)?)?", re.ASCII | re.I)
-FIELD_RE = re.compile(r"<([^:>]+)(?::(\d+)(?::[^>]*)?)?>", re.ASCII)
+FIELD_RE = re.compile(rb"<([^:>]+)(?::(\d+)(?::[^>]*)?)?>")
 
 BAND_ORDER = {name: i for i, (name, _lo, _hi) in enumerate(BANDS)}
 # Palette sampled from the Ham2K share map (the W4DPZ POTA QSO report conversion).
@@ -55,40 +55,30 @@ def parse_adif(text: str):
     header: dict[str, str] = {}
     records: list[dict[str, str]] = []
     current: dict[str, str] = {}
-    # Everything before the first <EOH> is the header, whether or not the file starts with header text.
-    in_header = re.search(r"<EOH>", text, re.ASCII | re.I) is not None
+    # The first field set is a header only if its terminator is EOH. Tags
+    # inside length-delimited field values are data, even in a headerless log.
+    data = text.encode("utf-8")
+    first = True
     pos = 0
     while True:
-        m = FIELD_RE.search(text, pos)
+        m = FIELD_RE.search(data, pos)
         if not m:
             break
-        name = m.group(1).strip().upper()
-        if name == "EOH":
-            in_header = False
-            pos = m.end()
-            continue
-        if name == "EOR":
+        name = m.group(1).decode("utf-8", errors="replace").strip().upper()
+        pos = m.end()
+        if m.group(2) is not None:
+            end = pos + int(m.group(2))
+            value = data[pos:end].decode("utf-8", errors="replace")
+            current.setdefault(name, value.strip())
+            pos = end
+        elif name == "EOH" and first:
+            header, current = current, {}
+            first = False
+        elif name == "EOR":
             if current:
                 records.append(current)
             current = {}
-            pos = m.end()
-            continue
-        if m.group(2) is None:          # a tag without a length: skip it
-            pos = m.end()
-            continue
-        n = int(m.group(2))
-        start = m.end()
-        # ADIF lengths count bytes; work in characters for the common ASCII case and fall back to bytes.
-        raw = text[start:]
-        if len(raw.encode("utf-8")) == len(raw):
-            value = raw[:n]
-            pos = start + n
-        else:
-            b = raw.encode("utf-8")[:n]
-            value = b.decode("utf-8", errors="replace")
-            pos = start + len(value)
-        target = header if in_header else current
-        target.setdefault(name, value.strip())
+            first = False
     if current:
         records.append(current)
     return header, records

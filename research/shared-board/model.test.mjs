@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { delimiter } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   project,
@@ -35,7 +36,7 @@ print(json.dumps(scenario(True)))`;
 const records = JSON.parse(
   execFileSync(process.env.PYTHON || "python3", ["-c", script], {
     cwd: root,
-    env: { ...process.env, PYTHONPATH: "scribe:research/shared-board" },
+    env: { ...process.env, PYTHONPATH: ["scribe", "research/shared-board"].join(delimiter) },
   }),
 );
 const {
@@ -77,7 +78,7 @@ function writeObject(request) {
     {
       cwd: root,
       input: JSON.stringify(request),
-      env: { ...process.env, PYTHONPATH: "scribe:research/shared-board" },
+      env: { ...process.env, PYTHONPATH: ["scribe", "research/shared-board"].join(delimiter) },
     },
   );
   const row = JSON.parse(response);

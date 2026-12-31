@@ -19,3 +19,21 @@ spec/forms/forms-v1.json text eol=lf
 spec/weather/weather-v1.json text eol=lf
 spec/phrases/phrases-v1.json text eol=lf
 spec/regions/tn-emops-v1.json text eol=lf
+
+# Preserve checksums and generated reference files on Windows checkouts.
+/conformance/SHA256SUMS text eol=lf
+/conformance/**/*.json text eol=lf
+/app/core/Cargo.lock text eol=lf
+/scribe/constraints-alpha.txt text eol=lf
+/spec/equipment/SOURCES.md text eol=lf
+/spec/equipment/VECTORS.md text eol=lf
+/spec/equipment/vectors.json text eol=lf
+/docs/media/readme-templates/*.json text eol=lf
+/quill/modem/fixtures/**/*.json text eol=lf
+*.sbrd binary
+*.sbeq binary
+*.sbtp binary
+*.wasm binary
+*.neb binary
+*.zdict binary
+*.ttf binary

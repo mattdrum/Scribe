@@ -939,6 +939,8 @@ input.cell-editor { position: fixed; z-index: 60; box-sizing: border-box; paddin
 #cw-dialog select, #cw-dialog input:not([type=checkbox]) { width: 62%; min-width: 0; }
 #cw-dialog output { display: block; font-size: .85em; line-height: 1.45; }
 .mini-dialog h3 { margin: 0 0 .5rem; font-size: 1rem; }
+#replace-message { max-width: 38ch; }
+#replace-dialog .row { flex-wrap: wrap; }
 .mini-dialog label { display: flex; justify-content: space-between; gap: .6rem; align-items: center; margin: .35rem 0; }
 .mini-dialog label.check { justify-content: flex-start; }
 .mini-dialog .row { display: flex; gap: .4rem; margin-top: .7rem; align-items: center; }

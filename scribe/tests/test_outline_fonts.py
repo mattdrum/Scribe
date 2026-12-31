@@ -67,18 +67,14 @@ def test_advance_is_deterministic():
     assert a == b and a > 0
 
 
-def test_cap_height_rule():
+def test_cap_height_rule(tmp_path):
     """TSIZE is cap height: the ink of 'H' is close to the requested size."""
     from PIL import Image
-    from io import BytesIO
-    import cairo
 
     b = Builder(200, 120)
     b.rect(0, 0, 200, 120, fill=2, stroke=0)
     b.text(20, 90, "H", font=20, size=40, tcolor=1)
-    buf = BytesIO()
-    # write via temp
-    path = Path("/tmp/outline-cap-h.png")
+    path = tmp_path / "outline-cap-h.png"
     render_png(b.build(), str(path), scale=4)
     im = Image.open(path).convert("L")
     # ink = pixels darker than paper

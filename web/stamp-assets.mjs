@@ -3,14 +3,22 @@
 // loads fresh files even when a browser or a plain static server cached the old ones.
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 
 const META = '<meta http-equiv="Cache-Control" content="no-cache, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">';
 const SKIP = new Set(["sw.js", "size.json"]);
 const local = u => /^(?:\.{0,2}\/)?[\w@./-]+$/.test(u) && !/^(?:[a-z]+:)?\/\//i.test(u);
 
+// Use URL separators before sorting, hashing and deduplicating the precache.
+// Otherwise Windows paths and explicit icon URLs can name the same request twice.
+export function assetFiles(dist) {
+  return readdirSync(dist, { recursive: true })
+    .filter(n => !SKIP.has(n) && statSync(join(dist, n)).isFile())
+    .map(n => n.split(sep).join("/")).sort();
+}
+
 export function buildVersion(dist) {
-  const files = readdirSync(dist, { recursive: true }).filter(n => !SKIP.has(n) && statSync(join(dist, n)).isFile()).sort();
+  const files = assetFiles(dist);
   const h = createHash("sha256");
   for (const n of files) h.update(n).update(readFileSync(join(dist, n)));
   return { files, version: h.digest("hex").slice(0, 12) };

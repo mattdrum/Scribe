@@ -44,6 +44,7 @@ export function bindMessageHeader(root, onChange) {
   const to = field("to"), chips = field("chips"), subject = field("subject");
   const time = field("time"), loc = field("location"), priority = field("priority");
   let entries = [], typedSubject = "", reply = false, header = {};
+  let original = JSON.stringify(header);
 
   function readFields() {
     const header = {};
@@ -116,7 +117,9 @@ export function bindMessageHeader(root, onChange) {
       priority.value = String(msg?.priority ?? 0);
       renderChips();
       header = readFields();
+      original = JSON.stringify(header);
     },
+    get changed() { return header === null || JSON.stringify(header) !== original; },
     read: () => header,
   };
 }

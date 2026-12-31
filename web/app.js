@@ -139,6 +139,7 @@ const state = {
   savedMeta: null,
   pending: null,
   hidden: new Set(),
+  hiddenChunks: new Set(),
   locked: new Set(),
   layerOpen: new Set(),
   selected: [],
@@ -278,16 +279,25 @@ function markSaved(bytes = state.bytes) {
   state.savedBytes = bytes;
   state.savedMeta = JSON.stringify(state.session.meta);
 }
-function hasUnsavedChanges() {
+function hasUnsavedCard() {
   if (!state.doc) return false;
   const { bytes, savedBytes } = state;
   return !fieldsValid || !savedBytes || JSON.stringify(state.session.meta) !== state.savedMeta ||
     bytes.length !== savedBytes.length || (bytes !== savedBytes && !bytes.every((b, i) => b === savedBytes[i]));
 }
+function hasUnsavedChanges() {
+  return hasUnsavedCard() || !!messageHeader?.changed;
+}
 // Replacing the card (New, Open, a sample) asks first when edits have not been saved.
-function confirmReplace() {
-  if (!hasUnsavedChanges()) return Promise.resolve(true);
+function confirmReplace({ messageOnly = false } = {}) {
+  const card = !messageOnly && hasUnsavedCard(), outgoing = !!messageHeader?.changed;
+  if (!card && !outgoing) return Promise.resolve(true);
   const dlg = $("replace-dialog");
+  dlg.querySelector("h3").textContent = card ? "Save your changes?" : "Discard message details?";
+  $("replace-message").hidden = !outgoing;
+  $("replace-save").hidden = !card;
+  $("replace-save").textContent = outgoing ? "Save card only" : "Save";
+  $("replace-discard").textContent = outgoing ? "Discard changes" : "Don’t save";
   $("replace-save").disabled = !fieldsValid;
   return new Promise(resolve => {
     const done = value => { dlg.close(); resolve(value); };
@@ -296,6 +306,7 @@ function confirmReplace() {
     $("replace-cancel").onclick = () => done(false);
     dlg.oncancel = ev => { ev.preventDefault(); done(false); };
     dlg.showModal();
+    if (outgoing) $("replace-cancel").focus();
   });
 }
 function storedDoc() {
@@ -633,6 +644,8 @@ function indexCommands(account) {
     if (account.chunks?.[i]?.type === chunk.type) state.costs.set(chunk, account.chunks[i].bytes);
   }
   state.chunkPages = drawingPages(state.doc);
+  state.hiddenChunks = new Set(currentLayers().filter(layer => layer.hidden).map(layer => "c" + layer.ci));
+  state.selected = state.selected.filter(id => !isHidden(id));
   state.treeRoots = state.doc ? buildTree(state.doc, state.costs).filter(root =>
     state.doc.chunks[root.chunk].type !== "D" || state.chunkPages[root.chunk] === state.page) : [];
   state.schematics = schematicRows(state.treeRoots, state.api, state.hidden);
@@ -967,7 +980,7 @@ function inspectDetail(id, placement = null) {
 }
 
 function selectOnly(id) {
-  if (id && isLocked(id)) return;
+  if (id && (isLocked(id) || isHidden(id))) return;
   state.inspected = null;
   state.selected = id ? [id] : [];
   renderTree();
@@ -980,7 +993,7 @@ function selectOnly(id) {
 }
 
 function toggleSelect(id) {
-  if (isLocked(id)) return;
+  if (isLocked(id) || isHidden(id)) return;
   state.inspected = null;
   const i = state.selected.indexOf(id);
   if (i >= 0) state.selected.splice(i, 1);
@@ -2087,8 +2100,16 @@ function isLocked(id) {
   }
   return false;
 }
+function isHidden(id) {
+  if (state.hiddenChunks.has(id.split(".", 1)[0])) return true;
+  // A child of a hidden group is hidden even if its own eye is on.
+  for (let end = id.indexOf(".b"); end !== -1; end = id.indexOf(".b", end + 2)) {
+    if (state.hidden.has(id.slice(0, end))) return true;
+  }
+  return state.hidden.has(id);
+}
 function selectable(id) {
-  return onPage(id) && !state.hidden.has(id) && !isLocked(id);
+  return onPage(id) && !isHidden(id) && !isLocked(id);
 }
 function renderLayers() {
   const host = $("layers");
@@ -2103,7 +2124,7 @@ function renderLayers() {
     row.className = "layer-row";
     row.role = "treeitem";
     row.dataset.layer = node.id;
-    row.draggable = depth === 0 || (depth === 1 && currentLayers().length > 1);
+    row.draggable = !isLocked(node.id) && (depth === 0 || (depth === 1 && layers.length > 1));
     row.style.paddingLeft = `${4 + depth * 14}px`;
     row.setAttribute("aria-selected", String(state.selected.includes(node.id)));
     const hidden = state.hidden.has(node.id), locked = state.locked.has(node.id);
@@ -2161,7 +2182,7 @@ function renderLayers() {
       if (locked) return;
       if (ev.shiftKey || ev.ctrlKey || ev.metaKey) toggleSelect(node.id); else selectOnly(node.id);
     };
-    row.oncontextmenu = ev => { ev.preventDefault(); if (isLocked(node.id)) return; if (!state.selected.includes(node.id)) selectOnly(node.id); layerMenu(ev); };
+    row.oncontextmenu = ev => { ev.preventDefault(); if (!selectable(node.id)) return; if (!state.selected.includes(node.id)) selectOnly(node.id); layerMenu(ev); };
     row.ondragstart = ev => { ev.dataTransfer.setData("text/plain", node.id); ev.dataTransfer.effectAllowed = "move"; };
     row.ondragover = ev => {
       ev.preventDefault();
@@ -2246,6 +2267,7 @@ function layerHeader(layer, index) {
     const from = ev.dataTransfer.getData("text/plain");
     const layers = currentLayers();
     const to = layers.findIndex(l => l.ci === layer.ci);
+    if (!from || (!from.startsWith("L:") && isLocked(from))) return;
     snapshot();
     let ok = false;
     if (from.startsWith("L:")) {
@@ -2373,7 +2395,7 @@ function openContextMenu(ev) {
   ev.preventDefault();
   closeCellEditor(true);
   const q = point(ev, false);
-  const ids = hitStack(state.doc, q[0], q[1], state.hidden, HIT_PX / overlayScale()).filter(onPage).filter(id => !isLocked(id));
+  const ids = hitStack(state.doc, q[0], q[1], state.hidden, HIT_PX / overlayScale()).filter(selectable);
   if (ids.length && !ids.some(id => state.selected.includes(id))) selectOnly(ids[0]);
   if (!ids.length && state.selected.length) selectOnly(null);
   updateCommands();
@@ -2697,7 +2719,7 @@ function onDown(ev) {
       return;
     }
     const [hitX, hitY] = point(ev, false);
-    const stacked = hitStack(state.nudges.size ? previewDoc(false) : state.doc, hitX, hitY, state.hidden, HIT_PX / overlayScale()).filter(onPage).filter(id => !isLocked(id));
+    const stacked = hitStack(state.nudges.size ? previewDoc(false) : state.doc, hitX, hitY, state.hidden, HIT_PX / overlayScale()).filter(selectable);
     // Keep front-to-back drawing order, with the page background last.
     const ids = [...stacked.filter(id => !isBackdrop(id)), ...stacked.filter(isBackdrop)];
     if (ev.altKey && ids.length) {
@@ -5711,7 +5733,7 @@ const undo=()=>restoreHistory("undo");
 const redo=()=>restoreHistory("redo");
 
 function doDelete() {
-  const ids = state.selected.filter(id => !isLocked(id));
+  const ids = state.selected.filter(id => !isLocked(id) && !isHidden(id));
   if (!ids.length) return;
   snapshot();
   editAndRemap(() => { removeIds(state.doc, ids); return true; });
@@ -5953,6 +5975,7 @@ async function enterDesigner(proposed) {
   const session = state.session;
   const scrub = session.needsScrub(state.receivedViaTransport, station().call);
   if (scrub || proposed) {
+    if (scrub && messageHeader.changed && !await confirmReplace({ messageOnly: true })) return false;
     if (session.signed && !await confirmUnsignedEdit() || session !== state.session) return false;
     try {
       session.startDesign(proposed ?? session.model, { scrub, confirmEdit: () => true });
@@ -6033,6 +6056,7 @@ function clearView() {
 
 async function resetView() {
   if (state.received) {
+    if (messageHeader.changed && !await confirmReplace({ messageOnly: true })) return;
     const opening = openBytes(state.received, $("name").textContent, {autoplay: false, report: state.receivedReport, meta: state.session.originalMeta, receivedViaTransport: state.receivedViaTransport, transportSender: state.transportSender});
     const expected = state.received;
     await opening;

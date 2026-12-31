@@ -85,6 +85,47 @@ test("Select All and Delete preserve a lock through reindexing and undo", async 
   await expect(row(page, "OTHER").locator(".layer-lock")).toHaveAttribute("aria-pressed", "false");
 });
 
+test("hiding a selection protects it from Delete and Select All", async ({ page }) => {
+  await labels(page, ["HIDDEN", "VISIBLE"]);
+  const hidden = row(page, "HIDDEN");
+  await hidden.click();
+  await hidden.locator(".layer-eye").click();
+  await expect(hidden).toHaveAttribute("aria-selected", "false");
+  await page.keyboard.press("Delete");
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Delete");
+  await hidden.locator(".layer-eye").click();
+  await saveLabels(page, ["HIDDEN"]);
+});
+
+test("layer headers refuse locked drops and hiding a pass clears its selection", async ({ page }) => {
+  await labels(page, ["LOCKED", "MOVABLE"]);
+  await page.locator("#layer-add").click();
+  const target = page.locator("#layers .layer-head").first();
+  const locked = row(page, "LOCKED"), movable = row(page, "MOVABLE");
+  await locked.locator(".layer-lock").click();
+  await expect(locked).toHaveAttribute("draggable", "false");
+  // The Advanced tree can supply a path even when the Layers row isn't draggable.
+  const id = await locked.getAttribute("data-layer");
+  await target.evaluate((el, path) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.setData("text/plain", path);
+    el.dispatchEvent(new DragEvent("drop", { dataTransfer, bubbles: true, cancelable: true }));
+  }, id);
+  await expect(locked).toHaveAttribute("data-layer", id);
+  const before = await movable.getAttribute("data-layer");
+  await movable.dragTo(target);
+  await expect(movable).not.toHaveAttribute("data-layer", before);
+  await movable.click();
+  await expect(movable).toHaveAttribute("aria-selected", "true");
+  await target.locator(".layer-eye").click();
+  await expect(movable).toHaveAttribute("aria-selected", "false");
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Delete");
+  await target.locator(".layer-eye").click();
+  await saveLabels(page, ["LOCKED", "MOVABLE"]);
+});
+
 test("double-clicking the second grouped label edits only that label", async ({ page }) => {
   await labels(page, ["FIRST", "SECOND"], true);
   const box = await page.locator("#picture svg").first().boundingBox();

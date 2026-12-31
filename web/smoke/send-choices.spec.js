@@ -71,6 +71,9 @@ test("File default and one-time QR send the same QSO card with header From, whic
     predicate: worker => new URL(worker.url()).pathname.endsWith("/file-preview-worker.mjs"),
   });
   await page.getByRole("button", { name: "Scan QR code" }).click();
+  // Sending the contact didn't save the design opened by Customize.
+  await expect(page.locator("#replace-dialog")).toBeVisible();
+  await page.locator("#replace-discard").click();
   await opening;
   await expect(page.locator("#history-cards li")).toHaveCount(1);
   await expect.poll(() => page.evaluate(() => window.scanTrack?.readyState)).toBe("ended");

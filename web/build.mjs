@@ -7,7 +7,7 @@ import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync,
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pickerStyle } from "./art-styles.mjs";
-import { stampDist } from "./stamp-assets.mjs";
+import { assetFiles, stampDist } from "./stamp-assets.mjs";
 
 const web = fileURLToPath(new URL(".", import.meta.url));
 const root = join(web, "..");
@@ -138,8 +138,7 @@ writeFileSync(join(dist, "samples", "catalog.json"), JSON.stringify(published, n
 console.log(`ASSET_VERSION=${stampDist(dist)}`);
 
 // Precache only shipped assets. Optional detail tiles are managed separately.
-const files = readdirSync(dist, { recursive: true }).filter(name =>
-  name !== "sw.js" && name !== "size.json" && statSync(join(dist, name)).isFile()).sort();
+const files = assetFiles(dist);
 const digest = createHash("sha256");
 for (const name of files) digest.update(name).update(readFileSync(join(dist, name)));
 const sw = readFileSync(join(web, "sw.js"), "utf8")

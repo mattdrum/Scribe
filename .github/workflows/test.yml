@@ -22,6 +22,8 @@ jobs:
       PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
+      - name: Verify browser cache paths on Windows
+        run: node --test web/stamp-assets.test.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

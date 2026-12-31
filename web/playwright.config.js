@@ -5,7 +5,7 @@ export default defineConfig({
   timeout: 60000,
   globalTimeout: 12 * 60 * 1000,
   workers: 1,
-  reporter: "line",
+  reporter: process.env.GITHUB_ACTIONS ? [["dot"], ["github"]] : "line",
   use: {
     baseURL: "http://127.0.0.1:4173",
     storageState: {
@@ -28,7 +28,8 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 20000,
     stdout: "ignore",
-    stderr: "pipe",
+    // The Python server logs every request here. Keep CI logs small enough to read.
+    stderr: process.env.GITHUB_ACTIONS ? "ignore" : "pipe",
   }, {
     command: "python3 -u -m http.server 4187 --bind 127.0.0.1 -d ../app/web",
     url: "http://127.0.0.1:4187",

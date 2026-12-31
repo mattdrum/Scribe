@@ -40,6 +40,7 @@ async function onScreen(locator) {
 test("phone workspace exposes modes and keeps an open canvas through gallery, radio and template visits", async ({page}) => {
   await page.setViewportSize({width: 320, height: 568});
   await page.goto(app);
+  await expect(page.locator("#startup")).toBeHidden();
   for (const name of ["Listen", "Send", "Chat"]) {
     await onScreen(page.getByRole("link", {name, exact: true}));
   }

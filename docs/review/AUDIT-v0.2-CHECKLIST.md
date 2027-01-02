@@ -6,24 +6,24 @@ Rules: no force-push, no tag/release v0.2, no on-air or wired transmission. Item
 Status key: TODO · WIP · DONE (PR) · SKIP (reason) · HELD (needs Matthew)
 
 ## Phase 1: Signature badge
-- [x] 1a Extra D chunk after SIG still verified=true: DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — open, awaiting CI & merge)
-- [x] 1b WPT record inside SIG's `r` chunk still verified=true: DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — open, awaiting CI & merge)
-- [x] 1c Signer string outside signed prefix (WA4XAB -> W1AW): DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — open, awaiting CI & merge)
-- [x] 1d Fresh key claiming W1AW shows verified: DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — open, awaiting CI & merge)
-- [x] Strict coverage check used for all user-facing verdicts (view.rs, app.js, editor.js, records.py): DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — open, awaiting CI & merge)
-- [x] Local trusted-key store (pin/remove, fingerprint), "signed, unknown key", mismatch warning, demo-key label: DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — open, awaiting CI & merge)
-- [x] Spec rules + tests: DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — open, awaiting CI & merge)
+- [x] 1a Extra D chunk after SIG still verified=true: DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — merged)
+- [x] 1b WPT record inside SIG's `r` chunk still verified=true: DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — merged)
+- [x] 1c Signer string outside signed prefix (WA4XAB -> W1AW): DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — merged)
+- [x] 1d Fresh key claiming W1AW shows verified: DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — merged)
+- [x] Strict coverage check used for all user-facing verdicts (view.rs, app.js, editor.js, records.py): DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — merged)
+- [x] Local trusted-key store (pin/remove, fingerprint), "signed, unknown key", mismatch warning, demo-key label: DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — merged)
+- [x] Spec rules + tests: DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — merged)
 
 ## Phase 2: Python hardening
-- [ ] dictupdate path traversal: TODO
-- [ ] dictupdate cached-manifest signature bypass, conditional headers, nonzero exit: TODO
-- [ ] dictupdate http_fetch URL/scheme/redirect checks, manifest shape validation: TODO
-- [ ] lbox `_draw_icon` mul NameError + render test: TODO
-- [ ] fonttools declared + dependency-coverage check; brotli comment: TODO
-- [ ] brand_logos RESOURCE_ROOT / wheel: TODO
-- [ ] `.x_advance` under cairocffi: TODO
-- [ ] Narrow ruff (F821/F811/F823) in CI: TODO
-- [ ] Export sanitizing: vcard, aprs, adif, spice: TODO
+- [ ] dictupdate path traversal: WIP (PR pending)
+- [ ] dictupdate cached-manifest signature bypass, conditional headers, nonzero exit: WIP (PR pending)
+- [ ] dictupdate http_fetch URL/scheme/redirect checks, manifest shape validation: WIP (PR pending)
+- [ ] lbox `_draw_icon` mul NameError + render test: WIP (PR pending)
+- [ ] fonttools declared + dependency-coverage check; brotli comment: WIP (PR pending)
+- [ ] brand_logos RESOURCE_ROOT / wheel: WIP (PR pending)
+- [ ] `.x_advance` under cairocffi: WIP (PR pending)
+- [ ] Narrow ruff (F821/F811/F823) in CI: WIP (PR pending)
+- [ ] Export sanitizing: vcard, aprs, adif, spice: WIP (PR pending)
 
 ## Phase 3: App and editor
 - [ ] Android exports routed through provider + MIME + size limit: TODO

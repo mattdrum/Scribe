@@ -324,3 +324,96 @@ def test_cache_preferred_over_bundled(tmp_path, monkeypatch):
     (p / "phrases-v2.json").write_text('{"version": 2}')
     assert D.path(6) == p / "phrases-v2.json" and D.path(6, 1) == ROOT / "spec/phrases/phrases-v1.json"
     assert D.path(3) == ROOT / "spec/places/places-v1.json"
+
+
+@pytest.mark.parametrize("change", [
+    {"name": "../outside"}, {"versions": [{"version": "../outside"}]}, {"versions": [None]},
+    {"dict_ids": None}, {"versions": [{"version": 1, "companions": [{}]}]},
+])
+def test_invalid_catalog_rejected_before_cache_write(tmp_path, change):
+    catalog = json.loads(_small_manifest([(1, b"ok")]))
+    catalog["dictionaries"][0].update(change)
+    report = U.update(cache=tmp_path, names=["unused"],
+                      fetch=lambda *_: U.Response(200, json.dumps(catalog).encode()))
+    assert report.manifest.startswith("rejected:")
+    assert not list(tmp_path.iterdir())
+
+
+def test_dictionary_cache_symlink(tmp_path):
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    (cache / "phrases").symlink_to(tmp_path, target_is_directory=True)
+    report = U.update(cache=cache, fetch=lambda *_: U.Response(200, _small_manifest([(1, b"ok")])))
+    assert report.failed == [("phrases", 1, "dictionary destination outside cache")]
+    assert not (tmp_path / "v1").exists()
+
+
+@pytest.mark.parametrize("status", [304, 200])
+def test_unsigned_cache_after_key_configured(tmp_path, status, monkeypatch):
+    raw = _small_manifest([(1, b"ok")]).replace(b"phrases", b"custom")
+    U.update(cache=tmp_path, names=["unused"], fetch=lambda *_: U.Response(200, raw, {"etag": "old"}))
+    def fetch(url, headers):
+        assert not headers
+        if url.endswith(".sig"):
+            return U.Response(404)
+        assert url.endswith("manifest.json")
+        return U.Response(status, raw)
+    report = U.update(cache=tmp_path, names=["custom"], keys=[bytes(32)], fetch=fetch)
+    assert report.manifest.startswith("rejected:")
+    assert not report.present and not report.fetched and not report.failed
+    monkeypatch.setattr(U, "update", lambda *args, **kwargs: report)
+    assert U.main([]) == 1
+
+
+def test_signed_cache_requires_matching_key_on_every_use(tmp_path):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    key = Ed25519PrivateKey.generate()
+    pub = key.public_key().public_bytes_raw()
+    raw = _small_manifest([(1, b"ok")])
+    def fetch(url, headers):
+        if url.endswith(".sig"):
+            return U.Response(200, base64.b64encode(key.sign(raw)))
+        if url.endswith("manifest.json"):
+            return U.Response(200, raw, {"etag": "signed"})
+        return U.Response(200, b"ok")
+    assert U.update(cache=tmp_path, keys=[pub], fetch=fetch).fetched
+    def unchanged(url, headers):
+        assert headers == {"If-None-Match": "signed"}
+        return U.Response(304)
+    assert U.update(cache=tmp_path, keys=[pub], fetch=unchanged).present == [("phrases", 1)]
+    rejected = U.update(cache=tmp_path, keys=[pub], fetch=lambda *_: U.Response(200, raw))
+    assert rejected.manifest == "rejected: bad signature"
+    assert rejected.present == [("phrases", 1)]
+    assert not U.update(cache=tmp_path, keys=[bytes(32)], offline=True).present
+
+
+@pytest.mark.parametrize("url", ["http://localhost.invalid/test", "http://127.0.0.1.invalid/", "file:///local"])
+def test_production_fetch_policy(url):
+    with pytest.raises(ValueError, match="refusing"):
+        U.http_fetch(url, {})
+
+
+def test_local_file_and_redirect_policy(tmp_path, monkeypatch):
+    url = (tmp_path / "fixture").as_uri()
+    (tmp_path / "fixture").write_bytes(b"ok")
+    assert U.http_fetch(url, {}, base=tmp_path.as_uri()).body == b"ok"
+    def opener(handler):
+        handler.redirect_request(None, None, 302, "", {}, "http://127.0.0.1/private")
+    monkeypatch.setattr(U.urllib.request, "build_opener", opener)
+    with pytest.raises(ValueError, match="refusing"):
+        U.http_fetch("https://example.org/catalog", {})
+
+
+def test_cache_rejects_external_parent_with_leaf_pointing_inside(tmp_path):
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (cache / "phrases").mkdir()
+    (cache / "phrases" / "v1").symlink_to(outside, target_is_directory=True)
+    leaf = outside / "phrases-v1.json"
+    leaf.symlink_to(cache / "missing")
+    manifest = _small_manifest([(1, b"ok")])
+    report = U.update(cache=cache, fetch=lambda url, _: U.Response(200, b"ok" if url == "x" else manifest))
+    assert report.failed == [("phrases", 1, "dictionary destination outside cache")]
+    assert leaf.is_symlink()

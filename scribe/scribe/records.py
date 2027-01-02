@@ -6,6 +6,8 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import math
+import re
+import unicodedata
 
 from .format import KV_STR
 
@@ -212,17 +214,29 @@ def aprs_text(src, lat, lon, symtab, symcode, course=None, speed=None, wx=None, 
                  f"r{wx['RAIN_1H']:03d}p{wx['RAIN_24H']:03d}P{wx['RAIN_MID']:03d}h{wx['HUM']:02d}b{wx['BARO']:05d}")
     elif course is not None:
         body += f"{course:03d}/{speed:03d}"
-    return f"{src}>{path}:{body}{comment}"
+    return "".join(c for c in f"{src}>{path}:{body}{comment}" if unicodedata.category(c) != "Cc")
 
 
 # ------------------------------------------------------------------ vCard / ADIF
 def vcard_text(d):
+    def escape(value, structured=False):
+        value = re.sub(r"\r\n|[\r\n\v\f\x1c-\x1e\x85\u2028\u2029]", "\n", str(value))
+        value = "".join(c for c in value if c in "\t\n" or unicodedata.category(c) != "Cc")
+        value = value.replace("\\", "\\\\").replace("\n", "\\n").replace(",", "\\,")
+        return value if structured else value.replace(";", "\\;")
+
     lines = ["BEGIN:VCARD", "VERSION:4.0"]
     for k in ("FN", "N", "ORG", "TITLE", "TEL", "EMAIL", "URL", "ADR", "NOTE"):
         if k in d:
-            lines.append(f"{k}:{d[k]}")
+            if k in ("URL", "TEL") and (k == "URL" or str(d[k]).lower().startswith("tel:")):
+                # URI properties retain URI delimiters.
+                from urllib.parse import quote
+                value = quote(str(d[k]), safe=":/?#[]@!$&'()*+,;=%-._~")
+            else:
+                value = escape(d[k], k in ("N", "ORG", "ADR"))
+            lines.append(f"{k}:{value}")
     if "CALL" in d:
-        lines.append(f"X-CALLSIGN:{d['CALL']}")
+        lines.append(f"X-CALLSIGN:{escape(d['CALL'])}")
     if "GRID" in d:
         lines.append(f"X-MAIDENHEAD:{grid_unpack(d['GRID'] >> 3, d['GRID'] & 7 or 8)}")
     lines.append("END:VCARD")
@@ -240,7 +254,7 @@ def adif_text(d):
 
     def f(name, val):
         val = str(val)
-        out.append(f"<{name}:{len(val)}>{val} ")
+        out.append(f"<{name}:{len(val.encode('utf-8'))}>{val} ")
     for k, v in d.items():
         if k == "QSO_DATE":
             v = (dt.date(1970, 1, 1) + dt.timedelta(days=v)).strftime("%Y%m%d")

@@ -12,6 +12,7 @@ from pathlib import Path
 
 from . import format as F
 from .builder import Builder
+from .resources import RESOURCE_ROOT
 from .themes import OVERLAY_SLOT0
 
 BRAND = {
@@ -26,9 +27,8 @@ SIZE = (128, 128)
 # Official branding drawings use slots 16+ in the header. Overlay slots start at 48.
 _SLOT_SHIFT = OVERLAY_SLOT0 - F.NUM_STD_SLOTS
 
-_ROOT = Path(__file__).resolve().parents[2]
-_BRAND_DIR = _ROOT / "docs" / "media" / "readme-v2" / "branding"
-_ART_DIR = _ROOT / "spec" / "library" / "art"
+_BRAND_DIR = RESOURCE_ROOT / "docs" / "media" / "readme-v2" / "branding"
+_ART_DIR = RESOURCE_ROOT / "spec" / "library" / "art"
 
 _PAINT = {"FILL", "STROKE", "TCOLOR"}
 _DEFINE = {"COLOR", "COLORA"}

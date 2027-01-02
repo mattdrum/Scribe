@@ -12,6 +12,8 @@ from scribe.starter_bundle import INVENTORY, INVENTORY_SHA256
 
 
 def check_inventory(read):
+    for stem in ("scribe", "quill"):
+        assert read(f"docs/media/readme-v2/branding/{stem}.sbrd")
     raw = read(INVENTORY)
     assert hashlib.sha256(raw).hexdigest() == INVENTORY_SHA256, INVENTORY
     inventory = json.loads(raw)

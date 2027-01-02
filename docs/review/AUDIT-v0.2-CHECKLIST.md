@@ -6,13 +6,13 @@ Rules: no force-push, no tag/release v0.2, no on-air or wired transmission. Item
 Status key: TODO · WIP · DONE (PR) · SKIP (reason) · HELD (needs Matthew)
 
 ## Phase 1: Signature badge
-- [x] 1a Extra D chunk after SIG still verified=true: WIP (PR pending)
-- [x] 1b WPT record inside SIG's `r` chunk still verified=true: WIP (PR pending)
-- [x] 1c Signer string outside signed prefix (WA4XAB -> W1AW): WIP (PR pending)
-- [x] 1d Fresh key claiming W1AW shows verified: WIP (PR pending)
-- [x] Strict coverage check used for all user-facing verdicts (view.rs, app.js, editor.js, records.py): WIP (PR pending)
-- [x] Local trusted-key store (pin/remove, fingerprint), "signed, unknown key", mismatch warning, demo-key label: WIP (PR pending)
-- [x] Spec rules + tests: WIP (PR pending)
+- [x] 1a Extra D chunk after SIG still verified=true: DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — open, awaiting CI & merge)
+- [x] 1b WPT record inside SIG's `r` chunk still verified=true: DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — open, awaiting CI & merge)
+- [x] 1c Signer string outside signed prefix (WA4XAB -> W1AW): DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — open, awaiting CI & merge)
+- [x] 1d Fresh key claiming W1AW shows verified: DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — open, awaiting CI & merge)
+- [x] Strict coverage check used for all user-facing verdicts (view.rs, app.js, editor.js, records.py): DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — open, awaiting CI & merge)
+- [x] Local trusted-key store (pin/remove, fingerprint), "signed, unknown key", mismatch warning, demo-key label: DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — open, awaiting CI & merge)
+- [x] Spec rules + tests: DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — open, awaiting CI & merge)
 
 ## Phase 2: Python hardening
 - [ ] dictupdate path traversal: TODO

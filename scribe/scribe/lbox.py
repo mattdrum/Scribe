@@ -431,7 +431,7 @@ def _measure(it, st, s):
             c.save()
             c.select_font_face("Noto Sans CJK JP")
             c.set_font_size(st["tsize"] / 0.72)
-            w = c.text_extents(s.replace("\x00", "")).x_advance
+            w = c.text_extents(s.replace("\x00", ""))[4]
             c.restore()
             return w
         except Exception:
@@ -576,6 +576,8 @@ def draw_box(it, st, box: LBox, runs, anchor_point, target_abs=None):
 
 
 def _draw_icon(it, st, sid, cx, cy, size, box):
+    from .render import mul
+
     body = it.symbols.get(sid)
     if body is None:
         return

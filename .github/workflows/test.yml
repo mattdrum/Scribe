@@ -59,6 +59,11 @@ jobs:
           python -m pip install --upgrade pip
           grep -vi '^pycairo' scribe/requirements.txt | python -m pip install -c scribe/constraints-alpha.txt -r /dev/stdin
           python -m pip install -c scribe/constraints-alpha.txt pycairo
+      - name: Check Python runtime imports and correctness rules
+        run: |
+          python tools/check_python_dependencies.py
+          python -m pip install ruff==0.17.8
+          ruff check scribe/scribe
       - name: appendix tables match the code
         run: python tools/emit_appendices.py --check
       - name: test vectors match the encoder
@@ -109,7 +114,10 @@ jobs:
           scribe render "$GITHUB_WORKSPACE/samples/starter/templates/minimal-l/minimal-l.ref.sbrd" wheel-qsl.png
           python - <<'PY'
           import hashlib, json
+          from scribe import brand_logos
           from scribe.resources import RESOURCE_ROOT
+          for name in brand_logos.BRAND:
+              assert brand_logos.card_bytes(name)
           manifest = json.loads((RESOURCE_ROOT / "spec/dictionaries/manifest.json").read_bytes())
           for dictionary in manifest["dictionaries"]:
               for version in dictionary["versions"]:

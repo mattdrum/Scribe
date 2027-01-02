@@ -1,7 +1,8 @@
 # format core
 pycairo               # renderer (system: libcairo2-dev pkg-config)
+fonttools             # outline fonts
 zstandard
-brotli                # measurements only
+brotli                # compressed template packs
 numpy
 pillow>=11
 lxml

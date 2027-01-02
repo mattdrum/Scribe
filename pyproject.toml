@@ -10,7 +10,7 @@ readme = "scribe/README.md"
 license = "Apache-2.0"
 requires-python = ">=3.12"
 dependencies = [
-  "pycairo", "zstandard", "brotli", "numpy", "pillow>=11", "lxml", "Hershey-Fonts",
+  "fonttools", "pycairo", "zstandard", "brotli", "numpy", "pillow>=11", "lxml", "Hershey-Fonts",
   "cryptography", "sgp4", "geographiclib>=2", "pygeomag>=1.1",
   "contourpy", "segno", "zxing-cpp",
 ]
@@ -21,6 +21,7 @@ scribe = "scribe.cli:main"
 [tool.hatch.build.targets.sdist]
 include = [
   "/pyproject.toml", "/LICENSE", "/scribe/README.md", "/scribe/scribe",
+  "/docs/media/readme-v2/branding/scribe.sbrd", "/docs/media/readme-v2/branding/quill.sbrd",
   "/app/core/assets/schem.json", "/spec/library/manifest-v1.json",
   "/scribe/lib", "/scribe/fonts", "/scribe/dict", "/scribe/layers/dem",
   "/spec/dictionaries", "/spec/equipment", "/spec/lexicon", "/spec/places",
@@ -34,6 +35,8 @@ sources = { "scribe/scribe" = "scribe" }
 exclude = ["**/tests/**", "**/transport/results/**"]
 
 [tool.hatch.build.targets.wheel.force-include]
+"docs/media/readme-v2/branding/scribe.sbrd" = "scribe/_data/docs/media/readme-v2/branding/scribe.sbrd"
+"docs/media/readme-v2/branding/quill.sbrd" = "scribe/_data/docs/media/readme-v2/branding/quill.sbrd"
 "app/core/assets/schem.json" = "scribe/_data/app/core/assets/schem.json"
 "scribe/lib" = "scribe/_data/scribe/lib"
 "scribe/fonts/outline-v1" = "scribe/_data/scribe/fonts/outline-v1"
@@ -63,3 +66,6 @@ exclude = ["**/tests/**", "**/transport/results/**"]
 
 [tool.pytest.ini_options]
 pythonpath = ["scribe"]
+
+[tool.ruff.lint]
+select = ["E9", "F402", "F502", "F521", "F522", "F523", "F601", "F602", "F631", "F632", "F701", "F702", "F704", "F706", "F707", "F811", "F821", "F822", "F823"]

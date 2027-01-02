@@ -5,27 +5,32 @@
 1. Fetch the manifest (spec/dictionaries/manifest.json) with a conditional GET: If-None-Match with the cached ETag
    and If-Modified-Since with the cached Last-Modified. 304 means the cached manifest is current.
 2. If trusted Ed25519 public keys are configured, fetch manifest.json.sig and verify it over the exact manifest
-   bytes; a manifest that does not verify is rejected and the cached one is kept.
+   bytes. Reuse a cached manifest only after verifying its stored signature with the configured keys.
 3. The alpha template library (dictionary 7) updates only with the app. For other dictionaries, for every version that is not yet in the cache, fetch its raw URL and check the size and
    SHA-256 against the manifest before it is stored. A file that does not match is discarded.
 4. Cached dictionary versions are kept at cache/<file>/v<version>/<name> so older messages still decode.
    The alpha starter library always uses its bundled version.
 5. Offline (no network, or --offline), the cache and then the bundled files are used; nothing fails.
 
-Only https:// URLs are fetched (or file:// and http://127.0.0.1 for tests); certificate checks are never disabled.
+Only HTTPS URLs are fetched unless a local file or loopback HTTP base is configured for testing.
 """
 from __future__ import annotations
 
 import base64
 import hashlib
+import http.client
+import ipaddress
 import json
 import os
+import re
 import sys
 import tempfile
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from . import dicts as D
 from .starter_bundle import BUNDLE_ONLY
@@ -44,18 +49,53 @@ class Response:
     headers: dict = field(default_factory=dict)
 
 
-def http_fetch(url: str, headers: dict, timeout=20) -> Response:
-    if not (url.startswith("https://") or url.startswith("file://") or url.startswith("http://127.0.0.1")
-            or url.startswith("http://localhost")):
-        raise ValueError(f"refusing to fetch {url}: https only")
+def _local_url(parts):
+    if parts.scheme == "file":
+        return parts.netloc in ("", "localhost")
+    if parts.scheme != "http" or not parts.hostname:
+        return False
+    if parts.hostname == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(parts.hostname).is_loopback
+    except ValueError:
+        return False
+
+
+def _check_url(url, base):
+    parts = urlsplit(url)
+    if parts.username is None and (
+        (parts.scheme == "https" and parts.hostname)
+        or (_local_url(urlsplit(base)) and _local_url(parts))
+    ):
+        return
+    raise ValueError(f"refusing dictionary URL {url!r}")
+
+
+def http_fetch(url: str, headers: dict, timeout=20, *, base=BASE) -> Response:
+    _check_url(url, base)
+
+    class Redirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            _check_url(newurl, base)
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
+
     req = urllib.request.Request(url, headers={"User-Agent": "scribe-dictupdate/1", **headers})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return Response(r.status if hasattr(r, "status") else 200, read_bounded(r), {k.lower(): v for k, v in r.headers.items()})
+        with urllib.request.build_opener(Redirect()).open(req, timeout=timeout) as r:
+            return Response(r.status or 200, read_bounded(r), {k.lower(): v for k, v in r.headers.items()})
     except urllib.error.HTTPError as e:
         if e.code == 304:
             return Response(304, b"", {k.lower(): v for k, v in e.headers.items()})
         raise
+
+
+def _cache_destination(cache, dest):
+    parent = dest.parent.resolve()
+    destination = parent / dest.name
+    if not parent.is_relative_to(cache) or not destination.resolve().is_relative_to(cache):
+        raise ValueError("dictionary destination outside cache")
+    return destination
 
 
 def _atomic(p: Path, b: bytes):
@@ -98,8 +138,40 @@ def _is_dictionary_catalog(value):
             and value.get("format") not in ("scribe-template-library", "scribe-starter-pack"))
 
 
+def _catalog(body):
+    catalog = json.loads(body)
+    if not _is_dictionary_catalog(catalog):
+        raise ValueError(BUNDLE_ONLY)
+    for entry in catalog["dictionaries"]:
+        if not isinstance(entry, dict) or not isinstance(entry.get("name"), str) or not re.fullmatch(
+                r"[A-Za-z0-9][A-Za-z0-9_-]*", entry["name"]):
+            raise ValueError("invalid dictionary name")
+        ids = entry.get("dict_ids", [])
+        if not isinstance(ids, list) or not all(type(i) is int for i in ids):
+            raise ValueError("invalid dictionary IDs")
+        if entry["name"] == "starter" or 7 in ids:
+            continue
+        if not isinstance(entry.get("versions"), list):
+            raise ValueError("invalid dictionary versions")
+        for version in entry["versions"]:
+            if not isinstance(version, dict) or type(version.get("version")) is not int or version["version"] < 1:
+                raise ValueError("invalid dictionary version")
+            companions = version.get("companions", [])
+            if not isinstance(companions, list):
+                raise ValueError("invalid dictionary companions")
+            for item in [version, *companions]:
+                if not (isinstance(item, dict) and isinstance(item.get("path"), str)
+                        and all(re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9._-]*", part)
+                                for part in item["path"].split("/"))
+                        and isinstance(item.get("url"), str)
+                        and type(item.get("size")) is int and 0 <= item["size"] <= MAX_FILE_BYTES
+                        and isinstance(item.get("sha256"), str) and re.fullmatch("[0-9a-f]{64}", item["sha256"])):
+                    raise ValueError("invalid dictionary file")
+    return catalog
+
+
 def update(base: str = BASE, cache: Path | None = None, keys=(), fetch=http_fetch, offline=False, names=None) -> Report:
-    cache = Path(cache or D.cache_dir())
+    cache = Path(cache or D.cache_dir()).resolve()
     rep = Report(offline=offline)
     refusal = ("starter", 1, BUNDLE_ONLY)
     if names and set(names) == {"starter"}:
@@ -107,57 +179,70 @@ def update(base: str = BASE, cache: Path | None = None, keys=(), fetch=http_fetc
     if names and "starter" in names:
         rep.failed.append(refusal)
     mpath, meta_p = cache / "manifest.json", cache / "manifest.meta.json"
+    sigpath = cache / "manifest.json.sig"
+    if fetch is http_fetch:
+        fetch = partial(http_fetch, base=base)
+
+    m = None
     try:
-        meta = json.loads(read_file(meta_p, MAX_MANIFEST_BYTES)) if meta_p.exists() else {}
-    except (OSError, ValueError):
-        meta = {}
-    body = None
+        cached = read_file(mpath, MAX_MANIFEST_BYTES)
+        if keys and not verify_signature(cached, read_file(sigpath, 256), keys):
+            raise ValueError("bad cached signature")
+        m = _catalog(cached)
+    except FileNotFoundError:
+        if keys and mpath.exists():
+            rep.manifest = "rejected: missing cached signature"
+    except (OSError, ValueError, RecursionError) as e:
+        rep.manifest = f"rejected: {e}"
+
     if not offline:
         h = {}
-        if mpath.exists() and meta.get("etag"):
-            h["If-None-Match"] = meta["etag"]
-        if mpath.exists() and meta.get("last_modified"):
-            h["If-Modified-Since"] = meta["last_modified"]
+        if m is not None:
+            try:
+                meta = json.loads(read_file(meta_p, MAX_MANIFEST_BYTES))
+                if isinstance(meta, dict) and meta.get("url") == base + MANIFEST:
+                    for key, header in (("etag", "If-None-Match"), ("last_modified", "If-Modified-Since")):
+                        if isinstance(meta.get(key), str):
+                            h[header] = meta[key]
+            except (OSError, ValueError, RecursionError):
+                pass
         try:
             r = fetch(base + MANIFEST, h)
-            if r.status == 304:
+            if r.status == 304 and m is not None:
                 rep.manifest = "not-modified"
             elif r.status == 200:
                 if len(r.body) > MAX_MANIFEST_BYTES:
                     raise InputLimit("dictionary manifest exceeds its receive limit")
-                if not _is_dictionary_catalog(json.loads(r.body)):
-                    return Report(manifest="rejected: " + BUNDLE_ONLY, failed=[refusal])
-                ok = True
+                candidate = _catalog(r.body)
                 if keys:
                     try:
-                        s = fetch(base + MANIFEST + ".sig", {})
-                        ok = s.status == 200 and verify_signature(r.body, s.body, keys)
+                        sig = fetch(base + MANIFEST + ".sig", {})
                     except Exception as e:
-                        ok = False
-                        rep.manifest = f"rejected: signature not available ({e})"
-                if ok:
-                    _atomic(mpath, r.body)
-                    _atomic(meta_p, json.dumps({"etag": r.headers.get("etag"), "last_modified": r.headers.get("last-modified"),
-                                                "url": base + MANIFEST}).encode())
-                    rep.manifest = "fetched"
-                elif not rep.manifest:
-                    rep.manifest = "rejected: bad signature"
-        except Exception as e:                      # network down: fall back
+                        raise ValueError("signature unavailable") from e
+                    if sig.status != 200 or not verify_signature(r.body, sig.body, keys):
+                        raise ValueError("bad signature")
+                    _atomic(sigpath, sig.body)
+                _atomic(mpath, r.body)
+                _atomic(meta_p, json.dumps({"etag": r.headers.get("etag"), "last_modified": r.headers.get("last-modified"),
+                                            "url": base + MANIFEST}).encode())
+                m = candidate
+                rep.manifest = "fetched"
+            else:
+                rep.manifest = f"rejected: unexpected HTTP status {r.status}"
+        except (ValueError, RecursionError) as e:
+            rep.manifest = f"rejected: {e}"
+        except (OSError, http.client.HTTPException) as e:
             rep.offline = True
-            rep.manifest = f"unreachable ({type(e).__name__})"
-    if mpath.exists():
-        try:
-            body = read_file(mpath, MAX_MANIFEST_BYTES)
-        except (OSError, ValueError):
-            body = None
-        if body is not None and not rep.manifest:
-            rep.manifest = "cached (offline)"
-    if body is None:
-        body = read_file(D.ROOT / MANIFEST, MAX_MANIFEST_BYTES)
+            rep.manifest = rep.manifest or f"unreachable ({type(e).__name__})"
+    if rep.manifest == "rejected: " + BUNDLE_ONLY:
+        if refusal not in rep.failed:
+            rep.failed.append(refusal)
+        return rep
+    if m is None:
+        m = _catalog(read_file(D.ROOT / MANIFEST, MAX_MANIFEST_BYTES))
         rep.manifest = rep.manifest or "bundled (offline)"
-    m = json.loads(body)
-    if not _is_dictionary_catalog(m):
-        return Report(manifest="rejected: " + BUNDLE_ONLY, failed=[refusal], offline=rep.offline)
+    else:
+        rep.manifest = rep.manifest or "cached (offline)"
     for d in m["dictionaries"]:
         if d["name"] == "starter" or 7 in d.get("dict_ids", []):
             continue
@@ -171,7 +256,12 @@ def update(base: str = BASE, cache: Path | None = None, keys=(), fetch=http_fetc
             for v in [v0, *({**c, "version": v0["version"]} for c in v0.get("companions", []))]:
                 dest = cache / d["name"] / f"v{v['version']}" / Path(v["path"]).name
                 try:
-                    cached = dest.exists() and hashlib.sha256(read_file(dest)).hexdigest() == v["sha256"]
+                    resolved = _cache_destination(cache, dest)
+                except (OSError, ValueError, RuntimeError) as e:
+                    rep.failed.append((d["name"], v["version"], str(e)))
+                    continue
+                try:
+                    cached = resolved.exists() and hashlib.sha256(read_file(resolved)).hexdigest() == v["sha256"]
                 except (OSError, ValueError):
                     cached = False
                 if cached:
@@ -181,15 +271,13 @@ def update(base: str = BASE, cache: Path | None = None, keys=(), fetch=http_fetc
                 if offline or rep.offline:
                     continue
                 try:
-                    if not isinstance(v["size"], int) or not 0 <= v["size"] <= MAX_FILE_BYTES:
-                        raise InputLimit("dictionary exceeds its receive limit")
                     url = v["url"] if base == BASE else base + v["path"]
                     r = fetch(url, {})
                     b = r.body
-                    if len(b) != v["size"] or hashlib.sha256(b).hexdigest() != v["sha256"]:
+                    if r.status != 200 or len(b) != v["size"] or hashlib.sha256(b).hexdigest() != v["sha256"]:
                         rep.failed.append((d["name"], v["version"], "size or SHA-256 mismatch"))
                         continue
-                    _atomic(dest, b)
+                    _atomic(_cache_destination(cache, dest), b)
                     rep.fetched.append((d["name"], v["version"], len(b)))
                 except Exception as e:
                     rep.failed.append((d["name"], v["version"], f"{type(e).__name__}: {e}"))
@@ -209,7 +297,7 @@ def main(argv=None):
         print(f"cached   {n} v{v}")
     for n, v, why in r.failed:
         print(f"FAILED   {n} v{v}: {why}")
-    return 1 if r.failed else 0
+    return 1 if r.failed or r.manifest.startswith("rejected:") else 0
 
 
 if __name__ == "__main__":

@@ -95,3 +95,24 @@ def test_map_label_box_and_nosym():
     m.draw_waypoints()
     svg = _svg(b)
     assert 'fill="#000080"' in svg
+
+
+def test_box_with_defined_icon_renders_icon_and_text():
+    b = Builder(200, 80, bg="white")
+    b.symbol(530).rect(-8, -8, 16, 16, fill="red")
+    b.lbox("pill", icon=530)
+    b.text(100, 40, "W1AW")
+    svg = _svg(b)
+    assert "#f00" in svg and ">W1AW</text>" in svg
+
+
+def test_tuple_text_extents():
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+    backend = render.CairoBackend()
+    backend.ctx = MagicMock()
+    backend.clips = []
+    backend.ctx.text_extents.return_value = (0, 0, 14, 10, 18, 0)
+    assert L._measure(SimpleNamespace(be=backend), {"font": 0, "tsize": 12}, "漢") == 18
+    backend.utext("漢", 40, 20, 12, 1, None, (1, 0, 0, 1, 0, 0))
+    backend.ctx.move_to.assert_called_once_with(31, 20)

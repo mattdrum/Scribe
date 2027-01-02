@@ -1389,33 +1389,33 @@ class Interpreter:
                     pieces = lstyle_markers.trim_drafting(spine, pieces, ends, zoom)
                 elif marked:
                     pieces = lstyle_markers.trim_pieces(spine, pieces, ends)
-                for chain in lstyle_kinds_a.paint_chains(pieces):
-                    paints = [piece_paint(p, spine.length) for p in chain]
+                for paint_chain in lstyle_kinds_a.paint_chains(pieces):
+                    paints = [piece_paint(p, spine.length) for p in paint_chain]
                     if not any(paints):
                         continue
-                    widths = [(p.width, p.width) for p in chain]
+                    widths = [(p.width, p.width) for p in paint_chain]
                     if profile and kind not in lstyle_kinds_b.SIZE_WIDTH_KINDS:
                         widths = [tuple(linegeom.width_profile(profile, s, spine.length, width)
-                                        * p.width/max(.5, width) for s in (p.start, p.end)) for p in chain]
-                    if len(chain) > 1:
+                                        * p.width/max(.5, width) for s in (p.start, p.end)) for p in paint_chain]
+                    if len(paint_chain) > 1:
                         # Joined boundaries keep a paint stop from creating
                         # two end caps, even on a wide translucent understroke.
                         for j, (extra, col) in enumerate(glow):
-                            polygons = lstyle_kinds_a.stroke_sections(chain, widths, extra, ink["capjoin"], zoom)
+                            polygons = lstyle_kinds_a.stroke_sections(paint_chain, widths, extra, ink["capjoin"], zoom)
                             combined = [seg for polygon in polygons for seg in path(polygon, True)]
                             passes[j].append((combined, ("solid", col), None, 0))
-                        polygons = lstyle_kinds_a.stroke_sections(chain, widths, 0, ink["capjoin"], zoom)
+                        polygons = lstyle_kinds_a.stroke_sections(paint_chain, widths, 0, ink["capjoin"], zoom)
                         combined = [seg for polygon in polygons for seg in path(polygon, True)]
                         paint = paints[0]
                         if any(p != paint for p in paints[1:]):
                             # Shade the antialiased silhouette once. The colour
                             # bands meet without antialiasing internal edges.
-                            bands = lstyle_kinds_a.stroke_sections(chain, widths, 4/zoom, ink["capjoin"], zoom)
+                            bands = lstyle_kinds_a.stroke_sections(paint_chain, widths, 4/zoom, ink["capjoin"], zoom)
                             paint = ("sections", [(path(poly, True), p) for poly, p in zip(bands, paints)])
                             self.spend(sum(len(seg) for seg, _ in paint[1]))
                         passes[-1].append((combined, paint, None, 0))
                         continue
-                    piece = chain[0]
+                    piece = paint_chain[0]
                     seg = path(piece.points, piece.closed)
                     paint = paints[0]
                     w = sum(widths[0])/2
@@ -2802,7 +2802,7 @@ class CairoBackend:
         s = s.replace("\x00", "")     # Cairo refuses strings with NUL
         ext = c.text_extents(s)
         ha, va = ta & 3, (ta >> 2) & 3
-        ox = x - (ext.x_advance / 2 if ha == 1 else ext.x_advance if ha == 2 else 0)
+        ox = x - (ext[4] / 2 if ha == 1 else ext[4] if ha == 2 else 0)
         oy = y + (size / 2 if va == 1 else size if va == 2 else 0)
         c.move_to(ox, oy)
         if paint and paint[0] not in ("texture", "sampled"):

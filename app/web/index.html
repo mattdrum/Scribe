@@ -41,6 +41,7 @@
 </header>
 <dialog id="about-dlg">
   <h2>About SCRIBE</h2>
+  <button type="button" id="saved-keys">Saved keys</button>
   <p>Credits and licences for the data and code this app carries. They are listed here, never drawn
   into a card or sent over the air (ADR 0006, ADR 0012).</p>
   <h3>This picture uses</h3>
@@ -126,7 +127,7 @@
   </section>
   <section id="document" aria-labelledby="document-title" hidden>
     <div class="page-heading document-heading"><div><span class="mode" id="mode-label">viewer</span><h1 id="document-title" tabindex="-1">Document</h1></div>
-      <div class="actions"><button id="mode" type="button" title="Edit this card">Edit</button><span id="editing-banner" hidden>Editing</span><button id="save" class="primary" type="button">Save .sbrd</button><span id="signature-status" role="status" hidden></span><button id="save-original" type="button" disabled>Save received original</button><button id="share" type="button">Share</button><a id="send-current" class="button" href="#send">Send</a></div>
+      <div class="actions"><button id="mode" type="button" title="Edit this card">Edit</button><span id="editing-banner" hidden>Editing</span><button id="save" class="primary" type="button">Save .sbrd</button><button type="button" id="signature-status" hidden></button><button id="save-original" type="button" disabled>Save received original</button><button id="share" type="button">Share</button><a id="send-current" class="button" href="#send">Send</a></div>
     </div>
     <div class="studio">
       <div class="canvas-column">

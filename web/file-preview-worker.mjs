@@ -19,6 +19,7 @@ self.onmessage = async ({ data }) => {
   self.onmessage = null;
   try {
     const core = await loadCore(data.module);
+    core.set_trusted_keys(data.trustedKeys);
     const response = data.bundle
       ? await prepareBundle(core, data.input)
       : preparePreview(core, data.input);

@@ -303,3 +303,94 @@ def verify_stream(stream: bytes, pubkeys):
                             ok = False
                     res.append((signer, ok))
     return res
+
+
+DEMO_PUBLIC_KEY = bytes.fromhex("03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8")
+
+
+def key_fingerprint(key_bytes):
+    identifier = key_bytes if len(key_bytes) == 8 else key_id(key_bytes)
+    return identifier.hex(":", 2)
+
+
+def verify_document(stream, trusted_keys=None):
+    """Return the receiver's document and local identity verdict for the original bytes."""
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    from . import format as F
+
+    def normalize(call):
+        return call.strip().translate(str.maketrans("abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
+
+    keys = {normalize(call): bytes.fromhex(key) if isinstance(key, str) else key
+            for call, key in (trusted_keys or {}).items()}
+    stream = bytes(stream).removeprefix(F.FILE_MAGIC)
+    report = []
+    doc = F.decode(stream, report=report, policy="best-effort")
+    r = F.R(stream, fuel=F.ReceiveFuel())
+    F.read_header(r, F.Doc(), policy="best-effort")
+    records = iter(c for c in doc if c.type == "r")
+    info = None
+    mixed = covered = unresolved = False
+    valid = True
+    attempts = {}
+    for typ, outcome in report:
+        if outcome == "work-limit" or outcome.startswith("error "):
+            valid = False
+            break
+        start = r.p
+        r.u8()
+        r.raw(r.u())
+        if not getattr(doc, "nocrc", False):
+            r.raw(2)
+        if outcome != "ok":
+            valid &= typ != "r"
+            continue
+        if typ != "r":
+            continue
+        chunk = next(records)
+        signatures = [op for op in chunk.ops if op[0] == "SIG"]
+        if signatures:
+            mixed = len(signatures) != chunk.record_wire_ops or len(signatures) != len(chunk.ops)
+            covered = not r.more()
+        for _, alg, signer, field, signature in signatures:
+            signer = normalize(signer)
+            pinned = keys.get(signer)
+            key = field if len(field) == 32 else None
+            mismatch = False
+            if len(field) == 8 and pinned is not None:
+                if key_id(pinned) == field:
+                    key = pinned
+                else:
+                    mismatch = unresolved = True
+            valid &= alg == 1 and len(signature) == 64
+            if key is None:
+                valid &= mismatch
+            else:
+                pair = (start, key)
+                if pair not in attempts and len(attempts) < 16:
+                    try:
+                        Ed25519PublicKey.from_public_bytes(key).verify(signature, stream[:start])
+                        attempts[pair] = signature
+                    except (InvalidSignature, ValueError):
+                        attempts[pair] = None
+                valid &= attempts.get(pair) == signature
+            demo = key == DEMO_PUBLIC_KEY
+            status = ("demo_key" if demo else "key_mismatch" if mismatch or pinned and key != pinned
+                      else "verified" if pinned else "unknown_key")
+            info = dict(status=status, signer=signer, key_hex=key.hex() if key else "",
+                        fingerprint=key_fingerprint(field), is_demo_key=demo,
+                        pinned_fingerprint=key_fingerprint(pinned) if pinned else None)
+    if info is None:
+        return None
+    valid &= not r.more()
+    covered &= not mixed
+    if not valid:
+        info["status"] = "invalid"
+    elif unresolved:
+        info["status"] = "key_mismatch"
+    elif not covered:
+        info["status"] = "partial"
+    info.update(full_coverage=covered, intact=covered and valid and not unresolved,
+                verified=info["status"] == "verified")
+    return info

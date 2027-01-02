@@ -1,6 +1,7 @@
 import {exerciseYagi} from "./animation-mode.mjs";
 import {checkFormPaper} from "./form-readability.mjs";
 import { test, expect } from "@playwright/test";
+import {generateKeyPairSync, sign} from "node:crypto";
 import { readFileSync } from "node:fs";
 import * as core from "../dist/pkg/scribe_preview.js";
 import {
@@ -206,6 +207,42 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
       await expect(page.getByLabel("Rotation angle")).toHaveValue("720");
       await expect(page.getByLabel("Rotation direction")).toHaveValue("-1");
     });
+    test("signature inspector pins, replaces and removes station keys", async ({page}) => {
+      function stationCard() {
+        const {publicKey, privateKey} = generateKeyPairSync("ed25519");
+        const doc = decode(signed);
+        const record = doc.chunks.pop();
+        const unsigned = encode(doc);
+        const prefix = unsigned.subarray(unsigned.subarray(0, 8).equals(fileMagic) ? 8 : 0);
+        const key = publicKey.export({format:"jwk"}).x;
+        record.ops = [["SIG", 1, "W1QTH", {$hex:Buffer.from(key,"base64url").toString("hex")},
+          {$hex:sign(null,prefix,privateKey).toString("hex")}]];
+        doc.chunks.push(record);
+        const bytes = encode(doc);
+        expect(frame(bytes).signature.status).toBe("unknown_key");
+        return bytes;
+      }
+      const chip = page.locator(bundled ? "#signature-status" : "#verify");
+      const badge = page.locator(bundled ? "#viewport .scribe-verification" : "#picture .scribe-verification").first();
+      await open(page, stationCard(), "first.sbrd");
+      await expect(chip).toHaveText(/^Signed · unknown key · [0-9a-f:]+$/);
+      const unknownPaint = await badge.getAttribute("fill");
+      async function change(name) {
+        await chip.click();
+        await page.getByRole("dialog", {name:"Signing keys"}).getByRole("button", {name,exact:true}).click();
+      }
+      await change("Pin key");
+      await expect(chip).toHaveText("Verified · W1QTH");
+      await expect(badge).not.toHaveAttribute("fill", unknownPaint);
+      await open(page, stationCard(), "second.sbrd");
+      await expect(chip).toHaveText("Key mismatch · W1QTH");
+      await change("Replace key");
+      await expect(chip).toHaveText("Verified · W1QTH");
+      await change("Remove key");
+      await expect(chip).toHaveText(/^Signed · unknown key/);
+      await expect(badge).toHaveAttribute("fill", unknownPaint);
+    });
+
     test("saves untouched noncanonical and signed receipts, confirms once, retains and restores verified bytes", async ({
       page,
     }) => {
@@ -235,7 +272,7 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
           .toEqual([...fileMagic, ...received]);
       }
       await open(page, signed, "W1QTH.sbrd");
-      expect(frame(signed).verified).toBe(true);
+      expect(frame(signed)).toMatchObject({verified:false, signature:{status:"demo_key", intact:true}});
       expect(await saved(page)).toEqual(signed);
       await editMode(page);
       await tap(page, 240, 150);
@@ -267,7 +304,7 @@ for (const host of ["Pages", "Web", "Desktop", "Android"]) {
       ).toBe(false);
       const original = await saved(page, "#save-original");
       expect(original).toEqual(signed);
-      expect(frame(original).verified).toBe(true);
+      expect(frame(original)).toMatchObject({verified:false, signature:{status:"demo_key", intact:true}});
       await page.locator("#undo").click();
       expect(await saved(page)).toEqual(signed);
     });

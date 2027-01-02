@@ -30,7 +30,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         };
         let before = render(&alpha, &old_templates);
         let after = render(&converted, &new_templates);
-        signature = after.verified;
+        signature = after.signature.map(|s| s.intact || s.status == scribe_core::SignatureStatus::Partial);
         if before.svg != after.svg {
             fs::write(dir.join(format!("old-{i}.svg")), before.svg)?;
             fs::write(dir.join(format!("new-{i}.svg")), after.svg)?;
@@ -45,7 +45,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             changed.push(i);
         }
     }
-    let result: Value = json!({"doc": doc, "changed": changed, "verified": signature});
+    let result: Value = json!({"doc": doc, "changed": changed, "signed_prefixes_intact": signature});
     serde_json::to_writer(std::io::stdout().lock(), &result)?;
     Ok(())
 }

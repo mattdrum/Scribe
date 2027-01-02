@@ -1,6 +1,7 @@
 import {animationPane, highlightObject, hiddenObject} from "./animation-pane.mjs";
 import {arrowPath, circlePath} from "./shape-tools.mjs";
 import { LIB2, LIB5, LIB10, userSymbolIds } from "./editor-model.mjs";
+import {signatureChip} from "./trusted-keys.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
 import { customReplyRecipient } from "./form-record.mjs";
@@ -151,7 +152,7 @@ export function onOpened() {
   if (!api.current) return;
   const { bytes, empty, meta, transferComplete, view } = api.current;
   editor.session = empty ? null : openSession(bytes, meta, transferComplete === true);
-  editor.originalVerified = view?.verified;
+  editor.originalSignature = view?.signature;
   editor.doc = editor.session?.model ?? null;
   editor.dirty = false;
   editor.hidden = new Set();
@@ -396,7 +397,7 @@ export function openSession(bytes, meta, transferComplete = true) {
     complete:raw=>transferComplete && api.editAdmitted(raw)},bytes,meta);
 }
 function startDocument(doc,bytes=api.encode(doc),meta){
-  editor.session=openSession(bytes, meta);editor.doc=editor.session.model;editor.originalVerified=null;
+  editor.session=openSession(bytes, meta);editor.doc=editor.session.model;editor.originalSignature=null;
   if (api.current) {
     api.current.meta = editor.session.originalMeta;
     api.current.receivedViaTransport = false;
@@ -683,11 +684,18 @@ export function previewBytes() {
 function signatureStatus(){
   api.showReceivedForms(editor.doc);
   formRecordStatus($("form-version"),editor.doc);
-  const status=$("signature-status");
-  status.hidden=typeof editor.originalVerified!=="boolean";
-  if(status.hidden)return;
-  const label=editor.originalVerified?"verified":"unverified";
-  status.textContent=editor.session.changed?"Unsigned edit · received original "+label:"Received signature "+label;
+  showSignature(api.current?.view?.signature);
+}
+export function showSignature(current) {
+  signatureChip($("signature-status"), current ?? editor.originalSignature, !current);
+}
+export function keysChanged() {
+  if (!editor.session || !api.current) return;
+  editor.originalSignature = api.viewOf(editor.session.original(), 0, 0).signature;
+  signatureStatus();
+  const bytes = previewBytes();
+  api.current.view = api.viewOf(bytes, animation.time, api.current.page ?? 0, api.current.extra);
+  api.show(api.current.view, bytes);
 }
 function refresh(confirmed=false){
   if(!editor.session)return;

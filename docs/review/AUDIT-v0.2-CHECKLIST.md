@@ -15,15 +15,15 @@ Status key: TODO · WIP · DONE (PR) · SKIP (reason) · HELD (needs Matthew)
 - [x] Spec rules + tests: DONE (PR #323: https://github.com/mattdrum/Scribe/pull/323 — merged)
 
 ## Phase 2: Python hardening
-- [ ] dictupdate path traversal: WIP (PR pending)
-- [ ] dictupdate cached-manifest signature bypass, conditional headers, nonzero exit: WIP (PR pending)
-- [ ] dictupdate http_fetch URL/scheme/redirect checks, manifest shape validation: WIP (PR pending)
-- [ ] lbox `_draw_icon` mul NameError + render test: WIP (PR pending)
-- [ ] fonttools declared + dependency-coverage check; brotli comment: WIP (PR pending)
-- [ ] brand_logos RESOURCE_ROOT / wheel: WIP (PR pending)
-- [ ] `.x_advance` under cairocffi: WIP (PR pending)
-- [ ] Narrow ruff (F821/F811/F823) in CI: WIP (PR pending)
-- [ ] Export sanitizing: vcard, aprs, adif, spice: WIP (PR pending)
+- [x] dictupdate path traversal: WIP (PR #324: https://github.com/mattdrum/Scribe/pull/324 — fixed, awaiting CI & merge)
+- [x] dictupdate cached-manifest signature bypass, conditional headers, nonzero exit: WIP (PR #324: https://github.com/mattdrum/Scribe/pull/324 — fixed, awaiting CI & merge)
+- [x] dictupdate http_fetch URL/scheme/redirect checks, manifest shape validation: WIP (PR #324: https://github.com/mattdrum/Scribe/pull/324 — fixed, awaiting CI & merge)
+- [x] lbox `_draw_icon` mul NameError + render test: WIP (PR #324: https://github.com/mattdrum/Scribe/pull/324 — fixed, awaiting CI & merge)
+- [x] fonttools declared + dependency-coverage check; brotli comment: WIP (PR #324: https://github.com/mattdrum/Scribe/pull/324 — fixed, awaiting CI & merge)
+- [x] brand_logos RESOURCE_ROOT / wheel: WIP (PR #324: https://github.com/mattdrum/Scribe/pull/324 — fixed, awaiting CI & merge)
+- [x] `.x_advance` under cairocffi: WIP (PR #324: https://github.com/mattdrum/Scribe/pull/324 — fixed, awaiting CI & merge)
+- [x] Narrow ruff (F821/F811/F823) in CI: WIP (PR #324: https://github.com/mattdrum/Scribe/pull/324 — fixed, awaiting CI & merge)
+- [x] Export sanitizing: vcard, aprs, adif, spice: WIP (PR #324: https://github.com/mattdrum/Scribe/pull/324 — fixed, awaiting CI & merge)
 
 ## Phase 3: App and editor
 - [ ] Android exports routed through provider + MIME + size limit: TODO

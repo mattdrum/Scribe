@@ -5,6 +5,7 @@ use crate::casts::{f64_i32, f64_u8};
 use crate::decode::{self, Policy};
 use crate::geom::*;
 use crate::fuel;
+use crate::sig::{signature_badge, TRUSTED_KEYS, SignatureInfo, SignatureStatus, TrustedKeyMap};
 mod texture_paint;
 mod paintfx;
 mod line_style;
@@ -351,6 +352,7 @@ pub struct RenderOpts {
 }
 
 pub struct Rendered {
+    pub signature: Option<SignatureInfo>,
     pub extra_fields: Vec<Value>,
     pub svg: String,
     pub width: i32,
@@ -492,7 +494,7 @@ pub(crate) struct Interp {
     tags: Vec<Tag>,
     mark: Option<String>,
     patterns: HashMap<u64, (f64, f64, Vec<Cmd>)>,
-    badge: Option<bool>,
+    badge: Option<SignatureInfo>,
     pub(crate) bg: (u8, u8, u8),
     pub(crate) steps: u64,
     pub(crate) local_maps: bool,
@@ -2812,20 +2814,25 @@ impl Interp {
     }
 
     fn paint_badge(&mut self) {
-        let Some(ok) = self.badge else { return };
-        let label = if ok { "verified" } else { "unverified" };
-        let (r, g, b) = if ok { (20u8, 110, 50) } else { (140, 40, 20) };
+        let Some(info) = &self.badge else { return };
+        use SignatureStatus::*;
+        let (label, (r,g,b)) = match info.status {
+            Verified => ("verified", (20,110,50)),
+            UnknownKey => ("unknown key", (68,82,98)),
+            DemoKey => ("demo key", (138,102,34)),
+            KeyMismatch => ("key mismatch", (176,72,18)),
+            Partial => ("partial sig", (156,52,24)),
+            Invalid => ("unverified", (140,40,20)),
+        };
         self.set_slot(239, Slot::C(255, 255, 255, 230));
         self.set_slot(240, Slot::C(r, g, b, 255));
-        let saved = self.st.clone();
-        self.st.m = IDENT;
-        self.st.clips = None;
+        let saved = std::mem::replace(&mut self.st, St::fresh());
         self.st.fill = 241;
         self.st.stroke = 0;
         self.st.width = 1.0;
-        let w = 78.0;
+        let w = label.len() as f64 * 8.0 + 12.0;
         self.shape(rrect_segs(self.w - w - 8.0, self.h - 22.0, w, 16.0, 3.0), true, false, false, false);
-        self.st.tcolor = 2;
+        self.st.tcolor = 240;
         self.st.tsize = 8.0;
         self.st.width = 1.2;
         self.text_at(self.w - w / 2.0 - 8.0, self.h - 10.0, label, Some(1), 1.0);
@@ -3436,58 +3443,6 @@ fn standalone_spice(chunks: &[Value]) -> Option<&str> {
     found
 }
 
-// Signatures cover the original stream bytes before the record chunk holding SIG.
-fn signature_badge(bytes: &[u8], chunks: &[Value]) -> Option<bool> {
-    let record_chunks = || chunks.iter().filter(|c| c.get("type").and_then(Value::as_str) == Some("r"));
-    let has_sig = |op: &Value| op.get(0).and_then(Value::as_str) == Some("SIG");
-    let mut saw_sig = false;
-    let mut parsed_count = 0usize;
-    for c in record_chunks() {
-        parsed_count = parsed_count.saturating_add(1);
-        if let Some(ops) = c.get("ops").and_then(Value::as_array) {
-            for op in ops {
-                if !fuel::charge(1) { return saw_sig.then_some(false); }
-                saw_sig |= has_sig(op);
-            }
-        }
-    }
-    if !saw_sig { return None; }
-
-    // Losing/skipping a record chunk must not shift later signatures onto a
-    // different signed prefix. An incomplete scan cannot authorize a badge.
-    let Some(starts) = crate::sig::scan_record_starts(bytes, true) else { return Some(false) };
-    if parsed_count != starts.len() { return Some(false); }
-    let mut verifier = crate::sig::StreamVerifier::new(bytes);
-    for (c, start) in record_chunks().zip(starts) {
-        let Some(ops) = c.get("ops").and_then(Value::as_array) else { continue };
-        for op in ops {
-            if !fuel::charge(1) { return Some(false); }
-            if !has_sig(op) { continue; }
-            let parse = |index, hex_len| {
-                op.get(index).and_then(|v: &Value| v.get("$hex").or(Some(v)))
-                    .and_then(Value::as_str).filter(|hex| hex.len() == hex_len)
-            };
-            let Some(key) = parse(3, 64).and_then(|s| fixed_hex::<32>(s)) else { return Some(false) };
-            let Some(sig) = parse(4, 128).and_then(|s| fixed_hex::<64>(s)) else { return Some(false) };
-            if op.get(1).and_then(Value::as_u64) != Some(1) || !verifier.verify(start, key, sig) {
-                return Some(false);
-            }
-        }
-    }
-    Some(true)
-}
-
-fn fixed_hex<const N: usize>(s: &str) -> Option<[u8; N]> {
-    let (pairs, remainder) = s.as_bytes().as_chunks::<2>();
-    if !remainder.is_empty() || pairs.len() != N { return None; }
-    let nibble = |byte| u8::try_from(char::from(byte).to_digit(16)?).ok();
-    let mut out = [0; N];
-    for (byte, &[a, b]) in out.iter_mut().zip(pairs) {
-        *byte = (nibble(a)? << 4) | nibble(b)?;
-    }
-    Some(out)
-}
-
 pub fn render_with_opts(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts: RenderOpts) -> Rendered {
     render_with_line_palette(bytes, extra, t_sec, page, opts, LinePalette::new())
 }
@@ -3505,15 +3460,34 @@ pub fn render_with_recipe_library(
     bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts: RenderOpts, palette: LinePalette,
     library: Option<Rc<crate::lstyle::recipe::Library>>,
 ) -> Rendered {
+    TRUSTED_KEYS.with(|keys| render_trusted(bytes, extra, t_sec, page, opts, palette, library, &keys.borrow()))
+}
+
+fn normalized_keys(keys: &TrustedKeyMap) -> TrustedKeyMap {
+    keys.iter().map(|(call,key)| (call.trim().to_ascii_uppercase(),*key)).collect()
+}
+
+pub fn render_doc_with_trusted_keys(bytes: &[u8], t: f64, page: u32, keys: &TrustedKeyMap) -> Rendered {
+    render_trusted(bytes,&[],t,page,RenderOpts::default(),Default::default(),None,&normalized_keys(keys))
+}
+pub fn render_app_view_with_trusted_keys(bytes: &[u8], t: f64, page: u32, keys: &TrustedKeyMap) -> Rendered {
+    render_trusted(bytes,&[],t,page,RenderOpts {local_maps:true,..Default::default()},Default::default(),None,&normalized_keys(keys))
+}
+pub fn render_app_view(bytes: &[u8], t: f64, page: u32) -> Rendered {
+    render_with_opts(bytes,&[],t,page,RenderOpts {local_maps:true,..Default::default()})
+}
+#[allow(clippy::too_many_arguments)]
+fn render_trusted(bytes: &[u8], extra: &[u8], t_sec: f64, page: u32, opts: RenderOpts, palette: LinePalette,
+    library: Option<Rc<crate::lstyle::recipe::Library>>, keys: &TrustedKeyMap) -> Rendered {
     let _fuel = fuel::Scope::enter();
-    let (mut doc, complete_parse) = match decode::decode(bytes, Policy::BestEffort) {
-        Ok(d) => (d.value, d.complete_parse),
+    let (mut doc, complete_parse, mixed_signature) = match decode::decode(bytes, Policy::BestEffort) {
+        Ok(d) => (d.value, d.complete_parse, d.mixed_signature),
         Err(e) => {
             return Rendered {
                 svg: format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"420\" height=\"80\"><text x=\"8\" y=\"28\" font-family=\"sans-serif\" font-size=\"14\">{e}</text></svg>"),
                 extra_fields: Vec::new(), width: 420, height: 80, notices: vec![e.to_string()], audio: json!([]), gpx: String::new(),
                 spice: String::new(), pages: vec![], timeline: Value::Null, links: json!([]), components: vec![], projections: vec![], tiles: json!([]),                 credits: vec![],
-                verified: None,
+                signature: None, verified: None,
             };
         }
     };
@@ -3537,6 +3511,7 @@ pub fn render_with_recipe_library(
         Value::Array(chunks) => Some(chunks),
         _ => None,
     }).unwrap_or_default();
+    let signature = signature_badge(bytes, &chunks, keys, mixed_signature);
     // Tag received chunk indices before inserting the folded canvas or expanding templates.
     for (ci, chunk) in chunks.iter_mut().enumerate() {
         if !fuel::charge(1) { break; }
@@ -3763,7 +3738,7 @@ pub fn render_with_recipe_library(
         it.finish_object(checkpoint, commit);
         it.object_failed = old;
     }
-    if !fuel::denied() { it.badge = signature_badge(bytes, &chunks); }
+    it.badge = signature;
     // ADR 0006 / 0012: credits are listed by the app, not painted on the card.
     let mut credits: Vec<String> = Vec::new();
     let mut credited = HashSet::new();
@@ -3844,7 +3819,8 @@ pub fn render_with_recipe_library(
         svg, width: w, height: h, notices, extra_fields, audio: Value::Array(audio), gpx, spice,
         pages, timeline, links: Value::Array(it.links), components: it.components, projections: it.projections, tiles: Value::Array(it.tile_plans),
         credits,
-        verified: it.badge,
+        verified: it.badge.as_ref().map(|s| s.status == SignatureStatus::Verified),
+        signature: it.badge,
     }
 }
 

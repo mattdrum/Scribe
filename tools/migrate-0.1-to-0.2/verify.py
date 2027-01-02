@@ -125,7 +125,7 @@ def verify(binary, alpha, raw, expected, got, wire, templates, full_signatures, 
         require(not result["doc"]["undecodable"], "Rust: undecodable chunks")
         compare(target, result["doc"], "Rust")
         if full_signatures:
-            require(result["verified"] is True, "Rust: signature verification failed")
+            require(result["signed_prefixes_intact"] is True, "Rust: signature verification failed")
         for i in result["changed"]:
             after = svg_pixels(work / f"new-{i}.svg")
             if svg_pixels(work / f"old-{i}.svg") != after:

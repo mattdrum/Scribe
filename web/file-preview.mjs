@@ -90,7 +90,7 @@ export function readPreview(data, bundle = false) {
   return result;
 }
 
-export async function previewFile(bytes, signal, module, bundle = false) {
+export async function previewFile(bytes, signal, module, bundle = false, trustedKeys = "{}") {
   checkInputSize(bytes.byteLength, bundle ? MAX_BUNDLE_BYTES : undefined);
   signal.throwIfAborted();
   // Transfer a tight copy. The editor retains the original bytes for saving
@@ -108,12 +108,12 @@ export async function previewFile(bytes, signal, module, bundle = false) {
       worker.onmessage = event => performance.now() >= deadline ? timeout() : resolve(event.data);
       worker.onerror = worker.onmessageerror = () => reject(new Error(failed));
       try {
-        worker.postMessage({ input, module, bundle }, [input.buffer]);
+        worker.postMessage({ input, module, bundle, trustedKeys }, [input.buffer]);
       } catch (error) {
         // Some WebViews cannot clone a compiled module. Load the bundled
         // module in the same worker, under the original deadline.
         if (!module || error.name !== "DataCloneError") throw error;
-        worker.postMessage({ input, bundle }, [input.buffer]);
+        worker.postMessage({ input, bundle, trustedKeys }, [input.buffer]);
       }
     });
   } finally {

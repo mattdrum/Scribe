@@ -55,7 +55,7 @@ test("a signed engine command requests a confirmation and keeps the verified ori
     return snapshot();
   }, signed);
   expect(original.signed).toBe(true);
-  expect(original.verified).toBe(true);
+  expect(original.verified).toBe(false);
   for (const accepted of [false, true]) {
     const [dialog, applied] = await Promise.all([
       page.waitForEvent("dialog").then(async (modal) => {
@@ -74,7 +74,7 @@ test("a signed engine command requests a confirmation and keeps the verified ori
       expect(snapshot.original).toEqual(original.saved);
       expect(snapshot.saved).not.toEqual(original.saved);
       expect(snapshot.signed).toBe(false);
-      expect(snapshot.verified).toBe(true);
+      expect(snapshot.verified).toBe(false);
     }
   }
   expect(await page.evaluate(() => window.proof.undo())).toBe(true);

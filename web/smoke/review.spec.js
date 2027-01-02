@@ -102,7 +102,7 @@ test("signed map navigation preserves the receipt, fixed badge, and framed expor
   const bytes = signedMap();
   await load(page, "signed-map", bytes);
   const chip = page.locator("#verify");
-  await expect(chip).toHaveText("verified");
+  await expect(chip).toHaveText(/^Signed · unknown key · [0-9a-f:]+$/);
   const fixed = page.locator("#picture .scribe-verification").first();
   const badge = await fixed.boundingBox();
   const canvas = await page.locator("#picture svg").boundingBox();
@@ -117,7 +117,7 @@ test("signed map navigation preserves the receipt, fixed badge, and framed expor
   await page.keyboard.up("Alt");
   expect(await fixed.boundingBox()).toEqual(badge);
   await expect(page.locator("#picture svg > rect").first()).toHaveAttribute("fill", "#fff");
-  await expect(chip).toHaveText("verified");
+  await expect(chip).toHaveText(/^Signed · unknown key · [0-9a-f:]+$/);
   await shot(page, info, "signed-map");
   const transformed = await page.locator("#picture .map-view").getAttribute("transform");
   for (const marked of [false, true]) {

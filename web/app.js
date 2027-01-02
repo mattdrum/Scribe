@@ -13,6 +13,7 @@ import pickerCatalog from "./picker-catalog.json" with { type: "json" };
 import { texturePlan, pfxFor, transformFromPfx, pickerSpec, pickerColour, writeGroupFill, editedTransformPfx } from "./texture-fills.mjs";
 import { mountGradientPicker, mountLinePicker, mountTexturePicker, textureImage } from "./style-pickers.mjs";
 import { installSnap } from "./editor-snap.mjs";
+import {syncKeys, signatureChip, inspectKeys, readKeys} from "./trusted-keys.mjs";
 import {confirmUnsignedEdit} from "./signature-dialog.mjs";
 import { placementInspector } from "./placement-properties.mjs";
 import { drawFieldLabels, siblingId, toParentPoint, measureProjections, sampleTrack, setInkMeasurer, sourceOf, wrapStyledPrimitive } from "./model.js";
@@ -618,9 +619,6 @@ function paintFrame(info) {
   if (!svg) return;
   svg.classList.add("recv");
   sizeCanvas(svg);
-  if (!state.session.changed && state.receipt?.badge.length && !svg.querySelector(".scribe-verification")) {
-    for (const path of state.receipt.badge) svg.append(path.cloneNode(true));
-  }
   placeSchematics(state.schematics, info.components || []);
   transformDrawing(svg);
   showMapDetail(svg, info.tiles);
@@ -693,10 +691,8 @@ function showBytes(bytes, initial) {
   const account = state.doc ? (initial?.account ?? JSON.parse(state.api.inspect(state.bytes))) : {};
   indexCommands(account);
   if (bytes === state.received && !state.receipt) {
-    const svg = new DOMParser().parseFromString(info.svg, "image/svg+xml");
     state.receipt = {
-      verified: info.verified,
-      badge: [...svg.querySelectorAll(".scribe-verification")],
+      signature: info.signature,
       notices: [...info.notices, ...(account.warnings || []), ...(account.undecodable || []), account.reject],
     };
   }
@@ -732,12 +728,8 @@ function showBytes(bytes, initial) {
   animation?.sync();
   updateFileActions();
   const verify = $("verify");
-  const verified = state.session.changed ? info.verified : (state.receipt?.verified ?? info.verified);
-  const signedDerivative=state.session.changed && typeof state.receipt?.verified==="boolean";
-  verify.hidden = typeof verified !== "boolean" && !signedDerivative;
-  const status = verified ? "verified" : "unverified";
-  verify.textContent = signedDerivative ? "Unsigned edit · received original "+(state.receipt.verified?"verified":"unverified") : state.nudges.size ? `Received file ${status} · adjusted view` : status;
-  verify.classList.toggle("bad", verified === false);
+  signatureChip(verify, info.signature ?? state.receipt?.signature, !info.signature && state.session?.changed);
+  if (!verify.hidden && !state.session?.changed && state.nudges.size) verify.textContent += " · adjusted view";
   $("orbit").hidden = !JSON.stringify(state.doc || {}).includes("M3_DRAW");
   $("orbit-reset").disabled = !Object.values(state.orbit).some(Boolean);
   if (state.selected.length === 1) showPopover(state.selected[0]);
@@ -6845,6 +6837,14 @@ async function main() {
   $("open").addEventListener("click", () => $("file").click());
   setStatus("Loading the preview engine…");
   [state.api] = await Promise.all([loadCore(), loadCountryTable("./cty.dat")]);
+  $("saved-keys").onclick = () => inspectKeys();
+  syncKeys(json => state.api.set_trusted_keys(json), () => {
+    if (!state.doc) return;
+    if (state.receipt && state.received) {
+      state.receipt.signature = receiver(state.received, 0).signature;
+    }
+    showBytes(state.displayBytes || state.bytes);
+  });
   state.measureInk = receiverInkMeasurer(state.api);
   setInkMeasurer(state.measureInk);
   setFontPreviewCore(state.api);
@@ -7098,7 +7098,9 @@ async function main() {
       const bundle = !!options.bundle;
       const meta = files.length && !bundle ? await readCompanion(files, name, bytes) : undefined;
       if (signal.aborted) return;
-      const initial = await previewFile(bytes, signal, state.api.compiledModule, bundle);
+      const pins = JSON.stringify(readKeys());
+      const initial = await previewFile(bytes, signal, state.api.compiledModule, bundle, pins);
+      if (initial.view?.signature && pins !== JSON.stringify(readKeys())) initial.view = null;
       if (signal.aborted) return;
       setPendingFile(null);
       if (bundle) {

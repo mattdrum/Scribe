@@ -137,7 +137,7 @@ test("an untouched save retains the verified receipt and image exports respect t
   await expect(page.locator("#tree .op", { hasText: /^SIG$/ })).toHaveCount(1);
   expect(readFileSync(await edited.path())).toEqual(readFileSync(new URL("../../samples/gallery/signed_message/signed_message.sbrd", import.meta.url)));
   await page.locator("#file").setInputFiles(await edited.path());
-  await expect(page.locator("#verify")).toHaveText("verified");
+  await expect(page.locator("#verify")).toHaveText(/^Demo key · /);
 });
 
 test("frame export writes png, jpeg, svg and pdf", async ({ page }) => {

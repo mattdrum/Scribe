@@ -21,6 +21,7 @@ pub struct Doc {
     pub value: Value,
     /// True when every carried chunk was parsed without loss. Not a delivery guarantee.
     pub(crate) complete_parse: bool,
+    pub(crate) mixed_signature: bool,
     // Outer framing is intact. Individually bounded, skippable bytes may be opaque.
     editor_framed: bool,
 }
@@ -389,6 +390,7 @@ fn dec_field(r: &mut R, f: &str) -> Result<Value, ReadError> {
 
 #[derive(Default)]
 pub(crate) struct SkippedOps {
+    wire_ops: usize,
     style_rows: u64,
     style_notices: std::collections::BTreeSet<String>,
     count: usize,
@@ -1044,6 +1046,7 @@ pub(crate) fn read_ops(
             if count.is_some() { return Err(ReadError("read past end".into())); }
             break;
         }
+        reader.skipped.wire_ops = reader.skipped.wire_ops.saturating_add(1);
         reader.step(r, end, &mut pen, |op| ops.push(op))?;
     }
     Ok(ops)
@@ -1442,6 +1445,9 @@ pub(crate) fn zstd_decode(data: &[u8], dict: Option<&[u8]>, budget: usize) -> Re
         }
         return Err(format!("it expands past the {} KiB limit for a chunk", cap / 1024));
     }
+    if dec.get_ref().position() != data.len() as u64 {
+        return Err("trailing bytes after zstd frame".into());
+    }
     Ok(out)
 }
 
@@ -1574,6 +1580,7 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
     let mut complete_parse = version == CORE_VERSION && header_error.is_none();
     // Grammar 2 receipts are admitted too: the editor rewrites them by re-encoding the
     // whole document (document-session.mjs) instead of splicing alpha frames.
+    let mut mixed_signature = false;
     let mut editor_framed = complete_parse;
     let mut inflate_left = stream_inflate_budget(body.len());
     while r.more() {
@@ -1669,6 +1676,7 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
             if !chunk_types(&t) && critical(&t) && effective == Policy::Reject {
                 return Err(DecErr::Reject(format!("unknown must-understand chunk type '{t}'")));
             }
+            let wire_ops_before = skipped_ops.wire_ops;
             let parsed = parse_payload(&t, &payload, pass_zero, op_version, &mut skipped_ops, &mut table_work);
             // A denied debit ends the stream even inside a skippable field.
             // Successfully spending the last unit still commits this chunk.
@@ -1693,6 +1701,13 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
                 if t == "X" {
                     let id = c.get("ext_id").and_then(Value::as_u64).unwrap_or(0);
                     return Err(DecErr::Reject(format!("unknown must-understand extension chunk {id}")));
+                }
+            }
+            if let Some(ops) = c.get("ops").and_then(Value::as_array).filter(|_| t == "r") {
+                let signatures = ops.iter().filter(|op| op[0] == "SIG").count();
+                if signatures != 0 {
+                    // CLASS and skipped operations also occupy unsigned wire bytes.
+                    mixed_signature = skipped_ops.wire_ops.saturating_sub(wire_ops_before) != signatures;
                 }
             }
             if let Some(obj) = c.as_object_mut() {
@@ -1751,7 +1766,7 @@ pub fn decode_with_options(data: &[u8], policy: Policy, reject_alpha: bool) -> R
         }
         if let Some(msg) = msg { fields.insert("msg".into(), msg); }
     }
-    Ok(Doc { value, complete_parse, editor_framed })
+    Ok(Doc { value, complete_parse, editor_framed, mixed_signature })
 }
 
 /// What `decode(..., policy="reject")` would raise, or null. Best-effort doc is separate.

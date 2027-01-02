@@ -19,6 +19,7 @@ import * as fm from "./fm.js";
 import { guardRenderer, checkExampleCatalog, emptyCardView, isEmptyCard, scanQrCamera, checkInputSize, checkUtf8Size, fetchBytes, fetchJson, MAX_INPUT_BYTES, readBase64Bytes, readFileBytes } from "./receive-input.mjs";
 
 const $ = (id) => document.getElementById(id);
+import {syncKeys, inspectKeys} from "./trusted-keys.mjs";
 let core = null;
 let memory = null;
 let current = null; // { bytes, extra, view, name, page }
@@ -245,6 +246,15 @@ async function loadCore() {
   const { instance } = await WebAssembly.instantiate(buf, {});
   core = guardRenderer(instance.exports);
   memory = core.memory;
+  $("saved-keys").onclick = () => inspectKeys();
+  syncKeys(json => {
+    const bytes = new TextEncoder().encode(json);
+    checkInputSize(bytes.length, inputLimit());
+    const ptr = core.scribe_in(bytes.length);
+    if (!ptr) throw Error("Could not load saved keys.");
+    mem().set(bytes, ptr);
+    core.scribe_set_trusted_keys(ptr, bytes.length);
+  }, editor.keysChanged);
 }
 
 function pull(ptr) {
@@ -393,6 +403,7 @@ function fullSpice() {
 }
 
 function show(view, renderedBytes = null) {
+  editor.showSignature(view.signature);
   renderedFrameBytes = renderedBytes ?? current.bytes;
   $("document-title").textContent = catalog.find(item => item.id === current.name)?.name || current.name || "Document";
   $("app-error").hidden = true;

@@ -840,6 +840,7 @@ class _OpNotices:
     """Shared by the header, chunks and nested op bodies of one receive."""
     def __init__(self, skipped):
         self.skipped = skipped
+        self.wire_ops = 0
         self.style_rows = 0
         self.style_notices = set()
 
@@ -875,8 +876,11 @@ def _decode_ops(r: R, end: int, pen: Pen = None, version=CORE_VERSION, skipped=N
     v02 = version == hdr02.GRAMMAR
     page = 0
     ops = []
+    notices = skipped if isinstance(skipped, _OpNotices) else None
     # The header counts top-level wire ops, including ones skipped by a codec.
     while r.p < end and count != 0:
+        if notices is not None:
+            notices.wire_ops += 1
         if count is not None:
             count -= 1
         code = r.u8()
@@ -1331,6 +1335,22 @@ def _zstd_decomp(data: bytes, dict_bytes=None, budget=None, fuel=None) -> bytes:
             params.content_size not in (zstd.CONTENTSIZE_UNKNOWN, zstd.CONTENTSIZE_ERROR)
             and params.content_size > cap):
         raise ValueError("zstd expands past the receive limit (declared window or content size)")
+    # stream_reader can buffer input beyond the frame. Locate its exact end
+    # from the block headers before handing it to the bounded output reader.
+    pos = zstd.frame_header_size(data)
+    while pos + 3 <= len(data):
+        block = int.from_bytes(data[pos:pos + 3], "little")
+        block_type = (block >> 1) & 3
+        if block_type == 3:
+            raise ValueError("reserved zstd block type")
+        pos += 3 + (1 if block_type == 1 else block >> 3)
+        if block & 1:
+            pos += 4 if params.has_checksum else 0
+            if pos != len(data):
+                raise ValueError("zstd frame length differs from chunk payload")
+            break
+    else:
+        raise ValueError("incomplete zstd frame")
     import io
     with zstd.ZstdDecompressor(dict_data=d, max_window_size=CHUNK_INFLATE_MAX).stream_reader(
             io.BytesIO(data), read_across_frames=False) as reader:
@@ -1886,8 +1906,11 @@ def decode(b: bytes, with_crc=True, header=True, report=None, policy="reject",
                 if report is not None:
                     report.append((t, "unknown-critical" if is_critical(t) else "unknown-skipped"))
                 continue
+            wire_ops_before = op_notices.wire_ops
             c = parse_payload(t, p, version=op_version, skipped=op_notices, table_work=table_work,
                               fuel=fuel, pass_zero=pass_zero)
+            if t == "r":
+                c.record_wire_ops = op_notices.wire_ops - wire_ops_before
             c.cmode, c.dict_version = cmode, dver
             if effective == "reject":
                 xm = _find_xopm(c.ops)

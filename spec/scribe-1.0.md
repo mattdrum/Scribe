@@ -639,7 +639,7 @@ even if it never renders the picture. Each record is one op. kv keys are
 | A7 DATASET | u id, kv, SER | TITLE, XLABEL, YLABEL s, X0, DX, YEXP (values × 10^YEXP), UNIT s, XEXP | CSV |
 | A8 ORBIT | u satnum, u yy, u day×1e8, u incl×1e4, u raan×1e4, u ecc×1e7, u argp×1e4, u M×1e4, u n×1e8 (rev/day), u rev, s ndot×1e8, s nddot mant, s exp, s bstar mant, s exp, u elset, str intl designator, str name | - | NORAD two-line elements; **rebuilds the exact TLE lines incl. checksums** |
 | A9 HASH | b alg (1 SHA-256), u scope (0 = all stream bytes before this chunk), bytes digest (may be truncated) | | |
-| AA SIG | b alg (1 Ed25519), str signer, bytes key (8-byte key id = SHA-256(pubkey)[:8], or the 32-byte key), bytes signature | | signs every stream byte before the r chunk that holds the SIG |
+| AA SIG | b alg (1 Ed25519), str signer, bytes key (8-byte key id = SHA-256(pubkey)[:8], or the 32-byte key), bytes signature | | signs every stream byte before its r chunk (whole-document coverage and local trust in §21) |
 
 MODE enum: CW SSB USB LSB AM FM RTTY PSK31 FT8 FT4 JS8 SSTV OLIVIA MFSK DIGITALVOICE PKT VARA ARDOP
 PACTOR M17 DSTAR DMR C4FM FSQ JT65 WSPR MSK144 Q65 HELL THOR SCRIBE DATA (index = code); other modes use MODE_STR.
@@ -1324,7 +1324,11 @@ Points are absolute. The assembler re-derives pen deltas and nibble mode. One op
 
 SCRIBE is a drawing program that arrives from a radio, a QR symbol, or a file. A decoder is a parser of untrusted input.
 
-**Signatures.** `SIG` is Ed25519 (algorithm 1) over every stream byte before the chunk that holds the signature. `HASH` is SHA-256 (algorithm 1) over the same prefix when the scope is 0. The key field is either the 32-byte public key or an 8-byte key id, the first 8 bytes of SHA-256 of the raw public key. A signature does not encrypt and does not hide the picture. A verifier MUST treat an unknown key as "not verified", not as success. The gallery's signed sample uses the public demo key whose private half is `00 01 … 1f`. That key signs the sample. It signs nothing else.
+**Signatures.** `SIG` is Ed25519 (algorithm 1) over every stream byte before the chunk that holds the signature. `HASH` is SHA-256 (algorithm 1) over the same prefix when the scope is 0. The key field is either the 32-byte public key or an 8-byte key id, the first 8 bytes of SHA-256 of the raw public key. The signer string is a claim outside the signed prefix.
+
+A whole-document signature requires at least one SIG. Every SIG MUST verify over its own original prefix. The final physical chunk MUST contain only SIG records, and mixing a SIG with other operations in the closing signature chunk makes coverage partial. An earlier signature may be superseded by a later signature covering the intervening chunks. A valid prefix with partial coverage is displayed as **partial sig**. An unsupported algorithm, failed signature, or unavailable key is **unverified**. An unsigned document has no signature verdict.
+
+For full coverage the receiver identifies the signer of the closing SIG using a local callsign-to-public-key pin. Lookup trims surrounding whitespace and uppercases ASCII letters. A matching pin gives **verified**, a different pin gives **key mismatch**, and an embedded key without a pin gives **unknown key**. The gallery key derived from the public seed `00 01 … 1f` always gives **demo key** when intact, even if pinned. Only **verified** is green. An eight-byte ID resolves only against the claimed callsign’s pin. A differing ID reports **key mismatch** and integrity remains unconfirmed. Fingerprints display the eight ID bytes as four lowercase groups of four hex digits separated by colons.
 
 **Compression.** zstd expands. A receiver MUST refuse to inflate one chunk past `min(1 MiB, max(64 KiB, 64 × compressed payload length))`, and MUST refuse to inflate the compressed chunks of one stream past `max(1 MiB, 64 × stream length)` **in total**. A chunk over either limit is skipped, listed as undecodable, and recorded as a notice; the rest of the stream still decodes. The worst case for a stream of *L* bytes is therefore `max(1 MiB, 64 × L)` of inflated payload plus the *L* bytes themselves (a small stream may inflate by more than 64 times: 2 KB may reach 1 MiB).
 

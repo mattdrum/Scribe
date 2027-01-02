@@ -34,7 +34,7 @@ export function boundedCore(mod) {
     checkUtf8Size(text);
     return mod.encode_custom_form(text, withSchemaHash);
   };
-  for (const name of ["encode", "encode_for_air", "starter_card", "command_sizes"]) {
+  for (const name of ["encode", "encode_for_air", "starter_card", "command_sizes", "set_trusted_keys"]) {
     api[name] = (text) => {
       checkUtf8Size(text);
       return mod[name](text);

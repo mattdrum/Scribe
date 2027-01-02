@@ -387,6 +387,7 @@ fn view_json(bytes: &[u8], t_sec: f64, page: u32, opts: RenderOpts) -> String {
         "tiles": view.tiles,
         "spice": view.spice,
         "verified": view.verified,
+        "signature": view.signature,
         "credits": view.credits,
     })
     .to_string()
@@ -778,4 +779,9 @@ pub fn encode_custom_form(form: &str, with_schema_hash: bool) -> Result<Vec<u8>,
     scribe_core::with_authoring_json([form], |[form]| {
         scribe_core::encode_custom_form(&form, with_schema_hash)
     }).map_err(err)
+}
+
+#[wasm_bindgen]
+pub fn set_trusted_keys(json: &str) {
+    scribe_core::sig::set_trusted_keys(json);
 }

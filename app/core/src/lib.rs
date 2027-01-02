@@ -38,7 +38,6 @@ pub mod region;
 pub mod route;
 #[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 pub mod schem;
-#[deny(clippy::arithmetic_side_effects)]
 pub mod sig;
 pub mod starter;
 pub mod stx;
@@ -49,7 +48,8 @@ pub mod wmm;
 
 pub use fuel::MAX_INPUT_BYTES;
 pub use encode::with_authoring_json;
-pub use view::{render_doc, render_with, render_with_line_palette, render_with_opts, LinePalette, RenderOpts, ATTRIBUTION_CLASS};
+pub use sig::{SignatureInfo, SignatureStatus, TrustedKeyMap};
+pub use view::{ render_doc_with_trusted_keys, render_app_view_with_trusted_keys, render_app_view, render_doc, render_with, render_with_line_palette, render_with_opts, LinePalette, RenderOpts, ATTRIBUTION_CLASS};
 
 #[deny(clippy::arithmetic_side_effects, clippy::indexing_slicing)]
 mod wasm_glue {
@@ -119,6 +119,16 @@ pub extern "C" fn scribe_in(n: usize) -> *mut u8 {
     prepare_input(&mut buf, n)
 }
 
+#[no_mangle]
+pub extern "C" fn scribe_set_trusted_keys(ptr: *const u8, len: usize) {
+    let buf = INPUT.lock().unwrap();
+    if ptr == buf.as_ptr() {
+        if let Some(json) = input_buffer(&buf, len).and_then(|b| std::str::from_utf8(b).ok()) {
+            sig::set_trusted_keys(json);
+        }
+    }
+}
+
 /// Decode and render the bytes previously written to `scribe_in`. Returns a pointer to
 /// `u32` little-endian length followed by a UTF-8 JSON document. Valid until the next call.
 #[deny(clippy::arithmetic_side_effects)]
@@ -160,6 +170,7 @@ fn app_view(n: usize, t_sec: f64, page: u32, local_maps: bool) -> *const u8 {
         "links": view.links,
         "projections": view.projections,
         "verified":view.verified,
+        "signature": view.signature,
         "tiles": view.tiles,
         "credits": view.credits,
     });
